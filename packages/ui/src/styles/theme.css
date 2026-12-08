@@ -1,0 +1,132 @@
+/*
+ * Design tokens for the Quran apps' web surface.
+ *
+ * Import after `tailwindcss` in the consuming app's stylesheet:
+ *   @import "tailwindcss";
+ *   @import "@quran/ui/theme.css";
+ *
+ * Three themes, selected with `data-theme` on <html> (see next-themes):
+ *   light  cool paper, green-black ink, malachite accent
+ *   dark   night green, pale ink
+ *   sepia  aged paper, brown ink
+ * `--gilt` is the ornament colour (surah medallions, title frame). It is
+ * decorative only and never carries text.
+ */
+@import "tw-animate-css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant sepia (&:where([data-theme="sepia"], [data-theme="sepia"] *));
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --background: #f7f9f6;
+  --foreground: #17211e;
+  --card: #ffffff;
+  --card-foreground: #17211e;
+  --popover: #ffffff;
+  --popover-foreground: #17211e;
+  --primary: #1d5c4f;
+  --primary-foreground: #f7f9f6;
+  --secondary: #e9efea;
+  --secondary-foreground: #17211e;
+  --muted: #edf1ed;
+  --muted-foreground: #52605a;
+  --accent: #e3ece6;
+  --accent-foreground: #123f36;
+  --destructive: #a3302b;
+  --border: #dbe2dc;
+  --input: #7c8b84;
+  --ring: #1d5c4f;
+  --gilt: #a98a3c;
+  --radius: 0.5rem;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0e1513;
+  --foreground: #e3e8e2;
+  --card: #141d1a;
+  --card-foreground: #e3e8e2;
+  --popover: #18221f;
+  --popover-foreground: #e3e8e2;
+  --primary: #8fd0bd;
+  --primary-foreground: #0e1513;
+  --secondary: #1b2622;
+  --secondary-foreground: #e3e8e2;
+  --muted: #18211e;
+  --muted-foreground: #9daaa3;
+  --accent: #1f2d28;
+  --accent-foreground: #c9ecdf;
+  --destructive: #f0857c;
+  --border: #25312d;
+  --input: #62746c;
+  --ring: #8fd0bd;
+  --gilt: #c9ab66;
+}
+
+[data-theme="sepia"] {
+  color-scheme: light;
+  --background: #f1e7d0;
+  --foreground: #33281b;
+  --card: #f6eedb;
+  --card-foreground: #33281b;
+  --popover: #f8f1e1;
+  --popover-foreground: #33281b;
+  --primary: #6f4a14;
+  --primary-foreground: #f8f1e1;
+  --secondary: #e7dabd;
+  --secondary-foreground: #33281b;
+  --muted: #e9ddc2;
+  --muted-foreground: #65543d;
+  --accent: #e4d5b3;
+  --accent-foreground: #4a3410;
+  --destructive: #96321f;
+  --border: #d8c9a6;
+  --input: #8c7850;
+  --ring: #6f4a14;
+  --gilt: #9a7424;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-gilt: var(--gilt);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+
+  /* The consuming app sets --font-ui and --font-naskh (e.g. with next/font). */
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-naskh: var(--font-naskh-face), "Geeza Pro", "Noto Naskh Arabic", serif;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}

@@ -1,0 +1,178 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "One config for the whole monorepo: pnpm catalogs and packageManager (npm manager), .node-version (nodenv manager), the Gradle version catalog (gradle manager), the Gradle wrapper (gradle-wrapper manager) and SHA-pinned GitHub Actions (github-actions manager)."
+  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver"],
+  "dependencyDashboard": { "enabled": true },
+  "labels": ["dependencies"],
+  "schedule": ["* 0-5 * * 1"],
+  "minimumReleaseAge": "2 days",
+  "internalChecksFilter": "strict",
+  "rangeStrategy": "bump",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"]
+  },
+  "customManagers": [
+    {
+      "description": "ktlint is only a [versions] entry in the catalog (Spotless downloads it), so the gradle manager does not see it.",
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)gradle/libs\\.versions\\.toml$/"],
+      "matchStrings": ["\\nktlint\\s*=\\s*\"(?<currentValue>[^\"\\n]+)\""],
+      "depNameTemplate": "com.pinterest.ktlint:ktlint-cli",
+      "datasourceTemplate": "maven"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "engines is a lower bound for contributors, not a pin; .node-version and packageManager carry the exact versions.",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "description": "Peer ranges should only ever get wider.",
+      "matchDepTypes": ["peerDependencies"],
+      "rangeStrategy": "widen"
+    },
+    {
+      "description": "Kotlin, its compiler plugins (Compose compiler, serialization) and KSP have to move together.",
+      "groupName": "Kotlin, KSP and Compose compiler",
+      "groupSlug": "kotlin",
+      "matchManagers": ["gradle"],
+      "matchDepNames": [
+        "/^org\\.jetbrains\\.kotlin[.:]/",
+        "/^com\\.google\\.devtools\\.ksp([.:]|$)/"
+      ]
+    },
+    {
+      "description": "Compose Multiplatform and the JetBrains forks of AndroidX (lifecycle, navigation3) are released against each other.",
+      "groupName": "Compose Multiplatform",
+      "groupSlug": "compose-multiplatform",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^org\\.jetbrains\\.compose([.:]|$)/", "/^org\\.jetbrains\\.androidx\\./"]
+    },
+    {
+      "description": "Android Gradle Plugin: the com.android.* plugin ids and the com.android.tools.build artifacts.",
+      "groupName": "Android Gradle Plugin",
+      "groupSlug": "agp",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^com\\.android\\.[^:]+$/", "/^com\\.android\\.tools\\.build:/"]
+    },
+    {
+      "groupName": "Room and SQLite",
+      "groupSlug": "room",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^androidx\\.room\\d*([.:]|$)/", "/^androidx\\.sqlite[.:]/"]
+    },
+    {
+      "groupName": "Koin",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^io\\.insert-koin[.:]/"]
+    },
+    {
+      "groupName": "kotlinx",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^org\\.jetbrains\\.kotlinx[.:]/"]
+    },
+    {
+      "groupName": "Spotless and ktlint",
+      "groupSlug": "spotless",
+      "matchDepNames": ["/^com\\.diffplug\\.spotless([.:]|$)/", "/^com\\.pinterest\\.ktlint:/"]
+    },
+    {
+      "groupName": "Gradle",
+      "matchManagers": ["gradle-wrapper"]
+    },
+    {
+      "groupName": "Next.js and React",
+      "groupSlug": "next-react",
+      "matchManagers": ["npm"],
+      "matchDepNames": [
+        "next",
+        "@next/**",
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "babel-plugin-react-compiler",
+        "react-compiler-runtime"
+      ]
+    },
+    {
+      "groupName": "Tailwind CSS",
+      "groupSlug": "tailwind",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["tailwindcss", "@tailwindcss/**", "tailwind-merge", "tw-animate-css"]
+    },
+    {
+      "groupName": "Biome",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["@biomejs/**"]
+    },
+    {
+      "groupName": "Test tooling",
+      "groupSlug": "test-tooling",
+      "matchManagers": ["npm"],
+      "matchDepNames": [
+        "vitest",
+        "@vitest/**",
+        "playwright",
+        "@playwright/**",
+        "@testing-library/**",
+        "jsdom",
+        "happy-dom"
+      ]
+    },
+    {
+      "groupName": "Turborepo",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["turbo", "@turbo/**"]
+    },
+    {
+      "description": "The Node.js runtime (.node-version) and its type definitions share a major version.",
+      "groupName": "Node.js",
+      "groupSlug": "node",
+      "matchDepNames": ["node", "@types/node"]
+    },
+    {
+      "groupName": "GitHub Actions",
+      "matchManagers": ["github-actions"]
+    },
+    {
+      "description": "Automerge is limited to patch and digest updates of tooling that never ships in an app: formatters, linters, test runners, the task runner, git hooks, type definitions. Needs 'Allow auto-merge' and a required 'ci-ok' check on main; without them Renovate just leaves the PR open.",
+      "matchManagers": ["npm"],
+      "matchDepNames": [
+        "@biomejs/**",
+        "vitest",
+        "@vitest/**",
+        "playwright",
+        "@playwright/**",
+        "@testing-library/**",
+        "jsdom",
+        "happy-dom",
+        "turbo",
+        "@turbo/**",
+        "knip",
+        "sherif",
+        "lefthook",
+        "@types/**"
+      ],
+      "matchUpdateTypes": ["patch", "digest"],
+      "matchCurrentVersion": "!/^0/",
+      "automerge": true
+    },
+    {
+      "description": "Same policy for the Kotlin formatter.",
+      "matchDepNames": ["/^com\\.diffplug\\.spotless([.:]|$)/", "/^com\\.pinterest\\.ktlint:/"],
+      "matchUpdateTypes": ["patch", "digest"],
+      "automerge": true
+    },
+    {
+      "description": "Same policy for CI actions: a new commit SHA for the same or a patch release.",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["patch", "digest", "pinDigest"],
+      "automerge": true
+    }
+  ]
+}

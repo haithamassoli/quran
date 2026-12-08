@@ -1,0 +1,45 @@
+# Text files are stored with LF and checked out with LF on every platform.
+* text=auto eol=lf
+
+# Windows scripts need CRLF to run.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# The Gradle wrapper script must keep LF, also on Windows checkouts.
+gradlew text eol=lf
+
+# Binary: never normalise line endings, never diff as text.
+*.jar binary
+*.aar binary
+*.apk binary
+*.aab binary
+*.keystore binary
+*.jks binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.icns binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.mp3 binary
+*.m4a binary
+*.ogg binary
+*.mp4 binary
+*.zip binary
+*.gz binary
+*.db binary
+*.sqlite binary
+
+# Generated files: collapsed in GitHub diffs and left out of the language statistics.
+pnpm-lock.yaml linguist-generated=true
+gradle/kotlin-js-store/** linguist-generated=true
+*.pbxproj linguist-generated=true
+gradlew linguist-generated=true
+gradlew.bat linguist-generated=true

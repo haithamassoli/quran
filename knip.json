@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {},
+    "apps/web": {
+      "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"]
+    },
+    "shared/core": {
+      "ignore": ["src/**"]
+    },
+    "packages/ui": {
+      "project": ["src/**/*.{ts,tsx}"]
+    }
+  }
+}

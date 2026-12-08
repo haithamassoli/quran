@@ -1,0 +1,40 @@
+plugins {
+    id("quran.kmp.library")
+}
+
+kotlin {
+    jvm()
+
+    js {
+        // Consumed by apps/web as the `@quran/core` workspace package (see package.json next to this file).
+        // The compiled module is `quran-core-kotlin.mjs`; the package entry `quran-core.mjs` wraps it.
+        outputModuleName = "quran-core-kotlin"
+        browser {
+            // The library is pure logic, so its tests run on Node.js and no browser has to be provisioned.
+            testTask {
+                enabled = false
+            }
+        }
+        nodejs()
+        binaries.library()
+        useEsModules()
+        generateTypeScriptDefinitions()
+        compilerOptions {
+            target = "es2020"
+            // Copies the KDoc of exported declarations into the generated .d.mts as JSDoc.
+            freeCompilerArgs.add("-Xexport-kdoc")
+        }
+    }
+}
+
+// Ship the hand-written package entry (quran-core.mjs + quran-core.d.mts) next to the compiled module in
+// build/dist/js/productionLibrary.
+tasks.withType<Copy>().matching { it.name.endsWith("ProductionLibraryDistribution") }.configureEach {
+    val entryDir = layout.projectDirectory.dir("src/jsMain/entry").asFile
+    from(entryDir)
+    // Kotlin 2.5 writes the generated declarations twice: as quran-core-kotlin.d.mts and, under the
+    // project-derived name, as quran-core.d.mts. Drop that copy; the package entry owns the name.
+    eachFile {
+        if (name == "quran-core.d.mts" && !file.startsWith(entryDir)) exclude()
+    }
+}

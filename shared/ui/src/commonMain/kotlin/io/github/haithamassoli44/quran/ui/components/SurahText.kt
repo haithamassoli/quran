@@ -1,0 +1,32 @@
+package io.github.haithamassoli44.quran.ui.components
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.platform.LocalLocale
+import io.github.haithamassoli44.quran.core.RevelationPlace
+import io.github.haithamassoli44.quran.core.SurahInfo
+import io.github.haithamassoli44.quran.ui.resources.Res
+import io.github.haithamassoli44.quran.ui.resources.revelation_madinah
+import io.github.haithamassoli44.quran.ui.resources.revelation_makkah
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** Whether the app is shown in Arabic, in which case surah names need no transliteration. */
+@Composable
+@ReadOnlyComposable
+internal fun isArabicUi(): Boolean = LocalLocale.current.language == "ar"
+
+/** The name to show as the title of [this] surah in the current language. */
+@Composable
+@ReadOnlyComposable
+internal fun SurahInfo.displayName(): String = if (isArabicUi()) nameArabic else nameTransliterated
+
+internal val RevelationPlace.label: StringResource
+    get() =
+        when (this) {
+            RevelationPlace.MAKKAH -> Res.string.revelation_makkah
+            RevelationPlace.MADINAH -> Res.string.revelation_madinah
+        }
+
+@Composable
+internal fun RevelationPlace.localizedLabel(): String = stringResource(label)

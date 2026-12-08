@@ -1,0 +1,57 @@
+# OS / editors
+.DS_Store
+*.swp
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Gradle / Kotlin
+.gradle/
+build/
+!**/src/**/build/
+.kotlin/
+local.properties
+*.hprof
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+*.xcworkspace/xcuserdata/
+apps/ios/**/*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Node / web
+node_modules/
+.pnpm-store/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+playwright-report/
+test-results/
+.vercel/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local Xcode overrides
+apps/ios/Configuration/Local.xcconfig

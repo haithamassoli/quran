@@ -1,0 +1,29 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "src/**",
+        "build.gradle.kts",
+        "package.json",
+        "$TURBO_ROOT$/settings.gradle.kts",
+        "$TURBO_ROOT$/build.gradle.kts",
+        "$TURBO_ROOT$/gradle.properties",
+        "$TURBO_ROOT$/gradle/**",
+        "$TURBO_ROOT$/build-logic/**"
+      ],
+      "outputs": ["build/dist/js/productionLibrary/**"],
+      "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_*", "CI"]
+    },
+    "test": {
+      "inputs": [
+        "src/**",
+        "build.gradle.kts",
+        "$TURBO_ROOT$/gradle/**",
+        "$TURBO_ROOT$/build-logic/**"
+      ],
+      "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_*", "CI"]
+    }
+  }
+}

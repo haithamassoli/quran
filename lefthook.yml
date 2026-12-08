@@ -1,0 +1,82 @@
+# Git hooks, run by lefthook (https://lefthook.dev).
+#
+# Install: "pnpm install" does it (root "prepare" script). Without Node, install
+#          lefthook yourself (brew install lefthook, ...) and run "lefthook install".
+# Skip:    LEFTHOOK=0 git commit ...                  every hook, this once
+#          git commit --no-verify / git push --no-verify
+#          LEFTHOOK_EXCLUDE=spotless git commit ...   one job, by name or tag
+# Run by hand: lefthook run pre-commit
+#
+# The hooks are a convenience. CI runs the full checks ("pnpm lint",
+# "./gradlew spotlessCheck", "pnpm typecheck"), so nothing here is the last
+# line of defence, and every job skips itself when its toolchain is missing:
+# the web jobs without node_modules, the Kotlin job without a JDK.
+
+pre-commit:
+  parallel: true
+  jobs:
+    - name: biome
+      tags:
+        - web
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,css}"
+      skip:
+        - merge
+        - rebase
+        - run: "test ! -x node_modules/.bin/biome"
+      # Formats and lints the staged files only, applies the safe fixes and
+      # stages the result again. The binary is called directly: it is a root
+      # devDependency and this saves a pnpm start on every commit.
+      run: node_modules/.bin/biome check --write --no-errors-on-unmatched --files-ignore-unknown=true --colors=off {staged_files}
+      stage_fixed: true
+
+    - name: spotless
+      tags:
+        - kotlin
+      glob: "*.{kt,kts}"
+      skip:
+        - merge
+        - rebase
+        - run: 'test ! -x ./gradlew || { test -z "$JAVA_HOME" && ! java -version >/dev/null 2>&1; }'
+      # Spotless' IDE hook: with -PspotlessIdeHook=<absolute paths, comma
+      # separated> spotlessApply formats exactly those files and nothing else.
+      #
+      # Why this and not the alternatives:
+      # - Plain "spotlessApply" formats every Kotlin file of every module. It
+      #   rewrites files that are not part of the commit, and stage_fixed only
+      #   re-stages the staged ones, so the working tree ends up with changes
+      #   nobody asked for.
+      # - ratchetFrom("origin/main") limits Spotless to files changed since
+      #   main, but it is a build setting that would also change what
+      #   "spotlessCheck" covers in CI, and it still touches unstaged files.
+      # - The ktlint CLI would be fastest, but it is a second install and a
+      #   second place to keep the ktlint version and rule overrides in sync.
+      #
+      # The cost: Gradle has to start and configure the build. That is a few
+      # seconds with a running daemon and noticeably longer for the first
+      # commit after a reboot. The list of files is a build input, so the
+      # configuration cache does not help across commits. The hook only
+      # formats; lint errors that ktlint cannot fix are reported by
+      # "./gradlew spotlessCheck" (CI).
+      run: |
+        list=""
+        for f in {staged_files}; do list="$list,$PWD/$f"; done
+        ./gradlew --quiet spotlessApply "-PspotlessIdeHook=$list"
+      stage_fixed: true
+
+pre-push:
+  jobs:
+    - name: typecheck
+      tags:
+        - web
+      # Only when the push contains something that can change the result:
+      # TypeScript, package manifests, or the Kotlin sources of @quran/core.
+      glob:
+        - "*.{ts,tsx,mts,cts,json}"
+        - "pnpm-lock.yaml"
+        - "pnpm-workspace.yaml"
+        - "shared/core/**"
+      # "pnpm typecheck" builds @quran/core with Gradle first, so it needs a
+      # JDK as well as node_modules. Without either one the job is skipped.
+      skip:
+        - run: 'test ! -d node_modules || { test -z "$JAVA_HOME" && ! java -version >/dev/null 2>&1; }'
+      run: pnpm typecheck

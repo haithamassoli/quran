@@ -1,0 +1,17 @@
+// Build configuration of the iOS app, shared by the Debug and Release configurations.
+
+APP_NAME = Quran
+BUNDLE_ID = io.github.haithamassoli44.quran
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+IPHONEOS_DEPLOYMENT_TARGET = 16.0
+
+// The shared Kotlin framework is built for Apple silicon only (iosArm64 and iosSimulatorArm64); Kotlin no
+// longer supports Intel simulators.
+EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64
+
+// Signing is personal, so no development team is checked in. To run on a device, either pick a team in
+// Xcode's "Signing & Capabilities" tab or create Configuration/Local.xcconfig (git-ignored) containing:
+//   DEVELOPMENT_TEAM = ABCDE12345
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

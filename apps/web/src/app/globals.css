@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@quran/ui/theme.css";
+
+/* Tailwind scans this app automatically; the shared UI package has to be named. */
+@source "../../../../packages/ui/src";
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    scroll-padding-block-start: 5rem;
+  }
+
+  body {
+    min-block-size: 100dvh;
+  }
+
+  /* One focus treatment for every interactive element, visible in all three themes. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+}
+
+@layer components {
+  /*
+   * The surah title frame: a ruled double border with a star medallion sitting on each end,
+   * after the heading panels that open every surah in a printed mushaf.
+   */
+  .surah-frame {
+    position: relative;
+    border: 1px solid var(--gilt);
+    border-radius: 3px;
+    padding-block: 1.5rem;
+    padding-inline: 2.75rem;
+  }
+
+  .surah-frame::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid color-mix(in oklab, var(--gilt) 45%, transparent);
+    border-radius: 1px;
+    pointer-events: none;
+  }
+
+  .surah-frame-star {
+    position: absolute;
+    inset-block-start: 50%;
+    display: grid;
+    translate: 0 -50%;
+    background-color: var(--background);
+  }
+
+  .surah-frame-star-start {
+    inset-inline-start: -1.125rem;
+  }
+
+  .surah-frame-star-end {
+    inset-inline-end: -1.125rem;
+  }
+}
+
+/*
+ * Deliberately outside any @layer: unlayered rules outrank Tailwind's layered utilities, so this
+ * switches off every animation and transition without needing !important.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

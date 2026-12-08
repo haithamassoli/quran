@@ -1,0 +1,81 @@
+package io.github.haithamassoli44.quran.data.settings
+
+import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class DataStoreSettingsRepositoryTest {
+    private val themeKey = stringPreferencesKey("theme_mode")
+
+    @Test
+    fun themeDefaultsToSystem() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            assertEquals(ThemeMode.SYSTEM, repository.themeMode.first())
+        }
+
+    @Test
+    fun setThemeModeIsReadBack() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            for (mode in ThemeMode.entries) {
+                repository.setThemeMode(mode)
+                assertEquals(mode, repository.themeMode.first())
+            }
+        }
+
+    @Test
+    fun themeIsStoredUnderItsStableId() =
+        runTest {
+            val dataStore = InMemoryPreferencesDataStore()
+            DataStoreSettingsRepository(dataStore).setThemeMode(ThemeMode.SEPIA)
+
+            assertEquals("sepia", dataStore.data.first()[themeKey])
+        }
+
+    @Test
+    fun aStoredThemeSurvivesANewRepositoryInstance() =
+        runTest {
+            val dataStore = InMemoryPreferencesDataStore(preferencesOf(themeKey to "dark"))
+
+            assertEquals(ThemeMode.DARK, DataStoreSettingsRepository(dataStore).themeMode.first())
+        }
+
+    @Test
+    fun anUnknownStoredValueFallsBackToTheDefault() =
+        runTest {
+            val dataStore = InMemoryPreferencesDataStore(preferencesOf(themeKey to "neon"))
+
+            assertEquals(ThemeMode.SYSTEM, DataStoreSettingsRepository(dataStore).themeMode.first())
+        }
+
+    @Test
+    fun anUnreadableStoreFallsBackToTheDefault() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore(failReads = true))
+
+            assertEquals(ThemeMode.SYSTEM, repository.themeMode.first())
+        }
+
+    @Test
+    fun themeModeEmitsOnlyWhenTheValueChanges() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            repository.themeMode.test {
+                assertEquals(ThemeMode.SYSTEM, awaitItem())
+                repository.setThemeMode(ThemeMode.DARK)
+                assertEquals(ThemeMode.DARK, awaitItem())
+                repository.setThemeMode(ThemeMode.DARK)
+                expectNoEvents()
+                repository.setThemeMode(ThemeMode.SEPIA)
+                assertEquals(ThemeMode.SEPIA, awaitItem())
+            }
+        }
+}

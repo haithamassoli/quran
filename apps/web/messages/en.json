@@ -1,0 +1,58 @@
+{
+  "Site": {
+    "name": "The Noble Quran",
+    "description": "An index of the surahs of the Quran: names, order, number of ayahs and place of revelation.",
+    "skipToContent": "Skip to content",
+    "footer": "Surah names and details come from one library shared by the web, Android and iOS apps."
+  },
+  "Header": {
+    "home": "The Noble Quran, surah index",
+    "navigation": "Main navigation",
+    "switchLocale": "العربية",
+    "switchLocaleLabel": "التحويل إلى العربية",
+    "theme": "Theme",
+    "themeOptions": {
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark",
+      "sepia": "Sepia"
+    }
+  },
+  "Home": {
+    "title": "Surah index",
+    "summary": "{surahs} surahs, {ayahs} ayahs",
+    "searchLabel": "Find a surah",
+    "searchPlaceholder": "Surah name or number",
+    "clearSearch": "Clear search",
+    "listLabel": "Surahs",
+    "resultCount": "{count, plural, =0 {No results} one {{formatted} surah} other {{formatted} surahs}}",
+    "noResults": "No surah matches “{query}”",
+    "noResultsHint": "Try the name in Arabic without vowel marks, a number from 1 to 114, or the name in Latin letters."
+  },
+  "Surah": {
+    "name": "Surah {name}",
+    "ayahs": "{count, plural, one {{formatted} ayah} other {{formatted} ayahs}}",
+    "revelation": {
+      "makkah": "Makkan",
+      "madinah": "Madinan"
+    }
+  },
+  "SurahPage": {
+    "metaDescription": "Surah {name} ({meaning}), number {number} in the mushaf. {place}, {ayahs} ayahs.",
+    "details": "Surah details",
+    "order": "Order in the mushaf",
+    "ayahCount": "Ayahs",
+    "revelation": "Revelation",
+    "emptyTitle": "The ayah text isn’t here yet",
+    "emptyBody": "This version shows surah details only. The text of the surah will appear here once a licensed source for publishing it is in place.",
+    "pager": "Neighbouring surahs",
+    "previous": "Previous surah",
+    "next": "Next surah",
+    "backToIndex": "Surah index"
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "body": "There is no page at this address. Surahs are numbered 1 to 114.",
+    "back": "Open the surah index"
+  }
+}

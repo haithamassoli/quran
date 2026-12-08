@@ -1,0 +1,58 @@
+{
+  "Site": {
+    "name": "القرآن الكريم",
+    "description": "فهرس سور القرآن الكريم: أسماء السور وترتيبها وعدد آياتها ومكان نزولها.",
+    "skipToContent": "انتقل إلى المحتوى",
+    "footer": "أسماء السور وبياناتها تأتي من مكتبة واحدة مشتركة بين الويب وأندرويد وiOS."
+  },
+  "Header": {
+    "home": "القرآن الكريم، فهرس السور",
+    "navigation": "التنقل الرئيسي",
+    "switchLocale": "English",
+    "switchLocaleLabel": "Switch to English",
+    "theme": "المظهر",
+    "themeOptions": {
+      "system": "حسب النظام",
+      "light": "فاتح",
+      "dark": "داكن",
+      "sepia": "ورقي"
+    }
+  },
+  "Home": {
+    "title": "فهرس السور",
+    "summary": "{surahs} سورة، {ayahs} آية",
+    "searchLabel": "ابحث عن سورة",
+    "searchPlaceholder": "اسم السورة أو رقمها",
+    "clearSearch": "امسح البحث",
+    "listLabel": "السور",
+    "resultCount": "{count, plural, =0 {لا نتائج} one {سورة واحدة} two {سورتان} few {{formatted} سور} other {{formatted} سورة}}",
+    "noResults": "لا توجد سورة تطابق «{query}»",
+    "noResultsHint": "جرّب اسم السورة بلا تشكيل، أو رقمها من ١ إلى ١١٤، أو اسمها بالحروف اللاتينية."
+  },
+  "Surah": {
+    "name": "سورة {name}",
+    "ayahs": "{count, plural, one {آية واحدة} two {آيتان} few {{formatted} آيات} other {{formatted} آية}}",
+    "revelation": {
+      "makkah": "مكية",
+      "madinah": "مدنية"
+    }
+  },
+  "SurahPage": {
+    "metaDescription": "سورة {name}، السورة رقم {number} في المصحف، {place}، وعدد آياتها {ayahs}.",
+    "details": "بيانات السورة",
+    "order": "ترتيبها في المصحف",
+    "ayahCount": "عدد آياتها",
+    "revelation": "نزولها",
+    "emptyTitle": "نص الآيات لم يُضف بعد",
+    "emptyBody": "تعرض هذه النسخة بيانات السور فقط. سيظهر نص السورة هنا بعد اعتماد مصدر مرخَّص لنشره.",
+    "pager": "السور المجاورة",
+    "previous": "السورة السابقة",
+    "next": "السورة التالية",
+    "backToIndex": "فهرس السور"
+  },
+  "NotFound": {
+    "title": "الصفحة غير موجودة",
+    "body": "لا توجد صفحة بهذا العنوان. السور مرقّمة من ١ إلى ١١٤.",
+    "back": "افتح فهرس السور"
+  }
+}

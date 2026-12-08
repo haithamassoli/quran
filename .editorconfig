@@ -1,0 +1,49 @@
+# https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+# Kotlin. ktlint (run through Spotless) reads this section. The three ktlint
+# keys repeat the overrides in build-logic/src/main/kotlin/quran.spotless.gradle.kts,
+# so the IDE and the build agree; change them in both places.
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
+ktlint_code_style = ktlint_official
+# @Composable functions are PascalCase by convention.
+ktlint_function_naming_ignore_when_annotated_with = Composable
+
+[*.swift]
+indent_size = 4
+
+# Android resources and manifests.
+[*.xml]
+indent_size = 4
+
+[*.{java,gradle,pro}]
+indent_size = 4
+
+[*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,json,jsonc,css,yml,yaml}]
+indent_size = 2
+
+# Two trailing spaces are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false
+
+[{Makefile,*.mk}]
+indent_style = tab
+
+[*.{bat,cmd}]
+end_of_line = crlf
+
+# Written by Xcode, with tabs. Leave it the way Xcode writes it.
+[*.pbxproj]
+indent_style = tab
+indent_size = unset
+trim_trailing_whitespace = false
