@@ -15,6 +15,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.pack.PackImageCache
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
@@ -27,7 +28,7 @@ import kotlinx.coroutines.CancellationException
  * One page on each side is composed ahead of time, so its data and line masks are loaded and decoded (in the
  * background) before it scrolls into view.
  *
- * @param starred the starred ayahs of the whole mushaf; each page picks its own.
+ * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
  */
 @Composable
 internal fun MushafPager(
@@ -37,7 +38,7 @@ internal fun MushafPager(
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
     showSections: Boolean,
-    starred: Set<AyahKey>,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
     selection: PageSelection?,
     onTap: () -> Unit,
     onLongPress: (PageSelection) -> Unit,
@@ -65,7 +66,7 @@ internal fun MushafPager(
                     numbersFont = numbersFont,
                     measurer = measurer,
                     showSections = showSections,
-                    starred = starred,
+                    bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
@@ -85,7 +86,7 @@ private fun PageContent(
     numbersFont: FontFamily?,
     measurer: PageTextMeasurer,
     showSections: Boolean,
-    starred: Set<AyahKey>,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
@@ -103,13 +104,14 @@ private fun PageContent(
                 null
             }
     }
-    // Only this page's starred ayahs, so starring an ayah elsewhere leaves this page's drawing alone.
-    val starredHere =
-        remember(page, starred) {
+    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone.
+    val bookmarksHere =
+        remember(page, bookmarkColors) {
             page
                 ?.page
-                ?.markers
-                ?.mapNotNullTo(HashSet()) { marker -> marker.ayah.takeIf { it in starred } }
+                ?.ayahs
+                ?.mapNotNull { ayah -> bookmarkColors[ayah.key]?.let { ayah.key to it } }
+                ?.toMap()
                 .orEmpty()
         }
     MushafPageView(
@@ -119,7 +121,7 @@ private fun PageContent(
         numbersFont = numbersFont,
         measurer = measurer,
         showSections = showSections,
-        starred = starredHere,
+        bookmarkColors = bookmarksHere,
         selectedAyah = selectedAyah,
         onTap = onTap,
         onLongPress = onLongPress,

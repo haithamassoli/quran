@@ -3,20 +3,20 @@ package io.github.haithamassoli44.quran.data.bookmarks
 import io.github.haithamassoli44.quran.core.AyahKey
 import kotlinx.coroutines.flow.Flow
 
-/** The reader's bookmarks, persisted on the device. */
+/** The reader's bookmarks (الفواصل), persisted on the device: at most one ayah per [BookmarkColor]. */
 interface BookmarkRepository {
-    /** All bookmarks, newest first. Emits again whenever a bookmark is added or removed. */
+    /**
+     * The placed bookmarks in [BookmarkColor] order; a colour that marks no ayah is absent. Emits again whenever
+     * a bookmark is placed, moved or removed.
+     */
     val bookmarks: Flow<List<Bookmark>>
 
-    /** Whether [key] is bookmarked. Emits again whenever that changes. */
-    fun isBookmarked(key: AyahKey): Flow<Boolean>
+    /** Places the bookmark of [color] on [key], moving it from the ayah it marked before, if any. */
+    suspend fun place(
+        color: BookmarkColor,
+        key: AyahKey,
+    )
 
-    /** Bookmarks [key]. Does nothing when it is bookmarked already. */
-    suspend fun add(key: AyahKey)
-
-    /** Removes the bookmark on [key]. Does nothing when there is none. */
-    suspend fun remove(key: AyahKey)
-
-    /** Removes the bookmark on [key] if there is one, adds it otherwise. Returns whether [key] is bookmarked now. */
-    suspend fun toggle(key: AyahKey): Boolean
+    /** Removes the bookmark of [color]. Does nothing when it marks no ayah. */
+    suspend fun remove(color: BookmarkColor)
 }

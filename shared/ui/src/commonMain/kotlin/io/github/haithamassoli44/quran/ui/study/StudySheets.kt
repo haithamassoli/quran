@@ -13,8 +13,9 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
- * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧», star and share
- * actions, and the «المكتبة — التفسير ومعاني الكلمات» card opening [onOpenTafsir].
+ * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧» with the share
+ * action, the bookmark card (الفواصل), and the «المكتبة — التفسير ومعاني الكلمات» card opening [onOpenTafsir].
+ * Placing or removing a bookmark closes the sheet, so the reader sees the ayah take the bookmark's colour.
  */
 @Composable
 fun AyahActionsSheet(
@@ -31,7 +32,7 @@ fun AyahActionsSheet(
     StudySheet(onDismiss = onDismiss) {
         AyahActionsContent(
             state = state,
-            onToggleStar = viewModel::toggleStar,
+            onToggleBookmark = { color -> viewModel.toggleBookmark(color, onDone = onDismiss) },
             onShare = share,
             onOpenLibrary = {
                 onDismiss()
@@ -88,6 +89,7 @@ val studyModule: Module =
             AyahActionsViewModel(
                 ayah = ayah,
                 studyRepository = get(),
+                mushafRepository = get(),
                 bookmarkRepository = get(),
                 logger = get(),
             )

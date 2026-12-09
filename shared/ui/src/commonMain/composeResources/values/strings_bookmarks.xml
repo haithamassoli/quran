@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bookmarks (الفواصل): the colours as listed, and the full bookmark name. -->
+    <string name="bookmark_color_red">Red</string>
+    <string name="bookmark_color_yellow">Yellow</string>
+    <string name="bookmark_color_green">Green</string>
+    <string name="bookmark_color_blue">Blue</string>
+    <string name="bookmark_name_red">Red bookmark</string>
+    <string name="bookmark_name_yellow">Yellow bookmark</string>
+    <string name="bookmark_name_green">Green bookmark</string>
+    <string name="bookmark_name_blue">Blue bookmark</string>
+    <!-- The ayah (Al-Baqarah: 66), the page number. -->
+    <string name="bookmark_location">%1$s - Page %2$s</string>
+    <string name="bookmark_time_am">AM</string>
+    <string name="bookmark_time_pm">PM</string>
+    <!-- The bookmark name. -->
+    <string name="bookmark_remove">Remove %1$s</string>
+
+    <!-- Ayah sheet -->
+    <string name="bookmark_other">Other bookmark…</string>
+
+    <!-- Bookmarks tab of the index -->
+    <string name="bookmarks_title">Bookmarks</string>
+    <string name="bookmarks_edit">Edit</string>
+    <string name="bookmarks_done">Done</string>
+    <string name="bookmarks_empty">Long-press an ayah and pick a bookmark colour to see it here.</string>
+</resources>

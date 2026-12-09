@@ -13,26 +13,24 @@ internal class RoomBookmarkRepository(
     private val clock: Clock = Clock.System,
 ) : BookmarkRepository {
     override val bookmarks: Flow<List<Bookmark>> =
-        dao.observeAll().map { entities -> entities.mapNotNull { it.toBookmark() } }
+        dao.observeAll().map { entities -> entities.mapNotNull { it.toBookmark() }.sortedBy { it.color } }
 
-    override fun isBookmarked(key: AyahKey): Flow<Boolean> = dao.observeExists(key.surah, key.ayah)
-
-    override suspend fun add(key: AyahKey) {
-        dao.insert(BookmarkEntity(key.surah, key.ayah, clock.now().toEpochMilliseconds()))
+    override suspend fun place(
+        color: BookmarkColor,
+        key: AyahKey,
+    ) {
+        dao.upsert(BookmarkEntity(color.storageId, key.surah, key.ayah, clock.now().toEpochMilliseconds()))
     }
 
-    override suspend fun remove(key: AyahKey) {
-        dao.delete(key.surah, key.ayah)
+    override suspend fun remove(color: BookmarkColor) {
+        dao.delete(color.storageId)
     }
 
-    override suspend fun toggle(key: AyahKey): Boolean {
-        val removed = dao.delete(key.surah, key.ayah) > 0
-        if (!removed) add(key)
-        return !removed
+    // A row of an unknown colour (written by a newer version) or one that does not point at an existing ayah
+    // is skipped rather than failing the whole list.
+    private fun BookmarkEntity.toBookmark(): Bookmark? {
+        val color = BookmarkColor.fromStorageId(color) ?: return null
+        val key = AyahKey.of(surah, ayah) ?: return null
+        return Bookmark(color, key, Instant.fromEpochMilliseconds(placedAt))
     }
-
-    // A row that does not point at an existing ayah cannot have been written by this class; skip it
-    // rather than fail the whole list.
-    private fun BookmarkEntity.toBookmark(): Bookmark? =
-        AyahKey.of(surah, ayah)?.let { Bookmark(it, Instant.fromEpochMilliseconds(createdAt)) }
 }

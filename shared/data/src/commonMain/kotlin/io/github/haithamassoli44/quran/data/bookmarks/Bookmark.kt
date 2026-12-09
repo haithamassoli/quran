@@ -3,8 +3,9 @@ package io.github.haithamassoli44.quran.data.bookmarks
 import io.github.haithamassoli44.quran.core.AyahKey
 import kotlin.time.Instant
 
-/** An ayah the reader saved, and when. */
+/** The bookmark of [color], placed on the ayah [key] at [placedAt]. */
 data class Bookmark(
+    val color: BookmarkColor,
     val key: AyahKey,
-    val createdAt: Instant,
+    val placedAt: Instant,
 )

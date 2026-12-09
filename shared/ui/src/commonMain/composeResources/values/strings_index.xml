@@ -11,11 +11,5 @@
     <string name="index_load_failed">The index could not be loaded.</string>
 
     <string name="index_tab_surahs">Surahs</string>
-    <string name="index_tab_starred">Starred</string>
-
-    <string name="starred_title">Starred</string>
-    <!-- Surah name, ayah number. -->
-    <string name="starred_ayah">%1$s: %2$s</string>
-    <string name="starred_page">Page %1$s</string>
-    <string name="starred_empty">No starred ayahs yet. Long-press an ayah and tap the star to add it here.</string>
+    <string name="index_tab_bookmarks">Bookmarks</string>
 </resources>

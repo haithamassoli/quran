@@ -2,18 +2,29 @@ package io.github.haithamassoli44.quran.ui.study
 
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.study.AyahStudy
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.GREEN
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.RED
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.YELLOW
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 internal class AyahActionsViewModelTest : MainDispatcherTest() {
     private val ayah = AyahKey(2, 67)
+    private val mushaf =
+        FakeMushafRepository(
+            pages =
+                mapOf(
+                    1 to listOf(AyahKey(1, 1)),
+                    10 to listOf(ayah, AyahKey(2, 66)),
+                ),
+        )
 
     private fun viewModel(
         study: FakeStudyRepository =
@@ -22,7 +33,7 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
                 tafsirTexts = mapOf(ayah to mapOf(1 to "mokhtasar text", 3 to "saadi text")),
             ),
         bookmarks: FakeBookmarkRepository = FakeBookmarkRepository(),
-    ) = AyahActionsViewModel(ayah, study, bookmarks, logger)
+    ) = AyahActionsViewModel(ayah, study, mushaf, bookmarks, logger)
 
     @Test
     fun loadsTheTextAndTheFirstTafsir() =
@@ -36,31 +47,55 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun followsTheStoredStar() =
+    fun listsEveryColourWithTheAyahAndPageItMarks() =
         runTest {
-            val bookmarks = FakeBookmarkRepository(initial = listOf(ayah))
-            val viewModel = viewModel(bookmarks = bookmarks)
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(YELLOW to AyahKey(2, 66)))
+            val slots =
+                viewModel(bookmarks = bookmarks)
+                    .state.value.bookmarks
+                    .orEmpty()
 
-            assertTrue(viewModel.state.value.isStarred)
-
-            bookmarks.remove(ayah)
-
-            assertFalse(viewModel.state.value.isStarred)
+            assertEquals(BookmarkColor.entries, slots.map { it.color })
+            val yellow = slots.single { it.color == YELLOW }.placed
+            assertEquals(AyahKey(2, 66), yellow?.key)
+            assertEquals(10, yellow?.page)
+            assertEquals(listOf(YELLOW), slots.filter { it.placed != null }.map { it.color })
         }
 
     @Test
-    fun togglingTheStarAddsAndRemovesIt() =
+    fun tappingAColourPlacesItHereThenReportsDone() =
         runTest {
-            val bookmarks = FakeBookmarkRepository()
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(GREEN to AyahKey(1, 1)))
+            val viewModel = viewModel(bookmarks = bookmarks)
+            var done = 0
+
+            viewModel.toggleBookmark(GREEN) { done++ }
+
+            assertEquals(mapOf(GREEN to ayah), bookmarks.placed)
+            assertEquals(1, done)
+        }
+
+    @Test
+    fun tappingTheColourThatMarksThisAyahRemovesIt() =
+        runTest {
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(RED to ayah, YELLOW to ayah))
             val viewModel = viewModel(bookmarks = bookmarks)
 
-            viewModel.toggleStar()
-            assertEquals(listOf(ayah), bookmarks.keys)
-            assertTrue(viewModel.state.value.isStarred)
+            viewModel.toggleBookmark(RED) {}
 
-            viewModel.toggleStar()
-            assertEquals(emptyList(), bookmarks.keys)
-            assertFalse(viewModel.state.value.isStarred)
+            assertEquals(mapOf(YELLOW to ayah), bookmarks.placed)
+        }
+
+    @Test
+    fun aFailedWriteStillReportsDone() =
+        runTest {
+            val bookmarks = FakeBookmarkRepository().apply { failing = true }
+            var done = false
+
+            viewModel(bookmarks = bookmarks).toggleBookmark(RED) { done = true }
+
+            assertEquals(emptyMap(), bookmarks.placed)
+            assertEquals(true, done)
         }
 
     @Test
@@ -71,7 +106,6 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             assertNull(state.ayahText)
             assertNull(state.tafsirPreview)
-            assertFalse(state.isStarred)
         }
 
     private companion object {

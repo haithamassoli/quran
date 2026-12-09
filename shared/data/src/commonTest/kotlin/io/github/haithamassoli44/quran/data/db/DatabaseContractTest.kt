@@ -8,6 +8,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import app.cash.turbine.test
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
 import io.github.haithamassoli44.quran.data.bookmarks.TestClock
@@ -22,8 +23,6 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -44,57 +43,38 @@ abstract class DatabaseContractTest {
     }
 
     @Test
-    fun insertedBookmarksAreObservedNewestFirst() =
+    fun upsertReplacesTheRowOfTheSameColour() =
         runTest {
-            dao.insert(BookmarkEntity(surah = 1, ayah = 1, createdAt = 1_000))
-            dao.insert(BookmarkEntity(surah = 2, ayah = 255, createdAt = 3_000))
-            dao.insert(BookmarkEntity(surah = 18, ayah = 10, createdAt = 2_000))
+            dao.upsert(BookmarkEntity(color = "red", surah = 1, ayah = 1, placedAt = 1_000))
+            dao.upsert(BookmarkEntity(color = "blue", surah = 18, ayah = 10, placedAt = 2_000))
+            dao.upsert(BookmarkEntity(color = "red", surah = 2, ayah = 255, placedAt = 3_000))
 
             assertEquals(
-                listOf(2 to 255, 18 to 10, 1 to 1),
-                dao.observeAll().first().map { it.surah to it.ayah },
+                setOf(BookmarkEntity("red", 2, 255, 3_000), BookmarkEntity("blue", 18, 10, 2_000)),
+                dao.observeAll().first().toSet(),
             )
-        }
-
-    @Test
-    fun bookmarksWithTheSameTimeAreInMushafOrder() =
-        runTest {
-            dao.insert(BookmarkEntity(surah = 3, ayah = 2, createdAt = 1_000))
-            dao.insert(BookmarkEntity(surah = 2, ayah = 9, createdAt = 1_000))
-            dao.insert(BookmarkEntity(surah = 2, ayah = 4, createdAt = 1_000))
-
-            assertEquals(listOf(2 to 4, 2 to 9, 3 to 2), dao.observeAll().first().map { it.surah to it.ayah })
-        }
-
-    @Test
-    fun insertIgnoresAnAyahThatIsBookmarkedAlready() =
-        runTest {
-            dao.insert(BookmarkEntity(surah = 2, ayah = 255, createdAt = 1_000))
-            dao.insert(BookmarkEntity(surah = 2, ayah = 255, createdAt = 9_000))
-
-            assertEquals(listOf(BookmarkEntity(2, 255, 1_000)), dao.observeAll().first())
         }
 
     @Test
     fun deleteReportsWhetherARowWasRemoved() =
         runTest {
-            dao.insert(BookmarkEntity(surah = 2, ayah = 255, createdAt = 1_000))
+            dao.upsert(BookmarkEntity(color = "green", surah = 2, ayah = 255, placedAt = 1_000))
 
-            assertEquals(0, dao.delete(surah = 2, ayah = 254))
-            assertEquals(1, dao.delete(surah = 2, ayah = 255))
-            assertEquals(0, dao.delete(surah = 2, ayah = 255))
+            assertEquals(0, dao.delete("red"))
+            assertEquals(1, dao.delete("green"))
+            assertEquals(0, dao.delete("green"))
             assertEquals(emptyList(), dao.observeAll().first())
         }
 
     @Test
-    fun observeExistsFollowsInsertsAndDeletes() =
+    fun observeAllFollowsChanges() =
         runTest {
-            dao.observeExists(surah = 36, ayah = 1).test {
-                assertFalse(awaitItem())
-                dao.insert(BookmarkEntity(surah = 36, ayah = 1, createdAt = 1_000))
-                assertTrue(awaitItem())
-                dao.delete(surah = 36, ayah = 1)
-                assertFalse(awaitItem())
+            dao.observeAll().test {
+                assertEquals(emptyList(), awaitItem())
+                dao.upsert(BookmarkEntity(color = "yellow", surah = 36, ayah = 1, placedAt = 1_000))
+                assertEquals(listOf(BookmarkEntity("yellow", 36, 1, 1_000)), awaitItem())
+                dao.delete("yellow")
+                assertEquals(emptyList(), awaitItem())
             }
         }
 
@@ -104,14 +84,17 @@ abstract class DatabaseContractTest {
             val clock = TestClock()
             val repository = RoomBookmarkRepository(dao, clock)
 
-            assertTrue(repository.toggle(AyahKey(112, 1)))
+            repository.place(BookmarkColor.BLUE, AyahKey(112, 1))
             clock.advanceBy(1.seconds)
-            assertTrue(repository.toggle(AyahKey(2, 255)))
-            assertEquals(listOf(AyahKey(2, 255), AyahKey(112, 1)), repository.bookmarks.first().map { it.key })
+            repository.place(BookmarkColor.RED, AyahKey(2, 255))
+            repository.place(BookmarkColor.BLUE, AyahKey(36, 1))
+            assertEquals(
+                listOf(BookmarkColor.RED to AyahKey(2, 255), BookmarkColor.BLUE to AyahKey(36, 1)),
+                repository.bookmarks.first().map { it.color to it.key },
+            )
 
-            assertFalse(repository.toggle(AyahKey(112, 1)))
-            assertFalse(repository.isBookmarked(AyahKey(112, 1)).first())
-            assertEquals(listOf(AyahKey(2, 255)), repository.bookmarks.first().map { it.key })
+            repository.remove(BookmarkColor.RED)
+            assertEquals(listOf(AyahKey(36, 1)), repository.bookmarks.first().map { it.key })
         }
 
     @Test
@@ -132,7 +115,7 @@ abstract class DatabaseContractTest {
                 val bookmarks = koinApplication.koin.get<BookmarkRepository>()
                 val settings = koinApplication.koin.get<SettingsRepository>()
 
-                bookmarks.add(AyahKey(1, 1))
+                bookmarks.place(BookmarkColor.GREEN, AyahKey(1, 1))
                 settings.setThemeMode(ThemeMode.DARK)
 
                 assertEquals(listOf(AyahKey(1, 1)), bookmarks.bookmarks.first().map { it.key })

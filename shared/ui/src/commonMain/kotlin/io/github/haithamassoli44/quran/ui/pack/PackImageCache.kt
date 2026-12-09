@@ -40,12 +40,15 @@ internal class PageOrnaments(
     val quarterMarkerLeft: ImageBitmap?,
     val quarterMarkerRight: ImageBitmap?,
     /**
-     * The marker frame of a starred ayah: `verse_marker_outline` by day; by night the night [verseMarker], as
+     * The marker frame of a bookmarked ayah: `verse_marker_outline` by day; by night the night [verseMarker], as
      * the Ayah app has no night outline (spec 01 §3.3).
      */
     val badgeFrame: ImageBitmap?,
-    /** The star drawn over [badgeFrame] instead of the ayah number, tinted at draw time (day file in both themes). */
-    val starSymbol: ImageBitmap?,
+    /**
+     * The bookmark drawn over [badgeFrame] instead of the ayah number, tinted with the bookmark colour at draw
+     * time (day file in both themes).
+     */
+    val bookmarkSymbol: ImageBitmap?,
 )
 
 /**
@@ -112,7 +115,7 @@ internal class PackImageCache(
 
     private suspend fun decodeOrnaments(night: Boolean): PageOrnaments =
         coroutineScope {
-            // The night theme draws a starred ayah on the plain night frame, so the outline is not needed.
+            // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
             val needed = if (night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
             val decoded =
                 needed.associateWith { name ->
@@ -129,7 +132,7 @@ internal class PackImageCache(
                 quarterMarkerLeft = get(Ornament.QUARTER_MARKER_LEFT),
                 quarterMarkerRight = get(Ornament.QUARTER_MARKER_RIGHT),
                 badgeFrame = if (night) verseMarker else get(Ornament.VERSE_MARKER_OUTLINE),
-                starSymbol = get(Ornament.VERSE_MARKER_STAR_SYMBOL),
+                bookmarkSymbol = get(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL),
             )
         }
 

@@ -21,6 +21,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
 import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
@@ -35,7 +36,7 @@ import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
  * Any input may be `null` while it is still loading; the page then draws what it has.
  *
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
- * @param starred the ayahs of this page whose marker shows the star badge.
+ * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
  */
@@ -47,7 +48,7 @@ internal fun MushafPageView(
     numbersFont: FontFamily?,
     measurer: PageTextMeasurer,
     showSections: Boolean,
-    starred: Set<AyahKey>,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
@@ -107,7 +108,7 @@ internal fun MushafPageView(
                                     colors = colors,
                                     textTint = tint,
                                     showSections = showSections,
-                                    starred = starred,
+                                    bookmarkColors = bookmarkColors,
                                     selectedAyah = selectedAyah,
                                 )
                             }

@@ -2,13 +2,15 @@ package io.github.haithamassoli44.quran.data.bookmarks
 
 import app.cash.turbine.test
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.BLUE
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.GREEN
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.RED
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.YELLOW
 import io.github.haithamassoli44.quran.data.db.BookmarkEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -23,80 +25,56 @@ class RoomBookmarkRepositoryTest {
     fun startsEmpty() =
         runTest {
             assertEquals(emptyList(), repository.bookmarks.first())
-            assertFalse(repository.isBookmarked(ayatAlKursi).first())
         }
 
     @Test
-    fun addStoresTheBookmarkWithTheCurrentTime() =
+    fun placeStoresTheAyahWithTheCurrentTime() =
         runTest {
-            val createdAt = clock.now()
-            repository.add(ayatAlKursi)
+            val placedAt = clock.now()
+            repository.place(YELLOW, ayatAlKursi)
 
-            assertEquals(listOf(Bookmark(ayatAlKursi, createdAt)), repository.bookmarks.first())
-            assertTrue(repository.isBookmarked(ayatAlKursi).first())
-            assertFalse(repository.isBookmarked(alFatihah).first())
+            assertEquals(listOf(Bookmark(YELLOW, ayatAlKursi, placedAt)), repository.bookmarks.first())
         }
 
     @Test
-    fun addingTwiceKeepsTheFirstBookmark() =
+    fun placingAColourAgainMovesIt() =
         runTest {
-            val createdAt = clock.now()
-            repository.add(ayatAlKursi)
+            repository.place(RED, alFatihah)
             clock.advanceBy(5.seconds)
-            repository.add(ayatAlKursi)
+            val movedAt = clock.now()
+            repository.place(RED, ayatAlKursi)
 
-            assertEquals(listOf(Bookmark(ayatAlKursi, createdAt)), repository.bookmarks.first())
+            assertEquals(listOf(Bookmark(RED, ayatAlKursi, movedAt)), repository.bookmarks.first())
         }
 
     @Test
-    fun bookmarksAreNewestFirst() =
+    fun bookmarksAreInColourOrderWhateverTheOrderTheyWerePlacedIn() =
         runTest {
-            repository.add(alFatihah)
-            clock.advanceBy(1.seconds)
-            repository.add(AyahKey(114, 6))
-            clock.advanceBy(1.seconds)
-            repository.add(ayatAlKursi)
+            repository.place(BLUE, alFatihah)
+            repository.place(RED, AyahKey(114, 6))
+            repository.place(GREEN, ayatAlKursi)
 
-            assertEquals(
-                listOf(ayatAlKursi, AyahKey(114, 6), alFatihah),
-                repository.bookmarks.first().map { it.key },
-            )
+            assertEquals(listOf(RED, GREEN, BLUE), repository.bookmarks.first().map { it.color })
         }
 
     @Test
-    fun removeDeletesOnlyThatBookmark() =
+    fun twoColoursCanMarkTheSameAyah() =
         runTest {
-            repository.add(alFatihah)
-            repository.add(ayatAlKursi)
-            repository.remove(alFatihah)
-            repository.remove(AyahKey(3, 3))
+            repository.place(RED, ayatAlKursi)
+            repository.place(GREEN, ayatAlKursi)
 
-            assertEquals(listOf(ayatAlKursi), repository.bookmarks.first().map { it.key })
+            assertEquals(listOf(ayatAlKursi, ayatAlKursi), repository.bookmarks.first().map { it.key })
         }
 
     @Test
-    fun toggleAddsThenRemovesAndReportsTheNewState() =
+    fun removeDeletesOnlyThatColour() =
         runTest {
-            assertTrue(repository.toggle(ayatAlKursi))
-            assertTrue(repository.isBookmarked(ayatAlKursi).first())
+            repository.place(RED, alFatihah)
+            repository.place(YELLOW, ayatAlKursi)
+            repository.remove(RED)
+            repository.remove(BLUE)
 
-            assertFalse(repository.toggle(ayatAlKursi))
-            assertFalse(repository.isBookmarked(ayatAlKursi).first())
-            assertEquals(emptyList(), repository.bookmarks.first())
-        }
-
-    @Test
-    fun isBookmarkedEmitsOnEveryChange() =
-        runTest {
-            repository.isBookmarked(ayatAlKursi).test {
-                assertFalse(awaitItem())
-                repository.add(ayatAlKursi)
-                assertTrue(awaitItem())
-                repository.add(alFatihah)
-                expectNoEvents()
-                repository.remove(ayatAlKursi)
-                assertFalse(awaitItem())
-            }
+            assertEquals(listOf(YELLOW), repository.bookmarks.first().map { it.color })
         }
 
     @Test
@@ -104,28 +82,44 @@ class RoomBookmarkRepositoryTest {
         runTest {
             repository.bookmarks.test {
                 assertEquals(emptyList(), awaitItem())
-                repository.add(alFatihah)
+                repository.place(RED, alFatihah)
                 assertEquals(listOf(alFatihah), awaitItem().map { it.key })
-                repository.toggle(alFatihah)
+                repository.place(RED, ayatAlKursi)
+                assertEquals(listOf(ayatAlKursi), awaitItem().map { it.key })
+                repository.remove(RED)
                 assertEquals(emptyList(), awaitItem())
             }
         }
 
     @Test
-    fun rowsThatPointAtNoAyahAreSkipped() =
+    fun rowsOfUnknownColoursOrMissingAyahsAreSkipped() =
         runTest {
             val dao =
                 FakeBookmarkDao(
                     listOf(
-                        BookmarkEntity(surah = 1, ayah = 7, createdAt = 2_000),
-                        BookmarkEntity(surah = 1, ayah = 8, createdAt = 3_000),
-                        BookmarkEntity(surah = 115, ayah = 1, createdAt = 4_000),
+                        BookmarkEntity(color = "green", surah = 1, ayah = 7, placedAt = 2_000),
+                        BookmarkEntity(color = "red", surah = 1, ayah = 8, placedAt = 3_000),
+                        BookmarkEntity(color = "blue", surah = 115, ayah = 1, placedAt = 4_000),
+                        BookmarkEntity(color = "teal", surah = 2, ayah = 2, placedAt = 5_000),
                     ),
                 )
 
             assertEquals(
-                listOf(Bookmark(AyahKey(1, 7), Instant.fromEpochMilliseconds(2_000))),
+                listOf(Bookmark(GREEN, AyahKey(1, 7), Instant.fromEpochMilliseconds(2_000))),
                 RoomBookmarkRepository(dao, clock).bookmarks.first(),
             )
         }
+
+    @Test
+    fun everyColourHasADistinctStorageIdThatReadsBack() {
+        assertEquals(
+            BookmarkColor.entries.size,
+            BookmarkColor.entries
+                .map { it.storageId }
+                .toSet()
+                .size,
+        )
+        BookmarkColor.entries.forEach { assertEquals(it, BookmarkColor.fromStorageId(it.storageId)) }
+        assertEquals(null, BookmarkColor.fromStorageId("teal"))
+    }
 }

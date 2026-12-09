@@ -28,9 +28,11 @@ import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.toArabicIndicDigits
 import io.github.haithamassoli44.quran.core.util.LruMap
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
 import io.github.haithamassoli44.quran.ui.theme.AyahColors
+import io.github.haithamassoli44.quran.ui.theme.bookmark
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
@@ -181,7 +183,8 @@ internal fun Density.layoutFooterTexts(
  * Draws the image area with its top-left corner at the origin, in Ayah's order: highlight rows, ayah markers,
  * surah title frames, then the line images on top.
  *
- * @param starred the ayahs of the page whose marker shows the star badge instead of the number.
+ * @param bookmarkColors the bookmarked ayahs of the page: highlighted in the bookmark colour, their marker showing
+ *   the bookmark badge instead of the number.
  */
 internal fun DrawScope.drawImageArea(
     page: ReaderPage?,
@@ -192,12 +195,12 @@ internal fun DrawScope.drawImageArea(
     colors: AyahColors,
     textTint: ColorFilter,
     showSections: Boolean,
-    starred: Set<AyahKey>,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
 ) {
     if (page != null) {
-        drawHighlights(page, geometry, colors, showSections, selectedAyah)
-        drawMarkers(page, texts, ornaments, geometry, starred, starTint(colors))
+        drawHighlights(page, geometry, colors, showSections, bookmarkColors, selectedAyah)
+        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
         }
@@ -210,12 +213,16 @@ private fun DrawScope.drawHighlights(
     geometry: PageGeometry,
     colors: AyahColors,
     showSections: Boolean,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
 ) {
     for (ayah in page.page.ayahs) {
+        // Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading.
+        val bookmark = bookmarkColors[ayah.key]
         val color =
             when {
                 ayah.key == selectedAyah -> colors.quranSelection
+                bookmark != null -> colors.bookmark(bookmark).selection
                 showSections && ayah.isShadedSection -> colors.quranSection
                 else -> continue
             }
@@ -224,24 +231,26 @@ private fun DrawScope.drawHighlights(
 }
 
 /**
- * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a starred ayah the badge frame with the
- * star tinted on top and no number. Without the badge bitmaps (an older pack) a starred ayah draws plainly.
+ * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with
+ * the bookmark symbol on top, tinted with the bookmark colour (`*_bookmark_verse_marker`, which equals the icon
+ * colour), and no number. Without the badge bitmaps (an older pack) a bookmarked ayah's marker draws plainly.
  */
 private fun DrawScope.drawMarkers(
     page: ReaderPage,
     texts: PageTexts?,
     ornaments: PageOrnaments?,
     geometry: PageGeometry,
-    starred: Set<AyahKey>,
-    starTint: ColorFilter,
+    colors: AyahColors,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
 ) {
     page.page.markers.forEachIndexed { index, marker ->
         val rect = geometry.markerRect(marker)
-        val star = ornaments?.starSymbol?.takeIf { marker.ayah in starred }
-        val frame = if (star != null) ornaments?.badgeFrame ?: ornaments?.verseMarker else ornaments?.verseMarker
+        val bookmark = bookmarkColors[marker.ayah]
+        val symbol = ornaments?.bookmarkSymbol?.takeIf { bookmark != null }
+        val frame = if (symbol != null) ornaments?.badgeFrame ?: ornaments?.verseMarker else ornaments?.verseMarker
         frame?.let { drawBitmap(it, rect) }
-        if (star != null) {
-            drawBitmap(star, rect, colorFilter = starTint)
+        if (symbol != null && bookmark != null) {
+            drawBitmap(symbol, rect, colorFilter = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn))
         } else {
             texts?.markerNumbers?.getOrNull(index)?.let { drawText(it.layout, topLeft = it.topLeft) }
         }
@@ -301,9 +310,6 @@ internal fun DrawScope.drawFooter(
 
 /** The tint that turns the black-on-transparent line masks into text of [color]. */
 internal fun textTint(color: Color): ColorFilter = ColorFilter.tint(color, BlendMode.SrcIn)
-
-/** The star badge's tint, `orange_bookmark_verse_marker`: the orange bookmark icon colour (spec 02 §2). */
-private fun starTint(colors: AyahColors): ColorFilter = ColorFilter.tint(colors.bookmarkOrange.icon, BlendMode.SrcIn)
 
 private fun DrawScope.drawRect(
     color: Color,

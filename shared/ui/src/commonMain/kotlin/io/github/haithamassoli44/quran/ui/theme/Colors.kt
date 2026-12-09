@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 
 /*
  * The colour system follows the Ayah app (com.ayah 7.8.2, res/values/colors.xml and values-night/colors.xml).
@@ -235,3 +236,12 @@ internal val DarkColors: ColorScheme =
     )
 
 internal val LocalAyahColors = staticCompositionLocalOf { LightAyahColors }
+
+/** The swatch of a bookmark [color]: its icon colour (also the marker tint) and its page highlight. */
+internal fun AyahColors.bookmark(color: BookmarkColor): BookmarkSwatch =
+    when (color) {
+        BookmarkColor.RED -> bookmarkRed
+        BookmarkColor.YELLOW -> bookmarkYellow
+        BookmarkColor.GREEN -> bookmarkGreen
+        BookmarkColor.BLUE -> bookmarkBlue
+    }

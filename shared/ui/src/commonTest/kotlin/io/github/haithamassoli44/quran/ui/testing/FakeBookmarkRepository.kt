@@ -2,44 +2,44 @@ package io.github.haithamassoli44.quran.ui.testing
 
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+/** In-memory [BookmarkRepository]; every placement is one second after the previous one. */
 internal class FakeBookmarkRepository(
-    initial: List<AyahKey> = emptyList(),
+    initial: Map<BookmarkColor, AyahKey> = emptyMap(),
 ) : BookmarkRepository {
-    private val state = MutableStateFlow(initial.map { Bookmark(it, Instant.fromEpochMilliseconds(0)) })
+    private var clock = Instant.fromEpochMilliseconds(1_700_000_000_000)
+    private val state = MutableStateFlow(initial.mapValues { (color, key) -> Bookmark(color, key, tick()) })
 
-    val keys: List<AyahKey> get() = state.value.map { it.key }
+    /** The ayah each colour marks now. */
+    val placed: Map<BookmarkColor, AyahKey> get() = state.value.mapValues { it.value.key }
 
-    override val bookmarks: Flow<List<Bookmark>> = state
+    var failing = false
 
-    override fun isBookmarked(key: AyahKey): Flow<Boolean> =
-        state
-            .map { all ->
-                all.any {
-                    it.key == key
-                }
-            }.distinctUntilChanged()
+    override val bookmarks: Flow<List<Bookmark>> = state.map { all -> all.values.sortedBy { it.color } }
 
-    override suspend fun add(key: AyahKey) {
-        state.update { all ->
-            if (all.any { it.key == key }) all else listOf(Bookmark(key, Instant.fromEpochMilliseconds(0))) + all
-        }
+    override suspend fun place(
+        color: BookmarkColor,
+        key: AyahKey,
+    ) {
+        check(!failing) { "database unavailable" }
+        state.update { it + (color to Bookmark(color, key, tick())) }
     }
 
-    override suspend fun remove(key: AyahKey) {
-        state.update { all -> all.filterNot { it.key == key } }
+    override suspend fun remove(color: BookmarkColor) {
+        check(!failing) { "database unavailable" }
+        state.update { it - color }
     }
 
-    override suspend fun toggle(key: AyahKey): Boolean {
-        val wasBookmarked = state.value.any { it.key == key }
-        if (wasBookmarked) remove(key) else add(key)
-        return !wasBookmarked
+    private fun tick(): Instant {
+        clock += 1.seconds
+        return clock
     }
 }

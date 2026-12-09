@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- الفواصل: الألوان كما تظهر في القائمة، واسم الفاصل كاملًا. -->
+    <string name="bookmark_color_red">الأحمر</string>
+    <string name="bookmark_color_yellow">الأصفر</string>
+    <string name="bookmark_color_green">الأخضر</string>
+    <string name="bookmark_color_blue">الأزرق</string>
+    <string name="bookmark_name_red">الفاصل الأحمر</string>
+    <string name="bookmark_name_yellow">الفاصل الأصفر</string>
+    <string name="bookmark_name_green">الفاصل الأخضر</string>
+    <string name="bookmark_name_blue">الفاصل الأزرق</string>
+    <!-- الآية (البقرة: ٦٦)، رقم الصفحة. -->
+    <string name="bookmark_location">%1$s - الصفحة %2$s</string>
+    <string name="bookmark_time_am">ص</string>
+    <string name="bookmark_time_pm">م</string>
+    <!-- اسم الفاصل. -->
+    <string name="bookmark_remove">إزالة %1$s</string>
+
+    <!-- ورقة الآية -->
+    <string name="bookmark_other">فاصل آخر…</string>
+
+    <!-- تبويب الفواصل في الفهرس -->
+    <string name="bookmarks_title">الفواصل</string>
+    <string name="bookmarks_edit">تحرير</string>
+    <string name="bookmarks_done">تم</string>
+    <string name="bookmarks_empty">اضغط مطولًا على آية ثم اختر لون الفاصل ليظهر هنا.</string>
+</resources>

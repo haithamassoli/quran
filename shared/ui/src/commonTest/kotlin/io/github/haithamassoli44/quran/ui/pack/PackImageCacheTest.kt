@@ -105,19 +105,19 @@ internal class PackImageCacheTest {
         }
 
     @Test
-    fun aStarredMarkerUsesTheOutlineByDayAndThePlainFrameByNight() =
+    fun aBookmarkedMarkerUsesTheOutlineByDayAndThePlainFrameByNight() =
         runTest {
             val cache = cache()
             val day = cache.ornaments(night = false)
             assertEquals("ornaments/verse_marker_outline.png", (day.badgeFrame as FakeImageBitmap).name)
-            assertEquals("ornaments/verse_marker_star_symbol.png", (day.starSymbol as FakeImageBitmap).name)
+            assertEquals("ornaments/verse_marker_bookmark_symbol.png", (day.bookmarkSymbol as FakeImageBitmap).name)
 
             decoded.clear()
             val night = cache.ornaments(night = true)
             assertSame(night.verseMarker, night.badgeFrame)
             assertEquals("ornaments/verse_marker_night.png", (night.badgeFrame as FakeImageBitmap).name)
-            // The star has no night file; the day one is tinted in both themes.
-            assertEquals("ornaments/verse_marker_star_symbol.png", (night.starSymbol as FakeImageBitmap).name)
+            // The bookmark symbol has no night file; the day one is tinted in both themes.
+            assertEquals("ornaments/verse_marker_bookmark_symbol.png", (night.bookmarkSymbol as FakeImageBitmap).name)
             assertTrue("ornaments/verse_marker_outline.png" !in decoded, "the outline is not decoded by night")
         }
 
@@ -158,12 +158,12 @@ private class FakePackFiles : DataPackFiles {
         return if (page to line in emptyLines) null else "lines/$page/$line.png".encodeToByteArray()
     }
 
-    // Like the real pack: the badge frame and star have no night file, so their day file is served.
+    // Like the real pack: the badge frame and symbol have no night file, so their day file is served.
     override suspend fun ornament(
         name: Ornament,
         night: Boolean,
     ): ByteArray {
-        val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_STAR_SYMBOL)
+        val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL)
         return "ornaments/${name.fileName}${if (nightVariant) "_night" else ""}.png".encodeToByteArray()
     }
 

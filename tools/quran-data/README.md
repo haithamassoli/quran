@@ -8,7 +8,7 @@ two existing apps:
   (meaning, i'rab, sarf, rasm, qiraat, word and root statistics), six tafsirs, the surah study (names,
   revelation, virtues, goals, ayah counts, statistics), the benefits of each page, quarters, sajdahs, and the word
   tap boxes of its mushaf layout.
-- **Ayah** (com.ayah): the mushaf line images, the marker, star badge, title and page-number frames and the number
+- **Ayah** (com.ayah): the mushaf line images, the marker, bookmark badge, title and page-number frames and the number
   and title fonts (from its APK), and the page geometry of the 1441 AH edition (from an export of its `quran.realm`): highlight rects,
   ayah markers, surah title frames, topic sections, and the juz, surah and quarter titles of the page header and
   footer.
@@ -85,8 +85,8 @@ has no pack and fail when a pack named with either setting is not there.
   quran-study.db                schema/study.sql     ~156 MB (plain TEXT, no compression)
   lines/{page}/{line}.png       9,046 Ayah line images, 1440×232, byte-identical (~100 MB)
   ornaments/{name}.png          verse_marker, chapter_header, page_marker, quarter_marker_left, quarter_marker_right,
-                                verse_marker_outline and verse_marker_star_symbol (the star badge of a starred ayah)
-  ornaments/{name}_night.png    the night variant of each frame; the star badge files have none
+                                verse_marker_outline and verse_marker_bookmark_symbol (the badge of a bookmarked ayah)
+  ornaments/{name}_night.png    the night variant of each frame; the badge files have none
   fonts/{name}.ttf              quran_numbers, quran_titles (Ayah), Hafs_18 (Surah)
 ```
 

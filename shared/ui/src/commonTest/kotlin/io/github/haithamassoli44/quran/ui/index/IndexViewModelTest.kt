@@ -2,17 +2,16 @@ package io.github.haithamassoli44.quran.ui.index
 
 import app.cash.turbine.test
 import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.study.AyahStudy
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
-import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
-import io.github.haithamassoli44.quran.ui.testing.TestIndex
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class IndexViewModelTest : MainDispatcherTest() {
     private val pages =
@@ -24,8 +23,7 @@ internal class IndexViewModelTest : MainDispatcherTest() {
     private val mushaf = FakeMushafRepository(pages = pages)
     private val bookmarks = FakeBookmarkRepository()
 
-    private fun viewModel(study: FakeStudyRepository = FakeStudyRepository()) =
-        IndexViewModel(mushaf, bookmarks, study, logger)
+    private fun viewModel() = IndexViewModel(mushaf, bookmarks, logger)
 
     @Test
     fun listsTheIndexWithNothingCurrentUntilThePageIsKnown() =
@@ -56,27 +54,32 @@ internal class IndexViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun listsStarredAyahsWithTheirPageAndText() =
+    fun listsEveryBookmarkColourWithItsPage() =
         runTest {
-            val key = AyahKey(2, 40)
-            val text = "يَٰبَنِيٓ إِسۡرَٰٓءِيلَ"
-            val study = AyahStudy(key, text, irab = null, nozool = null, tajweedNotes = null)
-            val viewModel = viewModel(FakeStudyRepository(ayahs = mapOf(key to study)))
+            val viewModel = viewModel()
             viewModel.state.test {
-                assertEquals(emptyList(), assertIs<IndexUiState.Ready>(expectMostRecentItem()).starred)
+                val empty = assertIs<IndexUiState.Ready>(expectMostRecentItem()).bookmarks.orEmpty()
+                assertEquals(BookmarkColor.entries, empty.map { it.color })
+                assertTrue(empty.all { it.placed == null })
 
-                bookmarks.add(key)
-                bookmarks.add(AyahKey(1, 1))
+                bookmarks.place(BookmarkColor.BLUE, AyahKey(2, 40))
+                bookmarks.place(BookmarkColor.RED, AyahKey(1, 1))
 
-                val starred = assertIs<IndexUiState.Ready>(expectMostRecentItem()).starred.orEmpty()
+                val slots = assertIs<IndexUiState.Ready>(expectMostRecentItem()).bookmarks.orEmpty()
                 assertEquals(
-                    listOf(
-                        StarredAyah(AyahKey(1, 1), mushafSurah(1), page = 1, text = null),
-                        StarredAyah(key, mushafSurah(2), page = 7, text = text),
-                    ),
-                    starred,
+                    mapOf(BookmarkColor.RED to (AyahKey(1, 1) to 1), BookmarkColor.BLUE to (AyahKey(2, 40) to 7)),
+                    slots.mapNotNull { slot -> slot.placed?.let { slot.color to (it.key to it.page) } }.toMap(),
                 )
             }
+        }
+
+    @Test
+    fun removesABookmark() =
+        runTest {
+            bookmarks.place(BookmarkColor.GREEN, AyahKey(3, 2))
+            viewModel().removeBookmark(BookmarkColor.GREEN)
+
+            assertEquals(emptyMap(), bookmarks.placed)
         }
 
     @Test
@@ -87,8 +90,6 @@ internal class IndexViewModelTest : MainDispatcherTest() {
                 assertEquals(IndexUiState.Failed, expectMostRecentItem())
             }
         }
-
-    private fun mushafSurah(number: Int) = TestIndex.surahs.single { it.number == number }
 
     private fun List<IndexRow>.currentNumbers(): List<Int> =
         mapNotNull { row ->
