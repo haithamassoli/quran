@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+
+    <string name="settings_category_interface">Interface</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_black_background">Black background in dark theme</string>
+    <string name="settings_black_background_summary">A pure black mushaf background while the dark theme is on.</string>
+
+    <string name="settings_category_text">Text appearance</string>
+    <string name="settings_topic_sections">Topic sections</string>
+    <string name="settings_topic_sections_summary">Shade alternate topics of the page so you can see where each one starts and ends.</string>
+
+    <string name="settings_category_other">Other</string>
+    <string name="settings_about">About the app</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <string name="settings_dialog_cancel">Cancel</string>
+    <string name="settings_dialog_close">Close</string>
+
+    <string name="about_mushaf">Mushaf: the text and page images of the Madinah mushaf are from the King Fahd Glorious Qur’an Printing Complex.</string>
+    <string name="about_ayah">Page design: the ornaments, fonts, colours and page layout come from the Ayah app, used with the permission of its owners.</string>
+    <string name="about_surah">Study: word meanings, i’rab, morphology, rasm, qira’at, translations, word recitations and tafsirs come from the Surah app (surahapp.com), used with the permission of its owners.</string>
+</resources>

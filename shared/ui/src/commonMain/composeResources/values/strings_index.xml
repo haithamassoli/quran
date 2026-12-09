@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="index_title">Index</string>
+    <string name="index_list_surahs">Surahs</string>
+    <string name="index_list_quarters">Quarters</string>
+    <string name="index_juz">Juz %1$s</string>
+    <!-- Page, ayah count, Makkan/Madinan. -->
+    <string name="index_surah_subtitle">Page %1$s - %2$s ayahs - %3$s</string>
+    <!-- Surah name, ayah number, page. -->
+    <string name="index_quarter_subtitle">%1$s: %2$s - Page %3$s</string>
+    <string name="index_load_failed">The index could not be loaded.</string>
+
+    <string name="index_tab_surahs">Surahs</string>
+    <string name="index_tab_starred">Starred</string>
+
+    <string name="starred_title">Starred</string>
+    <!-- Surah name, ayah number. -->
+    <string name="starred_ayah">%1$s: %2$s</string>
+    <string name="starred_page">Page %1$s</string>
+    <string name="starred_empty">No starred ayahs yet. Long-press an ayah and tap the star to add it here.</string>
+</resources>
