@@ -1,8 +1,8 @@
 package io.github.haithamassoli44.quran.data.bookmarks
 
 /**
- * The colours of the bookmarks (الفواصل), in the order the app lists them. Each colour marks at most one ayah,
- * as in the Ayah app: placing a colour on an ayah moves it there.
+ * The colours a bookmark (فاصل) can take, in the order the colour picker lists them. The first four are the
+ * bookmarks every new install starts with, as in the Ayah app.
  *
  * [storageId] is what the database stores; it never changes, so the entries can be renamed or reordered.
  */
@@ -13,6 +13,8 @@ enum class BookmarkColor(
     YELLOW("yellow"),
     GREEN("green"),
     BLUE("blue"),
+    ORANGE("orange"),
+    PURPLE("purple"),
     ;
 
     companion object {

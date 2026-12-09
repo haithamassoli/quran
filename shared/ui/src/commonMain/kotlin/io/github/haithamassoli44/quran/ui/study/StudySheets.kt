@@ -32,7 +32,8 @@ fun AyahActionsSheet(
     StudySheet(onDismiss = onDismiss) {
         AyahActionsContent(
             state = state,
-            onToggleBookmark = { color -> viewModel.toggleBookmark(color, onDone = onDismiss) },
+            onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
+            onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
             onShare = share,
             onOpenLibrary = {
                 onDismiss()

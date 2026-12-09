@@ -5,23 +5,35 @@
     <string name="bookmark_color_yellow">Yellow</string>
     <string name="bookmark_color_green">Green</string>
     <string name="bookmark_color_blue">Blue</string>
+    <string name="bookmark_color_orange">Orange</string>
+    <string name="bookmark_color_purple">Purple</string>
     <string name="bookmark_name_red">Red bookmark</string>
     <string name="bookmark_name_yellow">Yellow bookmark</string>
     <string name="bookmark_name_green">Green bookmark</string>
     <string name="bookmark_name_blue">Blue bookmark</string>
+    <string name="bookmark_name_orange">Orange bookmark</string>
+    <string name="bookmark_name_purple">Purple bookmark</string>
     <!-- The ayah (Al-Baqarah: 66), the page number. -->
     <string name="bookmark_location">%1$s - Page %2$s</string>
     <string name="bookmark_time_am">AM</string>
     <string name="bookmark_time_pm">PM</string>
     <!-- The bookmark name. -->
-    <string name="bookmark_remove">Remove %1$s</string>
+    <string name="bookmark_remove">Delete %1$s</string>
+    <string name="bookmark_edit">Edit %1$s</string>
 
     <!-- Ayah sheet -->
     <string name="bookmark_other">Other bookmark…</string>
+    <string name="bookmark_new">New bookmark…</string>
+
+    <!-- Bookmark dialog -->
+    <string name="bookmark_dialog_new">New bookmark</string>
+    <string name="bookmark_dialog_edit">Bookmark name</string>
+    <string name="bookmark_dialog_save">Done</string>
+    <string name="bookmark_dialog_cancel">Cancel</string>
 
     <!-- Bookmarks tab of the index -->
     <string name="bookmarks_title">Bookmarks</string>
     <string name="bookmarks_edit">Edit</string>
     <string name="bookmarks_done">Done</string>
-    <string name="bookmarks_empty">Long-press an ayah and pick a bookmark colour to see it here.</string>
+    <string name="bookmarks_empty">Long-press an ayah and pick a bookmark to see it here.</string>
 </resources>

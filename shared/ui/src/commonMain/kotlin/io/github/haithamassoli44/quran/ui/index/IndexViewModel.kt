@@ -35,7 +35,7 @@ internal sealed interface IndexUiState {
     data class Ready(
         val surahs: IndexList,
         val quarters: IndexList,
-        /** Every bookmark colour and the ayah it marks (الفواصل); `null` while they load. */
+        /** Every bookmark (الفواصل) and the ayah it marks; `null` while they load. */
         val bookmarks: List<BookmarkSlot>?,
     ) : IndexUiState
 }
@@ -91,10 +91,23 @@ internal class IndexViewModel(
         currentPage.value = page
     }
 
-    /** Removes the bookmark of [color] (the «تحرير» mode of the الفواصل tab). */
-    fun removeBookmark(color: BookmarkColor) {
+    /** Deletes the bookmark [id] (the «تحرير» mode of the الفواصل tab). */
+    fun deleteBookmark(id: Long) {
         viewModelScope.launch {
-            attempt("removal of the $color bookmark") { bookmarkRepository.remove(color) }
+            attempt("deletion of bookmark $id") { bookmarkRepository.delete(id) }
+        }
+    }
+
+    /** Renames and recolours the bookmark [id], or creates a bookmark when [id] is `null`. */
+    fun saveBookmark(
+        id: Long?,
+        name: String,
+        color: BookmarkColor,
+    ) {
+        viewModelScope.launch {
+            attempt("saving of bookmark ${id ?: "(new)"}") {
+                if (id == null) bookmarkRepository.create(name, color) else bookmarkRepository.edit(id, name, color)
+            }
         }
     }
 

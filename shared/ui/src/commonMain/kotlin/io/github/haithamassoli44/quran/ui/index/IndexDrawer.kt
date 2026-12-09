@@ -47,8 +47,18 @@ fun IndexDrawerContent(
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
-                IndexTab.SURAHS -> IndexTabContent(state, quranFont, onNavigateToPage)
-                IndexTab.BOOKMARKS -> BookmarksTabContent(state, onNavigateToPage, onRemove = viewModel::removeBookmark)
+                IndexTab.SURAHS -> {
+                    IndexTabContent(state, quranFont, onNavigateToPage)
+                }
+
+                IndexTab.BOOKMARKS -> {
+                    BookmarksTabContent(
+                        state = state,
+                        onNavigateToPage = onNavigateToPage,
+                        onDelete = viewModel::deleteBookmark,
+                        onSave = viewModel::saveBookmark,
+                    )
+                }
             }
         }
         IndexBottomBar(selected = tab, onSelect = { tab = it })

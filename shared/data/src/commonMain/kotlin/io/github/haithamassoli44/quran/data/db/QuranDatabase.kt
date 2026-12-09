@@ -10,7 +10,7 @@ import kotlinx.coroutines.IO
 
 internal const val DATABASE_FILE_NAME = "quran.db"
 
-@Database(entities = [BookmarkEntity::class], version = 2, exportSchema = true)
+@Database(entities = [BookmarkEntity::class], version = 3, exportSchema = true)
 @ConstructedBy(QuranDatabaseConstructor::class)
 internal abstract class QuranDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
@@ -29,5 +29,6 @@ internal expect object QuranDatabaseConstructor : RoomDatabaseConstructor<QuranD
 internal fun RoomDatabase.Builder<QuranDatabase>.buildQuranDatabase(): QuranDatabase =
     setDriver(BundledSQLiteDriver())
         .addMigrations(*QURAN_DATABASE_MIGRATIONS)
+        .addCallback(DefaultBookmarksCallback)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
