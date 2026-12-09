@@ -1,0 +1,129 @@
+package io.github.haithamassoli44.quran.ui.reader
+
+import androidx.compose.ui.unit.IntRect
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.mushaf.AyahMarker
+import io.github.haithamassoli44.quran.core.mushaf.AyahSegment
+import io.github.haithamassoli44.quran.core.mushaf.SurahHeaderFrame
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** The numbers are the ones measured on a Galaxy S23 (1080×2340) in `ayahapp-re/specs/01-mushaf-page.md`. */
+internal class PageGeometryTest {
+    private val s23 = PageGeometry.portrait(width = 1080, height = 2340)
+
+    @Test
+    fun portraitS23MatchesTheAyahApp() {
+        assertEquals(1080, s23.imageWidth)
+        assertEquals(1987, s23.imageHeight)
+        assertEquals(64, s23.headerHeight)
+        assertEquals(1022, s23.headerFooterWidth)
+        assertEquals(29, s23.headerFooterLeft)
+        assertEquals(0, s23.imageLeft)
+        assertEquals(112, s23.headerTop)
+        assertEquals(176, s23.imageTop)
+        assertEquals(2163, s23.footerTop)
+        assertFalse(s23.scrolls)
+    }
+
+    @Test
+    fun linesUseTheFractionalPitchAndRowsTheIntegerPitch() {
+        assertEquals(174, s23.lineHeight)
+        assertEquals(129.5f, s23.linePitch)
+        assertEquals(129, s23.rowPitch)
+        assertEquals(0, s23.lineTop(1))
+        assertEquals(129, s23.lineTop(2))
+        assertEquals(1813, s23.lineTop(15))
+        // Line 3 of page 10: y = 176 + 258 + 22 = 456 on screen, as in the screenshot.
+        assertEquals(280, s23.rowTop(3))
+    }
+
+    @Test
+    fun sectionRectanglesTileTheRows() {
+        val rect = s23.segmentRect(AyahSegment(line = 3, left = 0.221409f, right = 1f))
+        assertEquals(IntRect(left = 239, top = 280, right = 1080, bottom = 409), rect)
+        val next = s23.segmentRect(AyahSegment(line = 4, left = 0f, right = 1f))
+        assertEquals(rect.bottom, next.top)
+    }
+
+    @Test
+    fun markersMatchTheScreenshot() {
+        assertEquals(54, s23.markerWidth)
+        assertEquals(72, s23.markerHeight)
+        // 2:62 on page 10: (241, 484) on screen, the image area starting at y = 176.
+        val marker62 = s23.markerRect(AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.248909f, centerY = 0.496732f))
+        assertEquals(IntRect(left = 241, top = 308, right = 295, bottom = 380), marker62)
+        val marker64 = s23.markerRect(AyahMarker(AyahKey(2, 64), line = 7, centerX = 0.781846f, centerY = 0.508632f))
+        assertEquals(IntRect(left = 817, top = 826, right = 871, bottom = 898), marker64)
+    }
+
+    @Test
+    fun chapterFramesAreCentred() {
+        assertEquals(1038, s23.chapterFrameWidth)
+        assertEquals(116, s23.chapterFrameHeight)
+        val frame = s23.chapterFrameRect(SurahHeaderFrame(surah = 1, line = 4, centerY = 0.5f))
+        assertEquals(IntRect(left = 21, top = 416, right = 1059, bottom = 532), frame)
+    }
+
+    @Test
+    fun headerAndFooterSizes() {
+        assertEquals(37.12f, s23.headerTextSize, 0.001f)
+        assertEquals(56.32f, s23.footerFrameHeight, 0.001f)
+    }
+
+    @Test
+    fun footerFrameSitsOnTheOuterEdge() {
+        val left = s23.footerFrameRect(sourceWidth = 831, sourceHeight = 342, isRightPage = false)
+        assertEquals(0f, left.left)
+        assertEquals(136.85f, left.width, 0.01f)
+        assertEquals(3.84f, left.top, 0.01f)
+        val right = s23.footerFrameRect(sourceWidth = 831, sourceHeight = 342, isRightPage = true)
+        assertEquals(1022f, right.right, 0.01f)
+        // The page number is centred in the frame.
+        assertEquals(left.center.x, s23.footerTextCenterX(PageGeometry.PAGE_NUMBER_OFFSET, isRightPage = false), 0.01f)
+        assertEquals(right.center.x, s23.footerTextCenterX(PageGeometry.PAGE_NUMBER_OFFSET, isRightPage = true), 0.01f)
+    }
+
+    @Test
+    fun lineAtFollowsTheRows() {
+        assertNull(s23.lineAt(21f))
+        assertEquals(1, s23.lineAt(22f))
+        assertEquals(1, s23.lineAt(150.9f))
+        assertEquals(2, s23.lineAt(151f))
+        assertEquals(15, s23.lineAt(1956f))
+        assertNull(s23.lineAt(1957f))
+    }
+
+    @Test
+    fun wideTabletsArePillarBoxed() {
+        val tablet = PageGeometry.portrait(width = 1600, height = 2560)
+        assertEquals(1505, tablet.imageWidth)
+        assertEquals(2408, tablet.imageHeight)
+        assertEquals(76, tablet.headerHeight)
+        assertEquals(0, tablet.headerTop)
+        assertEquals(47, tablet.imageLeft)
+    }
+
+    @Test
+    fun landscapeScrollsWithAFixedFooter() {
+        val landscape = PageGeometry.of(width = 2340, height = 1080, density = 2.625f)
+        assertTrue(landscape.scrolls)
+        assertEquals(2270, landscape.imageWidth)
+        assertEquals(3996, landscape.imageHeight)
+        assertEquals(90, landscape.headerHeight)
+        assertEquals(2148, landscape.headerFooterWidth)
+        assertEquals(45, landscape.headerTop)
+        assertEquals(135, landscape.imageTop)
+        assertEquals(945, landscape.footerTop)
+        assertEquals(4266, landscape.contentHeight)
+    }
+
+    @Test
+    fun landscapeWidthIsCappedAt1080Dp() {
+        val wide = PageGeometry.landscape(width = 4000, height = 1500, density = 2f)
+        assertEquals(2160, wide.imageWidth)
+    }
+}

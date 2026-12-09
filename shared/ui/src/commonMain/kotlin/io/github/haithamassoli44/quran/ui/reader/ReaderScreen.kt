@@ -1,9 +1,42 @@
 package io.github.haithamassoli44.quran.ui.reader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import io.github.haithamassoli44.quran.data.pack.DataPackState
+import io.github.haithamassoli44.quran.data.pack.PackFont
+import io.github.haithamassoli44.quran.ui.index.IndexDrawerContent
+import io.github.haithamassoli44.quran.ui.pack.PackImageCache
+import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
+import io.github.haithamassoli44.quran.ui.pack.packModule
+import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
+import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
+import io.github.haithamassoli44.quran.ui.study.WordStudySheet
+import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
@@ -22,8 +55,145 @@ fun ReaderScreen(
     onOpenTafsir: (AyahKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    TODO("reader agent")
+    val viewModel = koinViewModel<ReaderViewModel> { parametersOf(initialPage) }
+    val packState by viewModel.packState.collectAsStateWithLifecycle()
+    val startPage by viewModel.startPage.collectAsStateWithLifecycle()
+
+    Box(modifier.fillMaxSize().background(QuranThemeTokens.colors.quranBackground)) {
+        val start = startPage
+        if (packState == DataPackState.Ready && start != null) {
+            Reader(viewModel, start, onOpenSettings, onOpenTafsir)
+        } else {
+            PackStatusView(packState, onRetry = viewModel::retryInstall, modifier = Modifier.align(Alignment.Center))
+        }
+    }
+}
+
+@Composable
+private fun Reader(
+    viewModel: ReaderViewModel,
+    startPage: Int,
+    onOpenSettings: () -> Unit,
+    onOpenTafsir: (AyahKey) -> Unit,
+) {
+    val images = koinInject<PackImageCache>()
+    val logger = koinInject<Logger>()
+    val barsVisible by viewModel.barsVisible.collectAsStateWithLifecycle()
+    val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val ornaments = rememberOrnaments(images, QuranThemeTokens.colors.isDark, logger)
+    val numbersFont = rememberPackFont(PackFont.QURAN_NUMBERS)
+
+    LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
+    SystemBarsVisibilityEffect(visible = barsVisible)
+
+    val navigateToPage: (Int) -> Unit = { page -> scope.launch { pagerState.scrollToPage(page - 1) } }
+
+    IndexDrawerHost(
+        drawerState = drawerState,
+        gesturesEnabled = barsVisible || drawerState.isOpen,
+        drawerContent = {
+            IndexDrawerContent(
+                currentPage = pagerState.currentPage + 1,
+                onNavigateToPage = { page ->
+                    navigateToPage(page)
+                    scope.launch { drawerState.close() }
+                },
+            )
+        },
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            MushafPager(
+                state = pagerState,
+                viewModel = viewModel,
+                images = images,
+                ornaments = ornaments,
+                numbersFont = numbersFont,
+                showSections = showSections,
+                selection = selection,
+                onTap = viewModel::toggleBars,
+                onLongPress = { target ->
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.select(target)
+                },
+                logger = logger,
+            )
+            ReaderTopBar(
+                visible = barsVisible,
+                onOpenIndex = { scope.launch { drawerState.open() } },
+                onOpenSettings = onOpenSettings,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+            ReaderBottomBar(
+                visible = barsVisible,
+                currentPage = { pagerState.currentPage + 1 },
+                onNavigateToPage = navigateToPage,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
+    }
+
+    selection?.let { current ->
+        val openTafsir: (AyahKey) -> Unit = { key ->
+            viewModel.clearSelection()
+            onOpenTafsir(key)
+        }
+        when (val hit = current.hit) {
+            is PageHit.Word -> {
+                WordStudySheet(
+                    hit.word,
+                    onDismiss = viewModel::clearSelection,
+                    onOpenTafsir = openTafsir,
+                )
+            }
+
+            is PageHit.Ayah -> {
+                AyahActionsSheet(
+                    hit.ayah,
+                    onDismiss = viewModel::clearSelection,
+                    onOpenTafsir = openTafsir,
+                )
+            }
+        }
+    }
+}
+
+/** The ornaments of the current theme; `null` until decoded (or when they cannot be). */
+@Composable
+private fun rememberOrnaments(
+    images: PackImageCache,
+    night: Boolean,
+    logger: Logger,
+): PageOrnaments? {
+    val ornaments by produceState<PageOrnaments?>(null, images, night) {
+        value =
+            try {
+                images.ornaments(night)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logger.e(e) { "Could not decode the page ornaments" }
+                null
+            }
+    }
+    return ornaments
 }
 
 /** Koin bindings of the reader feature. */
-val readerModule: Module = module { }
+val readerModule: Module =
+    module {
+        includes(packModule)
+        viewModel { params ->
+            ReaderViewModel(
+                initialPage = params.getOrNull<Int>(),
+                dataPack = get(),
+                mushaf = get(),
+                settings = get(),
+                logger = get(),
+            )
+        }
+    }
