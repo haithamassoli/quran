@@ -1,6 +1,7 @@
 package io.github.haithamassoli44.quran.ui.reader
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.ModalDrawerSheet
@@ -18,6 +19,8 @@ import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 /**
  * Ayah's index drawer container: it slides in from the right edge whatever the UI language, because it belongs
  * to the right-to-left mushaf, is `min(screen width − 32 dp, 500 dp)` wide, flat, on a 60 % black scrim.
+ *
+ * The sheet adds no window insets: [drawerContent] pads itself for the status and navigation bars.
  *
  * Material's drawer opens from the start edge, so it runs in a right-to-left layout and hands the ambient
  * direction back to [drawerContent] and [content].
@@ -47,6 +50,8 @@ internal fun IndexDrawerHost(
                         drawerShape = RectangleShape,
                         drawerContainerColor = colors.groupedBackground,
                         drawerTonalElevation = 0.dp,
+                        // The index content pads itself so that its top band and bottom bar run behind the bars.
+                        windowInsets = WindowInsets(0),
                     ) {
                         CompositionLocalProvider(
                             LocalLayoutDirection provides ambientDirection,
