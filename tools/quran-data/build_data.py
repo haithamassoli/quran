@@ -64,7 +64,7 @@ RESEARCH_INPUTS = {
 }
 
 DEFAULTS = {
-    "surahs_kt": REPO_ROOT / "shared/core/src/commonMain/kotlin/io/github/haithamassoli44/quran/core/Surahs.kt",
+    "surahs_kt": REPO_ROOT / "shared/core/src/commonMain/kotlin/Surahs.kt",
     "out": REPO_ROOT / "build/quran-pack",
 }
 
