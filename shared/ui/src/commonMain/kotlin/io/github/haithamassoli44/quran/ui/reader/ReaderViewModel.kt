@@ -9,6 +9,7 @@ import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
+import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import io.github.haithamassoli44.quran.ui.bookmarks.colorByAyah
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 
 /** A page ready to draw: the page data and its header text, which needs the surah names. */
@@ -48,7 +50,8 @@ internal data class PageSelection(
  * State of the mushaf reader.
  *
  * The page on screen belongs to the pager; the view model only learns of it through [onPageSettled] and
- * remembers it as the last read page, debounced so that a fast series of swipes writes once.
+ * remembers it as the last read page, debounced so that a fast series of swipes writes once. The same pages,
+ * with the jumps reported through [onJump], make up the reading history ([ReadingSessionTracker]).
  *
  * The reader is only shown once the data pack is ready (the app-level `PackGate` waits for it), so the pages
  * can be read right away.
@@ -60,8 +63,11 @@ internal class ReaderViewModel(
     private val mushaf: MushafRepository,
     bookmarks: BookmarkRepository,
     private val settings: SettingsRepository,
+    history: ReadingHistoryRepository,
     private val logger: Logger,
+    clock: Clock = Clock.System,
 ) : ViewModel() {
+    private val sessions = ReadingSessionTracker(history, clock)
     private val mutableStartPage = MutableStateFlow<Int?>(null)
 
     /** The page to open the pager on; `null` until the last read page has been read from storage. */
@@ -96,7 +102,7 @@ internal class ReaderViewModel(
     init {
         viewModelScope.launch { mutableStartPage.value = resolveStartPage() }
         viewModelScope.launch { mutablePageGuide.value = loadPageGuide() }
-        viewModelScope.launch { saveLastPage() }
+        viewModelScope.launch { recordPages() }
         // Like Ayah: the bars greet the reader when the first page appears, then get out of the way of the page.
         autoHide =
             viewModelScope.launch {
@@ -109,6 +115,14 @@ internal class ReaderViewModel(
     /** The pager came to rest on [page]. */
     fun onPageSettled(page: Int) {
         if (Mushaf.isValidPage(page)) settledPage.value = page
+    }
+
+    /**
+     * The reader is about to jump to [page] from the index, a bookmark or the page slider, rather than turn
+     * to it: the reading history starts a new session there.
+     */
+    fun onJump(page: Int) {
+        if (Mushaf.isValidPage(page)) sessions.onJump(page)
     }
 
     fun toggleBars() {
@@ -157,27 +171,36 @@ internal class ReaderViewModel(
     }
 
     @OptIn(FlowPreview::class)
-    private suspend fun saveLastPage() {
+    private suspend fun recordPages() {
         settledPage
             .filterNotNull()
             .debounce(LAST_PAGE_SAVE_DELAY)
             .distinctUntilChanged()
             .collect { page ->
-                try {
-                    settings.setLastPage(page)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    logger.w(e) { "Could not save the last page" }
-                }
+                attempt("save the last page") { settings.setLastPage(page) }
+                attempt("record page $page in the reading history") { sessions.onPage(page) }
             }
+    }
+
+    /** Runs [block], logging a failure: a page that cannot be recorded must not stop the next ones. */
+    private suspend fun attempt(
+        what: String,
+        block: suspend () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "Could not $what" }
+        }
     }
 
     companion object {
         /** The bars hide this long after the first page appears, unless the reader toggled them first. */
         val BARS_AUTO_HIDE_DELAY = 1000.milliseconds
 
-        /** How long the pager must rest on a page before it is stored as the last read page. */
+        /** How long the pager must rest on a page before it is stored as the last read page and in the history. */
         val LAST_PAGE_SAVE_DELAY = 500.milliseconds
     }
 }

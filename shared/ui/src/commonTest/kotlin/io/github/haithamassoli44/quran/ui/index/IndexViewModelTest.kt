@@ -9,13 +9,16 @@ import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Compani
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.RED_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.YELLOW_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeReadingHistoryRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import io.github.haithamassoli44.quran.ui.testing.TestClock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 internal class IndexViewModelTest : MainDispatcherTest() {
     private val pages =
@@ -26,8 +29,10 @@ internal class IndexViewModelTest : MainDispatcherTest() {
         )
     private val mushaf = FakeMushafRepository(pages = pages)
     private val bookmarks = FakeBookmarkRepository()
+    private val clock = TestClock()
+    private val history = FakeReadingHistoryRepository(clock)
 
-    private fun viewModel() = IndexViewModel(mushaf, bookmarks, logger)
+    private fun viewModel() = IndexViewModel(mushaf, bookmarks, history, logger)
 
     @Test
     fun listsTheIndexWithNothingCurrentUntilThePageIsKnown() =
@@ -98,6 +103,62 @@ internal class IndexViewModelTest : MainDispatcherTest() {
                 bookmarks.all.filter { it.name != null }.map { it.name to it.color },
             )
             assertEquals(5, bookmarks.all.size)
+        }
+
+    @Test
+    fun listsTheLastPlacesReadWithoutTheCurrentPage() =
+        runTest {
+            // Five places, read one minute apart; 50 twice, which lists it once.
+            for (page in listOf(1, 50, 7, 300, 50)) {
+                history.begin(page)
+                clock.advanceBy(1.minutes)
+            }
+            val turned = history.begin(400).id
+            history.moveTo(turned, 402)
+
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.showPage(402)
+                val recent = assertIs<IndexUiState.Ready>(expectMostRecentItem()).recent.orEmpty()
+                assertEquals(listOf(50, 300, 7), recent.map { it.page })
+
+                viewModel.showPage(5)
+                val next = assertIs<IndexUiState.Ready>(expectMostRecentItem()).recent.orEmpty()
+                assertEquals(listOf(402, 50, 300), next.map { it.page })
+                assertEquals(400, next.first().startPage)
+            }
+        }
+
+    @Test
+    fun listsNoPlaceReadUntilThePageIsKnown() =
+        runTest {
+            history.begin(7)
+            viewModel().state.test {
+                assertNull(assertIs<IndexUiState.Ready>(expectMostRecentItem()).recent)
+            }
+        }
+
+    @Test
+    fun aHistoryThatCannotBeReadListsNothing() =
+        runTest {
+            history.failing = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.showPage(7)
+                val ready = assertIs<IndexUiState.Ready>(expectMostRecentItem())
+                assertEquals(emptyList(), ready.recent)
+                assertEquals(4, ready.bookmarks?.size)
+            }
+        }
+
+    @Test
+    fun deletesAPlaceRead() =
+        runTest {
+            val id = history.begin(7).id
+            history.begin(50)
+            viewModel().deleteRecent(id)
+
+            assertEquals(listOf(50), history.all.map { it.page })
         }
 
     @Test

@@ -57,6 +57,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** «الأحمر»: the colour alone, as the rows of a list of every bookmark name it. */
 internal val BookmarkColor.label: StringResource
@@ -178,7 +179,7 @@ internal fun BookmarkIcon(
 private fun BookmarkSubtitle(placed: PlacedBookmark) {
     val colors = QuranThemeTokens.colors
     val arabic = isArabicUi()
-    val time = rememberPlacedAtText(placed, arabic)
+    val time = rememberTimeText(placed.placedAt, arabic)
     val reference = placed.key.reference(arabic)
     val location =
         if (placed.page == null) {
@@ -192,10 +193,13 @@ private fun BookmarkSubtitle(placed: PlacedBookmark) {
     }
 }
 
-/** [formatPlacedAt] in the current language, refreshed every minute so «today» turns into a date at midnight. */
+/**
+ * [formatPlacedAt] of [at] in the current language, refreshed every minute so «today» turns into a date at
+ * midnight. The rows of آخر القراءات write their times the same way.
+ */
 @Composable
-private fun rememberPlacedAtText(
-    placed: PlacedBookmark,
+internal fun rememberTimeText(
+    at: Instant,
     arabic: Boolean,
 ): String {
     var now by remember { mutableStateOf(Clock.System.now()) }
@@ -207,7 +211,7 @@ private fun rememberPlacedAtText(
     }
     val am = stringResource(Res.string.bookmark_time_am)
     val pm = stringResource(Res.string.bookmark_time_pm)
-    return remember(placed.placedAt, now, arabic, am, pm) {
-        formatPlacedAt(placed.placedAt, now, TimeZone.currentSystemDefault(), arabic, am, pm)
+    return remember(at, now, arabic, am, pm) {
+        formatPlacedAt(at, now, TimeZone.currentSystemDefault(), arabic, am, pm)
     }
 }

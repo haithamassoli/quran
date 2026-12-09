@@ -54,6 +54,8 @@ import org.jetbrains.compose.resources.stringResource
  *
  * While editing («تحرير» → «تم») every bookmark gets a delete control and an ⓘ that opens [BookmarkDialog] to
  * rename or recolour it, and the card ends with «فاصل جديد…».
+ *
+ * آخر القراءات follows ([RecentReadingsSection]): the last places read, which editing lets the reader delete.
  */
 @Composable
 internal fun BookmarksTabContent(
@@ -61,9 +63,11 @@ internal fun BookmarksTabContent(
     onNavigateToPage: (Int) -> Unit,
     onDelete: (Long) -> Unit,
     onSave: (id: Long?, name: String, color: BookmarkColor) -> Unit,
+    onDeleteRecent: (Long) -> Unit,
 ) {
     val colors = QuranThemeTokens.colors
     val bookmarks = (state as? IndexUiState.Ready)?.bookmarks
+    val recent = (state as? IndexUiState.Ready)?.recent
     var editing by rememberSaveable { mutableStateOf(false) }
     // The bookmark the dialog edits, or NEW_BOOKMARK; null while it is closed.
     var dialogFor by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -117,6 +121,10 @@ internal fun BookmarksTabContent(
                 }
                 if (!editing && bookmarks.none { it.placed != null }) {
                     IndexMessage(stringResource(Res.string.bookmarks_empty))
+                }
+                if (recent != null) {
+                    RecentReadingsSection(recent, editing, onNavigateToPage, onDeleteRecent)
+                    Spacer(Modifier.height(24.dp))
                 }
 
                 val target = dialogFor

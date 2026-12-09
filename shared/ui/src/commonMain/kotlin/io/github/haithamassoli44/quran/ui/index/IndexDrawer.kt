@@ -25,7 +25,8 @@ import org.koin.dsl.module
 /**
  * Content of the index drawer (الفهرس) in the Ayah style: segmented control السور / الأرباع, juz section
  * headers, surah rows with a circular number badge (filled for the surah of [currentPage]), quarter rows, and
- * the bottom navigation between the surah index and the bookmarks (الفواصل). Tapping a row calls [onNavigateToPage].
+ * the bottom navigation between the surah index and the bookmarks (الفواصل) with the last places read. Tapping a
+ * row calls [onNavigateToPage].
  *
  * The host ([io.github.haithamassoli44.quran.ui.reader.ReaderScreen]) owns the drawer container itself. This
  * content draws behind the status and navigation bars and pads itself for them, so the container should not
@@ -57,6 +58,7 @@ fun IndexDrawerContent(
                         onNavigateToPage = onNavigateToPage,
                         onDelete = viewModel::deleteBookmark,
                         onSave = viewModel::saveBookmark,
+                        onDeleteRecent = viewModel::deleteRecent,
                     )
                 }
             }

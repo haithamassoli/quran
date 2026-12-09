@@ -37,8 +37,17 @@ internal val MIGRATION_2_3 =
         connection.execSQL("DROP TABLE `bookmarks_v2`")
     }
 
+/** Version 4 adds the reading history (آخر القراءات), empty: the app kept only the last page before. */
+internal val MIGRATION_3_4 =
+    Migration(3, 4) { connection ->
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `reading_sessions` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`start_page` INTEGER NOT NULL, `page` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL)",
+        )
+    }
+
 /** Every migration, oldest first; [buildQuranDatabase] registers them all. */
-internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
 internal object DefaultBookmarksCallback : RoomDatabase.Callback() {

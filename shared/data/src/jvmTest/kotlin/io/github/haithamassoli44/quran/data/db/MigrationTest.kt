@@ -8,6 +8,7 @@ import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkPlacement
 import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
+import io.github.haithamassoli44.quran.data.history.RoomReadingHistoryRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -88,11 +89,49 @@ class MigrationTest {
             }
         }
 
+    @Test
+    fun version3KeepsTheBookmarksAndStartsAnEmptyHistory() =
+        runTest {
+            writeDatabase(version = 3, identityHash = "079aa1274f96019a81832f1b012e628d") {
+                execSQL(
+                    "CREATE TABLE IF NOT EXISTS `bookmarks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT, `color` TEXT NOT NULL, `surah` INTEGER, `ayah` INTEGER, `placed_at` INTEGER)",
+                )
+                execSQL(
+                    "INSERT INTO bookmarks VALUES (1, 'الحفظ', 'red', 2, 255, 1000), " +
+                        "(2, NULL, 'blue', NULL, NULL, NULL)",
+                )
+            }
+
+            withDatabase { database ->
+                assertEquals(
+                    listOf(
+                        Bookmark(
+                            1,
+                            "الحفظ",
+                            BookmarkColor.RED,
+                            BookmarkPlacement(AyahKey(2, 255), Instant.fromEpochMilliseconds(1000)),
+                        ),
+                        Bookmark(2, null, BookmarkColor.BLUE, null),
+                    ),
+                    RoomBookmarkRepository(database.bookmarkDao()).bookmarks.first(),
+                )
+
+                val history = RoomReadingHistoryRepository(database.readingSessionDao())
+                assertEquals(emptyList(), history.sessions.first())
+                history.begin(42)
+                assertEquals(listOf(42), history.sessions.first().map { it.page })
+            }
+        }
+
     /** Opens [file] with Room, which validates the migrated tables against the current schema. */
-    private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) {
+    private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) =
+        withDatabase { block(RoomBookmarkRepository(it.bookmarkDao())) }
+
+    private suspend fun withDatabase(block: suspend (QuranDatabase) -> Unit) {
         val database = Room.databaseBuilder<QuranDatabase>(name = file.absolutePath).buildQuranDatabase()
         try {
-            block(RoomBookmarkRepository(database.bookmarkDao()))
+            block(database)
         } finally {
             database.close()
         }

@@ -7,6 +7,7 @@ import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Compani
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.RED_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeReadingHistoryRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,8 +26,10 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     private val mushaf = FakeReaderMushafRepository()
     private val bookmarks = FakeBookmarkRepository()
     private val settings = FakeSettingsRepository()
+    private val history = FakeReadingHistoryRepository()
 
-    private fun viewModel(initialPage: Int? = null) = ReaderViewModel(initialPage, mushaf, bookmarks, settings, logger)
+    private fun viewModel(initialPage: Int? = null) =
+        ReaderViewModel(initialPage, mushaf, bookmarks, settings, history, logger)
 
     @Test
     fun opensTheRequestedPage() =
@@ -63,6 +66,34 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
 
             advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY)
             assertEquals(5, settings.lastPageState.value)
+        }
+
+    @Test
+    fun recordsTheReadingHistoryWithTheJumps() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onPageSettled(272)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onPageSettled(273)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onJump(502)
+            viewModel.onPageSettled(502)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+
+            assertEquals(listOf(502 to 502, 272 to 273), history.all.map { it.startPage to it.page })
+        }
+
+    @Test
+    fun aHistoryThatCannotBeWrittenDoesNotStopTheLastPage() =
+        runTest {
+            history.failing = true
+            val viewModel = viewModel()
+            viewModel.onPageSettled(9)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onPageSettled(10)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+
+            assertEquals(10, settings.lastPageState.value)
         }
 
     @Test
