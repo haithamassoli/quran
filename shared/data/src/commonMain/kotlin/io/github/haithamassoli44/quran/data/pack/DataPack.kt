@@ -12,11 +12,11 @@ import kotlinx.coroutines.flow.StateFlow
  *   lines/{page}/{line}.png        1440×232 black-on-transparent line images, page 1..604, line 1..15
  *                                  (empty line slots have no file)
  *   ornaments/{name}.png           frames, with a dark variant {name}_night.png where one exists
- *   fonts/{name}.ttf               quran_numbers.ttf, quran_titles.ttf, hafs_smart_08.ttf
+ *   fonts/{name}.ttf               quran_numbers.ttf, quran_titles.ttf, Hafs_18.ttf
  * ```
  *
  * On Android the folder is bundled as APK assets. The databases must be copied to app storage before
- * SQLite can open them; images, ornaments and fonts are read in place through [DataPackFiles].
+ * SQLite can open them; images, ornaments and fonts are read through [DataPackFiles] without being installed.
  */
 interface DataPack {
     val state: StateFlow<DataPackState>
@@ -79,6 +79,12 @@ enum class Ornament(
 
     /** 1983×342 page-number + quarter-title frame, right-hand pages. */
     QUARTER_MARKER_RIGHT("quarter_marker_right"),
+
+    /** 180×240 marker frame of a starred ayah in light mode (no night variant: dark mode uses [VERSE_MARKER]). */
+    VERSE_MARKER_OUTLINE("verse_marker_outline"),
+
+    /** 180×240 star drawn over the marker frame of a starred ayah instead of its number, tinted (no night variant). */
+    VERSE_MARKER_STAR_SYMBOL("verse_marker_star_symbol"),
 }
 
 enum class PackFont(
@@ -90,6 +96,9 @@ enum class PackFont(
     /** Surah titles: see `SurahEntry.titleCodePoint`. */
     QURAN_TITLES("quran_titles.ttf"),
 
-    /** KFGQPC Hafs, for Quran text outside the page images. */
-    HAFS("hafs_smart_08.ttf"),
+    /**
+     * KFGQPC HAFS Uthmanic Script (v0.18), for Unicode Quran text outside the page images. It draws a run of
+     * Arabic-Indic digits as the ornate ayah-end medallion, so text set in it must contain no other numbers.
+     */
+    HAFS("Hafs_18.ttf"),
 }

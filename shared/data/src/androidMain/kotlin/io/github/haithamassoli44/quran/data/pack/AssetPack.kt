@@ -5,8 +5,9 @@ import java.io.FileNotFoundException
 import java.io.InputStream
 
 /**
- * The data pack bundled as APK assets under `quran-data/`. Line images, ornaments and fonts are stored
- * uncompressed in the APK, so reading them streams straight from the mapped file.
+ * The data pack bundled as APK assets under `quran-data/`. AGP stores the PNG line images and ornaments
+ * uncompressed, so reading them streams straight from the mapped file; fonts and databases are deflated and are
+ * inflated while they are read.
  */
 internal class AssetPack(
     private val assets: AssetManager,

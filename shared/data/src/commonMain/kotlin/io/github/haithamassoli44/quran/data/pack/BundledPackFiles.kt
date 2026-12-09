@@ -6,8 +6,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 
 /**
- * [DataPackFiles] read straight from the [BundledPack]: images, ornaments and fonts are never copied, because
- * Android stores them uncompressed in the APK and iOS bundles them as plain files.
+ * [DataPackFiles] read straight from the [BundledPack], never installed like the databases. On Android the PNG
+ * line images and ornaments are stored uncompressed in the APK (AGP's default for PNG), so they stream from the
+ * mapped file; fonts are deflated like the databases and inflated into memory, and the Android font loader then
+ * writes them to `cacheDir/pack-fonts` because Compose loads fonts from files only. iOS bundles plain files.
  */
 internal class BundledPackFiles(
     private val pack: BundledPack,
