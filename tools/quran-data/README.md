@@ -5,8 +5,9 @@ images of the mushaf pages, a few ornament bitmaps and fonts. `build_data.py` bu
 two existing apps:
 
 - **Surah** (com.surahapp, [surahapp.com](https://surahapp.com)): ayah and word texts, the word-by-word study
-  (meaning, i'rab, sarf, rasm, qiraat, translation), six tafsirs, quarters, sajdahs, and the word tap boxes of
-  its mushaf layout.
+  (meaning, i'rab, sarf, rasm, qiraat, word and root statistics), six tafsirs, the surah study (names,
+  revelation, virtues, goals, ayah counts, statistics), the benefits of each page, quarters, sajdahs, and the word
+  tap boxes of its mushaf layout.
 - **Ayah** (com.ayah): the mushaf line images, the marker, star badge, title and page-number frames and the number
   and title fonts (from its APK), and the page geometry of the 1441 AH edition (from an export of its `quran.realm`): highlight rects,
   ayah markers, surah title frames, topic sections, and the juz, surah and quarter titles of the page header and
@@ -77,11 +78,11 @@ has no pack and fail when a pack named with either setting is not there.
 
 ```
 <out>/quran-data/
-  manifest.json                 {"schema_version": 1, "built_at": …,
+  manifest.json                 {"schema_version": 2, "built_at": …,
                                  "files": {"<path>": {"bytes": n, "sha256": "…"}},   databases, ornaments, fonts
                                  "directories": {"lines": {"files": n, "bytes": n}}} the line images, as a group
   quran-core.db                 schema/core.sql      ~10 MB
-  quran-study.db                schema/study.sql     ~150 MB (plain TEXT, no compression)
+  quran-study.db                schema/study.sql     ~156 MB (plain TEXT, no compression)
   lines/{page}/{line}.png       9,046 Ayah line images, 1440×232, byte-identical (~100 MB)
   ornaments/{name}.png          verse_marker, chapter_header, page_marker, quarter_marker_left, quarter_marker_right,
                                 verse_marker_outline and verse_marker_star_symbol (the star badge of a starred ayah)
@@ -110,14 +111,27 @@ passed, so a failed build leaves the previous pack in place.
 | `word`, `word_text` | Surah `QuranWordInfo`, `word_statistics`, `word_content_*`, `qeraat_info`; long texts de-duplicated |
 | `ayah_study` | Surah `ayah_content_irab`, `ayah_content_nozool`, `ayah_content_tajweed` |
 | `tafsir_book`, `tafsir` | Surah `QuranTafseer.Mukhtasarar` and `tafsir_{moyassar,saadi,baghawy,katheer,tabary}` |
+| `surah_study` | texts: Surah `surah_content` (`surahNameInfo`, `surahNujoolInfo`, `surahFadael`, `surahGoals`, `surahAyahCount0` after الداني, `surahAyahCount1` after الجعبري), line ends made LF; statistics: `surah_stats` |
+| `page_benefit` | Surah `mokhtasar_fawaed`, numbered per page in rowid order, without the leading `•` |
 
 Source quirks the builder handles:
 
 - **2:1** is stored as the basmala (words 1–4) plus «الم» (word 5). The four basmala words have no study rows; they
-  get the study data of 1:1:1–4. They sit on the basmala line, which Ayah does not highlight as part of 2:1.
+  get the study data of 1:1:1–4, except `word_rank` and `root_rank` (NULL), which place the occurrence at 1:1.
+  They sit on the basmala line, which Ayah does not highlight as part of 2:1.
 - **`qeraat_info`** has 50:35:3 twice and lacks 43:20:3. The second row is the imala note of «شَاءَ» and is
   re-keyed to 43:20:3. Rows are joined by key, never by order.
 - `wordWithOutHaraqah` is missing for 9 words; their plain text is derived by stripping the harakat.
+- **`word_statistics`** lists two counts for the 956 words with two roots (root «أم/ما», counts «أم: 137، ما:
+  2591»). Their root counts are stored as NULL; the word-form counts are numbers for every word. The pack's `root`
+  is `word_statistics.root`, the root those counts are about, not `QuranWordInfo.Root`, which analyses 38,002 words
+  differently (1:1:1 «سمو» against «سمي») and has no root for 27,466.
+- **`surah_stats`** says "none" in several ways: «لا يوجد», `0`, and a bar of tatweels for the most frequent word
+  of 95 and 108 (their words all occur once). All are stored as NULL (314 values). `surah_content` and `surah_stats`
+  texts keep their markup (`{…}`, `¬…¥` footnotes, `*…*` headings), which the app parses; `surah_content` uses
+  CRLF line ends in 3 of its columns, stored as LF.
+- **`mokhtasar_fawaed`** is grouped by page except for two rows (pages 145 and 598) that follow a row of the next
+  page. Rows are numbered within their page in rowid order.
 - **`QuranNajm`** names the start of a quarter twice, as `najmStart` (surah-ayah) and `FirstAyahNoOfRub3` (the
   ayah's number in mushaf order), and the two disagree for quarters 82 and 149. The rub' el-hizb sign ۞ that opens
   a quarter's first ayah settles it: quarter 82 starts at 9:111 (`FirstAyahNoOfRub3` says 9:110) and quarter 149 at
@@ -132,7 +146,11 @@ The build stops with exit status 1 and `CHECK FAILED: …` when any of these doe
 - counts: 604 pages, 9,060 line slots, 14 empty line images (exactly the slots without layout items),
   9,046 copied images, 114 surahs and surah headers, 30 juz, 240 quarters, 15 sajdahs, 6,236 ayahs, markers
   and sections, 77,436 words and word boxes, 77,432 rows in every word study table, 6 × 6,236 tafsir rows with
-  text, 6,236 `ayah_study` rows;
+  text, 6,236 `ayah_study` rows, 114 `surah_study` rows, 2,212 page benefits with at least one on every page;
+- word statistics are numbers, except the root counts of words with two roots; every page benefit starts with
+  the `•` bullet;
+- `surah_content` and `surah_stats` have exactly the surahs 1–114, the revelation order is 1–114, the period is
+  «مكية» or «مدنية», and `surah_stats` gives every surah the ayah count of the pack;
 - every page has at least one `ayah_rect`, every rect lands on a page that has words of its ayah, and each
   ayah's marker is on its last rect's line, where Surah has its ayah-end item;
 - Surah and Ayah agree on every ayah's start page, every marker's page and line, every surah header's page and

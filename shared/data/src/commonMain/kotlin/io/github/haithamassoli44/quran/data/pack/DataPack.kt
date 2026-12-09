@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * ```
  * quran-data/
- *   manifest.json                  {"schema_version": 1, "files": {"quran-core.db": {"bytes":…, "sha256":…}, …}}
+ *   manifest.json                  {"schema_version": 2, "files": {"quran-core.db": {"bytes":…, "sha256":…}, …}}
  *   quran-core.db, quran-study.db  (schemas: tools/quran-data/schema/core.sql, study.sql)
  *   lines/{page}/{line}.png        1440×232 black-on-transparent line images, page 1..604, line 1..15
  *                                  (empty line slots have no file)

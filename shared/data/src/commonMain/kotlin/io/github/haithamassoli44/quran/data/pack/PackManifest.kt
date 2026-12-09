@@ -54,4 +54,4 @@ internal class PackException(
 internal const val MANIFEST_FILE_NAME = "manifest.json"
 
 /** The `schema_version` of the frozen schemas in `tools/quran-data/schema` that this code reads. */
-internal const val SUPPORTED_SCHEMA_VERSION = 1
+internal const val SUPPORTED_SCHEMA_VERSION = 2

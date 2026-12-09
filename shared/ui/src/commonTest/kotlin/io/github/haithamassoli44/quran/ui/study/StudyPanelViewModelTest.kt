@@ -1,0 +1,233 @@
+package io.github.haithamassoli44.quran.ui.study
+
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import io.github.haithamassoli44.quran.core.study.AyahStudy
+import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeWordAudioPlayer
+import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import io.github.haithamassoli44.quran.ui.testing.testAyahWords
+import io.github.haithamassoli44.quran.ui.testing.testSurahStudy
+import io.github.haithamassoli44.quran.ui.testing.testWordStudy
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+internal class StudyPanelViewModelTest : MainDispatcherTest() {
+    private val ayah = AyahKey(90, 1)
+    private val word = WordRef(ayah, 2)
+    private val player = FakeWordAudioPlayer()
+    private val session = StudySession()
+
+    // 90:1 has four words, 90:2 three; 89:30 (the end of al-Fajr) two. Each ayah is on its own test page.
+    private val words = testAyahWords(ayah, 4) + testAyahWords(AyahKey(90, 2), 3) + testAyahWords(AyahKey(89, 30), 2)
+    private val mushaf =
+        FakeMushafRepository(
+            pages = mapOf(593 to listOf(AyahKey(89, 30)), 594 to listOf(ayah), 595 to listOf(AyahKey(90, 2))),
+        )
+    private val study =
+        FakeStudyRepository(
+            words = words,
+            ayahs = mapOf(ayah to AyahStudy(ayah, "لَآ أُقۡسِمُ", irab = "irab", nozool = null, tajweedNotes = "t")),
+            tafsirTexts = mapOf(ayah to mapOf(1 to "mukhtasar", 3 to "saadi")),
+            surahs = mapOf(90 to testSurahStudy(90), 89 to testSurahStudy(89)),
+            benefits = mapOf(594 to listOf("one", "two"), 595 to listOf("three")),
+        )
+
+    private fun viewModel(
+        repository: FakeStudyRepository = study,
+        start: StudyFocus = StudyFocus(word, page = 594),
+    ) = StudyPanelViewModel(start, repository, mushaf, player, session, logger)
+
+    @Test
+    fun opensOnTheWordWithEveryPartLoaded() =
+        runTest {
+            val state = viewModel().state.value
+
+            assertEquals(StudySegment.WORD, state.segment)
+            val wordPart = assertIs<Loadable.Ready<WordPart>>(state.word).value
+            assertEquals(word, wordPart.study.ref)
+            assertEquals(4, wordPart.ayahWords.size)
+            assertEquals(WordTab.entries, wordPart.tabs)
+            assertEquals(WordTab.MEANING, wordPart.selected)
+            assertEquals(listOf("one", "two"), assertIs<Loadable.Ready<PagePart>>(state.page).value.benefits)
+            assertEquals(90, assertIs<Loadable.Ready<SurahPart>>(state.surah).value.study.surah)
+        }
+
+    @Test
+    fun theAyahOffersOnlyTabsWithContent() =
+        runTest {
+            val ayahPart = assertIs<Loadable.Ready<AyahPart>>(viewModel().state.value.ayah).value
+
+            // No nozool; every test word has i'rab, so both i'rab sources are offered. Test words have no reading
+            // differences («qiraat» has no reader entries), so القراءات is hidden.
+            assertEquals(
+                listOf(AyahTab.MUKHTASAR, AyahTab.TAFSIR, AyahTab.TAJWEED, AyahTab.SARF, AyahTab.IRAB),
+                ayahPart.tabs,
+            )
+            assertEquals("لَآ أُقۡسِمُ", ayahPart.text)
+            // المختصر has its own tab; التفسير falls on the first other book with text, السعدي.
+            assertEquals(3, ayahPart.tafsirBook?.id)
+            assertEquals(listOf(IrabSource.WORDS, IrabSource.AYAH), ayahPart.content.irabSources)
+        }
+
+    @Test
+    fun qiraatListsOnlyTheWordsWhoseReadersDiffer() =
+        runTest {
+            val differing = "لا خلاف\n---{عند الوصل}---\n@السوسي/قرأ بالإدغام.@باقي الرواة/بالإظهار."
+            val repository =
+                FakeStudyRepository(
+                    words = words + (word to testWordStudy(word).copy(qiraat = differing)),
+                    tafsirTexts = mapOf(ayah to mapOf(1 to "mukhtasar")),
+                )
+
+            val content = assertIs<Loadable.Ready<AyahPart>>(viewModel(repository).state.value.ayah).value.content
+
+            assertEquals(listOf(word), content.qiraatWords.map { it.first.ref })
+            assertTrue(AyahTab.QIRAAT in content.availableTabs())
+        }
+
+    @Test
+    fun choicesCarryOverToTheNextPanelAndFallBackWhereMissing() =
+        runTest {
+            val first = viewModel()
+            first.selectSegment(StudySegment.SURAH)
+            first.selectWordTab(WordTab.RASM)
+            first.selectSurahTab(SurahTab.GOALS)
+
+            val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
+            val second = viewModel(withoutRasm).state.value
+
+            assertEquals(StudySegment.SURAH, second.segment)
+            assertEquals(WordTab.MEANING, assertIs<Loadable.Ready<WordPart>>(second.word).value.selected)
+            assertEquals(WordTab.RASM, session.panelChoices.value.wordTab)
+        }
+
+    @Test
+    fun theAyahShowsItsWordsEvenWithoutAyahTexts() =
+        runTest {
+            val ayahPart = viewModel(FakeStudyRepository(words = words)).state.value.ayah
+
+            assertEquals(
+                listOf(AyahTab.SARF, AyahTab.IRAB),
+                assertIs<Loadable.Ready<AyahPart>>(ayahPart).value.tabs,
+            )
+        }
+
+    @Test
+    fun aWordMissingFromThePackIsUnavailable() =
+        runTest {
+            val state = viewModel(start = StudyFocus(WordRef(ayah, 9), page = 594)).state.value
+
+            assertEquals(Loadable.Unavailable, state.word)
+            assertIs<Loadable.Ready<AyahPart>>(state.ayah)
+        }
+
+    @Test
+    fun anUnreadablePackLeavesEveryPartUnavailable() =
+        runTest {
+            val state = viewModel(FakeStudyRepository(failure = IllegalStateException("broken"))).state.value
+
+            assertEquals(Loadable.Unavailable, state.word)
+            assertEquals(Loadable.Unavailable, state.ayah)
+            assertEquals(Loadable.Unavailable, state.page)
+            assertEquals(Loadable.Unavailable, state.surah)
+        }
+
+    @Test
+    fun theWordArrowsStepThroughTheAyahAndIntoTheNext() =
+        runTest {
+            val viewModel = viewModel(start = StudyFocus(WordRef(ayah, 3), page = 594))
+
+            viewModel.goForward()
+            assertEquals(WordRef(ayah, 4), viewModel.state.value.focus.word)
+
+            viewModel.goForward()
+            val state = viewModel.state.value
+            assertEquals(WordRef(AyahKey(90, 2), 1), state.focus.word)
+            // The page follows the ayah, and its benefits are read again.
+            assertEquals(595, state.focus.page)
+            assertEquals(listOf("three"), assertIs<Loadable.Ready<PagePart>>(state.page).value.benefits)
+        }
+
+    @Test
+    fun steppingBackFromAFirstWordLandsOnTheLastWordOfThePreviousSurah() =
+        runTest {
+            val viewModel = viewModel(start = StudyFocus(WordRef(ayah, 1), page = 594))
+
+            viewModel.goBack()
+
+            val state = viewModel.state.value
+            assertEquals(WordRef(AyahKey(89, 30), 2), state.focus.word)
+            assertEquals(593, state.focus.page)
+            assertEquals(89, assertIs<Loadable.Ready<SurahPart>>(state.surah).value.study.surah)
+        }
+
+    @Test
+    fun theArrowsOfEachSegmentMoveByItsUnit() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.selectSegment(StudySegment.AYAH)
+            viewModel.goForward()
+            assertEquals(WordRef(AyahKey(90, 2), 1), viewModel.state.value.focus.word)
+
+            viewModel.selectSegment(StudySegment.PAGE)
+            viewModel.goBack()
+            assertEquals(594, viewModel.state.value.focus.page)
+            assertEquals(AyahKey(90, 2), viewModel.state.value.focus.ayah)
+
+            viewModel.selectSegment(StudySegment.SURAH)
+            viewModel.goBack()
+            assertEquals(WordRef(AyahKey(89, 1), 1), viewModel.state.value.focus.word)
+        }
+
+    @Test
+    fun theArrowsStopAtTheEndsOfTheMushaf() =
+        runTest {
+            val last = viewModel(start = StudyFocus(word, page = 604))
+            last.selectSegment(StudySegment.PAGE)
+
+            assertFalse(last.state.value.canGoForward)
+            assertTrue(last.state.value.canGoBack)
+            last.goForward()
+            assertEquals(604, last.state.value.focus.page)
+
+            val first = viewModel(start = StudyFocus(WordRef(AyahKey(1, 1), 1), page = 1))
+            first.selectSegment(StudySegment.SURAH)
+            assertFalse(first.state.value.canGoBack)
+        }
+
+    @Test
+    fun playbackStreamsTheWordAndStopsWhenTheWordChanges() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.togglePlayback()
+            player.state.value = PlaybackState.PLAYING
+            viewModel.goForward()
+
+            val url = "https://resources.surahpedia.com/Word_by-Word/90/090001002.mp3"
+            assertEquals(listOf(url, url), player.toggled)
+        }
+
+    @Test
+    fun closingThePanelReleasesThePlayer() =
+        runTest {
+            val store = ViewModelStore()
+            ViewModelProvider
+                .create(store, viewModelFactory { initializer { viewModel() } })[StudyPanelViewModel::class]
+
+            store.clear()
+
+            assertTrue(player.released)
+        }
+}

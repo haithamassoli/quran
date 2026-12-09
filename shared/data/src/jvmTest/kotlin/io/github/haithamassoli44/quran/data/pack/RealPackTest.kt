@@ -1,6 +1,7 @@
 package io.github.haithamassoli44.quran.data.pack
 
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.Surahs
 import io.github.haithamassoli44.quran.core.mushaf.LineType
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
@@ -281,6 +282,104 @@ class RealPackTest {
 
             // The basmala printed at the top of Al-Baqarah is studied like the one of Al-Fatihah.
             assertEquals(bismillah.meaning, study.word(WordRef(AyahKey(2, 1), 1))?.meaning)
+        }
+
+    @Test
+    fun theWordsOfEveryAyahAreAllTheWords() =
+        runBlocking<Unit> {
+            var count = 0
+            for (surah in Surahs.all) {
+                for (ayah in 1..surah.ayahCount) {
+                    val key = AyahKey(surah.number, ayah)
+                    val words = study.wordsOf(key)
+                    assertEquals((1..words.size).toList(), words.map { it.ref.word }, "$key")
+                    assertTrue(words.all { it.ref.ayah == key && it.wordFrequency != null }, "$key")
+                    count += words.size
+                }
+            }
+            assertEquals(77_436, count)
+            assertEquals(study.word(WordRef(AyahKey(2, 255), 1)), study.wordsOf(AyahKey(2, 255)).first())
+        }
+
+    @Test
+    fun theBasmalaWordsOfAlBaqarahHaveTheStatisticsOfAlFatihahButNoRanks() =
+        runBlocking<Unit> {
+            val fatiha = study.wordsOf(AyahKey(1, 1))
+            val baqarah = study.wordsOf(AyahKey(2, 1))
+
+            assertEquals(5, baqarah.size)
+            for ((basmala, original) in baqarah.take(4).zip(fatiha)) {
+                // The ranks place 1:1's occurrence in mushaf order, so the copy has none.
+                val expected =
+                    original.copy(ref = basmala.ref, audioUrl = basmala.audioUrl, wordRank = null, rootRank = null)
+                assertEquals(expected, basmala)
+            }
+            // ٱلرَّحِيمِ: 6 times in 5 surahs and 6 ayahs, the 2nd word of root رحم (at 1:1).
+            val rahim = fatiha[3]
+            assertEquals(
+                listOf(6, 5, 6, 1),
+                rahim.run { listOf(wordFrequency, wordSurahCount, wordAyahCount, wordRank) },
+            )
+            assertEquals(
+                listOf(339, 62, 313, 2),
+                rahim.run { listOf(rootFrequency, rootSurahCount, rootAyahCount, rootRank) },
+            )
+            assertEquals("الم", baqarah[4].text)
+        }
+
+    @Test
+    fun wordsWithTwoRootsHaveNoRootCounts() =
+        runBlocking<Unit> {
+            // «وَمِمَّا»: the source counts مِن and ما separately («مِن: 3226، ما: 2591»).
+            val wamimma = assertNotNull(study.word(WordRef(AyahKey(2, 3), 6)))
+            assertEquals(11, wamimma.wordFrequency)
+            assertEquals(null, wamimma.rootFrequency)
+            assertEquals(null, wamimma.rootRank)
+        }
+
+    @Test
+    fun everySurahHasItsStudy() =
+        runBlocking<Unit> {
+            val orders = mutableSetOf<Int>()
+            for (surah in mushaf.surahs()) {
+                val sciences = assertNotNull(study.surah(surah.number), "surah ${surah.number}")
+                val texts =
+                    sciences.run { listOf(names, revelation, virtues, goals, ayahCountDani, ayahCountJabari) }
+                assertTrue(texts.all { !it.isNullOrBlank() && '\r' !in it }, "surah ${surah.number}")
+                assertEquals(surah.ayahCount, sciences.statistics.ayahCount, "surah ${surah.number}")
+                assertTrue(sciences.statistics.period in setOf("مكية", "مدنية"))
+                orders += sciences.statistics.revelationOrder
+            }
+            assertEquals((1..114).toSet(), orders)
+            assertEquals(null, study.surah(115))
+        }
+
+    @Test
+    fun surahStatisticsTheSourceHasNoneOfAreNull() =
+        runBlocking<Unit> {
+            val baqarah = assertNotNull(study.surah(2)).statistics
+            assertEquals(284, baqarah.uniqueAyahCount)
+            assertEquals("47/122/134/141", baqarah.repeatedAyahs)
+            assertEquals(null, baqarah.lettersMissing) // «لا يوجد»
+            assertEquals(null, baqarah.harakatInEveryAyah) // "0"
+
+            // Every word of Al-Kawthar occurs once: the source shows a bar of tatweels as its most frequent word.
+            val kawthar = assertNotNull(study.surah(108)).statistics
+            assertEquals(null, kawthar.mostFrequentWords)
+            assertEquals(null, kawthar.repeatedAyahs)
+            assertEquals(10, kawthar.wordCount)
+        }
+
+    @Test
+    fun everyPageHasBenefits() =
+        runBlocking<Unit> {
+            val benefits = (1..Mushaf.PAGE_COUNT).map { study.pageBenefits(it) }
+
+            assertTrue(benefits.all { it.isNotEmpty() }, "a page without benefits")
+            assertEquals(2_212, benefits.sumOf { it.size })
+            assertTrue(benefits.flatten().all { it.isNotBlank() && it == it.trim() && !it.startsWith("•") })
+            assertTrue(benefits.first().first().startsWith("افتتح الله تعالى كتابه بالبسملة"))
+            assertEquals(emptyList(), study.pageBenefits(605))
         }
 
     @Test

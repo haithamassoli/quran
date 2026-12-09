@@ -10,7 +10,6 @@ data class WordStudy(
     val text: String,
     val textUthmani: String?,
     val root: String?,
-    val translationEnglish: String?,
     /** المعنى */
     val meaning: String?,
     /** الإعراب */
@@ -26,6 +25,15 @@ data class WordStudy(
     val wordFrequency: Int?,
     /** Occurrences of the root in the Quran. */
     val rootFrequency: Int?,
+    /** How often this word form occurs, where, and this occurrence's rank among them. */
+    val wordSurahCount: Int? = null,
+    val wordAyahCount: Int? = null,
+    /** 1-based position of this occurrence among all occurrences of the word form, in mushaf order. */
+    val wordRank: Int? = null,
+    val rootSurahCount: Int? = null,
+    val rootAyahCount: Int? = null,
+    /** 1-based position of this occurrence among all words of the root, in mushaf order. */
+    val rootRank: Int? = null,
     /** Streamed recitation of this single word. */
     val audioUrl: String,
 )
@@ -39,6 +47,55 @@ data class AyahStudy(
     /** أسباب النزول */
     val nozool: String?,
     val tajweedNotes: String?,
+)
+
+/**
+ * علوم السورة: the Surah app's surah introduction and its statistics. Texts are `null` when the source has none;
+ * they carry the study-text markup (`{…}` quotations, `¬…¥` footnotes, `*…*` heading lines).
+ */
+data class SurahStudy(
+    val surah: Int,
+    /** أسماء السورة */
+    val names: String?,
+    /** نزول السورة */
+    val revelation: String?,
+    /** فضائل السورة */
+    val virtues: String?,
+    /** مقاصد السورة */
+    val goals: String?,
+    /** عدد آيات السورة after البيان في عد آي القرآن (الداني). */
+    val ayahCountDani: String?,
+    /** عدد آيات السورة after حسن المدد في فن العدد (الجعبري). */
+    val ayahCountJabari: String?,
+    val statistics: SurahStatistics,
+)
+
+/**
+ * إحصائيات السورة. List-valued fields keep the source's `/`-separated form, e.g. `ز/ض/ظ`. A field is `null` when
+ * the source says there is none («لا يوجد», `0` or empty).
+ */
+data class SurahStatistics(
+    /** ترتيب السورة في النزول */
+    val revelationOrder: Int,
+    /** زمن نزول السورة: «مكية» or «مدنية». */
+    val period: String,
+    /** نوع السورة من حيث الطول, e.g. «أوساط المفصل». */
+    val lengthClass: String?,
+    /** نوع بداية السورة, e.g. «خبر». */
+    val opening: String?,
+    val ayahCount: Int,
+    val uniqueAyahCount: Int?,
+    val repeatedAyahs: String?,
+    val wordCount: Int?,
+    val longestWord: String?,
+    val mostFrequentWords: String?,
+    val letterCount: Int?,
+    val lettersMissing: String?,
+    val lettersInEveryAyah: String?,
+    val mostFrequentLetter: String?,
+    val harakatCount: Int?,
+    val harakatMissing: String?,
+    val harakatInEveryAyah: String?,
 )
 
 data class TafsirBook(

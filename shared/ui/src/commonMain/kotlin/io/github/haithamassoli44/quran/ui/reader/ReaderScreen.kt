@@ -27,7 +27,7 @@ import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
 import io.github.haithamassoli44.quran.ui.pack.packModule
 import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
 import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
-import io.github.haithamassoli44.quran.ui.study.WordStudySheet
+import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
 import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -42,7 +42,7 @@ import org.koin.dsl.module
  * The mushaf reader: a right-to-left pager over the 604 pages drawn the way the Ayah app draws them, with
  * the top/bottom bars toggled by a tap, the index drawer ([io.github.haithamassoli44.quran.ui.index.IndexDrawerContent])
  * opening from the right edge, and the study sheets
- * ([io.github.haithamassoli44.quran.ui.study.AyahActionsSheet], [io.github.haithamassoli44.quran.ui.study.WordStudySheet])
+ * ([io.github.haithamassoli44.quran.ui.study.AyahActionsSheet], [io.github.haithamassoli44.quran.ui.study.StudyPanelSheet])
  * opening on long-press.
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
@@ -141,10 +141,10 @@ private fun Reader(
         }
         when (val hit = current.hit) {
             is PageHit.Word -> {
-                WordStudySheet(
-                    hit.word,
+                StudyPanelSheet(
+                    word = hit.word,
+                    page = current.page,
                     onDismiss = viewModel::clearSelection,
-                    onOpenTafsir = openTafsir,
                 )
             }
 

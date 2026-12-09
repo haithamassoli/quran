@@ -4,8 +4,10 @@ import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
+import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
 import org.koin.core.parameter.parametersOf
@@ -25,6 +27,7 @@ internal class StudyModuleTest : MainDispatcherTest() {
                     single<Logger> { this@StudyModuleTest.logger }
                     single<StudyRepository> { FakeStudyRepository() }
                     single<BookmarkRepository> { FakeBookmarkRepository() }
+                    single<MushafRepository> { FakeMushafRepository() }
                 },
                 studyModule,
             )
@@ -34,7 +37,7 @@ internal class StudyModuleTest : MainDispatcherTest() {
     fun createsEveryViewModel() {
         val ayah = AyahKey(2, 67)
         assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah) })
-        assertNotNull(koin.get<WordStudyViewModel> { parametersOf(WordRef(ayah, 1)) })
+        assertNotNull(koin.get<StudyPanelViewModel> { parametersOf(StudyFocus(WordRef(ayah, 1), page = 10)) })
         assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah) })
     }
 

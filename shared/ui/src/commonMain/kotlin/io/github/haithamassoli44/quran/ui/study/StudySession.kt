@@ -11,6 +11,21 @@ internal class StudySession {
     /** The tafsir section picked last in [TafsirViewModel]. */
     val lastTafsirSection = MutableStateFlow<TafsirSectionKey?>(null)
 
-    /** The word tab picked last in [WordStudyViewModel]. */
-    val lastWordTab = MutableStateFlow<WordTab?>(null)
+    /** The segment and tabs picked last in [StudyPanelViewModel]. */
+    val panelChoices = MutableStateFlow(StudyPanelChoices())
 }
+
+/**
+ * What the reader picked in the study panel. A remembered tab that a word or ayah does not have is skipped for
+ * that one (the first available tab shows instead) but kept for the next.
+ */
+internal data class StudyPanelChoices(
+    val segment: StudySegment = StudySegment.WORD,
+    val wordTab: WordTab? = null,
+    val ayahTab: AyahTab? = null,
+    /** The book of التفسير, a `tafsir_book` id. */
+    val tafsirBook: Int? = null,
+    val irabSource: IrabSource? = null,
+    val surahTab: SurahTab? = null,
+    val ayahCountBook: AyahCountBook? = null,
+)
