@@ -1,7 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    ".": {},
+    ".": {
+      "ignore": ["tools/quran-data/realm/**"]
+    },
     "apps/web": {
       "project": ["src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"]
     },

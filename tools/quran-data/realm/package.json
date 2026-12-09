@@ -1,0 +1,12 @@
+{
+  "name": "quran-realm-dump",
+  "private": true,
+  "description": "Exports the Ayah app's quran.realm to JSON for tools/quran-data/build_data.py",
+  "type": "commonjs",
+  "scripts": {
+    "dump": "node dump.cjs"
+  },
+  "dependencies": {
+    "realm": "12.14.2"
+  }
+}
