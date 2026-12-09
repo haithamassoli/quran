@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Background of the light colour scheme in shared/ui. -->
-    <color name="window_background">#F5FBF5</color>
+    <!-- quranBackground of the light theme in shared/ui, so the first frame matches the mushaf page. -->
+    <color name="window_background">#FFF9F2</color>
     <color name="ic_launcher_background">#1B6B4F</color>
 </resources>

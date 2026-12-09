@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ayah sheet -->
+    <string name="study_share">مشاركة</string>
+    <string name="study_star">تمييز بنجمة</string>
+    <string name="study_unstar">إزالة النجمة</string>
+    <string name="study_library">المكتبة</string>
+    <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
+
+    <!-- Word sheet -->
+    <string name="study_root">الجذر: %1$s</string>
+    <string name="study_play_word">استماع إلى الكلمة</string>
+    <string name="study_stop_word">إيقاف</string>
+    <string name="study_audio_failed">تعذّر تشغيل الصوت</string>
+    <string name="study_tab_meaning">المعنى</string>
+    <string name="study_tab_irab">الإعراب</string>
+    <string name="study_tab_sarf">التصريف</string>
+    <string name="study_tab_rasm">الرسم</string>
+    <string name="study_tab_qiraat">القراءات</string>
+    <string name="study_tab_stats">الإحصاءات</string>
+    <string name="study_qiraat_note">ملاحظة</string>
+    <string name="study_stats_word">مرات ورود الكلمة في القرآن</string>
+    <string name="study_stats_root">مرات ورود جذرها</string>
+    <string name="study_word_unavailable">لا تتوفر بيانات لهذه الكلمة.</string>
+    <string name="study_word_no_tabs">لا توجد تفاصيل لهذه الكلمة.</string>
+    <string name="study_ayah_tafsir">تفسير الآية</string>
+
+    <!-- Tafsir screen -->
+    <string name="study_tafsir_title">تفسير %1$s</string>
+    <string name="study_tafsir_irab">إعراب الآية</string>
+    <string name="study_tafsir_nozool">أسباب النزول</string>
+    <string name="study_tafsir_missing">لا يوجد نص لهذه الآية في هذا الكتاب.</string>
+    <string name="study_tafsir_unavailable">تعذّر تحميل التفسير.</string>
+</resources>

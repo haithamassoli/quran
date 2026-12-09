@@ -19,7 +19,7 @@ internal actual fun SystemAppearanceEffect(
             when (themeMode) {
                 ThemeMode.SYSTEM -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
                 ThemeMode.DARK -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
-                ThemeMode.LIGHT, ThemeMode.SEPIA -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+                ThemeMode.LIGHT -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
             }
         viewController.overrideUserInterfaceStyle = style
         // The status bar follows the window, not the embedded Compose view controller.

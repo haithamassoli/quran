@@ -133,10 +133,10 @@ abstract class DatabaseContractTest {
                 val settings = koinApplication.koin.get<SettingsRepository>()
 
                 bookmarks.add(AyahKey(1, 1))
-                settings.setThemeMode(ThemeMode.SEPIA)
+                settings.setThemeMode(ThemeMode.DARK)
 
                 assertEquals(listOf(AyahKey(1, 1)), bookmarks.bookmarks.first().map { it.key })
-                assertEquals(ThemeMode.SEPIA, settings.themeMode.first())
+                assertEquals(ThemeMode.DARK, settings.themeMode.first())
             } finally {
                 koinApplication.koin.get<QuranDatabase>().close()
                 koinApplication.close()

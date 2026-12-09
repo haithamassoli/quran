@@ -8,13 +8,14 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.ui.reader.ReaderScreen
 import io.github.haithamassoli44.quran.ui.settings.SettingsScreen
-import io.github.haithamassoli44.quran.ui.surahdetail.SurahDetailScreen
-import io.github.haithamassoli44.quran.ui.surahlist.SurahListScreen
+import io.github.haithamassoli44.quran.ui.study.TafsirScreen
 
 @Composable
 internal fun QuranNavDisplay() {
-    val backStack = rememberNavBackStack(navSavedStateConfiguration, SurahListRoute)
+    val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
 
     NavDisplay(
         backStack = backStack,
@@ -27,14 +28,15 @@ internal fun QuranNavDisplay() {
             ),
         entryProvider =
             entryProvider {
-                entry<SurahListRoute> {
-                    SurahListScreen(
-                        onSurahClick = { surahNumber -> backStack.add(SurahDetailRoute(surahNumber)) },
-                        onSettingsClick = { backStack.add(SettingsRoute) },
+                entry<ReaderRoute> { route ->
+                    ReaderScreen(
+                        initialPage = route.page,
+                        onOpenSettings = { backStack.add(SettingsRoute) },
+                        onOpenTafsir = { key -> backStack.add(TafsirRoute(key.surah, key.ayah)) },
                     )
                 }
-                entry<SurahDetailRoute> { route ->
-                    SurahDetailScreen(surahNumber = route.surahNumber, onBack = { backStack.pop() })
+                entry<TafsirRoute> { route ->
+                    TafsirScreen(ayah = AyahKey(route.surah, route.ayah), onBack = { backStack.pop() })
                 }
                 entry<SettingsRoute> {
                     SettingsScreen(onBack = { backStack.pop() })

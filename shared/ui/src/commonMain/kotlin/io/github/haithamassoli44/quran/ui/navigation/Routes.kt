@@ -10,12 +10,16 @@ import kotlinx.serialization.modules.polymorphic
 @Serializable
 internal sealed interface Route : NavKey
 
+/** The mushaf. [page] `null` = the last read page. */
 @Serializable
-internal data object SurahListRoute : Route
+internal data class ReaderRoute(
+    val page: Int? = null,
+) : Route
 
 @Serializable
-internal data class SurahDetailRoute(
-    val surahNumber: Int,
+internal data class TafsirRoute(
+    val surah: Int,
+    val ayah: Int,
 ) : Route
 
 @Serializable
@@ -27,8 +31,8 @@ internal val navSavedStateConfiguration =
         serializersModule =
             SerializersModule {
                 polymorphic(NavKey::class) {
-                    subclass(SurahListRoute::class, SurahListRoute.serializer())
-                    subclass(SurahDetailRoute::class, SurahDetailRoute.serializer())
+                    subclass(ReaderRoute::class, ReaderRoute.serializer())
+                    subclass(TafsirRoute::class, TafsirRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                 }
             }

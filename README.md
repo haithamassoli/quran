@@ -18,7 +18,9 @@ The project is at an early stage.
                  v                           v
            shared/data             @quran/core (pnpm package)
    Room 3 + bundled SQLite,       ES modules + .d.mts, generated
-        DataStore, Koin              into shared/core/build
+   DataStore, Koin, read-only        into shared/core/build
+   pack databases and their                  |
+   installer (kotlinx-serialization)         |
                  |                           |
                  v                           |
             shared/ui                        |
@@ -28,11 +30,23 @@ The project is at an early stage.
           v             v                    v
    apps/android      apps/ios            apps/web
    Android app       Xcode project,      Next.js 16 App Router,
-                     links the static    uses packages/ui
-                     framework "Shared"
+          ^          links the static    uses packages/ui
+          |          framework "Shared"
+          |             ^
+          +------+------+
+                 |
+   data pack: build/quran-pack/quran-data
+   built by tools/quran-data, never committed,
+   bundled as APK assets / into the app bundle
 ```
 
 `shared/core` is the only code all three apps have in common. `shared/data` and `shared/ui` are shared by Android and iOS. The web app has its own UI and its own data access.
+
+### The data pack
+
+The Android and iOS apps read the mushaf from a data pack: two read-only SQLite databases (`quran-core.db` with the pages, ayahs and index, `quran-study.db` with the word study and tafsirs), the line images of the 604 pages, the ornament bitmaps and the fonts. `tools/quran-data/build_data.py` builds it from material of the Surah and Ayah apps, used with their owners' permission. The pack and its inputs are licensed, not open data: they are **never committed**. They stay in git-ignored folders on the developer's machine, and an app build made from them bundles the pack (see [Content and licensing](#content-and-licensing)).
+
+The builder writes the pack to `build/quran-pack/quran-data/`. The Android build adds that folder to the APK assets and an Xcode build phase copies it into the iOS app bundle. At first start the Android app copies the two databases into app storage (SQLite cannot open a file inside the APK); iOS opens them in the bundle. Builds without a pack still work: the app then says that its data pack is missing. See [tools/quran-data/README.md](tools/quran-data/README.md) for the inputs, the checks and the pack layout.
 
 ## Repository layout
 
@@ -41,13 +55,17 @@ settings.gradle.kts, build.gradle.kts,
 gradle.properties, gradlew, gradle/     Gradle root, version catalog in gradle/libs.versions.toml
 build-logic/                            Gradle convention plugins
 shared/core/                            Kotlin domain logic; also the pnpm package @quran/core
-shared/data/                            Room 3 database, DataStore, Koin modules
+shared/data/                            Room 3 database, DataStore, Koin modules, data pack installer and
+                                        read-only pack repositories
 shared/ui/                              Compose Multiplatform UI for Android and iOS
 apps/android/                           Android application (Gradle project :apps:android)
 apps/ios/                               iosApp.xcodeproj, scheme iosApp
 apps/web/                               Next.js web app
 packages/ui/                            React components (shadcn) for the web app
 packages/typescript-config/             shared tsconfig files
+tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
+                                        which the shared/data JVM tests use too
+tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
 package.json, pnpm-workspace.yaml,
 turbo.json, biome.json                  pnpm workspace root
 .github/workflows/ci.yml                CI
@@ -63,6 +81,7 @@ The repository is two workspaces laid over the same tree: a Gradle build (`share
 | JDK | 21 | Everything that runs Gradle, including the web build |
 | Android SDK | platform 37 | Android, and any Gradle invocation (Gradle configures the Android projects every time) |
 | Xcode | 27 | iOS |
+| Python | 3.11 or newer, standard library only | Building the data pack for Android and iOS |
 | Node.js | 26 (exact version in `.node-version`) | Web |
 | pnpm | 12 (exact version in `packageManager` in `package.json`) | Web |
 
@@ -82,6 +101,18 @@ pnpm install
 pnpm dev       # compiles @quran/core with Gradle first, then serves http://localhost:3000
 ```
 
+### Data pack (Android and iOS)
+
+Build the data pack first. It needs Python 3.11 or newer and the local, git-ignored source folders described in [tools/quran-data/README.md](tools/quran-data/README.md):
+
+```sh
+python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-data
+```
+
+Without a pack the apps still build, and then report the pack as missing.
+
+`-Pquran.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
+
 ### Android
 
 ```sh
@@ -93,7 +124,7 @@ Or open the repository root in Android Studio and run the Android app from there
 
 ### iOS
 
-Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme. A build phase of the project runs `./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode`, which compiles the Kotlin code into the static framework `Shared` and hands it to Xcode.
+Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme. A build phase of the project runs `./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode`, which compiles the Kotlin code into the static framework `Shared` and hands it to Xcode. A second phase, "Bundle Quran data pack", copies `build/quran-pack/quran-data` into the app bundle when the pack has been built, or the folder named by `QURAN_PACK_DIR`; otherwise it prints a warning.
 
 From the command line, without code signing:
 
@@ -199,7 +230,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 
 `pnpm install` installs the hooks defined in `lefthook.yml`.
 
-- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result.
+- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result. `tools/check-public-files.sh` refuses data pack material and unexpectedly large files.
 - pre-push: `pnpm typecheck`, when the push contains TypeScript, package manifests or `shared/core` changes.
 
 A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To skip the hooks once, use `LEFTHOOK=0 git commit ...` or `--no-verify`. Without Node.js, install lefthook yourself and run `lefthook install`.
@@ -210,10 +241,14 @@ One workflow, `.github/workflows/ci.yml`, runs on pushes to `main` and on pull r
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
+| `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no data pack material or unexpectedly large file in the repository |
+| `tools` | Ubuntu | `tools/quran-data` | the unit tests of the pack builder, which need none of its inputs |
 | `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
-| `kotlin` | Ubuntu | `shared`, `apps/android`, Gradle setup | `spotlessCheck`, JVM, JS and Android host tests, debug APK (uploaded as an artifact) |
+| `kotlin` | Ubuntu | `shared`, `apps/android`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, JVM, JS and Android host tests, debug APK (uploaded as an artifact) |
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
+
+CI has no data pack, as it is never committed: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves, and the apps they build report the pack as missing.
 
 A change to the workflow file runs every job. So does starting the workflow by hand.
 
@@ -225,14 +260,15 @@ Renovate (`renovate.json`) opens grouped pull requests once a week for npm packa
 
 ## Content and licensing
 
-This repository contains code only. No Quran text, translations, fonts, mushaf page images or audio are committed, and none should be added in a pull request.
+This repository contains code only. No Quran text, translations, tafsirs, fonts, mushaf page images, databases or audio are committed, and none should be added in a pull request. `.gitignore` keeps the local source folders out, and `tools/check-public-files.sh` (CI and the pre-commit hook) refuses databases, APKs, fonts and other pack material.
 
-The reasons:
+The Android and iOS apps get their content from the [data pack](#the-data-pack). It is built locally with `tools/quran-data` from material of the Surah app (surahapp.com) and the Ayah app, including their mushaf images and fonts (KFGQPC Hafs among them), used with the permission of their owners for this app. The pack is a build input: it is never committed, and the app builds made from it bundle it. That permission does not extend to anyone else, so whoever builds the app needs their own rights to the material.
+
+Other sources stay out of the repository for their own reasons:
 
 - Quran Foundation's developer terms treat putting their content or raw API data in a public repository as redistribution.
-- The redistribution terms of the QCF and KFGQPC fonts are unclear.
 - The Tanzil text is licensed CC BY 3.0 for verbatim copies with attribution, so it has to be taken unmodified from its source, not kept here as an edited copy.
 
-Content is meant to be fetched from its source at build time or on first run and kept out of version control. The surah metadata in `shared/core` (names, ayah counts, place of revelation) is factual reference data, not Quran text.
+The surah metadata in `shared/core` (names, ayah counts, place of revelation) is factual reference data, not Quran text.
 
 No licence file has been chosen for the code yet. Until one is added, no permission to use, copy or distribute it is granted beyond what GitHub's terms of service allow.

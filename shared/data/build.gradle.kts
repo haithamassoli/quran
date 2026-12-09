@@ -1,7 +1,10 @@
+import java.io.File
+
 plugins {
     id("quran.kmp.library")
     id("com.google.devtools.ksp")
     id("androidx.room3")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 kotlin {
@@ -15,6 +18,7 @@ kotlin {
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
             implementation(libs.androidx.datastore.preferences.core)
+            implementation(libs.kotlinx.serialization.json)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
@@ -32,4 +36,39 @@ dependencies {
     listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64").forEach { configuration ->
         add(configuration, libs.androidx.room.compiler)
     }
+}
+
+// The JVM tests build fixture databases from the frozen schemas and, when it has been built, check the real
+// data pack. `-Pquran.packDir=<dir containing quran-data/>` points them at a pack outside this checkout, the
+// same property the Android app uses, resolved the same way (relative to the root project). The QURAN_PACK_DIR
+// environment variable names the quran-data folder itself and wins over both. When either is given, a missing
+// pack fails the pack tests instead of skipping them.
+val schemaDirectory = rootProject.layout.projectDirectory.dir("tools/quran-data/schema")
+val packDirectory =
+    providers
+        .environmentVariable("QURAN_PACK_DIR")
+        .map {
+            rootProject.layout.projectDirectory
+                .dir(it)
+                .asFile.absolutePath
+        }.orElse(
+            providers
+                .gradleProperty("quran.packDir")
+                .map { rootProject.layout.projectDirectory.dir(it) }
+                .orElse(rootProject.layout.buildDirectory.dir("quran-pack"))
+                .map { it.dir("quran-data").asFile.absolutePath },
+        )
+val packRequired: Boolean =
+    providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
+        providers.gradleProperty("quran.packDir").isPresent
+
+tasks.named<Test>("jvmTest") {
+    inputs.dir(schemaDirectory).withPropertyName("schemaDirectory")
+    inputs.property("packDirectory", packDirectory)
+    inputs.property("packRequired", packRequired)
+    // Re-run the pack tests when the pack is (re)built; a missing manifest is a valid input too.
+    inputs.files(packDirectory.map { File(it, "manifest.json") }).withPropertyName("packManifest")
+    systemProperty("quran.schemaDir", schemaDirectory.asFile.absolutePath)
+    systemProperty("QURAN_PACK_DIR", packDirectory.get())
+    systemProperty("quran.packRequired", packRequired.toString())
 }

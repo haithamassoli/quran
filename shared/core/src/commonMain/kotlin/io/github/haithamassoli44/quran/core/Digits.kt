@@ -21,3 +21,6 @@ internal fun String.toSmallIntOrNull(maxDigits: Int = 4): Int? {
     if (isEmpty() || length > maxDigits || any { it !in '0'..'9' }) return null
     return toInt()
 }
+
+/** Formats [this] with Arabic-Indic digits, e.g. `286` → `٢٨٦`, as the mushaf and the Ayah app print numbers. */
+fun Int.toArabicIndicDigits(): String = toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")

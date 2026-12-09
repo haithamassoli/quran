@@ -4,6 +4,9 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import io.github.haithamassoli44.quran.data.db.DATABASE_FILE_NAME
 import io.github.haithamassoli44.quran.data.db.QuranDatabase
+import io.github.haithamassoli44.quran.data.pack.BundleDirectoryPack
+import io.github.haithamassoli44.quran.data.pack.BundledPack
+import io.github.haithamassoli44.quran.data.pack.DatabaseStore
 import io.github.haithamassoli44.quran.data.settings.SETTINGS_FILE_NAME
 import io.github.haithamassoli44.quran.data.settings.createSettingsDataStore
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -17,6 +20,9 @@ internal actual fun platformDataModule(): Module =
     module {
         single<RoomDatabase.Builder<QuranDatabase>> { quranDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
+        single { BundleDirectoryPack.inMainBundle() }
+        single<BundledPack> { get<BundleDirectoryPack>() }
+        single<DatabaseStore> { get<BundleDirectoryPack>() }
     }
 
 internal fun quranDatabaseBuilder(): RoomDatabase.Builder<QuranDatabase> =
