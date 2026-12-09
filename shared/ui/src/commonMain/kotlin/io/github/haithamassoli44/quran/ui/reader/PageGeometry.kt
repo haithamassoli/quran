@@ -10,6 +10,7 @@ import io.github.haithamassoli44.quran.core.mushaf.SurahHeaderFrame
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
+import kotlin.math.roundToInt
 
 /**
  * Where everything of a mushaf page goes, in pixels, reproducing the Ayah app's integer arithmetic
@@ -82,10 +83,13 @@ internal data class PageGeometry(
     /** The marker frame is 180×240, so the height follows the width. */
     val markerHeight: Int get() = MARKER_SOURCE_HEIGHT * markerWidth / MARKER_SOURCE_WIDTH
 
-    /** Frame of an end-of-ayah marker. Its centre is relative to the line image, its row uses [rowPitch]. */
+    /**
+     * Frame of an end-of-ayah marker. Its centre is relative to the line image, its row uses [rowPitch].
+     * The bounds are rounded like Android's `RectF.round()`; that lands the frames on the screenshot's pixels.
+     */
     fun markerRect(marker: AyahMarker): IntRect {
-        val left = (marker.centerX * imageWidth - markerWidth / 2).toInt()
-        val top = (marker.centerY * lineHeight + rowPitch * (marker.line - 1) - markerHeight / 2).toInt()
+        val left = (marker.centerX * imageWidth - markerWidth / 2).roundToInt()
+        val top = (marker.centerY * lineHeight + rowPitch * (marker.line - 1) - markerHeight / 2).roundToInt()
         return IntRect(left, top, left + markerWidth, top + markerHeight)
     }
 
@@ -94,8 +98,8 @@ internal data class PageGeometry(
 
     /** Ornamental frame drawn under a surah title line. */
     fun chapterFrameRect(frame: SurahHeaderFrame): IntRect {
-        val left = (0.5f * imageWidth - chapterFrameWidth / 2).toInt()
-        val top = (frame.centerY * lineHeight + rowPitch * (frame.line - 1) - chapterFrameHeight / 2).toInt()
+        val left = (0.5f * imageWidth - chapterFrameWidth / 2).roundToInt()
+        val top = (frame.centerY * lineHeight + rowPitch * (frame.line - 1) - chapterFrameHeight / 2).roundToInt()
         return IntRect(left, top, left + chapterFrameWidth, top + chapterFrameHeight)
     }
 

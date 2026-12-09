@@ -53,11 +53,11 @@ internal class PageGeometryTest {
     fun markersMatchTheScreenshot() {
         assertEquals(54, s23.markerWidth)
         assertEquals(72, s23.markerHeight)
-        // 2:62 on page 10: (241, 484) on screen, the image area starting at y = 176.
+        // 2:62 and 2:64 on page 10 as in the screenshot (the image area starts at y = 176): (242, 484), (817, 1003).
         val marker62 = s23.markerRect(AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.248909f, centerY = 0.496732f))
-        assertEquals(IntRect(left = 241, top = 308, right = 295, bottom = 380), marker62)
+        assertEquals(IntRect(left = 242, top = 308, right = 296, bottom = 380), marker62)
         val marker64 = s23.markerRect(AyahMarker(AyahKey(2, 64), line = 7, centerX = 0.781846f, centerY = 0.508632f))
-        assertEquals(IntRect(left = 817, top = 826, right = 871, bottom = 898), marker64)
+        assertEquals(IntRect(left = 817, top = 827, right = 871, bottom = 899), marker64)
     }
 
     @Test
