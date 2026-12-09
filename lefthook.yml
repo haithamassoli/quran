@@ -63,6 +63,15 @@ pre-commit:
         ./gradlew --quiet spotlessApply "-PspotlessIdeHook=$list"
       stage_fixed: true
 
+    - name: public-files
+      # Refuses proprietary data-pack material (databases, APKs, fonts, the
+      # research folders) and unexpectedly large files; reads the index, so
+      # staged files count. CI runs the same script.
+      skip:
+        - merge
+        - rebase
+      run: sh tools/check-public-files.sh
+
 pre-push:
   jobs:
     - name: typecheck

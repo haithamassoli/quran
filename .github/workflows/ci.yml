@@ -40,6 +40,7 @@ jobs:
       web: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.web == 'true' }}
       kotlin: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.kotlin == 'true' }}
       ios: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.ios == 'true' }}
+      tools: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.tools == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -83,11 +84,45 @@ jobs:
               - 'shared/**'
               - 'apps/android/**'
               - '.editorconfig'
+              # The shared/data JVM tests build their fixture databases from
+              # the frozen schemas of the pack builder.
+              - 'tools/quran-data/schema/**'
             ios:
               - *workflow
               - *gradle
               - 'shared/**'
               - 'apps/ios/**'
+            tools:
+              - *workflow
+              - 'tools/quran-data/**'
+
+  # Every run: nothing proprietary (data-pack inputs or outputs) and no
+  # unexpectedly large file may reach this public repository.
+  public-files:
+    name: Public files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: sh tools/check-public-files.sh
+
+  # The unit tests of the data-pack builder. They need none of its
+  # (proprietary, local) inputs and only the standard library.
+  tools:
+    name: Pack builder
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: python3 -I tools/quran-data/test_build_data.py
 
   web:
     name: Web
@@ -232,6 +267,9 @@ jobs:
       #   testAndroidHostTest Android host tests of the
       #                       com.android.kotlin.multiplatform.library modules
       #                       (withHostTest {} in build-logic)
+      # CI has no data pack (tools/quran-data; it is never committed): the
+      # real-pack tests of shared/data skip themselves and the debug APK
+      # reports the pack as missing.
       # TODO(owner): confirm the Android host-test task name after the first run.
       # A task name that no project has fails the build with "Task ... not found".
       - name: Unit tests (JVM, JS, Android host)
@@ -358,7 +396,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, web, kotlin, ios]
+    needs: [changes, public-files, tools, web, kotlin, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
