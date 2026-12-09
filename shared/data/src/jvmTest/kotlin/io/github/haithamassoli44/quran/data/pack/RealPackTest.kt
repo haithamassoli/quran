@@ -111,8 +111,12 @@ class RealPackTest {
                         .single { it.key == box.word.ayah }
                         .segments
                         .singleOrNull { it.line == line.number }
+                // The basmala printed above Al-Baqarah is tappable (words 1..4 of 2:1) but not highlighted with it.
+                if (segment == null && line.type == LineType.BASMALA) continue
                 assertNotNull(segment, "$at has no ayah segment on its line")
-                val tolerance = 0.01f
+                // The tap boxes come from the Surah app and the rects from the Ayah app. The first word of an
+                // ayah may reach up to 1.84 % of the width into the previous ayah's end marker (38 words).
+                val tolerance = 0.02f
                 assertTrue(
                     box.left >= segment.left - tolerance && box.right <= segment.right + tolerance,
                     "$at: word ${box.left}..${box.right} outside its line rect ${segment.left}..${segment.right}",
@@ -185,6 +189,19 @@ class RealPackTest {
                     assertNotNull(study.word(box.word), "page $number: no study row for ${box.word}")
                 }
             }
+        }
+
+    @Test
+    fun imagesOrnamentsAndFontsAreReadInPlace() =
+        runBlocking<Unit> {
+            val files = BundledPackFiles(DirectoryPack(requireNotNull(directory)))
+            val pngSignature = byteArrayOf(0x89.toByte(), 'P'.code.toByte(), 'N'.code.toByte(), 'G'.code.toByte())
+
+            assertTrue(files.lineImage(page = 604, line = 15)!!.copyOf(4).contentEquals(pngSignature))
+            // Pages 1 and 2 have empty line slots, which ship no image.
+            assertEquals(null, files.lineImage(page = 1, line = 1))
+            Ornament.entries.forEach { assertNotNull(files.ornament(it, night = true), "$it") }
+            PackFont.entries.forEach { assertNotNull(files.font(it), "$it") }
         }
 
     @Test
