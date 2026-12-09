@@ -31,6 +31,11 @@
       "enabled": false
     },
     {
+      "description": "realm 12.14.2 is the only version that reads the Ayah app's quran.realm (file format v23); see tools/quran-data/realm/README.md.",
+      "matchFileNames": ["tools/quran-data/realm/package.json"],
+      "enabled": false
+    },
+    {
       "description": "Peer ranges should only ever get wider.",
       "matchDepTypes": ["peerDependencies"],
       "rangeStrategy": "widen"
