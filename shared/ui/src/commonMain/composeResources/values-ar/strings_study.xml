@@ -2,8 +2,6 @@
 <resources>
     <!-- Ayah sheet -->
     <string name="study_share">مشاركة</string>
-    <string name="study_star">تمييز بنجمة</string>
-    <string name="study_unstar">إزالة النجمة</string>
     <string name="study_library">المكتبة</string>
     <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
 

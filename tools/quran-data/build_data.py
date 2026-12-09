@@ -14,7 +14,7 @@ Output, under `<out>/quran-data/`:
     quran-core.db                schema/core.sql
     quran-study.db               schema/study.sql
     lines/{page}/{line}.png      byte-identical copies of the Ayah line images (empty line slots skipped)
-    ornaments/{name}[_night].png frames drawn around markers, surah titles and page numbers, and the star badge
+    ornaments/{name}[_night].png frames drawn around markers, surah titles and page numbers, and the bookmark badge
     fonts/{name}.ttf             quran_numbers, quran_titles (Ayah app), Hafs_18 (Surah app)
 
 Every count and cross-source consistency rule is checked; any failed check aborts the build with exit
@@ -125,10 +125,10 @@ ORNAMENTS = (
     "page_marker",
     "quarter_marker_left",
     "quarter_marker_right",
-    # The marker of a starred ayah (spec 01 §3.3): this frame in light mode, the star tinted on top. Both exist
-    # in the day folder only; dark mode draws verse_marker_night under the star.
+    # The marker of a bookmarked ayah (spec 01 §3.3): this frame in light mode, the bookmark symbol tinted with the
+    # bookmark colour on top. Both exist in the day folder only; dark mode draws verse_marker_night under the symbol.
     "verse_marker_outline",
-    "verse_marker_star_symbol",
+    "verse_marker_bookmark_symbol",
 )
 ORNAMENT_DAY_DIR = "res/drawable-xxhdpi-v4"
 ORNAMENT_NIGHT_DIR = "res/drawable-night-xxhdpi-v8"

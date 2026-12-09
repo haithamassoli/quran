@@ -11,11 +11,5 @@
     <string name="index_load_failed">تعذّر تحميل الفهرس.</string>
 
     <string name="index_tab_surahs">السور</string>
-    <string name="index_tab_starred">مميزة بنجمة</string>
-
-    <string name="starred_title">مميزة بنجمة</string>
-    <!-- اسم السورة، رقم الآية. -->
-    <string name="starred_ayah">%1$s: %2$s</string>
-    <string name="starred_page">الصفحة %1$s</string>
-    <string name="starred_empty">لا توجد آيات مميزة بنجمة بعد. اضغط مطولًا على آية ثم اضغط النجمة لتظهر هنا.</string>
+    <string name="index_tab_bookmarks">الفواصل</string>
 </resources>

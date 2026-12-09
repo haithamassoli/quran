@@ -80,11 +80,14 @@ enum class Ornament(
     /** 1983×342 page-number + quarter-title frame, right-hand pages. */
     QUARTER_MARKER_RIGHT("quarter_marker_right"),
 
-    /** 180×240 marker frame of a starred ayah in light mode (no night variant: dark mode uses [VERSE_MARKER]). */
+    /** 180×240 marker frame of a bookmarked ayah in light mode (no night variant: dark mode uses [VERSE_MARKER]). */
     VERSE_MARKER_OUTLINE("verse_marker_outline"),
 
-    /** 180×240 star drawn over the marker frame of a starred ayah instead of its number, tinted (no night variant). */
-    VERSE_MARKER_STAR_SYMBOL("verse_marker_star_symbol"),
+    /**
+     * 180×240 bookmark drawn over the marker frame of a bookmarked ayah instead of its number, tinted with the
+     * bookmark colour (no night variant).
+     */
+    VERSE_MARKER_BOOKMARK_SYMBOL("verse_marker_bookmark_symbol"),
 }
 
 enum class PackFont(

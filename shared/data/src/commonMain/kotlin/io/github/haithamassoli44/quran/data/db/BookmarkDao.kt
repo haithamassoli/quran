@@ -8,24 +8,15 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface BookmarkDao {
-    /** Newest first; bookmarks created in the same millisecond are in mushaf order. */
-    @Query("SELECT * FROM bookmarks ORDER BY created_at DESC, surah ASC, ayah ASC")
+    /** Every placed bookmark, in no particular order (the repository sorts by colour). */
+    @Query("SELECT * FROM bookmarks")
     fun observeAll(): Flow<List<BookmarkEntity>>
 
-    @Query("SELECT EXISTS(SELECT 1 FROM bookmarks WHERE surah = :surah AND ayah = :ayah)")
-    fun observeExists(
-        surah: Int,
-        ayah: Int,
-    ): Flow<Boolean>
+    /** Places the bookmark, replacing the row of the same colour: the bookmark moves to the new ayah. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(bookmark: BookmarkEntity)
 
-    /** Keeps the existing row, and so its creation time, when the ayah is bookmarked already. */
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(bookmark: BookmarkEntity)
-
-    /** Returns the number of deleted rows: 1 when the ayah was bookmarked, 0 otherwise. */
-    @Query("DELETE FROM bookmarks WHERE surah = :surah AND ayah = :ayah")
-    suspend fun delete(
-        surah: Int,
-        ayah: Int,
-    ): Int
+    /** Returns the number of deleted rows: 1 when the colour was placed, 0 otherwise. */
+    @Query("DELETE FROM bookmarks WHERE color = :color")
+    suspend fun delete(color: String): Int
 }

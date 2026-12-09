@@ -76,7 +76,7 @@ private fun Reader(
     val barsVisible by viewModel.barsVisible.collectAsStateWithLifecycle()
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
-    val starred by viewModel.starred.collectAsStateWithLifecycle()
+    val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -110,7 +110,7 @@ private fun Reader(
                 ornaments = ornaments,
                 numbersFont = numbersFont,
                 showSections = showSections,
-                starred = starred,
+                bookmarkColors = bookmarkColors,
                 selection = selection,
                 onTap = viewModel::toggleBars,
                 onLongPress = { target ->

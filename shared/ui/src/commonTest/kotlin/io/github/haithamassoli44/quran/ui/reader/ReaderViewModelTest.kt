@@ -1,6 +1,7 @@
 package io.github.haithamassoli44.quran.ui.reader
 
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
@@ -84,17 +85,22 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun followsTheStarredAyahs() =
+    fun followsTheBookmarkColours() =
         runTest {
             val viewModel = viewModel()
-            assertEquals(emptySet(), viewModel.starred.value)
+            assertEquals(emptyMap(), viewModel.bookmarkColors.value)
 
-            bookmarks.add(AyahKey(2, 63))
-            bookmarks.add(AyahKey(2, 64))
-            assertEquals(setOf(AyahKey(2, 63), AyahKey(2, 64)), viewModel.starred.value)
+            bookmarks.place(BookmarkColor.RED, AyahKey(2, 63))
+            bookmarks.place(BookmarkColor.BLUE, AyahKey(2, 64))
+            assertEquals(
+                mapOf(AyahKey(2, 63) to BookmarkColor.RED, AyahKey(2, 64) to BookmarkColor.BLUE),
+                viewModel.bookmarkColors.value,
+            )
 
-            bookmarks.remove(AyahKey(2, 63))
-            assertEquals(setOf(AyahKey(2, 64)), viewModel.starred.value)
+            // Two colours on one ayah: the one placed last is drawn.
+            bookmarks.place(BookmarkColor.GREEN, AyahKey(2, 64))
+            bookmarks.remove(BookmarkColor.RED)
+            assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.GREEN), viewModel.bookmarkColors.value)
         }
 
     @Test

@@ -29,6 +29,7 @@ kotlin {
             implementation(libs.kermit)
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.serialization.core)
+            implementation(libs.kotlinx.datetime)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

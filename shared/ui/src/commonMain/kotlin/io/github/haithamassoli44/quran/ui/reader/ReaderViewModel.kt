@@ -7,9 +7,11 @@ import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
+import io.github.haithamassoli44.quran.ui.bookmarks.colorByAyah
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -65,11 +67,11 @@ internal class ReaderViewModel(
     /** The page to open the pager on; `null` until the last read page has been read from storage. */
     val startPage: StateFlow<Int?> = mutableStartPage.asStateFlow()
 
-    /** The starred ayahs, whose page markers show a star instead of the number. */
-    val starred: StateFlow<Set<AyahKey>> =
+    /** The bookmarked ayahs and their colours: the page highlights them and badges their markers. */
+    val bookmarkColors: StateFlow<Map<AyahKey, BookmarkColor>> =
         bookmarks.bookmarks
-            .map { list -> list.mapTo(HashSet()) { it.key } }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptySet())
+            .map { list -> list.colorByAyah() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptyMap())
 
     /** Shade alternating topic sections. */
     val topicSections: StateFlow<Boolean> =
