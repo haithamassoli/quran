@@ -20,12 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.ic_bookmark
 import io.github.haithamassoli44.quran.ui.resources.ic_index
 import io.github.haithamassoli44.quran.ui.resources.index_tab_bookmarks
 import io.github.haithamassoli44.quran.ui.resources.index_tab_surahs
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource

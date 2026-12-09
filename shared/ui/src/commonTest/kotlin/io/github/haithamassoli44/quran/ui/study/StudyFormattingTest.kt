@@ -4,7 +4,15 @@ import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.core.study.AyahStudy
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.ui.components.formatNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.formatNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.reference
+import io.github.haithamassoli44.quran.ui.study.actions.ayahShareText
+import io.github.haithamassoli44.quran.ui.study.panel.WordTab
+import io.github.haithamassoli44.quran.ui.study.panel.availableTabs
+import io.github.haithamassoli44.quran.ui.study.panel.presentQiraatNote
+import io.github.haithamassoli44.quran.ui.study.panel.textOf
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirSectionKey
+import io.github.haithamassoli44.quran.ui.study.tafsir.tafsirSections
 import io.github.haithamassoli44.quran.ui.testing.TestTafsirBooks
 import io.github.haithamassoli44.quran.ui.testing.testWordStudy
 import kotlin.test.Test

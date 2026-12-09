@@ -19,6 +19,9 @@ import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.pack.PackImageCache
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageTextMeasurer
+import io.github.haithamassoli44.quran.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 
 /**

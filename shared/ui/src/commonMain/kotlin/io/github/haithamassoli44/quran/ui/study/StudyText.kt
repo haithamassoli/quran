@@ -1,6 +1,6 @@
 package io.github.haithamassoli44.quran.ui.study
 
-import io.github.haithamassoli44.quran.core.withArabicIndicDigits
+import io.github.haithamassoli44.quran.core.text.withArabicIndicDigits
 
 /** How a run of study text (tafsir, i'rab, word notes) is styled. */
 internal enum class StudySpanKind {
@@ -186,3 +186,12 @@ internal const val QURAN_OPEN = '﴿'
 internal const val QURAN_CLOSE = '﴾'
 private val BREAK_TAG = Regex("""[ \t]*<br\s*/?>[ \t]*""", RegexOption.IGNORE_CASE)
 private val EXTRA_BLANK_LINES = Regex("""\n[ \t]*\n(?:[ \t]*\n)+""")
+
+/**
+ * `this` unless it is empty: blank, empty once its markup is stripped ([isEmptyStudyText]), or the lone `-` the
+ * Surah app's database fills most missing texts with (58k of them), which means "nothing here" and must not be
+ * shown as content.
+ */
+internal fun String?.present(): String? = this?.takeUnless { it.trim() == MISSING_PLACEHOLDER || it.isEmptyStudyText() }
+
+private const val MISSING_PLACEHOLDER = "-"

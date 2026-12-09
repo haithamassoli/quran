@@ -24,10 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.index_list_quarters
 import io.github.haithamassoli44.quran.ui.resources.index_list_surahs
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

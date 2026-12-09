@@ -22,9 +22,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.reader_page_slider
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 

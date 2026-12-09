@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 
 // The rows of Ayah's PreferenceFragmentCompat screen (AyahPreferenceCategory, AyahPreference,
 // AyahCheckBoxPreference): see ayahapp-re/specs/02-chrome-ui.md §2, §3 and §4.7.

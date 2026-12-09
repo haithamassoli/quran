@@ -6,6 +6,16 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import io.github.haithamassoli44.quran.ui.study.actions.AyahActionsContent
+import io.github.haithamassoli44.quran.ui.study.actions.AyahActionsViewModel
+import io.github.haithamassoli44.quran.ui.study.actions.rememberTextSharer
+import io.github.haithamassoli44.quran.ui.study.panel.StudyFocus
+import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelContent
+import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelViewModel
+import io.github.haithamassoli44.quran.ui.study.panel.WordAudioPlayer
+import io.github.haithamassoli44.quran.ui.study.panel.createWordAudioPlayer
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirContent
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel

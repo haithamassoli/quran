@@ -2,7 +2,7 @@ package io.github.haithamassoli44.quran.ui.settings
 
 import app.cash.turbine.test
 import io.github.haithamassoli44.quran.data.settings.ThemeMode
-import io.github.haithamassoli44.quran.ui.AppViewModel
+import io.github.haithamassoli44.quran.ui.app.AppViewModel
 import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest

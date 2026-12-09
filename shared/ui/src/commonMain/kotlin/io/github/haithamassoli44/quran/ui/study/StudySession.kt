@@ -1,5 +1,9 @@
 package io.github.haithamassoli44.quran.ui.study
 
+import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelChoices
+import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelViewModel
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirSectionKey
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -14,18 +18,3 @@ internal class StudySession {
     /** The segment and tabs picked last in [StudyPanelViewModel]. */
     val panelChoices = MutableStateFlow(StudyPanelChoices())
 }
-
-/**
- * What the reader picked in the study panel. A remembered tab that a word or ayah does not have is skipped for
- * that one (the first available tab shows instead) but kept for the next.
- */
-internal data class StudyPanelChoices(
-    val segment: StudySegment = StudySegment.WORD,
-    val wordTab: WordTab? = null,
-    val ayahTab: AyahTab? = null,
-    /** The book of التفسير, a `tafsir_book` id. */
-    val tafsirBook: Int? = null,
-    val irabSource: IrabSource? = null,
-    val surahTab: SurahTab? = null,
-    val ayahCountBook: AyahCountBook? = null,
-)

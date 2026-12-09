@@ -48,8 +48,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.components.displayName
-import io.github.haithamassoli44.quran.ui.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.displayName
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageGuide
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.ic_reader_index
 import io.github.haithamassoli44.quran.ui.resources.ic_settings
@@ -57,7 +59,6 @@ import io.github.haithamassoli44.quran.ui.resources.reader_open_index
 import io.github.haithamassoli44.quran.ui.resources.reader_open_settings
 import io.github.haithamassoli44.quran.ui.resources.reader_page_and_juz
 import io.github.haithamassoli44.quran.ui.resources.reader_page_number
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource

@@ -6,13 +6,15 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import io.github.haithamassoli44.quran.ui.bookmarks.colorByAyah
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageGuide
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
+import io.github.haithamassoli44.quran.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -30,14 +32,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
-
-/** A page ready to draw: the page data and its header text, which needs the surah names. */
-@Immutable
-internal data class ReaderPage(
-    val page: MushafPage,
-    /** The surah names of the header, joined with spaces, e.g. «الإخلاص الفلق الناس». */
-    val surahNames: String,
-)
 
 /** The long-pressed target on [page], highlighted while its sheet is open. */
 @Immutable

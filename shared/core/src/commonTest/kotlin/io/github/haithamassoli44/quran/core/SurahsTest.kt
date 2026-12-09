@@ -1,5 +1,6 @@
 package io.github.haithamassoli44.quran.core
 
+import io.github.haithamassoli44.quran.core.text.ArabicNormalizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

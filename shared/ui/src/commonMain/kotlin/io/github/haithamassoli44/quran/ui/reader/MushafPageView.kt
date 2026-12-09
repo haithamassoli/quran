@@ -22,9 +22,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageGeometry
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageTextMeasurer
+import io.github.haithamassoli44.quran.ui.reader.rendering.ReaderPage
+import io.github.haithamassoli44.quran.ui.reader.rendering.drawFooter
+import io.github.haithamassoli44.quran.ui.reader.rendering.drawHeader
+import io.github.haithamassoli44.quran.ui.reader.rendering.drawImageArea
+import io.github.haithamassoli44.quran.ui.reader.rendering.hitTest
+import io.github.haithamassoli44.quran.ui.reader.rendering.layoutFooterTexts
+import io.github.haithamassoli44.quran.ui.reader.rendering.layoutPageTexts
+import io.github.haithamassoli44.quran.ui.reader.rendering.textTint
 
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.

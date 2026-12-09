@@ -21,14 +21,15 @@ import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.data.pack.PackFont
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.index.IndexDrawerContent
 import io.github.haithamassoli44.quran.ui.pack.PackImageCache
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
 import io.github.haithamassoli44.quran.ui.pack.packModule
 import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
 import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
 import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject

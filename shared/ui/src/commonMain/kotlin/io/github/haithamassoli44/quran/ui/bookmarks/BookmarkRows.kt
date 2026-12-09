@@ -26,8 +26,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.ui.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.reference
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.designsystem.theme.bookmark
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_blue
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_green
@@ -46,9 +49,6 @@ import io.github.haithamassoli44.quran.ui.resources.bookmark_time_am
 import io.github.haithamassoli44.quran.ui.resources.bookmark_time_pm
 import io.github.haithamassoli44.quran.ui.resources.ic_bookmark
 import io.github.haithamassoli44.quran.ui.resources.ic_bookmark_outline
-import io.github.haithamassoli44.quran.ui.study.reference
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.theme.bookmark
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource

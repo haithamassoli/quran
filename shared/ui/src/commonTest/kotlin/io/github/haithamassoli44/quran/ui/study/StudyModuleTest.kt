@@ -6,6 +6,11 @@ import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
+import io.github.haithamassoli44.quran.ui.study.actions.AyahActionsViewModel
+import io.github.haithamassoli44.quran.ui.study.panel.StudyFocus
+import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelViewModel
+import io.github.haithamassoli44.quran.ui.study.panel.WordAudioPlayer
+import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirViewModel
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository

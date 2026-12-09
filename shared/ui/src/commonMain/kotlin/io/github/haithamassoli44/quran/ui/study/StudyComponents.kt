@@ -45,23 +45,24 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import io.github.haithamassoli44.quran.core.toArabicIndicDigits
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.text.toArabicIndicDigits
 import io.github.haithamassoli44.quran.data.pack.PackFont
+import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
+import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
 /** Top corners of the Ayah sheets, measured at ≈ 24 dp (Material's default 28 dp does not match the curve). */
 private val SheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-
-/** Ayah's cards use Material's default card corner, 12 dp. */
-private val CardShape = RoundedCornerShape(12.dp)
 
 /** A full-height modal sheet on [QuranThemeTokens.colors]' grouped background, without a drag handle. */
 @Composable
@@ -102,51 +103,27 @@ internal fun SheetHeader(
     }
 }
 
-/** A rounded card on the grouped background, 16 dp from the sheet edges. */
+/**
+ * The ayah in the Hafs font, ending with its number as the ornate medallion printed in the mushaf: the font draws
+ * a run of Arabic-Indic digits as that medallion. The no-break space keeps it from wrapping onto a line alone.
+ */
 @Composable
-internal fun GroupedCard(
+internal fun AyahCard(
+    text: String,
+    ayah: AyahKey,
     modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = CardShape,
-        color = QuranThemeTokens.colors.secondaryGroupedBackground,
-    ) {
-        Column(content = content)
+    GroupedCard(modifier) {
+        Text(
+            text = "$text\u00A0${ayah.ayah.toArabicIndicDigits()}",
+            fontFamily = rememberPackFont(PackFont.HAFS),
+            fontSize = 24.sp,
+            lineHeight = 48.sp,
+            textAlign = TextAlign.Center,
+            color = QuranThemeTokens.colors.text,
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+        )
     }
-}
-
-/** A tappable card row: a 24 dp [icon], 16 dp gap, then a 18 sp title over an optional subtitle. */
-@Composable
-internal fun CardRow(
-    icon: Painter,
-    title: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    iconTint: Color = QuranThemeTokens.colors.tint,
-    subtitle: String? = null,
-    trailing: @Composable RowScope.() -> Unit = {},
-) {
-    val colors = QuranThemeTokens.colors
-    Row(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(painter = icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
-            if (subtitle != null) Text(text = subtitle, fontSize = 13.sp, color = colors.secondaryText)
-        }
-        trailing()
-    }
-}
-
-/** Ayah's hairline divider between rows of one card. */
-@Composable
-internal fun CardDivider() {
-    HorizontalDivider(thickness = 0.3.dp, color = QuranThemeTokens.colors.separator)
 }
 
 /**

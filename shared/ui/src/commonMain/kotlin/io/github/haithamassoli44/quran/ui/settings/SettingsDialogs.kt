@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.about_ayah
 import io.github.haithamassoli44.quran.ui.resources.about_mushaf
@@ -34,7 +35,6 @@ import io.github.haithamassoli44.quran.ui.resources.settings_dialog_cancel
 import io.github.haithamassoli44.quran.ui.resources.settings_dialog_close
 import io.github.haithamassoli44.quran.ui.resources.settings_theme
 import io.github.haithamassoli44.quran.ui.resources.settings_version
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.stringResource
 
 /** Ayah's `DayNightAlert`: the grouped background with the accent for buttons and controls. */

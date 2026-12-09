@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 
 /**
  * Ayah's index drawer container: it slides in from the right edge whatever the UI language, because it belongs

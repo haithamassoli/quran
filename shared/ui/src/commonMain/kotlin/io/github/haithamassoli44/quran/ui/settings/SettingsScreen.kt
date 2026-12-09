@@ -19,7 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.haithamassoli44.quran.data.settings.ThemeMode
-import io.github.haithamassoli44.quran.ui.components.BackButton
+import io.github.haithamassoli44.quran.ui.designsystem.components.BackButton
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.settings_about
 import io.github.haithamassoli44.quran.ui.resources.settings_black_background
@@ -35,7 +36,6 @@ import io.github.haithamassoli44.quran.ui.resources.settings_version
 import io.github.haithamassoli44.quran.ui.resources.theme_dark
 import io.github.haithamassoli44.quran.ui.resources.theme_light
 import io.github.haithamassoli44.quran.ui.resources.theme_system
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 

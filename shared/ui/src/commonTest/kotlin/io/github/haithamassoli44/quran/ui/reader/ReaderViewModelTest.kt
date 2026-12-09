@@ -2,6 +2,7 @@ package io.github.haithamassoli44.quran.ui.reader
 
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID

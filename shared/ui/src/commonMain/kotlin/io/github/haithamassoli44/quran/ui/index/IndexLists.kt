@@ -33,19 +33,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.ui.components.FadingText
-import io.github.haithamassoli44.quran.ui.components.NumberBadge
-import io.github.haithamassoli44.quran.ui.components.displayName
-import io.github.haithamassoli44.quran.ui.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.components.localizedLabel
-import io.github.haithamassoli44.quran.ui.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.FadingText
+import io.github.haithamassoli44.quran.ui.designsystem.components.NumberBadge
+import io.github.haithamassoli44.quran.ui.designsystem.components.displayName
+import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedLabel
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.index_juz
 import io.github.haithamassoli44.quran.ui.resources.index_load_failed
 import io.github.haithamassoli44.quran.ui.resources.index_quarter_subtitle
 import io.github.haithamassoli44.quran.ui.resources.index_surah_subtitle
 import io.github.haithamassoli44.quran.ui.resources.index_title
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.stringResource
 
 /** The السور tab: the list switch on top, then the surah or the quarter index. */

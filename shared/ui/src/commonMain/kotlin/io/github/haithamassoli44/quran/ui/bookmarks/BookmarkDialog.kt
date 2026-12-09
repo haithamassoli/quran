@@ -34,13 +34,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.designsystem.theme.bookmark
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.bookmark_dialog_cancel
 import io.github.haithamassoli44.quran.ui.resources.bookmark_dialog_edit
 import io.github.haithamassoli44.quran.ui.resources.bookmark_dialog_new
 import io.github.haithamassoli44.quran.ui.resources.bookmark_dialog_save
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.theme.bookmark
 import org.jetbrains.compose.resources.stringResource
 
 /**

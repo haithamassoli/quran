@@ -30,6 +30,8 @@ import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
 import io.github.haithamassoli44.quran.ui.bookmarks.fullTitle
 import io.github.haithamassoli44.quran.ui.bookmarks.title
 import io.github.haithamassoli44.quran.ui.bookmarks.unusedColor
+import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.bookmark_edit
 import io.github.haithamassoli44.quran.ui.resources.bookmark_new
@@ -42,8 +44,6 @@ import io.github.haithamassoli44.quran.ui.resources.ic_add
 import io.github.haithamassoli44.quran.ui.resources.ic_info
 import io.github.haithamassoli44.quran.ui.resources.ic_remove_circle
 import io.github.haithamassoli44.quran.ui.resources.index_load_failed
-import io.github.haithamassoli44.quran.ui.study.GroupedCard
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

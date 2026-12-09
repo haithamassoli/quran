@@ -1,0 +1,249 @@
+package io.github.haithamassoli44.quran.ui.designsystem.theme
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+
+/*
+ * The colour system follows the Ayah app (com.ayah 7.8.2, res/values/colors.xml and values-night/colors.xml).
+ * Material roles are mapped by function, not by Material's tonal rules; mushaf-specific colours live in
+ * [AyahColors]. Mapping notes: ayahapp-re/specs/02-chrome-ui.md §1.
+ */
+
+/** Ayah-specific colours that have no Material role. Read them through [QuranThemeTokens.colors]. */
+@Immutable
+data class AyahColors(
+    /** Accent: icons, checkboxes, selected tabs, current surah badge. */
+    val tint: Color,
+    val tintHighlight: Color,
+    /** Main body text (Compose screens). */
+    val text: Color,
+    /** Body text of list rows (index, settings) and of marker / page digits. */
+    val textLegacy: Color,
+    /** Strong titles (e.g. "الفهرس"). */
+    val main: Color,
+    val secondaryText: Color,
+    val tertiaryText: Color,
+    val searchHint: Color,
+    val redText: Color,
+    /** Background of grouped lists and bottom sheets. */
+    val groupedBackground: Color,
+    /** Cards placed on [groupedBackground]. */
+    val secondaryGroupedBackground: Color,
+    val groupedAccessory: Color,
+    val secondaryBackground: Color,
+    val tertiaryBackground: Color,
+    val selection: Color,
+    val separator: Color,
+    val sliderTrack: Color,
+    val controlFill: Color,
+    val pillBorder: Color,
+    val dialogScrim: Color,
+    /** Page background, already resolved for the black-background option. */
+    val quranBackground: Color,
+    /** Top bar. */
+    val quranBars: Color,
+    /** Bottom bar, audio pill. */
+    val quranSecondaryBackground: Color,
+    /** Tint of the black-on-transparent line images. */
+    val quranText: Color,
+    /** Juz / surah names in the page header. */
+    val quranHeaderText: Color,
+    val quranTint: Color,
+    /** Shaded topic sections. */
+    val quranSection: Color,
+    /** Long-pressed / selected ayah. */
+    val quranSelection: Color,
+    val tafsirReference: Color,
+    val bookmarkRed: BookmarkSwatch,
+    val bookmarkYellow: BookmarkSwatch,
+    val bookmarkGreen: BookmarkSwatch,
+    val bookmarkBlue: BookmarkSwatch,
+    val bookmarkOrange: BookmarkSwatch,
+    val bookmarkPurple: BookmarkSwatch,
+    /** Whether these are the dark-theme colours (pick `*_night` ornaments). */
+    val isDark: Boolean,
+)
+
+@Immutable
+data class BookmarkSwatch(
+    val icon: Color,
+    /** Background of a bookmarked ayah on the page. */
+    val selection: Color,
+)
+
+internal val LightAyahColors =
+    AyahColors(
+        tint = Color(0xFF007330),
+        tintHighlight = Color(0xFFDBEBD3),
+        text = Color(0xFF40280D),
+        textLegacy = Color(0xFF4D3322),
+        main = Color(0xFF000000),
+        secondaryText = Color(0xFF8C6B46),
+        tertiaryText = Color(0xFFBEA88F),
+        searchHint = Color(0xFFB3ADA6),
+        redText = Color(0xFFB02125),
+        groupedBackground = Color(0xFFF5EFE9),
+        secondaryGroupedBackground = Color(0xFFFFFBF7),
+        groupedAccessory = Color(0xFFBAA48A),
+        secondaryBackground = Color(0xFFF7F0E6),
+        tertiaryBackground = Color(0xFFE0D5C8),
+        selection = Color(0xFFEDE1D3),
+        separator = Color(0xFFD1C0AC),
+        sliderTrack = Color(0xFFE4D8CA),
+        controlFill = Color(0xFFEFEAE7),
+        pillBorder = Color(0xFFD1C0AC),
+        dialogScrim = Color(0x52000000),
+        quranBackground = Color(0xFFFFF9F2),
+        quranBars = Color(0xFFF2E9DD),
+        quranSecondaryBackground = Color(0xFFF5EDE4),
+        quranText = Color(0xFF000000),
+        quranHeaderText = Color(0xFFAD865A),
+        quranTint = Color(0xFF885822),
+        quranSection = Color(0xFFF0E4D6),
+        quranSelection = Color(0xFFE6D3B3),
+        tafsirReference = Color(0xFF007440),
+        bookmarkRed = BookmarkSwatch(Color(0xFFC5262A), Color(0xFFFEDFD8)),
+        bookmarkYellow = BookmarkSwatch(Color(0xFFD6A219), Color(0xFFFFF1B8)),
+        bookmarkGreen = BookmarkSwatch(Color(0xFF439E26), Color(0xFFDBEBD3)),
+        bookmarkBlue = BookmarkSwatch(Color(0xFF0085CC), Color(0xFFD5EAF5)),
+        bookmarkOrange = BookmarkSwatch(Color(0xFFDB6913), Color(0xFFFFE1BF)),
+        bookmarkPurple = BookmarkSwatch(Color(0xFF942297), Color(0xFFF7DFEE)),
+        isDark = false,
+    )
+
+internal val DarkAyahColors =
+    AyahColors(
+        tint = Color(0xFF00B8B8),
+        tintHighlight = Color(0xFF223939),
+        text = Color(0xFFD7DAE0),
+        textLegacy = Color(0xFFD7DAE0),
+        main = Color(0xFFFFFFFF),
+        secondaryText = Color(0x9B8A8F99),
+        tertiaryText = Color(0xFF5A5E66),
+        searchHint = Color(0xFF646973),
+        redText = Color(0xFFFF7376),
+        groupedBackground = Color(0xFF19191B),
+        secondaryGroupedBackground = Color(0xFF252527),
+        groupedAccessory = Color(0xFF606162),
+        secondaryBackground = Color(0xFF242426),
+        tertiaryBackground = Color(0xFF39393C),
+        selection = Color(0xFF39393C),
+        separator = Color(0xFF454547),
+        sliderTrack = Color(0xFF3A3A3D),
+        controlFill = Color(0xFF3F3E43),
+        pillBorder = Color(0xFF010101),
+        dialogScrim = Color(0x52000000),
+        quranBackground = Color(0xFF19191B),
+        quranBars = Color(0xFF272829),
+        quranSecondaryBackground = Color(0xFF252527),
+        quranText = Color(0xFFDEDFE1),
+        quranHeaderText = Color(0xFF717680),
+        quranTint = Color(0xFF717680),
+        quranSection = Color(0xFF29292D),
+        quranSelection = Color(0xFF303540),
+        tafsirReference = Color(0xFF007440),
+        bookmarkRed = BookmarkSwatch(Color(0xFFFF5257), Color(0xFF452F2A)),
+        bookmarkYellow = BookmarkSwatch(Color(0xFFFFC600), Color(0xFF433C22)),
+        bookmarkGreen = BookmarkSwatch(Color(0xFF62BA46), Color(0xFF203B1E)),
+        bookmarkBlue = BookmarkSwatch(Color(0xFF09A8FF), Color(0xFF213845)),
+        bookmarkOrange = BookmarkSwatch(Color(0xFFF7821B), Color(0xFF423220)),
+        bookmarkPurple = BookmarkSwatch(Color(0xFFA550A6), Color(0xFF422E3E)),
+        isDark = true,
+    )
+
+/** [DarkAyahColors] with the pure-black page background option. Only the page changes; chrome stays grey. */
+internal val BlackAyahColors = DarkAyahColors.copy(quranBackground = Color(0xFF010101))
+
+internal val LightColors: ColorScheme =
+    lightColorScheme(
+        primary = Color(0xFF007330),
+        onPrimary = Color(0xFFFEF9F1),
+        primaryContainer = Color(0xFFDBEBD3),
+        onPrimaryContainer = Color(0xFF007330),
+        secondary = Color(0xFF885822),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFE6D3B3),
+        onSecondaryContainer = Color(0xFF40280D),
+        tertiary = Color(0xFFCF6A2B),
+        onTertiary = Color(0xFFFFFFFF),
+        background = Color(0xFFFEF9F1),
+        onBackground = Color(0xFF40280D),
+        surface = Color(0xFFFEF9F1),
+        onSurface = Color(0xFF40280D),
+        surfaceVariant = Color(0xFFE0D5C8),
+        onSurfaceVariant = Color(0xFF8C6B46),
+        surfaceTint = Color.Transparent,
+        surfaceBright = Color(0xFFFFF9F2),
+        surfaceDim = Color(0xFFE4D8CA),
+        surfaceContainerLowest = Color(0xFFFFFBF7),
+        surfaceContainerLow = Color(0xFFF7F0E6),
+        surfaceContainer = Color(0xFFF5EFE9),
+        surfaceContainerHigh = Color(0xFFF5EDE4),
+        surfaceContainerHighest = Color(0xFFF2E9DD),
+        inverseSurface = Color(0xFF000000),
+        inverseOnSurface = Color(0xFFFFFFFF),
+        inversePrimary = Color(0xFF00B8B8),
+        outline = Color(0xFFBAA48A),
+        outlineVariant = Color(0xFFD1C0AC),
+        error = Color(0xFFB02125),
+        onError = Color(0xFFFFFFFF),
+        errorContainer = Color(0xFFFEDFD8),
+        onErrorContainer = Color(0xFFB02125),
+        scrim = Color(0xFF000000),
+    )
+
+internal val DarkColors: ColorScheme =
+    darkColorScheme(
+        primary = Color(0xFF00B8B8),
+        onPrimary = Color(0xFF1B1B1D),
+        primaryContainer = Color(0xFF223939),
+        onPrimaryContainer = Color(0xFF00B8B8),
+        secondary = Color(0xFF717680),
+        onSecondary = Color(0xFF000000),
+        secondaryContainer = Color(0xFF303540),
+        onSecondaryContainer = Color(0xFFD7DAE0),
+        tertiary = Color(0xFFF4A271),
+        onTertiary = Color(0xFF000000),
+        background = Color(0xFF1B1B1D),
+        onBackground = Color(0xFFD7DAE0),
+        surface = Color(0xFF1B1B1D),
+        onSurface = Color(0xFFD7DAE0),
+        surfaceVariant = Color(0xFF39393C),
+        onSurfaceVariant = Color(0x9B8A8F99),
+        surfaceTint = Color.Transparent,
+        surfaceBright = Color(0xFF19191B),
+        surfaceDim = Color(0xFF3A3A3D),
+        surfaceContainerLowest = Color(0xFF252527),
+        surfaceContainerLow = Color(0xFF242426),
+        surfaceContainer = Color(0xFF19191B),
+        surfaceContainerHigh = Color(0xFF252527),
+        surfaceContainerHighest = Color(0xFF272829),
+        inverseSurface = Color(0xFFFFFFFF),
+        inverseOnSurface = Color(0xFF000000),
+        inversePrimary = Color(0xFF007330),
+        outline = Color(0xFF606162),
+        outlineVariant = Color(0xFF454547),
+        error = Color(0xFFFF7376),
+        onError = Color(0xFF000000),
+        errorContainer = Color(0xFF452F2A),
+        onErrorContainer = Color(0xFFFF7376),
+        scrim = Color(0xFF000000),
+    )
+
+internal val LocalAyahColors = staticCompositionLocalOf { LightAyahColors }
+
+/** The swatch of a bookmark [color]: its icon colour (also the marker tint) and its page highlight. */
+internal fun AyahColors.bookmark(color: BookmarkColor): BookmarkSwatch =
+    when (color) {
+        BookmarkColor.RED -> bookmarkRed
+        BookmarkColor.YELLOW -> bookmarkYellow
+        BookmarkColor.GREEN -> bookmarkGreen
+        BookmarkColor.BLUE -> bookmarkBlue
+        BookmarkColor.ORANGE -> bookmarkOrange
+        BookmarkColor.PURPLE -> bookmarkPurple
+    }

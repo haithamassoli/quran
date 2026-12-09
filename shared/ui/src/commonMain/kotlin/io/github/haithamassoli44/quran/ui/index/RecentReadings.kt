@@ -25,8 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.core.Surahs
 import io.github.haithamassoli44.quran.ui.bookmarks.rememberTimeText
-import io.github.haithamassoli44.quran.ui.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
+import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.ic_history
 import io.github.haithamassoli44.quran.ui.resources.ic_remove_circle
@@ -35,8 +37,6 @@ import io.github.haithamassoli44.quran.ui.resources.recent_page_title
 import io.github.haithamassoli44.quran.ui.resources.recent_pages
 import io.github.haithamassoli44.quran.ui.resources.recent_remove
 import io.github.haithamassoli44.quran.ui.resources.recent_title
-import io.github.haithamassoli44.quran.ui.study.GroupedCard
-import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
