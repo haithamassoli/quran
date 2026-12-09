@@ -78,17 +78,18 @@ internal fun ReaderTopBar(
         enter = slideInVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeIn(barTween()),
         exit = slideOutVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeOut(barTween()),
     ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .background(QuranThemeTokens.colors.quranBars)
-                    .consumeTaps()
-                    .windowInsetsPadding(WindowInsets.stableStatusBars)
-                    .height(BarHeight),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        // Laid out left to right on purpose: the index button stays on the drawer's (right) side in every language.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .background(QuranThemeTokens.colors.quranBars)
+                        .consumeTaps()
+                        .windowInsetsPadding(WindowInsets.stableStatusBars)
+                        .height(BarHeight),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
                 Spacer(Modifier.weight(1f))
                 BarButton(Res.drawable.ic_reader_index, Res.string.reader_open_index, onOpenIndex)
