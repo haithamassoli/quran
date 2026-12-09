@@ -6,14 +6,22 @@ import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.data.mushaf.SqliteMushafRepository
+import io.github.haithamassoli44.quran.data.sqlite.dbKey
+import io.github.haithamassoli44.quran.data.sqlite.queryFirst
 import io.github.haithamassoli44.quran.data.study.SqliteStudyRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.Assume.assumeTrue
 import java.io.File
+import java.security.MessageDigest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,8 +35,12 @@ import kotlin.time.measureTimedValue
 
 /**
  * Checks the repositories against the real data pack built by `tools/quran-data/build_data.py`, wired the way
- * the app wires them. Skipped when no pack has been built: Gradle points `QURAN_PACK_DIR` at
- * `build/quran-pack/quran-data` (or `-Pquran.packDir=…/quran-pack`, or the environment variable).
+ * the app wires them.
+ *
+ * Gradle passes the pack folder as the `QURAN_PACK_DIR` system property: the `QURAN_PACK_DIR` environment
+ * variable, which names the `quran-data` folder itself, else `<quran.packDir>/quran-data` for the Gradle property
+ * `-Pquran.packDir`, which names its parent, else `build/quran-pack/quran-data`. The tests are skipped when the
+ * default folder holds no pack (CI), and fail when a pack was named explicitly but is not there.
  */
 class RealPackTest {
     private val directory: File? = DirectoryPack.configuredDirectory()
@@ -41,10 +53,19 @@ class RealPackTest {
 
     @BeforeTest
     fun requirePack() {
-        assumeTrue(
-            "No data pack at $directory; build it or set QURAN_PACK_DIR",
-            directory != null && File(directory, MANIFEST_FILE_NAME).isFile,
-        )
+        val present = directory != null && File(directory, MANIFEST_FILE_NAME).isFile
+        // An IDE run gets no system property from Gradle, but may set the environment variable.
+        val explicit =
+            System.getProperty(PACK_REQUIRED_KEY) == "true" ||
+                !System.getenv(DirectoryPack.PACK_DIR_KEY).isNullOrBlank()
+        if (explicit) {
+            require(present) {
+                "QURAN_PACK_DIR/quran.packDir was set but $directory has no $MANIFEST_FILE_NAME " +
+                    "(QURAN_PACK_DIR names the quran-data folder; quran.packDir names its parent)"
+            }
+        } else {
+            assumeTrue("No data pack at $directory; build it or set QURAN_PACK_DIR", present)
+        }
     }
 
     @AfterTest
@@ -58,11 +79,63 @@ class RealPackTest {
         }
 
     @Test
-    fun theBuiltPackMatchesItsManifest() =
+    fun theInstallerAcceptsTheBuiltPack() =
         runBlocking<Unit> {
+            // What the app checks at runtime: the schema version and the database sizes.
             dataPack.ensureInstalled()
             assertEquals(DataPackState.Ready, dataPack.state.value)
         }
+
+    @Test
+    fun theBuiltPackMatchesItsManifest() {
+        val root = requireNotNull(directory)
+        // Parsed as plain JSON: PackManifest keeps only what the app reads and drops `directories`.
+        val manifest = Json.parseToJsonElement(File(root, MANIFEST_FILE_NAME).readText()).jsonObject
+        val files = manifest.getValue("files").jsonObject
+        assertTrue(Ornament.entries.all { "ornaments/${it.fileName}.png" in files }, "ornaments in ${files.keys}")
+        assertTrue(PackFont.entries.all { "fonts/${it.fileName}" in files }, "fonts in ${files.keys}")
+        for ((name, entry) in files) {
+            val file = File(root, name)
+            assertTrue(file.isFile, "$name is missing")
+            assertEquals(
+                entry.jsonObject
+                    .getValue("bytes")
+                    .jsonPrimitive.long,
+                file.length(),
+                "$name: bytes",
+            )
+            assertEquals(
+                entry.jsonObject
+                    .getValue("sha256")
+                    .jsonPrimitive.content,
+                file.sha256(),
+                "$name: sha256",
+            )
+        }
+
+        val lines =
+            manifest
+                .getValue("directories")
+                .jsonObject
+                .getValue("lines")
+                .jsonObject
+        val images = File(root, "lines").walkTopDown().filter { it.isFile && it.extension == "png" }.toList()
+        assertEquals(lines.getValue("files").jsonPrimitive.int, images.size, "line images")
+        assertEquals(lines.getValue("bytes").jsonPrimitive.long, images.sumOf { it.length() }, "line image bytes")
+    }
+
+    private fun File.sha256(): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        inputStream().use { input ->
+            val buffer = ByteArray(1 shl 20)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     @Test
     fun everyPageIsConsistent() =
@@ -151,6 +224,31 @@ class RealPackTest {
         }
 
     @Test
+    fun quartersStartAtTheAyahWithTheHizbSign() =
+        runBlocking<Unit> {
+            val quarters = mushaf.quarters()
+            // QuranNajm's own columns disagree for these two; the builder corrects them (QUARTER_START_OVERRIDES).
+            assertEquals(AyahKey(9, 111), quarters[82 - 1].start)
+            assertEquals(AyahKey(26, 111), quarters[149 - 1].start)
+            // 26:111 opens with the hizb sign and is listed whole.
+            val text = assertNotNull(study.ayah(AyahKey(26, 111))).textUthmani
+            assertEquals(text.removePrefix("۞").trim(), quarters[149 - 1].startText)
+            assertEquals(5, quarters[149 - 1].startText.split(' ').size)
+            assertEquals(81, quarterOf(AyahKey(9, 110)))
+            assertEquals(82, quarterOf(AyahKey(9, 111)))
+            assertEquals(148, quarterOf(AyahKey(26, 102)))
+            assertEquals(148, quarterOf(AyahKey(26, 110)))
+            assertEquals(149, quarterOf(AyahKey(26, 111)))
+        }
+
+    private suspend fun quarterOf(ayah: AyahKey): Int? =
+        databases.core.read { connection ->
+            connection.queryFirst("SELECT quarter FROM ayah WHERE ayah_key = ?", { bindInt(1, ayah.dbKey) }) {
+                getInt(0)
+            }
+        }
+
+    @Test
     fun aPageLoadsInWellUnderTwentyMilliseconds() =
         runBlocking<Unit> {
             // Warm-up: JIT, SQLite page cache, the cached index lists.
@@ -158,11 +256,15 @@ class RealPackTest {
 
             // A fresh repository has an empty page cache, so every call below runs the queries.
             val cold = SqliteMushafRepository(databases.core)
-            val times = (1..Mushaf.PAGE_COUNT).map { number -> measureTimedValue { cold.page(number) }.duration }
-            val slowest = times.max()
+            val times =
+                (1..Mushaf.PAGE_COUNT).map { number -> measureTimedValue { cold.page(number) }.duration }.sorted()
+            val p95 = times[times.size * 95 / 100]
+            val slowest = times.last()
             val average = times.fold(Duration.ZERO) { sum, time -> sum + time } / times.size
-            println("page(): average $average, slowest $slowest over ${times.size} pages")
-            assertTrue(slowest < 20.milliseconds, "slowest page took $slowest")
+            println("page(): average $average, p95 $p95, slowest $slowest over ${times.size} pages")
+            // The 95th percentile, not the maximum: one GC pause or a busy machine must not fail the build.
+            assertTrue(p95 < 20.milliseconds, "95 % of the pages took up to $p95")
+            assertTrue(slowest < 250.milliseconds, "slowest page took $slowest")
         }
 
     @Test
@@ -214,4 +316,8 @@ class RealPackTest {
             assertTrue(tafsirs.all { it.text.isNotBlank() })
             assertNotNull(study.ayah(AyahKey(2, 255))?.irab)
         }
+
+    private companion object {
+        const val PACK_REQUIRED_KEY = "quran.packRequired"
+    }
 }
