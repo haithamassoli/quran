@@ -10,10 +10,12 @@ import kotlinx.coroutines.IO
 
 internal const val DATABASE_FILE_NAME = "quran.db"
 
-@Database(entities = [BookmarkEntity::class], version = 3, exportSchema = true)
+@Database(entities = [BookmarkEntity::class, ReadingSessionEntity::class], version = 4, exportSchema = true)
 @ConstructedBy(QuranDatabaseConstructor::class)
 internal abstract class QuranDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
+
+    abstract fun readingSessionDao(): ReadingSessionDao
 }
 
 // The Room compiler generates the `actual` object for every target.

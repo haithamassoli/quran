@@ -36,4 +36,15 @@
     <string name="bookmarks_edit">تحرير</string>
     <string name="bookmarks_done">تم</string>
     <string name="bookmarks_empty">اضغط مطولًا على آية ثم اختر فاصلًا ليظهر هنا.</string>
+
+    <!-- آخر القراءات، في تبويب الفواصل -->
+    <string name="recent_title">آخر القراءات</string>
+    <!-- الصفحة، الجزء. -->
+    <string name="recent_page">الصفحة %1$s - الجزء %2$s</string>
+    <!-- أول صفحة قُرئت، آخر صفحة قُرئت، جزء الأخيرة. -->
+    <string name="recent_pages">من الصفحة %1$s إلى %2$s - الجزء %3$s</string>
+    <!-- عنوان الصف إذا لم تُذكر سورة في رأس الصفحة. -->
+    <string name="recent_page_title">الصفحة %1$s</string>
+    <!-- عنوان الصف (أسماء السور). -->
+    <string name="recent_remove">حذف %1$s من آخر القراءات</string>
 </resources>

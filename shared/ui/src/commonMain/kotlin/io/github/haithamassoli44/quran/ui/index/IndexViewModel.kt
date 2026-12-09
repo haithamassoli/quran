@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
+import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
 import io.github.haithamassoli44.quran.ui.bookmarks.bookmarkSlots
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -37,17 +39,23 @@ internal sealed interface IndexUiState {
         val quarters: IndexList,
         /** Every bookmark (الفواصل) and the ayah it marks; `null` while they load. */
         val bookmarks: List<BookmarkSlot>?,
+        /**
+         * The last [RECENT_READINGS] places read (آخر القراءات), most recent first, without the current page;
+         * `null` while they load.
+         */
+        val recent: List<RecentReading>?,
     ) : IndexUiState
 }
 
 /**
- * State of the index drawer: the surah and quarter lists with the rows of the current page marked, and the
- * bookmarks. The host reports the page with [showPage]; the index tables are read once.
+ * State of the index drawer: the surah and quarter lists with the rows of the current page marked, the
+ * bookmarks and the reading history. The host reports the page with [showPage]; the index tables are read once.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class IndexViewModel(
     private val mushaf: MushafRepository,
     private val bookmarkRepository: BookmarkRepository,
+    private val history: ReadingHistoryRepository,
     logger: Logger,
 ) : ViewModel() {
     private val logger = logger.withTag("Index")
@@ -73,8 +81,28 @@ internal class IndexViewModel(
             .mapLatest { list -> bookmarkSlots(list) { key -> attempt("page of $key") { mushaf.pageOf(key) } } }
             .onStart<List<BookmarkSlot>?> { emit(null) }
 
+    // One more than is shown, since the current page is left out. A page that cannot be read is left out too.
+    private val recent: Flow<List<RecentReading>?> =
+        history.sessions
+            .map { sessions -> sessions.distinctBy { it.page }.take(RECENT_READINGS + 1) }
+            .distinctUntilChanged()
+            .mapLatest { sessions ->
+                sessions.mapNotNull { session ->
+                    attempt("page ${session.page}") { mushaf.page(session.page) }?.let { page ->
+                        RecentReading(
+                            id = session.id,
+                            startPage = session.startPage,
+                            page = session.page,
+                            readAt = session.updatedAt,
+                            surahs = page.headerSurahs,
+                            juz = page.juz,
+                        )
+                    }
+                }
+            }.onStart<List<RecentReading>?> { emit(null) }
+
     val state: StateFlow<IndexUiState> =
-        combine(index, span, bookmarks) { data, span, bookmarks ->
+        combine(index, span, bookmarks, recent, currentPage) { data, span, bookmarks, recent, page ->
             if (data == null) {
                 IndexUiState.Failed
             } else {
@@ -82,6 +110,7 @@ internal class IndexViewModel(
                     surahs = surahIndex(data, span),
                     quarters = quarterIndex(data, span),
                     bookmarks = bookmarks,
+                    recent = recent?.filter { it.page != page }?.take(RECENT_READINGS),
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), IndexUiState.Loading)
@@ -111,6 +140,13 @@ internal class IndexViewModel(
         }
     }
 
+    /** Removes the session [id] from the reading history (the «تحرير» mode of the الفواصل tab). */
+    fun deleteRecent(id: Long) {
+        viewModelScope.launch {
+            attempt("deletion of reading session $id") { history.delete(id) }
+        }
+    }
+
     /** Runs [block]; a failure is logged and turns into `null`, so one bad row cannot empty the drawer. */
     private suspend fun <T> attempt(
         what: String,
@@ -125,7 +161,10 @@ internal class IndexViewModel(
             null
         }
 
-    private companion object {
-        const val STOP_TIMEOUT_MILLIS = 5_000L
+    companion object {
+        /** How many places آخر القراءات lists. */
+        const val RECENT_READINGS = 3
+
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

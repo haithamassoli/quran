@@ -5,6 +5,8 @@ import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
 import io.github.haithamassoli44.quran.data.db.QuranDatabase
 import io.github.haithamassoli44.quran.data.db.buildQuranDatabase
+import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
+import io.github.haithamassoli44.quran.data.history.RoomReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.mushaf.SqliteMushafRepository
 import io.github.haithamassoli44.quran.data.pack.BundledPackFiles
@@ -24,7 +26,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Provides [BookmarkRepository], [SettingsRepository], the [DataPack] with its [DataPackFiles], and the
+ * Provides [BookmarkRepository], [ReadingHistoryRepository], [SettingsRepository], the [DataPack] with its [DataPackFiles], and the
  * [MushafRepository] and [StudyRepository] that read the pack databases.
  *
  * On Android the Koin application must also provide an `android.content.Context`
@@ -36,6 +38,8 @@ val dataModule: Module =
         single<QuranDatabase> { get<RoomDatabase.Builder<QuranDatabase>>().buildQuranDatabase() }
         single { get<QuranDatabase>().bookmarkDao() }
         single<BookmarkRepository> { RoomBookmarkRepository(dao = get()) }
+        single { get<QuranDatabase>().readingSessionDao() }
+        single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
 
         // The install outlives any screen that triggers it, so it runs in a scope of its own.

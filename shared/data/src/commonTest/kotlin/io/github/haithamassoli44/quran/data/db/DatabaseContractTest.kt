@@ -13,6 +13,10 @@ import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
 import io.github.haithamassoli44.quran.data.bookmarks.TestClock
 import io.github.haithamassoli44.quran.data.di.dataModule
+import io.github.haithamassoli44.quran.data.history.BegunSession
+import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
+import io.github.haithamassoli44.quran.data.history.ReadingSession
+import io.github.haithamassoli44.quran.data.history.RoomReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.settings.InMemoryPreferencesDataStore
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import io.github.haithamassoli44.quran.data.settings.ThemeMode
@@ -23,6 +27,8 @@ import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -112,6 +118,50 @@ abstract class DatabaseContractTest {
         }
 
     @Test
+    fun historyCarriesOnTheSessionOfAPageInsteadOfListingItTwice() =
+        runTest {
+            val clock = TestClock()
+            val history = RoomReadingHistoryRepository(database.readingSessionDao(), clock)
+
+            val first = history.begin(272)
+            assertTrue(first.created)
+            assertTrue(history.moveTo(first.id, 273))
+            clock.advanceBy(1.seconds)
+            val second = history.begin(502)
+            assertTrue(second.created)
+
+            // Back to where the first session stopped: it is carried on and becomes the most recent.
+            clock.advanceBy(1.seconds)
+            assertEquals(BegunSession(first.id, created = false), history.begin(273))
+            assertEquals(
+                listOf(
+                    ReadingSession(first.id, 272, 273, clock.now()),
+                    ReadingSession(second.id, 502, 502, clock.now() - 1.seconds),
+                ),
+                history.sessions.first(),
+            )
+
+            history.delete(first.id)
+            assertFalse(history.moveTo(first.id, 274))
+            assertEquals(listOf(second.id), history.sessions.first().map { it.id })
+        }
+
+    @Test
+    fun historyKeepsOnlyTheMostRecentSessions() =
+        runTest {
+            val clock = TestClock()
+            val history = RoomReadingHistoryRepository(database.readingSessionDao(), clock)
+            repeat(ReadingHistoryRepository.MAX_SESSIONS + 5) { index ->
+                history.begin(index + 1)
+                clock.advanceBy(1.seconds)
+            }
+
+            val pages = history.sessions.first().map { it.page }
+            assertEquals(ReadingHistoryRepository.MAX_SESSIONS, pages.size)
+            assertEquals(ReadingHistoryRepository.MAX_SESSIONS + 5, pages.first())
+        }
+
+    @Test
     fun dataModuleWiresTheRepositoriesTogether() =
         runTest {
             val koinApplication =
@@ -134,6 +184,10 @@ abstract class DatabaseContractTest {
 
                 assertEquals(listOf(AyahKey(1, 1)), bookmarks.bookmarks.first().mapNotNull { it.placement?.key })
                 assertEquals(ThemeMode.DARK, settings.themeMode.first())
+
+                val history = koinApplication.koin.get<ReadingHistoryRepository>()
+                history.begin(77)
+                assertEquals(listOf(77), history.sessions.first().map { it.page })
             } finally {
                 koinApplication.koin.get<QuranDatabase>().close()
                 koinApplication.close()

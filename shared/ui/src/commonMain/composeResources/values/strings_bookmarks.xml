@@ -36,4 +36,15 @@
     <string name="bookmarks_edit">Edit</string>
     <string name="bookmarks_done">Done</string>
     <string name="bookmarks_empty">Long-press an ayah and pick a bookmark to see it here.</string>
+
+    <!-- Recently read (آخر القراءات), in the bookmarks tab -->
+    <string name="recent_title">Recently read</string>
+    <!-- The page, the juz. -->
+    <string name="recent_page">Page %1$s - Juz %2$s</string>
+    <!-- The first page read, the last page read, the juz of the last one. -->
+    <string name="recent_pages">Pages %1$s to %2$s - Juz %3$s</string>
+    <!-- Title of a row when the page names no surah. -->
+    <string name="recent_page_title">Page %1$s</string>
+    <!-- The row title (the surah names). -->
+    <string name="recent_remove">Remove %1$s from recently read</string>
 </resources>

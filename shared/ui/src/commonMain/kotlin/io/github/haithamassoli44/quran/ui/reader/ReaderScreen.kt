@@ -87,7 +87,11 @@ private fun Reader(
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
     SystemBarsVisibilityEffect(visible = barsVisible)
 
-    val navigateToPage: (Int) -> Unit = { page -> scope.launch { pagerState.scrollToPage(page - 1) } }
+    // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
+    val navigateToPage: (Int) -> Unit = { page ->
+        viewModel.onJump(page)
+        scope.launch { pagerState.scrollToPage(page - 1) }
+    }
 
     IndexDrawerHost(
         drawerState = drawerState,
@@ -190,6 +194,7 @@ val readerModule: Module =
                 mushaf = get(),
                 bookmarks = get(),
                 settings = get(),
+                history = get(),
                 logger = get(),
             )
         }

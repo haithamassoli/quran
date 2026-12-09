@@ -1,6 +1,7 @@
 package io.github.haithamassoli44.quran.ui.di
 
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
+import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.pack.DataPack
 import io.github.haithamassoli44.quran.data.pack.DataPackFiles
@@ -14,6 +15,7 @@ import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
 import io.github.haithamassoli44.quran.ui.testing.FakeDataPackFiles
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeReadingHistoryRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
@@ -33,6 +35,7 @@ internal class UiModuleTest : MainDispatcherTest() {
             modules(
                 module {
                     single<BookmarkRepository> { FakeBookmarkRepository() }
+                    single<ReadingHistoryRepository> { FakeReadingHistoryRepository() }
                     single<SettingsRepository> { FakeSettingsRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
                     single<StudyRepository> { FakeStudyRepository() }
