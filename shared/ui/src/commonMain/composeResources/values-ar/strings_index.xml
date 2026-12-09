@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="index_title">الفهرس</string>
+    <string name="index_list_surahs">السور</string>
+    <string name="index_list_quarters">الأرباع</string>
+    <string name="index_juz">الجزء %1$s</string>
+    <!-- الصفحة، عدد الآيات، مكية/مدنية. -->
+    <string name="index_surah_subtitle">الصفحة %1$s - آياتها %2$s - %3$s</string>
+    <!-- اسم السورة، رقم الآية، الصفحة. -->
+    <string name="index_quarter_subtitle">%1$s: %2$s - الصفحة %3$s</string>
+    <string name="index_load_failed">تعذّر تحميل الفهرس.</string>
+
+    <string name="index_tab_surahs">السور</string>
+    <string name="index_tab_starred">مميزة بنجمة</string>
+
+    <string name="starred_title">مميزة بنجمة</string>
+    <!-- اسم السورة، رقم الآية. -->
+    <string name="starred_ayah">%1$s: %2$s</string>
+    <string name="starred_page">الصفحة %1$s</string>
+    <string name="starred_empty">لا توجد آيات مميزة بنجمة بعد. اضغط مطولًا على آية ثم اضغط النجمة لتظهر هنا.</string>
+</resources>

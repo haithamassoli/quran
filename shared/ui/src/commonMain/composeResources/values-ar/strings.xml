@@ -1,37 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- نصوص مشتركة بين الميزات. نصوص كل ميزة في strings_<feature>.xml. -->
     <string name="app_name">القرآن</string>
 
     <string name="action_back">رجوع</string>
     <string name="action_settings">الإعدادات</string>
 
-    <string name="surah_list_title">السور</string>
-    <string name="search_placeholder">ابحث بالاسم أو الرقم</string>
-    <string name="search_clear">مسح البحث</string>
-    <string name="search_no_results">لا توجد سورة تطابق «%1$s»</string>
-    <string name="surah_bookmarked">محفوظة</string>
-
-    <string name="surah_not_found">هذه السورة غير موجودة.</string>
-    <string name="detail_number">الترتيب</string>
-    <string name="detail_ayahs">عدد الآيات</string>
-    <string name="detail_revelation">النزول</string>
     <string name="revelation_makkah">مكية</string>
     <string name="revelation_madinah">مدنية</string>
-    <string name="bookmark_add">إضافة إشارة مرجعية</string>
-    <string name="bookmark_remove">إزالة الإشارة المرجعية</string>
 
-    <string name="settings_title">الإعدادات</string>
-    <string name="settings_theme">المظهر</string>
-    <string name="theme_system">حسب النظام</string>
-    <string name="theme_light">فاتح</string>
-    <string name="theme_dark">داكن</string>
-
-    <plurals name="ayah_count">
-        <item quantity="zero">لا آيات</item>
-        <item quantity="one">آية واحدة</item>
-        <item quantity="two">آيتان</item>
-        <item quantity="few">%1$d آيات</item>
-        <item quantity="many">%1$d آية</item>
-        <item quantity="other">%1$d آية</item>
-    </plurals>
+    <!-- عند بدء التشغيل، أثناء فحص حزمة البيانات أو تثبيتها. -->
+    <string name="pack_preparing">جارٍ تجهيز المصحف…</string>
+    <string name="pack_progress">%1$s٪</string>
+    <string name="pack_missing_title">لا تتضمن هذه النسخة بيانات المصحف</string>
+    <string name="pack_missing_body">بُني التطبيق دون حزمة بياناته. ابنِ الحزمة بالأداة tools/quran-data/build_data.py (انظر tools/quran-data/README.md)، ثم ابنِ التطبيق من جديد.</string>
+    <string name="pack_failed_title">تعذّر تجهيز المصحف</string>
+    <string name="pack_retry">إعادة المحاولة</string>
 </resources>

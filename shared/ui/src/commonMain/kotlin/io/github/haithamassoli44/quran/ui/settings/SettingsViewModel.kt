@@ -5,20 +5,26 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** The preferences of the settings screen. Every change is written to [SettingsRepository] right away. */
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     logger: Logger,
 ) : ViewModel() {
     private val logger = logger.withTag("Settings")
 
-    val themeMode: StateFlow<ThemeMode> =
-        settingsRepository.themeMode
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ThemeMode.Default)
+    val themeMode: StateFlow<ThemeMode> = settingsRepository.themeMode.asState(ThemeMode.Default)
+
+    /** «خلفية سوداء للمظهر الداكن»: a pure black page while the dark theme is on. */
+    val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
+
+    /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
+    val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(true)
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
@@ -26,6 +32,24 @@ class SettingsViewModel(
             logger.d { "Theme set to ${mode.id}" }
         }
     }
+
+    fun setBlackBackground(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setBlackBackground(enabled)
+            logger.d { "Black background ${if (enabled) "on" else "off"}" }
+        }
+    }
+
+    fun setTopicSections(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setTopicSections(enabled)
+            logger.d { "Topic sections ${if (enabled) "on" else "off"}" }
+        }
+    }
+
+    // The initial values are the repository defaults, so the first frame already shows what will be read.
+    private fun <T> Flow<T>.asState(initial: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), initial)
 
     private companion object {
         const val STOP_TIMEOUT_MILLIS = 5_000L
