@@ -80,4 +80,20 @@ internal class StudyFormattingTest {
         )
         assertEquals(listOf(null, null, "saadi", "nozool"), sections.map { it.text })
     }
+
+    @Test
+    fun aTafsirOfOnlyLineBreaksIsNoTafsir() {
+        listOf("<br>", "<br/>", " <br> <br> ", "<BR />\n").forEach { text ->
+            val sections =
+                tafsirSections(
+                    books = TestTafsirBooks.take(1),
+                    entries = listOf(TafsirEntry(TestTafsirBooks[0], text)),
+                    ayah = AyahStudy(ayah, "text", irab = "<br>", nozool = null, tajweedNotes = null),
+                )
+
+            assertEquals(listOf<TafsirSectionKey>(TafsirSectionKey.Book(1)), sections.map { it.key }, text)
+            assertNull(sections.single().text, text)
+        }
+        assertEquals("a<br>b", "a<br>b".present())
+    }
 }

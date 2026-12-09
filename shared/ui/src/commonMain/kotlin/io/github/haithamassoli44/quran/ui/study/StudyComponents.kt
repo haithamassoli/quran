@@ -132,22 +132,38 @@ internal fun CardDivider() {
 }
 
 /**
- * [raw] study text styled for display (see [parseStudyText]): Quran quotations in the Hafs font and the tafsir
- * reference colour, key terms in semi-bold tint. Until the pack font is loaded, quotations use the default font.
+ * [raw] study text styled for display (see [parseStudyText]): Quran quotations in the tafsir reference colour,
+ * key terms in semi-bold tint. The words of a quotation are set in the Hafs font; its ornate brackets are not, as
+ * the font has no glyphs for them. Until the pack font is loaded, quotations use the default font.
  */
 @Composable
 internal fun rememberStudyText(raw: String): AnnotatedString {
     val colors = QuranThemeTokens.colors
     val hafs = rememberPackFont(PackFont.HAFS)
     return remember(raw, colors, hafs) {
-        val quranStyle = SpanStyle(color = colors.tafsirReference, fontFamily = hafs)
+        val quranStyle = SpanStyle(color = colors.tafsirReference)
+        val quranWordsStyle = SpanStyle(fontFamily = hafs)
         val emphasisStyle = SpanStyle(color = colors.tint, fontWeight = FontWeight.SemiBold)
         buildAnnotatedString {
             parseStudyText(raw).forEach { span ->
                 when (span.kind) {
-                    StudySpanKind.PLAIN -> append(span.text)
-                    StudySpanKind.QURAN -> withStyle(quranStyle) { append(span.text) }
-                    StudySpanKind.EMPHASIS -> withStyle(emphasisStyle) { append(span.text) }
+                    StudySpanKind.PLAIN -> {
+                        append(span.text)
+                    }
+
+                    StudySpanKind.QURAN -> {
+                        withStyle(quranStyle) {
+                            append(QURAN_OPEN)
+                            withStyle(
+                                quranWordsStyle,
+                            ) { append(span.text.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE")) }
+                            append(QURAN_CLOSE)
+                        }
+                    }
+
+                    StudySpanKind.EMPHASIS -> {
+                        withStyle(emphasisStyle) { append(span.text) }
+                    }
                 }
             }
         }

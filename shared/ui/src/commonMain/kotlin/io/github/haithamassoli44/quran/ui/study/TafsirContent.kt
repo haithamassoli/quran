@@ -136,7 +136,10 @@ private fun TafsirBody(
     }
 }
 
-/** The ayah in the Hafs font, ending with its number in ornate brackets as printed in the mushaf. */
+/**
+ * The ayah in the Hafs font, ending with its number as the ornate medallion printed in the mushaf: the font draws
+ * a run of Arabic-Indic digits as that medallion. The no-break space keeps it from wrapping onto a line alone.
+ */
 @Composable
 private fun AyahCard(
     text: String,
@@ -145,7 +148,7 @@ private fun AyahCard(
 ) {
     GroupedCard(modifier) {
         Text(
-            text = "$text ﴿${ayah.ayah.toArabicIndicDigits()}﴾",
+            text = "$text\u00A0${ayah.ayah.toArabicIndicDigits()}",
             fontFamily = rememberPackFont(PackFont.HAFS),
             fontSize = 24.sp,
             lineHeight = 48.sp,

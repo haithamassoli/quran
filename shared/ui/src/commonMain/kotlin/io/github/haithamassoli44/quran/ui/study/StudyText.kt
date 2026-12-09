@@ -59,6 +59,12 @@ internal fun parseStudyText(raw: String): List<StudySpan> {
     return spans
 }
 
+/**
+ * Whether [this] study text shows nothing once its markup is gone, e.g. a tafsir that is only `<br>` (seven
+ * الطبري entries are). Spec 03 §4.14: such a text means there is no entry for the ayah.
+ */
+internal fun String.isEmptyStudyText(): Boolean = normalizeLineBreaks(this).isEmpty()
+
 /** [raw] with `<br>` turned into line breaks, at most one blank line in a row, and no outer whitespace. */
 private fun normalizeLineBreaks(raw: String): String =
     raw
@@ -102,7 +108,7 @@ private fun emphasisEnd(
     return -1
 }
 
-private const val QURAN_OPEN = '﴿'
-private const val QURAN_CLOSE = '﴾'
+internal const val QURAN_OPEN = '﴿'
+internal const val QURAN_CLOSE = '﴾'
 private val BREAK_TAG = Regex("""[ \t]*<br\s*/?>[ \t]*""", RegexOption.IGNORE_CASE)
 private val EXTRA_BLANK_LINES = Regex("""\n[ \t]*\n(?:[ \t]*\n)+""")

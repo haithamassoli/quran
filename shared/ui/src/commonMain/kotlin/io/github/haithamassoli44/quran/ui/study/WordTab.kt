@@ -40,9 +40,10 @@ internal val WordStudy.presentQiraatNote: String? get() = qiraatNote.present()
 internal val WordStudy.presentRoot: String? get() = root.present()
 
 /**
- * `this` unless it is empty. The Surah app's database fills most missing texts with a lone `-` (58k of them),
- * which means "nothing here" and must not be shown as content.
+ * `this` unless it is empty: blank, empty once its markup is stripped ([isEmptyStudyText]), or the lone `-` the
+ * Surah app's database fills most missing texts with (58k of them), which means "nothing here" and must not be
+ * shown as content.
  */
-internal fun String?.present(): String? = this?.takeUnless { it.isBlank() || it.trim() == MISSING_PLACEHOLDER }
+internal fun String?.present(): String? = this?.takeUnless { it.trim() == MISSING_PLACEHOLDER || it.isEmptyStudyText() }
 
 private const val MISSING_PLACEHOLDER = "-"
