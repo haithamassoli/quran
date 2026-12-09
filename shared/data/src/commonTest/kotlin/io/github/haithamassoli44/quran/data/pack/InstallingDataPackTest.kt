@@ -78,6 +78,21 @@ class InstallingDataPackTest {
         }
 
     @Test
+    fun theStaleDatabasesAreDeletedBeforeAnyCopyAndTheOthersAreKept() =
+        runTest {
+            fake.markInstalled()
+            fake.installedManifestText =
+                fake.bundledManifest!!.replace("v1-quran-study.db", "old-quran-study.db")
+            fake.failOn = PackDatabase.STUDY
+
+            dataPack().ensureInstalled()
+
+            assertEquals(listOf(listOf(PackDatabase.STUDY)), fake.discarded)
+            // A failed update leaves no stale copy behind, only the database that was still current.
+            assertEquals(setOf(PackDatabase.CORE.fileName), fake.installedDatabases.keys)
+        }
+
+    @Test
     fun anotherInstalledSchemaVersionReinstallsEverything() =
         runTest {
             fake.markInstalled()

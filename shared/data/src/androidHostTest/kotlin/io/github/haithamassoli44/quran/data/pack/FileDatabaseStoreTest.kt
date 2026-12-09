@@ -32,7 +32,7 @@ class FileDatabaseStoreTest {
     @Test
     fun installStreamsTheBundledFileWithProgress() =
         runTest {
-            store.beginInstall()
+            store.beginInstall(stale = listOf(PackDatabase.CORE))
             val progress = mutableListOf<Long>()
 
             val copied = store.install(PackDatabase.CORE) { progress += it }
@@ -49,20 +49,20 @@ class FileDatabaseStoreTest {
     @Test
     fun commitStoresTheManifestAndBeginInstallForgetsIt() =
         runTest {
-            store.beginInstall()
+            store.beginInstall(stale = listOf(PackDatabase.CORE))
             assertNull(store.installedManifest())
 
             store.commit("""{"schema_version":1}""")
             assertEquals("""{"schema_version":1}""", store.installedManifest())
 
-            store.beginInstall()
+            store.beginInstall(stale = listOf(PackDatabase.CORE))
             assertNull(store.installedManifest())
         }
 
     @Test
     fun aFailedCopyKeepsThePreviousFileAndLeavesNoTemporaryFile() =
         runTest {
-            store.beginInstall()
+            store.beginInstall(stale = listOf(PackDatabase.CORE))
             store.install(PackDatabase.CORE) {}
             bundled = { failingAfter(bytes = 300_000) }
 
@@ -70,6 +70,23 @@ class FileDatabaseStoreTest {
 
             assertContentEquals(core, File(store.path(PackDatabase.CORE)).readBytes())
             assertEquals(listOf(PackDatabase.CORE.fileName), directory.list()?.toList())
+        }
+
+    @Test
+    fun beginInstallDeletesOnlyTheStaleDatabasesAndLeftoverTemporaryFiles() =
+        runTest {
+            directory.mkdirs()
+            File(directory, PackDatabase.CORE.fileName).writeBytes(core)
+            File(directory, "${PackDatabase.CORE.fileName}.tmp").writeBytes(core)
+            File(directory, PackDatabase.STUDY.fileName).writeBytes(ByteArray(10))
+            store.commit("""{"schema_version":1}""")
+
+            store.beginInstall(stale = listOf(PackDatabase.CORE))
+
+            assertNull(store.installedManifest())
+            assertNull(store.installedSize(PackDatabase.CORE))
+            assertEquals(10L, store.installedSize(PackDatabase.STUDY))
+            assertEquals(listOf(PackDatabase.STUDY.fileName), directory.list()?.toList())
         }
 
     @Test

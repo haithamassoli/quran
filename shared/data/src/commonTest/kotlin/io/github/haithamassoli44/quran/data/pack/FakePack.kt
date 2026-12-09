@@ -21,6 +21,9 @@ internal class FakePack(
     /** Databases copied by [install], in order. */
     val installs = mutableListOf<PackDatabase>()
 
+    /** The `stale` argument of every [beginInstall] call. */
+    val discarded = mutableListOf<List<PackDatabase>>()
+
     /** When set, [install] of this database throws, like a full disk. */
     var failOn: PackDatabase? = null
 
@@ -40,8 +43,10 @@ internal class FakePack(
 
     override suspend fun installedSize(file: PackDatabase): Long? = installedDatabases[file.fileName]?.size?.toLong()
 
-    override suspend fun beginInstall() {
+    override suspend fun beginInstall(stale: List<PackDatabase>) {
         installedManifestText = null
+        discarded += stale
+        stale.forEach { installedDatabases.remove(it.fileName) }
     }
 
     override suspend fun install(

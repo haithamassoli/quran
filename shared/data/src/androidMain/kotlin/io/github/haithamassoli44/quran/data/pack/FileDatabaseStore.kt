@@ -12,8 +12,10 @@ import java.nio.file.StandardCopyOption
  * Installed copies of the pack databases in [directory] (on Android `noBackupFilesDir/quran-data`: SQLite cannot
  * open a file inside the APK, and the copy is re-creatable, so it is kept out of backups).
  *
- * Every file is written to a temporary name, synced, and renamed over the old one, so after a crash a database
- * is either the complete old or the complete new file; the manifest written last by [commit] says which.
+ * An install first forgets the manifest and deletes the databases it replaces ([beginInstall]), so an update
+ * needs room for one copy of each database only. Every file is then written to a temporary name, synced, and
+ * renamed into place, so a database file is never partial; the manifest written last by [commit] says whether
+ * the set is complete.
  *
  * @param openBundled opens a file of the bundled pack by name, e.g. `quran-core.db`.
  */
@@ -30,9 +32,18 @@ internal class FileDatabaseStore(
     override suspend fun installedSize(file: PackDatabase): Long? =
         File(directory, file.fileName).takeIf { it.isFile }?.length()
 
-    override suspend fun beginInstall() {
+    override suspend fun beginInstall(stale: List<PackDatabase>) {
         if (!directory.isDirectory && !directory.mkdirs()) throw PackException("Cannot create $directory")
-        if (manifestFile.exists() && !manifestFile.delete()) throw PackException("Cannot delete $manifestFile")
+        deleteIfPresent(manifestFile)
+        for (file in stale) {
+            deleteIfPresent(File(directory, file.fileName))
+            // Left behind only by a process killed in the middle of a copy.
+            deleteIfPresent(File(directory, "${file.fileName}$TEMPORARY_SUFFIX"))
+        }
+    }
+
+    private fun deleteIfPresent(file: File) {
+        if (file.exists() && !file.delete()) throw PackException("Cannot delete $file")
     }
 
     override suspend fun install(
@@ -56,7 +67,7 @@ internal class FileDatabaseStore(
         target: File,
         write: (FileOutputStream) -> T,
     ): T {
-        val temporary = File(directory, "${target.name}.tmp")
+        val temporary = File(directory, "${target.name}$TEMPORARY_SUFFIX")
         try {
             val result =
                 FileOutputStream(temporary).use { output ->
@@ -88,5 +99,6 @@ internal class FileDatabaseStore(
 
     private companion object {
         const val BUFFER_SIZE = 256 * 1024
+        const val TEMPORARY_SUFFIX = ".tmp"
     }
 }

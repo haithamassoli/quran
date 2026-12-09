@@ -107,7 +107,7 @@ internal class InstallingDataPack(
         val totalBytes = files.sumOf { manifest.entry(it).bytes }.coerceAtLeast(1)
         var doneBytes = 0L
         mutableState.value = DataPackState.Installing(progress = 0f)
-        writableStore.beginInstall()
+        writableStore.beginInstall(stale = files)
         for (file in files) {
             val expectedBytes = manifest.entry(file).bytes
             val copiedBytes =

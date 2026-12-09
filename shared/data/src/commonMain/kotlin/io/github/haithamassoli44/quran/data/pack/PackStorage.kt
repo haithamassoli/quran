@@ -28,13 +28,18 @@ internal interface DatabaseStore {
 internal interface WritableDatabaseStore : DatabaseStore {
     /**
      * Forgets the installed manifest, so that an install interrupted from here on (crash, full disk) is
-     * detected and redone on the next start instead of opening a half-copied database.
+     * detected and redone on the next start instead of opening a half-copied database, then deletes the
+     * installed copies of the [stale] databases about to be replaced.
+     *
+     * Without the manifest an old copy is never opened again, so keeping it during the copy would only make an
+     * update need room for the old and the new database at once (about 300 MB instead of 150 MB for the study
+     * database).
      */
-    suspend fun beginInstall()
+    suspend fun beginInstall(stale: List<PackDatabase>)
 
     /**
-     * Copies bundled [file] into the store: streamed to a temporary file, flushed to disk, then renamed over
-     * the old copy so a reader never sees a partial file. [onProgress] receives the bytes copied so far.
+     * Copies bundled [file] into the store: streamed to a temporary file, flushed to disk, then renamed into
+     * place so a reader never sees a partial file. [onProgress] receives the bytes copied so far.
      *
      * @return the number of bytes copied.
      */
