@@ -6,7 +6,7 @@ import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import kotlin.time.Instant
 
-/** Where a bookmark colour is placed: the ayah, its page (`null` when it cannot be read) and when. */
+/** Where a bookmark is placed: the ayah, its page (`null` when it cannot be read) and when. */
 @Immutable
 internal data class PlacedBookmark(
     val key: AyahKey,
@@ -14,41 +14,49 @@ internal data class PlacedBookmark(
     val placedAt: Instant,
 )
 
-/** One row of a bookmark list: a colour, and the ayah it marks or `null` when it marks none. */
+/** One row of a bookmark list: the bookmark, and the ayah it marks or `null` when it marks none. */
 @Immutable
 internal data class BookmarkSlot(
+    val id: Long,
+    /** The reader's name for it; `null` names it after its [color]. */
+    val name: String?,
     val color: BookmarkColor,
     val placed: PlacedBookmark?,
 )
 
 /**
- * Every [BookmarkColor] in order, each with the ayah of [bookmarks] it marks, if any. [pageOf] looks up the page
- * of an ayah for the row subtitle; it returns `null` (and the row shows no page) when that fails.
+ * A slot for each of [bookmarks], in order. [pageOf] looks up the page of an ayah for the row subtitle; it
+ * returns `null` (and the row shows no page) when that fails.
  */
 internal suspend fun bookmarkSlots(
     bookmarks: List<Bookmark>,
     pageOf: suspend (AyahKey) -> Int?,
-): List<BookmarkSlot> {
-    val byColor = bookmarks.associateBy { it.color }
-    return BookmarkColor.entries.map { color ->
+): List<BookmarkSlot> =
+    bookmarks.map { bookmark ->
         BookmarkSlot(
-            color = color,
-            placed = byColor[color]?.let { PlacedBookmark(it.key, pageOf(it.key), it.placedAt) },
+            id = bookmark.id,
+            name = bookmark.name,
+            color = bookmark.color,
+            placed = bookmark.placement?.let { PlacedBookmark(it.key, pageOf(it.key), it.placedAt) },
         )
     }
-}
 
 /**
- * The colour placed most recently, which the ayah sheet offers first, as the Ayah app does; red before any
- * bookmark has been placed.
+ * The bookmark placed most recently, which the ayah sheet offers first, as the Ayah app does; the first bookmark
+ * before any has been placed, and `null` when there are none.
  */
-internal fun List<BookmarkSlot>.lastUsedColor(): BookmarkColor =
-    mapNotNull { slot -> slot.placed?.let { slot.color to it.placedAt } }.maxByOrNull { it.second }?.first
-        ?: BookmarkColor.entries.first()
+internal fun List<BookmarkSlot>.lastUsed(): BookmarkSlot? =
+    mapNotNull { slot -> slot.placed?.let { slot to it.placedAt } }.maxByOrNull { it.second }?.first ?: firstOrNull()
+
+/** The colour a new bookmark starts with: the first one no bookmark has yet, or red when all are taken. */
+internal fun List<BookmarkSlot>.unusedColor(): BookmarkColor =
+    BookmarkColor.entries.firstOrNull { color -> none { it.color == color } } ?: BookmarkColor.entries.first()
 
 /**
- * The colour each ayah is drawn with on the page. When two colours mark the same ayah, the one placed last wins:
+ * The colour each ayah is drawn with on the page. When two bookmarks mark the same ayah, the one placed last wins:
  * it is the one the reader just chose.
  */
 internal fun List<Bookmark>.colorByAyah(): Map<AyahKey, BookmarkColor> =
-    sortedBy { it.placedAt }.associate { it.key to it.color }
+    mapNotNull { bookmark -> bookmark.placement?.let { it to bookmark.color } }
+        .sortedBy { (placement, _) -> placement.placedAt }
+        .associate { (placement, color) -> placement.key to color }

@@ -43,38 +43,51 @@ abstract class DatabaseContractTest {
     }
 
     @Test
-    fun upsertReplacesTheRowOfTheSameColour() =
+    fun aNewDatabaseStartsWithTheFourColoursUnplaced() =
         runTest {
-            dao.upsert(BookmarkEntity(color = "red", surah = 1, ayah = 1, placedAt = 1_000))
-            dao.upsert(BookmarkEntity(color = "blue", surah = 18, ayah = 10, placedAt = 2_000))
-            dao.upsert(BookmarkEntity(color = "red", surah = 2, ayah = 255, placedAt = 3_000))
-
             assertEquals(
-                setOf(BookmarkEntity("red", 2, 255, 3_000), BookmarkEntity("blue", 18, 10, 2_000)),
-                dao.observeAll().first().toSet(),
+                listOf(
+                    BookmarkEntity(1, null, "red"),
+                    BookmarkEntity(2, null, "yellow"),
+                    BookmarkEntity(3, null, "green"),
+                    BookmarkEntity(4, null, "blue"),
+                ),
+                dao.observeAll().first(),
             )
         }
 
     @Test
-    fun deleteReportsWhetherARowWasRemoved() =
+    fun insertedBookmarksGetNewIdsEvenAfterADelete() =
         runTest {
-            dao.upsert(BookmarkEntity(color = "green", surah = 2, ayah = 255, placedAt = 1_000))
+            val first = dao.insert(BookmarkEntity(name = "للحفظ", color = "purple"))
+            dao.delete(first)
+            val second = dao.insert(BookmarkEntity(color = "orange"))
 
-            assertEquals(0, dao.delete("red"))
-            assertEquals(1, dao.delete("green"))
-            assertEquals(0, dao.delete("green"))
-            assertEquals(emptyList(), dao.observeAll().first())
+            assertEquals(5, first)
+            assertEquals(6, second)
+            assertEquals(listOf(1L, 2, 3, 4, 6), dao.observeAll().first().map { it.id })
+        }
+
+    @Test
+    fun placeUnplaceAndEditChangeOnlyTheirColumns() =
+        runTest {
+            dao.place(2, surah = 18, ayah = 10, placedAt = 1_000)
+            dao.edit(2, name = "الكهف", color = "blue")
+            assertEquals(BookmarkEntity(2, "الكهف", "blue", 18, 10, 1_000), dao.observeAll().first()[1])
+
+            dao.unplace(2)
+            assertEquals(BookmarkEntity(2, "الكهف", "blue"), dao.observeAll().first()[1])
         }
 
     @Test
     fun observeAllFollowsChanges() =
         runTest {
             dao.observeAll().test {
-                assertEquals(emptyList(), awaitItem())
-                dao.upsert(BookmarkEntity(color = "yellow", surah = 36, ayah = 1, placedAt = 1_000))
-                assertEquals(listOf(BookmarkEntity("yellow", 36, 1, 1_000)), awaitItem())
-                dao.delete("yellow")
-                assertEquals(emptyList(), awaitItem())
+                assertEquals(4, awaitItem().size)
+                dao.place(1, surah = 36, ayah = 1, placedAt = 1_000)
+                assertEquals(36, awaitItem().first().surah)
+                dao.delete(1)
+                assertEquals(listOf(2L, 3, 4), awaitItem().map { it.id })
             }
         }
 
@@ -84,17 +97,18 @@ abstract class DatabaseContractTest {
             val clock = TestClock()
             val repository = RoomBookmarkRepository(dao, clock)
 
-            repository.place(BookmarkColor.BLUE, AyahKey(112, 1))
+            repository.place(4, AyahKey(112, 1))
             clock.advanceBy(1.seconds)
-            repository.place(BookmarkColor.RED, AyahKey(2, 255))
-            repository.place(BookmarkColor.BLUE, AyahKey(36, 1))
+            val id = repository.create("المراجعة", BookmarkColor.PURPLE)
+            repository.place(id, AyahKey(2, 255))
             assertEquals(
-                listOf(BookmarkColor.RED to AyahKey(2, 255), BookmarkColor.BLUE to AyahKey(36, 1)),
-                repository.bookmarks.first().map { it.color to it.key },
+                listOf(null, null, null, AyahKey(112, 1), AyahKey(2, 255)),
+                repository.bookmarks.first().map { it.placement?.key },
             )
 
-            repository.remove(BookmarkColor.RED)
-            assertEquals(listOf(AyahKey(36, 1)), repository.bookmarks.first().map { it.key })
+            repository.delete(1)
+            repository.unplace(4)
+            assertEquals(listOf(AyahKey(2, 255)), repository.bookmarks.first().mapNotNull { it.placement?.key })
         }
 
     @Test
@@ -115,10 +129,10 @@ abstract class DatabaseContractTest {
                 val bookmarks = koinApplication.koin.get<BookmarkRepository>()
                 val settings = koinApplication.koin.get<SettingsRepository>()
 
-                bookmarks.place(BookmarkColor.GREEN, AyahKey(1, 1))
+                bookmarks.place(3, AyahKey(1, 1))
                 settings.setThemeMode(ThemeMode.DARK)
 
-                assertEquals(listOf(AyahKey(1, 1)), bookmarks.bookmarks.first().map { it.key })
+                assertEquals(listOf(AyahKey(1, 1)), bookmarks.bookmarks.first().mapNotNull { it.placement?.key })
                 assertEquals(ThemeMode.DARK, settings.themeMode.first())
             } finally {
                 koinApplication.koin.get<QuranDatabase>().close()

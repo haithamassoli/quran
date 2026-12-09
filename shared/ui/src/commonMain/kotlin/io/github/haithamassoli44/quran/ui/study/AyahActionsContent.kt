@@ -24,15 +24,19 @@ import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkActionRow
+import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkDialog
 import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkRow
 import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
-import io.github.haithamassoli44.quran.ui.bookmarks.fullName
-import io.github.haithamassoli44.quran.ui.bookmarks.label
-import io.github.haithamassoli44.quran.ui.bookmarks.lastUsedColor
+import io.github.haithamassoli44.quran.ui.bookmarks.fullTitle
+import io.github.haithamassoli44.quran.ui.bookmarks.lastUsed
+import io.github.haithamassoli44.quran.ui.bookmarks.title
+import io.github.haithamassoli44.quran.ui.bookmarks.unusedColor
 import io.github.haithamassoli44.quran.ui.components.BackButton
 import io.github.haithamassoli44.quran.ui.components.isArabicUi
 import io.github.haithamassoli44.quran.ui.resources.Res
+import io.github.haithamassoli44.quran.ui.resources.bookmark_new
 import io.github.haithamassoli44.quran.ui.resources.bookmark_other
+import io.github.haithamassoli44.quran.ui.resources.ic_add
 import io.github.haithamassoli44.quran.ui.resources.ic_study_library
 import io.github.haithamassoli44.quran.ui.resources.ic_study_share
 import io.github.haithamassoli44.quran.ui.resources.study_library
@@ -45,18 +49,21 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The body of [AyahActionsSheet]: header with share, the bookmark card, then the library card.
  *
- * As in the Ayah app, the bookmark card offers the colour placed last («الفاصل الأصفر») and «فاصل آخر…», which
- * turns the sheet into the list of every colour, with a back arrow in the header. Tapping a colour places it on
- * the ayah (or removes it when it marks this ayah already) through [onToggleBookmark].
+ * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
+ * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
+ * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
+ * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
  */
 @Composable
 internal fun AyahActionsContent(
     state: AyahActionsUiState,
-    onToggleBookmark: (BookmarkColor) -> Unit,
+    onToggleBookmark: (id: Long) -> Unit,
+    onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
     onShare: (String) -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
+    var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
     AyahActionsHeader(
         state = state,
         arabic = isArabicUi(),
@@ -72,12 +79,24 @@ internal fun AyahActionsContent(
             allBookmarks && bookmarks != null -> {
                 GroupedCard {
                     bookmarks.forEach { slot ->
-                        BookmarkRow(
-                            slot = slot,
-                            title = stringResource(slot.color.label),
-                            onClick = { onToggleBookmark(slot.color) },
-                        )
+                        BookmarkRow(slot = slot, title = slot.title(), onClick = { onToggleBookmark(slot.id) })
                     }
+                    BookmarkActionRow(
+                        title = stringResource(Res.string.bookmark_new),
+                        onClick = { creating = true },
+                        icon = Res.drawable.ic_add,
+                    )
+                }
+                if (creating) {
+                    BookmarkDialog(
+                        slot = null,
+                        newColor = bookmarks.unusedColor(),
+                        onSave = { name, color ->
+                            creating = false
+                            onCreateBookmark(name, color)
+                        },
+                        onDismiss = { creating = false },
+                    )
                 }
             }
 
@@ -91,15 +110,15 @@ internal fun AyahActionsContent(
     }
 }
 
-/** The colour placed last, ready to move onto this ayah in one tap, and «فاصل آخر…» for the others. */
+/** The bookmark placed last, ready to move onto this ayah in one tap, and «فاصل آخر…» for the others. */
 @Composable
 private fun QuickBookmarkRows(
     bookmarks: List<BookmarkSlot>,
-    onToggleBookmark: (BookmarkColor) -> Unit,
+    onToggleBookmark: (id: Long) -> Unit,
     onOther: () -> Unit,
 ) {
-    val quick = bookmarks.first { it.color == bookmarks.lastUsedColor() }
-    BookmarkRow(slot = quick, title = stringResource(quick.color.fullName), onClick = { onToggleBookmark(quick.color) })
+    val quick = bookmarks.lastUsed()
+    if (quick != null) BookmarkRow(slot = quick, title = quick.fullTitle(), onClick = { onToggleBookmark(quick.id) })
     BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
 }
 

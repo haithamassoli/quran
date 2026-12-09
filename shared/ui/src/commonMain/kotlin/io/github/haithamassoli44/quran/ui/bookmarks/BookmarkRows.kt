@@ -31,11 +31,15 @@ import io.github.haithamassoli44.quran.ui.components.localizedNumber
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_blue
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_green
+import io.github.haithamassoli44.quran.ui.resources.bookmark_color_orange
+import io.github.haithamassoli44.quran.ui.resources.bookmark_color_purple
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_red
 import io.github.haithamassoli44.quran.ui.resources.bookmark_color_yellow
 import io.github.haithamassoli44.quran.ui.resources.bookmark_location
 import io.github.haithamassoli44.quran.ui.resources.bookmark_name_blue
 import io.github.haithamassoli44.quran.ui.resources.bookmark_name_green
+import io.github.haithamassoli44.quran.ui.resources.bookmark_name_orange
+import io.github.haithamassoli44.quran.ui.resources.bookmark_name_purple
 import io.github.haithamassoli44.quran.ui.resources.bookmark_name_red
 import io.github.haithamassoli44.quran.ui.resources.bookmark_name_yellow
 import io.github.haithamassoli44.quran.ui.resources.bookmark_time_am
@@ -47,6 +51,7 @@ import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import io.github.haithamassoli44.quran.ui.theme.bookmark
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -61,6 +66,8 @@ internal val BookmarkColor.label: StringResource
             BookmarkColor.YELLOW -> Res.string.bookmark_color_yellow
             BookmarkColor.GREEN -> Res.string.bookmark_color_green
             BookmarkColor.BLUE -> Res.string.bookmark_color_blue
+            BookmarkColor.ORANGE -> Res.string.bookmark_color_orange
+            BookmarkColor.PURPLE -> Res.string.bookmark_color_purple
         }
 
 /** «الفاصل الأحمر»: the full name, for a row on its own and for accessibility. */
@@ -71,14 +78,25 @@ internal val BookmarkColor.fullName: StringResource
             BookmarkColor.YELLOW -> Res.string.bookmark_name_yellow
             BookmarkColor.GREEN -> Res.string.bookmark_name_green
             BookmarkColor.BLUE -> Res.string.bookmark_name_blue
+            BookmarkColor.ORANGE -> Res.string.bookmark_name_orange
+            BookmarkColor.PURPLE -> Res.string.bookmark_name_purple
         }
+
+/** The row title of a bookmark in a list of them: its name, or its colour («الأحمر»). */
+@Composable
+internal fun BookmarkSlot.title(): String = name ?: stringResource(color.label)
+
+/** The title of a bookmark on its own: its name, or the full name of its colour («الفاصل الأحمر»). */
+@Composable
+internal fun BookmarkSlot.fullTitle(): String = name ?: stringResource(color.fullName)
 
 /**
  * A row of Ayah's bookmark cards: the bookmark icon in the colour (filled when the colour marks an ayah,
  * outlined when not), the [title], and for a placed bookmark the subtitle «٣:١٧ م   البقرة: ٦٦ - الصفحة ١٠».
  *
  * @param onClick `null` makes the row inert (an empty colour in the drawer, which has nowhere to go).
- * @param leading drawn before the icon, e.g. the remove control while the list is edited.
+ * @param leading drawn before the icon, e.g. the delete control while the list is edited.
+ * @param trailing drawn at the end, e.g. the edit control while the list is edited.
  */
 @Composable
 internal fun BookmarkRow(
@@ -87,6 +105,7 @@ internal fun BookmarkRow(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     leading: @Composable RowScope.() -> Unit = {},
+    trailing: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = QuranThemeTokens.colors
     val placed = slot.placed
@@ -106,14 +125,19 @@ internal fun BookmarkRow(
             Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
             if (placed != null) BookmarkSubtitle(placed)
         }
+        trailing()
     }
 }
 
-/** A row that leads to bookmarks rather than being one, such as «فاصل آخر…»: an outlined icon in the tint. */
+/**
+ * A row that leads to bookmarks rather than being one, such as «فاصل آخر…» (an outlined bookmark) or
+ * «فاصل جديد…» (a plus), with the [icon] in the tint.
+ */
 @Composable
 internal fun BookmarkActionRow(
     title: String,
     onClick: () -> Unit,
+    icon: DrawableResource = Res.drawable.ic_bookmark_outline,
 ) {
     Row(
         modifier =
@@ -124,23 +148,29 @@ internal fun BookmarkActionRow(
                 .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookmarkIcon(filled = false, tint = QuranThemeTokens.colors.tint)
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = QuranThemeTokens.colors.tint,
+            modifier = Modifier.size(30.dp),
+        )
         Spacer(Modifier.width(16.dp))
         Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = QuranThemeTokens.colors.text)
     }
 }
 
-/** The 30 dp bookmark icon of Ayah's rows: filled for a placed bookmark, outlined for an empty colour or a link. */
+/** The 30 dp bookmark icon of Ayah's rows: filled for a placed bookmark, outlined for an unplaced one. */
 @Composable
-private fun BookmarkIcon(
+internal fun BookmarkIcon(
     filled: Boolean,
     tint: Color,
+    modifier: Modifier = Modifier.size(30.dp),
 ) {
     Icon(
         painter = painterResource(if (filled) Res.drawable.ic_bookmark else Res.drawable.ic_bookmark_outline),
         contentDescription = null,
         tint = tint,
-        modifier = Modifier.size(30.dp),
+        modifier = modifier,
     )
 }
 

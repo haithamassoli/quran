@@ -13,24 +13,45 @@ internal class RoomBookmarkRepository(
     private val clock: Clock = Clock.System,
 ) : BookmarkRepository {
     override val bookmarks: Flow<List<Bookmark>> =
-        dao.observeAll().map { entities -> entities.mapNotNull { it.toBookmark() }.sortedBy { it.color } }
+        dao.observeAll().map { entities -> entities.mapNotNull { it.toBookmark() } }
 
     override suspend fun place(
-        color: BookmarkColor,
+        id: Long,
         key: AyahKey,
     ) {
-        dao.upsert(BookmarkEntity(color.storageId, key.surah, key.ayah, clock.now().toEpochMilliseconds()))
+        dao.place(id, key.surah, key.ayah, clock.now().toEpochMilliseconds())
     }
 
-    override suspend fun remove(color: BookmarkColor) {
-        dao.delete(color.storageId)
+    override suspend fun unplace(id: Long) {
+        dao.unplace(id)
     }
 
-    // A row of an unknown colour (written by a newer version) or one that does not point at an existing ayah
-    // is skipped rather than failing the whole list.
+    override suspend fun create(
+        name: String?,
+        color: BookmarkColor,
+    ): Long = dao.insert(BookmarkEntity(name = name.cleaned(), color = color.storageId))
+
+    override suspend fun edit(
+        id: Long,
+        name: String?,
+        color: BookmarkColor,
+    ) {
+        dao.edit(id, name.cleaned(), color.storageId)
+    }
+
+    override suspend fun delete(id: Long) {
+        dao.delete(id)
+    }
+
+    private fun String?.cleaned(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
+
+    // A row of an unknown colour (written by a newer version) is skipped rather than failing the whole list; one
+    // that does not point at an existing ayah is listed as not placed.
     private fun BookmarkEntity.toBookmark(): Bookmark? {
         val color = BookmarkColor.fromStorageId(color) ?: return null
-        val key = AyahKey.of(surah, ayah) ?: return null
-        return Bookmark(color, key, Instant.fromEpochMilliseconds(placedAt))
+        val key = if (surah != null && ayah != null) AyahKey.of(surah, ayah) else null
+        val placedAt = placedAt?.let(Instant::fromEpochMilliseconds)
+        val placement = if (key != null && placedAt != null) BookmarkPlacement(key, placedAt) else null
+        return Bookmark(id, name, color, placement)
     }
 }

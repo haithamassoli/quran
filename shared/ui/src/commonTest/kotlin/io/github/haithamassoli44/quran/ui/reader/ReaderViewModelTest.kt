@@ -3,6 +3,9 @@ package io.github.haithamassoli44.quran.ui.reader
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.RED_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
@@ -90,17 +93,21 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             val viewModel = viewModel()
             assertEquals(emptyMap(), viewModel.bookmarkColors.value)
 
-            bookmarks.place(BookmarkColor.RED, AyahKey(2, 63))
-            bookmarks.place(BookmarkColor.BLUE, AyahKey(2, 64))
+            bookmarks.place(RED_ID, AyahKey(2, 63))
+            bookmarks.place(BLUE_ID, AyahKey(2, 64))
             assertEquals(
                 mapOf(AyahKey(2, 63) to BookmarkColor.RED, AyahKey(2, 64) to BookmarkColor.BLUE),
                 viewModel.bookmarkColors.value,
             )
 
-            // Two colours on one ayah: the one placed last is drawn.
-            bookmarks.place(BookmarkColor.GREEN, AyahKey(2, 64))
-            bookmarks.remove(BookmarkColor.RED)
+            // Two bookmarks on one ayah: the one placed last is drawn.
+            bookmarks.place(GREEN_ID, AyahKey(2, 64))
+            bookmarks.unplace(RED_ID)
             assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.GREEN), viewModel.bookmarkColors.value)
+
+            // Recolouring a placed bookmark recolours its ayah.
+            bookmarks.edit(GREEN_ID, null, BookmarkColor.PURPLE)
+            assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.PURPLE), viewModel.bookmarkColors.value)
         }
 
     @Test

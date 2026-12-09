@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 /** What the ayah sheet shows besides its fixed rows. Loaded parts stay `null` until they arrive (or on failure). */
 internal data class AyahActionsUiState(
     val ayah: AyahKey,
-    /** Every bookmark colour and the ayah it marks (الفواصل); `null` while they load. */
+    /** Every bookmark (الفواصل) and the ayah it marks; `null` while they load. */
     val bookmarks: List<BookmarkSlot>? = null,
     /** Uthmani text; sharing is possible once it is known. */
     val ayahText: String? = null,
@@ -37,8 +37,8 @@ internal data class AyahActionsUiState(
 /**
  * State of [AyahActionsSheet] for one [ayah].
  *
- * The sheet's bookmark card places the coloured bookmarks (الفواصل) of [BookmarkRepository]: each colour marks
- * one ayah, which the index drawer lists under «الفواصل» and the page highlights in that colour.
+ * The sheet's bookmark card places the bookmarks (الفواصل) of [BookmarkRepository]: each marks one ayah, which
+ * the index drawer lists under «الفواصل» and the page highlights in the bookmark's colour.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AyahActionsViewModel(
@@ -74,32 +74,55 @@ internal class AyahActionsViewModel(
     }
 
     /**
-     * Places the bookmark of [color] on this ayah, or removes it when it marks this ayah already, then calls
-     * [onDone]. The sheet closes in [onDone], which clears this view model: it must not be called before the
-     * write is done, or closing the sheet would cancel it.
+     * Places the bookmark [id] on this ayah, or takes it off when it marks this ayah already, then calls [onDone].
+     * The sheet closes in [onDone], which clears this view model: it must not be called before the write is done,
+     * or closing the sheet would cancel it.
      */
     fun toggleBookmark(
+        id: Long,
+        onDone: () -> Unit,
+    ) {
+        val current =
+            state.value.bookmarks
+                ?.firstOrNull { it.id == id }
+                ?.placed
+                ?.key
+        write("change bookmark $id", onDone) {
+            if (current == ayah) {
+                bookmarkRepository.unplace(id)
+                log.d { "Took bookmark $id off $ayah" }
+            } else {
+                bookmarkRepository.place(id, ayah)
+                log.d { "Placed bookmark $id on $ayah" }
+            }
+        }
+    }
+
+    /** Creates a bookmark (from «فاصل جديد…») and places it on this ayah, then calls [onDone] as [toggleBookmark]. */
+    fun createBookmark(
+        name: String,
         color: BookmarkColor,
         onDone: () -> Unit,
     ) {
+        write("create a bookmark", onDone) {
+            val id = bookmarkRepository.create(name, color)
+            bookmarkRepository.place(id, ayah)
+            log.d { "Created bookmark $id on $ayah" }
+        }
+    }
+
+    private fun write(
+        what: String,
+        onDone: () -> Unit,
+        block: suspend () -> Unit,
+    ) {
         viewModelScope.launch {
-            val current =
-                state.value.bookmarks
-                    ?.firstOrNull { it.color == color }
-                    ?.placed
-                    ?.key
             try {
-                if (current == ayah) {
-                    bookmarkRepository.remove(color)
-                    log.d { "Removed the $color bookmark from $ayah" }
-                } else {
-                    bookmarkRepository.place(color, ayah)
-                    log.d { "Placed the $color bookmark on $ayah" }
-                }
+                block()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                log.e(e) { "Could not change the $color bookmark of $ayah" }
+                log.e(e) { "Could not $what for $ayah" }
             }
             onDone()
         }

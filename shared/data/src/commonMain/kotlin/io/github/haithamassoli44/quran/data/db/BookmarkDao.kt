@@ -2,21 +2,37 @@ package io.github.haithamassoli44.quran.data.db
 
 import androidx.room3.Dao
 import androidx.room3.Insert
-import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 internal interface BookmarkDao {
-    /** Every placed bookmark, in no particular order (the repository sorts by colour). */
-    @Query("SELECT * FROM bookmarks")
+    /** Every bookmark, oldest first. */
+    @Query("SELECT * FROM bookmarks ORDER BY id")
     fun observeAll(): Flow<List<BookmarkEntity>>
 
-    /** Places the bookmark, replacing the row of the same colour: the bookmark moves to the new ayah. */
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun upsert(bookmark: BookmarkEntity)
+    /** Returns the id of the new row. */
+    @Insert
+    suspend fun insert(bookmark: BookmarkEntity): Long
 
-    /** Returns the number of deleted rows: 1 when the colour was placed, 0 otherwise. */
-    @Query("DELETE FROM bookmarks WHERE color = :color")
-    suspend fun delete(color: String): Int
+    @Query("UPDATE bookmarks SET surah = :surah, ayah = :ayah, placed_at = :placedAt WHERE id = :id")
+    suspend fun place(
+        id: Long,
+        surah: Int,
+        ayah: Int,
+        placedAt: Long,
+    )
+
+    @Query("UPDATE bookmarks SET surah = NULL, ayah = NULL, placed_at = NULL WHERE id = :id")
+    suspend fun unplace(id: Long)
+
+    @Query("UPDATE bookmarks SET name = :name, color = :color WHERE id = :id")
+    suspend fun edit(
+        id: Long,
+        name: String?,
+        color: String,
+    )
+
+    @Query("DELETE FROM bookmarks WHERE id = :id")
+    suspend fun delete(id: Long)
 }

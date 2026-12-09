@@ -1,6 +1,8 @@
 package io.github.haithamassoli44.quran.data.db
 
+import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
 /**
@@ -16,5 +18,35 @@ internal val MIGRATION_1_2 =
         )
     }
 
+/**
+ * Version 3 lets the reader name, recolour, add and delete bookmarks, so a bookmark gets an id of its own and
+ * may be unplaced. The four colours of version 2 become the four default bookmarks, keeping where they were placed.
+ */
+internal val MIGRATION_2_3 =
+    Migration(2, 3) { connection ->
+        connection.execSQL("ALTER TABLE `bookmarks` RENAME TO `bookmarks_v2`")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `bookmarks` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT, `color` TEXT NOT NULL, `surah` INTEGER, `ayah` INTEGER, `placed_at` INTEGER)",
+        )
+        connection.insertDefaultBookmarks()
+        connection.execSQL(
+            "UPDATE `bookmarks` SET `surah` = old.`surah`, `ayah` = old.`ayah`, `placed_at` = old.`placed_at` " +
+                "FROM `bookmarks_v2` AS old WHERE old.`color` = `bookmarks`.`color`",
+        )
+        connection.execSQL("DROP TABLE `bookmarks_v2`")
+    }
+
 /** Every migration, oldest first; [buildQuranDatabase] registers them all. */
-internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2)
+internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+
+/** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
+internal object DefaultBookmarksCallback : RoomDatabase.Callback() {
+    override suspend fun onCreate(connection: SQLiteConnection) {
+        connection.insertDefaultBookmarks()
+    }
+}
+
+private fun SQLiteConnection.insertDefaultBookmarks() {
+    execSQL("INSERT INTO `bookmarks` (`id`, `color`) VALUES (1, 'red'), (2, 'yellow'), (3, 'green'), (4, 'blue')")
+}

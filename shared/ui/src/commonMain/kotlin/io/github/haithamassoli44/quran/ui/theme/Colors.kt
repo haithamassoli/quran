@@ -244,4 +244,6 @@ internal fun AyahColors.bookmark(color: BookmarkColor): BookmarkSwatch =
         BookmarkColor.YELLOW -> bookmarkYellow
         BookmarkColor.GREEN -> bookmarkGreen
         BookmarkColor.BLUE -> bookmarkBlue
+        BookmarkColor.ORANGE -> bookmarkOrange
+        BookmarkColor.PURPLE -> bookmarkPurple
     }

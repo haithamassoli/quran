@@ -2,11 +2,15 @@ package io.github.haithamassoli44.quran.ui.study
 
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.BLUE
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.GREEN
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.PURPLE
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.RED
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.YELLOW
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.RED_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.YELLOW_ID
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
@@ -47,55 +51,73 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun listsEveryColourWithTheAyahAndPageItMarks() =
+    fun listsEveryBookmarkWithTheAyahAndPageItMarks() =
         runTest {
-            val bookmarks = FakeBookmarkRepository(initial = mapOf(YELLOW to AyahKey(2, 66)))
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(YELLOW_ID to AyahKey(2, 66)))
             val slots =
                 viewModel(bookmarks = bookmarks)
                     .state.value.bookmarks
                     .orEmpty()
 
-            assertEquals(BookmarkColor.entries, slots.map { it.color })
-            val yellow = slots.single { it.color == YELLOW }.placed
+            assertEquals(listOf(RED, YELLOW, GREEN, BLUE), slots.map { it.color })
+            val yellow = slots.single { it.id == YELLOW_ID }.placed
             assertEquals(AyahKey(2, 66), yellow?.key)
             assertEquals(10, yellow?.page)
-            assertEquals(listOf(YELLOW), slots.filter { it.placed != null }.map { it.color })
+            assertEquals(listOf(YELLOW_ID), slots.filter { it.placed != null }.map { it.id })
         }
 
     @Test
-    fun tappingAColourPlacesItHereThenReportsDone() =
+    fun tappingABookmarkPlacesItHereThenReportsDone() =
         runTest {
-            val bookmarks = FakeBookmarkRepository(initial = mapOf(GREEN to AyahKey(1, 1)))
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(GREEN_ID to AyahKey(1, 1)))
             val viewModel = viewModel(bookmarks = bookmarks)
             var done = 0
 
-            viewModel.toggleBookmark(GREEN) { done++ }
+            viewModel.toggleBookmark(GREEN_ID) { done++ }
 
-            assertEquals(mapOf(GREEN to ayah), bookmarks.placed)
+            assertEquals(mapOf(GREEN_ID to ayah), bookmarks.placed)
             assertEquals(1, done)
         }
 
     @Test
-    fun tappingTheColourThatMarksThisAyahRemovesIt() =
+    fun tappingTheBookmarkThatMarksThisAyahTakesItOff() =
         runTest {
-            val bookmarks = FakeBookmarkRepository(initial = mapOf(RED to ayah, YELLOW to ayah))
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(RED_ID to ayah, YELLOW_ID to ayah))
             val viewModel = viewModel(bookmarks = bookmarks)
 
-            viewModel.toggleBookmark(RED) {}
+            viewModel.toggleBookmark(RED_ID) {}
 
-            assertEquals(mapOf(YELLOW to ayah), bookmarks.placed)
+            assertEquals(mapOf(YELLOW_ID to ayah), bookmarks.placed)
+            assertEquals(4, bookmarks.all.size)
+        }
+
+    @Test
+    fun aNewBookmarkIsCreatedOnThisAyahThenReportsDone() =
+        runTest {
+            val bookmarks = FakeBookmarkRepository()
+            var done = false
+
+            viewModel(bookmarks = bookmarks).createBookmark("المراجعة", PURPLE) { done = true }
+
+            val created = bookmarks.all.last()
+            assertEquals("المراجعة", created.name)
+            assertEquals(PURPLE, created.color)
+            assertEquals(ayah, created.placement?.key)
+            assertEquals(true, done)
         }
 
     @Test
     fun aFailedWriteStillReportsDone() =
         runTest {
             val bookmarks = FakeBookmarkRepository().apply { failing = true }
-            var done = false
+            var done = 0
 
-            viewModel(bookmarks = bookmarks).toggleBookmark(RED) { done = true }
+            val viewModel = viewModel(bookmarks = bookmarks)
+            viewModel.toggleBookmark(RED_ID) { done++ }
+            viewModel.createBookmark("", RED) { done++ }
 
             assertEquals(emptyMap(), bookmarks.placed)
-            assertEquals(true, done)
+            assertEquals(2, done)
         }
 
     @Test

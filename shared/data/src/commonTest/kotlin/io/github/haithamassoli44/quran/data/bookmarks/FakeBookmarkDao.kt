@@ -11,20 +11,39 @@ internal class FakeBookmarkDao(
     initial: List<BookmarkEntity> = emptyList(),
 ) : BookmarkDao {
     private val rows = MutableStateFlow(initial)
+    private var lastId = initial.maxOfOrNull { it.id } ?: 0
 
     override fun observeAll(): Flow<List<BookmarkEntity>> = rows
 
-    override suspend fun upsert(bookmark: BookmarkEntity) {
-        rows.update { all -> all.filterNot { it.color == bookmark.color } + bookmark }
+    override suspend fun insert(bookmark: BookmarkEntity): Long {
+        val id = ++lastId
+        rows.update { it + bookmark.copy(id = id) }
+        return id
     }
 
-    override suspend fun delete(color: String): Int {
-        var deleted = 0
-        rows.update { all ->
-            val remaining = all.filterNot { it.color == color }
-            deleted = all.size - remaining.size
-            remaining
-        }
-        return deleted
+    override suspend fun place(
+        id: Long,
+        surah: Int,
+        ayah: Int,
+        placedAt: Long,
+    ) = change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt) }
+
+    override suspend fun unplace(id: Long) = change(id) { it.copy(surah = null, ayah = null, placedAt = null) }
+
+    override suspend fun edit(
+        id: Long,
+        name: String?,
+        color: String,
+    ) = change(id) { it.copy(name = name, color = color) }
+
+    override suspend fun delete(id: Long) {
+        rows.update { all -> all.filterNot { it.id == id } }
+    }
+
+    private fun change(
+        id: Long,
+        transform: (BookmarkEntity) -> BookmarkEntity,
+    ) {
+        rows.update { all -> all.map { if (it.id == id) transform(it) else it } }
     }
 }
