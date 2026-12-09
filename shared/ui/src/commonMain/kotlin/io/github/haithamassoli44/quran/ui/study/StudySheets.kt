@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.ui.components.isArabicUi
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -43,34 +42,24 @@ fun AyahActionsSheet(
 }
 
 /**
- * Modal bottom sheet shown on long-press of a word: the Surah app's word panel (المعنى، الإعراب، التصريف،
- * الرسم، القراءات، الإحصاءات, with the translation in the header) and a button that streams the word's
- * recitation. The audio stops when the sheet closes.
+ * Modal bottom sheet shown on long-press of a word: the study panel (الكلمة، الآية، الصفحة، علوم السورة) opened
+ * on [word], which lies on [page]. The word's audio stops when the sheet closes.
  */
 @Composable
-fun WordStudySheet(
+fun StudyPanelSheet(
     word: WordRef,
+    page: Int,
     onDismiss: () -> Unit,
-    onOpenTafsir: (AyahKey) -> Unit,
 ) {
+    val start = StudyFocus(word, page)
     val viewModel =
-        koinViewModel<WordStudyViewModel>(viewModelStoreOwner = rememberSheetViewModelStoreOwner(word)) {
-            parametersOf(word)
+        koinViewModel<StudyPanelViewModel>(viewModelStoreOwner = rememberSheetViewModelStoreOwner(start)) {
+            parametersOf(start)
         }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val playback by viewModel.playback.collectAsStateWithLifecycle()
     StudySheet(onDismiss = onDismiss) {
-        WordStudyContent(
-            state = state,
-            playback = playback,
-            onTogglePlayback = viewModel::togglePlayback,
-            onSelectTab = viewModel::selectTab,
-            onOpenTafsir = {
-                onDismiss()
-                onOpenTafsir(word.ayah)
-            },
-            footerSubtitle = word.ayah.reference(isArabicUi()),
-        )
+        StudyPanelContent(state = state, playback = playback, actions = viewModel, onClose = onDismiss)
     }
 }
 
@@ -103,8 +92,15 @@ val studyModule: Module =
                 logger = get(),
             )
         }
-        viewModel { (word: WordRef) ->
-            WordStudyViewModel(word = word, studyRepository = get(), player = get(), session = get(), logger = get())
+        viewModel { (start: StudyFocus) ->
+            StudyPanelViewModel(
+                start = start,
+                studyRepository = get(),
+                mushafRepository = get(),
+                player = get(),
+                session = get(),
+                logger = get(),
+            )
         }
         viewModel { (ayah: AyahKey) ->
             TafsirViewModel(ayah = ayah, studyRepository = get(), session = get(), logger = get())

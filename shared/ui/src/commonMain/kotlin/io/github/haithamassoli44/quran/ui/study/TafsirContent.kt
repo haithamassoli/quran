@@ -10,10 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -21,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,12 +119,7 @@ private fun TafsirBody(
                     if (text == null) {
                         Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)
                     } else {
-                        Text(
-                            text = rememberStudyText(text),
-                            fontSize = StudyBodyFontSize,
-                            lineHeight = StudyBodyLineHeight,
-                            color = colors.text,
-                        )
+                        StudyTextBlock(text)
                     }
                 }
             }
@@ -141,7 +132,7 @@ private fun TafsirBody(
  * a run of Arabic-Indic digits as that medallion. The no-break space keeps it from wrapping onto a line alone.
  */
 @Composable
-private fun AyahCard(
+internal fun AyahCard(
     text: String,
     ayah: AyahKey,
     modifier: Modifier = Modifier,
@@ -164,38 +155,11 @@ private fun SectionTabs(
     state: TafsirUiState.Loaded,
     onSelect: (TafsirSectionKey) -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
-    val selectedIndex = state.sections.indexOfFirst { it.key == state.selected }
-    PrimaryScrollableTabRow(
-        selectedTabIndex = selectedIndex,
-        containerColor = colors.groupedBackground,
-        contentColor = colors.tint,
-        edgePadding = 16.dp,
-        indicator = {
-            TabRowDefaults.PrimaryIndicator(
-                modifier = Modifier.tabIndicatorOffset(selectedIndex, matchContentSize = true),
-                color = colors.tint,
-            )
-        },
-        divider = { CardDivider() },
-    ) {
-        state.sections.forEach { section ->
-            val selected = section.key == state.selected
-            Tab(
-                selected = selected,
-                onClick = { onSelect(section.key) },
-                selectedContentColor = colors.tint,
-                unselectedContentColor = colors.secondaryText,
-                text = {
-                    Text(
-                        text = section.title(),
-                        fontSize = 15.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    )
-                },
-            )
-        }
-    }
+    StudyTabRow(
+        titles = state.sections.map { it.title() },
+        selectedIndex = state.sections.indexOfFirst { it.key == state.selected },
+        onSelect = { onSelect(state.sections[it].key) },
+    )
 }
 
 @Composable

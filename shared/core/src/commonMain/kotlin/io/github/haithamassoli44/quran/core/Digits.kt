@@ -23,4 +23,7 @@ internal fun String.toSmallIntOrNull(maxDigits: Int = 4): Int? {
 }
 
 /** Formats [this] with Arabic-Indic digits, e.g. `286` → `٢٨٦`, as the mushaf and the Ayah app print numbers. */
-fun Int.toArabicIndicDigits(): String = toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")
+fun Int.toArabicIndicDigits(): String = toString().withArabicIndicDigits()
+
+/** Returns this text with the ASCII digits `0-9` replaced by Arabic-Indic digits (`٠-٩`); other text is kept. */
+fun String.withArabicIndicDigits(): String = map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString("")

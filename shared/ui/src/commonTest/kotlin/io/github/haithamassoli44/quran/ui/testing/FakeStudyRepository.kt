@@ -3,6 +3,8 @@ package io.github.haithamassoli44.quran.ui.testing
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.core.study.AyahStudy
+import io.github.haithamassoli44.quran.core.study.SurahStatistics
+import io.github.haithamassoli44.quran.core.study.SurahStudy
 import io.github.haithamassoli44.quran.core.study.TafsirBook
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
 import io.github.haithamassoli44.quran.core.study.WordStudy
@@ -15,9 +17,18 @@ internal class FakeStudyRepository(
     private val ayahs: Map<AyahKey, AyahStudy> = emptyMap(),
     private val books: List<TafsirBook> = TestTafsirBooks,
     private val tafsirTexts: Map<AyahKey, Map<Int, String>> = emptyMap(),
+    private val surahs: Map<Int, SurahStudy> = emptyMap(),
+    private val benefits: Map<Int, List<String>> = emptyMap(),
     var failure: Exception? = null,
 ) : StudyRepository {
     override suspend fun word(ref: WordRef): WordStudy? = checked { words[ref] }
+
+    override suspend fun wordsOf(ayah: AyahKey): List<WordStudy> =
+        checked { words.values.filter { it.ref.ayah == ayah }.sortedBy { it.ref.word } }
+
+    override suspend fun surah(number: Int): SurahStudy? = checked { surahs[number] }
+
+    override suspend fun pageBenefits(page: Int): List<String> = checked { benefits[page].orEmpty() }
 
     override suspend fun ayah(key: AyahKey): AyahStudy? = checked { ayahs[key] }
 
@@ -46,7 +57,6 @@ internal fun testWordStudy(ref: WordRef): WordStudy =
         text = "قَالَ",
         textUthmani = "قَالَ",
         root = "قول",
-        translationEnglish = "said",
         meaning = "meaning",
         irab = "irab",
         sarf = "sarf",
@@ -55,5 +65,49 @@ internal fun testWordStudy(ref: WordRef): WordStudy =
         qiraatNote = "note",
         wordFrequency = 416,
         rootFrequency = 1722,
+        wordSurahCount = 50,
+        wordAyahCount = 400,
+        wordRank = 12,
+        rootSurahCount = 70,
+        rootAyahCount = 1500,
+        rootRank = 90,
         audioUrl = wordAudioUrl(ref),
+    )
+
+/** The words of [ayah], `1..count`, each with every text present. */
+internal fun testAyahWords(
+    ayah: AyahKey,
+    count: Int,
+): Map<WordRef, WordStudy> = (1..count).associate { WordRef(ayah, it) to testWordStudy(WordRef(ayah, it)) }
+
+/** علوم السورة of [surah] with every text present. */
+internal fun testSurahStudy(surah: Int): SurahStudy =
+    SurahStudy(
+        surah = surah,
+        names = "names",
+        revelation = "revelation",
+        virtues = "virtues",
+        goals = "goals",
+        ayahCountDani = "dani",
+        ayahCountJabari = "jabari",
+        statistics =
+            SurahStatistics(
+                revelationOrder = 35,
+                period = "مكية",
+                lengthClass = "أوساط المفصل",
+                opening = "خبر",
+                ayahCount = 20,
+                uniqueAyahCount = 20,
+                repeatedAyahs = null,
+                wordCount = 82,
+                longestWord = "بِالْمَرْحَمَةِ",
+                mostFrequentWords = "أيحسب/وتواصوا",
+                letterCount = 337,
+                lettersMissing = "ز/ض/ظ",
+                lettersInEveryAyah = null,
+                mostFrequentLetter = "ا",
+                harakatCount = 288,
+                harakatMissing = null,
+                harakatInEveryAyah = "الفتحة",
+            ),
     )

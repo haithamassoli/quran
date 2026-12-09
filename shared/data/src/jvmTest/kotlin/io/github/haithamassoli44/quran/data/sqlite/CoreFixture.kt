@@ -9,7 +9,7 @@ package io.github.haithamassoli44.quran.data.sqlite
  */
 internal val coreFixtureRows: List<String> =
     buildList {
-        add("INSERT INTO meta VALUES ('schema_version', '1'), ('mushaf', 'madani-1441')")
+        add("INSERT INTO meta VALUES ('schema_version', '2'), ('mushaf', 'madani-1441')")
         add(
             "INSERT INTO surah VALUES " +
                 "(1, 'الفاتحة', 'Al-Fatihah', 0, 5, 7, 1, 1, 59393), " +

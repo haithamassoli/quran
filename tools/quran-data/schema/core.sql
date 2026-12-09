@@ -13,7 +13,7 @@ CREATE TABLE meta(
   key   TEXT PRIMARY KEY,
   value TEXT NOT NULL
 ) WITHOUT ROWID;
--- keys: schema_version (integer as text, currently "1"), built_at (ISO-8601), mushaf ("madani-1441")
+-- keys: schema_version (integer as text, currently "2"), built_at (ISO-8601), mushaf ("madani-1441")
 
 CREATE TABLE surah(
   surah            INTEGER PRIMARY KEY,   -- 1..114

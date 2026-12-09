@@ -32,14 +32,21 @@ internal class StudyFormattingTest {
     }
 
     @Test
-    fun theStatsTabNeedsOnlyOneFrequency() {
+    fun theStatsTabNeedsOnlyOneCount() {
         val word = testWordStudy(WordRef(ayah, 1))
+        val noCounts =
+            word.copy(
+                wordFrequency = null,
+                wordSurahCount = null,
+                wordAyahCount = null,
+                wordRank = null,
+                rootFrequency = null,
+                rootSurahCount = null,
+                rootAyahCount = null,
+            )
 
-        assertEquals(WordTab.entries, word.copy(wordFrequency = null).availableTabs())
-        assertEquals(
-            WordTab.entries - WordTab.STATS,
-            word.copy(wordFrequency = null, rootFrequency = null).availableTabs(),
-        )
+        assertEquals(WordTab.entries, noCounts.availableTabs())
+        assertEquals(WordTab.entries - WordTab.STATS, noCounts.copy(rootRank = null).availableTabs())
     }
 
     @Test

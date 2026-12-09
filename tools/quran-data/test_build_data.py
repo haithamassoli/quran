@@ -48,6 +48,44 @@ class TextTest(unittest.TestCase):
             build_data.opening_words("الٓمٓ", 2)
 
 
+class StudyTextTest(unittest.TestCase):
+    def test_line_ends_become_lf_and_the_markup_is_kept(self):
+        text = "*فضائل السورة*\r\nعن {الْكَوْثَرَ} ¬انظر: (5/ 449).¥\r_تنبيه_\n"
+        self.assertEqual(build_data.study_text(text), "*فضائل السورة*\nعن {الْكَوْثَرَ} ¬انظر: (5/ 449).¥\n_تنبيه_")
+
+    def test_the_source_ways_of_saying_none_are_null(self):
+        for none in (None, "", "  ", "-", "0", "لا يوجد", " لا يوجد\r\n", "ــــــــــــ"):
+            self.assertIsNone(build_data.study_text(none), repr(none))
+
+    def test_values_that_only_contain_a_marker_are_kept(self):
+        self.assertEqual(build_data.study_text("ا/ل/م/و/هـ/ي"), "ا/ل/م/و/هـ/ي")
+        self.assertEqual(build_data.study_text("47/122/134/141"), "47/122/134/141")
+        self.assertEqual(build_data.study_text("10"), "10")
+
+    def test_a_zero_count_is_null(self):
+        self.assertIsNone(build_data.study_count(0))
+        self.assertIsNone(build_data.study_count(None))
+        self.assertEqual(build_data.study_count(284), 284)
+        with self.assertRaises(build_data.CheckFailed):
+            build_data.study_count("284")
+
+    def test_a_benefit_loses_its_bullet_and_whitespace(self):
+        self.assertEqual(build_data.benefit_text("• تفاوت مراتب الخلق. "), "تفاوت مراتب الخلق.")
+        self.assertEqual(build_data.benefit_text("•أولًا\r\nثانيًا"), "أولًا\nثانيًا")
+
+    def test_a_benefit_without_bullet_or_text_fails(self):
+        with self.assertRaisesRegex(build_data.CheckFailed, "bullet"):
+            build_data.benefit_text("تفاوت مراتب الخلق.")
+        with self.assertRaisesRegex(build_data.CheckFailed, "empty"):
+            build_data.benefit_text(" • ")
+
+    def test_word_statistics_of_two_roots_have_no_single_value(self):
+        self.assertEqual(build_data.word_stat(2851, "أله", "1:1:2"), 2851)
+        self.assertIsNone(build_data.word_stat("أم: 137، ما: 2591", "أم/ما", "6:143:14"))
+        with self.assertRaisesRegex(build_data.CheckFailed, "1:1:2"):
+            build_data.word_stat("2851", "أله", "1:1:2")
+
+
 class GeometryTest(unittest.TestCase):
     def test_inner_width_is_rebased_onto_the_full_line(self):
         f = build_data.inner_to_line_fraction

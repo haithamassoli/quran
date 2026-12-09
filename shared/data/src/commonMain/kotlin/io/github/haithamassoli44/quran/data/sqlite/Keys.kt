@@ -15,5 +15,8 @@ internal val AyahKey.dbKey: Int get() = surah * AYAH_FACTOR + ayah
 /** The `word_key` column value of this word: `surah * 1000000 + ayah * 1000 + word`. */
 internal val WordRef.dbKey: Int get() = ayah.surah * SURAH_IN_WORD_KEY_FACTOR + ayah.ayah * AYAH_FACTOR + word
 
+/** The `word_key` values the words of this ayah can have: words 1..999. */
+internal val AyahKey.wordKeys: IntRange get() = dbKey * AYAH_FACTOR + 1..dbKey * AYAH_FACTOR + AYAH_FACTOR - 1
+
 /** The ayah identified by an `ayah_key` column value. */
 internal fun ayahKeyOf(dbKey: Int): AyahKey = AyahKey(dbKey / AYAH_FACTOR, dbKey % AYAH_FACTOR)
