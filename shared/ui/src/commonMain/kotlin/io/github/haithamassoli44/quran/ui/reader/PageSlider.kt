@@ -19,11 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.toArabicIndicDigits
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.reader_page_slider
 import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
@@ -69,7 +67,3 @@ internal fun PageSlider(
         )
     }
 }
-
-/** A page number in the digits of the UI language: Arabic-Indic in Arabic (as Ayah's `NumberFormat`). */
-internal fun formatPageNumber(page: Int): String =
-    if (Locale.current.language == "ar") page.toArabicIndicDigits() else page.toString()

@@ -4,6 +4,7 @@ import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.core.study.AyahStudy
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
+import io.github.haithamassoli44.quran.ui.components.formatNumber
 import io.github.haithamassoli44.quran.ui.testing.TestTafsirBooks
 import io.github.haithamassoli44.quran.ui.testing.testWordStudy
 import kotlin.test.Test
@@ -26,8 +27,8 @@ internal class StudyFormattingTest {
 
     @Test
     fun countsUseTheDigitsOfTheUiLanguage() {
-        assertEquals("١٧٢٢", formatCount(1722, arabic = true))
-        assertEquals("1722", formatCount(1722, arabic = false))
+        assertEquals("١٧٢٢", formatNumber(1722, arabic = true))
+        assertEquals("1722", formatNumber(1722, arabic = false))
     }
 
     @Test

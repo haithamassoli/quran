@@ -5,7 +5,6 @@ import io.github.haithamassoli44.quran.core.study.AyahStudy
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
-import io.github.haithamassoli44.quran.ui.testing.StubMushafRepository
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,59 +22,56 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
                 tafsirTexts = mapOf(ayah to mapOf(1 to "mokhtasar text", 3 to "saadi text")),
             ),
         bookmarks: FakeBookmarkRepository = FakeBookmarkRepository(),
-        mushaf: StubMushafRepository = StubMushafRepository(mapOf(ayah to 10)),
-    ) = AyahActionsViewModel(ayah, study, bookmarks, mushaf, logger)
+    ) = AyahActionsViewModel(ayah, study, bookmarks, logger)
 
     @Test
-    fun loadsThePageTheTextAndTheFirstTafsir() =
+    fun loadsTheTextAndTheFirstTafsir() =
         runTest {
             val state = viewModel().state.value
 
             assertEquals(ayah, state.ayah)
-            assertEquals(10, state.page)
             assertEquals(TEXT, state.ayahText)
             assertEquals("mokhtasar text", state.tafsirPreview?.text)
             assertEquals(1, state.tafsirPreview?.book?.id)
         }
 
     @Test
-    fun followsTheStoredBookmark() =
+    fun followsTheStoredStar() =
         runTest {
             val bookmarks = FakeBookmarkRepository(initial = listOf(ayah))
             val viewModel = viewModel(bookmarks = bookmarks)
 
-            assertTrue(viewModel.state.value.isBookmarked)
+            assertTrue(viewModel.state.value.isStarred)
 
             bookmarks.remove(ayah)
 
-            assertFalse(viewModel.state.value.isBookmarked)
+            assertFalse(viewModel.state.value.isStarred)
         }
 
     @Test
-    fun togglingAddsAndRemovesTheBookmark() =
+    fun togglingTheStarAddsAndRemovesIt() =
         runTest {
             val bookmarks = FakeBookmarkRepository()
             val viewModel = viewModel(bookmarks = bookmarks)
 
-            viewModel.toggleBookmark()
+            viewModel.toggleStar()
             assertEquals(listOf(ayah), bookmarks.keys)
-            assertTrue(viewModel.state.value.isBookmarked)
+            assertTrue(viewModel.state.value.isStarred)
 
-            viewModel.toggleBookmark()
+            viewModel.toggleStar()
             assertEquals(emptyList(), bookmarks.keys)
-            assertFalse(viewModel.state.value.isBookmarked)
+            assertFalse(viewModel.state.value.isStarred)
         }
 
     @Test
     fun anUnreadablePackLeavesTheOptionalPartsEmpty() =
         runTest {
             val study = FakeStudyRepository(failure = IllegalStateException("pack missing"))
-            val state = viewModel(study = study, mushaf = StubMushafRepository()).state.value
+            val state = viewModel(study = study).state.value
 
-            assertNull(state.page)
             assertNull(state.ayahText)
             assertNull(state.tafsirPreview)
-            assertFalse(state.isBookmarked)
+            assertFalse(state.isStarred)
         }
 
     private companion object {

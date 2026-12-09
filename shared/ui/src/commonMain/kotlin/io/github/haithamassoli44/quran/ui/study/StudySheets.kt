@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import io.github.haithamassoli44.quran.ui.components.isArabicUi
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -13,8 +14,8 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
- * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧», share and
- * star (bookmark) actions, grouped cards, and «المكتبة — التفسير ومعاني الكلمات» opening [onOpenTafsir].
+ * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧», star and share
+ * actions, and the «المكتبة — التفسير ومعاني الكلمات» card opening [onOpenTafsir].
  */
 @Composable
 fun AyahActionsSheet(
@@ -31,7 +32,7 @@ fun AyahActionsSheet(
     StudySheet(onDismiss = onDismiss) {
         AyahActionsContent(
             state = state,
-            onToggleBookmark = viewModel::toggleBookmark,
+            onToggleStar = viewModel::toggleStar,
             onShare = share,
             onOpenLibrary = {
                 onDismiss()
@@ -99,7 +100,6 @@ val studyModule: Module =
                 ayah = ayah,
                 studyRepository = get(),
                 bookmarkRepository = get(),
-                mushafRepository = get(),
                 logger = get(),
             )
         }

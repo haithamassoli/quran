@@ -4,9 +4,6 @@
     <string name="study_share">Share</string>
     <string name="study_star">Star</string>
     <string name="study_unstar">Remove star</string>
-    <string name="study_bookmark">Bookmark</string>
-    <string name="study_bookmark_add">Add bookmark</string>
-    <string name="study_bookmark_location">%1$s - page %2$s</string>
     <string name="study_library">Library</string>
     <string name="study_library_subtitle">Tafsir and word meanings</string>
 

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.core.study.WordStudy
 import io.github.haithamassoli44.quran.data.pack.PackFont
+import io.github.haithamassoli44.quran.ui.components.localizedNumber
 import io.github.haithamassoli44.quran.ui.components.mirroredInRtl
 import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
 import io.github.haithamassoli44.quran.ui.resources.Res
@@ -274,9 +275,8 @@ private fun WordTabBody(
 
 @Composable
 private fun WordStats(study: WordStudy) {
-    val arabic = isArabicUi()
-    study.wordFrequency?.let { StatRow(stringResource(Res.string.study_stats_word), formatCount(it, arabic)) }
-    study.rootFrequency?.let { StatRow(stringResource(Res.string.study_stats_root), formatCount(it, arabic)) }
+    study.wordFrequency?.let { StatRow(stringResource(Res.string.study_stats_word), localizedNumber(it)) }
+    study.rootFrequency?.let { StatRow(stringResource(Res.string.study_stats_root), localizedNumber(it)) }
 }
 
 @Composable

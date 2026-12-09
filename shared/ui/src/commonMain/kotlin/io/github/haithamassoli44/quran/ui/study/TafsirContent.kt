@@ -29,6 +29,7 @@ import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.toArabicIndicDigits
 import io.github.haithamassoli44.quran.data.pack.PackFont
 import io.github.haithamassoli44.quran.ui.components.BackButton
+import io.github.haithamassoli44.quran.ui.components.isArabicUi
 import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.study_tafsir_irab

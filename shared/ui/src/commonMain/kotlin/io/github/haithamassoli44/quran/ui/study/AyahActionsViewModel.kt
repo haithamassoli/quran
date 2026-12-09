@@ -6,7 +6,6 @@ import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
-import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,37 +18,37 @@ import kotlinx.coroutines.launch
 /** What the ayah sheet shows besides its fixed rows. Loaded parts stay `null` until they arrive (or on failure). */
 internal data class AyahActionsUiState(
     val ayah: AyahKey,
-    val isBookmarked: Boolean = false,
-    /** Page the ayah starts on, for the bookmark row's subtitle. */
-    val page: Int? = null,
+    /** Whether the ayah is starred (تمييز بنجمة), i.e. listed in the index drawer's «مميزة بنجمة» tab. */
+    val isStarred: Boolean = false,
     /** Uthmani text; sharing is possible once it is known. */
     val ayahText: String? = null,
     /** The first tafsir of the ayah (المختصر), previewed under the library row. */
     val tafsirPreview: TafsirEntry? = null,
 )
 
-/** State of [AyahActionsSheet] for one [ayah]. */
+/**
+ * State of [AyahActionsSheet] for one [ayah].
+ *
+ * A star is the one kind of mark this release has: it is stored by [BookmarkRepository] and is what the index
+ * drawer lists under «مميزة بنجمة» and the page draws as a star badge. Coloured bookmarks (الفواصل) come later as
+ * a separate store.
+ */
 internal class AyahActionsViewModel(
     private val ayah: AyahKey,
     private val studyRepository: StudyRepository,
     private val bookmarkRepository: BookmarkRepository,
-    private val mushafRepository: MushafRepository,
     logger: Logger,
 ) : ViewModel() {
     private val log = logger.withTag("AyahActions")
     private val loaded = MutableStateFlow(AyahActionsUiState(ayah))
 
     val state: StateFlow<AyahActionsUiState> =
-        combine(loaded, bookmarkRepository.isBookmarked(ayah)) { content, bookmarked ->
-            content.copy(isBookmarked = bookmarked)
+        combine(loaded, bookmarkRepository.isBookmarked(ayah)) { content, starred ->
+            content.copy(isStarred = starred)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, loaded.value)
 
     init {
-        // Three independent sources: each part shows up as soon as it is read.
-        viewModelScope.launch {
-            val page = log.loadOrNull("page of $ayah") { mushafRepository.pageOf(ayah) }
-            loaded.update { it.copy(page = page) }
-        }
+        // Independent sources: each part shows up as soon as it is read.
         viewModelScope.launch {
             val text = log.loadOrNull("text of $ayah") { studyRepository.ayah(ayah) }
             loaded.update { it.copy(ayahText = text?.textUthmani) }
@@ -60,10 +59,10 @@ internal class AyahActionsViewModel(
         }
     }
 
-    fun toggleBookmark() {
+    fun toggleStar() {
         viewModelScope.launch {
-            val bookmarked = bookmarkRepository.toggle(ayah)
-            log.d { "Bookmark on $ayah: $bookmarked" }
+            val starred = bookmarkRepository.toggle(ayah)
+            log.d { "Star on $ayah: $starred" }
         }
     }
 }

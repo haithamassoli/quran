@@ -4,12 +4,10 @@ import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
-import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
-import io.github.haithamassoli44.quran.ui.testing.StubMushafRepository
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
@@ -27,7 +25,6 @@ internal class StudyModuleTest : MainDispatcherTest() {
                     single<Logger> { this@StudyModuleTest.logger }
                     single<StudyRepository> { FakeStudyRepository() }
                     single<BookmarkRepository> { FakeBookmarkRepository() }
-                    single<MushafRepository> { StubMushafRepository() }
                 },
                 studyModule,
             )

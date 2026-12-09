@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.haithamassoli44.quran.ui.components.localizedNumber
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.ic_reader_index
 import io.github.haithamassoli44.quran.ui.resources.ic_settings
@@ -157,7 +158,7 @@ private fun PagePreviewCard(page: Int) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = stringResource(Res.string.reader_page_number, formatPageNumber(page)),
+            text = stringResource(Res.string.reader_page_number, localizedNumber(page)),
             color = colors.text,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,

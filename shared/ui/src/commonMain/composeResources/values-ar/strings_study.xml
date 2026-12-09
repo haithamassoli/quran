@@ -4,9 +4,6 @@
     <string name="study_share">مشاركة</string>
     <string name="study_star">تمييز بنجمة</string>
     <string name="study_unstar">إزالة النجمة</string>
-    <string name="study_bookmark">الفاصل</string>
-    <string name="study_bookmark_add">إضافة فاصل</string>
-    <string name="study_bookmark_location">%1$s - الصفحة %2$s</string>
     <string name="study_library">المكتبة</string>
     <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
 

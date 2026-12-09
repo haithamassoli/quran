@@ -18,16 +18,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.haithamassoli44.quran.core.study.TafsirEntry
+import io.github.haithamassoli44.quran.ui.components.isArabicUi
 import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.ic_bookmark
-import io.github.haithamassoli44.quran.ui.resources.ic_bookmark_border
 import io.github.haithamassoli44.quran.ui.resources.ic_study_library
 import io.github.haithamassoli44.quran.ui.resources.ic_study_share
 import io.github.haithamassoli44.quran.ui.resources.ic_study_star
 import io.github.haithamassoli44.quran.ui.resources.ic_study_star_outline
-import io.github.haithamassoli44.quran.ui.resources.study_bookmark
-import io.github.haithamassoli44.quran.ui.resources.study_bookmark_add
-import io.github.haithamassoli44.quran.ui.resources.study_bookmark_location
 import io.github.haithamassoli44.quran.ui.resources.study_library
 import io.github.haithamassoli44.quran.ui.resources.study_library_subtitle
 import io.github.haithamassoli44.quran.ui.resources.study_share
@@ -37,21 +33,24 @@ import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The body of [AyahActionsSheet]: header with share and star, then the bookmark and library cards. */
+/**
+ * The body of [AyahActionsSheet]: header with star and share, then the library card.
+ *
+ * The star is the only mark of an ayah in this release (it fills the «مميزة بنجمة» tab and draws a star on the
+ * page); coloured bookmarks (الفواصل) will get their own card and store, not this one.
+ */
 @Composable
 internal fun AyahActionsContent(
     state: AyahActionsUiState,
-    onToggleBookmark: () -> Unit,
+    onToggleStar: () -> Unit,
     onShare: (String) -> Unit,
     onOpenLibrary: () -> Unit,
 ) {
-    val arabic = isArabicUi()
-    AyahActionsHeader(state, arabic, onToggleBookmark, onShare)
+    AyahActionsHeader(state, isArabicUi(), onToggleStar, onShare)
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        GroupedCard { BookmarkRow(state, arabic, onToggleBookmark) }
         GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }
     }
 }
@@ -60,7 +59,7 @@ internal fun AyahActionsContent(
 private fun AyahActionsHeader(
     state: AyahActionsUiState,
     arabic: Boolean,
-    onToggleBookmark: () -> Unit,
+    onToggleStar: () -> Unit,
     onShare: (String) -> Unit,
 ) {
     val tint = QuranThemeTokens.colors.tint
@@ -74,16 +73,15 @@ private fun AyahActionsHeader(
             )
         },
         actions = {
-            // No separate "starred" store exists yet, so the star mirrors the bookmark.
-            IconButton(onClick = onToggleBookmark) {
+            IconButton(onClick = onToggleStar) {
                 Icon(
                     painter =
                         painterResource(
-                            if (state.isBookmarked) Res.drawable.ic_study_star else Res.drawable.ic_study_star_outline,
+                            if (state.isStarred) Res.drawable.ic_study_star else Res.drawable.ic_study_star_outline,
                         ),
                     contentDescription =
                         stringResource(
-                            if (state.isBookmarked) Res.string.study_unstar else Res.string.study_star,
+                            if (state.isStarred) Res.string.study_unstar else Res.string.study_star,
                         ),
                     tint = tint,
                 )
@@ -104,37 +102,6 @@ private fun AyahActionsHeader(
             }
         },
     )
-}
-
-@Composable
-private fun BookmarkRow(
-    state: AyahActionsUiState,
-    arabic: Boolean,
-    onToggleBookmark: () -> Unit,
-) {
-    val colors = QuranThemeTokens.colors
-    if (state.isBookmarked) {
-        CardRow(
-            icon = painterResource(Res.drawable.ic_bookmark),
-            iconTint = colors.bookmarkRed.icon,
-            title = stringResource(Res.string.study_bookmark),
-            subtitle =
-                state.page?.let { page ->
-                    stringResource(
-                        Res.string.study_bookmark_location,
-                        state.ayah.reference(arabic),
-                        formatCount(page, arabic),
-                    )
-                },
-            onClick = onToggleBookmark,
-        )
-    } else {
-        CardRow(
-            icon = painterResource(Res.drawable.ic_bookmark_border),
-            title = stringResource(Res.string.study_bookmark_add),
-            onClick = onToggleBookmark,
-        )
-    }
 }
 
 /** «المكتبة» and, below it, the first lines of المختصر as a teaser for the tafsir screen. */

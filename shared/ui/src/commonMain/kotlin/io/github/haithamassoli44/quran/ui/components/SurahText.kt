@@ -22,8 +22,13 @@ internal fun isArabicUi(): Boolean = LocalLocale.current.language == "ar"
  */
 @Composable
 @ReadOnlyComposable
-internal fun localizedNumber(number: Int): String =
-    if (isArabicUi()) number.toArabicIndicDigits() else number.toString()
+internal fun localizedNumber(number: Int): String = formatNumber(number, arabic = isArabicUi())
+
+/** [number] in Arabic-Indic digits when [arabic], ASCII digits otherwise; see [localizedNumber]. */
+internal fun formatNumber(
+    number: Int,
+    arabic: Boolean,
+): String = if (arabic) number.toArabicIndicDigits() else number.toString()
 
 /** The name to show as the title of [this] surah in the current language. */
 @Composable
