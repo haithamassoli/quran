@@ -77,6 +77,7 @@ private fun Reader(
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
+    val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -132,6 +133,7 @@ private fun Reader(
             ReaderBottomBar(
                 visible = barsVisible,
                 currentPage = { pagerState.currentPage + 1 },
+                guide = pageGuide,
                 onNavigateToPage = navigateToPage,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )

@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +17,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -33,18 +37,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.haithamassoli44.quran.ui.components.displayName
 import io.github.haithamassoli44.quran.ui.components.localizedNumber
 import io.github.haithamassoli44.quran.ui.resources.Res
 import io.github.haithamassoli44.quran.ui.resources.ic_reader_index
 import io.github.haithamassoli44.quran.ui.resources.ic_settings
 import io.github.haithamassoli44.quran.ui.resources.reader_open_index
 import io.github.haithamassoli44.quran.ui.resources.reader_open_settings
+import io.github.haithamassoli44.quran.ui.resources.reader_page_and_juz
 import io.github.haithamassoli44.quran.ui.resources.reader_page_number
 import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 import org.jetbrains.compose.resources.DrawableResource
@@ -101,14 +112,18 @@ internal fun ReaderTopBar(
 
 /**
  * The bottom bar: a 56 dp row in `quranSecondaryBackground`, extended under the navigation bar, holding the
- * page slider. While the slider is dragged, a card above the bar names the page it would open.
+ * page slider. While the slider is dragged, a card above the bar names the surahs, page and juz it would open,
+ * and a light tick is felt each time the thumb crosses into another surah.
  *
  * @param currentPage read only here, so that turning a page recomposes the slider and not the whole reader.
+ * @param guide the surahs and juz of each page; while `null` (still loading, or unreadable) the card names
+ *   the page only.
  */
 @Composable
 internal fun ReaderBottomBar(
     visible: Boolean,
     currentPage: () -> Int,
+    guide: PageGuide?,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -119,8 +134,9 @@ internal fun ReaderBottomBar(
         exit = slideOutVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { 2 * it } + fadeOut(barTween()),
     ) {
         var previewPage by remember { mutableStateOf<Int?>(null) }
+        val haptics = LocalHapticFeedback.current
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            previewPage?.let { PagePreviewCard(it) }
+            previewPage?.let { PagePreviewCard(it, guide) }
             Box(
                 modifier =
                     Modifier
@@ -134,7 +150,13 @@ internal fun ReaderBottomBar(
             ) {
                 PageSlider(
                     page = currentPage(),
-                    onPreview = { previewPage = it },
+                    onPreview = { page ->
+                        val previous = previewPage
+                        if (guide != null && previous != null && page != null && guide.crossesSurah(previous, page)) {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        }
+                        previewPage = page
+                    },
                     onPageSelected = onNavigateToPage,
                 )
             }
@@ -145,26 +167,58 @@ internal fun ReaderBottomBar(
 /** Horizontal inset of the slider track, measured on Ayah (about 64 dp on each side). */
 private val SliderInset = 64.dp
 
+/**
+ * The slider's preview of [page]: the names of its surahs over «الصفحة ٥٠ · الجزء ٣». A page holding several
+ * surahs names them all («البلد · الشمس · الليل»), shrinking the line to fit; without a [guide] the card names
+ * the page alone, as before the guide existed.
+ */
 @Composable
-private fun PagePreviewCard(page: Int) {
+private fun PagePreviewCard(
+    page: Int,
+    guide: PageGuide?,
+) {
     val colors = QuranThemeTokens.colors
-    Box(
+    val surahNames = guide?.surahsOn(page).orEmpty().map { it.displayName() }
+    val juz = guide?.juzOf(page)
+    val pageLine =
+        if (juz != null) {
+            stringResource(Res.string.reader_page_and_juz, localizedNumber(page), localizedNumber(juz))
+        } else {
+            stringResource(Res.string.reader_page_number, localizedNumber(page))
+        }
+    Column(
         modifier =
             Modifier
                 .padding(bottom = 8.dp)
                 .width(264.dp)
-                .height(72.dp)
-                .background(colors.quranSecondaryBackground, RoundedCornerShape(12.dp)),
-        contentAlignment = Alignment.Center,
+                .heightIn(min = 72.dp)
+                .background(colors.quranSecondaryBackground, RoundedCornerShape(12.dp))
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            text = stringResource(Res.string.reader_page_number, localizedNumber(page)),
-            color = colors.text,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
+        if (surahNames.isEmpty()) {
+            Text(text = pageLine, color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            BasicText(
+                text = surahNames.joinToString(SURAH_SEPARATOR),
+                style =
+                    TextStyle(
+                        color = colors.text,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center,
+                    ),
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 18.sp),
+            )
+            Text(text = pageLine, color = colors.secondaryText, fontSize = 14.sp)
+        }
     }
 }
+
+private const val SURAH_SEPARATOR = " · "
 
 @Composable
 private fun BarButton(
