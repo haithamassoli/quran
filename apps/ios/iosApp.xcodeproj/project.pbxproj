@@ -79,6 +79,7 @@
 				A1B2C3D40000000000000012 /* Sources */,
 				A1B2C3D40000000000000005 /* Frameworks */,
 				A1B2C3D40000000000000013 /* Resources */,
+				A1B2C3D40000000000000015 /* Bundle Quran data pack */,
 			);
 			buildRules = (
 			);
@@ -158,6 +159,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/../..\" && ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode\n";
+		};
+		A1B2C3D40000000000000015 /* Bundle Quran data pack */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle Quran data pack";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The offline data pack (tools/quran-data) is licensed material that is never committed. When it has been\n# built, copy it into the bundle as quran-data/, where BundleDirectoryPack reads it; without it the app\n# reports the pack as missing. QURAN_PACK_DIR (environment or build setting) names the quran-data folder\n# or the folder that holds it; the default is build/quran-pack of this checkout, as for Android.\nPACK=\"${QURAN_PACK_DIR:-$SRCROOT/../../build/quran-pack}\"\nif [ ! -f \"$PACK/manifest.json\" ] && [ -f \"$PACK/quran-data/manifest.json\" ]; then\n  PACK=\"$PACK/quran-data\"\nfi\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/quran-data\"\nif [ -f \"$PACK/manifest.json\" ]; then\n  mkdir -p \"$DEST\"\n  rsync -a --delete --exclude '.*' \"$PACK/\" \"$DEST/\"\nelse\n  echo \"warning: No data pack at $PACK. Build it with tools/quran-data/build_data.py (see tools/quran-data/README.md); the app will report the pack as missing.\"\n  rm -rf \"$DEST\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
