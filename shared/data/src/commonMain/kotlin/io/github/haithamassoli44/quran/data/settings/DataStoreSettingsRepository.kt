@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,18 +24,42 @@ internal fun createSettingsDataStore(producePath: () -> String): DataStore<Prefe
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository {
+    // An unreadable file must not take the app down: fall back to the defaults.
+    private val preferences: Flow<Preferences> =
+        dataStore.data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+
     override val themeMode: Flow<ThemeMode> =
-        dataStore.data
-            // An unreadable file must not take the app down: fall back to the defaults.
-            .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-            .map { preferences -> ThemeMode.fromId(preferences[THEME_MODE]) }
-            .distinctUntilChanged()
+        preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { preferences -> preferences[THEME_MODE] = mode.id }
     }
 
+    override val blackBackground: Flow<Boolean> =
+        preferences.map { it[BLACK_BACKGROUND] ?: false }.distinctUntilChanged()
+
+    override suspend fun setBlackBackground(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
+    }
+
+    override val topicSections: Flow<Boolean> =
+        preferences.map { it[TOPIC_SECTIONS] ?: true }.distinctUntilChanged()
+
+    override suspend fun setTopicSections(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[TOPIC_SECTIONS] = enabled }
+    }
+
+    override val lastPage: Flow<Int?> =
+        preferences.map { it[LAST_PAGE] }.distinctUntilChanged()
+
+    override suspend fun setLastPage(page: Int) {
+        dataStore.edit { preferences -> preferences[LAST_PAGE] = page }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
+        val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
+        val LAST_PAGE = intPreferencesKey("last_page")
     }
 }

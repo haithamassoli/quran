@@ -1,0 +1,95 @@
+package io.github.haithamassoli44.quran.data.pack
+
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * The offline data pack built by `tools/quran-data/build_data.py`:
+ *
+ * ```
+ * quran-data/
+ *   manifest.json                  {"schema_version": 1, "files": {"quran-core.db": {"bytes":…, "sha256":…}, …}}
+ *   quran-core.db, quran-study.db  (schemas: tools/quran-data/schema/core.sql, study.sql)
+ *   lines/{page}/{line}.png        1440×232 black-on-transparent line images, page 1..604, line 1..15
+ *                                  (empty line slots have no file)
+ *   ornaments/{name}.png           frames, with a dark variant {name}_night.png where one exists
+ *   fonts/{name}.ttf               quran_numbers.ttf, quran_titles.ttf, hafs_smart_08.ttf
+ * ```
+ *
+ * On Android the folder is bundled as APK assets. The databases must be copied to app storage before
+ * SQLite can open them; images, ornaments and fonts are read in place through [DataPackFiles].
+ */
+interface DataPack {
+    val state: StateFlow<DataPackState>
+
+    /** Installs or updates the databases when needed. Safe to call repeatedly; concurrent calls share the work. */
+    suspend fun ensureInstalled()
+}
+
+sealed interface DataPackState {
+    data object Checking : DataPackState
+
+    /** [progress] in `0f..1f`. */
+    data class Installing(
+        val progress: Float,
+    ) : DataPackState
+
+    data object Ready : DataPackState
+
+    /** This build of the app ships without a data pack (e.g. a CI build). */
+    data object Missing : DataPackState
+
+    data class Failed(
+        val message: String,
+    ) : DataPackState
+}
+
+/** Raw bytes of the non-database files of the pack. Returns `null` when a file does not exist. */
+interface DataPackFiles {
+    /** `lines/{page}/{line}.png`; `null` for empty line slots. */
+    suspend fun lineImage(
+        page: Int,
+        line: Int,
+    ): ByteArray?
+
+    /** `ornaments/{name}.png`, or `ornaments/{name}_night.png` when [night] and that variant exists. */
+    suspend fun ornament(
+        name: Ornament,
+        night: Boolean,
+    ): ByteArray?
+
+    /** `fonts/{font.fileName}`. */
+    suspend fun font(font: PackFont): ByteArray?
+}
+
+/** Frames taken from the Ayah app, drawn over and under the line images. */
+enum class Ornament(
+    val fileName: String,
+) {
+    /** 180×240 ayah-end marker frame. */
+    VERSE_MARKER("verse_marker"),
+
+    /** 3420×384 frame under a surah title line. */
+    CHAPTER_HEADER("chapter_header"),
+
+    /** 831×342 page-number frame. */
+    PAGE_MARKER("page_marker"),
+
+    /** 1983×342 page-number + quarter-title frame, left-hand pages. */
+    QUARTER_MARKER_LEFT("quarter_marker_left"),
+
+    /** 1983×342 page-number + quarter-title frame, right-hand pages. */
+    QUARTER_MARKER_RIGHT("quarter_marker_right"),
+}
+
+enum class PackFont(
+    val fileName: String,
+) {
+    /** Ayah numbers: glyph `U+E900 + ayah - 1`. */
+    QURAN_NUMBERS("quran_numbers.ttf"),
+
+    /** Surah titles: see `SurahEntry.titleCodePoint`. */
+    QURAN_TITLES("quran_titles.ttf"),
+
+    /** KFGQPC Hafs, for Quran text outside the page images. */
+    HAFS("hafs_smart_08.ttf"),
+}

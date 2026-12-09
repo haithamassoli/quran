@@ -9,6 +9,9 @@ internal class FakeSettingsRepository(
     initial: ThemeMode = ThemeMode.Default,
 ) : SettingsRepository {
     private val state = MutableStateFlow(initial)
+    val blackBackgroundState = MutableStateFlow(false)
+    val topicSectionsState = MutableStateFlow(true)
+    val lastPageState = MutableStateFlow<Int?>(null)
 
     val stored: ThemeMode get() = state.value
 
@@ -16,5 +19,23 @@ internal class FakeSettingsRepository(
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         state.value = mode
+    }
+
+    override val blackBackground: Flow<Boolean> = blackBackgroundState
+
+    override suspend fun setBlackBackground(enabled: Boolean) {
+        blackBackgroundState.value = enabled
+    }
+
+    override val topicSections: Flow<Boolean> = topicSectionsState
+
+    override suspend fun setTopicSections(enabled: Boolean) {
+        topicSectionsState.value = enabled
+    }
+
+    override val lastPage: Flow<Int?> = lastPageState
+
+    override suspend fun setLastPage(page: Int) {
+        lastPageState.value = page
     }
 }

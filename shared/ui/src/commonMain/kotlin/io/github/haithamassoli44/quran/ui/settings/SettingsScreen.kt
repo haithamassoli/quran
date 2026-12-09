@@ -33,7 +33,6 @@ import io.github.haithamassoli44.quran.ui.resources.settings_theme
 import io.github.haithamassoli44.quran.ui.resources.settings_title
 import io.github.haithamassoli44.quran.ui.resources.theme_dark
 import io.github.haithamassoli44.quran.ui.resources.theme_light
-import io.github.haithamassoli44.quran.ui.resources.theme_sepia
 import io.github.haithamassoli44.quran.ui.resources.theme_system
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -102,5 +101,4 @@ private val ThemeMode.label: StringResource
             ThemeMode.SYSTEM -> Res.string.theme_system
             ThemeMode.LIGHT -> Res.string.theme_light
             ThemeMode.DARK -> Res.string.theme_dark
-            ThemeMode.SEPIA -> Res.string.theme_sepia
         }

@@ -13,10 +13,10 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
     @Test
     fun showsTheStoredTheme() =
         runTest {
-            val viewModel = SettingsViewModel(FakeSettingsRepository(ThemeMode.SEPIA), logger)
+            val viewModel = SettingsViewModel(FakeSettingsRepository(ThemeMode.DARK), logger)
 
             viewModel.themeMode.test {
-                assertEquals(ThemeMode.SEPIA, expectMostRecentItem())
+                assertEquals(ThemeMode.DARK, expectMostRecentItem())
             }
         }
 
@@ -33,9 +33,9 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
                 assertEquals(ThemeMode.DARK, awaitItem())
                 assertEquals(ThemeMode.DARK, repository.stored)
 
-                viewModel.setThemeMode(ThemeMode.SEPIA)
-                assertEquals(ThemeMode.SEPIA, awaitItem())
-                assertEquals(ThemeMode.SEPIA, repository.stored)
+                viewModel.setThemeMode(ThemeMode.LIGHT)
+                assertEquals(ThemeMode.LIGHT, awaitItem())
+                assertEquals(ThemeMode.LIGHT, repository.stored)
             }
         }
 

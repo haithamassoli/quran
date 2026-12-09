@@ -25,7 +25,6 @@
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
-    <string name="theme_sepia">ورقي</string>
 
     <plurals name="ayah_count">
         <item quantity="zero">لا آيات</item>

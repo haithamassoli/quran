@@ -34,9 +34,9 @@ class DataStoreSettingsRepositoryTest {
     fun themeIsStoredUnderItsStableId() =
         runTest {
             val dataStore = InMemoryPreferencesDataStore()
-            DataStoreSettingsRepository(dataStore).setThemeMode(ThemeMode.SEPIA)
+            DataStoreSettingsRepository(dataStore).setThemeMode(ThemeMode.DARK)
 
-            assertEquals("sepia", dataStore.data.first()[themeKey])
+            assertEquals("dark", dataStore.data.first()[themeKey])
         }
 
     @Test
@@ -74,8 +74,8 @@ class DataStoreSettingsRepositoryTest {
                 assertEquals(ThemeMode.DARK, awaitItem())
                 repository.setThemeMode(ThemeMode.DARK)
                 expectNoEvents()
-                repository.setThemeMode(ThemeMode.SEPIA)
-                assertEquals(ThemeMode.SEPIA, awaitItem())
+                repository.setThemeMode(ThemeMode.LIGHT)
+                assertEquals(ThemeMode.LIGHT, awaitItem())
             }
         }
 }

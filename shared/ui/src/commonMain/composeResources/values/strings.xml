@@ -25,7 +25,6 @@
     <string name="theme_system">System default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="theme_sepia">Sepia</string>
 
     <plurals name="ayah_count">
         <item quantity="one">%1$d ayah</item>

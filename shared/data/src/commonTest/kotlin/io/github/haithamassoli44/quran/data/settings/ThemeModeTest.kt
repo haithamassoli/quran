@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 class ThemeModeTest {
     @Test
     fun idsAreStable() {
-        assertEquals(listOf("system", "light", "dark", "sepia"), ThemeMode.entries.map { it.id })
+        assertEquals(listOf("system", "light", "dark"), ThemeMode.entries.map { it.id })
     }
 
     @Test

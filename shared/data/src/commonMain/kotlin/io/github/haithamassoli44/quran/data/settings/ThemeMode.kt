@@ -9,7 +9,6 @@ enum class ThemeMode(
     SYSTEM("system"),
     LIGHT("light"),
     DARK("dark"),
-    SEPIA("sepia"),
     ;
 
     companion object {
