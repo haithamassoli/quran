@@ -14,8 +14,8 @@ Output, under `<out>/quran-data/`:
     quran-core.db                schema/core.sql
     quran-study.db               schema/study.sql
     lines/{page}/{line}.png      byte-identical copies of the Ayah line images (empty line slots skipped)
-    ornaments/{name}[_night].png frames drawn around markers, surah titles and page numbers
-    fonts/{name}.ttf             quran_numbers, quran_titles, hafs_smart_08
+    ornaments/{name}[_night].png frames drawn around markers, surah titles and page numbers, and the star badge
+    fonts/{name}.ttf             quran_numbers, quran_titles (Ayah app), Hafs_18 (Surah app)
 
 Every count and cross-source consistency rule is checked; any failed check aborts the build with exit
 status 1 and leaves the previous pack untouched (the pack is assembled in a temporary directory first).
@@ -38,6 +38,7 @@ import os
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import time
 import zipfile
@@ -49,13 +50,20 @@ MUSHAF = "madani-1441"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL_DIR = Path(__file__).resolve().parent
-RESEARCH = Path("/Users/goldentik/Documents/quran")
+
+# The proprietary inputs live in git-ignored folders (surahapp-re/, ayahapp-re/) of a "research dir": the
+# --research-dir option, else $QURAN_RESEARCH_DIR, else the main checkout of this repository (so a build from a
+# git worktree finds the folders of the main checkout).
+RESEARCH_DIR_ENV = "QURAN_RESEARCH_DIR"
+RESEARCH_INPUTS = {
+    "surah_db": "surahapp-re/01-database/surah_app_v34_decoded.db",
+    "hafs_font": "surahapp-re/03-assets/fonts/Hafs_18.ttf",
+    "ayah_apk": "ayahapp-re/00-original/apk/base.apk",
+    "ayah_split_apk": "ayahapp-re/00-original/apk/split_config.xxhdpi.apk",
+    "realm_dump": "ayahapp-re/04-realm/ayah_realm_dump.json",
+}
 
 DEFAULTS = {
-    "surah_db": RESEARCH / "surahapp-re/01-database/surah_app_v34_decoded.db",
-    "ayah_apk": RESEARCH / "ayahapp-re/00-original/apk/base.apk",
-    "ayah_split_apk": RESEARCH / "ayahapp-re/00-original/apk/split_config.xxhdpi.apk",
-    "realm_dump": RESEARCH / "ayahapp-re/04-realm/ayah_realm_dump.json",
     "surahs_kt": REPO_ROOT / "shared/core/src/commonMain/kotlin/io/github/haithamassoli44/quran/core/Surahs.kt",
     "out": REPO_ROOT / "build/quran-pack",
 }
@@ -110,10 +118,38 @@ TAFSIR_BOOKS = (
     TafsirBook(6, "tabary", "تفسير الطبري", "محمد بن جرير الطبري", "tafsir_tabary", "tafsir"),
 )
 
-ORNAMENTS = ("verse_marker", "chapter_header", "page_marker", "quarter_marker_left", "quarter_marker_right")
+ORNAMENTS = (
+    "verse_marker",
+    "chapter_header",
+    "page_marker",
+    "quarter_marker_left",
+    "quarter_marker_right",
+    # The marker of a starred ayah (spec 01 §3.3): this frame in light mode, the star tinted on top. Both exist
+    # in the day folder only; dark mode draws verse_marker_night under the star.
+    "verse_marker_outline",
+    "verse_marker_star_symbol",
+)
 ORNAMENT_DAY_DIR = "res/drawable-xxhdpi-v4"
 ORNAMENT_NIGHT_DIR = "res/drawable-night-xxhdpi-v8"
-FONTS = ("quran_numbers.ttf", "quran_titles.ttf", "hafs_smart_08.ttf")
+# Fonts of the Ayah APK's assets/ folder.
+APK_FONTS = ("quran_numbers.ttf", "quran_titles.ttf")
+# KFGQPC HAFS Uthmanic Script v0.18 of the Surah app: Unicode Quran text outside the page images. It covers every
+# code point of the uthmani texts and draws a run of Arabic-Indic digits as the ayah-end medallion.
+HAFS_FONT = "Hafs_18.ttf"
+
+# QuranNajm disagrees with itself for two quarters: its najmStart and FirstAyahNoOfRub3 columns name different
+# ayahs. The rub' el-hizb sign (۞) that opens every quarter not starting a surah settles which one is right, and
+# build_core checks that sign for every quarter. Each override names the source value it replaces, so a corrected
+# source fails the build instead of being overridden silently.
+#   quarter: {column: (source value, corrected value)}
+QUARTER_START_OVERRIDES: dict[int, dict[str, tuple[object, object]]] = {
+    # najmStart 9:111 is right (۞ إِنَّ ٱللَّهَ ٱشۡتَرَىٰ); FirstAyahNoOfRub3 1345 is 9:110, one ayah early.
+    82: {"FirstAyahNoOfRub3": (1345, 1346)},
+    # FirstAyahNoOfRub3 3043 is right (26:111, ۞ قَالُوٓاْ أَنُؤۡمِنُ); najmStart 26:102 is on the same page, so
+    # the page check cannot see it. The source word count (3) belongs to 26:102; 26:111 is shown whole.
+    149: {"najmStart": ("26-102", "26-111"), "NoOfWordInPartOfStartingAyah": (3, 5)},
+}
+RUB_EL_HIZB = "۞"
 
 HARAKAT = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭـ]")
 HAMZA_ALEFS = re.compile("[أإآ]")
@@ -203,6 +239,17 @@ def opening_words(uthmani: str, count: int) -> str:
     return " ".join(tokens[:count])
 
 
+def apply_overrides(
+    row: dict[str, object], overrides: dict[str, tuple[object, object]], where: str
+) -> dict[str, object]:
+    """[row] with each overridden column replaced, after checking that the source still has the known bad value."""
+    fixed = dict(row)
+    for column, (source, corrected) in overrides.items():
+        check(row[column] == source, f"{where}: {column} is {row[column]!r}, not {source!r}; drop the override")
+        fixed[column] = corrected
+    return fixed
+
+
 def parse_transliterations(surahs_kt: str) -> dict[int, str]:
     """`nameTransliterated` of every `SurahInfo(...)` in shared/core Surahs.kt (one source of truth)."""
     names = {
@@ -219,9 +266,15 @@ class Sources:
     """Read-only access to every input."""
 
     def __init__(self, args: argparse.Namespace) -> None:
-        for name in ("surah_db", "ayah_apk", "ayah_split_apk", "realm_dump", "surahs_kt"):
+        for name in (*RESEARCH_INPUTS, "surahs_kt"):
             path = getattr(args, name)
-            check(Path(path).is_file(), f"input not found: --{name.replace('_', '-')} {path}")
+            hint = (
+                f" (set --research-dir or {RESEARCH_DIR_ENV} to the folder holding surahapp-re/ and ayahapp-re/)"
+                if name in RESEARCH_INPUTS
+                else ""
+            )
+            check(Path(path).is_file(), f"input not found: --{name.replace('_', '-')} {path}{hint}")
+        self.hafs_font = Path(args.hafs_font)
         self.db = sqlite3.connect(f"file:{Path(args.surah_db).resolve()}?immutable=1", uri=True)
         self.realm = json.loads(Path(args.realm_dump).read_text(encoding="utf-8"))
         self.apk = zipfile.ZipFile(args.ayah_apk)
@@ -317,12 +370,26 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     }
     check(len(ayah_texts) == AYAHS, f"ayah text rows: {len(ayah_texts)}")
 
-    quarter, quarter_starts = [], []
-    for n, juz, hizb, rub, first_index, word_count, start, page in src.rows(
-        "SELECT najmNo, juz, hijbNo, Rub3NoInHijb, FirstAyahNoOfRub3, NoOfWordInPartOfStartingAyah, najmStart, pageNo "
-        "FROM QuranNajm ORDER BY najmNo"
-    ):
-        s, a = map(int, start.split("-"))
+    # Ayahs in mushaf order are numbered 1..6236, the numbering of QuranNajm.FirstAyahNoOfRub3.
+    ayah_index = {key: i for i, key in enumerate(sorted(ayah_texts), start=1)}
+    columns = (
+        "najmNo", "juz", "hijbNo", "Rub3NoInHijb", "FirstAyahNoOfRub3", "NoOfWordInPartOfStartingAyah", "najmStart",
+        "pageNo",
+    )
+    quarter, quarter_starts, overridden = [], [], set()
+    for values in src.rows(f"SELECT {', '.join(columns)} FROM QuranNajm ORDER BY najmNo"):
+        row = dict(zip(columns, values, strict=True))
+        n = row["najmNo"]
+        if n in QUARTER_START_OVERRIDES:
+            row = apply_overrides(row, QUARTER_START_OVERRIDES[n], f"QuranNajm quarter {n}")
+            overridden.add(n)
+        juz, hizb, rub, page = row["juz"], row["hijbNo"], row["Rub3NoInHijb"], row["pageNo"]
+        word_count = row["NoOfWordInPartOfStartingAyah"]
+        s, a = map(int, row["najmStart"].split("-"))
+        check(
+            ayah_index[(s, a)] == row["FirstAyahNoOfRub3"],
+            f"quarter {n}: najmStart {s}:{a} is ayah {ayah_index[(s, a)]}, FirstAyahNoOfRub3 {row['FirstAyahNoOfRub3']}",
+        )
         title = quarter_titles[n]
         check(n == quarter_number(hizb, rub), f"quarter {n} is hizb {hizb} quarter {rub}")
         check((title["hizb"], title["frac"] + 1) == (hizb, rub), f"realm title of quarter {n}")
@@ -332,8 +399,14 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         )
         start_text = opening_words(ayah_texts[(s, a)][0], word_count)
         quarter.append((n, juz, hizb, rub, title["ar"], s, a, page, start_text))
-        quarter_starts.append((first_index, n, juz))
+        quarter_starts.append((ayah_index[(s, a)], n, juz))
     check(len(quarter) == QUARTERS, f"quarters: {len(quarter)}")
+    check(overridden == set(QUARTER_START_OVERRIDES), f"unused quarter overrides: {set(QUARTER_START_OVERRIDES) - overridden}")
+    # Every quarter that does not open a surah starts at the one ayah that carries the rub' el-hizb sign.
+    signed = {key for key, texts in ayah_texts.items() if texts[0].startswith(RUB_EL_HIZB)}
+    starts = {(q[5], q[6]) for q in quarter if q[6] != 1}
+    check(signed == starts, f"۞ without a quarter: {sorted(signed - starts)}, quarter without ۞: {sorted(starts - signed)}")
+    report.ok("quarter starts", f"{len(starts)} carry ۞, {QUARTERS - len(starts)} open a surah")
     check(len({q[1] for q in quarter}) == JUZ, "juz count")
 
     part_numbers = {p["ar"]: p["n"] for p in realm["parts"]}
@@ -689,9 +762,11 @@ def copy_ornaments_and_fonts(src: Sources, out: Path) -> list[str]:
             (out / "ornaments" / f"{name}_night.png").write_bytes(src.split_apk.read(night))
             written.append(f"ornaments/{name}_night.png")
     (out / "fonts").mkdir()
-    for font in FONTS:
+    for font in APK_FONTS:
         (out / "fonts" / font).write_bytes(src.apk.read(f"assets/{font}"))
         written.append(f"fonts/{font}")
+    shutil.copyfile(src.hafs_font, out / "fonts" / HAFS_FONT)
+    written.append(f"fonts/{HAFS_FONT}")
     return written
 
 
@@ -786,15 +861,44 @@ def build(args: argparse.Namespace) -> None:
     print(f"built in {time.monotonic() - started:.1f} s")
 
 
+def main_checkout() -> Path | None:
+    """The main working tree of this repository, also when this file runs from a linked worktree."""
+    try:
+        common = subprocess.run(
+            ["git", "-C", str(TOOL_DIR), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+            capture_output=True, text=True, check=True, timeout=10,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return Path(common).parent if common else None
+
+
+def default_research_dir() -> Path:
+    env = os.environ.get(RESEARCH_DIR_ENV)
+    if env:
+        return Path(env)
+    return main_checkout() or REPO_ROOT
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--surah-db", default=DEFAULTS["surah_db"], help="decoded Surah app database")
-    parser.add_argument("--ayah-apk", default=DEFAULTS["ayah_apk"], help="Ayah app base.apk")
-    parser.add_argument("--ayah-split-apk", default=DEFAULTS["ayah_split_apk"], help="Ayah split_config.xxhdpi.apk")
-    parser.add_argument("--realm-dump", default=DEFAULTS["realm_dump"], help="JSON export of Ayah's quran.realm")
+    parser.add_argument(
+        "--research-dir",
+        help=f"folder holding surahapp-re/ and ayahapp-re/ (default: ${RESEARCH_DIR_ENV}, else the main checkout)",
+    )
+    parser.add_argument("--surah-db", help="decoded Surah app database")
+    parser.add_argument("--hafs-font", help="Surah app Hafs_18.ttf")
+    parser.add_argument("--ayah-apk", help="Ayah app base.apk")
+    parser.add_argument("--ayah-split-apk", help="Ayah split_config.xxhdpi.apk")
+    parser.add_argument("--realm-dump", help="JSON export of Ayah's quran.realm")
     parser.add_argument("--surahs-kt", default=DEFAULTS["surahs_kt"], help="Surahs.kt with the transliterated names")
     parser.add_argument("--out", default=DEFAULTS["out"], help="the pack is written to <out>/quran-data")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    research = Path(args.research_dir) if args.research_dir else default_research_dir()
+    for name, relative in RESEARCH_INPUTS.items():
+        if getattr(args, name) is None:
+            setattr(args, name, research / relative)
+    return args
 
 
 def main(argv: list[str]) -> int:

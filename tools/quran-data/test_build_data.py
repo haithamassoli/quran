@@ -4,8 +4,10 @@
 """
 
 import importlib.util
+import os
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 # `python3 -I` does not put the script's directory on sys.path, so load the builder by file name.
@@ -73,6 +75,48 @@ class SurahsKtTest(unittest.TestCase):
     def test_rejects_an_incomplete_list(self):
         with self.assertRaises(build_data.CheckFailed):
             build_data.parse_transliterations('SurahInfo(1, "الفاتحة", "Al-Fatihah", "The Opener", 7, MAKKAH)')
+
+
+class QuarterOverridesTest(unittest.TestCase):
+    def test_an_override_replaces_the_known_bad_value(self):
+        row = {"najmStart": "26-102", "pageNo": 371}
+        fixed = build_data.apply_overrides(row, {"najmStart": ("26-102", "26-111")}, "quarter 149")
+        self.assertEqual(fixed, {"najmStart": "26-111", "pageNo": 371})
+        self.assertEqual(row["najmStart"], "26-102")
+
+    def test_an_override_of_a_corrected_source_fails(self):
+        with self.assertRaisesRegex(build_data.CheckFailed, "drop the override"):
+            build_data.apply_overrides({"najmStart": "26-111"}, {"najmStart": ("26-102", "26-111")}, "quarter 149")
+
+    def test_the_overrides_name_both_columns_of_a_quarter_start(self):
+        overrides = build_data.QUARTER_START_OVERRIDES
+        self.assertEqual(overrides[82], {"FirstAyahNoOfRub3": (1345, 1346)})
+        self.assertEqual(overrides[149]["najmStart"], ("26-102", "26-111"))
+        # The whole of 26:111 after the hizb sign.
+        text = "۞ قَالُوٓاْ أَنُؤۡمِنُ لَكَ وَٱتَّبَعَكَ ٱلۡأَرۡذَلُونَ"
+        count = overrides[149]["NoOfWordInPartOfStartingAyah"][1]
+        self.assertEqual(build_data.opening_words(text, count), text.removeprefix("۞ "))
+
+
+class ResearchDirTest(unittest.TestCase):
+    def test_the_environment_names_the_research_dir(self):
+        with unittest.mock.patch.dict(os.environ, {build_data.RESEARCH_DIR_ENV: "/research"}):
+            args = build_data.parse_args([])
+        self.assertEqual(args.surah_db, Path("/research/surahapp-re/01-database/surah_app_v34_decoded.db"))
+        self.assertEqual(args.hafs_font, Path("/research/surahapp-re/03-assets/fonts/Hafs_18.ttf"))
+
+    def test_the_option_wins_and_explicit_inputs_are_kept(self):
+        with unittest.mock.patch.dict(os.environ, {build_data.RESEARCH_DIR_ENV: "/research"}):
+            args = build_data.parse_args(["--research-dir", "/other", "--realm-dump", "/dump.json"])
+        self.assertEqual(args.ayah_apk, Path("/other/ayahapp-re/00-original/apk/base.apk"))
+        self.assertEqual(args.realm_dump, "/dump.json")
+
+    def test_without_a_setting_the_main_checkout_holds_the_inputs(self):
+        with unittest.mock.patch.dict(os.environ):
+            os.environ.pop(build_data.RESEARCH_DIR_ENV, None)
+            research = build_data.default_research_dir()
+        # In a linked worktree this is the main checkout, never a folder outside the repository's checkouts.
+        self.assertTrue((research / ".git").exists(), research)
 
 
 class ChecksTest(unittest.TestCase):
