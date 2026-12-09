@@ -2,6 +2,7 @@ package io.github.haithamassoli44.quran.ui.index
 
 import app.cash.turbine.test
 import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.study.AyahStudy
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
@@ -58,7 +59,9 @@ internal class IndexViewModelTest : MainDispatcherTest() {
     fun listsStarredAyahsWithTheirPageAndText() =
         runTest {
             val key = AyahKey(2, 40)
-            val viewModel = viewModel(FakeStudyRepository(mapOf(key to "يَٰبَنِيٓ إِسۡرَٰٓءِيلَ")))
+            val text = "يَٰبَنِيٓ إِسۡرَٰٓءِيلَ"
+            val study = AyahStudy(key, text, irab = null, nozool = null, tajweedNotes = null)
+            val viewModel = viewModel(FakeStudyRepository(ayahs = mapOf(key to study)))
             viewModel.state.test {
                 assertEquals(emptyList(), assertIs<IndexUiState.Ready>(expectMostRecentItem()).starred)
 
@@ -69,7 +72,7 @@ internal class IndexViewModelTest : MainDispatcherTest() {
                 assertEquals(
                     listOf(
                         StarredAyah(AyahKey(1, 1), mushafSurah(1), page = 1, text = null),
-                        StarredAyah(key, mushafSurah(2), page = 7, text = "يَٰبَنِيٓ إِسۡرَٰٓءِيلَ"),
+                        StarredAyah(key, mushafSurah(2), page = 7, text = text),
                     ),
                     starred,
                 )

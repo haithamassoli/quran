@@ -1,0 +1,82 @@
+package io.github.haithamassoli44.quran.ui.study
+
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import io.github.haithamassoli44.quran.core.study.AyahStudy
+import io.github.haithamassoli44.quran.core.study.TafsirEntry
+import io.github.haithamassoli44.quran.ui.testing.TestTafsirBooks
+import io.github.haithamassoli44.quran.ui.testing.testWordStudy
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+internal class StudyFormattingTest {
+    private val ayah = AyahKey(2, 67)
+
+    @Test
+    fun namesAnAyahInTheUiLanguage() {
+        assertEquals("البقرة: ٦٧", ayah.reference(arabic = true))
+        assertEquals("Al-Baqarah: 67", ayah.reference(arabic = false))
+    }
+
+    @Test
+    fun sharedTextCitesTheAyahInArabic() {
+        assertEquals("﴿نص﴾ [البقرة: ٦٧]", ayahShareText("نص", ayah))
+    }
+
+    @Test
+    fun countsUseTheDigitsOfTheUiLanguage() {
+        assertEquals("١٧٢٢", formatCount(1722, arabic = true))
+        assertEquals("1722", formatCount(1722, arabic = false))
+    }
+
+    @Test
+    fun theStatsTabNeedsOnlyOneFrequency() {
+        val word = testWordStudy(WordRef(ayah, 1))
+
+        assertEquals(WordTab.entries, word.copy(wordFrequency = null).availableTabs())
+        assertEquals(
+            WordTab.entries - WordTab.STATS,
+            word.copy(wordFrequency = null, rootFrequency = null).availableTabs(),
+        )
+    }
+
+    @Test
+    fun theQiraatTabShowsForANoteAlone() {
+        val word = testWordStudy(WordRef(ayah, 1)).copy(qiraat = null)
+
+        assertEquals(WordTab.entries, word.availableTabs())
+        assertNull(word.textOf(WordTab.QIRAAT))
+        assertEquals("note", word.presentQiraatNote)
+        assertEquals(WordTab.entries - WordTab.QIRAAT, word.copy(qiraatNote = " - ").availableTabs())
+    }
+
+    @Test
+    fun placeholdersAreNotContent() {
+        assertNull("-".present())
+        assertNull("  ".present())
+        assertNull(null.present())
+        assertEquals("x", "x".present())
+    }
+
+    @Test
+    fun tafsirSectionsListEveryBookThenTheAyahSections() {
+        val sections =
+            tafsirSections(
+                books = TestTafsirBooks,
+                entries = listOf(TafsirEntry(TestTafsirBooks[2], "saadi")),
+                ayah = AyahStudy(ayah, "text", irab = "-", nozool = "nozool", tajweedNotes = null),
+            )
+
+        assertEquals(
+            listOf(
+                TafsirSectionKey.Book(1),
+                TafsirSectionKey.Book(2),
+                TafsirSectionKey.Book(3),
+                TafsirSectionKey.Nozool,
+            ),
+            sections.map { it.key },
+        )
+        assertEquals(listOf(null, null, "saadi", "nozool"), sections.map { it.text })
+    }
+}

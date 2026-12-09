@@ -7,25 +7,12 @@ import io.github.haithamassoli44.quran.core.mushaf.MushafPage
 import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
 import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
-import io.github.haithamassoli44.quran.data.pack.DataPack
-import io.github.haithamassoli44.quran.data.pack.DataPackState
-import kotlinx.coroutines.flow.MutableStateFlow
 
-/** A pack whose state the test sets; [ensureInstalled] makes a checking pack ready, like an installed one. */
-internal class FakeDataPack(
-    initial: DataPackState = DataPackState.Checking,
-) : DataPack {
-    override val state = MutableStateFlow(initial)
-    var installCalls = 0
-
-    override suspend fun ensureInstalled() {
-        installCalls++
-        if (state.value == DataPackState.Checking) state.value = DataPackState.Ready
-    }
-}
-
-/** Every page is [page10Line3] renumbered; [failingPages] throw. */
-internal class FakeMushafRepository(
+/**
+ * A mushaf for the reader tests: every page is [page10Line3] renumbered, with the header surahs a test sets in
+ * [headerSurahs]; [failingPages] throw.
+ */
+internal class FakeReaderMushafRepository(
     private val surahNames: Map<Int, String> = mapOf(2 to "البقرة", 112 to "الإخلاص", 113 to "الفلق"),
 ) : MushafRepository {
     val failingPages = mutableSetOf<Int>()

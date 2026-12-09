@@ -3,7 +3,7 @@ package io.github.haithamassoli44.quran.ui.reader
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.data.pack.DataPackState
 import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
-import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,10 +20,13 @@ import kotlin.time.Duration.Companion.milliseconds
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReaderViewModelTest : MainDispatcherTest() {
     private val pack = FakeDataPack()
-    private val mushaf = FakeMushafRepository()
+    private val mushaf = FakeReaderMushafRepository()
     private val settings = FakeSettingsRepository()
 
-    private fun viewModel(initialPage: Int? = null) = ReaderViewModel(initialPage, pack, mushaf, settings, logger)
+    private fun viewModel(
+        initialPage: Int? = null,
+        pack: FakeDataPack = this.pack,
+    ) = ReaderViewModel(initialPage, pack, mushaf, settings, logger)
 
     @Test
     fun installsThePackOnCreation() =
@@ -36,8 +39,8 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     @Test
     fun retryInstallsAgain() =
         runTest {
-            pack.state.value = DataPackState.Failed("disk full")
-            val viewModel = viewModel()
+            val pack = FakeDataPack(listOf(DataPackState.Failed("disk full")))
+            val viewModel = viewModel(pack = pack)
             viewModel.retryInstall()
             assertEquals(2, pack.installCalls)
         }
@@ -91,8 +94,8 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     @Test
     fun barsHideAfterTheFirstPageAppears() =
         runTest {
-            pack.state.value = DataPackState.Installing(0.5f)
-            val viewModel = viewModel()
+            val pack = FakeDataPack(listOf(DataPackState.Installing(0.5f)))
+            val viewModel = viewModel(pack = pack)
             pack.state.value = DataPackState.Installing(0.6f)
             advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 3)
             assertTrue(viewModel.barsVisible.value, "the bars wait for the pages")
