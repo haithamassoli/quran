@@ -47,6 +47,7 @@ import io.github.haithamassoli44.quran.ui.resources.ic_study_share
 import io.github.haithamassoli44.quran.ui.resources.study_library
 import io.github.haithamassoli44.quran.ui.resources.study_library_subtitle
 import io.github.haithamassoli44.quran.ui.resources.study_share
+import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
 import io.github.haithamassoli44.quran.ui.study.SheetHeader
 import io.github.haithamassoli44.quran.ui.study.rememberStudyText
 import org.jetbrains.compose.resources.painterResource

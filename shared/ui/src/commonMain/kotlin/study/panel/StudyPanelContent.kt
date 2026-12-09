@@ -46,6 +46,7 @@ import io.github.haithamassoli44.quran.ui.resources.study_segment_surah
 import io.github.haithamassoli44.quran.ui.resources.study_segment_word
 import io.github.haithamassoli44.quran.ui.resources.study_surah_caption
 import io.github.haithamassoli44.quran.ui.resources.study_unavailable
+import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
 import io.github.haithamassoli44.quran.ui.study.StudySegmentedControl
 import io.github.haithamassoli44.quran.ui.study.StudyTabRow
 import io.github.haithamassoli44.quran.ui.study.StudyTextBlock

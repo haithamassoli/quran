@@ -20,7 +20,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Root of the app on every platform. Koin must have been started with
- * [io.github.haithamassoli44.quran.ui.di.initKoin] before this is composed.
+ * [io.github.haithamassoli44.quran.ui.app.initKoin] before this is composed.
  *
  * The layout is right-to-left in every language: the mushaf is bound on the right, and the pager, drawer and
  * bars of the Ayah design are laid out around that.

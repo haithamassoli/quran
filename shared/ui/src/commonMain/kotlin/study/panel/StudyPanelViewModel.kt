@@ -9,8 +9,10 @@ import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.WordRef
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
+import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
 import io.github.haithamassoli44.quran.ui.study.StudySession
 import io.github.haithamassoli44.quran.ui.study.loadOrNull
+import io.github.haithamassoli44.quran.ui.study.rememberSheetViewModelStoreOwner
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow

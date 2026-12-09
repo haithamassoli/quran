@@ -74,7 +74,7 @@ private const val BAR_ANIMATION_MILLIS = 250
 private val BarHeight = 56.dp
 
 /**
- * The top bar: [quranBars][io.github.haithamassoli44.quran.ui.theme.AyahColors.quranBars] behind the status
+ * The top bar: [quranBars][io.github.haithamassoli44.quran.ui.designsystem.theme.AyahColors.quranBars] behind the status
  * bar and a 56 dp row with the index button on the right and settings on the left, as in Ayah's Arabic UI.
  * Search and Today are not built yet.
  */

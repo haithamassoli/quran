@@ -83,20 +83,23 @@ shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
                 mushaf, study   mushaf pages, index and word study models
                 text, search    Arabic normalisation and digits, surah search
                 util            LruMap
+                js              the facade exported to TypeScript (jsMain only)
 shared/data     mushaf, study   read-only pack repositories
                 bookmarks, history, settings
                                 the user's data: Room and DataStore repositories
                 pack, db, sqlite, di
 shared/ui       app             App, the pack gate, Koin, the iOS entry point
                 navigation      routes and the nav display
-                designsystem    theme and the components the features share
+                designsystem    theme, and the components and formatting the features share
                 pack            fonts and images of the data pack
-                index, reader, bookmarks, settings
+                index, bookmarks, settings
+                reader          the mushaf pager and its bars; reader.rendering draws
+                                and hit-tests a page and does not depend on reader
                 study           the study sheets: panel (word, ayah, page, surah),
                                 actions (the ayah long-press sheet), tafsir
 ```
 
-A feature package may use `designsystem`, `pack` and another feature's public entry points, but code that two features share belongs in `designsystem` (or the shared feature's root package), not in one of them.
+Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks` is the exception: the reader, the index and the ayah sheet all show and edit bookmarks, so they use its rows, dialog and slot helpers. The root of `study` holds what its three sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.
 
 ## Prerequisites
 

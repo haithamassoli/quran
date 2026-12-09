@@ -11,6 +11,7 @@ import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
 import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
 import io.github.haithamassoli44.quran.ui.bookmarks.bookmarkSlots
+import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
 import io.github.haithamassoli44.quran.ui.study.loadOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
