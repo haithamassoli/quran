@@ -21,7 +21,12 @@ internal class FakeReadingHistoryRepository(
 
     var failing = false
 
-    override val sessions: Flow<List<ReadingSession>> = state.map { it.sortedForDisplay() }
+    /** Fails to read too while [failing], like a broken database. */
+    override val sessions: Flow<List<ReadingSession>> =
+        state.map { sessions ->
+            check(!failing) { "database unavailable" }
+            sessions.sortedForDisplay()
+        }
 
     override suspend fun begin(page: Int): BegunSession {
         check(!failing) { "database unavailable" }

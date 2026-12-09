@@ -5,6 +5,7 @@ import io.github.haithamassoli44.quran.ui.testing.TestClock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -131,6 +132,19 @@ internal class ReadingSessionTrackerTest {
             reopened.onPage(452)
 
             assertEquals(listOf(448 to 452), sessions())
+        }
+
+    @Test
+    fun aFailedWriteStartsANewSessionOnTheNextPageRatherThanCarryingOnTheOldOne() =
+        runTest {
+            tracker.onPage(272)
+            tracker.onJump(502)
+            history.failing = true
+            assertFails { tracker.onPage(502) }
+            history.failing = false
+            tracker.onPage(503)
+
+            assertEquals(listOf(503 to 503, 272 to 272), sessions())
         }
 
     @Test

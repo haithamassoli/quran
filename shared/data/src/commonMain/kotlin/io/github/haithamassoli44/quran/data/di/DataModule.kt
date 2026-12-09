@@ -26,8 +26,8 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Provides [BookmarkRepository], [ReadingHistoryRepository], [SettingsRepository], the [DataPack] with its [DataPackFiles], and the
- * [MushafRepository] and [StudyRepository] that read the pack databases.
+ * Provides [BookmarkRepository], [ReadingHistoryRepository], [SettingsRepository], the [DataPack] with its
+ * [DataPackFiles], and the [MushafRepository] and [StudyRepository] that read the pack databases.
  *
  * On Android the Koin application must also provide an `android.content.Context`
  * (`androidContext(...)` from koin-android does that).

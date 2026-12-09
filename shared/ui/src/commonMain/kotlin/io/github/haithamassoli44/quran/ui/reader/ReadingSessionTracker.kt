@@ -33,12 +33,15 @@ internal class ReadingSessionTracker(
     private var session: Session? = null
     private var jumped = false
 
+    /** The page last passed to [onPage], set before its writes, so a jump during them compares with it. */
+    private var lastPage: Int? = null
+
     /**
      * The reader is about to jump to [target]. The next page recorded starts a new session, unless [target] is
      * the current page or next to it, which is no different from turning a page.
      */
     fun onJump(target: Int) {
-        val page = session?.page ?: return
+        val page = lastPage ?: return
         jumped = abs(target - page) > 1
     }
 
@@ -47,6 +50,10 @@ internal class ReadingSessionTracker(
         val current = session
         val afterJump = jumped
         jumped = false
+        lastPage = page
+        // Until the writes below succeed there is no session: if one fails, the next page starts a new session
+        // rather than carrying on the wrong one.
+        session = null
         when {
             current == null -> {
                 begin(page, byJump = false)
@@ -58,7 +65,7 @@ internal class ReadingSessionTracker(
             }
 
             page == current.page -> {
-                Unit
+                session = current
             }
 
             history.moveTo(current.id, page) -> {

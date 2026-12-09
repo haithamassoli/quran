@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -81,25 +82,36 @@ internal class IndexViewModel(
             .mapLatest { list -> bookmarkSlots(list) { key -> attempt("page of $key") { mushaf.pageOf(key) } } }
             .onStart<List<BookmarkSlot>?> { emit(null) }
 
-    // One more than is shown, since the current page is left out. A page that cannot be read is left out too.
+    /**
+     * The header surahs and juz of each page listed so far. Every page turn updates the current session, so the
+     * pages are looked up once here rather than on every update. Only touched inside [recent]'s `mapLatest`.
+     */
+    private val pageHeaders = mutableMapOf<Int, Pair<List<Int>, Int>>()
+
+    // One more than is shown, since the current page is left out. A page that cannot be read is left out too, and
+    // a history that cannot be read lists nothing rather than failing the drawer.
     private val recent: Flow<List<RecentReading>?> =
         history.sessions
             .map { sessions -> sessions.distinctBy { it.page }.take(RECENT_READINGS + 1) }
             .distinctUntilChanged()
             .mapLatest { sessions ->
                 sessions.mapNotNull { session ->
-                    attempt("page ${session.page}") { mushaf.page(session.page) }?.let { page ->
+                    pageHeader(session.page)?.let { (surahs, juz) ->
                         RecentReading(
                             id = session.id,
                             startPage = session.startPage,
                             page = session.page,
                             readAt = session.updatedAt,
-                            surahs = page.headerSurahs,
-                            juz = page.juz,
+                            surahs = surahs,
+                            juz = juz,
                         )
                     }
                 }
             }.onStart<List<RecentReading>?> { emit(null) }
+            .catch { e ->
+                logger.e(e) { "Could not read the reading history" }
+                emit(emptyList())
+            }
 
     val state: StateFlow<IndexUiState> =
         combine(index, span, bookmarks, recent, currentPage) { data, span, bookmarks, recent, page ->
@@ -110,7 +122,8 @@ internal class IndexViewModel(
                     surahs = surahIndex(data, span),
                     quarters = quarterIndex(data, span),
                     bookmarks = bookmarks,
-                    recent = recent?.filter { it.page != page }?.take(RECENT_READINGS),
+                    // Listed once the page is known, so the place being read never shows as a past one.
+                    recent = if (page == null) null else recent?.filter { it.page != page }?.take(RECENT_READINGS),
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), IndexUiState.Loading)
@@ -146,6 +159,11 @@ internal class IndexViewModel(
             attempt("deletion of reading session $id") { history.delete(id) }
         }
     }
+
+    private suspend fun pageHeader(page: Int): Pair<List<Int>, Int>? =
+        pageHeaders[page] ?: attempt("page $page") { mushaf.page(page) }
+            ?.let { it.headerSurahs to it.juz }
+            ?.also { pageHeaders[page] = it }
 
     /** Runs [block]; a failure is logged and turns into `null`, so one bad row cannot empty the drawer. */
     private suspend fun <T> attempt(

@@ -98,7 +98,8 @@ class MigrationTest {
                         "`name` TEXT, `color` TEXT NOT NULL, `surah` INTEGER, `ayah` INTEGER, `placed_at` INTEGER)",
                 )
                 execSQL(
-                    "INSERT INTO bookmarks VALUES (1, 'الحفظ', 'red', 2, 255, 1000), (2, NULL, 'blue', NULL, NULL, NULL)",
+                    "INSERT INTO bookmarks VALUES (1, 'الحفظ', 'red', 2, 255, 1000), " +
+                        "(2, NULL, 'blue', NULL, NULL, NULL)",
                 )
             }
 

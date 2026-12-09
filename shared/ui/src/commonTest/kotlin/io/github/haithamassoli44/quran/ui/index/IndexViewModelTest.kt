@@ -130,6 +130,28 @@ internal class IndexViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun listsNoPlaceReadUntilThePageIsKnown() =
+        runTest {
+            history.begin(7)
+            viewModel().state.test {
+                assertNull(assertIs<IndexUiState.Ready>(expectMostRecentItem()).recent)
+            }
+        }
+
+    @Test
+    fun aHistoryThatCannotBeReadListsNothing() =
+        runTest {
+            history.failing = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.showPage(7)
+                val ready = assertIs<IndexUiState.Ready>(expectMostRecentItem())
+                assertEquals(emptyList(), ready.recent)
+                assertEquals(4, ready.bookmarks?.size)
+            }
+        }
+
+    @Test
     fun deletesAPlaceRead() =
         runTest {
             val id = history.begin(7).id
