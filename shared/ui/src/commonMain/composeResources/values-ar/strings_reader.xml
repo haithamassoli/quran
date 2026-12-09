@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="reader_preparing">جارٍ تجهيز المصحف…</string>
-    <string name="reader_pack_missing">بيانات المصحف غير موجودة في هذه النسخة من التطبيق.</string>
-    <string name="reader_pack_failed">تعذّر تجهيز بيانات المصحف.</string>
-    <string name="reader_retry">إعادة المحاولة</string>
     <string name="reader_open_index">الفهرس</string>
     <string name="reader_open_settings">الإعدادات</string>
     <string name="reader_page_number">الصفحة %1$s</string>

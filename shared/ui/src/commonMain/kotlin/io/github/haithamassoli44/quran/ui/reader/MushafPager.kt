@@ -7,9 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
@@ -24,6 +26,8 @@ import kotlinx.coroutines.CancellationException
  *
  * One page on each side is composed ahead of time, so its data and line masks are loaded and decoded (in the
  * background) before it scrolls into view.
+ *
+ * @param starred the starred ayahs of the whole mushaf; each page picks its own.
  */
 @Composable
 internal fun MushafPager(
@@ -33,6 +37,7 @@ internal fun MushafPager(
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
     showSections: Boolean,
+    starred: Set<AyahKey>,
     selection: PageSelection?,
     onTap: () -> Unit,
     onLongPress: (PageSelection) -> Unit,
@@ -40,6 +45,9 @@ internal fun MushafPager(
     modifier: Modifier = Modifier,
 ) {
     val ambientDirection = LocalLayoutDirection.current
+    // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
+    val textMeasurer = rememberTextMeasurer(cacheSize = TEXT_LAYOUT_CACHE_SIZE)
+    val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
             state = state,
@@ -55,7 +63,9 @@ internal fun MushafPager(
                     images = images,
                     ornaments = ornaments,
                     numbersFont = numbersFont,
+                    measurer = measurer,
                     showSections = showSections,
+                    starred = starred,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
@@ -73,7 +83,9 @@ private fun PageContent(
     images: PackImageCache,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
+    measurer: PageTextMeasurer,
     showSections: Boolean,
+    starred: Set<AyahKey>,
     selectedAyah: AyahKey?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
@@ -91,14 +103,28 @@ private fun PageContent(
                 null
             }
     }
+    // Only this page's starred ayahs, so starring an ayah elsewhere leaves this page's drawing alone.
+    val starredHere =
+        remember(page, starred) {
+            page
+                ?.page
+                ?.markers
+                ?.mapNotNullTo(HashSet()) { marker -> marker.ayah.takeIf { it in starred } }
+                .orEmpty()
+        }
     MushafPageView(
         page = page,
         masks = masks,
         ornaments = ornaments,
         numbersFont = numbersFont,
+        measurer = measurer,
         showSections = showSections,
+        starred = starredHere,
         selectedAyah = selectedAyah,
         onTap = onTap,
         onLongPress = onLongPress,
     )
 }
+
+/** Layouts kept by the shared text measurer: a few pages of marker numbers and titles. */
+private const val TEXT_LAYOUT_CACHE_SIZE = 64

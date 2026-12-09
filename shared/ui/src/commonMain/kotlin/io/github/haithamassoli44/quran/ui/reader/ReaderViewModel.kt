@@ -4,11 +4,11 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
 import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
-import io.github.haithamassoli44.quran.data.pack.DataPack
-import io.github.haithamassoli44.quran.data.pack.DataPackState
 import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -47,21 +48,28 @@ internal data class PageSelection(
  * The page on screen belongs to the pager; the view model only learns of it through [onPageSettled] and
  * remembers it as the last read page, debounced so that a fast series of swipes writes once.
  *
+ * The reader is only shown once the data pack is ready (the app-level `PackGate` waits for it), so the pages
+ * can be read right away.
+ *
  * @param initialPage the page the reader was opened on; `null` or an invalid page opens the last read page.
  */
 internal class ReaderViewModel(
     private val initialPage: Int?,
-    private val dataPack: DataPack,
     private val mushaf: MushafRepository,
+    bookmarks: BookmarkRepository,
     private val settings: SettingsRepository,
     private val logger: Logger,
 ) : ViewModel() {
-    val packState: StateFlow<DataPackState> = dataPack.state
-
     private val mutableStartPage = MutableStateFlow<Int?>(null)
 
     /** The page to open the pager on; `null` until the last read page has been read from storage. */
     val startPage: StateFlow<Int?> = mutableStartPage.asStateFlow()
+
+    /** The starred ayahs, whose page markers show a star instead of the number. */
+    val starred: StateFlow<Set<AyahKey>> =
+        bookmarks.bookmarks
+            .map { list -> list.mapTo(HashSet()) { it.key } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptySet())
 
     /** Shade alternating topic sections. */
     val topicSections: StateFlow<Boolean> =
@@ -79,13 +87,11 @@ internal class ReaderViewModel(
     private var autoHide: Job? = null
 
     init {
-        viewModelScope.launch { dataPack.ensureInstalled() }
         viewModelScope.launch { mutableStartPage.value = resolveStartPage() }
         viewModelScope.launch { saveLastPage() }
         // Like Ayah: the bars greet the reader when the first page appears, then get out of the way of the page.
         autoHide =
             viewModelScope.launch {
-                packState.first { it == DataPackState.Ready }
                 startPage.filterNotNull().first()
                 delay(BARS_AUTO_HIDE_DELAY)
                 mutableBarsVisible.value = false
@@ -95,11 +101,6 @@ internal class ReaderViewModel(
     /** The pager came to rest on [page]. */
     fun onPageSettled(page: Int) {
         if (Mushaf.isValidPage(page)) settledPage.value = page
-    }
-
-    /** Tries again to install a pack that is missing or failed to install. */
-    fun retryInstall() {
-        viewModelScope.launch { dataPack.ensureInstalled() }
     }
 
     fun toggleBars() {

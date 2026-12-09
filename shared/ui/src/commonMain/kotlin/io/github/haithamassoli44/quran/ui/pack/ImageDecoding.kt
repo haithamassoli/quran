@@ -1,7 +1,6 @@
 package io.github.haithamassoli44.quran.ui.pack
 
 import androidx.compose.ui.graphics.ImageBitmap
-import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
  * Decodes a black-on-transparent line image into a bitmap whose alpha channel is all that matters: the page
@@ -10,5 +9,8 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  */
 internal expect fun decodeLineMask(bytes: ByteArray): ImageBitmap
 
-/** Decodes a full-colour ornament PNG. Ornaments are drawn untinted. */
-internal fun decodeOrnament(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap()
+/**
+ * Decodes a full-colour ornament PNG (frames are drawn untinted). Platforms that can upload a bitmap to the GPU
+ * ahead of time do so here, on the decoding thread, instead of in the first frame that draws it.
+ */
+internal expect fun decodeOrnament(bytes: ByteArray): ImageBitmap

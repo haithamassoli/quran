@@ -8,6 +8,7 @@ import io.github.haithamassoli44.quran.data.settings.SettingsRepository
 import io.github.haithamassoli44.quran.data.study.StudyRepository
 import io.github.haithamassoli44.quran.ui.AppViewModel
 import io.github.haithamassoli44.quran.ui.index.IndexViewModel
+import io.github.haithamassoli44.quran.ui.reader.ReaderViewModel
 import io.github.haithamassoli44.quran.ui.settings.SettingsViewModel
 import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
@@ -16,6 +17,7 @@ import io.github.haithamassoli44.quran.ui.testing.FakeMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -46,5 +48,6 @@ internal class UiModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<AppViewModel>())
         assertNotNull(koin.get<SettingsViewModel>())
         assertNotNull(koin.get<IndexViewModel>())
+        assertNotNull(koin.get<ReaderViewModel> { parametersOf(10) })
     }
 }

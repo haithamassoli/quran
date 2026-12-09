@@ -20,7 +20,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.data.pack.DataPackState
 import io.github.haithamassoli44.quran.data.pack.PackFont
 import io.github.haithamassoli44.quran.ui.index.IndexDrawerContent
 import io.github.haithamassoli44.quran.ui.pack.PackImageCache
@@ -56,16 +55,12 @@ fun ReaderScreen(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ReaderViewModel> { parametersOf(initialPage) }
-    val packState by viewModel.packState.collectAsStateWithLifecycle()
     val startPage by viewModel.startPage.collectAsStateWithLifecycle()
 
+    // The app shows the reader only once the data pack is ready; until the last read page has been read, which
+    // takes a moment, the empty page background stands in.
     Box(modifier.fillMaxSize().background(QuranThemeTokens.colors.quranBackground)) {
-        val start = startPage
-        if (packState == DataPackState.Ready && start != null) {
-            Reader(viewModel, start, onOpenSettings, onOpenTafsir)
-        } else {
-            PackStatusView(packState, onRetry = viewModel::retryInstall, modifier = Modifier.align(Alignment.Center))
-        }
+        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir) }
     }
 }
 
@@ -81,6 +76,7 @@ private fun Reader(
     val barsVisible by viewModel.barsVisible.collectAsStateWithLifecycle()
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val starred by viewModel.starred.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -114,6 +110,7 @@ private fun Reader(
                 ornaments = ornaments,
                 numbersFont = numbersFont,
                 showSections = showSections,
+                starred = starred,
                 selection = selection,
                 onTap = viewModel::toggleBars,
                 onLongPress = { target ->
@@ -190,8 +187,8 @@ val readerModule: Module =
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),
-                dataPack = get(),
                 mushaf = get(),
+                bookmarks = get(),
                 settings = get(),
                 logger = get(),
             )

@@ -18,8 +18,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 internal class PackImageCacheTest {
     private val files = FakePackFiles()
@@ -100,7 +102,38 @@ internal class PackImageCacheTest {
             assertEquals("ornaments/quarter_marker_left_night.png", (night.quarterMarkerLeft as FakeImageBitmap).name)
             val day = cache.ornaments(night = false)
             assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
+        }
+
+    @Test
+    fun aStarredMarkerUsesTheOutlineByDayAndThePlainFrameByNight() =
+        runTest {
+            val cache = cache()
+            val day = cache.ornaments(night = false)
+            assertEquals("ornaments/verse_marker_outline.png", (day.badgeFrame as FakeImageBitmap).name)
+            assertEquals("ornaments/verse_marker_star_symbol.png", (day.starSymbol as FakeImageBitmap).name)
+
+            decoded.clear()
+            val night = cache.ornaments(night = true)
+            assertSame(night.verseMarker, night.badgeFrame)
+            assertEquals("ornaments/verse_marker_night.png", (night.badgeFrame as FakeImageBitmap).name)
+            // The star has no night file; the day one is tinted in both themes.
+            assertEquals("ornaments/verse_marker_star_symbol.png", (night.starSymbol as FakeImageBitmap).name)
+            assertTrue("ornaments/verse_marker_outline.png" !in decoded, "the outline is not decoded by night")
+        }
+
+    @Test
+    fun onlyTheLastRequestedThemeStaysDecoded() =
+        runTest {
+            val cache = cache()
+            val night = cache.ornaments(night = true)
             assertSame(night, cache.ornaments(night = true))
+
+            cache.ornaments(night = false)
+            decoded.clear()
+            val again = cache.ornaments(night = true)
+
+            assertNotSame(night, again)
+            assertTrue(decoded.isNotEmpty(), "the night set is decoded again")
         }
 
     @Test
@@ -125,10 +158,14 @@ private class FakePackFiles : DataPackFiles {
         return if (page to line in emptyLines) null else "lines/$page/$line.png".encodeToByteArray()
     }
 
+    // Like the real pack: the badge frame and star have no night file, so their day file is served.
     override suspend fun ornament(
         name: Ornament,
         night: Boolean,
-    ): ByteArray = "ornaments/${name.fileName}${if (night) "_night" else ""}.png".encodeToByteArray()
+    ): ByteArray {
+        val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_STAR_SYMBOL)
+        return "ornaments/${name.fileName}${if (nightVariant) "_night" else ""}.png".encodeToByteArray()
+    }
 
     override suspend fun font(font: PackFont): ByteArray? = null
 }

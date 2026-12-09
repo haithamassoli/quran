@@ -14,12 +14,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.rememberTextMeasurer
 import io.github.haithamassoli44.quran.core.AyahKey
 import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
 import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
@@ -28,12 +28,14 @@ import io.github.haithamassoli44.quran.ui.theme.QuranThemeTokens
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.
  *
- * Everything is drawn on canvases whose drawing is cached per page (`drawWithCache`): text is measured and
- * rectangles are computed when the page, its bitmaps or the theme change, never per frame, so swiping only
- * moves already-recorded drawings.
+ * The texts are measured in composition, once per page, geometry, theme and font: not again when the line
+ * masks arrive, the selection changes or a setting toggles. The drawing itself is cached (`drawWithCache`), so
+ * swiping only moves already-recorded drawings, and re-recording one only computes rectangles.
  *
  * Any input may be `null` while it is still loading; the page then draws what it has.
  *
+ * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
+ * @param starred the ayahs of this page whose marker shows the star badge.
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
  */
@@ -43,15 +45,18 @@ internal fun MushafPageView(
     masks: PageLineMasks?,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
+    measurer: PageTextMeasurer,
     showSections: Boolean,
+    starred: Set<AyahKey>,
     selectedAyah: AyahKey?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = QuranThemeTokens.colors
-    val measurer = rememberTextMeasurer(cacheSize = 0)
-    val density = LocalDensity.current.density
+    // The Density object, not only its density: the font scale changes the sp sizes of the texts.
+    val densityScope = LocalDensity.current
+    val density = densityScope.density
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
 
@@ -60,7 +65,15 @@ internal fun MushafPageView(
             remember(constraints.maxWidth, constraints.maxHeight, density) {
                 PageGeometry.of(constraints.maxWidth, constraints.maxHeight, density)
             }
-        val contentHeight = with(LocalDensity.current) { geometry.contentHeight.toDp() }
+        val texts =
+            remember(page, geometry, colors, numbersFont, densityScope, measurer) {
+                page?.let { with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont) } }
+            }
+        val footerTexts =
+            remember(page, geometry, colors, densityScope, measurer) {
+                page?.let { with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors) } }
+            }
+        val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
 
         Box(Modifier.fillMaxSize().then(scroll)) {
@@ -82,7 +95,6 @@ internal fun MushafPageView(
                             },
                         )
                     }.drawWithCache {
-                        val texts = page?.let { layoutPageTexts(measurer, it, geometry, colors, numbersFont) }
                         val tint = textTint(colors.quranText)
                         onDrawBehind {
                             translate(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat()) {
@@ -95,6 +107,7 @@ internal fun MushafPageView(
                                     colors = colors,
                                     textTint = tint,
                                     showSections = showSections,
+                                    starred = starred,
                                     selectedAyah = selectedAyah,
                                 )
                             }
@@ -110,13 +123,10 @@ internal fun MushafPageView(
 
         // The footer stays put while the content scrolls in landscape.
         Spacer(
-            Modifier.fillMaxSize().drawWithCache {
-                val texts = page?.let { layoutFooterTexts(measurer, it, geometry, colors) }
-                onDrawBehind {
-                    if (page != null && texts != null) {
-                        translate(geometry.headerFooterLeft.toFloat(), geometry.footerTop.toFloat()) {
-                            drawFooter(page, texts, ornaments, geometry)
-                        }
+            Modifier.fillMaxSize().drawBehind {
+                if (page != null && footerTexts != null) {
+                    translate(geometry.headerFooterLeft.toFloat(), geometry.footerTop.toFloat()) {
+                        drawFooter(page, footerTexts, ornaments, geometry)
                     }
                 }
             },

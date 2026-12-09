@@ -39,6 +39,13 @@ internal class PageOrnaments(
     val pageMarker: ImageBitmap?,
     val quarterMarkerLeft: ImageBitmap?,
     val quarterMarkerRight: ImageBitmap?,
+    /**
+     * The marker frame of a starred ayah: `verse_marker_outline` by day; by night the night [verseMarker], as
+     * the Ayah app has no night outline (spec 01 §3.3).
+     */
+    val badgeFrame: ImageBitmap?,
+    /** The star drawn over [badgeFrame] instead of the ayah number, tinted at draw time (day file in both themes). */
+    val starSymbol: ImageBitmap?,
 )
 
 /**
@@ -49,6 +56,9 @@ internal class PageOrnaments(
  * await the same decode, and the [pageCapacity] most recent pages stay in memory. Five pages cover the page
  * on screen, its two pre-composed neighbours and two pages the reader swiped back from, at about 5 MB a page
  * for Android's 8-bit alpha masks.
+ *
+ * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 12 MB of
+ * bitmaps) is not needed until the next switch.
  *
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
  * [scope]: the reader usually comes back to that page. A failed decode is not cached and is retried next time.
@@ -62,7 +72,7 @@ internal class PackImageCache(
 ) {
     private val lock = Mutex()
     private val pages = LruMap<Int, Deferred<PageLineMasks>>(pageCapacity)
-    private val ornaments = HashMap<Boolean, Deferred<PageOrnaments>>()
+    private val ornaments = LruMap<Boolean, Deferred<PageOrnaments>>(capacity = 1)
 
     /** The line masks of [page] (`1..604`). */
     suspend fun lineMasks(page: Int): PageLineMasks {
@@ -74,7 +84,7 @@ internal class PackImageCache(
     /** The ornaments of the light theme, or of the dark theme when [night]. */
     suspend fun ornaments(night: Boolean): PageOrnaments {
         val load = lock.withLock { ornaments.getOrPut(night) { scope.async { decodeOrnaments(night) } } }
-        return awaitOrForget(load) { if (ornaments[night] == load) ornaments.remove(night) }
+        return awaitOrForget(load) { ornaments.remove(night, load) }
     }
 
     private suspend fun <T> awaitOrForget(
@@ -102,16 +112,24 @@ internal class PackImageCache(
 
     private suspend fun decodeOrnaments(night: Boolean): PageOrnaments =
         coroutineScope {
+            // The night theme draws a starred ayah on the plain night frame, so the outline is not needed.
+            val needed = if (night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
             val decoded =
-                Ornament.entries.associateWith { name ->
+                needed.associateWith { name ->
                     async { files.ornament(name, night)?.let(decodeImage) }
                 }
+
+            suspend fun get(name: Ornament): ImageBitmap? = decoded.getValue(name).await()
+
+            val verseMarker = get(Ornament.VERSE_MARKER)
             PageOrnaments(
-                verseMarker = decoded.getValue(Ornament.VERSE_MARKER).await(),
-                chapterHeader = decoded.getValue(Ornament.CHAPTER_HEADER).await(),
-                pageMarker = decoded.getValue(Ornament.PAGE_MARKER).await(),
-                quarterMarkerLeft = decoded.getValue(Ornament.QUARTER_MARKER_LEFT).await(),
-                quarterMarkerRight = decoded.getValue(Ornament.QUARTER_MARKER_RIGHT).await(),
+                verseMarker = verseMarker,
+                chapterHeader = get(Ornament.CHAPTER_HEADER),
+                pageMarker = get(Ornament.PAGE_MARKER),
+                quarterMarkerLeft = get(Ornament.QUARTER_MARKER_LEFT),
+                quarterMarkerRight = get(Ornament.QUARTER_MARKER_RIGHT),
+                badgeFrame = if (night) verseMarker else get(Ornament.VERSE_MARKER_OUTLINE),
+                starSymbol = get(Ornament.VERSE_MARKER_STAR_SYMBOL),
             )
         }
 

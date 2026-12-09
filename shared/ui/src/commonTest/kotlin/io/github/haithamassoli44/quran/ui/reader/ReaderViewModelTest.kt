@@ -1,8 +1,7 @@
 package io.github.haithamassoli44.quran.ui.reader
 
 import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.pack.DataPackState
-import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
 import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
 import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
@@ -19,31 +18,11 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReaderViewModelTest : MainDispatcherTest() {
-    private val pack = FakeDataPack()
     private val mushaf = FakeReaderMushafRepository()
+    private val bookmarks = FakeBookmarkRepository()
     private val settings = FakeSettingsRepository()
 
-    private fun viewModel(
-        initialPage: Int? = null,
-        pack: FakeDataPack = this.pack,
-    ) = ReaderViewModel(initialPage, pack, mushaf, settings, logger)
-
-    @Test
-    fun installsThePackOnCreation() =
-        runTest {
-            val viewModel = viewModel()
-            assertEquals(1, pack.installCalls)
-            assertEquals(DataPackState.Ready, viewModel.packState.value)
-        }
-
-    @Test
-    fun retryInstallsAgain() =
-        runTest {
-            val pack = FakeDataPack(listOf(DataPackState.Failed("disk full")))
-            val viewModel = viewModel(pack = pack)
-            viewModel.retryInstall()
-            assertEquals(2, pack.installCalls)
-        }
+    private fun viewModel(initialPage: Int? = null) = ReaderViewModel(initialPage, mushaf, bookmarks, settings, logger)
 
     @Test
     fun opensTheRequestedPage() =
@@ -94,17 +73,28 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     @Test
     fun barsHideAfterTheFirstPageAppears() =
         runTest {
-            val pack = FakeDataPack(listOf(DataPackState.Installing(0.5f)))
-            val viewModel = viewModel(pack = pack)
-            pack.state.value = DataPackState.Installing(0.6f)
-            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 3)
-            assertTrue(viewModel.barsVisible.value, "the bars wait for the pages")
+            val viewModel = viewModel()
+            assertEquals(1, viewModel.startPage.value)
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY - 1.milliseconds)
+            assertTrue(viewModel.barsVisible.value, "the bars greet the reader first")
 
-            pack.state.value = DataPackState.Ready
-            runCurrent()
-            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY)
+            advanceTimeBy(2.milliseconds)
             runCurrent()
             assertFalse(viewModel.barsVisible.value)
+        }
+
+    @Test
+    fun followsTheStarredAyahs() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(emptySet(), viewModel.starred.value)
+
+            bookmarks.add(AyahKey(2, 63))
+            bookmarks.add(AyahKey(2, 64))
+            assertEquals(setOf(AyahKey(2, 63), AyahKey(2, 64)), viewModel.starred.value)
+
+            bookmarks.remove(AyahKey(2, 63))
+            assertEquals(setOf(AyahKey(2, 64)), viewModel.starred.value)
         }
 
     @Test

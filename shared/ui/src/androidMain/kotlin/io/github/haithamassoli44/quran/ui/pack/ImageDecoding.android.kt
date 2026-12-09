@@ -14,3 +14,10 @@ internal actual fun decodeLineMask(bytes: ByteArray): ImageBitmap {
     mask.prepareToDraw()
     return mask.asImageBitmap()
 }
+
+internal actual fun decodeOrnament(bytes: ByteArray): ImageBitmap {
+    val bitmap = requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Not a decodable ornament" }
+    // The surah frame alone is 3420×384 (5 MB): upload it now rather than in the middle of a swipe.
+    bitmap.prepareToDraw()
+    return bitmap.asImageBitmap()
+}
