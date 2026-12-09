@@ -148,7 +148,7 @@ class SqliteMushafRepositoryTest {
                 SurahEntry(
                     number = 2,
                     nameArabic = "البقرة",
-                    nameEnglish = "Al-Baqarah",
+                    nameTransliterated = "Al-Baqarah",
                     ayahCount = 286,
                     revelationPlace = RevelationPlace.MADINAH,
                     startPage = 2,

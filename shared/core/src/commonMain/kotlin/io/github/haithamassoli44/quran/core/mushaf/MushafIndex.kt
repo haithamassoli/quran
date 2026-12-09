@@ -7,7 +7,8 @@ import io.github.haithamassoli44.quran.core.RevelationPlace
 data class SurahEntry(
     val number: Int,
     val nameArabic: String,
-    val nameEnglish: String,
+    /** Latin transliteration, e.g. `Al-Baqarah` (the `name_en` column of the pack). */
+    val nameTransliterated: String,
     val ayahCount: Int,
     val revelationPlace: RevelationPlace,
     val startPage: Int,

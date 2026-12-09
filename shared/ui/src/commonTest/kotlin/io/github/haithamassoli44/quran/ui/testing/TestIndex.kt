@@ -45,7 +45,7 @@ internal object TestIndex {
     ) = SurahEntry(
         number = number,
         nameArabic = name,
-        nameEnglish = "Surah $number",
+        nameTransliterated = "Surah $number",
         ayahCount = ayahs,
         revelationPlace = place,
         startPage = pages.first,

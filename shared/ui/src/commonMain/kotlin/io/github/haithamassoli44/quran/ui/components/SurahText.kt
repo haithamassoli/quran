@@ -28,7 +28,7 @@ internal fun localizedNumber(number: Int): String =
 /** The name to show as the title of [this] surah in the current language. */
 @Composable
 @ReadOnlyComposable
-internal fun SurahEntry.displayName(): String = if (isArabicUi()) nameArabic else nameEnglish
+internal fun SurahEntry.displayName(): String = if (isArabicUi()) nameArabic else nameTransliterated
 
 /** «مكية» / «مدنية» in the current language. */
 @Composable

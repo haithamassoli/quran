@@ -20,7 +20,7 @@ internal fun SQLiteConnection.loadSurahs(): List<SurahEntry> =
         SurahEntry(
             number = getInt(0),
             nameArabic = getText(1),
-            nameEnglish = getText(2),
+            nameTransliterated = getText(2),
             ayahCount = getInt(3),
             revelationPlace = revelationPlace(getInt(4)),
             startPage = getInt(5),
