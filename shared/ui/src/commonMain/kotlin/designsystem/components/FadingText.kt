@@ -1,0 +1,73 @@
+package io.github.haithamassoli44.quran.ui.designsystem.components
+
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+
+/**
+ * One line of [text] that fades out over [fadeWidth] at its end edge when it does not fit, the way the Ayah app
+ * shows Quran excerpts (`FadingTextView`). An ellipsis would cut a word of the Quran with a typographic mark;
+ * a fade only hints that the excerpt goes on.
+ */
+@Composable
+internal fun FadingText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    style: TextStyle = LocalTextStyle.current,
+    fadeWidth: Dp = 80.dp,
+) {
+    var overflows by remember(text) { mutableStateOf(false) }
+    Text(
+        text = text,
+        color = color,
+        style = style,
+        // Wrapping (rather than `softWrap = false`) keeps the start of right-to-left text visible: an unwrapped
+        // RTL paragraph is clipped at its start edge.
+        maxLines = 1,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { overflows = it.hasVisualOverflow },
+        modifier = modifier.fadeOutAtEnd(enabled = overflows, width = fadeWidth),
+    )
+}
+
+private fun Modifier.fadeOutAtEnd(
+    enabled: Boolean,
+    width: Dp,
+): Modifier {
+    if (!enabled) return this
+    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val fade = width.toPx().coerceAtMost(size.width)
+            val brush =
+                if (layoutDirection == LayoutDirection.Rtl) {
+                    Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = fade)
+                } else {
+                    Brush.horizontalGradient(
+                        0f to Color.Black,
+                        1f to Color.Transparent,
+                        startX = size.width - fade,
+                        endX = size.width,
+                    )
+                }
+            // DstIn keeps the drawn text only where the mask is opaque.
+            drawRect(brush = brush, blendMode = BlendMode.DstIn)
+        }
+}

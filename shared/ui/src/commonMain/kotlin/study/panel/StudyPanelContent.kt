@@ -1,0 +1,263 @@
+package io.github.haithamassoli44.quran.ui.study.panel
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
+import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
+import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
+import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
+import io.github.haithamassoli44.quran.ui.designsystem.components.mirroredInRtl
+import io.github.haithamassoli44.quran.ui.designsystem.components.reference
+import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import io.github.haithamassoli44.quran.ui.resources.Res
+import io.github.haithamassoli44.quran.ui.resources.ic_study_chevron
+import io.github.haithamassoli44.quran.ui.resources.ic_study_close
+import io.github.haithamassoli44.quran.ui.resources.study_back
+import io.github.haithamassoli44.quran.ui.resources.study_close
+import io.github.haithamassoli44.quran.ui.resources.study_forward
+import io.github.haithamassoli44.quran.ui.resources.study_page_caption
+import io.github.haithamassoli44.quran.ui.resources.study_segment_ayah
+import io.github.haithamassoli44.quran.ui.resources.study_segment_page
+import io.github.haithamassoli44.quran.ui.resources.study_segment_surah
+import io.github.haithamassoli44.quran.ui.resources.study_segment_word
+import io.github.haithamassoli44.quran.ui.resources.study_surah_caption
+import io.github.haithamassoli44.quran.ui.resources.study_unavailable
+import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
+import io.github.haithamassoli44.quran.ui.study.StudySegmentedControl
+import io.github.haithamassoli44.quran.ui.study.StudyTabRow
+import io.github.haithamassoli44.quran.ui.study.StudyTextBlock
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/** What the study panel's controls do; implemented by [StudyPanelViewModel]. */
+internal interface StudyPanelActions {
+    fun selectSegment(segment: StudySegment)
+
+    fun selectWordTab(tab: WordTab)
+
+    fun selectAyahTab(tab: AyahTab)
+
+    fun selectTafsirBook(book: Int)
+
+    fun selectIrabSource(source: IrabSource)
+
+    fun selectSurahTab(tab: SurahTab)
+
+    fun selectAyahCountBook(book: AyahCountBook)
+
+    fun togglePlayback()
+
+    fun goBack()
+
+    fun goForward()
+}
+
+/**
+ * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: a segmented control
+ * (الكلمة، الآية، الصفحة، علوم السورة), a caption naming what is studied, the segment's tabs, the scrolling text of
+ * the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah.
+ *
+ * The panel keeps a fixed height, so switching tabs does not resize the sheet.
+ */
+@Composable
+internal fun ColumnScope.StudyPanelContent(
+    state: StudyPanelUiState,
+    playback: PlaybackState,
+    actions: StudyPanelActions,
+    onClose: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
+        Spacer(Modifier.height(16.dp))
+        StudySegmentedControl(
+            labels = StudySegment.entries.map { stringResource(it.title) },
+            selectedIndex = state.segment.ordinal,
+            onSelect = { actions.selectSegment(StudySegment.entries[it]) },
+        )
+        Text(
+            text = caption(state),
+            fontSize = 14.sp,
+            color = QuranThemeTokens.colors.tint,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
+        )
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (state.segment) {
+                StudySegment.WORD -> WordSegment(state.word, playback, actions)
+                StudySegment.AYAH -> AyahSegment(state.ayah, actions)
+                StudySegment.PAGE -> PageSegment(state.page)
+                StudySegment.SURAH -> SurahSegment(state.surah, actions)
+            }
+        }
+        PanelToolbar(state, actions, onClose)
+    }
+}
+
+/** «البلد: ١» for a word or ayah, «الصفحة ٥٩٤», «سورة البلد». */
+@Composable
+private fun caption(state: StudyPanelUiState): String {
+    val arabic = isArabicUi()
+    val ayah = state.focus.ayah
+    return when (state.segment) {
+        StudySegment.WORD, StudySegment.AYAH -> {
+            ayah.reference(arabic)
+        }
+
+        StudySegment.PAGE -> {
+            stringResource(Res.string.study_page_caption, localizedNumber(state.focus.page))
+        }
+
+        StudySegment.SURAH -> {
+            val name = if (arabic) ayah.surahInfo.nameArabic else ayah.surahInfo.nameTransliterated
+            stringResource(Res.string.study_surah_caption, name)
+        }
+    }
+}
+
+/**
+ * The tab row of a segment over its scrolling body. [loadable] decides between a spinner, a message, and
+ * [content]; tabs are only shown when there is content.
+ */
+@Composable
+internal fun <T> SegmentBody(
+    loadable: Loadable<T>,
+    tabs: @Composable (T) -> List<String>,
+    selectedTab: (T) -> Int,
+    onSelectTab: (T, Int) -> Unit,
+    content: @Composable ColumnScope.(T) -> Unit,
+) {
+    when (loadable) {
+        Loadable.Loading -> {
+            Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
+                CircularProgressIndicator(color = QuranThemeTokens.colors.tint)
+            }
+        }
+
+        Loadable.Unavailable -> {
+            PanelMessage(stringResource(Res.string.study_unavailable))
+        }
+
+        is Loadable.Ready -> {
+            val value = loadable.value
+            val titles = tabs(value)
+            Column(Modifier.fillMaxWidth()) {
+                if (titles.isNotEmpty()) {
+                    StudyTabRow(titles, selectedTab(value), onSelect = { onSelectTab(value, it) })
+                }
+                // A new scroll position whenever what is shown changes (tab, chip, word, page): a long tafsir must not
+                // open the next text half-way down. [value] holds the content and the choices, so it is the key.
+                key(value) {
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        content(value)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** A message in place of a segment's content. */
+@Composable
+internal fun PanelMessage(text: String) {
+    Text(
+        text = text,
+        fontSize = 16.sp,
+        color = QuranThemeTokens.colors.secondaryText,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(24.dp),
+    )
+}
+
+/** Study text in a card; nothing when [text] is `null`. */
+@Composable
+internal fun TextCard(text: String?) {
+    if (text == null) return
+    GroupedCard { StudyTextBlock(text, Modifier.padding(16.dp)) }
+}
+
+/**
+ * Previous and next for the open segment (the chevrons follow the reading direction, so "next" points left in
+ * Arabic) and close at the other end.
+ */
+@Composable
+private fun PanelToolbar(
+    state: StudyPanelUiState,
+    actions: StudyPanelActions,
+    onClose: () -> Unit,
+) {
+    val colors = QuranThemeTokens.colors
+    CardDivider()
+    Row(
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = actions::goBack, enabled = state.canGoBack) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_study_chevron),
+                contentDescription = stringResource(Res.string.study_back),
+                tint = if (state.canGoBack) colors.tint else colors.tertiaryText,
+                modifier = Modifier.mirroredInRtl().rotate(180f),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        IconButton(onClick = actions::goForward, enabled = state.canGoForward) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_study_chevron),
+                contentDescription = stringResource(Res.string.study_forward),
+                tint = if (state.canGoForward) colors.tint else colors.tertiaryText,
+                modifier = Modifier.mirroredInRtl(),
+            )
+        }
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onClose) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_study_close),
+                contentDescription = stringResource(Res.string.study_close),
+                tint = colors.tint,
+            )
+        }
+    }
+}
+
+private val StudySegment.title: StringResource
+    get() =
+        when (this) {
+            StudySegment.WORD -> Res.string.study_segment_word
+            StudySegment.AYAH -> Res.string.study_segment_ayah
+            StudySegment.PAGE -> Res.string.study_segment_page
+            StudySegment.SURAH -> Res.string.study_segment_surah
+        }
+
+/** Most of the screen: tall enough for long texts, short enough to show it is a sheet over the page. */
+private const val PANEL_HEIGHT_FRACTION = 0.9f

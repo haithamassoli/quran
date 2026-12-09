@@ -1,0 +1,206 @@
+package io.github.haithamassoli44.quran.ui.reader
+
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeBookmarkRepository.Companion.RED_ID
+import io.github.haithamassoli44.quran.ui.testing.FakeReaderMushafRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeReadingHistoryRepository
+import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
+import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class ReaderViewModelTest : MainDispatcherTest() {
+    private val mushaf = FakeReaderMushafRepository()
+    private val bookmarks = FakeBookmarkRepository()
+    private val settings = FakeSettingsRepository()
+    private val history = FakeReadingHistoryRepository()
+
+    private fun viewModel(initialPage: Int? = null) =
+        ReaderViewModel(initialPage, mushaf, bookmarks, settings, history, logger)
+
+    @Test
+    fun opensTheRequestedPage() =
+        runTest {
+            settings.lastPageState.value = 77
+            assertEquals(50, viewModel(initialPage = 50).startPage.value)
+        }
+
+    @Test
+    fun opensTheLastReadPageWithoutARequest() =
+        runTest {
+            settings.lastPageState.value = 77
+            assertEquals(77, viewModel().startPage.value)
+        }
+
+    @Test
+    fun opensPageOneOnFirstLaunchOrForInvalidPages() =
+        runTest {
+            assertEquals(1, viewModel().startPage.value)
+            assertEquals(1, viewModel(initialPage = 605).startPage.value)
+            settings.lastPageState.value = 0
+            assertEquals(1, viewModel().startPage.value)
+        }
+
+    @Test
+    fun savesTheLastPageOnceThePagerRests() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onPageSettled(3)
+            viewModel.onPageSettled(4)
+            viewModel.onPageSettled(5)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY - 1.milliseconds)
+            assertNull(settings.lastPageState.value)
+
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY)
+            assertEquals(5, settings.lastPageState.value)
+        }
+
+    @Test
+    fun recordsTheReadingHistoryWithTheJumps() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onPageSettled(272)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onPageSettled(273)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onJump(502)
+            viewModel.onPageSettled(502)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+
+            assertEquals(listOf(502 to 502, 272 to 273), history.all.map { it.startPage to it.page })
+        }
+
+    @Test
+    fun aHistoryThatCannotBeWrittenDoesNotStopTheLastPage() =
+        runTest {
+            history.failing = true
+            val viewModel = viewModel()
+            viewModel.onPageSettled(9)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            viewModel.onPageSettled(10)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+
+            assertEquals(10, settings.lastPageState.value)
+        }
+
+    @Test
+    fun ignoresInvalidSettledPages() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.onPageSettled(0)
+            advanceTimeBy(ReaderViewModel.LAST_PAGE_SAVE_DELAY * 2)
+            assertNull(settings.lastPageState.value)
+        }
+
+    @Test
+    fun barsHideAfterTheFirstPageAppears() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(1, viewModel.startPage.value)
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY - 1.milliseconds)
+            assertTrue(viewModel.barsVisible.value, "the bars greet the reader first")
+
+            advanceTimeBy(2.milliseconds)
+            runCurrent()
+            assertFalse(viewModel.barsVisible.value)
+        }
+
+    @Test
+    fun followsTheBookmarkColours() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(emptyMap(), viewModel.bookmarkColors.value)
+
+            bookmarks.place(RED_ID, AyahKey(2, 63))
+            bookmarks.place(BLUE_ID, AyahKey(2, 64))
+            assertEquals(
+                mapOf(AyahKey(2, 63) to BookmarkColor.RED, AyahKey(2, 64) to BookmarkColor.BLUE),
+                viewModel.bookmarkColors.value,
+            )
+
+            // Two bookmarks on one ayah: the one placed last is drawn.
+            bookmarks.place(GREEN_ID, AyahKey(2, 64))
+            bookmarks.unplace(RED_ID)
+            assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.GREEN), viewModel.bookmarkColors.value)
+
+            // Recolouring a placed bookmark recolours its ayah.
+            bookmarks.edit(GREEN_ID, null, BookmarkColor.PURPLE)
+            assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.PURPLE), viewModel.bookmarkColors.value)
+        }
+
+    @Test
+    fun aTapBeforeTheAutoHideWins() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.toggleBars()
+            assertFalse(viewModel.barsVisible.value)
+            viewModel.toggleBars()
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 2)
+            assertTrue(viewModel.barsVisible.value)
+        }
+
+    @Test
+    fun selectionIsClearedOnDismiss() =
+        runTest {
+            val viewModel = viewModel()
+            val selection = PageSelection(page = 10, hit = PageHit.Ayah(AyahKey(2, 63)))
+            viewModel.select(selection)
+            assertEquals(selection, viewModel.selection.value)
+            viewModel.clearSelection()
+            assertNull(viewModel.selection.value)
+        }
+
+    @Test
+    fun followsTheTopicSectionsSetting() =
+        runTest {
+            val viewModel = viewModel()
+            assertTrue(viewModel.topicSections.value)
+            settings.topicSectionsState.value = false
+            assertFalse(viewModel.topicSections.value)
+        }
+
+    @Test
+    fun loadsAPageWithTheSurahNamesOfItsHeader() =
+        runTest {
+            mushaf.headerSurahs[604] = listOf(112, 113)
+            val page = viewModel().loadPage(604)
+            assertEquals(604, page?.page?.number)
+            assertEquals("الإخلاص الفلق", page?.surahNames)
+        }
+
+    @Test
+    fun readsThePageGuideForTheSlider() =
+        runTest {
+            val guide = viewModel().pageGuide.value
+            assertEquals(listOf("البقرة", "الإخلاص", "الفلق"), guide?.surahsOn(1)?.map { it.nameArabic })
+            assertEquals(1, guide?.juzOf(1))
+        }
+
+    @Test
+    fun anUnreadableIndexLeavesTheSliderWithoutAGuide() =
+        runTest {
+            mushaf.failingIndexes = true
+            assertNull(viewModel().pageGuide.value)
+        }
+
+    @Test
+    fun aBrokenPageLoadsAsNull() =
+        runTest {
+            mushaf.failingPages += 9
+            assertNull(viewModel().loadPage(9))
+        }
+}

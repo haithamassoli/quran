@@ -74,6 +74,33 @@ renovate.json, lefthook.yml             dependency updates, git hooks
 
 The repository is two workspaces laid over the same tree: a Gradle build (`shared/*`, `apps/android`, `build-logic`) and a pnpm workspace (`apps/web`, `packages/*`, `shared/core`). `shared/core` belongs to both.
 
+### Kotlin packages
+
+The source folders of `shared/*` leave out the root package that every file of the module shares, as the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html#directory-structure) recommend for multiplatform projects: `shared/ui/src/commonMain/kotlin/reader/ReaderScreen.kt` is in package `io.github.haithamassoli44.quran.ui.reader`.
+
+```
+shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
+                mushaf, study   mushaf pages, index and word study models
+                text, search    Arabic normalisation and digits, surah search
+                util            LruMap
+                js              the facade exported to TypeScript (jsMain only)
+shared/data     mushaf, study   read-only pack repositories
+                bookmarks, history, settings
+                                the user's data: Room and DataStore repositories
+                pack, db, sqlite, di
+shared/ui       app             App, the pack gate, Koin, the iOS entry point
+                navigation      routes and the nav display
+                designsystem    theme, and the components and formatting the features share
+                pack            fonts and images of the data pack
+                index, bookmarks, settings
+                reader          the mushaf pager and its bars; reader.rendering draws
+                                and hit-tests a page and does not depend on reader
+                study           the study sheets: panel (word, ayah, page, surah),
+                                actions (the ayah long-press sheet), tafsir
+```
+
+Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks` is the exception: the reader, the index and the ayah sheet all show and edit bookmarks, so they use its rows, dialog and slot helpers. The root of `study` holds what its three sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.
+
 ## Prerequisites
 
 | Tool | Version | Needed for |
@@ -174,11 +201,11 @@ shared/core/build/dist/js/productionLibrary/quran-core.d.mts
 
 `shared/core/package.json` makes that directory a pnpm workspace package named `@quran/core`: its `exports` point at the two files and its `build` script runs the Gradle task. `apps/web` depends on it with `"@quran/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
 
-What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/io/github/haithamassoli44/quran/core/js/QuranCore.kt`: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
+What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js/QuranCore.kt`: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
 
 ### Adding an exported function
 
-1. Write the logic in common code, under `shared/core/src/commonMain/kotlin/io/github/haithamassoli44/quran/core/`, with a test in `commonTest`. Android and iOS can call it from there.
+1. Write the logic in common code, under `shared/core/src/commonMain/kotlin/` (package `io.github.haithamassoli44.quran.core`), with a test in `commonTest`. Android and iOS can call it from there.
 
    ```kotlin
    fun juzOf(surah: Int, ayah: Int): Int? = TODO()

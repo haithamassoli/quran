@@ -1,7 +1,7 @@
 package io.github.haithamassoli44.quran
 
 import android.app.Application
-import io.github.haithamassoli44.quran.ui.di.initKoin
+import io.github.haithamassoli44.quran.ui.app.initKoin
 import org.koin.android.ext.koin.androidContext
 
 class QuranApplication : Application() {

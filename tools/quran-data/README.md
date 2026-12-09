@@ -35,7 +35,7 @@ pack folders in the index. Only the build tools and the schemas live here.
 | `--ayah-apk` | `…/ayahapp-re/00-original/apk/base.apk` | Ayah app APK: `assets/quran-images/{page}/{line}.png` and `assets/*.ttf` |
 | `--ayah-split-apk` | `…/ayahapp-re/00-original/apk/split_config.xxhdpi.apk` | Ayah xxhdpi split: the frame bitmaps (day and night) |
 | `--realm-dump` | `…/ayahapp-re/04-realm/ayah_realm_dump.json` | JSON export of Ayah's `quran.realm`; see [realm/README.md](realm/README.md) to regenerate it |
-| `--surahs-kt` | `shared/core/…/core/Surahs.kt` | the transliterated surah names (`Al-Baqarah`), so the app has one list of them |
+| `--surahs-kt` | `shared/core/src/commonMain/kotlin/Surahs.kt` | the transliterated surah names (`Al-Baqarah`), so the app has one list of them |
 | `--out` | `build/quran-pack` | the pack is written to `<out>/quran-data/` |
 
 `…` is the research dir: `--research-dir`, else the `QURAN_RESEARCH_DIR` environment variable, else the main

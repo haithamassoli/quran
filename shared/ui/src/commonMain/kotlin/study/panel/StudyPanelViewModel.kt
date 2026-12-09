@@ -1,0 +1,235 @@
+package io.github.haithamassoli44.quran.ui.study.panel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.TOTAL_SURAHS
+import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
+import io.github.haithamassoli44.quran.data.study.StudyRepository
+import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
+import io.github.haithamassoli44.quran.ui.study.StudySession
+import io.github.haithamassoli44.quran.ui.study.loadOrNull
+import io.github.haithamassoli44.quran.ui.study.rememberSheetViewModelStoreOwner
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * State of [StudyPanelSheet], opened on a long-pressed word of a page: the Surah app's study panel with its four
+ * segments (الكلمة، الآية، الصفحة، علوم السورة). The arrows step through the unit of the open segment, and the
+ * segment and tabs picked last are remembered for the session ([StudySession]).
+ *
+ * Owns the [player] of the word's recitation and releases it when the panel closes (the sheet scopes this view
+ * model to itself, see [rememberSheetViewModelStoreOwner]).
+ */
+internal class StudyPanelViewModel(
+    start: StudyFocus,
+    private val studyRepository: StudyRepository,
+    private val mushafRepository: MushafRepository,
+    private val player: WordAudioPlayer,
+    private val session: StudySession,
+    logger: Logger,
+) : ViewModel(),
+    StudyPanelActions {
+    private val log = logger.withTag("StudyPanel")
+    private val content = MutableStateFlow(StudyPanelContent(start))
+    private val ayahJobs = mutableListOf<Job>()
+    private var pageJob: Job? = null
+    private var surahJob: Job? = null
+    private var moveJob: Job? = null
+    private var pageLookupJob: Job? = null
+
+    val state: StateFlow<StudyPanelUiState> =
+        combine(content, session.panelChoices, ::studyPanelUiState)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                studyPanelUiState(content.value, session.panelChoices.value),
+            )
+
+    val playback: StateFlow<PlaybackState> get() = player.state
+
+    init {
+        loadAyah(start.ayah)
+        loadPage(start.page)
+        loadSurah(start.ayah.surah)
+    }
+
+    override fun selectSegment(segment: StudySegment) = choose { it.copy(segment = segment) }
+
+    override fun selectWordTab(tab: WordTab) = choose { it.copy(wordTab = tab) }
+
+    override fun selectAyahTab(tab: AyahTab) = choose { it.copy(ayahTab = tab) }
+
+    override fun selectTafsirBook(book: Int) = choose { it.copy(tafsirBook = book) }
+
+    override fun selectIrabSource(source: IrabSource) = choose { it.copy(irabSource = source) }
+
+    override fun selectSurahTab(tab: SurahTab) = choose { it.copy(surahTab = tab) }
+
+    override fun selectAyahCountBook(book: AyahCountBook) = choose { it.copy(ayahCountBook = book) }
+
+    /** Plays the word, or stops it when it is playing. Does nothing until the word has loaded. */
+    override fun togglePlayback() {
+        val word = state.value.word as? Loadable.Ready ?: return
+        player.toggle(word.value.study.audioUrl)
+    }
+
+    /** Steps back by one unit of the open segment: word, ayah, page or surah. */
+    override fun goBack() = step(forward = false)
+
+    /** Steps forward by one unit of the open segment. */
+    override fun goForward() = step(forward = true)
+
+    private fun step(forward: Boolean) {
+        // A move still waiting for the pack (the words of the previous ayah, the page of an ayah) is outdated now.
+        moveJob?.cancel()
+        pageLookupJob?.cancel()
+        val current = content.value
+        val focus = current.focus
+        when (state.value.segment) {
+            StudySegment.WORD -> {
+                stepWord(current, forward)
+            }
+
+            StudySegment.AYAH -> {
+                (if (forward) focus.ayah.next() else focus.ayah.previous())?.let { focusAyah(it, word = 1) }
+            }
+
+            StudySegment.PAGE -> {
+                val page = focus.page + if (forward) 1 else -1
+                if (Mushaf.isValidPage(page)) {
+                    content.update { it.copy(focus = it.focus.copy(page = page)) }
+                    loadPage(page)
+                }
+            }
+
+            StudySegment.SURAH -> {
+                val surah = focus.ayah.surah + if (forward) 1 else -1
+                if (surah in 1..TOTAL_SURAHS) focusAyah(AyahKey(surah, 1), word = 1)
+            }
+        }
+    }
+
+    private fun stepWord(
+        current: StudyPanelContent,
+        forward: Boolean,
+    ) {
+        val focus = current.focus
+        val words = (current.ayahWords as? Loadable.Ready)?.value ?: return
+        val target = focus.word.word + if (forward) 1 else -1
+        when {
+            target in 1..words.size -> {
+                setWord(WordRef(focus.ayah, target))
+            }
+
+            forward -> {
+                focus.ayah.next()?.let { focusAyah(it, word = 1) }
+            }
+
+            else -> {
+                val previous = focus.ayah.previous() ?: return
+                // The last word of the previous ayah: its word count is only known once its words are read.
+                moveJob?.cancel()
+                moveJob =
+                    viewModelScope.launch {
+                        val count = log.loadOrNull("words of $previous") { studyRepository.wordsOf(previous) }?.size
+                        focusAyah(previous, word = count?.takeIf { it > 0 } ?: 1)
+                    }
+            }
+        }
+    }
+
+    /** Moves within the current ayah: nothing has to be read again. */
+    private fun setWord(word: WordRef) {
+        stopPlayback()
+        content.update { it.copy(focus = it.focus.copy(word = word)) }
+    }
+
+    /** Moves to [word] of [ayah], reading the ayah, its page and (when it changes) its surah. */
+    private fun focusAyah(
+        ayah: AyahKey,
+        word: Int,
+    ) {
+        stopPlayback()
+        val previous = content.value.focus
+        content.update { it.copy(focus = it.focus.copy(word = WordRef(ayah, word))) }
+        loadAyah(ayah)
+        if (ayah.surah != previous.ayah.surah) loadSurah(ayah.surah)
+        pageLookupJob?.cancel()
+        pageLookupJob =
+            viewModelScope.launch {
+                val page = log.loadOrNull("page of $ayah") { mushafRepository.pageOf(ayah) } ?: return@launch
+                if (page != content.value.focus.page) {
+                    content.update { it.copy(focus = it.focus.copy(page = page)) }
+                    loadPage(page)
+                }
+            }
+    }
+
+    private fun loadAyah(ayah: AyahKey) {
+        ayahJobs.forEach { it.cancel() }
+        ayahJobs.clear()
+        content.update { it.copy(ayahWords = Loadable.Loading, ayah = Loadable.Loading) }
+        ayahJobs +=
+            viewModelScope.launch {
+                val words = log.loadOrNull("words of $ayah") { studyRepository.wordsOf(ayah) }
+                content.update { it.copy(ayahWords = words.toLoadable { list -> list.isNotEmpty() }) }
+            }
+        ayahJobs +=
+            viewModelScope.launch {
+                val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
+                val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
+                val tafsirs = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
+                val raw = AyahRaw(ayah, study.await(), books.await().orEmpty(), tafsirs.await().orEmpty())
+                // Whether there is anything to show is decided with the words, in [ayahPart].
+                content.update { it.copy(ayah = Loadable.Ready(raw)) }
+            }
+    }
+
+    private fun loadPage(page: Int) {
+        pageJob?.cancel()
+        content.update { it.copy(page = Loadable.Loading) }
+        pageJob =
+            viewModelScope.launch {
+                val benefits = log.loadOrNull("benefits of page $page") { studyRepository.pageBenefits(page) }
+                content.update { it.copy(page = benefits.toLoadable { list -> list.isNotEmpty() }) }
+            }
+    }
+
+    private fun loadSurah(surah: Int) {
+        surahJob?.cancel()
+        content.update { it.copy(surah = Loadable.Loading) }
+        surahJob =
+            viewModelScope.launch {
+                val study = log.loadOrNull("surah $surah") { studyRepository.surah(surah) }
+                content.update { it.copy(surah = study.toLoadable()) }
+            }
+    }
+
+    private fun choose(change: (StudyPanelChoices) -> StudyPanelChoices) {
+        session.panelChoices.update(change)
+    }
+
+    private fun stopPlayback() {
+        val playing = player.state.value == PlaybackState.LOADING || player.state.value == PlaybackState.PLAYING
+        val word = state.value.word as? Loadable.Ready
+        if (playing && word != null) player.toggle(word.value.study.audioUrl)
+    }
+
+    override fun onCleared() {
+        player.release()
+    }
+}
+
+private fun <T : Any> T?.toLoadable(isPresent: (T) -> Boolean = { true }): Loadable<T> =
+    if (this != null && isPresent(this)) Loadable.Ready(this) else Loadable.Unavailable

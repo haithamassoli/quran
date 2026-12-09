@@ -1,0 +1,378 @@
+package io.github.haithamassoli44.quran.ui.reader.rendering
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.TextLayoutInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import io.github.haithamassoli44.quran.core.AyahKey
+import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import io.github.haithamassoli44.quran.core.text.toArabicIndicDigits
+import io.github.haithamassoli44.quran.core.util.LruMap
+import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import io.github.haithamassoli44.quran.ui.designsystem.theme.AyahColors
+import io.github.haithamassoli44.quran.ui.designsystem.theme.bookmark
+import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
+import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
+
+/*
+ * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
+ * functions, remembered by MushafPageView) and only drawn per frame (the `draw…` functions), so neither a redraw
+ * nor a change of the highlights or bitmaps shapes text again.
+ */
+
+/**
+ * Measures the one-line texts of the pages and where their ink sits. Shared by all pages of the pager: the
+ * [measurer] caches layouts and this class caches ink positions, and the same juz titles, quarter titles and
+ * marker numbers recur on many pages. Not thread-safe; used from composition only.
+ */
+internal class PageTextMeasurer(
+    private val measurer: TextMeasurer,
+) {
+    private val inkCenters = LruMap<TextLayoutInput, Float>(INK_CACHE_SIZE)
+
+    fun measureLine(
+        text: String,
+        style: TextStyle,
+    ): TextLayoutResult =
+        measurer.measure(
+            text = text,
+            style = style,
+            overflow = TextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+            layoutDirection = LayoutDirection.Rtl,
+        )
+
+    /**
+     * Vertical centre of the ink of the one-line [layout], from its top. Ayah centres the header and footer texts
+     * on `Paint.getTextBounds`, the glyph bounds; the line box of a layout is not centred on the ink of Arabic
+     * text or Arabic-Indic digits, so the text is drawn once and its inked rows are measured.
+     */
+    fun inkCenterY(layout: TextLayoutResult): Float =
+        inkCenters.getOrPut(layout.layoutInput) { layout.rasterInkCenterY() }
+
+    private companion object {
+        const val INK_CACHE_SIZE = 128
+    }
+}
+
+/** A measured text placed by its ink, which is how Ayah centres the header and footer texts. */
+internal class PlacedText(
+    val layout: TextLayoutResult,
+    val topLeft: Offset,
+)
+
+/** Everything measured for the header and image area of a page. */
+internal class PageTexts(
+    val juz: PlacedText?,
+    val surahs: PlacedText?,
+    /** The number glyph of every marker, in the order of `MushafPage.markers`. */
+    val markerNumbers: List<PlacedText?>,
+)
+
+/** Everything measured for the footer row. */
+internal class FooterTexts(
+    val pageNumber: PlacedText,
+    val quarterTitle: PlacedText?,
+)
+
+/** Measures the header texts and the marker numbers of [page]. [numbersFont] `null` skips the numbers. */
+internal fun Density.layoutPageTexts(
+    measurer: PageTextMeasurer,
+    page: ReaderPage,
+    geometry: PageGeometry,
+    colors: AyahColors,
+    numbersFont: FontFamily?,
+): PageTexts {
+    val headerStyle =
+        TextStyle(
+            color = colors.quranHeaderText,
+            fontSize = geometry.headerTextSize.toSp(),
+            fontWeight = FontWeight.Bold,
+        )
+    val juz = measurer.measureLine(page.page.juzTitle, headerStyle)
+    val surahs = measurer.measureLine(page.surahNames, headerStyle)
+    // Both texts share the baseline that centres the ink of the juz title in the row (QuranImageHeader).
+    val top = geometry.headerHeight / 2f - measurer.inkCenterY(juz)
+    val numberStyle =
+        numbersFont?.let {
+            TextStyle(color = colors.textLegacy, fontSize = geometry.markerHeight.toFloat().toSp(), fontFamily = it)
+        }
+    return PageTexts(
+        juz = PlacedText(juz, Offset(geometry.headerFooterWidth - juz.size.width.toFloat(), top)),
+        surahs = PlacedText(surahs, Offset(0f, top)),
+        markerNumbers =
+            page.page.markers.map { marker ->
+                numberStyle?.let { style ->
+                    val glyph = measurer.measureLine(markerGlyph(marker.ayah), style)
+                    val rect = geometry.markerRect(marker)
+                    // Ayah: baseline = mH/2 - (ascent + descent)/2 with a negative ascent.
+                    val ascent = glyph.firstBaseline
+                    val descent = glyph.size.height - glyph.firstBaseline
+                    val baseline = rect.top + geometry.markerHeight / 2f + (ascent - descent) / 2f
+                    PlacedText(
+                        glyph,
+                        Offset(rect.left + (geometry.markerWidth - glyph.size.width) / 2f, baseline - ascent),
+                    )
+                }
+            },
+    )
+}
+
+/** Measures the page number and quarter title of the footer frame. */
+internal fun Density.layoutFooterTexts(
+    measurer: PageTextMeasurer,
+    page: ReaderPage,
+    geometry: PageGeometry,
+    colors: AyahColors,
+): FooterTexts {
+    val frameCenterY = geometry.headerHeight / 2f
+    val isRight = page.page.isRight
+
+    fun place(
+        text: String,
+        relativeSize: Float,
+        offset: Float,
+    ): PlacedText {
+        val style =
+            TextStyle(
+                color = colors.textLegacy,
+                fontSize = (geometry.footerFrameHeight * relativeSize).toSp(),
+                fontWeight = FontWeight.Bold,
+            )
+        val layout = measurer.measureLine(text, style)
+        val centerX = geometry.footerTextCenterX(offset, isRight)
+        return PlacedText(layout, Offset(centerX - layout.size.width / 2f, frameCenterY - measurer.inkCenterY(layout)))
+    }
+
+    return FooterTexts(
+        pageNumber =
+            place(
+                page.page.number.toArabicIndicDigits(),
+                PageGeometry.PAGE_NUMBER_SIZE,
+                PageGeometry.PAGE_NUMBER_OFFSET,
+            ),
+        quarterTitle =
+            page.page.startingQuarter?.let {
+                place(it.title, PageGeometry.QUARTER_TITLE_SIZE, PageGeometry.QUARTER_TITLE_OFFSET)
+            },
+    )
+}
+
+/**
+ * Draws the image area with its top-left corner at the origin, in Ayah's order: highlight rows, ayah markers,
+ * surah title frames, then the line images on top.
+ *
+ * @param bookmarkColors the bookmarked ayahs of the page: highlighted in the bookmark colour, their marker showing
+ *   the bookmark badge instead of the number.
+ */
+internal fun DrawScope.drawImageArea(
+    page: ReaderPage?,
+    texts: PageTexts?,
+    masks: PageLineMasks?,
+    ornaments: PageOrnaments?,
+    geometry: PageGeometry,
+    colors: AyahColors,
+    textTint: ColorFilter,
+    showSections: Boolean,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
+    selectedAyah: AyahKey?,
+) {
+    if (page != null) {
+        drawHighlights(page, geometry, colors, showSections, bookmarkColors, selectedAyah)
+        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors)
+        ornaments?.chapterHeader?.let { frame ->
+            page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
+        }
+    }
+    if (masks != null) drawLines(masks, geometry, textTint)
+}
+
+private fun DrawScope.drawHighlights(
+    page: ReaderPage,
+    geometry: PageGeometry,
+    colors: AyahColors,
+    showSections: Boolean,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
+    selectedAyah: AyahKey?,
+) {
+    for (ayah in page.page.ayahs) {
+        // Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading.
+        val bookmark = bookmarkColors[ayah.key]
+        val color =
+            when {
+                ayah.key == selectedAyah -> colors.quranSelection
+                bookmark != null -> colors.bookmark(bookmark).selection
+                showSections && ayah.isShadedSection -> colors.quranSection
+                else -> continue
+            }
+        ayah.segments.forEach { drawRect(color, geometry.segmentRect(it)) }
+    }
+}
+
+/**
+ * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with
+ * the bookmark symbol on top, tinted with the bookmark colour (`*_bookmark_verse_marker`, which equals the icon
+ * colour), and no number. Without the badge bitmaps (an older pack) a bookmarked ayah's marker draws plainly.
+ */
+private fun DrawScope.drawMarkers(
+    page: ReaderPage,
+    texts: PageTexts?,
+    ornaments: PageOrnaments?,
+    geometry: PageGeometry,
+    colors: AyahColors,
+    bookmarkColors: Map<AyahKey, BookmarkColor>,
+) {
+    page.page.markers.forEachIndexed { index, marker ->
+        val rect = geometry.markerRect(marker)
+        val bookmark = bookmarkColors[marker.ayah]
+        val symbol = ornaments?.bookmarkSymbol?.takeIf { bookmark != null }
+        val frame = if (symbol != null) ornaments?.badgeFrame ?: ornaments?.verseMarker else ornaments?.verseMarker
+        frame?.let { drawBitmap(it, rect) }
+        if (symbol != null && bookmark != null) {
+            drawBitmap(symbol, rect, colorFilter = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn))
+        } else {
+            texts?.markerNumbers?.getOrNull(index)?.let { drawText(it.layout, topLeft = it.topLeft) }
+        }
+    }
+}
+
+private fun DrawScope.drawLines(
+    masks: PageLineMasks,
+    geometry: PageGeometry,
+    textTint: ColorFilter,
+) {
+    val size = IntSize(geometry.imageWidth, geometry.lineHeight)
+    for (line in 1..Mushaf.LINES_PER_PAGE) {
+        val mask = masks[line] ?: continue
+        drawImage(
+            image = mask,
+            dstOffset = IntOffset(0, geometry.lineTop(line)),
+            dstSize = size,
+            colorFilter = textTint,
+            filterQuality = FilterQuality.Low,
+        )
+    }
+}
+
+/** Draws the header row with its top-left corner at the origin. */
+internal fun DrawScope.drawHeader(texts: PageTexts) {
+    texts.juz?.let { drawText(it.layout, topLeft = it.topLeft) }
+    texts.surahs?.let { drawText(it.layout, topLeft = it.topLeft) }
+}
+
+/** Draws the footer row (frame, page number, quarter title) with its top-left corner at the origin. */
+internal fun DrawScope.drawFooter(
+    page: ReaderPage,
+    texts: FooterTexts,
+    ornaments: PageOrnaments?,
+    geometry: PageGeometry,
+) {
+    val isRight = page.page.isRight
+    val frame =
+        when {
+            page.page.startingQuarter == null -> ornaments?.pageMarker
+            isRight -> ornaments?.quarterMarkerRight
+            else -> ornaments?.quarterMarkerLeft
+        }
+    if (frame != null) {
+        val rect = geometry.footerFrameRect(frame.width, frame.height, isRight)
+        drawImage(
+            image = frame,
+            dstOffset = IntOffset(rect.left.toInt(), rect.top.toInt()),
+            dstSize = IntSize(rect.width.toInt(), rect.height.toInt()),
+            filterQuality = FilterQuality.Low,
+        )
+    }
+    drawText(texts.pageNumber.layout, topLeft = texts.pageNumber.topLeft)
+    texts.quarterTitle?.let { drawText(it.layout, topLeft = it.topLeft) }
+}
+
+/** The tint that turns the black-on-transparent line masks into text of [color]. */
+internal fun textTint(color: Color): ColorFilter = ColorFilter.tint(color, BlendMode.SrcIn)
+
+private fun DrawScope.drawRect(
+    color: Color,
+    rect: IntRect,
+) = drawRect(
+    color = color,
+    topLeft = Offset(rect.left.toFloat(), rect.top.toFloat()),
+    size = Size(rect.width.toFloat(), rect.height.toFloat()),
+)
+
+private fun DrawScope.drawBitmap(
+    image: ImageBitmap,
+    rect: IntRect,
+    colorFilter: ColorFilter? = null,
+) = drawImage(
+    image = image,
+    dstOffset = IntOffset(rect.left, rect.top),
+    dstSize = IntSize(rect.width, rect.height),
+    colorFilter = colorFilter,
+    filterQuality = FilterQuality.Low,
+)
+
+/**
+ * Vertical centre of the ink of this one-line layout, from its top; the line box centre for blank text. Draws
+ * the layout into a bitmap with room above and below the line box (marks may reach outside it) and finds the
+ * first and last inked rows, so it measures what the platform's own font fallback and shaping draw.
+ */
+private fun TextLayoutResult.rasterInkCenterY(): Float {
+    val width = size.width
+    val height = size.height
+    if (width <= 0 || height <= 0) return height / 2f
+    val margin = height
+    val bitmap = ImageBitmap(width, height + 2 * margin)
+    CanvasDrawScope().draw(
+        density = Density(1f),
+        layoutDirection = LayoutDirection.Ltr,
+        canvas = Canvas(bitmap),
+        size = Size(width.toFloat(), bitmap.height.toFloat()),
+    ) {
+        translate(top = margin.toFloat()) { drawText(this@rasterInkCenterY, color = Color.Black) }
+    }
+    val pixels = IntArray(width * bitmap.height)
+    bitmap.readPixels(pixels)
+    val rows = inkedRows(pixels, width) ?: return height / 2f
+    return (rows.first + rows.last + 1) / 2f - margin
+}
+
+/** The first..last row of the [width]-wide ARGB [pixels] that has any non-transparent pixel; `null` when none. */
+internal fun inkedRows(
+    pixels: IntArray,
+    width: Int,
+): IntRange? {
+    val rows = pixels.size / width
+
+    fun inked(row: Int): Boolean = (row * width until (row + 1) * width).any { pixels[it] ushr ALPHA_SHIFT != 0 }
+    val first = (0 until rows).firstOrNull(::inked) ?: return null
+    val last = (rows - 1 downTo first).first(::inked)
+    return first..last
+}
+
+private const val ALPHA_SHIFT = 24
+
+/** The `quran_numbers.ttf` glyph of an ayah number: `U+E900 + ayah - 1`. */
+internal fun markerGlyph(ayah: AyahKey): String = (MARKER_GLYPH_BASE + ayah.ayah - 1).toChar().toString()
+
+private const val MARKER_GLYPH_BASE = 0xE900
