@@ -151,6 +151,21 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun readsThePageGuideForTheSlider() =
+        runTest {
+            val guide = viewModel().pageGuide.value
+            assertEquals(listOf("البقرة", "الإخلاص", "الفلق"), guide?.surahsOn(1)?.map { it.nameArabic })
+            assertEquals(1, guide?.juzOf(1))
+        }
+
+    @Test
+    fun anUnreadableIndexLeavesTheSliderWithoutAGuide() =
+        runTest {
+            mushaf.failingIndexes = true
+            assertNull(viewModel().pageGuide.value)
+        }
+
+    @Test
     fun aBrokenPageLoadsAsNull() =
         runTest {
             mushaf.failingPages += 9

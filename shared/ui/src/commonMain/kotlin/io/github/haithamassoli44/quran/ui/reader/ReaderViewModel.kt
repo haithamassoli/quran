@@ -85,11 +85,17 @@ internal class ReaderViewModel(
     private val mutableSelection = MutableStateFlow<PageSelection?>(null)
     val selection: StateFlow<PageSelection?> = mutableSelection.asStateFlow()
 
+    private val mutablePageGuide = MutableStateFlow<PageGuide?>(null)
+
+    /** The surahs and juz of every page, for the page slider's preview; `null` until the indexes are read. */
+    val pageGuide: StateFlow<PageGuide?> = mutablePageGuide.asStateFlow()
+
     private val settledPage = MutableStateFlow<Int?>(null)
     private var autoHide: Job? = null
 
     init {
         viewModelScope.launch { mutableStartPage.value = resolveStartPage() }
+        viewModelScope.launch { mutablePageGuide.value = loadPageGuide() }
         viewModelScope.launch { saveLastPage() }
         // Like Ayah: the bars greet the reader when the first page appears, then get out of the way of the page.
         autoHide =
@@ -128,6 +134,20 @@ internal class ReaderViewModel(
             throw e
         } catch (e: Exception) {
             logger.e(e) { "Could not load page $number" }
+            null
+        }
+
+    /**
+     * The guide built from the surah and juz indexes; `null` when they cannot be read (the error is logged), in
+     * which case the slider names pages only.
+     */
+    private suspend fun loadPageGuide(): PageGuide? =
+        try {
+            PageGuide(mushaf.surahs(), mushaf.juzs())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logger.w(e) { "Could not read the indexes for the page slider" }
             null
         }
 
