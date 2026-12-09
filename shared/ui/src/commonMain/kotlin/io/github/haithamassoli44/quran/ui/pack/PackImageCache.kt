@@ -3,6 +3,7 @@ package io.github.haithamassoli44.quran.ui.pack
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import io.github.haithamassoli44.quran.core.util.LruMap
 import io.github.haithamassoli44.quran.data.pack.DataPackFiles
 import io.github.haithamassoli44.quran.data.pack.Ornament
 import kotlinx.coroutines.CancellationException

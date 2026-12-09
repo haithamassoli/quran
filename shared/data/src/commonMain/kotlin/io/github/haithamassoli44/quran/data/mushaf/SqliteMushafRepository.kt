@@ -7,7 +7,7 @@ import io.github.haithamassoli44.quran.core.mushaf.Mushaf
 import io.github.haithamassoli44.quran.core.mushaf.MushafPage
 import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
 import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
-import io.github.haithamassoli44.quran.data.sqlite.LruCache
+import io.github.haithamassoli44.quran.core.util.LruMap
 import io.github.haithamassoli44.quran.data.sqlite.ReadOnlyDatabase
 
 /**
@@ -23,7 +23,7 @@ internal class SqliteMushafRepository(
     private var surahs: List<SurahEntry>? = null
     private var juzs: List<JuzEntry>? = null
     private var quarters: List<QuarterEntry>? = null
-    private val pages = LruCache<Int, MushafPage>(capacity = PAGE_CACHE_SIZE)
+    private val pages = LruMap<Int, MushafPage>(capacity = PAGE_CACHE_SIZE)
 
     override suspend fun page(number: Int): MushafPage {
         require(Mushaf.isValidPage(number)) { "No such page: $number" }
