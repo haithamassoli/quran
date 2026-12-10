@@ -234,7 +234,7 @@ Kotlin (Gradle, run from the repository root):
 | `./gradlew detektBaseline` / `./gradlew updateLintBaseline` | Rewrite the baselines, after fixing old findings or to record the findings of a new check |
 | `./gradlew check` | All unit tests (JVM, Android host, JS, iOS simulator; the last one needs macOS), detekt and Android Lint |
 | `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
-| `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only) |
+| `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only); `-Paywabayan.iosTestDevice=<UDID>` runs them on a simulator that is already booted (a SimPilot lease) instead of letting Gradle boot one |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
 | `./gradlew :shared:core:jsBrowserProductionLibraryDistribution` | Build the `@aywabayan/core` JavaScript and TypeScript declarations |
 
