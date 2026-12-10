@@ -161,7 +161,8 @@ private fun TafsirBody(
         val selected = state.selected.toString()
         if (author != null) {
             item(key = "$selected:author", contentType = "author") {
-                SectionSlice(first = true, last = parts.isEmpty()) {
+                // Never the last slice: the text, its spinner or the missing-text notice always follows it.
+                SectionSlice(first = true, last = false) {
                     Text(text = author, fontSize = 13.sp, color = colors.secondaryText)
                 }
             }
