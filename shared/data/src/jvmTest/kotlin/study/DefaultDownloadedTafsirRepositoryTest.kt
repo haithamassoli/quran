@@ -193,6 +193,83 @@ class DefaultDownloadedTafsirRepositoryTest {
         }
 
     @Test
+    fun aRollBackWhoseSourceLookupFailsStillReleasesTheBook() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val source = FaultySource(DirectoryTafsirSource(files) { sourceDirectory.path })
+            val repository = backgroundScope.repository(source = source)
+            repository.downloadedTafsirs(ayah)
+            files.failCopyAfterWriting = true
+            source.failHas = true
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+
+            // The copy's error is the one reported; the roll-back's own is attached to it.
+            assertEquals(TafsirOperationException.Reason.Storage, failure.reason)
+            assertEquals(listOf("source lookup failed (test)"), failure.suppressedExceptions.map { it.message })
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+
+            files.failCopyAfterWriting = false
+            source.failHas = false
+            repository.download(JALALAYN)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+        }
+
+    @Test
+    fun aRollBackRemovesTheTemporaryFileEvenWhenTheStorageFolderCannotBeFoundAgain() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            var broken = false
+            val repository =
+                backgroundScope.repository(
+                    directory = {
+                        check(!broken) { "storage not mounted (test)" }
+                        storageDirectory.path
+                    },
+                )
+            repository.downloadedTafsirs(ayah)
+            files.onCopied = { broken = true }
+            files.failCopyAfterWriting = true
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+
+            assertEquals(TafsirOperationException.Reason.Storage, failure.reason)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+
+            files.onCopied = {}
+            files.failCopyAfterWriting = false
+            broken = false
+            repository.download(JALALAYN)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+        }
+
+    @Test
+    fun aRollBackThatCannotRemoveTheTemporaryFileStillReleasesTheBook() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+            repository.downloadedTafsirs(ayah)
+            files.failCopyAfterWriting = true
+            files.onCopied = { files.failDelete = true }
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+
+            assertEquals(TafsirOperationException.Reason.Storage, failure.reason)
+            assertEquals(listOf("delete refused (test)"), failure.suppressedExceptions.map { it.message })
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+
+            files.onCopied = {}
+            files.failCopyAfterWriting = false
+            files.failDelete = false
+            // The next copy writes over the leftover.
+            repository.download(JALALAYN)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+        }
+
+    @Test
     fun aFileOfAnotherBookIsRefused() =
         runTest {
             TafsirFixtures.create(sourceDirectory, JALALAYN, metaSlug = RAZI)

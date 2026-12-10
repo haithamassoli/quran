@@ -47,6 +47,9 @@ internal class FaultyTafsirFiles(
 
     @Volatile var failCopyAfterWriting = false
 
+    /** Runs once a copy has written its file, before [failCopyAfterWriting] takes effect: to break things midway. */
+    @Volatile var onCopied: () -> Unit = {}
+
     /** Source paths of every copy started, in order. */
     val copies: MutableList<String> = CopyOnWriteArrayList()
 
@@ -80,8 +83,21 @@ internal class FaultyTafsirFiles(
         startedOf(slug).complete(Unit)
         gates[slug]?.await()
         real.copy(sourcePath, targetPath, onProgress)
+        onCopied()
         if (failCopyAfterWriting) throw TafsirFileException("disk full (test)")
     }
 
     private fun startedOf(slug: String) = started.getOrPut(slug) { CompletableDeferred() }
+}
+
+/** [real] with a switchable failure of [has], as when the source's index cannot be read. */
+internal class FaultySource(
+    private val real: TafsirSource,
+) : TafsirSource by real {
+    @Volatile var failHas = false
+
+    override suspend fun has(slug: String): Boolean {
+        check(!failHas) { "source lookup failed (test)" }
+        return real.has(slug)
+    }
 }

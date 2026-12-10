@@ -41,10 +41,11 @@ private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadSt
  *   change made after it. A failed scan is retried by the next call that needs it.
  * - **Installing.** A request claims its book (as [TafsirDownloadState.Queued]) before it waits for its turn, so
  *   repeated taps start one copy. The copy goes to `<slug>.db.tmp`, is checked ([downloadedTafsirProblem]), and
- *   only then renamed over `<slug>.db`; a failure or cancellation before that rename removes only the temporary
- *   file, and the rename and the [TafsirDownloadState.Downloaded] state that follows it cannot be cancelled
- *   halfway. The copy runs in the application [scope], like the data pack's install: leaving the screen that
- *   asked for it does not stop it, and the caller still waits for it and gets its error.
+ *   only then renamed over `<slug>.db`; the rename and the [TafsirDownloadState.Downloaded] state that follows
+ *   it cannot be cancelled halfway. A failure or cancellation before that rename puts the book back in the state
+ *   it was claimed from, whatever else fails on the way ([rollBack]), and removes only the temporary file. The
+ *   copy runs in the application [scope], like the data pack's install: leaving the screen that asked for it
+ *   does not stop it, and the caller still waits for it and gets its error.
  * - **Reading and deleting** go through the per-book lock of [DownloadedTafsirStorage], so a deletion never
  *   closes a connection in use, and a reader never opens a file that is being replaced.
  */
@@ -123,21 +124,48 @@ internal class DefaultDownloadedTafsirRepository(
             }
     }
 
-    /** Installs [slug], which the caller has claimed; any way out but the commit returns it to where it was. */
+    /**
+     * Installs [slug], which the caller has claimed. Any way out but the commit rolls it back, and the error that
+     * ended the attempt is the one thrown: what fails during the roll-back is attached to it as suppressed, never
+     * in its place.
+     */
     private suspend fun installClaimed(slug: String) {
+        var temporary: String? = null
         var committed = false
-        try {
-            copyLock.withLock { install(slug) { committed = true } }
-        } catch (e: TafsirFileException) {
-            throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
-        } finally {
-            if (!committed) {
-                withContext(NonCancellable + io) {
-                    disk.deleteQuietly(disk.temporaryPathOf(slug))
-                    setState(slug, disk.notInstalledState(slug))
-                }
+        // runCatching, not finally: the roll-back needs the failure, to attach its own to it.
+        val outcome =
+            runCatching {
+                val staged = disk.temporaryPathOf(slug).also { temporary = it }
+                copyLock.withLock { install(slug, staged) { committed = true } }
             }
+        val failure = outcome.exceptionOrNull() ?: return
+        val reported =
+            if (failure is TafsirFileException) {
+                TafsirOperationException(TafsirOperationException.Reason.Storage, failure.message.orEmpty(), failure)
+            } else {
+                failure
+            }
+        if (!committed) {
+            withContext(NonCancellable + io) { rollBack(slug, temporary) }.forEach(reported::addSuppressed)
         }
+        throw reported
+    }
+
+    /**
+     * Returns [slug] from Queued or Downloading to its not-installed state, and removes the attempt's [temporary]
+     * file. Never throws: the state is set whatever fails, and the failures are returned. The state comes last,
+     * as setting it lets a new attempt start and write its own temporary file.
+     */
+    private suspend fun rollBack(
+        slug: String,
+        temporary: String?,
+    ): List<Exception> {
+        val problems = mutableListOf<Exception>()
+        if (temporary != null) bestEffort(problems) { files.delete(temporary) }
+        // When even the source cannot be asked, the next attempt asks it again and reports its error.
+        val next = bestEffort(problems) { disk.notInstalledState(slug) } ?: TafsirDownloadState.NotDownloaded
+        setState(slug, next)
+        return problems
     }
 
     /**
@@ -147,11 +175,10 @@ internal class DefaultDownloadedTafsirRepository(
      */
     private suspend fun install(
         slug: String,
+        temporary: String,
         onCommitted: () -> Unit,
     ) {
         setState(slug, TafsirDownloadState.Downloading(0f))
-        val path = storage.pathFor(slug)
-        val temporary = disk.temporaryPathOf(slug)
         withContext(io) {
             files.createDirectories(storage.directory())
             var percent = 0
@@ -248,6 +275,22 @@ private fun CatalogStates.with(
 
 private fun CatalogStates.installedSlugs(): Set<String> =
     filter { it.second == TafsirDownloadState.Downloaded }.mapTo(mutableSetOf()) { it.first.slug }
+
+/** Runs [action], adding what it throws to [problems] instead; for a roll-back that has to reach its end. */
+private inline fun <T> bestEffort(
+    problems: MutableList<Exception>,
+    action: () -> T,
+): T? =
+    try {
+        action()
+    } catch (
+        // The roll-back runs platform file and source code that can fail in ways common code cannot name, and
+        // must still restore the book's state; what it catches is reported with the original error.
+        @Suppress("TooGenericExceptionCaught") e: Exception,
+    ) {
+        problems += e
+        null
+    }
 
 /** Downloaded books use negative ids, apart from the bundled ones (1..6); the catalog order keeps them stable. */
 private fun DownloadableTafsir.toBook(): TafsirBook =
