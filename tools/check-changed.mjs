@@ -174,7 +174,12 @@ function plan(areas, files, options, root) {
     if (!options.ios) skip = { requested: "--no-ios" };
     else if (!hasXcode()) skip = { missing: "needs macOS with Xcode" };
     else if (gradleMissing(root)) skip = { missing: gradleMissing(root) };
-    add("ios unit tests", ["./gradlew", "iosSimulatorArm64Test", "--continue"], skip);
+    // On a machine whose simulators are shared, SIMPILOT_UDID names the one leased for this run (`simpilot
+    // acquire`): the tests then use it instead of booting a simulator of their own.
+    const device = process.env.SIMPILOT_UDID
+      ? [`-Paywabayan.iosTestDevice=${process.env.SIMPILOT_UDID}`]
+      : [];
+    add("ios unit tests", ["./gradlew", "iosSimulatorArm64Test", "--continue", ...device], skip);
     // A generic destination needs no simulator. ARCHS=arm64: the shared modules have no x86_64 simulator target.
     add(
       "xcode build",

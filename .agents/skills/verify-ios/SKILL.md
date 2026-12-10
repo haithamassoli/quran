@@ -25,7 +25,8 @@ Simulators may be shared with other agents and with the user.
   It prints `SIMPILOT_UDID` and `SIMPILOT_TOKEN`. Use only that UDID, run `simpilot heartbeat --token <TOKEN>` at
   least every 10 minutes, and **release the lease however the verification ends**, including a failed build or
   check, or stopping early: `simpilot release --token <TOKEN>`. Never boot, shut down, erase or delete
-  simulators yourself, and never use `booted` as a device name.
+  simulators yourself, and never use `booted` as a device name. Run `pnpm check:changed` with `SIMPILOT_UDID`
+  exported, so its iOS tests use the leased simulator instead of booting one.
 - **Otherwise** use a simulator the user names, or one that is already booted (`xcrun simctl list devices booted`),
   always by its UDID. Do not create or erase simulators unless the user asked for it.
 
