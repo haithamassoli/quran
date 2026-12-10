@@ -1,0 +1,296 @@
+package com.haithamassoli.aywabayan.data.study
+
+import app.cash.turbine.test
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/**
+ * [DefaultDownloadedTafsirRepository] on real files and real SQLite: synthetic databases in temporary folders,
+ * with [FaultyTafsirFiles] for the failures a disk rarely produces on demand and for holding a copy midway.
+ * The waits are on explicit signals, never on time.
+ */
+class DefaultDownloadedTafsirRepositoryTest {
+    private val sourceDirectory = TafsirFixtures.directory()
+    private val storageDirectory = TafsirFixtures.directory()
+    private val files = FaultyTafsirFiles()
+    private val ayah = AyahKey(1, 1)
+
+    private fun CoroutineScope.repository(
+        source: TafsirSource = DirectoryTafsirSource(files) { sourceDirectory.path },
+        directory: suspend () -> String = { storageDirectory.path },
+    ) = DefaultDownloadedTafsirRepository(
+        storage = DownloadedTafsirStorage(directory, files),
+        source = source,
+        files = files,
+        scope = this,
+    )
+
+    private fun DefaultDownloadedTafsirRepository.stateOf(slug: String) =
+        tafsirs.value.first { it.first.slug == slug }.second
+
+    private fun installed(slug: String) = File(storageDirectory, "$slug.db")
+
+    private fun entry(slug: String): TafsirEntry {
+        val tafsir = requireNotNull(DownloadableTafsirs.find(slug))
+        val id = -(DownloadableTafsirs.all.indexOf(tafsir) + 1)
+        return TafsirEntry(TafsirBook(id, slug, tafsir.nameArabic, tafsir.authorArabic), "$slug 1:1")
+    }
+
+    // Start-up
+
+    @Test
+    fun installedBooksAreFoundAtStartUp() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+        }
+
+    @Test
+    fun invalidInstallationsAndLeftoversAreRemovedAtStartUp() =
+        runTest {
+            File(storageDirectory, "$MUQATIL.db").writeText("not a database")
+            TafsirFixtures.create(storageDirectory, NASAFI, metaSlug = RAZI)
+            TafsirFixtures.create(storageDirectory, RAZI, withTexts = false)
+            TafsirFixtures.create(storageDirectory, JALALAYN, fileName = "$JALALAYN.db.tmp")
+            listOf(MUQATIL, NASAFI, RAZI).forEach { TafsirFixtures.create(sourceDirectory, it) }
+            val repository = backgroundScope.repository()
+
+            assertEquals(emptyList(), repository.downloadedTafsirs(ayah))
+            listOf(MUQATIL, NASAFI, RAZI).forEach {
+                assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(it), it)
+                assertFalse(installed(it).exists(), it)
+            }
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+        }
+
+    @Test
+    fun booksNoSourceHasAreUnavailableAndCannotBeDownloaded() =
+        runTest {
+            val repository = backgroundScope.repository()
+            repository.downloadedTafsirs(ayah)
+
+            assertEquals(TafsirDownloadState.Unavailable, repository.stateOf(JALALAYN))
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+            assertEquals(TafsirOperationException.Reason.SourceUnavailable, failure.reason)
+            assertTrue(files.copies.isEmpty())
+        }
+
+    @Test
+    fun aQueryMadeBeforeTheScanEndsWaitsForIt() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            val scanMayEnd = CompletableDeferred<Unit>()
+            val source =
+                object : TafsirSource by DirectoryTafsirSource(files, { sourceDirectory.path }) {
+                    override suspend fun has(slug: String): Boolean {
+                        scanMayEnd.await()
+                        return false
+                    }
+                }
+            val repository = backgroundScope.repository(source = source)
+
+            // Before the fix this read the placeholder states and returned nothing.
+            val query = async { repository.downloadedTafsirs(ayah) }
+            scanMayEnd.complete(Unit)
+
+            assertEquals(listOf(entry(JALALAYN)), query.await())
+        }
+
+    @Test
+    fun aFailedScanIsRetriedByTheNextCall() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            var broken = true
+            val repository =
+                backgroundScope.repository(
+                    directory = {
+                        check(!broken) { "storage not mounted (test)" }
+                        storageDirectory.path
+                    },
+                )
+
+            assertFailsWith<IllegalStateException> { repository.downloadedTafsirs(ayah) }
+            broken = false
+
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+            assertTrue(installed(JALALAYN).exists())
+        }
+
+    // Installing
+
+    @Test
+    fun downloadingInstallsAReadableBook() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+
+            repository.download(JALALAYN)
+
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+        }
+
+    @Test
+    fun aFailedCopyLeavesNothingBehindAndCanBeRetried() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+            files.failCopyAfterWriting = true
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+
+            assertEquals(TafsirOperationException.Reason.Storage, failure.reason)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(installed(JALALAYN).exists())
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+
+            files.failCopyAfterWriting = false
+            repository.download(JALALAYN)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+        }
+
+    @Test
+    fun aFileOfAnotherBookIsRefused() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN, metaSlug = RAZI)
+            val repository = backgroundScope.repository()
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.download(JALALAYN) }
+
+            assertEquals(TafsirOperationException.Reason.InvalidFile, failure.reason)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(installed(JALALAYN).exists())
+        }
+
+    @Test
+    fun cancellingADownloadLeavesTheBookAsItWas() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+            files.hold(JALALAYN)
+
+            val download = launch { repository.download(JALALAYN) }
+            files.awaitCopyStarted(JALALAYN)
+            download.cancelAndJoin()
+
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(installed(JALALAYN).exists())
+            assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+        }
+
+    @Test
+    fun anInstalledBookIsNotCopiedAgain() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            TafsirFixtures.create(sourceDirectory, JALALAYN, texts = mapOf(ayah to "other text"))
+            val repository = backgroundScope.repository()
+
+            repository.download(JALALAYN)
+
+            assertTrue(files.copies.isEmpty())
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+        }
+
+    @Test
+    fun repeatedRequestsWaitingBehindAnotherDownloadCopyOnce() =
+        runTest {
+            listOf(JALALAYN, MUQATIL).forEach { TafsirFixtures.create(sourceDirectory, it) }
+            val repository = backgroundScope.repository()
+            repository.downloadedTafsirs(ayah)
+            files.hold(JALALAYN)
+
+            val first = launch { repository.download(JALALAYN) }
+            files.awaitCopyStarted(JALALAYN)
+            val queued = List(3) { launch(start = CoroutineStart.UNDISPATCHED) { repository.download(MUQATIL) } }
+
+            assertEquals(TafsirDownloadState.Queued, repository.stateOf(MUQATIL))
+            files.release(JALALAYN)
+            (queued + first).forEach { it.join() }
+
+            assertEquals(1, files.copies.count { it.endsWith("$MUQATIL.db") })
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(MUQATIL))
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+        }
+
+    // Deleting and reading
+
+    @Test
+    fun aDeletionThePlatformRefusesKeepsTheBookInstalled() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val repository = backgroundScope.repository()
+            repository.downloadedTafsirs(ayah)
+            files.failDelete = true
+
+            val failure = assertFailsWith<TafsirOperationException> { repository.delete(JALALAYN) }
+
+            assertEquals(TafsirOperationException.Reason.Storage, failure.reason)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+
+            files.failDelete = false
+            repository.delete(JALALAYN)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(installed(JALALAYN).exists())
+        }
+
+    @Test
+    fun installedEmitsOnInstallAndDeletionButNotOnProgress() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            TafsirFixtures.create(sourceDirectory, MUQATIL)
+            val repository = backgroundScope.repository()
+
+            repository.installed.test {
+                assertEquals(setOf(JALALAYN), awaitItem())
+
+                repository.download(MUQATIL)
+                assertEquals(setOf(JALALAYN, MUQATIL), awaitItem())
+
+                repository.delete(JALALAYN)
+                assertEquals(setOf(MUQATIL), awaitItem())
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun anUnreadableBookDoesNotHideTheOthers() =
+        runTest {
+            listOf(JALALAYN, MUQATIL).forEach { TafsirFixtures.create(storageDirectory, it) }
+            val repository = backgroundScope.repository()
+            repository.downloadedTafsirs(ayah)
+
+            // Damaged after the start-up check, before its first read.
+            installed(MUQATIL).writeText("damaged")
+
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+        }
+
+    private companion object {
+        const val JALALAYN = "jalalayn"
+        const val MUQATIL = "muqatil"
+        const val NASAFI = "nasafi"
+        const val RAZI = "razi"
+    }
+}

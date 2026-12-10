@@ -11,6 +11,8 @@ import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.FileDatabaseStore
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
+import com.haithamassoli.aywabayan.data.study.AssetTafsirSource
+import com.haithamassoli.aywabayan.data.study.TafsirSource
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -34,17 +36,11 @@ internal actual fun platformDataModule(): Module =
 
         // Downloaded tafsirs go in noBackupFilesDir so they are not restored from an old cloud backup.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
-            val dir = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY)
-            val path: suspend () -> String = { dir.apply { mkdirs() }.absolutePath }
-            path
+            val path = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY).absolutePath
+            val directory: suspend () -> String = { path }
+            directory
         }
-        // The source is bundled as APK assets under "downloadable-tafsirs/" (when the pack includes them).
-        single<suspend () -> String>(named(TAFSIR_SOURCE_DIR)) {
-            val context: Context = get()
-            val dir = context.noBackupFilesDir.resolve(INSTALLED_PACK_DIRECTORY).resolve("downloadable-tafsirs")
-            val path: suspend () -> String = { dir.absolutePath }
-            path
-        }
+        single<TafsirSource> { AssetTafsirSource(get<Context>().assets) }
     }
 
 internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<AyWaBayanDatabase> {

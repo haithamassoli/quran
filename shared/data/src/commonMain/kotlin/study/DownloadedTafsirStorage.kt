@@ -1,37 +1,71 @@
 package com.haithamassoli.aywabayan.data.study
 
+import androidx.sqlite.SQLiteConnection
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
- * Manages the per-tafsir `.db` files in the app's internal storage. Each downloaded tafsir is a standalone
- * SQLite database at `{directory}/{slug}.db`; opening and querying it is the same `ReadOnlyDatabase` used for
- * the pack databases.
+ * The per-tafsir `.db` files in the app's private storage, each a standalone SQLite database at
+ * `{directory}/{slug}.db`, read through the same [ReadOnlyDatabase] as the pack databases.
  *
- * Connections are opened lazily and cached by slug so a tafsir viewer that scrolls through ayahs reuses the
- * same connection.
+ * Each book has one lock that covers a whole read (opening the connection included) and every change to its
+ * file. So a deletion or replacement waits for the read in progress, closes the cached connection, and changes
+ * the file before the next read can open it again; a reader never uses a connection that was closed under it,
+ * and never caches one to a file that is about to go. Books do not wait for each other.
  */
 internal class DownloadedTafsirStorage(
     private val directory: suspend () -> String,
+    private val files: TafsirFiles,
 ) {
-    // One connection per slug, opened on first query. The map itself is guarded by the mutex.
-    private val databases = mutableMapOf<String, ReadOnlyDatabase>()
-    private val mutex = Mutex()
+    private class Slot {
+        val lock = Mutex()
 
-    /** The absolute path where a tafsir's database should be stored. */
+        /** Opened on the first read and reused, so scrolling through ayahs does not reopen the file. */
+        var database: ReadOnlyDatabase? = null
+    }
+
+    // The catalog is fixed, so the map never changes and needs no lock of its own.
+    private val slots = DownloadableTafsirs.all.associate { it.slug to Slot() }
+
+    suspend fun directory(): String = directory.invoke()
+
+    /** The absolute path of the database of [slug]. */
     suspend fun pathFor(slug: String): String = "${directory()}/$slug.db"
 
-    /** A read-only connection to the database of [slug], opened on first use. */
-    suspend fun database(slug: String): ReadOnlyDatabase =
-        mutex.withLock { databases.getOrPut(slug) { ReadOnlyDatabase { pathFor(slug) } } }
+    /** Runs [block] on the database of [slug]; `null` when the book is not on disk. */
+    suspend fun <T> read(
+        slug: String,
+        block: (SQLiteConnection) -> T,
+    ): T? {
+        val slot = slotOf(slug)
+        return slot.lock.withLock {
+            val path = pathFor(slug)
+            if (!withContext(Dispatchers.IO) { files.exists(path) }) return@withLock null
+            val database = slot.database ?: ReadOnlyDatabase { path }.also { slot.database = it }
+            database.read(block)
+        }
+    }
 
     /**
-     * Closes the cached connection for [slug], if one was opened. Called before deleting the file so the
-     * connection is not reused on a file that is about to disappear.
+     * Runs [block] with the file of [slug] to itself: no read is in progress, the cached connection is closed,
+     * and no read starts until [block] returns. [block] receives the path of the database.
      */
-    suspend fun evict(slug: String) {
-        val db = mutex.withLock { databases.remove(slug) }
-        db?.close()
+    suspend fun <T> exclusive(
+        slug: String,
+        block: suspend (path: String) -> T,
+    ): T {
+        val slot = slotOf(slug)
+        return slot.lock.withLock {
+            slot.database?.close()
+            slot.database = null
+            block(pathFor(slug))
+        }
     }
+
+    private fun slotOf(slug: String): Slot = requireNotNull(slots[slug]) { "$slug is not in the catalog" }
 }

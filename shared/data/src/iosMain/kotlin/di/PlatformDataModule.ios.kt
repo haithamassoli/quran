@@ -9,6 +9,9 @@ import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
+import com.haithamassoli.aywabayan.data.study.BUNDLED_TAFSIRS_DIRECTORY
+import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
+import com.haithamassoli.aywabayan.data.study.TafsirSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
@@ -28,13 +31,14 @@ internal actual fun platformDataModule(): Module =
 
         // Downloaded tafsirs go in Application Support, next to the Room database.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
-            val path: suspend () -> String = { "${applicationSupportDirectory()}/downloaded-tafsirs" }
-            path
+            val directory: suspend () -> String = { "${applicationSupportDirectory()}/downloaded-tafsirs" }
+            directory
         }
-        // On iOS the source is the bundle's quran-data/downloadable-tafsirs folder.
-        single<suspend () -> String>(named(TAFSIR_SOURCE_DIR)) {
-            val path: suspend () -> String = { "${NSBundle.mainBundle.resourcePath}/quran-data/downloadable-tafsirs" }
-            path
+        // A development build may bundle the databases (QURAN_TAFSIRS_DIR, see the README); otherwise none exist.
+        single<TafsirSource> {
+            DirectoryTafsirSource(files = get()) {
+                NSBundle.mainBundle.resourcePath?.let { "$it/$BUNDLED_TAFSIRS_DIRECTORY" }
+            }
         }
     }
 

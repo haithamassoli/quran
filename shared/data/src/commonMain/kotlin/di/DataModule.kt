@@ -21,7 +21,8 @@ import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirStorage
 import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
-import com.haithamassoli.aywabayan.data.study.TafsirFileOperations
+import com.haithamassoli.aywabayan.data.study.TafsirFiles
+import com.haithamassoli.aywabayan.data.study.platformTafsirFiles
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -64,13 +65,14 @@ val dataModule: Module =
             SqliteStudyRepository(study = databases.study, core = databases.core)
         }
 
-        // Downloaded tafsirs: each in its own .db file, copied from the builder output on "download".
-        single { DownloadedTafsirStorage(directory = get(named(TAFSIR_STORAGE_DIR))) }
+        // Downloaded tafsirs: each in its own .db file, installed from the platform's TafsirSource.
+        single<TafsirFiles> { platformTafsirFiles() }
+        single { DownloadedTafsirStorage(directory = get(named(TAFSIR_STORAGE_DIR)), files = get()) }
         single<DownloadedTafsirRepository> {
             DefaultDownloadedTafsirRepository(
                 storage = get(),
-                sourceDirectory = get(named(TAFSIR_SOURCE_DIR)),
-                files = TafsirFileOperations(),
+                source = get(),
+                files = get(),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             )
         }
@@ -79,12 +81,10 @@ val dataModule: Module =
 /** Koin qualifier for a `suspend () -> String` returning the directory where downloaded tafsirs are stored. */
 internal const val TAFSIR_STORAGE_DIR = "tafsirStorageDir"
 
-/** Koin qualifier for a `suspend () -> String` returning the directory where tafsir .db files can be copied from. */
-internal const val TAFSIR_SOURCE_DIR = "tafsirSourceDir"
-
 /**
  * Platform bindings: a `RoomDatabase.Builder<AyWaBayanDatabase>` and a `DataStore<Preferences>` that point at
  * the place where the platform keeps app-private files, plus the [com.haithamassoli.aywabayan.data.pack.BundledPack]
- * and [com.haithamassoli.aywabayan.data.pack.DatabaseStore] of the data pack.
+ * and [com.haithamassoli.aywabayan.data.pack.DatabaseStore] of the data pack, the folder for downloaded tafsirs
+ * ([TAFSIR_STORAGE_DIR]) and the [com.haithamassoli.aywabayan.data.study.TafsirSource] they are installed from.
  */
 internal expect fun platformDataModule(): Module

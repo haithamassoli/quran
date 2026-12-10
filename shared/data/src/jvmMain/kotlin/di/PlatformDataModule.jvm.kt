@@ -9,6 +9,8 @@ import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.DirectoryPack
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
+import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
+import com.haithamassoli.aywabayan.data.study.TafsirSource
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -25,18 +27,17 @@ internal actual fun platformDataModule(): Module =
 
         // Downloaded tafsirs go next to the app data.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
-            val dir = File(appDataDirectory(), "downloaded-tafsirs")
-            val path: suspend () -> String = { dir.apply { mkdirs() }.absolutePath }
-            path
+            val path = File(appDataDirectory(), "downloaded-tafsirs").absolutePath
+            val directory: suspend () -> String = { path }
+            directory
         }
-        // On the JVM the source is a "downloadable-tafsirs" sibling of the pack directory.
-        single<suspend () -> String>(named(TAFSIR_SOURCE_DIR)) {
-            val pack = get<DirectoryPack>()
-            val path: suspend () -> String = {
-                val packDir = DirectoryPack.configuredDirectory() ?: File(appDataDirectory(), "quran-data")
-                File(packDir.parentFile ?: packDir, "downloadable-tafsirs").absolutePath
+        // QURAN_TAFSIRS_DIR (system property or environment variable) names a folder of <slug>.db files, such as
+        // the tafsir builder's output; otherwise ~/.quran/downloadable-tafsirs.
+        single<TafsirSource> {
+            DirectoryTafsirSource(files = get()) {
+                val configured = System.getProperty(TAFSIRS_DIR_SETTING) ?: System.getenv(TAFSIRS_DIR_SETTING)
+                (configured?.let(::File) ?: File(appDataDirectory(), "downloadable-tafsirs")).absolutePath
             }
-            path
         }
     }
 
@@ -45,3 +46,5 @@ internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase>
 
 /** `~/.quran`, created on first use. */
 private fun appDataDirectory(): File = File(System.getProperty("user.home"), ".quran").apply { mkdirs() }
+
+private const val TAFSIRS_DIR_SETTING = "QURAN_TAFSIRS_DIR"
