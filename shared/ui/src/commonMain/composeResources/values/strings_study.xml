@@ -82,7 +82,19 @@
 
     <!-- Tafsir manager screen -->
     <string name="study_tafsir_manager_title">Downloadable tafsirs</string>
-    <string name="study_tafsir_manager_download">Download</string>
-    <string name="study_tafsir_manager_delete">Delete</string>
+    <string name="study_tafsir_manager_download">Download %1$s</string>
+    <string name="study_tafsir_manager_delete">Delete %1$s</string>
+    <string name="study_tafsir_manager_queued">%1$s is waiting to download</string>
+    <string name="study_tafsir_manager_downloading">Downloading %1$s</string>
+    <string name="study_tafsir_manager_not_available">Not available yet</string>
+    <string name="study_tafsir_manager_size_kb">%1$s KB</string>
+    <string name="study_tafsir_manager_size_mb">%1$s MB</string>
+    <string name="study_tafsir_manager_delete_title">Delete %1$s?</string>
+    <string name="study_tafsir_manager_delete_confirm">Delete</string>
+    <string name="study_tafsir_manager_delete_cancel">Cancel</string>
+    <string name="study_tafsir_manager_error_unavailable">This tafsir is not available on this device yet.</string>
+    <string name="study_tafsir_manager_error_invalid">The downloaded file is damaged. Try again.</string>
+    <string name="study_tafsir_manager_error_download">The tafsir could not be saved. Check the free space on your device.</string>
+    <string name="study_tafsir_manager_error_delete">The tafsir could not be deleted.</string>
     <string name="study_tafsir_manager_button">More tafsirs</string>
 </resources>

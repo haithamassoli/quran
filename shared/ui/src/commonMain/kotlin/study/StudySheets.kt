@@ -101,7 +101,7 @@ fun TafsirScreen(
     )
 }
 
-/** Full screen: browsing and downloading the 22 additional tafsirs. */
+/** Full screen: browsing, downloading and deleting the 22 additional tafsirs. */
 @Composable
 fun TafsirManagerScreen(
     onBack: () -> Unit,
@@ -113,6 +113,7 @@ fun TafsirManagerScreen(
         state = state,
         onDownload = viewModel::download,
         onDelete = viewModel::delete,
+        onMessageDismiss = viewModel::messageShown,
         onBack = onBack,
         modifier = modifier,
     )
