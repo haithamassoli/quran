@@ -288,7 +288,9 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job runs `tools/changes.mjs`, which maps the changed paths to the jobs below and starts only those (`pnpm check:changed` uses the same rules locally). A path no rule covers starts every job, and so does a failure to compute the diff. The same job runs the tests of those rules (`node --test tools/changes.test.mjs`).
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job runs `tools/changes.mjs`, which maps the changed paths to the jobs below and starts only those (`pnpm check:changed` uses the same rules locally). A path no rule covers starts every job, and so does a failure to compute the diff. The same job runs the tests of those rules and of `pnpm check:changed` (`node --test tools/changes.test.mjs tools/check-changed.test.mjs`).
+
+The table summarises the rules; `tools/changes.mjs` is the authority.
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
@@ -296,7 +298,7 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 | `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
-| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
+| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
 | `kotlin` | Ubuntu | `shared`, `apps/android`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, debug APK (uploaded as an artifact), Android Lint |
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |

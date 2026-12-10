@@ -2,14 +2,15 @@
 // .github/workflows/ci.yml runs this file to decide which jobs run, and `pnpm check:changed`
 // (tools/check-changed.mjs) imports it to decide which checks run locally.
 //
-//   node tools/changes.mjs ci              in CI: diff the event's commits, print area=true|false lines
-//   node tools/changes.mjs classify <path>...   print the areas of the given paths
+//   node tools/changes.mjs ci                     in CI: diff the event's commits, print area=true|false lines
+//   node tools/changes.mjs check-output <file>    in CI: fail unless <file> holds exactly those lines
+//   node tools/changes.mjs classify <path>...     print the areas of the given paths
 //
 // A path that no area claims and that is not known to be inert affects every area: a new kind of file is
 // checked by everything until a rule says otherwise. Plain Node, no dependencies.
 
 import { execFileSync } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 export const AREAS = ["web", "kotlin", "ios", "tools", "swift", "workflows"];
@@ -126,8 +127,10 @@ function diffFiles(from, to) {
 
 /**
  * Files changed on this branch since its merge base with `base`: committed, staged and unstaged changes, deleted
- * files, and untracked files that are not ignored (also listed on their own in `untracked`). Throws when any of
- * it cannot be determined.
+ * files, and untracked files that are not ignored (also listed on their own in `untracked`). Staged paths count
+ * even when the working tree has been changed back. `indexDiffers` lists the staged files whose working-tree
+ * copy is not what is staged: the checks run on the working tree, not on what would be committed. Throws when
+ * any of it cannot be determined.
  */
 export function localChanges(base, cwd, env = process.env) {
   let mergeBase;
@@ -138,9 +141,15 @@ export function localChanges(base, cwd, env = process.env) {
       `Cannot find the merge base of HEAD and ${base}. Fetch it (git fetch origin) or pass --base <ref>.\n${error.message}`,
     );
   }
-  const tracked = splitNul(git(["diff", "-z", "--no-renames", "--name-only", mergeBase], cwd, env));
+  const names = (...args) =>
+    splitNul(git(["diff", "-z", "--no-renames", "--name-only", ...args], cwd, env));
+  const workingTree = names(mergeBase);
+  const index = names("--cached", mergeBase);
   const untracked = splitNul(git(["ls-files", "-z", "--others", "--exclude-standard"], cwd, env));
-  return { mergeBase, files: [...new Set([...tracked, ...untracked])].sort(), untracked };
+  const staged = new Set(names("--cached"));
+  const indexDiffers = names().filter((file) => staged.has(file));
+  const files = [...new Set([...workingTree, ...index, ...untracked])].sort();
+  return { mergeBase, files, untracked, indexDiffers };
 }
 
 // CI: the commits of the event. A pull request is checked out as its merge commit, whose first parent is the
@@ -161,6 +170,26 @@ function printAreas(areas) {
   for (const area of AREAS) console.log(`${area}=${areas[area]}`);
 }
 
+/**
+ * The problems of a `ci` output, empty when it is exactly one `<area>=true|false` line per area. The CI step
+ * fails on any problem: an area without a line would have no output, and its job would be skipped.
+ */
+export function checkAreasOutput(text) {
+  const lines = text.split("\n").filter((line) => line !== "");
+  const problems = lines
+    .filter((line) => !/^[a-z]+=(true|false)$/.test(line))
+    .map((line) => `malformed line: ${JSON.stringify(line)}`);
+  for (const area of AREAS) {
+    const count = lines.filter((line) => line.startsWith(`${area}=`)).length;
+    if (count !== 1) problems.push(`${area}: ${count} lines, expected 1`);
+  }
+  for (const line of lines) {
+    const name = line.split("=")[0];
+    if (/^[a-z]+=/.test(line) && !AREAS.includes(name)) problems.push(`unknown area: ${name}`);
+  }
+  return problems;
+}
+
 function main(argv) {
   const [command, ...rest] = argv;
   if (command === "ci") {
@@ -179,13 +208,18 @@ function main(argv) {
     printAreas(result.areas);
     return 0;
   }
+  if (command === "check-output") {
+    const problems = checkAreasOutput(readFileSync(rest[0], "utf8"));
+    for (const problem of problems) console.error(`::error::Change detection output: ${problem}`);
+    return problems.length === 0 ? 0 : 1;
+  }
   if (command === "classify") {
     const { areas, unknown } = classify(rest);
     printAreas(areas);
     if (unknown.length > 0) console.log(`unknown=${unknown.join(",")}`);
     return 0;
   }
-  console.error("Usage: node tools/changes.mjs ci | classify <path>...");
+  console.error("Usage: node tools/changes.mjs ci | check-output <file> | classify <path>...");
   return 2;
 }
 

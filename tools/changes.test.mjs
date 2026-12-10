@@ -5,12 +5,15 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { after, describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { AREAS, classify, localChanges } from "./changes.mjs";
+import { AREAS, checkAreasOutput, classify, localChanges } from "./changes.mjs";
+import { scratchRepos } from "./test-repo.mjs";
+
+const CHANGES = fileURLToPath(new URL("changes.mjs", import.meta.url));
 
 /** The areas that are on, in AREAS order. */
 const on = (paths) => {
@@ -117,39 +120,8 @@ test("runs as a script when reached through a symlink", () => {
 });
 
 describe("localChanges", () => {
-  const scratch = mkdtempSync(join(tmpdir(), "changes-test-"));
-  after(() => rmSync(scratch, { recursive: true, force: true }));
-
-  // Isolated from the user's git configuration, so hooks, signing or a global excludes file cannot interfere,
-  // and from any repository around the temporary folder (GIT_CEILING_DIRECTORIES).
-  const env = {
-    ...process.env,
-    GIT_CEILING_DIRECTORIES: scratch,
-    GIT_CONFIG_GLOBAL: "/dev/null",
-    GIT_CONFIG_NOSYSTEM: "1",
-    GIT_AUTHOR_NAME: "test",
-    GIT_AUTHOR_EMAIL: "test@example.com",
-    GIT_COMMITTER_NAME: "test",
-    GIT_COMMITTER_EMAIL: "test@example.com",
-  };
-
-  let count = 0;
-  /** A repository whose main branch holds `files`, with a branch "work" checked out. */
-  function repo(files) {
-    const dir = join(scratch, `repo${count++}`);
-    mkdirSync(dir);
-    const run = (...args) => execFileSync("git", args, { cwd: dir, env, stdio: "pipe" });
-    run("init", "-q", "-b", "main");
-    for (const [path, content] of Object.entries(files)) write(dir, path, content);
-    run("add", "-A");
-    run("commit", "-q", "-m", "base");
-    run("switch", "-q", "-c", "work");
-    return { dir, run };
-  }
-  const write = (dir, path, content = "x\n") => {
-    mkdirSync(dirname(join(dir, path)), { recursive: true });
-    writeFileSync(join(dir, path), content);
-  };
+  const { scratch, env, repo, write, cleanup } = scratchRepos("changes-test-");
+  after(cleanup);
 
   test("lists committed, staged, unstaged and untracked changes", () => {
     const { dir, run } = repo({ "a.txt": "a\n", "b.txt": "b\n", "c.txt": "c\n" });
@@ -204,9 +176,110 @@ describe("localChanges", () => {
     assert.throws(() => localChanges("no-such-branch", dir, env), /Cannot find the merge base/);
   });
 
+  test("lists a staged change that the working tree changed back", () => {
+    const { dir, run } = repo({ "apps/web/page.tsx": "a\n" });
+    write(dir, "apps/web/page.tsx", "staged\n");
+    run("add", "apps/web/page.tsx");
+    write(dir, "apps/web/page.tsx", "a\n");
+    const changes = localChanges("main", dir, env);
+    assert.deepEqual(changes.files, ["apps/web/page.tsx"]);
+    assert.deepEqual(changes.indexDiffers, ["apps/web/page.tsx"]);
+  });
+
+  test("reports staged files whose working-tree copy differs, and no others", () => {
+    const { dir, run } = repo({ "a.txt": "a\n", "b.txt": "b\n" });
+    write(dir, "a.txt", "staged\n");
+    write(dir, "b.txt", "staged\n");
+    run("add", "a.txt", "b.txt");
+    write(dir, "a.txt", "changed again\n");
+    assert.deepEqual(localChanges("main", dir, env).indexDiffers, ["a.txt"]);
+  });
+
   test("a failing git command is an error, not an empty list", () => {
     const notARepo = join(scratch, "not-a-repo");
     mkdirSync(notARepo);
     assert.throws(() => localChanges("main", notARepo, env), /git merge-base HEAD main failed/);
+  });
+});
+
+describe("checkAreasOutput", () => {
+  const valid = AREAS.map((area) => `${area}=false`).join("\n");
+
+  test("accepts one true or false line per area", () => {
+    assert.deepEqual(checkAreasOutput(`${valid}\n`), []);
+  });
+
+  test("rejects a missing area", () => {
+    const text = valid.replace("kotlin=false\n", "");
+    assert.deepEqual(checkAreasOutput(text), ["kotlin: 0 lines, expected 1"]);
+  });
+
+  test("rejects a repeated area", () => {
+    assert.deepEqual(checkAreasOutput(`${valid}\nios=true`), ["ios: 2 lines, expected 1"]);
+  });
+
+  test("rejects a value that is not true or false", () => {
+    const problems = checkAreasOutput(valid.replace("swift=false", "swift=yes"));
+    assert.deepEqual(problems, ['malformed line: "swift=yes"']);
+  });
+
+  test("rejects an unknown area and stray text", () => {
+    const problems = checkAreasOutput(`${valid}\nandroid=true\nwarning: something`);
+    assert.deepEqual(problems, ['malformed line: "warning: something"', "unknown area: android"]);
+  });
+
+  test("rejects empty output", () => {
+    assert.equal(checkAreasOutput("").length, AREAS.length);
+  });
+});
+
+describe("ci", () => {
+  const { env, repo, write, cleanup } = scratchRepos("changes-ci-");
+  after(cleanup);
+
+  const ci = (dir, extra) =>
+    execFileSync(process.execPath, [CHANGES, "ci"], {
+      cwd: dir,
+      env: { ...env, ...extra },
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+  test("a pull request is compared with the first parent of its merge commit", () => {
+    const { dir, run } = repo({ "README.md": "r\n" });
+    write(dir, "apps/web/page.tsx");
+    run("add", "-A");
+    run("commit", "-q", "-m", "work");
+    run("switch", "-q", "main");
+    run("merge", "-q", "--no-ff", "-m", "merge", "work");
+    const output = ci(dir, { GITHUB_EVENT_NAME: "pull_request" });
+    assert.deepEqual(checkAreasOutput(output), []);
+    assert.match(output, /^web=true$/m);
+    assert.match(output, /^kotlin=false$/m);
+  });
+
+  test("turns every area on when there is nothing to compare with", () => {
+    const { dir } = repo({ "README.md": "r\n" });
+    const output = ci(dir, { GITHUB_EVENT_NAME: "push", BEFORE_SHA: "0".repeat(40) });
+    assert.deepEqual(checkAreasOutput(output), []);
+    for (const area of AREAS) assert.match(output, new RegExp(`^${area}=true$`, "m"));
+  });
+
+  test("turns every area on when git fails", () => {
+    const { dir } = repo({ "README.md": "r\n" });
+    // The pushed-over commit does not exist, so fetching it fails.
+    const output = ci(dir, { GITHUB_EVENT_NAME: "push", BEFORE_SHA: "1".repeat(40) });
+    for (const area of AREAS) assert.match(output, new RegExp(`^${area}=true$`, "m"));
+  });
+
+  test("check-output fails on incomplete output", () => {
+    const { dir } = repo({ "README.md": "r\n" });
+    write(dir, "areas", "web=true\n");
+    assert.throws(() =>
+      execFileSync(process.execPath, [CHANGES, "check-output", "areas"], {
+        cwd: dir,
+        stdio: "pipe",
+      }),
+    );
   });
 });

@@ -63,12 +63,12 @@ jobs:
           node-version-file: .node-version
 
       - name: Test the change detection
-        run: node --test tools/changes.test.mjs
+        run: node --test tools/changes.test.mjs tools/check-changed.test.mjs
 
       # Prints web=true|false, kotlin=..., one line per area. When the diff
       # cannot be computed it turns every area on, so it never skips a job.
-      # Output without the areas fails the step (and so ci-ok) instead of
-      # leaving every output empty, which would skip every job.
+      # Output that is not exactly one line per area fails the step (and so
+      # ci-ok) instead of leaving outputs empty, which would skip their jobs.
       - name: Detect changes
         id: filter
         if: github.event_name != 'workflow_dispatch'
@@ -77,7 +77,7 @@ jobs:
         run: |
           node tools/changes.mjs ci > "$RUNNER_TEMP/areas"
           cat "$RUNNER_TEMP/areas"
-          grep -q '^web=' "$RUNNER_TEMP/areas"
+          node tools/changes.mjs check-output "$RUNNER_TEMP/areas"
           cat "$RUNNER_TEMP/areas" >> "$GITHUB_OUTPUT"
 
   # Every run: nothing proprietary (data-pack inputs or outputs) and no

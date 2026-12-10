@@ -38,15 +38,22 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
 Run **`pnpm check:changed`** before you say a change is done. It picks the checks your branch can affect with the
 same rules as CI (`tools/changes.mjs`), runs them, and ends with one result:
 
-- **PASS**: every affected check ran and passed.
+- **PASS**: every selected check ran and passed.
 - **PARTIAL**: everything that ran passed, but checks were skipped on request (`--no-ios`).
 - **BLOCKED**: everything that ran passed, but checks could not run because a tool is missing (JDK, Xcode,
   swiftlint...).
 - **FAIL**: a check failed.
 
-Report that result word for word. PARTIAL and BLOCKED are not a pass: name the checks that did not run.
-`--no-ios` skips the iOS tests and the Xcode build, which take minutes; run them before you finish when `shared/`
-or `apps/ios/` changed. `--e2e` adds the Playwright tests. `--strict` makes anything but PASS exit non-zero.
+Report that result word for word, and name the checks that did not run: PARTIAL and BLOCKED are not a pass.
+Even PASS is a local result. It does not mean CI passed, and it leaves out what was not selected:
+
+- Pass `--e2e` (Playwright) when you changed pages, routing, translations or a user flow of the web app.
+- `--no-ios` skips the iOS tests and the Xcode build, which take minutes; run them before you finish when
+  `shared/` or `apps/ios/` changed.
+- `--strict` exits non-zero unless the result is PASS, and also counts untracked files no rule covers, which a
+  normal run leaves out as strays.
+- The checks run on the working tree. When it differs from what is staged, the run says so; check again after
+  staging if what you commit is not what you checked.
 
 Do not run every check of the repository for a small change; CI runs the full suite on the pull request.
 To fix formatting: `pnpm format` (Biome) and `./gradlew spotlessApply` (Kotlin).

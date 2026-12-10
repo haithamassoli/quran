@@ -3,14 +3,14 @@
 // CI still runs every job a pull request touches; this is for checking a change before calling it done.
 //
 //   pnpm check:changed                  changes since the merge base with origin/main, committed or not
-//   pnpm check:changed --base <ref>     compare with another branch or commit
-//   pnpm check:changed --e2e            also the Playwright tests, when the web app is affected
+//   pnpm check:changed --base <ref>     compare with another branch or commit (also --base=<ref>)
+//   pnpm check:changed --e2e            also the Playwright tests (pages, routing, translations, user flows)
 //   pnpm check:changed --no-ios         skip the iOS simulator tests and the Xcode build (slow)
-//   pnpm check:changed --strict         exit non-zero unless every affected check ran and passed
+//   pnpm check:changed --strict         exit non-zero unless every selected check ran and passed
 //   pnpm check:changed --dry-run        print the checks without running them
 //
-// The result is one of:
-//   PASS     every affected check ran and passed
+// The result is one of (a local result: CI decides the pull request):
+//   PASS     every selected check ran and passed
 //   PARTIAL  everything that ran passed, but checks were skipped on request (--no-ios)
 //   BLOCKED  everything that ran passed, but checks could not run: a tool or prerequisite is missing
 //   FAIL     a check failed
@@ -18,7 +18,8 @@
 // BLOCKED with --strict, 0 otherwise.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { classify, git, localChanges } from "./changes.mjs";
 
 const USAGE = readFileSync(new URL(import.meta.url), "utf8")
@@ -27,13 +28,13 @@ const USAGE = readFileSync(new URL(import.meta.url), "utf8")
   .map((line) => line.replace(/^\/\/ ?/, ""))
   .join("\n");
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const options = { base: "origin/main", e2e: false, ios: true, strict: false, dryRun: false };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
-    if (arg === "--base") {
-      options.base = argv[++index];
-      if (!options.base) throw new Error("--base needs a ref");
+    if (arg === "--base" || arg.startsWith("--base=")) {
+      options.base = arg === "--base" ? argv[++index] : arg.slice("--base=".length);
+      if (!options.base || options.base.startsWith("-")) throw new Error("--base needs a ref");
     } else if (arg === "--e2e") options.e2e = true;
     else if (arg === "--no-ios") options.ios = false;
     else if (arg === "--strict") options.strict = true;
@@ -48,38 +49,69 @@ const succeeds = (command, args) =>
   spawnSync(command, args, { stdio: "ignore", shell: false }).status === 0;
 const has = (tool) => succeeds("sh", ["-c", `command -v ${tool}`]);
 
-// Gradle needs a JDK; the web build, typecheck and tests need one too, because they build @aywabayan/core with
-// Gradle (the same test as the lefthook jobs).
-const hasJava = () => Boolean(process.env.JAVA_HOME) || succeeds("java", ["-version"]);
+// Why Gradle cannot run here, or undefined. Gradle needs a JDK, and an Android SDK for every task because it
+// configures the Android projects each time; the web build, typecheck and tests use it too, to build
+// @aywabayan/core.
+function gradleMissing(root) {
+  if (!process.env.JAVA_HOME && !succeeds("java", ["-version"])) return "no JDK";
+  const sdk =
+    process.env.ANDROID_HOME ||
+    process.env.ANDROID_SDK_ROOT ||
+    (existsSync(`${root}/local.properties`) &&
+      /^sdk\.dir=/m.test(readFileSync(`${root}/local.properties`, "utf8")));
+  if (!sdk) return "no Android SDK (ANDROID_HOME or sdk.dir in local.properties)";
+  return undefined;
+}
+
+// /usr/bin/xcodebuild exists on every Mac; without Xcode itself (Command Line Tools only) it just fails.
+const hasXcode = () => process.platform === "darwin" && succeeds("xcodebuild", ["-version"]);
 
 // The version CI pins for a linter it downloads (RUFF_VERSION, ZIZMOR_VERSION in ci.yml), or undefined.
 function ciVersion(root, name) {
-  const workflow = readFileSync(`${root}/.github/workflows/ci.yml`, "utf8");
-  return workflow.match(new RegExp(`^ {2}${name}: "([^"]+)"`, "m"))?.[1];
+  const path = `${root}/.github/workflows/ci.yml`;
+  if (!existsSync(path)) return undefined;
+  return readFileSync(path, "utf8").match(new RegExp(`^ {2}${name}: "([^"]+)"`, "m"))?.[1];
 }
 
 // A linter CI downloads: the pinned version through uvx when possible, so local and CI results agree.
 function pinned(root, tool, versionName, args) {
   const version = ciVersion(root, versionName);
-  if (version && has("uvx")) return { command: ["uvx", `${tool}@${version}`, ...args] };
+  const uvx = has("uvx");
+  if (version && uvx) return { command: ["uvx", `${tool}@${version}`, ...args] };
   if (has(tool)) return { command: [tool, ...args] };
-  return { missing: `neither uvx nor ${tool} installed` };
+  if (!uvx) return { missing: `neither uvx nor ${tool} installed` };
+  return { missing: `no ${versionName} in ci.yml for uvx, and ${tool} not installed` };
 }
 
-// Every check of an area, with the reason it cannot run, if any. `requested` marks a skip the user asked for.
-function plan(areas, options, root) {
+// The change detection itself: its tests are quick and need nothing but git.
+const DETECTION = /^tools\/(changes|check-changed|test-repo)(\.test)?\.mjs$/;
+
+// Every check of an area, with the reason it cannot run, if any. `requested` marks a skip the user asked for,
+// `optional` a check that is not selected unless asked for.
+function plan(areas, files, options, root) {
   const checks = [{ label: "public files", command: ["sh", "tools/check-public-files.sh"] }];
   const add = (label, command, skip) => checks.push({ label, command, ...skip });
 
+  if (files.some((file) => DETECTION.test(file))) {
+    add("change detection tests", [
+      process.execPath,
+      "--test",
+      "tools/changes.test.mjs",
+      "tools/check-changed.test.mjs",
+    ]);
+  }
+
   if (areas.web) {
-    const noModules = { missing: "no node_modules, run pnpm install" };
-    const noJava = { missing: "no JDK, needed to build @aywabayan/core" };
-    const web = (label, command, needsJava) =>
-      add(
-        label,
-        command,
-        existsSync(`${root}/node_modules`) ? (needsJava && !hasJava() ? noJava : {}) : noModules,
-      );
+    const noModules = existsSync(`${root}/node_modules`)
+      ? undefined
+      : "no node_modules, run pnpm install";
+    const noGradle = gradleMissing(root);
+    const web = (label, command, needsGradle) => {
+      const missing =
+        noModules ??
+        (needsGradle && noGradle ? `${noGradle}, needed to build @aywabayan/core` : undefined);
+      add(label, command, missing ? { missing } : {});
+    };
     web("biome", ["pnpm", "lint"]);
     web("sherif", ["pnpm", "check:deps"]);
     web("web build", ["pnpm", "build"], true);
@@ -87,6 +119,11 @@ function plan(areas, options, root) {
     web("web unit tests", ["pnpm", "test"], true);
     web("knip", ["pnpm", "knip"]);
     if (options.e2e) web("playwright", ["pnpm", "e2e"], true);
+    else
+      add("playwright", ["pnpm", "e2e"], {
+        optional:
+          "not selected; pass --e2e when pages, routing, translations or user flows changed",
+      });
   }
 
   if (areas.kotlin) {
@@ -105,16 +142,15 @@ function plan(areas, options, root) {
         "lint",
         "--continue",
       ],
-      hasJava() ? {} : { missing: "no JDK" },
+      gradleMissing(root) ? { missing: gradleMissing(root) } : {},
     );
   }
 
   if (areas.ios) {
     let skip = {};
     if (!options.ios) skip = { requested: "--no-ios" };
-    else if (process.platform !== "darwin" || !has("xcodebuild"))
-      skip = { missing: "needs macOS with Xcode" };
-    else if (!hasJava()) skip = { missing: "no JDK" };
+    else if (!hasXcode()) skip = { missing: "needs macOS with Xcode" };
+    else if (gradleMissing(root)) skip = { missing: gradleMissing(root) };
     add("ios unit tests", ["./gradlew", "iosSimulatorArm64Test", "--continue"], skip);
     // A generic destination needs no simulator. ARCHS=arm64: the shared modules have no x86_64 simulator target.
     add(
@@ -172,6 +208,28 @@ function plan(areas, options, root) {
   return checks;
 }
 
+const NOTES = {
+  PASS: "every selected check ran and passed",
+  PARTIAL: "everything that ran passed, but some checks were skipped on request",
+  BLOCKED: "everything that ran passed, but some checks could not run",
+  FAIL: "a check failed",
+};
+
+/**
+ * The result of a run from the lists of checks that passed, failed, were skipped on request (`requested`) or
+ * could not run (`missing`). A failure outranks a missing check, which outranks a requested skip.
+ */
+export function verdict(results, strict) {
+  let status = "PASS";
+  if (results.failed.length > 0) status = "FAIL";
+  else if (results.missing.length > 0) status = "BLOCKED";
+  else if (results.requested.length > 0) status = "PARTIAL";
+  let exitCode = 0;
+  if (status === "FAIL") exitCode = 1;
+  else if (status !== "PASS" && strict) exitCode = 3;
+  return { status, note: NOTES[status], exitCode };
+}
+
 function main(argv) {
   let options;
   try {
@@ -202,9 +260,12 @@ function main(argv) {
   }
 
   // An untracked file no rule covers is more likely a stray note or log than part of the change, so it does
-  // not turn every check on here. Once committed, CI treats it as unknown and runs every job.
+  // not turn every check on here; once committed, CI treats it as unknown and runs every job. --strict counts
+  // it, so that a file meant for the change cannot be left out silently.
   const untracked = new Set(changes.untracked);
-  const stray = classify(changes.files).unknown.filter((file) => untracked.has(file));
+  const stray = options.strict
+    ? []
+    : classify(changes.files).unknown.filter((file) => untracked.has(file));
   const counted = changes.files.filter((file) => !stray.includes(file));
   const { areas, unknown } = classify(counted);
   console.log(`Changes since ${options.base} (${shortBase}):`);
@@ -214,7 +275,13 @@ function main(argv) {
   if (stray.length > 0) {
     console.log(
       `\nUntracked and covered by no rule, so not counted: ${stray.join(", ")}. Delete or ignore them, or` +
-        " commit them, and CI will run every job.",
+        " commit them (or run with --strict), and every area is checked.",
+    );
+  }
+  if (changes.indexDiffers.length > 0) {
+    console.log(
+      `\nStaged, then changed again in the working tree: ${changes.indexDiffers.join(", ")}. The checks run on` +
+        " the working tree, not on what is staged for the next commit.",
     );
   }
   const affected = Object.entries(areas)
@@ -222,10 +289,10 @@ function main(argv) {
     .map(([area]) => area);
   console.log(`\nAffected: ${affected.join(", ") || "none"}`);
 
-  const results = { passed: [], failed: [], requested: [], missing: [] };
-  for (const check of plan(areas, options, root)) {
-    if (check.requested || check.missing) {
-      const kind = check.requested ? "requested" : "missing";
+  const results = { passed: [], failed: [], requested: [], missing: [], optional: [] };
+  for (const check of plan(areas, counted, options, root)) {
+    const kind = ["optional", "requested", "missing"].find((name) => check[name]);
+    if (kind) {
       console.log(`\n--> skipped ${check.label}: ${check[kind]}`);
       results[kind].push(`${check.label} (${check[kind]})`);
       continue;
@@ -241,32 +308,30 @@ function main(argv) {
       results[status === 0 ? "passed" : "failed"].push(check.label);
     }
   }
-  if (options.dryRun) return 0;
+  if (options.dryRun) {
+    console.log("\nDry run: nothing was checked.");
+    return 0;
+  }
 
   const list = (title, items) => {
     if (items.length > 0) console.log(`${title}:\n${items.map((item) => `  ${item}`).join("\n")}`);
   };
   console.log("\nSummary");
   list("passed", results.passed);
+  list("not selected", results.optional);
   list("skipped on request", results.requested);
   list("could not run", results.missing);
   list("FAILED", results.failed);
 
-  let status = "PASS";
-  if (results.failed.length > 0) status = "FAIL";
-  else if (results.missing.length > 0) status = "BLOCKED";
-  else if (results.requested.length > 0) status = "PARTIAL";
-  const notes = {
-    PASS: "every affected check ran and passed",
-    PARTIAL: "everything that ran passed, but some checks were skipped on request",
-    BLOCKED: "everything that ran passed, but some checks could not run",
-    FAIL: "a check failed",
-  };
-  console.log(`\n${status}: ${notes[status]}`);
-
-  if (status === "FAIL") return 1;
-  if (status !== "PASS" && options.strict) return 3;
-  return 0;
+  const { status, note, exitCode } = verdict(results, options.strict);
+  console.log(`\n${status}: ${note}. A local result; CI runs the full jobs on the pull request.`);
+  return exitCode;
 }
 
-process.exitCode = main(process.argv.slice(2));
+// Run as a script, not imported by the tests (compared as real paths, see tools/changes.mjs).
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
+  process.exitCode = main(process.argv.slice(2));
+}
