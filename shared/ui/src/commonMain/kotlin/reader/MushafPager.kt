@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader
+package com.haithamassoli.mathani.ui.reader
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -14,14 +14,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.ui.pack.PackImageCache
-import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
-import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
-import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
-import io.github.haithamassoli44.quran.ui.reader.rendering.PageTextMeasurer
-import io.github.haithamassoli44.quran.ui.reader.rendering.ReaderPage
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.ui.pack.PackImageCache
+import com.haithamassoli.mathani.ui.pack.PageLineMasks
+import com.haithamassoli.mathani.ui.pack.PageOrnaments
+import com.haithamassoli.mathani.ui.reader.rendering.PageHit
+import com.haithamassoli.mathani.ui.reader.rendering.PageTextMeasurer
+import com.haithamassoli.mathani.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 
 /**

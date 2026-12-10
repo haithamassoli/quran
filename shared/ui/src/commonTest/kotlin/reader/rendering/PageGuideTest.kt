@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.RevelationPlace
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
-import io.github.haithamassoli44.quran.ui.testing.TestIndex
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.RevelationPlace
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.ui.testing.TestIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

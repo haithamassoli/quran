@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.history
+package com.haithamassoli.mathani.data.history
 
 import kotlinx.coroutines.flow.Flow
 

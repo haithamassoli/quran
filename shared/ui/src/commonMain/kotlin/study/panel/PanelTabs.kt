@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.core.study.SurahStudy
-import io.github.haithamassoli44.quran.core.study.TafsirBook
-import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.ui.study.present
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.core.study.SurahStudy
+import com.haithamassoli.mathani.core.study.TafsirBook
+import com.haithamassoli.mathani.core.study.TafsirEntry
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.ui.study.present
 
 /** The four parts of the study panel, from the smallest unit to the largest, in display order. */
 internal enum class StudySegment {

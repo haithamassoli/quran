@@ -1,23 +1,23 @@
-package io.github.haithamassoli44.quran.data.di
+package com.haithamassoli.mathani.data.di
 
 import androidx.room3.RoomDatabase
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
-import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
-import io.github.haithamassoli44.quran.data.db.QuranDatabase
-import io.github.haithamassoli44.quran.data.db.buildQuranDatabase
-import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
-import io.github.haithamassoli44.quran.data.history.RoomReadingHistoryRepository
-import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
-import io.github.haithamassoli44.quran.data.mushaf.SqliteMushafRepository
-import io.github.haithamassoli44.quran.data.pack.BundledPackFiles
-import io.github.haithamassoli44.quran.data.pack.DataPack
-import io.github.haithamassoli44.quran.data.pack.DataPackFiles
-import io.github.haithamassoli44.quran.data.pack.InstallingDataPack
-import io.github.haithamassoli44.quran.data.pack.PackDatabases
-import io.github.haithamassoli44.quran.data.settings.DataStoreSettingsRepository
-import io.github.haithamassoli44.quran.data.settings.SettingsRepository
-import io.github.haithamassoli44.quran.data.study.SqliteStudyRepository
-import io.github.haithamassoli44.quran.data.study.StudyRepository
+import com.haithamassoli.mathani.data.bookmarks.BookmarkRepository
+import com.haithamassoli.mathani.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.mathani.data.db.MathaniDatabase
+import com.haithamassoli.mathani.data.db.buildMathaniDatabase
+import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
+import com.haithamassoli.mathani.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.mathani.data.mushaf.MushafRepository
+import com.haithamassoli.mathani.data.mushaf.SqliteMushafRepository
+import com.haithamassoli.mathani.data.pack.BundledPackFiles
+import com.haithamassoli.mathani.data.pack.DataPack
+import com.haithamassoli.mathani.data.pack.DataPackFiles
+import com.haithamassoli.mathani.data.pack.InstallingDataPack
+import com.haithamassoli.mathani.data.pack.PackDatabases
+import com.haithamassoli.mathani.data.settings.DataStoreSettingsRepository
+import com.haithamassoli.mathani.data.settings.SettingsRepository
+import com.haithamassoli.mathani.data.study.SqliteStudyRepository
+import com.haithamassoli.mathani.data.study.StudyRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -35,10 +35,10 @@ import org.koin.dsl.module
 val dataModule: Module =
     module {
         includes(platformDataModule())
-        single<QuranDatabase> { get<RoomDatabase.Builder<QuranDatabase>>().buildQuranDatabase() }
-        single { get<QuranDatabase>().bookmarkDao() }
+        single<MathaniDatabase> { get<RoomDatabase.Builder<MathaniDatabase>>().buildMathaniDatabase() }
+        single { get<MathaniDatabase>().bookmarkDao() }
         single<BookmarkRepository> { RoomBookmarkRepository(dao = get()) }
-        single { get<QuranDatabase>().readingSessionDao() }
+        single { get<MathaniDatabase>().readingSessionDao() }
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
 
@@ -61,8 +61,8 @@ val dataModule: Module =
     }
 
 /**
- * Platform bindings: a `RoomDatabase.Builder<QuranDatabase>` and a `DataStore<Preferences>` that point at
- * the place where the platform keeps app-private files, plus the [io.github.haithamassoli44.quran.data.pack.BundledPack]
- * and [io.github.haithamassoli44.quran.data.pack.DatabaseStore] of the data pack.
+ * Platform bindings: a `RoomDatabase.Builder<MathaniDatabase>` and a `DataStore<Preferences>` that point at
+ * the place where the platform keeps app-private files, plus the [com.haithamassoli.mathani.data.pack.BundledPack]
+ * and [com.haithamassoli.mathani.data.pack.DatabaseStore] of the data pack.
  */
 internal expect fun platformDataModule(): Module

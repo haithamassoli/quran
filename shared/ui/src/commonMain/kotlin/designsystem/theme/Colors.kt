@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.designsystem.theme
+package com.haithamassoli.mathani.ui.designsystem.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -6,7 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
 
 /*
  * The colour system follows the Ayah app (com.ayah 7.8.2, res/values/colors.xml and values-night/colors.xml).
@@ -14,7 +14,7 @@ import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
  * [AyahColors]. Mapping notes: ayahapp-re/specs/02-chrome-ui.md §1.
  */
 
-/** Ayah-specific colours that have no Material role. Read them through [QuranThemeTokens.colors]. */
+/** Ayah-specific colours that have no Material role. Read them through [MathaniThemeTokens.colors]. */
 @Immutable
 data class AyahColors(
     /** Accent: icons, checkboxes, selected tabs, current surah badge. */

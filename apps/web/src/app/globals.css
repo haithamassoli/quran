@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "@quran/ui/theme.css";
+@import "@mathani/ui/theme.css";
 
 /* Tailwind scans this app automatically; the shared UI package has to be named. */
 @source "../../../../packages/ui/src";

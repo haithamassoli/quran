@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
 import kotlin.time.Clock
 import kotlin.time.Duration

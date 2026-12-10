@@ -1,23 +1,23 @@
-package io.github.haithamassoli44.quran.data.mushaf
+package com.haithamassoli.mathani.data.mushaf
 
 import androidx.sqlite.SQLiteConnection
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.AyahMarker
-import io.github.haithamassoli44.quran.core.mushaf.AyahSegment
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.LineType
-import io.github.haithamassoli44.quran.core.mushaf.MushafLine
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.PageAyah
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.QuarterStart
-import io.github.haithamassoli44.quran.core.mushaf.SurahHeaderFrame
-import io.github.haithamassoli44.quran.core.mushaf.WordBox
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.data.sqlite.ayahKeyOf
-import io.github.haithamassoli44.quran.data.sqlite.getIntOrNull
-import io.github.haithamassoli44.quran.data.sqlite.query
-import io.github.haithamassoli44.quran.data.sqlite.queryFirst
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.AyahMarker
+import com.haithamassoli.mathani.core.mushaf.AyahSegment
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.LineType
+import com.haithamassoli.mathani.core.mushaf.MushafLine
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.PageAyah
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.QuarterStart
+import com.haithamassoli.mathani.core.mushaf.SurahHeaderFrame
+import com.haithamassoli.mathani.core.mushaf.WordBox
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.data.sqlite.ayahKeyOf
+import com.haithamassoli.mathani.data.sqlite.getIntOrNull
+import com.haithamassoli.mathani.data.sqlite.query
+import com.haithamassoli.mathani.data.sqlite.queryFirst
 
 /**
  * Builds page [number] from quran-core.db with one query per table. Each one is a range on the table's

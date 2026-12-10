@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkPlacement
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkRepository
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.Bookmark
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.data.bookmarks.BookmarkPlacement
+import com.haithamassoli.mathani.data.bookmarks.BookmarkRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

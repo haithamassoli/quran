@@ -1,15 +1,15 @@
-package io.github.haithamassoli44.quran.data.study
+package com.haithamassoli.mathani.data.study
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.core.study.SurahStatistics
-import io.github.haithamassoli44.quran.core.study.SurahStudy
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.data.sqlite.FixtureDatabases
-import io.github.haithamassoli44.quran.data.sqlite.ReadOnlyDatabase
-import io.github.haithamassoli44.quran.data.sqlite.coreFixtureRows
-import io.github.haithamassoli44.quran.data.sqlite.studyFixtureRows
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.core.study.SurahStatistics
+import com.haithamassoli.mathani.core.study.SurahStudy
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.data.sqlite.FixtureDatabases
+import com.haithamassoli.mathani.data.sqlite.ReadOnlyDatabase
+import com.haithamassoli.mathani.data.sqlite.coreFixtureRows
+import com.haithamassoli.mathani.data.sqlite.studyFixtureRows
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest

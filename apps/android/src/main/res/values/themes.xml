@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Only the window behind the first Compose frame; the app itself is themed in shared/ui. -->
-    <style name="Theme.Quran" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Mathani" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
     </style>
 </resources>

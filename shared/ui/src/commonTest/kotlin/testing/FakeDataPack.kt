@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.data.pack.DataPack
-import io.github.haithamassoli44.quran.data.pack.DataPackFiles
-import io.github.haithamassoli44.quran.data.pack.DataPackState
-import io.github.haithamassoli44.quran.data.pack.Ornament
-import io.github.haithamassoli44.quran.data.pack.PackFont
+import com.haithamassoli.mathani.data.pack.DataPack
+import com.haithamassoli.mathani.data.pack.DataPackFiles
+import com.haithamassoli.mathani.data.pack.DataPackState
+import com.haithamassoli.mathani.data.pack.Ornament
+import com.haithamassoli.mathani.data.pack.PackFont
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

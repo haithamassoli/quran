@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.pack
+package com.haithamassoli.mathani.ui.pack
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.font.FontFamily
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.data.pack.PackFont
+import com.haithamassoli.mathani.data.pack.PackFont
 import kotlinx.coroutines.CancellationException
 import org.koin.compose.koinInject
 

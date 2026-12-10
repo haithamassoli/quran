@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core
+package com.haithamassoli.mathani.core
 
 /** Static metadata of one surah. */
 data class SurahInfo(

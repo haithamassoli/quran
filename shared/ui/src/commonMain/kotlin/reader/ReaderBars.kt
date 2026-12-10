@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader
+package com.haithamassoli.mathani.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -49,17 +49,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.designsystem.components.displayName
-import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.reader.rendering.PageGuide
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.ic_reader_index
-import io.github.haithamassoli44.quran.ui.resources.ic_settings
-import io.github.haithamassoli44.quran.ui.resources.reader_open_index
-import io.github.haithamassoli44.quran.ui.resources.reader_open_settings
-import io.github.haithamassoli44.quran.ui.resources.reader_page_and_juz
-import io.github.haithamassoli44.quran.ui.resources.reader_page_number
+import com.haithamassoli.mathani.ui.designsystem.components.displayName
+import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.reader.rendering.PageGuide
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.ic_reader_index
+import com.haithamassoli.mathani.ui.resources.ic_settings
+import com.haithamassoli.mathani.ui.resources.reader_open_index
+import com.haithamassoli.mathani.ui.resources.reader_open_settings
+import com.haithamassoli.mathani.ui.resources.reader_page_and_juz
+import com.haithamassoli.mathani.ui.resources.reader_page_number
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -75,7 +75,7 @@ private const val BAR_ANIMATION_MILLIS = 250
 private val BarHeight = 56.dp
 
 /**
- * The top bar: [quranBars][io.github.haithamassoli44.quran.ui.designsystem.theme.AyahColors.quranBars] behind the status
+ * The top bar: [quranBars][com.haithamassoli.mathani.ui.designsystem.theme.AyahColors.quranBars] behind the status
  * bar and a 56 dp row with the index button on the right and settings on the left, as in Ayah's Arabic UI.
  * Search and Today are not built yet.
  */
@@ -98,7 +98,7 @@ internal fun ReaderTopBar(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .background(QuranThemeTokens.colors.quranBars)
+                        .background(MathaniThemeTokens.colors.quranBars)
                         .consumeTaps()
                         .windowInsetsPadding(WindowInsets.stableStatusBars)
                         .height(BarHeight),
@@ -143,7 +143,7 @@ internal fun ReaderBottomBar(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .background(QuranThemeTokens.colors.quranSecondaryBackground)
+                        .background(MathaniThemeTokens.colors.quranSecondaryBackground)
                         .consumeTaps()
                         .windowInsetsPadding(WindowInsets.stableNavigationBars)
                         .height(BarHeight)
@@ -179,7 +179,7 @@ private fun PagePreviewCard(
     page: Int,
     guide: PageGuide?,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val surahNames = guide?.surahsOn(page).orEmpty().map { it.displayName() }
     val juz = guide?.juzOf(page)
     val pageLine =
@@ -210,7 +210,7 @@ private fun PagePreviewCard(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
-                        // BasicText does not read the theme's text style (see QuranTheme). Without this the
+                        // BasicText does not read the theme's text style (see MathaniTheme). Without this the
                         // transliterated names of an English UI would be listed right to left, last surah first.
                         textDirection = TextDirection.Content,
                     ),
@@ -235,7 +235,7 @@ private fun BarButton(
     IconButton(
         onClick = onClick,
         modifier = Modifier.width(BarHeight),
-        colors = IconButtonDefaults.iconButtonColors(contentColor = QuranThemeTokens.colors.tint),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = MathaniThemeTokens.colors.tint),
     ) {
         Icon(painterResource(icon), contentDescription = stringResource(label), modifier = Modifier.size(28.dp))
     }

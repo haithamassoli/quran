@@ -1,8 +1,8 @@
-package io.github.haithamassoli44.quran.ui.designsystem.theme
+package com.haithamassoli.mathani.ui.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.settings.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

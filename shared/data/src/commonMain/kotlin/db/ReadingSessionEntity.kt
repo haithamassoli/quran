@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.data.db
+package com.haithamassoli.mathani.data.db
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 
-/** One row per reading session (see [io.github.haithamassoli44.quran.data.history.ReadingSession]). */
+/** One row per reading session (see [com.haithamassoli.mathani.data.history.ReadingSession]). */
 @Entity(tableName = "reading_sessions")
 internal data class ReadingSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

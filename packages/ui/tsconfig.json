@@ -1,9 +1,9 @@
 {
-  "extends": "@quran/typescript-config/base.json",
+  "extends": "@mathani/typescript-config/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
     "paths": {
-      "@quran/ui/*": ["./src/*"]
+      "@mathani/ui/*": ["./src/*"]
     }
   },
   "include": ["src"],

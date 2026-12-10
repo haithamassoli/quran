@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.settings
+package com.haithamassoli.mathani.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.data.settings.SettingsRepository
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.settings.SettingsRepository
+import com.haithamassoli.mathani.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.RevelationPlace
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.RevelationPlace
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
 
 /** The start of the real index tables (first five surahs and juz, first six quarters), enough for the index tests. */
 internal object TestIndex {

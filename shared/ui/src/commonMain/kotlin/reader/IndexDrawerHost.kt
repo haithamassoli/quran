@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader
+package com.haithamassoli.mathani.ui.reader
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
 
 /**
  * Ayah's index drawer container: it slides in from the right edge whatever the UI language, because it belongs
@@ -34,7 +34,7 @@ internal fun IndexDrawerHost(
     drawerContent: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val ambientDirection = LocalLayoutDirection.current
     BoxWithConstraints {
         val drawerWidth = minOf(maxWidth - 32.dp, 500.dp)

@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.app
+package com.haithamassoli.mathani.ui.app
 
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.data.di.dataModule
+import com.haithamassoli.mathani.data.di.dataModule
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration

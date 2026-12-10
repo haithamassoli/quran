@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.pack
+package com.haithamassoli.mathani.data.pack
 
 import kotlinx.coroutines.CompletableDeferred
 

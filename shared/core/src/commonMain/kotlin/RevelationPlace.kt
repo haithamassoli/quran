@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core
+package com.haithamassoli.mathani.core
 
 /** Where a surah was revealed, following the classification printed in the Madinah mushaf. */
 enum class RevelationPlace(

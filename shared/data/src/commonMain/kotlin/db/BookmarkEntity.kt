@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.db
+package com.haithamassoli.mathani.data.db
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
@@ -10,7 +10,7 @@ internal data class BookmarkEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     /** The name the reader gave it; `null` names it after its colour. */
     val name: String? = null,
-    /** [io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.storageId]. */
+    /** [com.haithamassoli.mathani.data.bookmarks.BookmarkColor.storageId]. */
     val color: String,
     val surah: Int? = null,
     val ayah: Int? = null,

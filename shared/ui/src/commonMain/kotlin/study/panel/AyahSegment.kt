@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,28 +12,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.data.pack.PackFont
-import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.study_irab_ayah
-import io.github.haithamassoli44.quran.ui.resources.study_irab_words
-import io.github.haithamassoli44.quran.ui.resources.study_tab_irab
-import io.github.haithamassoli44.quran.ui.resources.study_tab_mukhtasar
-import io.github.haithamassoli44.quran.ui.resources.study_tab_nozool
-import io.github.haithamassoli44.quran.ui.resources.study_tab_qiraat
-import io.github.haithamassoli44.quran.ui.resources.study_tab_sarf
-import io.github.haithamassoli44.quran.ui.resources.study_tab_tafsir
-import io.github.haithamassoli44.quran.ui.resources.study_tab_tajweed
-import io.github.haithamassoli44.quran.ui.study.AyahCard
-import io.github.haithamassoli44.quran.ui.study.StudyBodyFontSize
-import io.github.haithamassoli44.quran.ui.study.StudyBodyLineHeight
-import io.github.haithamassoli44.quran.ui.study.StudyChips
-import io.github.haithamassoli44.quran.ui.study.StudyTextBlock
-import io.github.haithamassoli44.quran.ui.study.present
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.pack.rememberPackFont
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.study_irab_ayah
+import com.haithamassoli.mathani.ui.resources.study_irab_words
+import com.haithamassoli.mathani.ui.resources.study_tab_irab
+import com.haithamassoli.mathani.ui.resources.study_tab_mukhtasar
+import com.haithamassoli.mathani.ui.resources.study_tab_nozool
+import com.haithamassoli.mathani.ui.resources.study_tab_qiraat
+import com.haithamassoli.mathani.ui.resources.study_tab_sarf
+import com.haithamassoli.mathani.ui.resources.study_tab_tafsir
+import com.haithamassoli.mathani.ui.resources.study_tab_tajweed
+import com.haithamassoli.mathani.ui.study.AyahCard
+import com.haithamassoli.mathani.ui.study.StudyBodyFontSize
+import com.haithamassoli.mathani.ui.study.StudyBodyLineHeight
+import com.haithamassoli.mathani.ui.study.StudyChips
+import com.haithamassoli.mathani.ui.study.StudyTextBlock
+import com.haithamassoli.mathani.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,7 +110,7 @@ private fun TafsirTab(
     }
     GroupedCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = book.authorArabic, fontSize = 13.sp, color = QuranThemeTokens.colors.secondaryText)
+            Text(text = book.authorArabic, fontSize = 13.sp, color = MathaniThemeTokens.colors.secondaryText)
             part.content.tafsirText(book.id)?.let { StudyTextBlock(it) }
         }
     }
@@ -133,7 +133,7 @@ private fun QiraatTab(content: AyahContent) {
 /** القراءات of one word: each section under its title, each reader in tint before the reading. */
 @Composable
 internal fun QiraatView(sections: List<QiraatSection>) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { section ->
             section.title?.let {
@@ -215,7 +215,7 @@ private fun QuotedWord(word: WordStudy) {
         fontFamily = rememberPackFont(PackFont.HAFS),
         fontSize = 22.sp,
         lineHeight = 40.sp,
-        color = QuranThemeTokens.colors.tafsirReference,
+        color = MathaniThemeTokens.colors.tafsirReference,
     )
 }
 

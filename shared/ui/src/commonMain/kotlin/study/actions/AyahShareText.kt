@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.study.actions
+package com.haithamassoli.mathani.ui.study.actions
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.ui.designsystem.components.arabicReference
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.ui.designsystem.components.arabicReference
 
 /**
  * The text shared from the ayah sheet: the ayah between ornate brackets, then «[البقرة: ٦٧]». The reference is

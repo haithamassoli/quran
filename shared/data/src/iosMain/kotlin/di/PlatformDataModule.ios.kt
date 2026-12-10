@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.data.di
+package com.haithamassoli.mathani.data.di
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import io.github.haithamassoli44.quran.data.db.DATABASE_FILE_NAME
-import io.github.haithamassoli44.quran.data.db.QuranDatabase
-import io.github.haithamassoli44.quran.data.pack.BundleDirectoryPack
-import io.github.haithamassoli44.quran.data.pack.BundledPack
-import io.github.haithamassoli44.quran.data.pack.DatabaseStore
-import io.github.haithamassoli44.quran.data.settings.SETTINGS_FILE_NAME
-import io.github.haithamassoli44.quran.data.settings.createSettingsDataStore
+import com.haithamassoli.mathani.data.db.DATABASE_FILE_NAME
+import com.haithamassoli.mathani.data.db.MathaniDatabase
+import com.haithamassoli.mathani.data.pack.BundleDirectoryPack
+import com.haithamassoli.mathani.data.pack.BundledPack
+import com.haithamassoli.mathani.data.pack.DatabaseStore
+import com.haithamassoli.mathani.data.settings.SETTINGS_FILE_NAME
+import com.haithamassoli.mathani.data.settings.createSettingsDataStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -18,15 +18,15 @@ import platform.Foundation.NSUserDomainMask
 
 internal actual fun platformDataModule(): Module =
     module {
-        single<RoomDatabase.Builder<QuranDatabase>> { quranDatabaseBuilder() }
+        single<RoomDatabase.Builder<MathaniDatabase>> { mathaniDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
         single { BundleDirectoryPack.inMainBundle() }
         single<BundledPack> { get<BundleDirectoryPack>() }
         single<DatabaseStore> { get<BundleDirectoryPack>() }
     }
 
-internal fun quranDatabaseBuilder(): RoomDatabase.Builder<QuranDatabase> =
-    Room.databaseBuilder<QuranDatabase>(name = "${applicationSupportDirectory()}/$DATABASE_FILE_NAME")
+internal fun mathaniDatabaseBuilder(): RoomDatabase.Builder<MathaniDatabase> =
+    Room.databaseBuilder<MathaniDatabase>(name = "${applicationSupportDirectory()}/$DATABASE_FILE_NAME")
 
 /** `Library/Application Support` of the app sandbox: private, backed up, and not shown in the Files app. */
 @OptIn(ExperimentalForeignApi::class)

@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.AyahMarker
-import io.github.haithamassoli44.quran.core.mushaf.AyahSegment
-import io.github.haithamassoli44.quran.core.mushaf.LineType
-import io.github.haithamassoli44.quran.core.mushaf.MushafLine
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.PageAyah
-import io.github.haithamassoli44.quran.core.mushaf.WordBox
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.AyahMarker
+import com.haithamassoli.mathani.core.mushaf.AyahSegment
+import com.haithamassoli.mathani.core.mushaf.LineType
+import com.haithamassoli.mathani.core.mushaf.MushafLine
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.PageAyah
+import com.haithamassoli.mathani.core.mushaf.WordBox
+import com.haithamassoli.mathani.core.mushaf.WordRef
 
 /**
  * Line 3 of page 10 as the data pack has it: the end of 2:62 (words 18–24 and its marker) and the start of

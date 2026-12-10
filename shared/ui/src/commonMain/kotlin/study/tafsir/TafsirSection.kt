@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.study.tafsir
+package com.haithamassoli.mathani.ui.study.tafsir
 
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.core.study.TafsirBook
-import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.ui.study.present
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.core.study.TafsirBook
+import com.haithamassoli.mathani.core.study.TafsirEntry
+import com.haithamassoli.mathani.ui.study.present
 
 /** Identifies a tab of the tafsir screen independently of the ayah, so the choice can carry over to the next one. */
 internal sealed interface TafsirSectionKey {

@@ -4,4 +4,4 @@ naming:
   InvalidPackageDeclaration:
     # The source folders leave out the package every file of the module shares
     # (see "Kotlin packages" in the README).
-    rootPackage: "io.github.haithamassoli44.quran.data"
+    rootPackage: "com.haithamassoli.mathani.data"

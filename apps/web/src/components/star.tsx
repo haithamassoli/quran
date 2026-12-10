@@ -1,4 +1,4 @@
-import { cn } from "@quran/ui/lib/utils";
+import { cn } from "@mathani/ui/lib/utils";
 import type { ReactNode } from "react";
 
 const SIZE = 44;

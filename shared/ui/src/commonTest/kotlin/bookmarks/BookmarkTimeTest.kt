@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.bookmarks
+package com.haithamassoli.mathani.ui.bookmarks
 
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone

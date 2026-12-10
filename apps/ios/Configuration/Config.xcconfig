@@ -1,7 +1,7 @@
 // Build configuration of the iOS app, shared by the Debug and Release configurations.
 
-APP_NAME = Quran
-BUNDLE_ID = io.github.haithamassoli44.quran
+APP_NAME = Mathani
+BUNDLE_ID = com.haithamassoli.mathani
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 16.0

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.sqlite
+package com.haithamassoli.mathani.data.sqlite
 
 /**
  * Rows of a miniature quran-core.db: pages 2 and 3, modelled on the real start of Al-Baqarah.

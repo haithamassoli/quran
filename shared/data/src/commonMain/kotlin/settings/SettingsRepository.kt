@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.settings
+package com.haithamassoli.mathani.data.settings
 
 import kotlinx.coroutines.flow.Flow
 

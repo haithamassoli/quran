@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.navigation
+package com.haithamassoli.mathani.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration

@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.data.db
+package com.haithamassoli.mathani.data.db
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkPlacement
-import io.github.haithamassoli44.quran.data.bookmarks.RoomBookmarkRepository
-import io.github.haithamassoli44.quran.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.Bookmark
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.data.bookmarks.BookmarkPlacement
+import com.haithamassoli.mathani.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.mathani.data.history.RoomReadingHistoryRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -128,8 +128,8 @@ class MigrationTest {
     private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) =
         withDatabase { block(RoomBookmarkRepository(it.bookmarkDao())) }
 
-    private suspend fun withDatabase(block: suspend (QuranDatabase) -> Unit) {
-        val database = Room.databaseBuilder<QuranDatabase>(name = file.absolutePath).buildQuranDatabase()
+    private suspend fun withDatabase(block: suspend (MathaniDatabase) -> Unit) {
+        val database = Room.databaseBuilder<MathaniDatabase>(name = file.absolutePath).buildMathaniDatabase()
         try {
             block(database)
         } finally {
@@ -137,7 +137,7 @@ class MigrationTest {
         }
     }
 
-    /** The file exactly as [version] of the app left it (schemas/…QuranDatabase/<version>.json). */
+    /** The file exactly as [version] of the app left it (schemas/…MathaniDatabase/<version>.json). */
     private fun writeDatabase(
         version: Int,
         identityHash: String,

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.settings
+package com.haithamassoli.mathani.ui.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
 
 // The rows of Ayah's PreferenceFragmentCompat screen (AyahPreferenceCategory, AyahPreference,
 // AyahCheckBoxPreference): see ayahapp-re/specs/02-chrome-ui.md §2, §3 and §4.7.
@@ -33,7 +33,7 @@ import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
 internal fun SettingsCategory(title: String) {
     Text(
         text = title,
-        color = QuranThemeTokens.colors.secondaryText,
+        color = MathaniThemeTokens.colors.secondaryText,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier =
@@ -71,7 +71,7 @@ internal fun SettingsCheckboxRow(
     onCheckedChange: (Boolean) -> Unit,
     summary: String? = null,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     SettingsRowLayout(
         title = title,
         summary = summary,
@@ -97,7 +97,7 @@ private fun SettingsRowLayout(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

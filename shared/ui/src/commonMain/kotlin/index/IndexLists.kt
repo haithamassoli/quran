@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.index
+package com.haithamassoli.mathani.ui.index
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -32,20 +32,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.ui.designsystem.components.FadingText
-import io.github.haithamassoli44.quran.ui.designsystem.components.NumberBadge
-import io.github.haithamassoli44.quran.ui.designsystem.components.displayName
-import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.designsystem.components.localizedLabel
-import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.index_juz
-import io.github.haithamassoli44.quran.ui.resources.index_load_failed
-import io.github.haithamassoli44.quran.ui.resources.index_quarter_subtitle
-import io.github.haithamassoli44.quran.ui.resources.index_surah_subtitle
-import io.github.haithamassoli44.quran.ui.resources.index_title
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.ui.designsystem.components.FadingText
+import com.haithamassoli.mathani.ui.designsystem.components.NumberBadge
+import com.haithamassoli.mathani.ui.designsystem.components.displayName
+import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
+import com.haithamassoli.mathani.ui.designsystem.components.localizedLabel
+import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.index_juz
+import com.haithamassoli.mathani.ui.resources.index_load_failed
+import com.haithamassoli.mathani.ui.resources.index_quarter_subtitle
+import com.haithamassoli.mathani.ui.resources.index_surah_subtitle
+import com.haithamassoli.mathani.ui.resources.index_title
 import org.jetbrains.compose.resources.stringResource
 
 /** The السور tab: the list switch on top, then the surah or the quarter index. */
@@ -148,7 +148,7 @@ private fun ScrollToCurrentRow(
 internal fun DrawerTitle(text: String) {
     Text(
         text = text,
-        color = QuranThemeTokens.colors.main,
+        color = MathaniThemeTokens.colors.main,
         fontSize = 24.sp,
         fontWeight = FontWeight.Bold,
         modifier =
@@ -168,7 +168,7 @@ private fun JuzHeader(
     val title = if (isArabicUi()) juz.title else stringResource(Res.string.index_juz, localizedNumber(juz.number))
     Text(
         text = title,
-        color = QuranThemeTokens.colors.tertiaryText,
+        color = MathaniThemeTokens.colors.tertiaryText,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,
         modifier =
@@ -207,7 +207,7 @@ private fun QuarterRow(
     onClick: () -> Unit,
 ) {
     val quarter = row.quarter
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     IndexRowLayout(
         badge = {
             if (quarter.quarterInHizb == 1) {
@@ -248,7 +248,7 @@ private fun CurrentAwareBadge(
     label: String,
     isCurrent: Boolean,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     NumberBadge(
         label = label,
         fill = if (isCurrent) colors.tint else colors.tertiaryBackground,
@@ -277,7 +277,7 @@ private fun IndexRowLayout(
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             title()
-            Text(text = subtitle, color = QuranThemeTokens.colors.secondaryText, fontSize = 12.sp, maxLines = 1)
+            Text(text = subtitle, color = MathaniThemeTokens.colors.secondaryText, fontSize = 12.sp, maxLines = 1)
         }
     }
 }
@@ -286,7 +286,7 @@ private fun IndexRowLayout(
 private fun RowTitle(text: String) {
     Text(
         text = text,
-        color = QuranThemeTokens.colors.textLegacy,
+        color = MathaniThemeTokens.colors.textLegacy,
         fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
@@ -296,7 +296,7 @@ private fun RowTitle(text: String) {
 @Composable
 internal fun CenteredProgress() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = QuranThemeTokens.colors.tint)
+        CircularProgressIndicator(color = MathaniThemeTokens.colors.tint)
     }
 }
 
@@ -304,7 +304,7 @@ internal fun CenteredProgress() {
 internal fun IndexMessage(text: String) {
     Text(
         text = text,
-        color = QuranThemeTokens.colors.tertiaryText,
+        color = MathaniThemeTokens.colors.tertiaryText,
         fontSize = 15.sp,
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     )

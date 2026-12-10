@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntRect
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.WordRef
 
 /** What a long-press on the page landed on. */
 @Immutable

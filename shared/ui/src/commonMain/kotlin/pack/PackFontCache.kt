@@ -1,8 +1,8 @@
-package io.github.haithamassoli44.quran.ui.pack
+package com.haithamassoli.mathani.ui.pack
 
 import androidx.compose.ui.text.font.FontFamily
-import io.github.haithamassoli44.quran.data.pack.DataPackFiles
-import io.github.haithamassoli44.quran.data.pack.PackFont
+import com.haithamassoli.mathani.data.pack.DataPackFiles
+import com.haithamassoli.mathani.data.pack.PackFont
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

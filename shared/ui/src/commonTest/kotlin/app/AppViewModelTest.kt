@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.app
+package com.haithamassoli.mathani.ui.app
 
-import io.github.haithamassoli44.quran.data.pack.DataPackState
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
-import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
-import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
-import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import com.haithamassoli.mathani.data.pack.DataPackState
+import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.mathani.ui.testing.FakeDataPack
+import com.haithamassoli.mathani.ui.testing.FakeSettingsRepository
+import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

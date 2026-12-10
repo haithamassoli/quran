@@ -1,6 +1,6 @@
-package io.github.haithamassoli44.quran.core.text
+package com.haithamassoli.mathani.core.text
 
-import io.github.haithamassoli44.quran.core.Surahs
+import com.haithamassoli.mathani.core.Surahs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

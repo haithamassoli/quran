@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.settings
+package com.haithamassoli.mathani.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,18 +23,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.about_ayah
-import io.github.haithamassoli44.quran.ui.resources.about_mushaf
-import io.github.haithamassoli44.quran.ui.resources.about_surah
-import io.github.haithamassoli44.quran.ui.resources.app_name
-import io.github.haithamassoli44.quran.ui.resources.settings_about
-import io.github.haithamassoli44.quran.ui.resources.settings_dialog_cancel
-import io.github.haithamassoli44.quran.ui.resources.settings_dialog_close
-import io.github.haithamassoli44.quran.ui.resources.settings_theme
-import io.github.haithamassoli44.quran.ui.resources.settings_version
+import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.about_ayah
+import com.haithamassoli.mathani.ui.resources.about_mushaf
+import com.haithamassoli.mathani.ui.resources.about_surah
+import com.haithamassoli.mathani.ui.resources.app_name
+import com.haithamassoli.mathani.ui.resources.settings_about
+import com.haithamassoli.mathani.ui.resources.settings_dialog_cancel
+import com.haithamassoli.mathani.ui.resources.settings_dialog_close
+import com.haithamassoli.mathani.ui.resources.settings_theme
+import com.haithamassoli.mathani.ui.resources.settings_version
 import org.jetbrains.compose.resources.stringResource
 
 /** Ayah's `DayNightAlert`: the grouped background with the accent for buttons and controls. */
@@ -45,7 +45,7 @@ private fun AyahDialog(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
@@ -63,7 +63,7 @@ internal fun ThemeDialog(
     onSelect: (ThemeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     AyahDialog(
         title = stringResource(Res.string.settings_theme),
         dismissLabel = stringResource(Res.string.settings_dialog_cancel),
@@ -107,7 +107,7 @@ internal fun AboutDialog(
     version: String,
     onDismiss: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     AyahDialog(
         title = stringResource(Res.string.settings_about),
         dismissLabel = stringResource(Res.string.settings_dialog_close),

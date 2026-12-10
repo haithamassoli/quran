@@ -1,5 +1,5 @@
 /**
- * The only module that imports `@quran/core`, the Kotlin Multiplatform library shared with the
+ * The only module that imports `@mathani/core`, the Kotlin Multiplatform library shared with the
  * Android and iOS apps. Everything else in the web app goes through the plain, serialisable
  * values exported here, so a change to the Kotlin API is absorbed in this one file.
  *
@@ -14,7 +14,7 @@ import {
   searchSurahs,
   TOTAL_AYAHS,
   TOTAL_SURAHS,
-} from "@quran/core";
+} from "@mathani/core";
 
 type RevelationPlace = "makkah" | "madinah";
 

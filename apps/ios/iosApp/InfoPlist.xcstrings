@@ -8,13 +8,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "القرآن"
+            "value" : "مثاني"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Quran"
+            "value" : "Mathani"
           }
         }
       }

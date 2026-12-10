@@ -78,13 +78,13 @@ pre-push:
       tags:
         - web
       # Only when the push contains something that can change the result:
-      # TypeScript, package manifests, or the Kotlin sources of @quran/core.
+      # TypeScript, package manifests, or the Kotlin sources of @mathani/core.
       glob:
         - "*.{ts,tsx,mts,cts,json}"
         - "pnpm-lock.yaml"
         - "pnpm-workspace.yaml"
         - "shared/core/**"
-      # "pnpm typecheck" builds @quran/core with Gradle first, so it needs a
+      # "pnpm typecheck" builds @mathani/core with Gradle first, so it needs a
       # JDK as well as node_modules. Without either one the job is skipped.
       skip:
         - run: 'test ! -d node_modules || { test -z "$JAVA_HOME" && ! java -version >/dev/null 2>&1; }'

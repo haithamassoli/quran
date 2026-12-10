@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader
+package com.haithamassoli.mathani.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -18,18 +18,18 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.data.pack.PackFont
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.index.IndexDrawerContent
-import io.github.haithamassoli44.quran.ui.pack.PackImageCache
-import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
-import io.github.haithamassoli44.quran.ui.pack.packModule
-import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
-import io.github.haithamassoli44.quran.ui.reader.rendering.PageHit
-import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
-import io.github.haithamassoli44.quran.ui.study.StudyPanelSheet
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.index.IndexDrawerContent
+import com.haithamassoli.mathani.ui.pack.PackImageCache
+import com.haithamassoli.mathani.ui.pack.PageOrnaments
+import com.haithamassoli.mathani.ui.pack.packModule
+import com.haithamassoli.mathani.ui.pack.rememberPackFont
+import com.haithamassoli.mathani.ui.reader.rendering.PageHit
+import com.haithamassoli.mathani.ui.study.AyahActionsSheet
+import com.haithamassoli.mathani.ui.study.StudyPanelSheet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -41,9 +41,9 @@ import org.koin.dsl.module
 
 /**
  * The mushaf reader: a right-to-left pager over the 604 pages drawn the way the Ayah app draws them, with
- * the top/bottom bars toggled by a tap, the index drawer ([io.github.haithamassoli44.quran.ui.index.IndexDrawerContent])
+ * the top/bottom bars toggled by a tap, the index drawer ([com.haithamassoli.mathani.ui.index.IndexDrawerContent])
  * opening from the right edge, and the study sheets
- * ([io.github.haithamassoli44.quran.ui.study.AyahActionsSheet], [io.github.haithamassoli44.quran.ui.study.StudyPanelSheet])
+ * ([com.haithamassoli.mathani.ui.study.AyahActionsSheet], [com.haithamassoli.mathani.ui.study.StudyPanelSheet])
  * opening on long-press.
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
@@ -60,7 +60,7 @@ fun ReaderScreen(
 
     // The app shows the reader only once the data pack is ready; until the last read page has been read, which
     // takes a moment, the empty page background stands in.
-    Box(modifier.fillMaxSize().background(QuranThemeTokens.colors.quranBackground)) {
+    Box(modifier.fillMaxSize().background(MathaniThemeTokens.colors.quranBackground)) {
         startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir) }
     }
 }
@@ -83,7 +83,7 @@ private fun Reader(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val ornaments = rememberOrnaments(images, QuranThemeTokens.colors.isDark, logger)
+    val ornaments = rememberOrnaments(images, MathaniThemeTokens.colors.isDark, logger)
     val numbersFont = rememberPackFont(PackFont.QURAN_NUMBERS)
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }

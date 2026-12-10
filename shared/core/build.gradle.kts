@@ -1,14 +1,14 @@
 plugins {
-    id("quran.kmp.library")
+    id("mathani.kmp.library")
 }
 
 kotlin {
     jvm()
 
     js {
-        // Consumed by apps/web as the `@quran/core` workspace package (see package.json next to this file).
-        // The compiled module is `quran-core-kotlin.mjs`; the package entry `quran-core.mjs` wraps it.
-        outputModuleName = "quran-core-kotlin"
+        // Consumed by apps/web as the `@mathani/core` workspace package (see package.json next to this file).
+        // The compiled module is `mathani-core-kotlin.mjs`; the package entry `mathani-core.mjs` wraps it.
+        outputModuleName = "mathani-core-kotlin"
         browser {
             // The library is pure logic, so its tests run on Node.js and no browser has to be provisioned.
             testTask {
@@ -27,14 +27,14 @@ kotlin {
     }
 }
 
-// Ship the hand-written package entry (quran-core.mjs + quran-core.d.mts) next to the compiled module in
+// Ship the hand-written package entry (mathani-core.mjs + mathani-core.d.mts) next to the compiled module in
 // build/dist/js/productionLibrary.
 tasks.withType<Copy>().matching { it.name.endsWith("ProductionLibraryDistribution") }.configureEach {
     val entryDir = layout.projectDirectory.dir("src/jsMain/entry").asFile
     from(entryDir)
-    // Kotlin 2.5 writes the generated declarations twice: as quran-core-kotlin.d.mts and, under the
-    // project-derived name, as quran-core.d.mts. Drop that copy; the package entry owns the name.
+    // Kotlin 2.5 writes the generated declarations twice: as mathani-core-kotlin.d.mts and, under the
+    // project-derived name, as mathani-core.d.mts. Drop that copy; the package entry owns the name.
     eachFile {
-        if (name == "quran-core.d.mts" && !file.startsWith(entryDir)) exclude()
+        if (name == "mathani-core.d.mts" && !file.startsWith(entryDir)) exclude()
     }
 }

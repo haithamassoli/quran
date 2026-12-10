@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.index
+package com.haithamassoli.mathani.ui.index
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -22,28 +22,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkActionRow
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkDialog
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkRow
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
-import io.github.haithamassoli44.quran.ui.bookmarks.fullTitle
-import io.github.haithamassoli44.quran.ui.bookmarks.title
-import io.github.haithamassoli44.quran.ui.bookmarks.unusedColor
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.bookmark_edit
-import io.github.haithamassoli44.quran.ui.resources.bookmark_new
-import io.github.haithamassoli44.quran.ui.resources.bookmark_remove
-import io.github.haithamassoli44.quran.ui.resources.bookmarks_done
-import io.github.haithamassoli44.quran.ui.resources.bookmarks_edit
-import io.github.haithamassoli44.quran.ui.resources.bookmarks_empty
-import io.github.haithamassoli44.quran.ui.resources.bookmarks_title
-import io.github.haithamassoli44.quran.ui.resources.ic_add
-import io.github.haithamassoli44.quran.ui.resources.ic_info
-import io.github.haithamassoli44.quran.ui.resources.ic_remove_circle
-import io.github.haithamassoli44.quran.ui.resources.index_load_failed
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkActionRow
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkDialog
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkRow
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkSlot
+import com.haithamassoli.mathani.ui.bookmarks.fullTitle
+import com.haithamassoli.mathani.ui.bookmarks.title
+import com.haithamassoli.mathani.ui.bookmarks.unusedColor
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.bookmark_edit
+import com.haithamassoli.mathani.ui.resources.bookmark_new
+import com.haithamassoli.mathani.ui.resources.bookmark_remove
+import com.haithamassoli.mathani.ui.resources.bookmarks_done
+import com.haithamassoli.mathani.ui.resources.bookmarks_edit
+import com.haithamassoli.mathani.ui.resources.bookmarks_empty
+import com.haithamassoli.mathani.ui.resources.bookmarks_title
+import com.haithamassoli.mathani.ui.resources.ic_add
+import com.haithamassoli.mathani.ui.resources.ic_info
+import com.haithamassoli.mathani.ui.resources.ic_remove_circle
+import com.haithamassoli.mathani.ui.resources.index_load_failed
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -65,7 +65,7 @@ internal fun BookmarksTabContent(
     onSave: (id: Long?, name: String, color: BookmarkColor) -> Unit,
     onDeleteRecent: (Long) -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val bookmarks = (state as? IndexUiState.Ready)?.bookmarks
     val recent = (state as? IndexUiState.Ready)?.recent
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -157,7 +157,7 @@ private fun BookmarkListRow(
     onDelete: () -> Unit,
     onEdit: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val page = slot.placed?.page
     val fullTitle = slot.fullTitle()
     BookmarkRow(

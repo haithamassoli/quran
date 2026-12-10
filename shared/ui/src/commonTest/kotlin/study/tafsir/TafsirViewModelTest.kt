@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.study.tafsir
+package com.haithamassoli.mathani.ui.study.tafsir
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.ui.study.StudySession
-import io.github.haithamassoli44.quran.ui.testing.FakeStudyRepository
-import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
-import io.github.haithamassoli44.quran.ui.testing.TestTafsirBooks
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.ui.study.StudySession
+import com.haithamassoli.mathani.ui.testing.FakeStudyRepository
+import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
+import com.haithamassoli.mathani.ui.testing.TestTafsirBooks
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

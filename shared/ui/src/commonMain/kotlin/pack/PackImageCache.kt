@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.pack
+package com.haithamassoli.mathani.ui.pack
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.util.LruMap
-import io.github.haithamassoli44.quran.data.pack.DataPackFiles
-import io.github.haithamassoli44.quran.data.pack.Ornament
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.core.util.LruMap
+import com.haithamassoli.mathani.data.pack.DataPackFiles
+import com.haithamassoli.mathani.data.pack.Ornament
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

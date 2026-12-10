@@ -1,6 +1,6 @@
-package io.github.haithamassoli44.quran.data.bookmarks
+package com.haithamassoli.mathani.data.bookmarks
 
-import io.github.haithamassoli44.quran.core.AyahKey
+import com.haithamassoli.mathani.core.AyahKey
 import kotlinx.coroutines.flow.Flow
 
 /**

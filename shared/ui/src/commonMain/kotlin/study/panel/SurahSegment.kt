@@ -1,17 +1,17 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import androidx.compose.runtime.Composable
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.study_count_dani
-import io.github.haithamassoli44.quran.ui.resources.study_count_jabari
-import io.github.haithamassoli44.quran.ui.resources.study_tab_ayah_count
-import io.github.haithamassoli44.quran.ui.resources.study_tab_goals
-import io.github.haithamassoli44.quran.ui.resources.study_tab_names
-import io.github.haithamassoli44.quran.ui.resources.study_tab_revelation
-import io.github.haithamassoli44.quran.ui.resources.study_tab_stats
-import io.github.haithamassoli44.quran.ui.resources.study_tab_virtues
-import io.github.haithamassoli44.quran.ui.study.StudyChips
-import io.github.haithamassoli44.quran.ui.study.present
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.study_count_dani
+import com.haithamassoli.mathani.ui.resources.study_count_jabari
+import com.haithamassoli.mathani.ui.resources.study_tab_ayah_count
+import com.haithamassoli.mathani.ui.resources.study_tab_goals
+import com.haithamassoli.mathani.ui.resources.study_tab_names
+import com.haithamassoli.mathani.ui.resources.study_tab_revelation
+import com.haithamassoli.mathani.ui.resources.study_tab_stats
+import com.haithamassoli.mathani.ui.resources.study_tab_virtues
+import com.haithamassoli.mathani.ui.study.StudyChips
+import com.haithamassoli.mathani.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

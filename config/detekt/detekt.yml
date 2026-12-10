@@ -1,5 +1,5 @@
 # Overrides of detekt's default configuration (buildUponDefaultConfig = true in
-# build-logic/src/main/kotlin/quran.detekt.gradle.kts). Only what differs from
+# build-logic/src/main/kotlin/mathani.detekt.gradle.kts). Only what differs from
 # the defaults goes here: https://detekt.dev/docs/rules/
 #
 # A module can add its own overrides in a detekt.yml next to its build file.
@@ -7,7 +7,7 @@
 naming:
   FunctionNaming:
     # @Composable functions are PascalCase, the same exception ktlint has
-    # (build-logic/src/main/kotlin/quran.spotless.gradle.kts).
+    # (build-logic/src/main/kotlin/mathani.spotless.gradle.kts).
     ignoreAnnotated: ["Composable"]
 
 style:

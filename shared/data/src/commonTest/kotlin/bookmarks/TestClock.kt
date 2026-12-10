@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.bookmarks
+package com.haithamassoli.mathani.data.bookmarks
 
 import kotlin.time.Clock
 import kotlin.time.Duration

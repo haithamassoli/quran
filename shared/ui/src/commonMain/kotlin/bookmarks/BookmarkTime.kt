@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.bookmarks
+package com.haithamassoli.mathani.ui.bookmarks
 
-import io.github.haithamassoli44.quran.core.text.withArabicIndicDigits
-import io.github.haithamassoli44.quran.ui.designsystem.components.formatNumber
+import com.haithamassoli.mathani.core.text.withArabicIndicDigits
+import com.haithamassoli.mathani.ui.designsystem.components.formatNumber
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.tafsir
+package com.haithamassoli.mathani.ui.study.tafsir
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,21 +21,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.ui.designsystem.components.BackButton
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.designsystem.components.reference
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.study_tafsir_irab
-import io.github.haithamassoli44.quran.ui.resources.study_tafsir_missing
-import io.github.haithamassoli44.quran.ui.resources.study_tafsir_nozool
-import io.github.haithamassoli44.quran.ui.resources.study_tafsir_title
-import io.github.haithamassoli44.quran.ui.resources.study_tafsir_unavailable
-import io.github.haithamassoli44.quran.ui.study.AyahCard
-import io.github.haithamassoli44.quran.ui.study.StudyTabRow
-import io.github.haithamassoli44.quran.ui.study.StudyTextBlock
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.ui.designsystem.components.BackButton
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
+import com.haithamassoli.mathani.ui.designsystem.components.reference
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.study_tafsir_irab
+import com.haithamassoli.mathani.ui.resources.study_tafsir_missing
+import com.haithamassoli.mathani.ui.resources.study_tafsir_nozool
+import com.haithamassoli.mathani.ui.resources.study_tafsir_title
+import com.haithamassoli.mathani.ui.resources.study_tafsir_unavailable
+import com.haithamassoli.mathani.ui.study.AyahCard
+import com.haithamassoli.mathani.ui.study.StudyTabRow
+import com.haithamassoli.mathani.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -50,7 +50,7 @@ internal fun TafsirContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Scaffold(
         modifier = modifier,
         containerColor = colors.groupedBackground,
@@ -99,7 +99,7 @@ private fun TafsirBody(
     onSelect: (TafsirSectionKey) -> Unit,
     padding: PaddingValues,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     LazyColumn(
         // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
         modifier = Modifier.padding(top = padding.calculateTopPadding()),

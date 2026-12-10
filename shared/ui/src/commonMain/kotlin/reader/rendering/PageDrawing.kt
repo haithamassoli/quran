@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -24,15 +24,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.text.toArabicIndicDigits
-import io.github.haithamassoli44.quran.core.util.LruMap
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.ui.designsystem.theme.AyahColors
-import io.github.haithamassoli44.quran.ui.designsystem.theme.bookmark
-import io.github.haithamassoli44.quran.ui.pack.PageLineMasks
-import io.github.haithamassoli44.quran.ui.pack.PageOrnaments
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.core.text.toArabicIndicDigits
+import com.haithamassoli.mathani.core.util.LruMap
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.ui.designsystem.theme.AyahColors
+import com.haithamassoli.mathani.ui.designsystem.theme.bookmark
+import com.haithamassoli.mathani.ui.pack.PageLineMasks
+import com.haithamassoli.mathani.ui.pack.PageOrnaments
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
