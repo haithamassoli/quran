@@ -49,6 +49,7 @@ const RULES = {
     ...GRADLE,
     /^shared\//,
     /^apps\/android\//,
+    /^apps\/benchmark\//,
     /^\.editorconfig$/,
     // detekt and Android Lint configuration.
     /^config\//,

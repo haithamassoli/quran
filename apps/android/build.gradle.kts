@@ -61,6 +61,20 @@ android {
         // The app is in Arabic only; drop the other locales libraries ship.
         localeFilters += listOf("ar")
     }
+
+    buildTypes {
+        // What apps/benchmark measures: the release build (same R8 and resource shrinking), installable
+        // because it is signed with the local debug key, and profileable instead of debuggable, so that
+        // Macrobenchmark can trace it without the overhead of a debuggable runtime. Release itself stays
+        // unsigned. Never published.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
+            isProfileable = true
+        }
+    }
 }
 
 androidComponents {

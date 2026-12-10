@@ -29,6 +29,11 @@ describe("classify", () => {
     ["shared/ui/src/commonMain/kotlin/app/App.kt", ["kotlin", "ios"]],
     ["shared/data/src/commonMain/kotlin/db/Database.kt", ["kotlin", "ios"]],
     ["apps/android/src/main/AndroidManifest.xml", ["kotlin"]],
+    [
+      "apps/benchmark/src/main/kotlin/com/haithamassoli/aywabayan/benchmark/PagerBenchmark.kt",
+      ["kotlin"],
+    ],
+    ["apps/benchmark/build.gradle.kts", ["web", "kotlin", "ios"]],
     ["apps/ios/iosApp/AyWaBayanApp.swift", ["ios", "swift"]],
     ["tools/quran-data/build_data.py", ["tools"]],
     ["tools/quran-data/schema/core.sql", ["kotlin", "tools"]],

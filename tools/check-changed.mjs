@@ -161,6 +161,7 @@ function plan(areas, files, options, root) {
         "jsTest",
         "testAndroidHostTest",
         ":apps:android:assembleDebug",
+        ":apps:benchmark:compileBenchmarkKotlin",
         "lint",
         "--continue",
       ],
