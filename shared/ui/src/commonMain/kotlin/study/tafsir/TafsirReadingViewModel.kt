@@ -213,14 +213,17 @@ internal class TafsirReadingViewModel(
     ): TafsirPage? {
         val keys = log.loadOrNull("page $number") { tafsirPageAyahs(mushaf.page(number)) } ?: return null
         val books = sources.filterIsInstance<TafsirSource.Book>()
-        val bundled = books.any { it.book.id > 0 }
+        // Only the chosen books: the others' texts (up to 170k characters an ayah) would be read and thrown away.
+        val bundled = books.filter { it.book.id > 0 }.mapTo(HashSet()) { it.book.id }
         val downloaded = books.filter { it.book.id < 0 }.mapTo(HashSet()) { it.book.slug }
         val ayahs =
             keys.map { key ->
                 val study = log.loadOrNull("study of $key") { studyRepository.ayah(key) }
                 val entries =
                     buildList {
-                        if (bundled) log.loadOrNull("tafsirs of $key") { studyRepository.tafsirs(key) }?.let(::addAll)
+                        if (bundled.isNotEmpty()) {
+                            log.loadOrNull("tafsirs of $key") { studyRepository.tafsirs(key, bundled) }?.let(::addAll)
+                        }
                         if (downloaded.isNotEmpty()) {
                             log
                                 .loadOrNull("downloaded tafsirs of $key") {

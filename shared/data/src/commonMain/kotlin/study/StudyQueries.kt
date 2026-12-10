@@ -144,6 +144,22 @@ internal fun SQLiteConnection.loadTafsirTexts(key: AyahKey): List<Pair<Int, Stri
         getInt(0) to getText(1)
     }
 
+/** `(book id, text)` of the tafsirs of [key] in [books] (not empty), ordered by book. */
+internal fun SQLiteConnection.loadTafsirTexts(
+    key: AyahKey,
+    books: Set<Int>,
+): List<Pair<Int, String>> {
+    val ids = books.toList()
+    val placeholders = ids.joinToString(", ") { "?" }
+    return query(
+        "SELECT book, text FROM tafsir WHERE ayah_key = ? AND book IN ($placeholders) ORDER BY book",
+        {
+            bindInt(1, key.dbKey)
+            ids.forEachIndexed { index, id -> bindInt(index + 2, id) }
+        },
+    ) { getInt(0) to getText(1) }
+}
+
 /** The uthmani text of [key] from quran-core.db, which is where the ayah texts live. */
 internal fun SQLiteConnection.loadAyahText(key: AyahKey): String? =
     queryFirst("SELECT text_uthmani FROM ayah WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) { getText(0) }

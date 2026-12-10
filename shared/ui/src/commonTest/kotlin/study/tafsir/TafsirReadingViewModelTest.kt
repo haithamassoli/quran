@@ -90,6 +90,14 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun onlyTheChosenBundledBooksAreRead() =
+        runTest {
+            viewModel().loadPage(10, listOf(saadi, TafsirSource.Irab, mokhtasar))
+
+            assertEquals(listOf(setOf(saadi.book.id, mokhtasar.book.id)), study.tafsirBooksAsked)
+        }
+
+    @Test
     fun noDownloadedBookIsReadWhenNoneIsChosen() =
         runTest {
             viewModel().loadPage(10, listOf(mokhtasar))

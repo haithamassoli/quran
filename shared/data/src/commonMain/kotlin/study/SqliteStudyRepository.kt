@@ -51,5 +51,18 @@ internal class SqliteStudyRepository(
             }
         }
 
+    override suspend fun tafsirs(
+        key: AyahKey,
+        books: Set<Int>,
+    ): List<TafsirEntry> {
+        if (books.isEmpty()) return emptyList()
+        return study.read { connection ->
+            val booksById = connection.cachedBooks().associateBy { it.id }
+            connection.loadTafsirTexts(key, books).map { (book, text) ->
+                TafsirEntry(book = booksById.getValue(book), text = text)
+            }
+        }
+    }
+
     private fun SQLiteConnection.cachedBooks(): List<TafsirBook> = books ?: loadTafsirBooks().also { books = it }
 }
