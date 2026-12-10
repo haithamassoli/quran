@@ -69,7 +69,7 @@ tools/quran-data/                       data pack builder (Python) and the froze
 tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
 tools/check-rtl.sh                      the right-to-left rules a pattern can recognise (CI, pre-commit)
 tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
-tools/perf/                             runs the performance measurements and summarises them
+tools/perf/                             local performance measurements, before and after a change
 AGENTS.md, CLAUDE.md, docs/,
 .agents/skills/                         guide, topic docs and skills for coding agents
 package.json, pnpm-workspace.yaml,
@@ -235,6 +235,7 @@ Kotlin (Gradle, run from the repository root):
 | `./gradlew check` | All unit tests (JVM, Android host, JS, iOS simulator; the last one needs macOS), detekt and Android Lint |
 | `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
 | `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only); `-Paywabayan.iosTestDevice=<UDID>` runs them on a simulator that is already booted (a SimPilot lease) instead of letting Gradle boot one |
+| `./gradlew :shared:ui:iosSimulatorArm64ReleaseTest` | The same tests with an optimised binary, for timings: see [tools/perf/README.md](tools/perf/README.md) |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
 | `./gradlew :shared:core:jsBrowserProductionLibraryDistribution` | Build the `@aywabayan/core` JavaScript and TypeScript declarations |
 

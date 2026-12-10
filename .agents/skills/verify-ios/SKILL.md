@@ -52,6 +52,9 @@ xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulat
 xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan
 ```
 
+Debug links an unoptimised Kotlin framework: it shows whether a change works, not how fast or light it is. A
+memory or timing claim needs the Release build and the fixed scenario of [tools/perf](../../../tools/perf/README.md).
+
 The first build compiles the Kotlin framework and takes several minutes. `--terminate-running-process` matters:
 without it, a launch while the app runs brings the old process to the front, still running the old build.
 
