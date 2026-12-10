@@ -54,11 +54,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
 import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_page_and_juz
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
+import com.haithamassoli.aywabayan.ui.resources.search_open
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -75,13 +77,14 @@ private val BarHeight = 56.dp
 
 /**
  * The top bar: [quranBars][com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors.quranBars] behind the status
- * bar and a 56 dp row with the index button on the right and settings on the left, as in Ayah's Arabic UI.
- * Search and Today are not built yet.
+ * bar and a 56 dp row with the index button on the right, and settings then search from the left, as in Ayah's
+ * Arabic UI. Today is not built yet.
  */
 @Composable
 internal fun ReaderTopBar(
     visible: Boolean,
     onOpenIndex: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -104,6 +107,7 @@ internal fun ReaderTopBar(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
+                BarButton(Res.drawable.ic_search, Res.string.search_open, onOpenSearch)
                 Spacer(Modifier.weight(1f))
                 BarButton(Res.drawable.ic_reader_index, Res.string.reader_open_index, onOpenIndex)
             }

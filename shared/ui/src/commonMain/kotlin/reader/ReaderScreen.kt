@@ -9,14 +9,20 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
@@ -28,6 +34,9 @@ import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.packModule
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.search.ReaderSearch
+import com.haithamassoli.aywabayan.ui.search.SearchHit
+import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import kotlinx.coroutines.CancellationException
@@ -42,9 +51,9 @@ import org.koin.dsl.module
 /**
  * The mushaf reader: a right-to-left pager over the 604 pages drawn the way the Ayah app draws them, with
  * the top/bottom bars toggled by a tap, the index drawer ([com.haithamassoli.aywabayan.ui.index.IndexDrawerContent])
- * opening from the right edge, and the study sheets
- * ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet], [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet])
- * opening on long-press.
+ * opening from the right edge, the search ([ReaderSearch]) opening over the page from the top bar, and the study
+ * sheets ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet],
+ * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press.
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
  */
@@ -76,7 +85,10 @@ private fun Reader(
     val logger = koinInject<Logger>()
     val barsVisible by viewModel.barsVisible.collectAsStateWithLifecycle()
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
-    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val longPressed by viewModel.selection.collectAsStateWithLifecycle()
+    val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
+    // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened.
+    val selection = longPressed ?: foundAyah
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
@@ -85,9 +97,11 @@ private fun Reader(
     val haptics = LocalHapticFeedback.current
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, logger)
     val numbersFont = rememberPackFont(PackFont.QURAN_NUMBERS)
+    var searching by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
-    SystemBarsVisibilityEffect(visible = barsVisible)
+    // The search shows the status bar even when the bars had hidden themselves just before it opened.
+    SystemBarsVisibilityEffect(visible = barsVisible || searching)
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
@@ -95,9 +109,20 @@ private fun Reader(
         scope.launch { pagerState.scrollToPage(page - 1) }
     }
 
+    val openSearchHit: (SearchHit) -> Unit = { hit ->
+        searching = false
+        if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
+        navigateToPage(hit.page)
+    }
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = searching,
+        onBackCompleted = { searching = false },
+    )
+
     IndexDrawerHost(
         drawerState = drawerState,
-        gesturesEnabled = barsVisible || drawerState.isOpen,
+        gesturesEnabled = (barsVisible && !searching) || drawerState.isOpen,
         drawerContent = {
             IndexDrawerContent(
                 currentPage = pagerState.currentPage + 1,
@@ -128,6 +153,7 @@ private fun Reader(
             ReaderTopBar(
                 visible = barsVisible,
                 onOpenIndex = { scope.launch { drawerState.open() } },
+                onOpenSearch = { searching = true },
                 onOpenSettings = onOpenSettings,
                 modifier = Modifier.align(Alignment.TopCenter),
             )
@@ -138,10 +164,17 @@ private fun Reader(
                 onNavigateToPage = navigateToPage,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
+            if (searching) {
+                ReaderSearch(
+                    viewModel = koinViewModel<SearchViewModel>(),
+                    onClose = { searching = false },
+                    onOpen = openSearchHit,
+                )
+            }
         }
     }
 
-    selection?.let { current ->
+    longPressed?.let { current ->
         val openTafsir: (AyahKey) -> Unit = { key ->
             viewModel.clearSelection()
             onOpenTafsir(key)

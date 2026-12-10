@@ -5,16 +5,19 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.index.IndexViewModel
 import com.haithamassoli.aywabayan.ui.reader.ReaderViewModel
+import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPackFiles
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
@@ -37,6 +40,7 @@ internal class UiModuleTest : MainDispatcherTest() {
                     single<ReadingHistoryRepository> { FakeReadingHistoryRepository() }
                     single<SettingsRepository> { FakeSettingsRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
+                    single<SearchRepository> { FakeSearchRepository() }
                     single<StudyRepository> { FakeStudyRepository() }
                     single<DataPack> { FakeDataPack() }
                     single<DataPackFiles> { FakeDataPackFiles() }
@@ -51,5 +55,6 @@ internal class UiModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<SettingsViewModel>())
         assertNotNull(koin.get<IndexViewModel>())
         assertNotNull(koin.get<ReaderViewModel> { parametersOf(10) })
+        assertNotNull(koin.get<SearchViewModel>())
     }
 }

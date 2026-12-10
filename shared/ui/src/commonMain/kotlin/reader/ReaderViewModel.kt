@@ -85,6 +85,14 @@ internal class ReaderViewModel(
     private val mutableSelection = MutableStateFlow<PageSelection?>(null)
     val selection: StateFlow<PageSelection?> = mutableSelection.asStateFlow()
 
+    private val mutableFoundAyah = MutableStateFlow<PageSelection?>(null)
+
+    /**
+     * The ayah a search result opened, highlighted on its page so the eye finds it among fifteen lines, until the
+     * reader taps the page, long-presses or turns to another page.
+     */
+    val foundAyah: StateFlow<PageSelection?> = mutableFoundAyah.asStateFlow()
+
     private val mutablePageGuide = MutableStateFlow<PageGuide?>(null)
 
     /** The surahs and juz of every page, for the page slider's preview; `null` until the indexes are read. */
@@ -108,7 +116,9 @@ internal class ReaderViewModel(
 
     /** The pager came to rest on [page]. */
     fun onPageSettled(page: Int) {
-        if (Mushaf.isValidPage(page)) settledPage.value = page
+        if (!Mushaf.isValidPage(page)) return
+        settledPage.value = page
+        if (mutableFoundAyah.value?.page != page) mutableFoundAyah.value = null
     }
 
     /**
@@ -121,10 +131,26 @@ internal class ReaderViewModel(
 
     fun toggleBars() {
         autoHide?.cancel()
+        mutableFoundAyah.value = null
         mutableBarsVisible.value = !mutableBarsVisible.value
     }
 
+    /**
+     * Points out [ayah] on [page], which the reader is jumping to from a search result. The bars hide, so that they
+     * cover no line of the page: a tap to hide them would clear the highlight.
+     */
+    fun showFoundAyah(
+        page: Int,
+        ayah: AyahKey,
+    ) {
+        if (!Mushaf.isValidPage(page)) return
+        autoHide?.cancel()
+        mutableBarsVisible.value = false
+        mutableFoundAyah.value = PageSelection(page, PageHit.Ayah(ayah))
+    }
+
     fun select(selection: PageSelection) {
+        mutableFoundAyah.value = null
         mutableSelection.value = selection
     }
 
