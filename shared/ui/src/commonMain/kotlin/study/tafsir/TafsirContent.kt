@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,7 +30,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
 import com.haithamassoli.aywabayan.ui.designsystem.components.reference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_button
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_missing
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_title
@@ -36,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_unavailable
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -48,6 +53,7 @@ internal fun TafsirContent(
     state: TafsirUiState,
     onSelect: (TafsirSectionKey) -> Unit,
     onBack: () -> Unit,
+    onOpenManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -65,6 +71,17 @@ internal fun TafsirContent(
                 },
                 navigationIcon = {
                     CompositionLocalProvider(LocalContentColor provides colors.tint) { BackButton(onClick = onBack) }
+                },
+                actions = {
+                    CompositionLocalProvider(LocalContentColor provides colors.tint) {
+                        IconButton(onClick = onOpenManager) {
+                            Icon(
+                                painter = painterResource(Res.drawable.ic_add),
+                                contentDescription = stringResource(Res.string.study_tafsir_manager_button),
+                                tint = colors.tint,
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.quranBars),
             )

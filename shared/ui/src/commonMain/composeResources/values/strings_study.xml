@@ -79,4 +79,10 @@
     <string name="study_tafsir_nozool">Occasions of revelation</string>
     <string name="study_tafsir_missing">This book has no text for this ayah.</string>
     <string name="study_tafsir_unavailable">The tafsir could not be loaded.</string>
+
+    <!-- Tafsir manager screen -->
+    <string name="study_tafsir_manager_title">Downloadable tafsirs</string>
+    <string name="study_tafsir_manager_download">Download</string>
+    <string name="study_tafsir_manager_delete">Delete</string>
+    <string name="study_tafsir_manager_button">More tafsirs</string>
 </resources>
