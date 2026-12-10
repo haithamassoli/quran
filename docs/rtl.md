@@ -1,7 +1,16 @@
+---
+# Claude Code loads this file by itself when it touches a matching file: .claude/rules/rtl.md links here.
+paths:
+  - "shared/ui/src/**"
+  - "apps/web/src/**"
+  - "packages/ui/src/**"
+---
+
 # Right-to-left layout and text
 
-Read this before changing a layout, a text style or an icon in `shared/ui` or `apps/web`. Most rules below fix a
-bug that was shipped once; the code next to each one explains it in a comment.
+Read this before changing a layout, a text style or an icon in `shared/ui` or `apps/web`; Claude Code loads it by
+itself when it opens a file there. Most rules below fix a bug that was shipped once; the code next to each one
+explains it in a comment.
 
 **The apps are in Arabic only and laid out right to left**, on the web as on Android and iOS. There is no other
 language to switch to. Text in Latin script still appears (a bookmark name typed in English, a file path in an error
