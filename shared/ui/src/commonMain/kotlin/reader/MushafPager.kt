@@ -122,8 +122,10 @@ private fun PageContent(
                 null
             }
     }
-    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone.
-    val bookmarksHere =
+    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone. Any bookmark
+    // change builds a new map; `remember` compares its key by equality, so while this page's bookmarks stay the
+    // same the earlier map is kept, and MushafPageView, which compares the map by instance, skips.
+    val bookmarksOnPage =
         remember(page, bookmarkColors) {
             page
                 ?.page
@@ -132,6 +134,7 @@ private fun PageContent(
                 ?.toMap()
                 .orEmpty()
         }
+    val bookmarksHere = remember(bookmarksOnPage) { bookmarksOnPage }
     if (reportsFirstDraw) {
         // Fully drawn once the page has its text, line images, ornaments and marker numbers.
         ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
