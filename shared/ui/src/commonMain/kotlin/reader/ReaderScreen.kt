@@ -136,7 +136,9 @@ private fun Reader(
         gesturesEnabled = (barsVisible && !searching) || drawerState.isOpen,
         drawerContent = {
             IndexDrawerContent(
-                currentPage = pagerState.currentPage + 1,
+                // The settled page, not the current one: that flips halfway through a swipe, and the hidden drawer
+                // would update its lists in the middle of the page animation.
+                currentPage = { pagerState.settledPage + 1 },
                 onNavigateToPage = { page ->
                     navigateToPage(page)
                     scope.launch { drawerState.close() }
