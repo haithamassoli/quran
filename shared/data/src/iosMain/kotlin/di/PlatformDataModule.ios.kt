@@ -19,6 +19,8 @@ import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSURL
+import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 
 internal actual fun platformDataModule(): Module =
@@ -29,9 +31,16 @@ internal actual fun platformDataModule(): Module =
         single<BundledPack> { get<BundleDirectoryPack>() }
         single<DatabaseStore> { get<BundleDirectoryPack>() }
 
-        // Downloaded tafsirs go in Application Support, next to the Room database.
+        // Downloaded tafsirs go in Application Support, next to the Room database, but out of iCloud backups:
+        // they can be installed again, and Apple asks apps not to back up what can be downloaded again.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
-            val directory: suspend () -> String = { "${applicationSupportDirectory()}/downloaded-tafsirs" }
+            var excluded = false
+            val directory: suspend () -> String = {
+                val path = "${applicationSupportDirectory()}/downloaded-tafsirs"
+                // Retried until it works; doing it twice from two threads is harmless.
+                if (!excluded) excluded = excludeFromBackup(path)
+                path
+            }
             directory
         }
         // A development build may bundle the databases (QURAN_TAFSIRS_DIR, see the README); otherwise none exist.
@@ -44,6 +53,23 @@ internal actual fun platformDataModule(): Module =
 
 internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase> =
     Room.databaseBuilder<AyWaBayanDatabase>(name = "${applicationSupportDirectory()}/$DATABASE_FILE_NAME")
+
+/**
+ * Creates the folder [path] if needed and marks it excluded from iCloud and device backups; true when it is.
+ * https://developer.apple.com/documentation/foundation/optimizing-your-app-s-data-for-icloud-backup
+ */
+@OptIn(ExperimentalForeignApi::class)
+private fun excludeFromBackup(path: String): Boolean {
+    NSFileManager.defaultManager.createDirectoryAtPath(
+        path = path,
+        withIntermediateDirectories = true,
+        attributes = null,
+        error = null,
+    )
+    return NSURL
+        .fileURLWithPath(path, isDirectory = true)
+        .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+}
 
 /** `Library/Application Support` of the app sandbox: private, backed up, and not shown in the Files app. */
 @OptIn(ExperimentalForeignApi::class)
