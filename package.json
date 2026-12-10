@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "check:changed": "sh tools/check-changed.sh",
+    "check:changed": "node tools/check-changed.mjs",
     "check:deps": "sherif",
     "dev": "turbo run dev --filter=@aywabayan/web",
     "e2e": "turbo run e2e",

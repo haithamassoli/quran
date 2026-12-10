@@ -66,7 +66,7 @@ packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
 tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
-tools/check-changed.sh                  runs the checks a branch's changes can affect (pnpm check:changed)
+tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
 AGENTS.md, CLAUDE.md, docs/,
 .agents/skills/                         guide, topic docs and skills for coding agents
 package.json, pnpm-workspace.yaml,
@@ -178,7 +178,7 @@ Web (pnpm, run from the repository root):
 | `pnpm e2e` | Playwright end-to-end tests against the production build |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
-| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.sh`, same path filters as CI) |
+| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`) |
 | `pnpm check:deps` | sherif: consistency of dependencies across the workspace |
 | `pnpm knip` | knip: unused files, exports and dependencies |
 
@@ -288,7 +288,7 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job looks at the changed paths and starts only the jobs that are affected.
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job runs `tools/changes.mjs`, which maps the changed paths to the jobs below and starts only those (`pnpm check:changed` uses the same rules locally). A path no rule covers starts every job, and so does a failure to compute the diff. The same job runs the tests of those rules (`node --test tools/changes.test.mjs`).
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |

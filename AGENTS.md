@@ -17,7 +17,8 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
    [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon.
 3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
    and plugins in `gradle/libs.versions.toml`. In `.github/workflows/ci.yml`, ruff and zizmor are pinned in its
-   `env`, SwiftLint and actionlint by the image tags of their jobs. `pnpm check:deps` (sherif) enforces the npm side. Do not lower `minimumReleaseAge` to get a newer package.
+   `env`, SwiftLint and actionlint by the image tags of their jobs. `pnpm check:deps` (sherif) enforces the npm
+   side. Do not lower `minimumReleaseAge` to get a newer package.
 4. **Do not hide findings.** The detekt and Android Lint baselines hold old findings only. Fix what your change
    adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore` or `swiftlint:disable`
    in a comment next to it.
@@ -29,13 +30,18 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
 
 ## Verifying a change
 
-Run **`pnpm check:changed`** before you say a change is done. It mirrors the path filters of CI and runs only the
-checks your branch can affect (web, Kotlin, iOS, Python, Swift, workflows), and prints a summary.
+Run **`pnpm check:changed`** before you say a change is done. It picks the checks your branch can affect with the
+same rules as CI (`tools/changes.mjs`), runs them, and ends with one result:
 
-- `--no-ios` skips the iOS simulator tests and the Xcode build, which take minutes. Run them before you finish
-  when `shared/` or `apps/ios/` changed.
-- `--e2e` adds the Playwright tests; use it when you changed pages, routing or i18n of the web app.
-- A check whose tool is missing is reported as skipped; say so in your report rather than calling it passed.
+- **PASS**: every affected check ran and passed.
+- **PARTIAL**: everything that ran passed, but checks were skipped on request (`--no-ios`).
+- **BLOCKED**: everything that ran passed, but checks could not run because a tool is missing (JDK, Xcode,
+  swiftlint...).
+- **FAIL**: a check failed.
+
+Report that result word for word. PARTIAL and BLOCKED are not a pass: name the checks that did not run.
+`--no-ios` skips the iOS tests and the Xcode build, which take minutes; run them before you finish when `shared/`
+or `apps/ios/` changed. `--e2e` adds the Playwright tests. `--strict` makes anything but PASS exit non-zero.
 
 Do not run every check of the repository for a small change; CI runs the full suite on the pull request.
 To fix formatting: `pnpm format` (Biome) and `./gradlew spotlessApply` (Kotlin).
