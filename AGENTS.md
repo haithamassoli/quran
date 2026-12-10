@@ -1,0 +1,95 @@
+# AGENTS.md
+
+Mathani (مثاني) is a Quran reading app for the web, Android and iOS, built from one repository. The domain logic
+is Kotlin Multiplatform (`shared/core`), Android and iOS share a Compose Multiplatform UI (`shared/ui`), and the web
+app is Next.js (`apps/web`), using the same Kotlin code compiled to JavaScript. [README.md](README.md) has the
+architecture, the repository layout and every command; this file lists what you need on top of it.
+
+This file is a router, not a manual. Keep it short: put details in the topic docs below and link them.
+
+## Hard constraints
+
+1. **Never commit, upload or quote data-pack material.** The mushaf data, page images, fonts, tafsirs and the
+   research folders `ayahapp-re/` and `surahapp-re/` are licensed from the Surah and Ayah apps and are not open
+   data. Read them locally for reference; never copy their contents into committed files, issues, pull requests
+   or external services. `tools/check-public-files.sh` (pre-commit and CI) refuses pack files in the index.
+2. **The native app is right to left in every language; the web app follows the language.** Read
+   [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon.
+3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
+   and plugins in `gradle/libs.versions.toml`, linters CI downloads in the `env` of `.github/workflows/ci.yml`.
+   `pnpm check:deps` (sherif) enforces the npm side. Do not lower `minimumReleaseAge` to get a newer package.
+4. **Do not hide findings.** The detekt and Android Lint baselines hold old findings only. Fix what your change
+   adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore` or `swiftlint:disable`
+   in a comment next to it.
+5. **Next.js here is newer than your training data.** Before writing web code, read
+   [apps/web/AGENTS.md](apps/web/AGENTS.md) and the guide in `node_modules/next/dist/docs/` it points to.
+6. **Generated code is not committed.** `@mathani/core` is built from Kotlin into `shared/core/build`.
+7. **Simulators and emulators may be shared.** Follow the `verify-ios` and `verify-android` skills: never boot,
+   erase or delete a simulator or emulator the user did not hand you.
+
+## Verifying a change
+
+Run **`pnpm check:changed`** before you say a change is done. It mirrors the path filters of CI and runs only the
+checks your branch can affect (web, Kotlin, iOS, Python, Swift, workflows), and prints a summary.
+
+- `--no-ios` skips the iOS simulator tests and the Xcode build, which take minutes. Run them before you finish
+  when `shared/` or `apps/ios/` changed.
+- `--e2e` adds the Playwright tests; use it when you changed pages, routing or i18n of the web app.
+- A check whose tool is missing is reported as skipped; say so in your report rather than calling it passed.
+
+Do not run every check of the repository for a small change; CI runs the full suite on the pull request.
+To fix formatting: `pnpm format` (Biome) and `./gradlew spotlessApply` (Kotlin).
+
+Tests cannot show a layout. After a UI change, look at it: the `verify-android` and `verify-ios` skills run the
+app, and the web app runs with `pnpm dev`.
+
+## Every surface
+
+A change is done when each surface it reaches is handled. Walk this list and say which items applied:
+
+- **Who uses the code?** `shared/core` reaches Android, iOS and, through `@mathani/core`, the web app.
+  `shared/data` and `shared/ui` reach Android and iOS.
+- **Both languages.** Arabic (default) and English: strings in `shared/ui/src/commonMain/composeResources/values`
+  and `values-ar`, and in `apps/web/messages/`.
+- **Right to left.** The rules in [docs/rtl.md](docs/rtl.md).
+- **Light, dark and black backgrounds** when you touched colours.
+- **No data pack.** CI and fresh worktrees have none; the app must still build and show its "pack missing" state.
+- **Docs.** Update README or a topic doc only when a command, a rule or the layout changed.
+
+## Environment
+
+- Gradle needs JDK 21 and an Android SDK for every task, the web build included (it compiles `@mathani/core`).
+- iOS builds and the `iosSimulatorArm64Test` task need macOS with Xcode. The first build compiles the Kotlin
+  framework and takes several minutes.
+- The data pack is never in a git worktree or in CI. Point a worktree build at the main checkout's pack with
+  `-Pquran.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
+  tests skip themselves without one.
+- Git hooks (lefthook) format staged files on commit and typecheck on push.
+
+## Topic docs
+
+| Area | Read first |
+| --- | --- |
+| Architecture, modules, Kotlin packages, commands, CI | [README.md](README.md) |
+| Right-to-left layout and text | [docs/rtl.md](docs/rtl.md) |
+| Data pack: inputs, checks, layout, licensing | [tools/quran-data/README.md](tools/quran-data/README.md) |
+| Kotlin code used by the web app | README, "The Kotlin to TypeScript package"; skill `export-kotlin-to-web` |
+| Next.js web app | [apps/web/AGENTS.md](apps/web/AGENTS.md) |
+| Kotlin static analysis | `config/detekt/detekt.yml`, `config/lint/lint.xml` |
+
+## Skills
+
+Procedures that are loaded only when needed live in `.agents/skills/<name>/SKILL.md`; `.claude/skills` is a link
+to that folder, so every agent reads the same copy.
+
+- `verify-android`, `verify-ios`: run the app, check the change in both languages, report PASS or BLOCKED.
+- `export-kotlin-to-web`: expose `shared/core` logic to the web app.
+
+## Code and commits
+
+- Comments say why, not what; most files open with a KDoc or comment that explains the design. Keep that up.
+- Shared Compose code goes in `designsystem`, not in the first feature that needed it (README, "Kotlin packages").
+- One concern per commit. Commit titles are imperative, sentence case, without a `feat:`-style prefix or a final
+  period, and describe what changes for the reader: "Give English text its own paragraph direction in the RTL
+  layout". Branches are `feat/…`, `fix/…`, `refactor/…` or `chore/…`, merged through pull requests.
+- `ci-ok` is the one required check; it fails when any CI job failed.

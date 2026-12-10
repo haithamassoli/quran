@@ -65,3 +65,7 @@ npm-debug.log*
 
 # Local Xcode overrides
 apps/ios/Configuration/Local.xcconfig
+
+# Claude Code: per-user settings and the worktrees of agent sessions. .claude/skills is shared (see AGENTS.md).
+.claude/settings.local.json
+.claude/worktrees/

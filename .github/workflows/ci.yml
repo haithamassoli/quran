@@ -62,6 +62,8 @@ jobs:
         with:
           # Pull requests are compared with their base branch, pushes to main
           # with the commit main pointed at before the push.
+          # tools/check-changed.sh (pnpm check:changed) applies the same filters
+          # locally: change both together.
           filters: |
             workflow: &workflow
               - '.github/workflows/ci.yml'

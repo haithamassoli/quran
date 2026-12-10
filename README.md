@@ -66,6 +66,9 @@ packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
 tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
+tools/check-changed.sh                  runs the checks a branch's changes can affect (pnpm check:changed)
+AGENTS.md, CLAUDE.md, docs/,
+.agents/skills/                         guide, topic docs and skills for coding agents
 package.json, pnpm-workspace.yaml,
 turbo.json, biome.json                  pnpm workspace root
 .github/workflows/ci.yml                CI
@@ -175,6 +178,7 @@ Web (pnpm, run from the repository root):
 | `pnpm e2e` | Playwright end-to-end tests against the production build |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
+| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.sh`, same path filters as CI) |
 | `pnpm check:deps` | sherif: consistency of dependencies across the workspace |
 | `pnpm knip` | knip: unused files, exports and dependencies |
 
