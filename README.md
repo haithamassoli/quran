@@ -193,6 +193,17 @@ builds on that emulator, nothing more. The trace sections the app emits (`decode
 `layoutFooterTexts`, `rasterInk`, `IndexState`) are in `shared/ui`'s `traceSection` calls; keep their names, the
 tests look them up.
 
+The app ships a baseline profile, `apps/android/src/release/generated/baselineProfiles/` (class and method names
+only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it
+by running cold start, page turning, the slider, the index, the search and the tafsir mode on the
+`nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and commit the
+result; it needs the pack and leaves the app in the mushaf mode on page 300:
+
+```sh
+ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \
+  -Paywabayan.packDir=<dir containing quran-data/> -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true
+```
+
 ### iOS
 
 Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme. A build phase of the project runs `./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode`, which compiles the Kotlin code into the static framework `Shared` and hands it to Xcode. A second phase, "Bundle Quran data pack", copies `build/quran-pack/quran-data` into the app bundle when the pack has been built, or the folder named by `QURAN_PACK_DIR`; otherwise it prints a warning.

@@ -1,0 +1,104 @@
+package com.haithamassoli.aywabayan.benchmark
+
+import androidx.benchmark.macro.junit4.BaselineProfileRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Generates the app's baseline profile (apps/android/src/release/generated/baselineProfiles): the classes and
+ * methods that the journeys of the benchmarks run, so that a fresh install compiles them ahead of time instead of
+ * interpreting them while the reader waits. `./gradlew :apps:android:generateBaselineProfile` runs it on the
+ * `nonMinifiedRelease` build of the app (README, "Measuring performance"); the benchmarks skip it.
+ *
+ * The journeys go where a reader goes, with the same helpers as the benchmarks, and leave the app as they found it:
+ * the mushaf mode, on page [START_PAGE].
+ */
+@RunWith(AndroidJUnit4::class)
+class BaselineProfileGenerator {
+    @get:Rule
+    val rule = BaselineProfileRule()
+
+    /** Cold start to the first page; also the startup profile, which decides the order of the classes in the dex. */
+    @Test
+    fun startup() =
+        rule.collect(
+            packageName = PACKAGE,
+            maxIterations = MAX_ITERATIONS,
+            includeInStartupProfile = true,
+        ) {
+            restartReader()
+        }
+
+    @Test
+    fun reading() =
+        rule.collect(packageName = PACKAGE, maxIterations = MAX_ITERATIONS) {
+            restartReader()
+            device.setTafsirMode(on = false)
+            device.goToPage(START_PAGE)
+
+            // Turning pages both ways, then the page slider: the preview card, and a jump to a page not decoded yet.
+            device.hideBars()
+            device.swipeToNextPages(PAGE_SWIPES)
+            device.waitForIdle()
+            device.swipeToPreviousPages(PAGE_SWIPES)
+            device.waitForIdle()
+            device.scrubSlider(from = SLIDER_FROM, to = SLIDER_TO)
+
+            // The index drawer: the surah list, then the quarter list.
+            device.openIndex()
+            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
+            device.find(By.text(QUARTERS)).click()
+            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
+            device.pressBack()
+            device.waitForIdle()
+
+            // The search: thousands of ayah results with their highlighted Quran text.
+            device.search(SEARCH_QUERY, resultText = AYAHS_SECTION)
+            device.flingScreen(times = FLINGS)
+            device.pressBack()
+            device.waitForIdle()
+
+            // The tafsir mode: its list of ayahs and tafsirs, and a page turn.
+            device.setTafsirMode(on = true)
+            device.flingScreen(times = FLINGS)
+            device.swipeToNextPages(1)
+            device.waitForIdle()
+            device.flingScreen(times = FLINGS)
+            device.setTafsirMode(on = false)
+            device.goToPage(START_PAGE)
+        }
+
+    /** Leaves the app in the mushaf mode on [START_PAGE] even when a journey failed halfway. */
+    @After
+    fun restoreReader() {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        device.executeShellCommand("am start -W -n $PACKAGE/.MainActivity")
+        device.setTafsirMode(on = false)
+        device.goToPage(START_PAGE)
+    }
+
+    private companion object {
+        /**
+         * The rule repeats a journey until its profile stops changing, up to this many times. Its default of 15
+         * takes most of an hour on an emulator, for rules that a few runs already find.
+         */
+        const val MAX_ITERATIONS = 5
+        const val PAGE_SWIPES = 10
+        const val FLINGS = 2
+
+        /** From the middle of the slider's track towards its right end, where page 1 is. */
+        const val SLIDER_FROM = 0.5f
+        const val SLIDER_TO = 0.7f
+        const val JUZ_HEADER = "الجزء"
+        const val SEARCH_QUERY = "من"
+
+        /** The header of the ayah results, «الآيات (…)» (strings_search.xml). */
+        const val AYAHS_SECTION = "الآيات"
+    }
+}

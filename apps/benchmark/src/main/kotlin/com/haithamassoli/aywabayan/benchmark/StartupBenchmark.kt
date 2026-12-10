@@ -17,8 +17,8 @@ import org.junit.runner.RunWith
 /**
  * Cold start to the reader's first page: time to initial display, and time to full display, which the app
  * reports once the page has its line images, ornaments and marker numbers (ReportFullyDrawnWhen in shared/ui).
- * Without compilation (the worst case, a fresh install before the runtime compiles anything) and with the
- * baseline profile when the app has one; until it does, the second is the same as the first.
+ * Without compilation (the worst case, a fresh install before the runtime compiles anything) and with the app's
+ * baseline profile (BaselineProfileGenerator), as an install from the store compiles it.
  */
 @RunWith(AndroidJUnit4::class)
 class StartupBenchmark {

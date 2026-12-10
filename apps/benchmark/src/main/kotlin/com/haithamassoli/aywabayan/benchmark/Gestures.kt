@@ -10,11 +10,37 @@ import androidx.test.uiautomator.Until
 // The gestures the benchmarks measure, in screen coordinates where the app has no label to aim at.
 
 /** Turns to the next pages with [count] fast swipes from left to right, not waiting for the pager to settle. */
-internal fun UiDevice.swipeToNextPages(count: Int) {
+internal fun UiDevice.swipeToNextPages(count: Int) = swipePages(count, from = SWIPE_FROM, to = SWIPE_TO)
+
+/** Turns back to the previous pages with [count] fast swipes from right to left. */
+internal fun UiDevice.swipeToPreviousPages(count: Int) = swipePages(count, from = SWIPE_TO, to = SWIPE_FROM)
+
+private fun UiDevice.swipePages(
+    count: Int,
+    from: Float,
+    to: Float,
+) {
     val y = displayHeight / 2
     repeat(count) {
-        swipe((displayWidth * SWIPE_FROM).toInt(), y, (displayWidth * SWIPE_TO).toInt(), y, FAST_SWIPE_STEPS)
+        swipe((displayWidth * from).toInt(), y, (displayWidth * to).toInt(), y, FAST_SWIPE_STEPS)
     }
+}
+
+/**
+ * Scrubs the page slider «الانتقال إلى صفحة» from [from] to [to] (fractions of its track from the left) and lifts
+ * the finger, which opens the page under it. Page 1 is at the right end of the track.
+ */
+internal fun UiDevice.scrubSlider(
+    from: Float,
+    to: Float,
+) {
+    showBars()
+    val track = find(By.desc(PAGE_SLIDER)).visibleBounds
+    val y = track.centerY()
+
+    fun x(fraction: Float) = track.left + (track.width() * fraction).toInt()
+    swipe(x(from), y, x(to), y, SCRUB_STEPS)
+    waitForIdle()
 }
 
 /** Flings the vertical list that holds [inside] down and back up, [times] each way. */
@@ -53,6 +79,9 @@ internal fun UiDevice.tapCentre() {
 private const val FAST_SWIPE_STEPS = 4
 private const val SWIPE_FROM = 0.15f
 private const val SWIPE_TO = 0.85f
+
+/** About 5 ms a step: a scrub of 300 ms, slow enough for the slider's preview card to follow. */
+private const val SCRUB_STEPS = 60
 private const val FLING_TOP = 0.25f
 private const val FLING_BOTTOM = 0.8f
 private const val GESTURE_MARGIN_DIVISOR = 10

@@ -4,7 +4,6 @@ import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.uiautomator.By
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,13 +32,7 @@ class SliderBenchmark {
         ) {
             // Page 1 is at the right end: right to left goes to the end of the mushaf, then back, then halfway.
             for ((from, to) in listOf(TRACK_END to TRACK_START, TRACK_START to TRACK_END, TRACK_END to TRACK_MIDDLE)) {
-                device.showBars()
-                val track = device.find(By.desc(PAGE_SLIDER)).visibleBounds
-                val y = track.centerY()
-
-                fun x(fraction: Float) = track.left + (track.width() * fraction).toInt()
-                device.swipe(x(from), y, x(to), y, SCRUB_STEPS)
-                device.waitForIdle()
+                device.scrubSlider(from, to)
             }
         }
 
@@ -48,8 +41,5 @@ class SliderBenchmark {
         const val TRACK_START = 0.2f
         const val TRACK_MIDDLE = 0.5f
         const val TRACK_END = 0.8f
-
-        /** About 5 ms a step: a scrub of 300 ms, slow enough for the preview card to follow. */
-        const val SCRUB_STEPS = 60
     }
 }

@@ -92,5 +92,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.koin.android)
+    // Compiles the baseline profile on install where the store does not (sideloads, local builds).
+    implementation(libs.androidx.profileinstaller)
     baselineProfile(projects.apps.benchmark)
 }
