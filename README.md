@@ -174,10 +174,10 @@ Or open the repository root in Android Studio and run the Android app from there
 
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
 itself fully drawn once the first page has its images), and the frame times of turning pages fast, scrubbing the
-page slider, flinging the index lists, the search results and the tafsir mode. They measure the `benchmark` build
-type of `apps/android`: release code, signed with the local debug key, profileable rather than debuggable. They need
-a device or emulator, Android 12 or newer for the frame overrun times, and an app built with the data pack; CI only
-compiles them.
+page slider, flinging the index lists, the search results and the tafsir mode. They measure the `benchmarkRelease`
+build type of `apps/android`, which the baseline profile plugin makes from release: same code and R8, signed with
+the local debug key, profileable rather than debuggable. They need a device or emulator, Android 12 or newer for the
+frame overrun times, and an app built with the data pack; CI only compiles them.
 
 ```sh
 # Every test, 10 iterations each; results, Perfetto traces and summary.txt in the output folder.
@@ -185,10 +185,10 @@ ANDROID_SERIAL=emulator-5554 AYWABAYAN_PACK_DIR=<dir containing quran-data/> \
   tools/perf/android-bench.sh <output folder outside the repository> [PagerBenchmark ...]
 ```
 
-The script runs `./gradlew :apps:benchmark:connectedBenchmarkAndroidTest` and keeps the app installed afterwards.
-`PERF_ITERATIONS=2` runs fewer iterations, to check the harness rather than measure. The tests drive the app the
-way a reader does (docs/feature-map.md), so they leave it on page 300 or so, in the mushaf mode. To compare two
-builds, run both on the same device, several times each, and compare medians; numbers from an emulator compare
+The script runs `./gradlew :apps:benchmark:connectedBenchmarkReleaseAndroidTest` and keeps the app installed
+afterwards. `PERF_ITERATIONS=2` runs fewer iterations, to check the harness rather than measure. The tests drive the
+app the way a reader does (docs/feature-map.md), so they leave it on page 300 or so, in the mushaf mode. To compare
+two builds, run both on the same device, several times each, and compare medians; numbers from an emulator compare
 builds on that emulator, nothing more. The trace sections the app emits (`decodePage`, `layoutPageTexts`,
 `layoutFooterTexts`, `rasterInk`, `IndexState`) are in `shared/ui`'s `traceSection` calls; keep their names, the
 tests look them up.

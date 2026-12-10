@@ -342,7 +342,7 @@ jobs:
       # The Macrobenchmarks (apps/benchmark) need a device and a data pack, so CI
       # only compiles them; Android Lint does not cover a com.android.test module.
       - name: Compile the benchmarks
-        run: ./gradlew :apps:benchmark:compileBenchmarkKotlin
+        run: ./gradlew :apps:benchmark:compileBenchmarkReleaseKotlin
 
       # The app's debug variant and the androidMain and jvm sources of the
       # shared modules; warnings fail too, except those in lint-baseline.xml.

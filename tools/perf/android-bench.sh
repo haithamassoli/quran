@@ -46,12 +46,12 @@ run() {
   shift
   echo "== $name"
   rm -rf "$results"
-  if ! "$root/gradlew" -p "$root" :apps:benchmark:connectedBenchmarkAndroidTest \
+  if ! "$root/gradlew" -p "$root" :apps:benchmark:connectedBenchmarkReleaseAndroidTest \
     "-Paywabayan.packDir=$pack" \
     -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
     ${PERF_ITERATIONS:+"-Pandroid.testInstrumentationRunnerArguments.perf.iterations=$PERF_ITERATIONS"} \
     "$@"; then
-    echo "$name failed: $root/apps/benchmark/build/reports/androidTests/connected/benchmark/index.html" >&2
+    echo "$name failed: $root/apps/benchmark/build/reports/androidTests/connected/benchmarkRelease/index.html" >&2
     status=1
   fi
   if [ -d "$results" ]; then
