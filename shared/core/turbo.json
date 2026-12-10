@@ -10,8 +10,12 @@
         "$TURBO_ROOT$/settings.gradle.kts",
         "$TURBO_ROOT$/build.gradle.kts",
         "$TURBO_ROOT$/gradle.properties",
+        "$TURBO_ROOT$/gradlew",
         "$TURBO_ROOT$/gradle/**",
-        "$TURBO_ROOT$/build-logic/**"
+        "$TURBO_ROOT$/build-logic/**",
+        "!$TURBO_ROOT$/build-logic/build/**",
+        "!$TURBO_ROOT$/build-logic/.gradle/**",
+        "!$TURBO_ROOT$/build-logic/.kotlin/**"
       ],
       "outputs": ["build/dist/js/productionLibrary/**"],
       "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_*", "CI"]
@@ -20,8 +24,15 @@
       "inputs": [
         "src/**",
         "build.gradle.kts",
+        "$TURBO_ROOT$/settings.gradle.kts",
+        "$TURBO_ROOT$/build.gradle.kts",
+        "$TURBO_ROOT$/gradle.properties",
+        "$TURBO_ROOT$/gradlew",
         "$TURBO_ROOT$/gradle/**",
-        "$TURBO_ROOT$/build-logic/**"
+        "$TURBO_ROOT$/build-logic/**",
+        "!$TURBO_ROOT$/build-logic/build/**",
+        "!$TURBO_ROOT$/build-logic/.gradle/**",
+        "!$TURBO_ROOT$/build-logic/.kotlin/**"
       ],
       "passThroughEnv": ["JAVA_HOME", "ANDROID_HOME", "ANDROID_SDK_ROOT", "GRADLE_*", "CI"]
     }

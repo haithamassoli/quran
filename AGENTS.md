@@ -113,3 +113,7 @@ to that folder, so every agent reads the same copy.
   period, and describe what changes for the reader: "Give English text its own paragraph direction in the RTL
   layout". Branches are `feat/…`, `fix/…`, `refactor/…` or `chore/…`, merged through pull requests.
 - `ci-ok` is the one required check; it fails when any CI job failed.
+- A claim that something is faster or lighter needs numbers: measure before and after on the same device, build
+  variant (release, not debug), data and scenario, and report both. Reading the code is not a measurement. Tools:
+  Perfetto and Macrobenchmark (Android), Instruments and `xctrace` (iOS), Chrome's Performance panel and
+  Lighthouse (web).

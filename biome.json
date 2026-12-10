@@ -56,8 +56,28 @@
       },
       "style": {
         "noNonNullAssertion": "error",
-        "useImportType": "error"
+        "useImportType": "error",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "@aywabayan/core": "Import it through @/lib/quran: apps/web/src/lib/quran.ts is the one module that uses the Kotlin package (README, \"The Kotlin to TypeScript package\")."
+            }
+          }
+        }
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/web/src/lib/quran.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": "off"
+          }
+        }
+      }
+    }
+  ]
 }
