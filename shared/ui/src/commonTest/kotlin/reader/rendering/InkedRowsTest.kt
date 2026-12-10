@@ -12,6 +12,16 @@ internal class InkedRowsTest {
     }
 
     @Test
+    fun inkInTheCornersOfTheImageCounts() {
+        assertEquals(0..2, inkedRows(pixels(":..", "...", "..#"), width = 3))
+    }
+
+    @Test
+    fun aSingleInkedRowIsBothFirstAndLast() {
+        assertEquals(1..1, inkedRows(pixels("..", ".#", ".."), width = 2))
+    }
+
+    @Test
     fun aBlankImageHasNoInk() {
         assertNull(inkedRows(pixels("....", "....", "...."), width = 4))
     }
