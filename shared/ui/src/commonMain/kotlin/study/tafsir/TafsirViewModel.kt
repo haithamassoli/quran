@@ -11,9 +11,9 @@ import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirTexts
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
-import com.haithamassoli.aywabayan.ui.study.loadOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

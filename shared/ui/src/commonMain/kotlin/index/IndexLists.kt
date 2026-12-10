@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
+import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
@@ -305,11 +306,3 @@ internal fun IndexMessage(text: String) {
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     )
 }
-
-/**
- * Drops the rub' al-hizb sign (U+EA78 in the KFGQPC Hafs font) that opens some quarter texts; the badge
- * already says where the quarter is, as in the Ayah app.
- */
-internal fun String.withoutQuranMarks(): String = replace(RUB_EL_HIZB_GLYPH, "").trim()
-
-private const val RUB_EL_HIZB_GLYPH = ""

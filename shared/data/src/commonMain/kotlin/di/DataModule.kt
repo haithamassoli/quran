@@ -14,6 +14,8 @@ import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.InstallingDataPack
 import com.haithamassoli.aywabayan.data.pack.PackDatabases
+import com.haithamassoli.aywabayan.data.search.SearchRepository
+import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DefaultDownloadedTafsirRepository
@@ -33,7 +35,8 @@ import org.koin.dsl.module
 
 /**
  * Provides [BookmarkRepository], [ReadingHistoryRepository], [SettingsRepository], the [DataPack] with its
- * [DataPackFiles], and the [MushafRepository] and [StudyRepository] that read the pack databases.
+ * [DataPackFiles], and the [MushafRepository], [SearchRepository] and [StudyRepository] that read the pack
+ * databases.
  *
  * On Android the Koin application must also provide an `android.content.Context`
  * (`androidContext(...)` from koin-android does that).
@@ -60,6 +63,7 @@ val dataModule: Module =
         single<DataPackFiles> { BundledPackFiles(pack = get()) }
         single { PackDatabases(pack = get()) }
         single<MushafRepository> { SqliteMushafRepository(database = get<PackDatabases>().core) }
+        single<SearchRepository> { SqliteSearchRepository(database = get<PackDatabases>().core) }
         single<StudyRepository> {
             val databases = get<PackDatabases>()
             SqliteStudyRepository(study = databases.study, core = databases.core)

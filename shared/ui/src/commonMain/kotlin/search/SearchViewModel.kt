@@ -1,0 +1,219 @@
+package com.haithamassoli.aywabayan.ui.search
+
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.search.QuranSearch
+import com.haithamassoli.aywabayan.core.search.QuranSearchResult
+import com.haithamassoli.aywabayan.core.search.SearchableAyah
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.search.SearchRepository
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.withContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+
+/** What the search shows under its field. */
+internal sealed interface SearchUiState {
+    /** Nothing typed yet. */
+    data object Idle : SearchUiState
+
+    /** The text of the mushaf is still being read, the first time a query is typed. */
+    data object Loading : SearchUiState
+
+    /** The text could not be read (the data pack is broken). */
+    data object Failed : SearchUiState
+
+    /** The groups that found something, in display order; empty when nothing matched. */
+    data class Results(
+        val sections: List<SearchSection>,
+    ) : SearchUiState
+}
+
+/** The groups of the results, in the order the Ayah app shows them. */
+internal enum class SearchSectionKind { PAGES, SURAHS, JUZ, AYAHS, QUARTERS }
+
+@Immutable
+internal data class SearchSection(
+    val kind: SearchSectionKind,
+    val hits: List<SearchHit>,
+)
+
+/** One result row. Each opens [page]; an ayah hit also names the ayah to point out there. */
+@Immutable
+internal sealed interface SearchHit {
+    val page: Int
+
+    /** Unique among the hits of one result list, for the lazy list. */
+    val key: String
+
+    data class Page(
+        override val page: Int,
+        val surahNames: List<String>,
+    ) : SearchHit {
+        override val key: String get() = "page-$page"
+    }
+
+    data class Surah(
+        val surah: SurahEntry,
+    ) : SearchHit {
+        override val page: Int get() = surah.startPage
+        override val key: String get() = "surah-${surah.number}"
+    }
+
+    /** @param text the ayah the juz opens with, when the search has it. */
+    data class Juz(
+        val juz: JuzEntry,
+        val text: String?,
+    ) : SearchHit {
+        override val page: Int get() = juz.startPage
+        override val key: String get() = "juz-${juz.number}"
+    }
+
+    data class Ayah(
+        val ayah: SearchableAyah,
+    ) : SearchHit {
+        override val page: Int get() = ayah.page
+        override val key: String get() = "ayah-${ayah.key}"
+    }
+
+    data class Quarter(
+        val quarter: QuarterEntry,
+    ) : SearchHit {
+        override val page: Int get() = quarter.startPage
+        override val key: String get() = "quarter-${quarter.number}"
+    }
+}
+
+/**
+ * The reader's search ([QuranSearch]): pages, surahs, ajza', ayahs and quarters found by one field.
+ *
+ * The text of the mushaf is read and indexed when the search first opens, not with the reader, and is then kept
+ * (a few megabytes) for as long as the reader lives, so that the search opens again at once, with its last query. Each query waits for typing to pause ([TYPING_DEBOUNCE]) and runs on
+ * [searchDispatcher]; a newer query cancels an older one.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+internal class SearchViewModel(
+    private val search: SearchRepository,
+    private val mushaf: MushafRepository,
+    logger: Logger,
+    private val searchDispatcher: CoroutineDispatcher = Dispatchers.Default,
+) : ViewModel() {
+    private val logger = logger.withTag("Search")
+    private val mutableQuery = MutableStateFlow("")
+
+    /** The text in the field, as typed. */
+    val query: StateFlow<String> = mutableQuery.asStateFlow()
+
+    // Replaced by a fresh one when a read fails, so that the next query tries again (after a pack reinstall, say).
+    // Only touched on the main thread, by viewModelScope.
+    private var index: Deferred<SearchIndex?> = readIndex()
+
+    val state: StateFlow<SearchUiState> =
+        mutableQuery
+            .map { it.trim() }
+            .distinctUntilChanged()
+            .debounce { if (it.isEmpty()) Duration.ZERO else TYPING_DEBOUNCE }
+            .transformLatest { query ->
+                if (query.isEmpty()) {
+                    emit(SearchUiState.Idle)
+                    return@transformLatest
+                }
+                if (!index.isCompleted) emit(SearchUiState.Loading)
+                val ready = awaitIndex()
+                if (ready == null) {
+                    emit(SearchUiState.Failed)
+                } else {
+                    emit(SearchUiState.Results(withContext(searchDispatcher) { ready.sections(query) }))
+                }
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState.Idle)
+
+    fun onQueryChange(text: String) {
+        mutableQuery.value = text
+    }
+
+    /** Starts reading the text of the mushaf ahead of the first query, e.g. when the field opens. */
+    fun prepare() {
+        index.start()
+    }
+
+    /** The page the keyboard's search key opens for the current query, if it is a page number alone. */
+    fun submittedPage(): Int? = QuranSearch.pageNumberOf(mutableQuery.value)
+
+    private fun readIndex(): Deferred<SearchIndex?> =
+        viewModelScope.async(start = CoroutineStart.LAZY) {
+            logger.loadOrNull("the text of the mushaf") {
+                val ayahs = search.searchableAyahs()
+                val surahs = mushaf.surahs()
+                val juzs = mushaf.juzs()
+                val quarters = mushaf.quarters()
+                // Normalising 6,236 ayahs takes a moment: off the main thread.
+                withContext(searchDispatcher) { SearchIndex(QuranSearch(ayahs), surahs, juzs, quarters) }
+            }
+        }
+
+    private suspend fun awaitIndex(): SearchIndex? {
+        val current = index
+        return current.await().also { if (it == null && index === current) index = readIndex() }
+    }
+
+    private companion object {
+        val TYPING_DEBOUNCE = 150.milliseconds
+        const val STOP_TIMEOUT_MILLIS = 5_000L
+    }
+}
+
+/** The search with what it needs to describe its hits: the index tables. */
+internal class SearchIndex(
+    private val search: QuranSearch,
+    private val surahs: List<SurahEntry>,
+    private val juzs: List<JuzEntry>,
+    private val quarters: List<QuarterEntry>,
+) {
+    private val surahByNumber = surahs.associateBy { it.number }
+
+    fun sections(query: String): List<SearchSection> = search.search(query).toSections()
+
+    private fun QuranSearchResult.toSections(): List<SearchSection> =
+        listOfNotNull(
+            section(SearchSectionKind.PAGES, listOfNotNull(page?.let(::pageHit))),
+            section(SearchSectionKind.SURAHS, surahs.mapNotNull { surahByNumber[it.number] }.map(SearchHit::Surah)),
+            section(SearchSectionKind.JUZ, listOfNotNull(juz?.let(::juzHit))),
+            section(SearchSectionKind.AYAHS, ayahs.map(SearchHit::Ayah)),
+            section(SearchSectionKind.QUARTERS, hizb?.let(::quarterHits).orEmpty()),
+        )
+
+    private fun pageHit(page: Int): SearchHit.Page =
+        SearchHit.Page(page, surahs.filter { page in it.startPage..it.endPage }.map { it.nameArabic })
+
+    private fun juzHit(number: Int): SearchHit.Juz? =
+        juzs.firstOrNull { it.number == number }?.let { SearchHit.Juz(it, search.ayah(it.start)?.text) }
+
+    private fun quarterHits(hizb: Int): List<SearchHit.Quarter> =
+        quarters.filter { it.hizb == hizb }.map(SearchHit::Quarter)
+
+    private fun section(
+        kind: SearchSectionKind,
+        hits: List<SearchHit>,
+    ): SearchSection? = if (hits.isEmpty()) null else SearchSection(kind, hits)
+}

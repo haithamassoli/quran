@@ -84,10 +84,11 @@ The source folders of `shared/*` leave out the root package that every file of t
 ```
 shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
                 mushaf, study   mushaf pages, index and word study models
-                text, search    Arabic normalisation and digits, surah search
+                text, search    Arabic normalisation and digits, surah and Quran text search
                 util            LruMap
                 js              the facade exported to TypeScript (jsMain only)
-shared/data     mushaf, study   read-only pack repositories
+shared/data     mushaf, study,  read-only pack repositories
+                search
                 bookmarks, history, settings
                                 the user's data: Room and DataStore repositories
                 pack, db, sqlite, di
@@ -96,6 +97,7 @@ shared/ui       app             App, the pack gate, Koin, the iOS entry point
                 designsystem    theme, and the components and formatting the features share
                 pack            fonts and images of the data pack
                 index, bookmarks, settings
+                search          the reader's search: pages, surahs, ajza', ayahs and quarters
                 reader          the mushaf pager and its bars; reader.rendering draws
                                 and hit-tests a page and does not depend on reader
                 study           the study sheets: panel (word, ayah, page, surah),

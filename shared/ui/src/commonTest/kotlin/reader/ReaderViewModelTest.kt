@@ -203,4 +203,31 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             mushaf.failingPages += 9
             assertNull(viewModel().loadPage(9))
         }
+
+    @Test
+    fun aFoundAyahStaysHighlightedOnItsPageOnly() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.showFoundAyah(42, AyahKey(2, 255))
+            viewModel.onPageSettled(42)
+            assertEquals(PageSelection(42, PageHit.Ayah(AyahKey(2, 255))), viewModel.foundAyah.value)
+            // Hidden, so that the bars cover none of the page.
+            assertFalse(viewModel.barsVisible.value)
+
+            viewModel.onPageSettled(43)
+            assertNull(viewModel.foundAyah.value)
+        }
+
+    @Test
+    fun aTapOrALongPressClearsTheFoundAyah() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.showFoundAyah(42, AyahKey(2, 255))
+            viewModel.toggleBars()
+            assertNull(viewModel.foundAyah.value)
+
+            viewModel.showFoundAyah(42, AyahKey(2, 255))
+            viewModel.select(PageSelection(42, PageHit.Ayah(AyahKey(2, 256))))
+            assertNull(viewModel.foundAyah.value)
+        }
 }

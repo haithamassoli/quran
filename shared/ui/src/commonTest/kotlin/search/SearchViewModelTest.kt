@@ -1,0 +1,211 @@
+package com.haithamassoli.aywabayan.ui.search
+
+import app.cash.turbine.test
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
+import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.time.Duration.Companion.milliseconds
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal class SearchViewModelTest : MainDispatcherTest() {
+    private val search = FakeSearchRepository()
+    private val mushaf = FakeMushafRepository()
+
+    private fun TestScope.viewModel() =
+        SearchViewModel(search, mushaf, logger, searchDispatcher = UnconfinedTestDispatcher(testScheduler))
+
+    /** Types [query] and waits out the typing pause. */
+    private fun TestScope.type(
+        viewModel: SearchViewModel,
+        query: String,
+    ) {
+        viewModel.onQueryChange(query)
+        advanceTimeBy(TYPING_PAUSE)
+    }
+
+    @Test
+    fun showsNothingUntilSomethingIsTyped() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                assertEquals(SearchUiState.Idle, awaitItem())
+                type(viewModel, "   ")
+                expectNoEvents()
+            }
+            assertEquals(0, search.reads)
+        }
+
+    @Test
+    fun findsAyahsByTheirTextOnceTypingPauses() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                viewModel.onQueryChange("ر")
+                type(viewModel, "رحمه")
+                // The text is read on the first query.
+                assertEquals(SearchUiState.Loading, awaitItem())
+                val results = assertIs<SearchUiState.Results>(awaitItem())
+
+                val ayahs = results.sections.single()
+                assertEquals(SearchSectionKind.AYAHS, ayahs.kind)
+                val hit = assertIs<SearchHit.Ayah>(ayahs.hits.single())
+                assertEquals(AyahKey(2, 157), hit.ayah.key)
+                assertEquals(24, hit.page)
+                // The first letter alone was never searched: typing had not paused.
+                expectNoEvents()
+            }
+        }
+
+    @Test
+    fun aNumberFindsThePageSurahJuzAndTheQuartersOfItsHizb() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "٢")
+                val sections = assertIs<SearchUiState.Results>(expectMostRecentItem()).sections
+
+                assertEquals(
+                    listOf(
+                        SearchSectionKind.PAGES,
+                        SearchSectionKind.SURAHS,
+                        SearchSectionKind.JUZ,
+                        SearchSectionKind.QUARTERS,
+                    ),
+                    sections.map { it.kind },
+                )
+                assertEquals(SearchHit.Page(2, listOf("البقرة")), sections[0].hits.single())
+                assertEquals(2, assertIs<SearchHit.Surah>(sections[1].hits.single()).page)
+                // Juz 2 opens with 2:142, shown with its text.
+                val juz = assertIs<SearchHit.Juz>(sections[2].hits.single())
+                assertEquals(22, juz.page)
+                assertEquals("«سيقول السفهاء من الناس»", juz.text)
+                // The test index has one quarter of hizb 2.
+                assertEquals(listOf(11), sections[3].hits.map { it.page })
+            }
+        }
+
+    @Test
+    fun aPageSharedBySurahsNamesThemAll() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "106")
+                val page =
+                    assertIs<SearchUiState.Results>(expectMostRecentItem())
+                        .sections
+                        .first()
+                        .hits
+                        .first()
+
+                assertEquals(SearchHit.Page(106, listOf("النساء", "المائدة")), page)
+            }
+        }
+
+    @Test
+    fun anAyahReferenceFindsThatAyah() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "2:255")
+                val hit =
+                    assertIs<SearchUiState.Results>(expectMostRecentItem())
+                        .sections
+                        .single()
+                        .hits
+                        .single()
+
+                assertEquals(42, assertIs<SearchHit.Ayah>(hit).page)
+            }
+        }
+
+    @Test
+    fun aQueryThatFindsNothingGivesNoSections() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "كهيعص")
+                assertEquals(SearchUiState.Results(emptyList()), expectMostRecentItem())
+            }
+        }
+
+    @Test
+    fun saysItIsLoadingWhileTheTextIsReadAndReadsItOnce() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            search.gate = gate
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "الله")
+                assertEquals(SearchUiState.Loading, awaitItem())
+
+                gate.complete(Unit)
+                assertIs<SearchUiState.Results>(awaitItem())
+
+                // Read once: the next query shows no loading state.
+                type(viewModel, "سيقول")
+                assertIs<SearchUiState.Results>(awaitItem())
+            }
+            assertEquals(1, search.reads)
+        }
+
+    @Test
+    fun saysWhenTheTextCannotBeRead() =
+        runTest {
+            search.failing = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "الله")
+                assertEquals(SearchUiState.Failed, expectMostRecentItem())
+            }
+        }
+
+    @Test
+    fun triesAgainAfterAFailedRead() =
+        runTest {
+            search.failing = true
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "الله")
+                assertEquals(SearchUiState.Failed, expectMostRecentItem())
+
+                search.failing = false
+                type(viewModel, "الحي")
+                assertIs<SearchUiState.Results>(expectMostRecentItem())
+            }
+            assertEquals(2, search.reads)
+        }
+
+    @Test
+    fun theSearchKeyOpensAPageNumberAtOnce() =
+        runTest {
+            val viewModel = viewModel()
+            // Before the typing pause and before any result: the page comes from the query itself.
+            viewModel.onQueryChange("٥٠")
+            assertEquals(50, viewModel.submittedPage())
+
+            viewModel.onQueryChange("رحمة")
+            assertEquals(null, viewModel.submittedPage())
+        }
+
+    private companion object {
+        val TYPING_PAUSE = 200.milliseconds
+    }
+}
