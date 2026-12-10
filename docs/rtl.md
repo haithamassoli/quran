@@ -10,7 +10,8 @@ paths:
 
 Read this before changing a layout, a text style or an icon in `shared/ui` or `apps/web`; Claude Code loads it by
 itself when it opens a file there. Most rules below fix a bug that was shipped once; the code next to each one
-explains it in a comment.
+explains it in a comment. `tools/check-rtl.sh` (CI, pre-commit) enforces the ones a pattern can recognise: web
+rule 3 and native rules 8 and 9.
 
 **The apps are in Arabic only and laid out right to left**, on the web as on Android and iOS. There is no other
 language to switch to. Text in Latin script still appears (a bookmark name typed in English, a file path in an error
@@ -76,6 +77,8 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
 
 ## Checking a change
 
+- `sh tools/check-rtl.sh` finds physical Tailwind classes, `TextAlign.Start`/`End` and `softWrap = false`. When a
+  line needs one anyway, put `rtl-check: allow` and the reason in a comment on that line or right above it.
 - Look at the change in light and in dark mode.
 - Native: check text that mixes Latin and Arabic (a bookmark named in English), a long surah name, and the drawer
   and pager directions. On a device set to another language the app must still be in Arabic.

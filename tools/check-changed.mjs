@@ -107,6 +107,11 @@ function plan(areas, files, options, root) {
   const checks = [{ label: "public files", command: ["sh", "tools/check-public-files.sh"] }];
   const add = (label, command, skip) => checks.push({ label, command, ...skip });
 
+  // CI runs it on every change; here only when the UI code or the script itself can have changed the result.
+  if (areas.web || areas.kotlin || files.includes("tools/check-rtl.sh")) {
+    add("rtl", ["sh", "tools/check-rtl.sh"]);
+  }
+
   if (files.some((file) => DETECTION.test(file))) {
     add("change detection tests", [
       process.execPath,

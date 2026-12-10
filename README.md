@@ -66,6 +66,7 @@ packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
 tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
+tools/check-rtl.sh                      the right-to-left rules a pattern can recognise (CI, pre-commit)
 tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
 AGENTS.md, CLAUDE.md, docs/,
 .agents/skills/                         guide, topic docs and skills for coding agents
@@ -296,7 +297,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 
 `pnpm install` installs the hooks defined in `lefthook.yml`.
 
-- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result. `tools/check-public-files.sh` refuses data pack material and unexpectedly large files.
+- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result. `tools/check-public-files.sh` refuses data pack material and unexpectedly large files, and `tools/check-rtl.sh` physical Tailwind classes, `TextAlign.Start`/`End` and `softWrap = false` (see [docs/rtl.md](docs/rtl.md)).
 - pre-push: `pnpm typecheck`, when the push contains TypeScript, package manifests or `shared/core` changes.
 
 A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To skip the hooks once, use `LEFTHOOK=0 git commit ...` or `--no-verify`. Without Node.js, install lefthook yourself and run `lefthook install`.
@@ -310,6 +311,7 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
 | `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no data pack material or unexpectedly large file in the repository |
+| `rtl` | Ubuntu | always | `tools/check-rtl.sh`: the right-to-left rules of [docs/rtl.md](docs/rtl.md) that a pattern can recognise |
 | `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
