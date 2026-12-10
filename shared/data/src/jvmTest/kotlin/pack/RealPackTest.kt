@@ -6,7 +6,9 @@ import com.haithamassoli.aywabayan.core.mushaf.LineType
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
+import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
 import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
@@ -414,6 +416,21 @@ class RealPackTest {
             assertEquals("mokhtasar", tafsirs.first().book.slug)
             assertTrue(tafsirs.all { it.text.isNotBlank() })
             assertNotNull(study.ayah(AyahKey(2, 255))?.irab)
+        }
+
+    @Test
+    fun everyAyahIsFoundByItsOwnText() =
+        runBlocking<Unit> {
+            val ayahs = SqliteSearchRepository(databases.core).searchableAyahs()
+            val search = QuranSearch(ayahs)
+
+            assertEquals(Surahs.all.sumOf { it.ayahCount }, ayahs.size)
+            assertEquals(ayahs.sortedBy { it.key }, ayahs)
+            assertTrue(ayahs.all { Mushaf.isValidPage(it.page) && it.text.isNotBlank() })
+            // Checks the plain text against the normaliser the queries go through, without quoting the pack here.
+            for (ayah in ayahs) {
+                assertTrue(ayah in search.search(ayah.plainText).ayahs, "${ayah.key} is not found by its text")
+            }
         }
 
     private companion object {
