@@ -153,14 +153,18 @@ private fun TafsirRow(
     }
 }
 
+private const val BYTES_PER_KB = 1024.0
+private const val BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
+private const val COMPACT_MB_THRESHOLD = 10.0
+
 /** Formats bytes as a human-readable size, e.g. "1.2 MB". */
 private fun formatSize(bytes: Long): String {
-    val mb = bytes / (1024.0 * 1024.0)
+    val mb = bytes / BYTES_PER_MB
     return if (mb < 1.0) {
-        val kb = bytes / 1024.0
+        val kb = bytes / BYTES_PER_KB
         "${kb.toInt()} KB"
     } else {
         // Drop the decimal when the number is 10 MB or more.
-        if (mb >= 10.0) "${mb.toInt()} MB" else "${"%.1f".format(mb)} MB"
+        if (mb >= COMPACT_MB_THRESHOLD) "${mb.toInt()} MB" else "${"%.1f".format(mb)} MB"
     }
 }

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
@@ -21,7 +22,10 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             tafsirTexts = mapOf(ayah to mapOf(1 to "mokhtasar", 2 to "moyassar")),
         )
 
-    private fun viewModel(study: FakeStudyRepository = repository) = TafsirViewModel(ayah, study, session, logger)
+    private val downloadedRepository = FakeDownloadedTafsirRepository()
+
+    private fun viewModel(study: FakeStudyRepository = repository) =
+        TafsirViewModel(ayah, study, downloadedRepository, session, logger)
 
     @Test
     fun opensOnAlMukhtasarWithEveryBookAndTheAyahSections() =

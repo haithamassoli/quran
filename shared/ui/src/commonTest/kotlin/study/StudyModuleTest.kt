@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
@@ -12,6 +13,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
@@ -31,6 +33,7 @@ internal class StudyModuleTest : MainDispatcherTest() {
                 module {
                     single<Logger> { this@StudyModuleTest.logger }
                     single<StudyRepository> { FakeStudyRepository() }
+                    single<DownloadedTafsirRepository> { FakeDownloadedTafsirRepository() }
                     single<BookmarkRepository> { FakeBookmarkRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
                 },

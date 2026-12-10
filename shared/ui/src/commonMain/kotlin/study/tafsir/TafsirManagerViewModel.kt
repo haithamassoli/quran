@@ -42,7 +42,11 @@ internal class TafsirManagerViewModel(
                 repository.download(slug)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (
+                // File copy can fail with IOException, SecurityException or platform-specific errors;
+                // the UI degrades by logging and reverting the state instead of crashing.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
                 log.w(e) { "Download of $slug failed" }
             }
         }
@@ -54,7 +58,10 @@ internal class TafsirManagerViewModel(
                 repository.delete(slug)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (
+                // Deletion can fail with IOException or SecurityException; same rationale as above.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
                 log.w(e) { "Deletion of $slug failed" }
             }
         }

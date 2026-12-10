@@ -61,8 +61,11 @@ internal class DefaultDownloadedTafsirRepository(
                     }
                 }
                 updateState(slug, TafsirDownloadState.Downloaded)
-            } catch (e: Exception) {
-                // Clean up partial file and revert state.
+            } catch (
+                // The copy can fail for many platform-specific reasons (IO, security, missing source);
+                // regardless of the cause the partial file and state must be cleaned up.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
                 withContext(Dispatchers.IO) {
                     val path = storage.pathFor(slug)
                     files.delete(path)
