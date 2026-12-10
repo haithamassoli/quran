@@ -64,13 +64,14 @@ const RULES = {
 };
 
 // Paths no CI job reads, once the rules above have had their say (a JSON file under .vscode is still linted).
-// The public-files job runs on every change, so it covers its own script.
+// The public-files and rtl jobs run on every change, so they cover their own scripts.
 const INERT = [
   /^docs\//,
   /^\.(agents|claude|vscode)\//,
   /\.md$/,
   /^LICENSE$/,
   /^tools\/check-public-files\.sh$/,
+  /^tools\/check-rtl\.sh$/,
 ];
 
 const matches = (patterns, path) => patterns.some((pattern) => pattern.test(path));

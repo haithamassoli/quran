@@ -93,6 +93,20 @@ jobs:
 
       - run: sh tools/check-public-files.sh
 
+  # Every run: the right-to-left rules of docs/rtl.md that a pattern can
+  # recognise. A grep over the tracked files, so cheaper than deciding whether
+  # to run it.
+  rtl:
+    name: Right to left
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: sh tools/check-rtl.sh
+
   # Lint and the unit tests of the data-pack builder. The tests need none of its
   # (proprietary, local) inputs and only the standard library.
   tools:
@@ -450,7 +464,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, public-files, tools, swiftlint, workflows, web, kotlin, ios]
+    needs: [changes, public-files, rtl, tools, swiftlint, workflows, web, kotlin, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

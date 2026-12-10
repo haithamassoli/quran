@@ -72,6 +72,16 @@ pre-commit:
         - rebase
       run: sh tools/check-public-files.sh
 
+    - name: rtl
+      # The right-to-left rules of docs/rtl.md that a pattern can recognise:
+      # physical Tailwind classes, TextAlign.Start/End and softWrap = false.
+      # CI runs the same script.
+      glob: "*.{kt,ts,tsx,css}"
+      skip:
+        - merge
+        - rebase
+      run: sh tools/check-rtl.sh
+
 pre-push:
   jobs:
     - name: typecheck

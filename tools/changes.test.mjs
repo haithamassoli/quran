@@ -71,6 +71,7 @@ describe("classify", () => {
       ".agents/skills/verify-ios/SKILL.md",
       ".claude/skills",
       "tools/check-public-files.sh",
+      "tools/check-rtl.sh",
     ]) {
       assert.deepEqual(on([path]), [], path);
     }

@@ -58,6 +58,8 @@ internal class PageTextMeasurer(
             text = text,
             style = style,
             overflow = TextOverflow.Clip,
+            // rtl-check: allow. No width limit is passed, so the label is never clipped: this only keeps it on one
+            // line, and the page places it by its ink.
             softWrap = false,
             maxLines = 1,
             layoutDirection = LayoutDirection.Rtl,
