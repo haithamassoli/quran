@@ -105,8 +105,9 @@ private fun Reader(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, logger)
-    val numbersFont = rememberPackFont(PackFont.QURAN_NUMBERS)
+    // Only the mushaf page draws these: the tafsir mode would decode about 12 MB of ornaments for nothing.
+    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = !tafsirMode, logger)
+    val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
     var searching by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
@@ -238,15 +239,22 @@ private fun tafsirContentPadding(): PaddingValues {
     return PaddingValues(top = top + BarHeight, bottom = bottom + BarHeight + 16.dp)
 }
 
-/** The ornaments of the current theme; `null` until decoded (or when they cannot be). */
+/**
+ * The ornaments of the current theme; `null` until decoded (or when they cannot be). Nothing is decoded while not
+ * [enabled]; ornaments decoded before stay, so the mushaf page has them at once when it comes back, unless the
+ * theme changed meanwhile: they are kept with the theme they were decoded for, and those of the other theme are
+ * never returned (the page draws without ornaments until the new set is decoded, not with the wrong colours).
+ */
 @Composable
 private fun rememberOrnaments(
     images: PackImageCache,
     night: Boolean,
+    enabled: Boolean,
     logger: Logger,
 ): PageOrnaments? {
-    val ornaments by produceState<PageOrnaments?>(null, images, night) {
-        value =
+    val decoded by produceState<Pair<Boolean, PageOrnaments?>?>(null, images, night, enabled) {
+        if (!enabled) return@produceState
+        val loaded =
             try {
                 images.ornaments(night)
             } catch (e: CancellationException) {
@@ -255,8 +263,9 @@ private fun rememberOrnaments(
                 logger.e(e) { "Could not decode the page ornaments" }
                 null
             }
+        value = night to loaded
     }
-    return ornaments
+    return decoded?.takeIf { (decodedNight, _) -> decodedNight == night }?.second
 }
 
 /** Koin bindings of the reader feature. */
