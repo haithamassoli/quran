@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 
@@ -71,7 +72,7 @@ internal class PageTextMeasurer(
      * text or Arabic-Indic digits, so the text is drawn once and its inked rows are measured.
      */
     fun inkCenterY(layout: TextLayoutResult): Float =
-        inkCenters.getOrPut(layout.layoutInput) { layout.rasterInkCenterY() }
+        inkCenters.getOrPut(layout.layoutInput) { traceSection("rasterInk") { layout.rasterInkCenterY() } }
 
     private companion object {
         const val INK_CACHE_SIZE = 128

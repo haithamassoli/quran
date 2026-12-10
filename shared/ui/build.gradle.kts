@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidHostTestCompilation
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
@@ -7,6 +8,14 @@ plugins {
 }
 
 kotlin {
+    android {
+        // The trace sections of androidMain (designsystem/Performance.android.kt) call android.os.Trace, which the
+        // host tests' android.jar only stubs: there those calls do nothing instead of throwing.
+        compilations.withType<KotlinMultiplatformAndroidHostTestCompilation>().configureEach {
+            isReturnDefaultValues = true
+        }
+    }
+
     // The framework Xcode links into apps/ios (`import Shared`).
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
@@ -34,6 +43,7 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.tracing)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

@@ -55,7 +55,7 @@
     <ID>TooManyFunctions:IndexLists.kt:com.haithamassoli.aywabayan.ui.index.IndexLists.kt</ID>
     <ID>TooManyFunctions:PageDrawing.kt:com.haithamassoli.aywabayan.ui.reader.rendering.PageDrawing.kt</ID>
     <ID>TooManyFunctions:StudyPanelViewModel.kt:StudyPanelViewModel : ViewModelStudyPanelActions</ID>
-    <ID>ViewModelForwarding:MushafPager.kt:PageContent( number = number, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, measurer = measurer, showSections = showSections, bookmarkColors = bookmarkColors, selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah, onTap = onTap, onLongPress = { hit -&gt; onLongPress(PageSelection(number, hit)) }, logger = logger, )</ID>
+    <ID>ViewModelForwarding:MushafPager.kt:PageContent( number = number, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, measurer = measurer, showSections = showSections, bookmarkColors = bookmarkColors, selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah, reportsFirstDraw = number == firstPage, onTap = onTap, onLongPress = { hit -&gt; onLongPress(PageSelection(number, hit)) }, logger = logger, )</ID>
     <ID>ViewModelForwarding:ReaderScreen.kt:MushafPager( state = pagerState, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, showSections = showSections, bookmarkColors = bookmarkColors, selection = selection, onTap = viewModel::toggleBars, onLongPress = { target -&gt; haptics.performHapticFeedback(HapticFeedbackType.LongPress) viewModel.select(target) }, logger = logger, )</ID>
   </CurrentIssues>
 </SmellBaseline>

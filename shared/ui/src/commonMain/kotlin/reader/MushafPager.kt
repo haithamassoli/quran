@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
@@ -52,6 +54,9 @@ internal fun MushafPager(
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
     val textMeasurer = rememberTextMeasurer(cacheSize = TEXT_LAYOUT_CACHE_SIZE)
     val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
+    // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
+    // recompose the pager.
+    val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
             state = state,
@@ -71,6 +76,7 @@ internal fun MushafPager(
                     showSections = showSections,
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
+                    reportsFirstDraw = number == firstPage,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
                     logger = logger,
@@ -91,6 +97,7 @@ private fun PageContent(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
+    reportsFirstDraw: Boolean,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
@@ -117,6 +124,10 @@ private fun PageContent(
                 ?.toMap()
                 .orEmpty()
         }
+    if (reportsFirstDraw) {
+        // Fully drawn once the page has its text, line images, ornaments and marker numbers.
+        ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
+    }
     MushafPageView(
         page = page,
         masks = masks,

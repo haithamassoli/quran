@@ -24,6 +24,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +43,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -83,6 +86,9 @@ internal fun TafsirReadingPager(
     modifier: Modifier = Modifier,
 ) {
     val ambientDirection = LocalLayoutDirection.current
+    // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
+    // recompose the pager.
+    val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
     // Read right to left like the mushaf pager, whatever the ambient direction; the pages get it back.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
@@ -103,6 +109,7 @@ internal fun TafsirReadingPager(
                         selectedAyah = selectedAyah,
                         foundAyah = foundAyah,
                         contentPadding = contentPadding,
+                        reportsFirstDraw = number == firstPage,
                         onLongPressAyah = { onLongPressAyah(number, it) },
                         onOpenPicker = onOpenPicker,
                     )
@@ -132,6 +139,7 @@ private fun TafsirPageContent(
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
+    reportsFirstDraw: Boolean,
     onLongPressAyah: (AyahKey) -> Unit,
     onOpenPicker: () -> Unit,
 ) {
@@ -142,6 +150,8 @@ private fun TafsirPageContent(
                 ?.let { PageLoad.Loaded(tafsirRows(it, choice.sources, choice.quranTextOnly), choice.quranTextOnly) }
                 ?: PageLoad.Failed
     }
+    // Fully drawn once the first rows (or the failure) replace the spinner.
+    if (reportsFirstDraw) ReportFullyDrawnWhen(load != PageLoad.Loading)
     when (val current = load) {
         PageLoad.Loading -> {
             Loading()

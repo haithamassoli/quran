@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -115,18 +116,27 @@ internal class IndexViewModel(
 
     val state: StateFlow<IndexUiState> =
         combine(index, span, bookmarks, recent, currentPage) { data, span, bookmarks, recent, page ->
-            if (data == null) {
-                IndexUiState.Failed
-            } else {
-                IndexUiState.Ready(
-                    surahs = surahIndex(data, span),
-                    quarters = quarterIndex(data, span),
-                    bookmarks = bookmarks,
-                    // Listed once the page is known, so the place being read never shows as a past one.
-                    recent = if (page == null) null else recent?.filter { it.page != page }?.take(RECENT_READINGS),
-                )
-            }
+            traceSection("IndexState") { indexState(data, span, bookmarks, recent, page) }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), IndexUiState.Loading)
+
+    private fun indexState(
+        data: MushafIndexData?,
+        span: PageSpan?,
+        bookmarks: List<BookmarkSlot>?,
+        recent: List<RecentReading>?,
+        page: Int?,
+    ): IndexUiState =
+        if (data == null) {
+            IndexUiState.Failed
+        } else {
+            IndexUiState.Ready(
+                surahs = surahIndex(data, span),
+                quarters = quarterIndex(data, span),
+                bookmarks = bookmarks,
+                // Listed once the page is known, so the place being read never shows as a past one.
+                recent = if (page == null) null else recent?.filter { it.page != page }?.take(RECENT_READINGS),
+            )
+        }
 
     /** Marks the surahs and quarters printed on [page] as current. */
     fun showPage(page: Int) {

@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -108,8 +109,15 @@ internal class PackImageCache(
         coroutineScope {
             val masks =
                 (1..Mushaf.LINES_PER_PAGE)
-                    .map { line -> async { files.lineImage(page, line)?.let(decodeMask) } }
-                    .awaitAll()
+                    .map { line ->
+                        async {
+                            // One "decodePage" section per line image: the lines decode in parallel, on several
+                            // threads, and a section cannot span the suspension that waits for them.
+                            files.lineImage(page, line)?.let { bytes ->
+                                traceSection("decodePage") { decodeMask(bytes) }
+                            }
+                        }
+                    }.awaitAll()
             PageLineMasks(page, masks)
         }
 
