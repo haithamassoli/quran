@@ -143,6 +143,18 @@ Without a pack the apps still build, and then report the pack as missing.
 
 `-Paywabayan.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
 
+#### Downloadable tafsirs
+
+Besides the six tafsirs of the pack, the app lists 22 tafsirs that are installed one by one, each a `<slug>.db` file (tables `tafsir_meta(slug, name_ar, author_ar)` and `tafsir(ayah_key, text)`). There is no download server yet, so a build installs them only from files bundled into it, and without those the tafsir manager shows every book as not available yet. To try them, bundle a folder of these files, such as `build/downloadable-tafsirs`, into a development build. They total about 300 MB, so this is off by default:
+
+| Platform | Setting |
+| --- | --- |
+| Android | `./gradlew :apps:android:installDebug -Paywabayan.tafsirsDir=build/downloadable-tafsirs` (assets `downloadable-tafsirs/`) |
+| iOS | `QURAN_TAFSIRS_DIR=build/downloadable-tafsirs` in the environment or as a build setting (bundle folder `downloadable-tafsirs/`) |
+| JVM | `QURAN_TAFSIRS_DIR` system property or environment variable; default `~/.quran/downloadable-tafsirs` |
+
+Installing copies the file into the app's private storage, checks it (SQLite `quick_check`, the two tables, and that `tafsir_meta` names the requested book), and only then renames it into place. The JVM tests use small synthetic databases and need none of these files.
+
 ### Android
 
 ```sh
