@@ -9,8 +9,12 @@ import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -38,7 +42,8 @@ class DefaultDownloadedTafsirRepositoryTest {
         storage = DownloadedTafsirStorage(directory, files),
         source = source,
         files = files,
-        scope = this,
+        // A supervisor, as in the app: a failed install stays with the caller that awaits it.
+        scope = CoroutineScope(coroutineContext + SupervisorJob(coroutineContext[Job])),
     )
 
     private fun DefaultDownloadedTafsirRepository.stateOf(slug: String) =
@@ -80,6 +85,24 @@ class DefaultDownloadedTafsirRepositoryTest {
                 assertFalse(installed(it).exists(), it)
             }
             assertFalse(File(storageDirectory, "$JALALAYN.db.tmp").exists())
+        }
+
+    @Test
+    fun aFileThatCannotBeReadAtStartUpIsKept() =
+        runTest {
+            val file = TafsirFixtures.create(storageDirectory, JALALAYN)
+            file.setReadable(false)
+            // Running as root reads it anyway; then there is nothing to test.
+            if (file.canRead()) return@runTest
+            try {
+                val repository = backgroundScope.repository()
+
+                assertEquals(emptyList(), repository.downloadedTafsirs(ayah))
+                assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+                assertTrue(file.exists())
+            } finally {
+                file.setReadable(true)
+            }
         }
 
     @Test
@@ -183,15 +206,38 @@ class DefaultDownloadedTafsirRepositoryTest {
         }
 
     @Test
-    fun cancellingADownloadLeavesTheBookAsItWas() =
+    fun aDownloadOutlivesTheScreenThatAskedForIt() =
         runTest {
             TafsirFixtures.create(sourceDirectory, JALALAYN)
             val repository = backgroundScope.repository()
             files.hold(JALALAYN)
 
-            val download = launch { repository.download(JALALAYN) }
+            val screen = launch { repository.download(JALALAYN) }
             files.awaitCopyStarted(JALALAYN)
-            download.cancelAndJoin()
+            screen.cancelAndJoin()
+            files.release(JALALAYN)
+
+            repository.tafsirs.first {
+                it.any { (tafsir, state) ->
+                    tafsir.slug == JALALAYN &&
+                        state == TafsirDownloadState.Downloaded
+                }
+            }
+            assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah))
+        }
+
+    @Test
+    fun cancellingADownloadLeavesTheBookAsItWas() =
+        runTest {
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val application = CoroutineScope(Job())
+            val repository = application.repository()
+            files.hold(JALALAYN)
+
+            val download = launch { runCatching { repository.download(JALALAYN) } }
+            files.awaitCopyStarted(JALALAYN)
+            application.cancel()
+            download.join()
 
             assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
             assertFalse(installed(JALALAYN).exists())

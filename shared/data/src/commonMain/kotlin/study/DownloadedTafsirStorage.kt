@@ -61,8 +61,10 @@ internal class DownloadedTafsirStorage(
     ): T {
         val slot = slotOf(slug)
         return slot.lock.withLock {
-            slot.database?.close()
+            // Forgotten before it is closed: if closing throws, the next read still opens a fresh connection.
+            val database = slot.database
             slot.database = null
+            database?.close()
             block(pathFor(slug))
         }
     }

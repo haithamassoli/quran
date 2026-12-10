@@ -7,12 +7,12 @@ import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
-import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -43,7 +43,8 @@ private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadSt
  *   repeated taps start one copy. The copy goes to `<slug>.db.tmp`, is checked ([downloadedTafsirProblem]), and
  *   only then renamed over `<slug>.db`; a failure or cancellation before that rename removes only the temporary
  *   file, and the rename and the [TafsirDownloadState.Downloaded] state that follows it cannot be cancelled
- *   halfway.
+ *   halfway. The copy runs in the application [scope], like the data pack's install: leaving the screen that
+ *   asked for it does not stop it, and the caller still waits for it and gets its error.
  * - **Reading and deleting** go through the per-book lock of [DownloadedTafsirStorage], so a deletion never
  *   closes a connection in use, and a reader never opens a file that is being replaced.
  */
@@ -51,9 +52,11 @@ internal class DefaultDownloadedTafsirRepository(
     private val storage: DownloadedTafsirStorage,
     private val source: TafsirSource,
     private val files: TafsirFiles,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : DownloadedTafsirRepository {
+    private val disk = DownloadedTafsirDisk(storage, source, files)
+
     private val states: MutableStateFlow<CatalogStates> =
         MutableStateFlow(DownloadableTafsirs.all.map { it to TafsirDownloadState.NotDownloaded })
     override val tafsirs: StateFlow<CatalogStates> = states.asStateFlow()
@@ -80,19 +83,8 @@ internal class DefaultDownloadedTafsirRepository(
         requireNotNull(DownloadableTafsirs.find(slug)) { "$slug is not in the catalog" }
         ensureScanned()
         if (!claim(slug)) return
-        try {
-            copyLock.withLock { install(slug) }
-        } catch (e: TafsirFileException) {
-            throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
-        } finally {
-            // Only the commit in [install] sets Downloaded; any other way out returns the book to where it was.
-            if (states.value.stateOf(slug) != TafsirDownloadState.Downloaded) {
-                withContext(NonCancellable + io) {
-                    deleteQuietly(temporaryPathOf(slug))
-                    setState(slug, TafsirDownloadState.NotDownloaded)
-                }
-            }
-        }
+        // No suspension point between the claim and this launch, so a claimed book always reaches the finally.
+        scope.async { installClaimed(slug) }.await()
     }
 
     override suspend fun delete(slug: String) {
@@ -103,9 +95,11 @@ internal class DefaultDownloadedTafsirRepository(
             storage.exclusive(slug) { path ->
                 // Checked again under the lock: a second delete may have finished while this one waited.
                 if (states.value.stateOf(slug) != TafsirDownloadState.Downloaded) return@exclusive
+                // Asked before the file goes, so nothing can fail between the deletion and its state.
+                val next = disk.notInstalledState(slug)
                 withContext(NonCancellable + io) {
                     files.delete(path)
-                    setState(slug, notInstalledState(slug))
+                    setState(slug, next)
                 }
             }
         } catch (e: TafsirFileException) {
@@ -129,11 +123,35 @@ internal class DefaultDownloadedTafsirRepository(
             }
     }
 
-    /** Copies, checks and commits [slug]; the caller holds [copyLock] and has claimed the book. */
-    private suspend fun install(slug: String) {
+    /** Installs [slug], which the caller has claimed; any way out but the commit returns it to where it was. */
+    private suspend fun installClaimed(slug: String) {
+        var committed = false
+        try {
+            copyLock.withLock { install(slug) { committed = true } }
+        } catch (e: TafsirFileException) {
+            throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
+        } finally {
+            if (!committed) {
+                withContext(NonCancellable + io) {
+                    disk.deleteQuietly(disk.temporaryPathOf(slug))
+                    setState(slug, disk.notInstalledState(slug))
+                }
+            }
+        }
+    }
+
+    /**
+     * Copies, checks and commits [slug], calling [onCommitted] in the same uncancellable step as the commit; the
+     * caller holds [copyLock]. A flag rather than the state tells the caller about the commit, since by the time
+     * it looks, a deletion and a new request may have changed the state again.
+     */
+    private suspend fun install(
+        slug: String,
+        onCommitted: () -> Unit,
+    ) {
         setState(slug, TafsirDownloadState.Downloading(0f))
         val path = storage.pathFor(slug)
-        val temporary = temporaryPathOf(slug)
+        val temporary = disk.temporaryPathOf(slug)
         withContext(io) {
             files.createDirectories(storage.directory())
             var percent = 0
@@ -145,8 +163,9 @@ internal class DefaultDownloadedTafsirRepository(
                     setState(slug, TafsirDownloadState.Downloading(now / PERCENT.toFloat()))
                 }
             }
-            problemWith(temporary, slug, thorough = true)?.let { problem ->
-                throw TafsirOperationException(TafsirOperationException.Reason.InvalidFile, "$slug: $problem")
+            val check = disk.check(temporary, slug, thorough = true)
+            if (check !is DownloadedTafsirDisk.Check.Sound) {
+                throw TafsirOperationException(TafsirOperationException.Reason.InvalidFile, "$slug: $check")
             }
         }
         // The last point where cancelling leaves the previous file and state as they were.
@@ -154,6 +173,7 @@ internal class DefaultDownloadedTafsirRepository(
         withContext(NonCancellable + io) {
             storage.exclusive(slug) { files.replace(temporary, it) }
             setState(slug, TafsirDownloadState.Downloaded)
+            onCommitted()
         }
     }
 
@@ -204,61 +224,8 @@ internal class DefaultDownloadedTafsirRepository(
 
     private suspend fun scan(): CatalogStates {
         files.createDirectories(storage.directory())
-        return DownloadableTafsirs.all.map { tafsir -> tafsir to stateOnDisk(tafsir.slug) }
+        return DownloadableTafsirs.all.map { tafsir -> tafsir to disk.stateOf(tafsir.slug) }
     }
-
-    /**
-     * Whether [slug] is installed. A temporary file is what an attempt the app did not survive left behind, and
-     * a file that is not this book's database is removed, so the book can be installed again.
-     */
-    private suspend fun stateOnDisk(slug: String): TafsirDownloadState =
-        storage.exclusive(slug) { path ->
-            deleteQuietly("$path.tmp")
-            when {
-                !files.exists(path) -> {
-                    notInstalledState(slug)
-                }
-
-                problemWith(path, slug, thorough = false) == null -> {
-                    TafsirDownloadState.Downloaded
-                }
-
-                else -> {
-                    deleteQuietly(path)
-                    notInstalledState(slug)
-                }
-            }
-        }
-
-    private suspend fun notInstalledState(slug: String): TafsirDownloadState =
-        if (source.has(slug)) TafsirDownloadState.NotDownloaded else TafsirDownloadState.Unavailable
-
-    /** Why [path] is not a usable database of [slug], or `null` when it is. */
-    private suspend fun problemWith(
-        path: String,
-        slug: String,
-        thorough: Boolean,
-    ): String? {
-        val database = ReadOnlyDatabase { path }
-        return try {
-            database.read { it.downloadedTafsirProblem(slug, thorough) }
-        } catch (e: SQLiteException) {
-            e.message ?: "not an SQLite database"
-        } finally {
-            withContext(NonCancellable) { database.close() }
-        }
-    }
-
-    /** Deletes [path] if it can; for leftovers whose removal must not hide the error being reported. */
-    private fun deleteQuietly(path: String) {
-        try {
-            files.delete(path)
-        } catch (_: TafsirFileException) {
-            // Left for the next start-up scan, which removes temporary files again.
-        }
-    }
-
-    private suspend fun temporaryPathOf(slug: String): String = "${storage.pathFor(slug)}.tmp"
 
     private fun setState(
         slug: String,

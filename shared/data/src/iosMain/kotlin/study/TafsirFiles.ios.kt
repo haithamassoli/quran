@@ -47,10 +47,12 @@ internal object PosixTafsirFiles : TafsirFiles {
     }
 
     override fun createDirectories(path: String) {
-        // Walk down from the root, creating each missing component; an existing directory is fine.
+        // Walk down from the root, creating each missing component. Existing folders are skipped without a
+        // mkdir, as the sandbox may refuse even a mkdir that would fail anyway on the container's parents.
         var current = if (path.startsWith('/')) "" else "."
         for (part in path.split('/').filter { it.isNotEmpty() }) {
             current = "$current/$part"
+            if (fileType(current) == S_IFDIR) continue
             val created = mkdir(current, DIRECTORY_MODE.convert()) == 0
             if (!created && !(errno == EEXIST && fileType(current) == S_IFDIR)) fail("create directory $current")
         }
