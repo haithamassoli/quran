@@ -1,12 +1,16 @@
 ---
 name: verify-ios
-description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, themes, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on iOS
 
-Unit tests do not show a layout. Run the app and look at what changed. This needs macOS with Xcode; on any
-other OS report BLOCKED.
+Unit tests do not show a layout. Run the app and look at what changed.
+[docs/feature-map.md](../../../docs/feature-map.md) lists the screens a change reaches, how to get to each one and
+what it must show: it is the list your PASS is measured against. Read its "Getting around" part first: the app has
+no deep links, its bars hide after a second, and it remembers tafsir mode between launches.
+
+This needs macOS with Xcode; on any other OS report BLOCKED.
 
 ## 1. Get a simulator
 
@@ -36,7 +40,8 @@ Without a pack the app only shows its "data pack missing" screen.
 ## 3. Record what you will change
 
 Write down the simulator's appearance to put it back at the end: `xcrun simctl ui <UDID> appearance` (prints
-`light` or `dark`). The language is passed at launch and changes nothing on the simulator.
+`light` or `dark`). If you will change the app's own theme, also note what Settings shows for «المظهر» and «خلفية
+سوداء للمظهر الداكن». The language is passed at launch and changes nothing on the simulator.
 
 ## 4. Build, install, launch
 
@@ -66,11 +71,14 @@ swipes and screenshots.
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
 - Sheets and the index drawer: open and dismiss them, including with a swipe.
-- Dark mode, when you changed colours: `xcrun simctl ui <UDID> appearance dark`.
+- When you changed colours, check the three backgrounds: light, dark and black. With «المظهر» on «حسب النظام»,
+  `xcrun simctl ui <UDID> appearance dark|light` switches light and dark; black is dark plus «خلفية سوداء للمظهر
+  الداكن» in Settings.
 
 ## 6. Put the simulator back and report
 
-Restore the appearance you recorded, then release the lease if you have one; do both whatever the outcome.
+Restore the appearance and the app's theme settings you recorded, then release the lease if you have one; do
+all of it whatever the outcome.
 
 End with one line:
 
@@ -80,3 +88,6 @@ End with one line:
   start).
 
 Then list what you looked at and the screenshot paths. A screen you did not see is not covered by PASS.
+
+For a FAIL, give the steps that lead to it, the screenshot that shows it and one sentence on what is wrong. If you
+fixed something and it still fails after three rounds, stop and hand it back with what you tried.

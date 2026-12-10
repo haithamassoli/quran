@@ -1,11 +1,14 @@
 ---
 name: verify-android
-description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, themes, gestures, pack loading). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on Android
 
 Unit tests do not show a layout. Run the app and look at what changed.
+[docs/feature-map.md](../../../docs/feature-map.md) lists the screens a change reaches, how to get to each one and
+what it must show: it is the list your PASS is measured against. Read its "Getting around" part first: the app has
+no deep links, its bars hide after a second, and it remembers tafsir mode between launches.
 
 ## 1. Pick one device
 
@@ -32,7 +35,9 @@ nothing else.
 
 ## 3. Record what you will change
 
-Write down the app's language and the device's night mode before you change them, to put them back at the end:
+Write down the app's language and the device's night mode before you change them, to put them back at the end.
+If you will change the app's own theme, also note what Settings shows for «المظهر» and «خلفية سوداء للمظهر
+الداكن».
 
 ```sh
 adb shell cmd locale get-app-locales com.haithamassoli.aywabayan   # e.g. "... are [ar]", or [] for the default
@@ -61,12 +66,15 @@ adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restar
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
   Latin text keeps its punctuation at its end, directional icons point the right way.
-- Check dark mode when you changed colours: `adb shell cmd uimode night yes`.
+- When you changed colours, check the three backgrounds: light, dark and black. With «المظهر» on «حسب النظام»,
+  `adb shell cmd uimode night yes|no` switches light and dark; black is dark plus «خلفية سوداء للمظهر الداكن» in
+  Settings.
 
 ## 6. Put the device back and report
 
 Restore what you recorded in step 3, whatever the outcome: `set-app-locales` with the recorded locales (nothing
-after `--locales` for an empty list) and `cmd uimode night` with the recorded mode.
+after `--locales` for an empty list), `cmd uimode night` with the recorded mode, and the app's theme settings if
+you changed them.
 
 End with one line:
 
@@ -75,3 +83,6 @@ End with one line:
 - `BLOCKED: <reason>`: you could not check (no device, no pack for a reader change, a build that does not start).
 
 Then list what you looked at and the screenshot paths. A screen you did not see is not covered by PASS.
+
+For a FAIL, give the steps that lead to it, the screenshot that shows it and one sentence on what is wrong. If you
+fixed something and it still fails after three rounds, stop and hand it back with what you tried.

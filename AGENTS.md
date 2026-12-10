@@ -64,9 +64,11 @@ A change is done when each surface it reaches is handled. Walk this list and say
 
 - **Who uses the code?** `shared/core` reaches Android, iOS and, through `@aywabayan/core`, the web app
   (skill `export-kotlin-to-web`). `shared/data` and `shared/ui` reach Android and iOS.
-- **Light, dark and black backgrounds** when you touched colours.
+- **Every theme** when you touched colours: light, dark and black on Android and iOS, light, dark and sepia on the
+  web.
 - **No data pack.** CI and fresh worktrees have none; the app must still build and show its "pack missing" state.
-- **Docs.** Update README or a topic doc only when a command, a rule or the layout changed.
+- **Docs.** Update README or a topic doc only when a command, a rule or the layout changed, and
+  [docs/feature-map.md](docs/feature-map.md) when a screen, a control or a theme did.
 
 ## Environment
 
