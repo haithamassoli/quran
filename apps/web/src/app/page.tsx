@@ -24,8 +24,10 @@ export default async function HomePage() {
         </h1>
         <p className="mt-1 text-muted-foreground">
           {t("summary", {
-            surahs: formatNumber(surahCount),
-            ayahs: formatNumber(ayahCount),
+            surahs: surahCount,
+            surahsFormatted: formatNumber(surahCount),
+            ayahs: ayahCount,
+            ayahsFormatted: formatNumber(ayahCount),
           })}
         </p>
       </div>

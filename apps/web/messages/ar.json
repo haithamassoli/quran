@@ -2,7 +2,7 @@
   "Site": {
     "name": "آي وبيان",
     "description": "فهرس سور القرآن الكريم: أسماء السور وترتيبها وعدد آياتها ومكان نزولها.",
-    "skipToContent": "انتقل إلى المحتوى",
+    "skipToContent": "الانتقال إلى المحتوى",
     "footer": "أسماء السور وبياناتها تأتي من مكتبة واحدة مشتركة بين الويب وأندرويد وiOS."
   },
   "Header": {
@@ -18,13 +18,13 @@
   },
   "Home": {
     "title": "فهرس السور",
-    "summary": "{surahs} سورة، {ayahs} آية",
-    "searchLabel": "ابحث عن سورة",
+    "summary": "{surahs, plural, one {سورة واحدة} two {سورتان} few {{surahsFormatted} سور} other {{surahsFormatted} سورة}}، {ayahs, plural, one {آية واحدة} two {آيتان} few {{ayahsFormatted} آيات} other {{ayahsFormatted} آية}}",
+    "searchLabel": "البحث عن سورة",
     "searchPlaceholder": "اسم السورة أو رقمها",
-    "clearSearch": "امسح البحث",
+    "clearSearch": "مسح البحث",
     "listLabel": "السور",
-    "resultCount": "{count, plural, =0 {لا نتائج} one {سورة واحدة} two {سورتان} few {{formatted} سور} other {{formatted} سورة}}",
-    "noResults": "لا توجد سورة تطابق «{query}»",
+    "resultCount": "{count, plural, =0 {لا توجد نتائج} one {سورة واحدة} two {سورتان} few {{formatted} سور} other {{formatted} سورة}}",
+    "noResults": "لا توجد سورة تطابق «{query}».",
     "noResultsHint": "جرّب اسم السورة بلا تشكيل، أو رقمها من ١ إلى ١١٤، أو اسمها بالحروف اللاتينية."
   },
   "Surah": {
@@ -51,6 +51,6 @@
   "NotFound": {
     "title": "الصفحة غير موجودة",
     "body": "لا توجد صفحة بهذا العنوان. السور مرقّمة من ١ إلى ١١٤.",
-    "back": "افتح فهرس السور"
+    "back": "الانتقال إلى فهرس السور"
   }
 }

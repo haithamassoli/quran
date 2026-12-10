@@ -2,7 +2,7 @@
 <resources>
     <string name="search_open">البحث</string>
     <string name="search_hint">ابحث أو أدخل رقم صفحة</string>
-    <string name="search_clear">محو طلب البحث</string>
+    <string name="search_clear">مسح البحث</string>
     <!-- A group of results and how many it holds: «الآيات (٧٥)». -->
     <string name="search_section">%1$s (%2$s)</string>
     <string name="search_section_pages">الصفحات</string>
@@ -11,5 +11,5 @@
     <string name="search_section_ayahs">الآيات</string>
     <string name="search_section_quarters">الأرباع</string>
     <string name="search_no_results">لا توجد نتائج</string>
-    <string name="search_failed">تعذّر قراءة نص المصحف للبحث فيه</string>
+    <string name="search_failed">تعذّرت قراءة نص المصحف للبحث فيه.</string>
 </resources>
