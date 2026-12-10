@@ -73,6 +73,8 @@ const INERT = [
   /^LICENSE$/,
   /^tools\/check-public-files\.sh$/,
   /^tools\/check-rtl\.sh$/,
+  // Measurement scripts run by hand against a device or simulator.
+  /^tools\/perf\/[^/]+\.sh$/,
 ];
 
 const matches = (patterns, path) => patterns.some((pattern) => pattern.test(path));
