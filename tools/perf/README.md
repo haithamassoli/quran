@@ -45,8 +45,8 @@ grep -ho 'PERF [^<]*' shared/ui/build/test-results/iosSimulatorArm64ReleaseTest/
   itself); Gradle forwards it to the test process as `SIMCTL_CHILD_QURAN_PACK_DIR`. When it is given, a missing
   pack fails the test.
 
-Sample line: `PERF platform=ios build=release test=lineMasks page=300 lines=15 runs=10 medianMs=9.47
-bytes=20044800 mib=19.12 config=Argb8888`.
+Sample line: `PERF platform=ios build=release test=lineMasks page=300 lines=15 runs=10 medianMs=6.47
+bytes=5011200 mib=4.78 config=Alpha8`.
 
 ## Memory of a reading session (Release app)
 

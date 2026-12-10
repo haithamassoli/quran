@@ -5,7 +5,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 /**
  * Decodes a black-on-transparent line image into a bitmap whose alpha channel is all that matters: the page
  * tints it with the text colour (`BlendMode.SrcIn`), as the Ayah app does with `Bitmap.extractAlpha()`.
- * Platforms that can store 8-bit alpha bitmaps do so, which takes a quarter of the memory of ARGB.
+ * Both platforms keep it as an 8-bit alpha bitmap (`ImageBitmapConfig.Alpha8`), a quarter of the memory of ARGB
+ * and of the texture uploaded when it is first drawn: about 334 KB for a 1440×232 line, 5 MB for a page.
  */
 internal expect fun decodeLineMask(bytes: ByteArray): ImageBitmap
 

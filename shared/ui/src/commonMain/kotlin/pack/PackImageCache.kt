@@ -59,7 +59,7 @@ internal class PageOrnaments(
  * dispatcher), never on the main thread, and every result is shared: concurrent requests for the same page
  * await the same decode, and the [pageCapacity] most recent pages stay in memory. Five pages cover the page
  * on screen, its two pre-composed neighbours and two pages the reader swiped back from, at about 5 MB a page
- * for Android's 8-bit alpha masks.
+ * of 8-bit alpha masks on both platforms ([decodeLineMask]).
  *
  * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 12 MB of
  * bitmaps) is not needed until the next switch.
