@@ -11,22 +11,24 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
-import platform.AVFoundation.addPeriodicTimeObserverForInterval
+import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
-import platform.AVFoundation.removeTimeObserver
-import platform.CoreMedia.CMTimeGetSeconds
-import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.AVFoundation.timeControlStatus
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
 import platform.darwin.NSObjectProtocol
 
 internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer()
 
 /**
- * [WordAudioPlayer] over a fresh [AVPlayer] per clip. Without key-value observing, playback start is detected by
- * a periodic time observer (the clock moves once audio plays) and the end or a failure by item notifications.
+ * [WordAudioPlayer] over a fresh [AVPlayer] per clip. Without key-value observing, a timer on the main run loop
+ * polls the player while it loads: it reports playing once the player's time control says so, and a failure once
+ * the item's status turns to failed. That is how a clip that never starts (offline, a missing file) is noticed; a
+ * periodic time observer would not do, as it follows the item's clock, which never moves then. The end of a clip,
+ * or a failure while it plays, arrives as an item notification.
  */
 @OptIn(ExperimentalForeignApi::class)
 private class AvWordAudioPlayer : WordAudioPlayer {
@@ -34,7 +36,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
     override val state: StateFlow<PlaybackState> = mutableState.asStateFlow()
 
     private var player: AVPlayer? = null
-    private var timeObserver: Any? = null
+    private var pollTimer: NSTimer? = null
     private val notificationObservers = mutableListOf<NSObjectProtocol>()
     private var currentUrl: String? = null
 
@@ -80,15 +82,18 @@ private class AvWordAudioPlayer : WordAudioPlayer {
                 tearDown()
                 mutableState.value = PlaybackState.FAILED
             }
-        timeObserver =
-            player.addPeriodicTimeObserverForInterval(CMTimeMakeWithSeconds(POLL_SECONDS, TIMESCALE), null) { time ->
+        pollTimer =
+            NSTimer.scheduledTimerWithTimeInterval(POLL_SECONDS, repeats = true) { _ ->
                 when {
                     item.status == AVPlayerItemStatusFailed -> {
                         tearDown()
                         mutableState.value = PlaybackState.FAILED
                     }
 
-                    CMTimeGetSeconds(time) > 0.0 && mutableState.value == PlaybackState.LOADING -> {
+                    player.timeControlStatus == AVPlayerTimeControlStatusPlaying -> {
+                        // Only loading needs watching; the notifications above take it from here.
+                        pollTimer?.invalidate()
+                        pollTimer = null
                         mutableState.value = PlaybackState.PLAYING
                     }
                 }
@@ -100,16 +105,13 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         val center = NSNotificationCenter.defaultCenter
         notificationObservers.forEach { center.removeObserver(it) }
         notificationObservers.clear()
-        player?.let { player ->
-            timeObserver?.let { player.removeTimeObserver(it) }
-            player.pause()
-        }
-        timeObserver = null
+        pollTimer?.invalidate()
+        pollTimer = null
+        player?.pause()
         player = null
     }
 
     private companion object {
         const val POLL_SECONDS = 0.1
-        const val TIMESCALE = 600
     }
 }
