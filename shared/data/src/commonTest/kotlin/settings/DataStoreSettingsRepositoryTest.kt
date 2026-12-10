@@ -108,4 +108,15 @@ class DataStoreSettingsRepositoryTest {
 
             assertEquals(emptyList(), repository.tafsirSelection.first())
         }
+
+    @Test
+    fun quranTextOnlyIsOffUntilChosenAndIsSavedWithTheSelection() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            assertEquals(false, repository.quranTextOnly.first())
+            repository.setTafsirChoice(listOf("saadi", "@irab"), quranTextOnly = true)
+            assertEquals(true, repository.quranTextOnly.first())
+            assertEquals(listOf("saadi", "@irab"), repository.tafsirSelection.first())
+        }
 }

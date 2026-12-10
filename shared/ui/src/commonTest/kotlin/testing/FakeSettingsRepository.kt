@@ -54,4 +54,16 @@ internal class FakeSettingsRepository(
     override suspend fun setTafsirSelection(ids: List<String>) {
         tafsirSelectionState.value = ids
     }
+
+    val quranTextOnlyState = MutableStateFlow(false)
+
+    override val quranTextOnly: Flow<Boolean> = quranTextOnlyState
+
+    override suspend fun setTafsirChoice(
+        ids: List<String>,
+        quranTextOnly: Boolean,
+    ) {
+        tafsirSelectionState.value = ids
+        quranTextOnlyState.value = quranTextOnly
+    }
 }

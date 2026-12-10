@@ -37,4 +37,19 @@ interface SettingsRepository {
     val tafsirSelection: Flow<List<String>?>
 
     suspend fun setTafsirSelection(ids: List<String>)
+
+    /**
+     * Whether the tafsir mode shows the Quran text alone, without the chosen tafsirs. Kept apart from
+     * [tafsirSelection] so that turning it off brings back the tafsirs in the order the reader left them.
+     */
+    val quranTextOnly: Flow<Boolean>
+
+    /**
+     * Saves [ids] as the [tafsirSelection] and [quranTextOnly] in one write, so that the tafsir mode never reads
+     * one without the other (a tafsir added while it brings the tafsirs back, but the Quran text still chosen).
+     */
+    suspend fun setTafsirChoice(
+        ids: List<String>,
+        quranTextOnly: Boolean,
+    )
 }
