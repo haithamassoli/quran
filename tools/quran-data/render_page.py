@@ -94,11 +94,12 @@ def render(pack: Path, page: int, boxes: bool) -> Image.Image:
         "SELECT r.line, r.left, r.right, a.section FROM ayah_rect r JOIN ayah a USING(ayah_key) WHERE r.page = ?",
         (page,),
     ).fetchall()
-    for line, l, r, section in rects:
+    # x0, x1: the edges of a rect as fractions of the line width (`left` is the page's offset on the screen).
+    for line, x0, x1, section in rects:
         if section % 2 == 0:
-            x = l * g.image_w
+            x = x0 * g.image_w
             y = g.row_top(line) + (g.line_h - g.pitch_i) // 2
-            draw.rectangle([x, y, x + math.ceil((r - l) * g.image_w) - 1, y + g.pitch_i - 1], fill=SECTION)
+            draw.rectangle([x, y, x + math.ceil((x1 - x0) * g.image_w) - 1, y + g.pitch_i - 1], fill=SECTION)
 
     marker = Image.open(pack / "ornaments/verse_marker.png").convert("RGBA")
     marker_w = int(g.image_w * 0.05)
@@ -133,12 +134,12 @@ def render(pack: Path, page: int, boxes: bool) -> Image.Image:
         page_layer.alpha_composite(ink, (0, math.floor(g.pitch_f * (line - 1))))
 
     if boxes:
-        for line, l, r, _ in rects:
+        for line, x0, x1, _ in rects:
             y = g.row_top(line) + (g.line_h - g.pitch_i) // 2
-            draw.rectangle([l * g.image_w, y, r * g.image_w, y + g.pitch_i - 1], outline=(220, 0, 0, 255))
-        for line, l, r in db.execute("SELECT line, left, right FROM word_box WHERE page = ?", (page,)):
+            draw.rectangle([x0 * g.image_w, y, x1 * g.image_w, y + g.pitch_i - 1], outline=(220, 0, 0, 255))
+        for line, x0, x1 in db.execute("SELECT line, left, right FROM word_box WHERE page = ?", (page,)):
             y = math.floor(g.pitch_f * (line - 1))
-            draw.rectangle([l * g.image_w, y + 30, r * g.image_w, y + g.line_h - 30], outline=(0, 90, 255, 255))
+            draw.rectangle([x0 * g.image_w, y + 30, x1 * g.image_w, y + g.line_h - 30], outline=(0, 90, 255, 255))
 
     canvas.alpha_composite(page_layer, (left, origin_y))
     draw_footer(canvas, db, pack, page, g, left)

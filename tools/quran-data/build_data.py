@@ -73,13 +73,15 @@ LINES_PER_PAGE = 15
 AYAHS = 6236
 SURAHS = 114
 WORDS = 77436
-STUDY_ROWS = 77432  # every word except the four basmala words of 2:1
+BASMALA_WORDS = 4  # the basmala printed at the top of Al-Baqarah: words 2:1:1..4
+STUDY_ROWS = WORDS - BASMALA_WORDS  # 77432: the study tables have no rows for those four words
 PAGE_BENEFITS = 2212  # الفوائد of mokhtasar_fawaed, 2 to 6 per page
 QUARTERS = 240
 JUZ = 30
 SAJDAHS = 15
 EMPTY_LINES = 14  # pages 1 and 2, lines 1, 2, 3, 5, 13, 14, 15
 EMPTY_LINE_MAX_BYTES = 148  # the fully transparent line image of the Ayah APK
+SQLITE_PAGE_SIZE = 4096  # PRAGMA page_size of schema/core.sql and schema/study.sql
 
 # Surah layout x positions are percentages of the page's inner width; the line images are 1080 px wide in
 # Surah's own geometry. See spec 01 §3.5.
@@ -296,9 +298,7 @@ def word_stat(value: int | str, root: str, where: str) -> int | None:
 
 def parse_transliterations(surahs_kt: str) -> dict[int, str]:
     """`nameTransliterated` of every `SurahInfo(...)` in shared/core Surahs.kt (one source of truth)."""
-    names = {
-        int(n): name for n, name in re.findall(r'SurahInfo\(\s*(\d+),\s*"[^"]*",\s*"([^"]+)"', surahs_kt)
-    }
+    names = {int(n): name for n, name in re.findall(r'SurahInfo\(\s*(\d+),\s*"[^"]*",\s*"([^"]+)"', surahs_kt)}
     check(sorted(names) == list(range(1, SURAHS + 1)), f"Surahs.kt: expected 114 surahs, found {len(names)}")
     return names
 
@@ -417,7 +417,13 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     # Ayahs in mushaf order are numbered 1..6236, the numbering of QuranNajm.FirstAyahNoOfRub3.
     ayah_index = {key: i for i, key in enumerate(sorted(ayah_texts), start=1)}
     columns = (
-        "najmNo", "juz", "hijbNo", "Rub3NoInHijb", "FirstAyahNoOfRub3", "NoOfWordInPartOfStartingAyah", "najmStart",
+        "najmNo",
+        "juz",
+        "hijbNo",
+        "Rub3NoInHijb",
+        "FirstAyahNoOfRub3",
+        "NoOfWordInPartOfStartingAyah",
+        "najmStart",
         "pageNo",
     )
     quarter, quarter_starts, overridden = [], [], set()
@@ -432,7 +438,8 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         s, a = map(int, row["najmStart"].split("-"))
         check(
             ayah_index[(s, a)] == row["FirstAyahNoOfRub3"],
-            f"quarter {n}: najmStart {s}:{a} is ayah {ayah_index[(s, a)]}, FirstAyahNoOfRub3 {row['FirstAyahNoOfRub3']}",
+            f"quarter {n}: najmStart {s}:{a} is ayah {ayah_index[(s, a)]}, "
+            f"FirstAyahNoOfRub3 {row['FirstAyahNoOfRub3']}",
         )
         title = quarter_titles[n]
         check(n == quarter_number(hizb, rub), f"quarter {n} is hizb {hizb} quarter {rub}")
@@ -445,11 +452,17 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         quarter.append((n, juz, hizb, rub, title["ar"], s, a, page, start_text))
         quarter_starts.append((ayah_index[(s, a)], n, juz))
     check(len(quarter) == QUARTERS, f"quarters: {len(quarter)}")
-    check(overridden == set(QUARTER_START_OVERRIDES), f"unused quarter overrides: {set(QUARTER_START_OVERRIDES) - overridden}")
+    check(
+        overridden == set(QUARTER_START_OVERRIDES),
+        f"unused quarter overrides: {set(QUARTER_START_OVERRIDES) - overridden}",
+    )
     # Every quarter that does not open a surah starts at the one ayah that carries the rub' el-hizb sign.
     signed = {key for key, texts in ayah_texts.items() if texts[0].startswith(RUB_EL_HIZB)}
     starts = {(q[5], q[6]) for q in quarter if q[6] != 1}
-    check(signed == starts, f"۞ without a quarter: {sorted(signed - starts)}, quarter without ۞: {sorted(starts - signed)}")
+    check(
+        signed == starts,
+        f"۞ without a quarter: {sorted(signed - starts)}, quarter without ۞: {sorted(starts - signed)}",
+    )
     report.ok("quarter starts", f"{len(starts)} carry ۞, {QUARTERS - len(starts)} open a surah")
     check(len({q[1] for q in quarter}) == JUZ, "juz count")
 
@@ -457,10 +470,7 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
     first_quarter_of_juz: dict[int, tuple] = {}
     for q in quarter:
         first_quarter_of_juz.setdefault(q[1], q)
-    juz = [
-        (n, realm["parts"][n - 1]["ar"], q[5], q[6], q[7])
-        for n, q in sorted(first_quarter_of_juz.items())
-    ]
+    juz = [(n, realm["parts"][n - 1]["ar"], q[5], q[6], q[7]) for n, q in sorted(first_quarter_of_juz.items())]
     check([p["n"] for p in realm["parts"]] == list(range(1, JUZ + 1)), "realm parts")
 
     # Ayahs, in mushaf order.
@@ -572,7 +582,17 @@ def build_core(src: Sources, empty_lines: set[tuple[int, int]], report: Report) 
         check(len(c["cps"]) == 1, f"surah {n} title glyph")
         revelation = {"مكية": 0, "مدنية": 1}[place.strip()]
         surah.append(
-            (n, c["ar"], src.transliterations[n], revelation, order, ayah_count, start_page, end_page, int(c["cps"][0], 16))
+            (
+                n,
+                c["ar"],
+                src.transliterations[n],
+                revelation,
+                order,
+                ayah_count,
+                start_page,
+                end_page,
+                int(c["cps"][0], 16),
+            )
         )
     check([r[0] for r in surah] == list(range(1, SURAHS + 1)), "realm chapters")
 
@@ -599,7 +619,7 @@ def verify_word_boxes(word_box: list[tuple], rects: list[tuple], report: Report)
     checked = centre_outside = beyond_tolerance = 0
     worst = 0.0
     for page, line, _pos, s, a, w, left, right in word_box:
-        if (s, a) == (2, 1) and w <= 4:
+        if (s, a) == (2, 1) and w <= BASMALA_WORDS:
             continue
         checked += 1
         spans = segments.get((page, line, ayah_key(s, a)), [])
@@ -654,7 +674,10 @@ def qiraat_by_word(src: Sources) -> dict[tuple[int, int, int], tuple[str, str]]:
     ):
         key = (s, a, w)
         if key in result:
-            check(key == (50, 35, 3) and (43, 20, 3) not in result, f"unexpected qeraat_info duplicate {key} rowid {rowid}")
+            check(
+                key == (50, 35, 3) and (43, 20, 3) not in result,
+                f"unexpected qeraat_info duplicate {key} rowid {rowid}",
+            )
             key = (43, 20, 3)
         result[key] = (content, note)
     return result
@@ -668,20 +691,26 @@ def build_study(src: Sources, ayah_keys: list[tuple[int, int]], report: Report) 
     location = by_word(src, "word_content_locations", "location")
     qiraat = qiraat_by_word(src)
     stats, compound_roots = {}, 0
-    for s, a, w, text, root, *counts in src.rows(
+    for s, a, w, text, stored_root, *counts in src.rows(
         "SELECT surahNo, ayahNo, wordNo, wordText, root, repeatitionCount, surahCountWithWord, ayahCountWithWord, "
         "sequenceInSimilarWords, rootRepeatitionCount, surahCountWithRoot, ayahCountWithRoot, sequenceInSimilarRoots "
         "FROM word_statistics"
     ):
-        root = (root or "").strip()
+        root = (stored_root or "").strip()
         check(root, f"word_statistics {s}:{a}:{w}: no root")
         values = tuple(word_stat(v, root, f"{s}:{a}:{w}") for v in counts)
         check(None not in values[:4], f"word_statistics {s}:{a}:{w}: word counts missing")
         check(values[4:].count(None) in (0, 4), f"word_statistics {s}:{a}:{w}: some root counts missing")
         compound_roots += values[4:] == (None,) * 4
         stats[(s, a, w)] = (text, root, *values)
-    for name, table in (("meaning", meaning), ("irab", irab), ("sarf", sarf), ("rasm", rasm),
-                        ("qiraat", qiraat), ("word_statistics", stats)):
+    for name, table in (
+        ("meaning", meaning),
+        ("irab", irab),
+        ("sarf", sarf),
+        ("rasm", rasm),
+        ("qiraat", qiraat),
+        ("word_statistics", stats),
+    ):
         check(len(table) == STUDY_ROWS, f"{name}: {len(table)} rows, expected {STUDY_ROWS}")
 
     pool: dict[str, int] = {}
@@ -694,27 +723,43 @@ def build_study(src: Sources, ayah_keys: list[tuple[int, int]], report: Report) 
     words = []
     # The root is word_statistics.root, the root its counts belong to. QuranWordInfo.Root is a different analysis
     # (1:1:1 «سمو» there, «سمي» here) and is missing for 27,466 words.
-    for index, s, a, w, text, plain in src.rows(
+    for index, s, a, w, text, stored_plain in src.rows(
         "SELECT id_w_a, surahNo, ayahNo, wordNo, wordWithHaraqah, wordWithOutHaraqah "
         "FROM QuranWordInfo WHERE ayahNo > 0 AND wordNo > 0 ORDER BY id_w_a"
     ):
         # 2:1 words 1..4 are the basmala printed at the top of Al-Baqarah; the study tables have no rows for
         # them, so they share the study data (statistics included, ranks excepted) of the identical basmala words
         # 1:1:1..4.
-        study_key = (1, 1, w) if (s, a) == (2, 1) and w <= 4 else (s, a, w)
-        plain = plain or strip_harakat(text)
+        study_key = (1, 1, w) if (s, a) == (2, 1) and w <= BASMALA_WORDS else (s, a, w)
+        plain = stored_plain or strip_harakat(text)
         uthmani, root, *counts = stats[study_key]
         if study_key != (s, a, w):
             # The counts are about the word form and hold for the copy too; the ranks place 1:1's occurrence.
             word_rank_at, root_rank_at = 3, 7
             counts[word_rank_at] = counts[root_rank_at] = None
         content, note = qiraat[study_key]
-        words.append((
-            word_key(s, a, w), index, s, a, w, text, uthmani, plain, normalize(plain), root,
-            text_id(meaning[study_key]), text_id(irab[study_key]), text_id(sarf[study_key]),
-            text_id(rasm[study_key]), text_id(content), text_id(note),
-            location.get((s, a, w)) or None, *counts,
-        ))
+        words.append(
+            (
+                word_key(s, a, w),
+                index,
+                s,
+                a,
+                w,
+                text,
+                uthmani,
+                plain,
+                normalize(plain),
+                root,
+                text_id(meaning[study_key]),
+                text_id(irab[study_key]),
+                text_id(sarf[study_key]),
+                text_id(rasm[study_key]),
+                text_id(content),
+                text_id(note),
+                location.get((s, a, w)) or None,
+                *counts,
+            )
+        )
     check(len(words) == WORDS, f"words: {len(words)}")
     check([r[1] for r in words] == list(range(1, WORDS + 1)), "word_index must be 1..77436 in order")
     report.ok("word_text pool", f"{len(pool)} distinct texts for {WORDS} words")
@@ -775,18 +820,48 @@ def build_surah_study(src: Sources, ayah_counts: dict[int, int], report: Report)
 
     rows, empty = [], 0
     for n in surahs:
-        order, period, length_class, opening, ayah_count, unique_ayahs, repeated, word_count, longest, frequent_words, \
-            letter_count, letters_missing, letters_every_ayah, frequent_letter, harakat_count, harakat_missing, \
-            harakat_every_ayah = stats[n]
+        (
+            order,
+            period,
+            length_class,
+            opening,
+            ayah_count,
+            unique_ayahs,
+            repeated,
+            word_count,
+            longest,
+            frequent_words,
+            letter_count,
+            letters_missing,
+            letters_every_ayah,
+            frequent_letter,
+            harakat_count,
+            harakat_missing,
+            harakat_every_ayah,
+        ) = stats[n]
         check(ayah_count == ayah_counts[n], f"surah_stats {n}: {ayah_count} ayahs, the pack has {ayah_counts[n]}")
         check(period in ("مكية", "مدنية"), f"surah_stats {n}: makkiMadani {period!r}")
         texts = [study_text(t) for t in content[n]]
         row = (
-            n, *texts, order, period, study_text(length_class), study_text(opening), ayah_count,
-            study_count(unique_ayahs), study_text(repeated), study_count(word_count), study_text(longest),
-            study_text(frequent_words), study_count(letter_count), study_text(letters_missing),
-            study_text(letters_every_ayah), study_text(frequent_letter), study_count(harakat_count),
-            study_text(harakat_missing), study_text(harakat_every_ayah),
+            n,
+            *texts,
+            order,
+            period,
+            study_text(length_class),
+            study_text(opening),
+            ayah_count,
+            study_count(unique_ayahs),
+            study_text(repeated),
+            study_count(word_count),
+            study_text(longest),
+            study_text(frequent_words),
+            study_count(letter_count),
+            study_text(letters_missing),
+            study_text(letters_every_ayah),
+            study_text(frequent_letter),
+            study_count(harakat_count),
+            study_text(harakat_missing),
+            study_text(harakat_every_ayah),
         )
         empty += row.count(None)
         rows.append(row)
@@ -838,7 +913,7 @@ def verify_db(path: Path, schema: Path, counts: dict[str, int], report: Report) 
     master = "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
     db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     check(db.execute(master).fetchall() == reference.execute(master).fetchall(), f"{path.name}: schema differs")
-    check(db.execute("PRAGMA page_size").fetchone()[0] == 4096, f"{path.name}: page size")
+    check(db.execute("PRAGMA page_size").fetchone()[0] == SQLITE_PAGE_SIZE, f"{path.name}: page size")
     check(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", f"{path.name}: integrity check")
     check(not db.execute("PRAGMA foreign_key_check").fetchall(), f"{path.name}: foreign key violations")
     for table, expected in counts.items():
@@ -907,9 +982,7 @@ def write_manifest(out: Path, built_at: str, files: list[str], line_count: int, 
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "built_at": built_at,
-        "files": {
-            name: {"bytes": (out / name).stat().st_size, "sha256": sha256(out / name)} for name in files
-        },
+        "files": {name: {"bytes": (out / name).stat().st_size, "sha256": sha256(out / name)} for name in files},
         # 9,046 images: listed as one group instead of one entry each.
         "directories": {"lines": {"files": line_count, "bytes": line_bytes}},
     }
@@ -953,25 +1026,60 @@ def build(args: argparse.Namespace) -> None:
 
     core = build_core(src, empty_lines, report)
     core_tables = {name: getattr(core, name) for name in Core.__dataclass_fields__}
-    create_db(staging / "quran-core.db", TOOL_DIR / "schema/core.sql", core_tables,
-              {"schema_version": str(SCHEMA_VERSION), "built_at": built_at, "mushaf": MUSHAF})
-    verify_db(staging / "quran-core.db", TOOL_DIR / "schema/core.sql", {
-        "meta": 3, "surah": SURAHS, "juz": JUZ, "quarter": QUARTERS, "page": PAGES,
-        "page_line": PAGES * LINES_PER_PAGE, "word_box": WORDS, "ayah": AYAHS, "ayah_rect": len(core.ayah_rect),
-        "ayah_marker": AYAHS, "surah_header": SURAHS, "sajdah": SAJDAHS,
-    }, report)
+    create_db(
+        staging / "quran-core.db",
+        TOOL_DIR / "schema/core.sql",
+        core_tables,
+        {"schema_version": str(SCHEMA_VERSION), "built_at": built_at, "mushaf": MUSHAF},
+    )
+    verify_db(
+        staging / "quran-core.db",
+        TOOL_DIR / "schema/core.sql",
+        {
+            "meta": 3,
+            "surah": SURAHS,
+            "juz": JUZ,
+            "quarter": QUARTERS,
+            "page": PAGES,
+            "page_line": PAGES * LINES_PER_PAGE,
+            "word_box": WORDS,
+            "ayah": AYAHS,
+            "ayah_rect": len(core.ayah_rect),
+            "ayah_marker": AYAHS,
+            "surah_header": SURAHS,
+            "sajdah": SAJDAHS,
+        },
+        report,
+    )
 
     study = build_study(src, [(r[1], r[2]) for r in core.ayah], report)
     study_tables = {name: getattr(study, name) for name in Study.__dataclass_fields__}
-    create_db(staging / "quran-study.db", TOOL_DIR / "schema/study.sql", study_tables, {
-        "schema_version": str(SCHEMA_VERSION), "built_at": built_at,
-        "word_audio_base": WORD_AUDIO_BASE, "word_audio_pattern": WORD_AUDIO_PATTERN,
-    })
-    verify_db(staging / "quran-study.db", TOOL_DIR / "schema/study.sql", {
-        "meta": 4, "word_text": len(study.word_text), "word": WORDS, "ayah_study": AYAHS,
-        "tafsir_book": len(TAFSIR_BOOKS), "tafsir": len(TAFSIR_BOOKS) * AYAHS, "surah_study": SURAHS,
-        "page_benefit": PAGE_BENEFITS,
-    }, report)
+    create_db(
+        staging / "quran-study.db",
+        TOOL_DIR / "schema/study.sql",
+        study_tables,
+        {
+            "schema_version": str(SCHEMA_VERSION),
+            "built_at": built_at,
+            "word_audio_base": WORD_AUDIO_BASE,
+            "word_audio_pattern": WORD_AUDIO_PATTERN,
+        },
+    )
+    verify_db(
+        staging / "quran-study.db",
+        TOOL_DIR / "schema/study.sql",
+        {
+            "meta": 4,
+            "word_text": len(study.word_text),
+            "word": WORDS,
+            "ayah_study": AYAHS,
+            "tafsir_book": len(TAFSIR_BOOKS),
+            "tafsir": len(TAFSIR_BOOKS) * AYAHS,
+            "surah_study": SURAHS,
+            "page_benefit": PAGE_BENEFITS,
+        },
+        report,
+    )
 
     write_manifest(staging, built_at, ["quran-core.db", "quran-study.db", *assets], line_count, line_bytes)
     target = out_root / "quran-data"
@@ -991,8 +1099,11 @@ def main_checkout() -> Path | None:
     """The main working tree of this repository, also when this file runs from a linked worktree."""
     try:
         common = subprocess.run(
-            ["git", "-C", str(TOOL_DIR), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-            capture_output=True, text=True, check=True, timeout=10,
+            ["git", "-C", str(TOOL_DIR), "rev-parse", "--path-format=absolute", "--git-common-dir"],  # noqa: S607
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
         ).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None

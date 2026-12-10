@@ -1,0 +1,48 @@
+# SwiftLint (https://realm.github.io/SwiftLint/): lint of the Swift code of the iOS app. The UI and the logic are
+# Kotlin (shared/ui); apps/ios is the thin Xcode shell around the Shared framework. CI runs
+#     swiftlint lint --strict
+# (warnings fail too) in the swiftlint job of .github/workflows/ci.yml; the SwiftLint version is the tag of
+# that job's ghcr.io/realm/swiftlint container image.
+
+included:
+  - apps/ios
+
+excluded:
+  - apps/ios/build
+
+# Opt-in rules on top of the default set (`swiftlint rules` lists them all).
+opt_in_rules:
+  - closure_spacing
+  - collection_alignment
+  - contains_over_filter_count
+  - contains_over_first_not_nil
+  - discouraged_optional_boolean
+  - empty_count
+  - empty_string
+  - explicit_init
+  - fatal_error_message
+  - first_where
+  - force_unwrapping
+  - identical_operands
+  - implicitly_unwrapped_optional
+  - last_where
+  - legacy_multiple
+  - modifier_order
+  - multiline_parameters
+  - operator_usage_whitespace
+  - prefer_self_in_static_references
+  - private_swiftui_state
+  - redundant_nil_coalescing
+  - sorted_first_last
+  - toggle_bool
+  - unneeded_parentheses_in_closure_argument
+  - unowned_variable_capture
+  - vertical_whitespace_closing_braces
+  - yoda_condition
+
+line_length:
+  # The same limit as the Kotlin (ktlint) and Python (ruff) code.
+  warning: 120
+  error: 120
+  ignores_urls: true
+  ignores_comments: false
