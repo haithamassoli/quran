@@ -115,7 +115,8 @@ private fun Reader(
     val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
     var searching by rememberSaveable { mutableStateOf(false) }
     val search = openSearch(searching)
-    // Remembered, so the pager under it still skips recomposition.
+    // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
+    // the whole page under it.
     val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
