@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
  * One line of [text] that fades out over [fadeWidth] at its end edge when it does not fit, the way the Ayah app
  * shows Quran excerpts (`FadingTextView`). An ellipsis would cut a word of the Quran with a typographic mark;
  * a fade only hints that the excerpt goes on.
+ *
+ * Whether the text overflows is known only once it is measured, so it is read where the fade is drawn, never in
+ * composition: the fade shows in the very frame the text first appears, and a row does not compose twice.
  */
 @Composable
 internal fun FadingText(
@@ -43,18 +46,22 @@ internal fun FadingText(
         maxLines = 1,
         overflow = TextOverflow.Clip,
         onTextLayout = { overflows = it.hasVisualOverflow },
-        modifier = modifier.fadeOutAtEnd(enabled = overflows, width = fadeWidth),
+        modifier = modifier.fadeOutAtEnd(enabled = { overflows }, width = fadeWidth),
     )
 }
 
+/**
+ * Fades the end edge out while [enabled]. The layer is always there, but offscreen (needed for the mask to apply to
+ * the text alone) only while fading: a plain layer costs next to nothing.
+ */
 private fun Modifier.fadeOutAtEnd(
-    enabled: Boolean,
+    enabled: () -> Boolean,
     width: Dp,
-): Modifier {
-    if (!enabled) return this
-    return graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+): Modifier =
+    graphicsLayer { compositingStrategy = if (enabled()) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()
+            if (!enabled()) return@drawWithContent
             val fade = width.toPx().coerceAtMost(size.width)
             val brush =
                 if (layoutDirection == LayoutDirection.Rtl) {
@@ -70,4 +77,3 @@ private fun Modifier.fadeOutAtEnd(
             // DstIn keeps the drawn text only where the mask is opaque.
             drawRect(brush = brush, blendMode = BlendMode.DstIn)
         }
-}
