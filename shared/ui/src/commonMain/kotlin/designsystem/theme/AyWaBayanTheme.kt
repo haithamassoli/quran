@@ -61,13 +61,13 @@ fun AyWaBayanTheme(
  * [this] typography with every style taking its paragraph direction from its own text, while staying on the side
  * the [layoutDirection] starts from.
  *
- * The app is laid out right to left in every language (see `App`), and a style without a text direction turns
- * that layout direction into a forced right-to-left paragraph (`TextDirection.Rtl`, on Android as on iOS). English
- * text then gets its full stop, ellipsis or "AM" at the wrong end. Taking the direction from the first strong
- * character (the layout direction when there is none) is what UIKit and Android views do, and keeps Arabic text,
- * which starts with an Arabic letter, right to left.
+ * The app is laid out right to left (see `App`), and a style without a text direction turns that layout direction
+ * into a forced right-to-left paragraph (`TextDirection.Rtl`, on Android as on iOS). Latin text, such as a bookmark
+ * name typed in English or a file path, then gets its full stop or ellipsis at the wrong end. Taking the direction
+ * from the first strong character (the layout direction when there is none) is what UIKit and Android views do,
+ * and keeps Arabic text, which starts with an Arabic letter, right to left.
  *
- * `TextAlign.Start` follows the paragraph direction, so that alone would also move English text to the left edge
+ * `TextAlign.Start` follows the paragraph direction, so that alone would also move Latin text to the left edge
  * of full-width rows. Aligning to the side of the layout instead keeps every text where it was, as UIKit's natural
  * alignment and Android's view gravity do. MaterialTheme provides [Typography.bodyLarge] as `LocalTextStyle`, so
  * plain `Text`s get these defaults too; a text that sets its own style or alignment keeps it.

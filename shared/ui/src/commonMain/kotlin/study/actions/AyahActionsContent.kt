@@ -35,8 +35,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_new
@@ -73,7 +72,6 @@ internal fun AyahActionsContent(
     var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
     AyahActionsHeader(
         state = state,
-        arabic = isArabicUi(),
         onBack = if (allBookmarks) ({ allBookmarks = false }) else null,
         onShare = onShare,
     )
@@ -132,7 +130,6 @@ private fun QuickBookmarkRows(
 @Composable
 private fun AyahActionsHeader(
     state: AyahActionsUiState,
-    arabic: Boolean,
     onBack: (() -> Unit)?,
     onShare: (String) -> Unit,
 ) {
@@ -141,7 +138,7 @@ private fun AyahActionsHeader(
         title = {
             if (onBack != null) BackButton(onClick = onBack, tint = tint)
             Text(
-                text = state.ayah.reference(arabic),
+                text = state.ayah.arabicReference(),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = AyWaBayanThemeTokens.colors.text,

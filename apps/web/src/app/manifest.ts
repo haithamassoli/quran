@@ -1,14 +1,13 @@
 import type { MetadataRoute } from "next";
-import { routing } from "@/i18n/routing";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "آي وبيان",
     short_name: "آي وبيان",
     description: "فهرس سور القرآن الكريم",
-    lang: routing.defaultLocale,
+    lang: "ar",
     dir: "rtl",
-    start_url: `/${routing.defaultLocale}`,
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#f7f9f6",

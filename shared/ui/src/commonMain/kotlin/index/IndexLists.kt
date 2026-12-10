@@ -33,15 +33,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
-import com.haithamassoli.aywabayan.ui.designsystem.components.displayName
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.index_juz
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
 import com.haithamassoli.aywabayan.ui.resources.index_quarter_subtitle
 import com.haithamassoli.aywabayan.ui.resources.index_surah_subtitle
@@ -164,10 +161,9 @@ private fun JuzHeader(
     juz: JuzEntry,
     onClick: () -> Unit,
 ) {
-    // The pack has the Arabic ordinal («الجزء الأول»); other languages get "Juz 1".
-    val title = if (isArabicUi()) juz.title else stringResource(Res.string.index_juz, localizedNumber(juz.number))
     Text(
-        text = title,
+        // The ordinal from the pack: «الجزء الأول».
+        text = juz.title,
         color = AyWaBayanThemeTokens.colors.tertiaryText,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,
@@ -187,13 +183,13 @@ private fun SurahRow(
 ) {
     val surah = row.surah
     IndexRowLayout(
-        badge = { CurrentAwareBadge(label = localizedNumber(surah.number), isCurrent = row.isCurrent) },
-        title = { RowTitle(surah.displayName()) },
+        badge = { CurrentAwareBadge(label = surah.number.toArabicIndicDigits(), isCurrent = row.isCurrent) },
+        title = { RowTitle(surah.nameArabic) },
         subtitle =
             stringResource(
                 Res.string.index_surah_subtitle,
-                localizedNumber(surah.startPage),
-                localizedNumber(surah.ayahCount),
+                surah.startPage.toArabicIndicDigits(),
+                surah.ayahCount.toArabicIndicDigits(),
                 surah.revelationPlace.localizedLabel(),
             ),
         onClick = onClick,
@@ -211,7 +207,7 @@ private fun QuarterRow(
     IndexRowLayout(
         badge = {
             if (quarter.quarterInHizb == 1) {
-                CurrentAwareBadge(label = localizedNumber(quarter.hizb), isCurrent = row.isCurrent)
+                CurrentAwareBadge(label = quarter.hizb.toArabicIndicDigits(), isCurrent = row.isCurrent)
             } else {
                 // ¼, ½ or ¾ of the hizb has passed when this quarter starts.
                 NumberBadge(
@@ -233,9 +229,9 @@ private fun QuarterRow(
         subtitle =
             stringResource(
                 Res.string.index_quarter_subtitle,
-                row.surah.displayName(),
-                localizedNumber(quarter.start.ayah),
-                localizedNumber(quarter.startPage),
+                row.surah.nameArabic,
+                quarter.start.ayah.toArabicIndicDigits(),
+                quarter.startPage.toArabicIndicDigits(),
             ),
         onClick = onClick,
         endPadding = 4.dp,

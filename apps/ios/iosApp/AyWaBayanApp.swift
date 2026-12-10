@@ -1,15 +1,14 @@
 import Shared
 import SwiftUI
 
-/// The entry point of the app. It exists so the default app language is in place before UIKit and SwiftUI
-/// start: they read the preferred languages as they set up the app, and SwiftUI does not document when it
-/// creates `AyWaBayanApp` relative to that, so its initialiser is not a safe place. See
-/// `applyDefaultAppLanguageOnce()`.
+/// The entry point of the app. It exists so the app language is in place before UIKit and SwiftUI start: they
+/// read the preferred languages as they set up the app, and SwiftUI does not document when it creates
+/// `AyWaBayanApp` relative to that, so its initialiser is not a safe place. See `useArabicAppLanguage()`.
 @main
 enum AppEntryPoint {
     @MainActor
     static func main() {
-        applyDefaultAppLanguageOnce()
+        useArabicAppLanguage()
         AyWaBayanApp.main()
     }
 }

@@ -24,10 +24,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
@@ -99,17 +98,20 @@ private fun RecentReadingRow(
     onDelete: (() -> Unit)?,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val arabic = isArabicUi()
-    val title = reading.title(arabic)
+    val title = reading.title()
     val location =
         if (reading.startPage == reading.page) {
-            stringResource(Res.string.recent_page, localizedNumber(reading.page), localizedNumber(reading.juz))
+            stringResource(
+                Res.string.recent_page,
+                reading.page.toArabicIndicDigits(),
+                reading.juz.toArabicIndicDigits(),
+            )
         } else {
             stringResource(
                 Res.string.recent_pages,
-                localizedNumber(reading.startPage),
-                localizedNumber(reading.page),
-                localizedNumber(reading.juz),
+                reading.startPage.toArabicIndicDigits(),
+                reading.page.toArabicIndicDigits(),
+                reading.juz.toArabicIndicDigits(),
             )
         }
     Row(
@@ -150,7 +152,7 @@ private fun RecentReadingRow(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = rememberTimeText(reading.readAt, arabic),
+                    text = rememberTimeText(reading.readAt),
                     fontSize = 13.sp,
                     color = colors.text,
                     maxLines = 1,
@@ -169,11 +171,11 @@ private fun RecentReadingRow(
 
 /** «الأحقاف», or «الإخلاص، الفلق» for a page that names two surahs; «الصفحة ٥» when it names none. */
 @Composable
-private fun RecentReading.title(arabic: Boolean): String {
-    val names = surahs.mapNotNull(Surahs::get).map { if (arabic) it.nameArabic else it.nameTransliterated }
+private fun RecentReading.title(): String {
+    val names = surahs.mapNotNull(Surahs::get).map { it.nameArabic }
     return if (names.isEmpty()) {
-        stringResource(Res.string.recent_page_title, localizedNumber(page))
+        stringResource(Res.string.recent_page_title, page.toArabicIndicDigits())
     } else {
-        names.joinToString(if (arabic) "، " else ", ")
+        names.joinToString("، ")
     }
 }

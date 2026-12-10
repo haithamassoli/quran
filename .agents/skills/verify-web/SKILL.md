@@ -1,6 +1,6 @@
 ---
 name: verify-web
-description: Run the Ay wa Bayan web app and look at a change in a real browser, in Arabic and English, light and dark, on phone and desktop widths. Use after changing apps/web, packages/ui or the parts of shared/core the web app shows, when tests alone cannot show the result (layout, RTL, styling, navigation). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Run the Ay wa Bayan web app and look at a change in a real browser, light and dark, on phone and desktop widths. Use after changing apps/web, packages/ui or the parts of shared/core the web app shows, when tests alone cannot show the result (layout, RTL, styling, navigation). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on the web
@@ -24,11 +24,11 @@ first, so a JDK is needed.
 
 ```sh
 PORT=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
-pnpm dev -- --port "$PORT"          # then wait until http://localhost:$PORT/ar answers
+pnpm dev -- --port "$PORT"          # then wait until http://localhost:$PORT answers
 ```
 
 Use that URL everywhere below. Stop the server you started when you are done, and never stop one you did not
-start. Every page lives under a locale: `/ar/...` (the default, right to left) and `/en/...`.
+start. The site is in Arabic only, with no language prefix in its URLs.
 
 ## 2. Use the pages
 
@@ -49,10 +49,10 @@ no other browser tool is needed.
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-    await page.goto(`${base}/ar`);
-    await page.getByRole("link", { name: "English" }).click(); // the flow under test
-    await page.waitForURL(`${base}/en`);
-    await page.screenshot({ path: `${out}/en-phone-light.png`, fullPage: true });
+    await page.goto(base);
+    await page.getByRole("link", { name: /البقرة/ }).click(); // the flow under test
+    await page.waitForURL(`${base}/surah/2`);
+    await page.screenshot({ path: `${out}/surah-phone-light.png`, fullPage: true });
     console.log("errors:", errors);
     await browser.close();
   })();
@@ -62,19 +62,18 @@ no other browser tool is needed.
 
   ```sh
   cd apps/web && pnpm exec playwright screenshot --full-page --viewport-size=390,844 --color-scheme=light \
-    "http://localhost:$PORT/ar/surah/2" <scratch dir>/surah-ar-phone-light.png
+    "http://localhost:$PORT/surah/2" <scratch dir>/surah-phone-light.png
   ```
 
 - If you cannot drive the flow, say so in the report: a screenshot alone is not a PASS for a flow.
 
 Check, for each page the change touches:
 
-- **The flow itself.** Go through what changed: links, search, the locale and theme switchers. Read the browser
+- **The flow itself.** Go through what changed: links, search, the theme switcher. Read the browser
   console for errors and hydration warnings.
-- **Arabic and English.** `/ar/...` and `/en/...`. Texts come from `apps/web/messages/{ar,en}.json`; a missing key
-  shows its name.
-- **Direction.** The page is right to left in Arabic and left to right in English; Quran text is right to left in
-  both. Margins, icons and alignment flip with the page. See [docs/rtl.md](../../../docs/rtl.md), section "Web app".
+- **Texts.** They come from `apps/web/messages/ar.json`; a missing key shows its name.
+- **Direction.** Every page is right to left: margins, icons and alignment sit on the right side for it. See
+  [docs/rtl.md](../../../docs/rtl.md), section "Web app".
 - **Widths.** A phone (390 px), a tablet (768 px) and a desktop (1280 px): the Tailwind `sm`, `md` and `lg`
   breakpoints. Nothing scrolls sideways, nothing overlaps.
 - **Themes.** Light and dark (`--color-scheme`, which the app follows while its theme is "system"), and the theme
@@ -84,6 +83,6 @@ Keep screenshots in your scratch directory, not in the repository.
 
 ## 3. Report
 
-End with one line, `PASS`, `FAIL: <what is wrong>` or `BLOCKED: <reason>`, then the pages, locales, widths and themes
+End with one line, `PASS`, `FAIL: <what is wrong>` or `BLOCKED: <reason>`, then the pages, widths and themes
 you looked at and the screenshot paths. A combination you did not check is not covered by PASS; list it.
 Pre-existing console errors count too: list them, and say whether your change caused them.

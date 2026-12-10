@@ -24,8 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.DataPackState
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_failed_title
@@ -117,7 +117,7 @@ private fun Preparing(progress: Float?) {
     )
     if (progress != null) {
         Text(
-            text = stringResource(Res.string.pack_progress, localizedNumber((progress * 100).toInt())),
+            text = stringResource(Res.string.pack_progress, (progress * 100).toInt().toArabicIndicDigits()),
             color = AyWaBayanThemeTokens.colors.secondaryText,
             fontSize = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

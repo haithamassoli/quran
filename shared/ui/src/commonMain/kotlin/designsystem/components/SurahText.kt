@@ -1,41 +1,13 @@
 package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.platform.LocalLocale
 import com.haithamassoli.aywabayan.core.RevelationPlace
-import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.revelation_madinah
 import com.haithamassoli.aywabayan.ui.resources.revelation_makkah
 import org.jetbrains.compose.resources.stringResource
 
-/** Whether the app is shown in Arabic, in which case surah names need no transliteration. */
-@Composable
-@ReadOnlyComposable
-internal fun isArabicUi(): Boolean = LocalLocale.current.language == "ar"
-
-/**
- * [number] written the way the current language writes numbers: Arabic-Indic digits (`٢٨٦`) in Arabic, as the
- * mushaf and the Ayah app print them, ASCII digits otherwise.
- */
-@Composable
-@ReadOnlyComposable
-internal fun localizedNumber(number: Int): String = formatNumber(number, arabic = isArabicUi())
-
-/** [number] in Arabic-Indic digits when [arabic], ASCII digits otherwise; see [localizedNumber]. */
-internal fun formatNumber(
-    number: Int,
-    arabic: Boolean,
-): String = if (arabic) number.toArabicIndicDigits() else number.toString()
-
-/** The name to show as the title of [this] surah in the current language. */
-@Composable
-@ReadOnlyComposable
-internal fun SurahEntry.displayName(): String = if (isArabicUi()) nameArabic else nameTransliterated
-
-/** «مكية» / «مدنية» in the current language. */
+/** «مكية» / «مدنية». */
 @Composable
 internal fun RevelationPlace.localizedLabel(): String =
     stringResource(

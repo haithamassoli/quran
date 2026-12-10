@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_title">Settings</string>
+    <string name="settings_title">الإعدادات</string>
 
-    <string name="settings_category_interface">Interface</string>
-    <string name="settings_theme">Theme</string>
-    <string name="theme_system">System default</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
-    <string name="settings_black_background">Black background in dark theme</string>
-    <string name="settings_black_background_summary">A pure black mushaf background while the dark theme is on.</string>
+    <string name="settings_category_interface">الواجهة</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="theme_system">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
+    <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
 
-    <string name="settings_category_text">Text appearance</string>
-    <string name="settings_topic_sections">Topic sections</string>
-    <string name="settings_topic_sections_summary">Shade alternate topics of the page so you can see where each one starts and ends.</string>
+    <string name="settings_category_text">مظهر الخط</string>
+    <string name="settings_topic_sections">التفصيل الموضوعي</string>
+    <string name="settings_topic_sections_summary">تظليل مواضيع الصفحة بالتناوب لتمييز بداية كل موضوع ونهايته.</string>
 
-    <string name="settings_category_other">Other</string>
-    <string name="settings_about">About the app</string>
-    <string name="settings_version">Version %1$s</string>
+    <string name="settings_category_other">أخرى</string>
+    <string name="settings_about">عن التطبيق</string>
+    <string name="settings_version">الإصدار %1$s</string>
 
-    <string name="settings_dialog_cancel">Cancel</string>
-    <string name="settings_dialog_close">Close</string>
+    <string name="settings_dialog_cancel">إلغاء</string>
+    <string name="settings_dialog_close">إغلاق</string>
 
-    <string name="about_mushaf">Mushaf: the text and page images of the Madinah mushaf are from the King Fahd Glorious Qur’an Printing Complex.</string>
-    <string name="about_ayah">Page design: the ornaments, fonts, colours and page layout come from the Ayah app, used with the permission of its owners.</string>
-    <string name="about_surah">Study: word meanings, i’rab, morphology, rasm, qira’at, translations, word recitations and tafsirs come from the Surah app (surahapp.com), used with the permission of its owners.</string>
+    <string name="about_mushaf">المصحف: نص مصحف المدينة النبوية وصور صفحاته من مجمع الملك فهد لطباعة المصحف الشريف.</string>
+    <string name="about_ayah">تصميم الصفحات: الزخارف والخطوط والألوان وتخطيط الصفحات من تطبيق آية، بإذن من أصحابه.</string>
+    <string name="about_surah">الدراسة: معاني الكلمات والإعراب والتصريف والرسم والقراءات والترجمة وتلاوة الكلمات والتفاسير من تطبيق سورة (surahapp.com)، بإذن من أصحابه.</string>
 </resources>

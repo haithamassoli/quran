@@ -25,10 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
-import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -181,14 +180,13 @@ internal fun BookmarkIcon(
 @Composable
 private fun BookmarkSubtitle(placed: PlacedBookmark) {
     val colors = AyWaBayanThemeTokens.colors
-    val arabic = isArabicUi()
-    val time = rememberTimeText(placed.placedAt, arabic)
-    val reference = placed.key.reference(arabic)
+    val time = rememberTimeText(placed.placedAt)
+    val reference = placed.key.arabicReference()
     val location =
         if (placed.page == null) {
             reference
         } else {
-            stringResource(Res.string.bookmark_location, reference, localizedNumber(placed.page))
+            stringResource(Res.string.bookmark_location, reference, placed.page.toArabicIndicDigits())
         }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = time, fontSize = 13.sp, color = colors.text, maxLines = 1)
@@ -197,14 +195,11 @@ private fun BookmarkSubtitle(placed: PlacedBookmark) {
 }
 
 /**
- * [formatPlacedAt] of [at] in the current language, refreshed every minute so «today» turns into a date at
- * midnight. The rows of آخر القراءات write their times the same way.
+ * [formatPlacedAt] of [at], refreshed every minute so «today» turns into a date at midnight. The rows of
+ * آخر القراءات write their times the same way.
  */
 @Composable
-internal fun rememberTimeText(
-    at: Instant,
-    arabic: Boolean,
-): String {
+internal fun rememberTimeText(at: Instant): String {
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -214,7 +209,7 @@ internal fun rememberTimeText(
     }
     val am = stringResource(Res.string.bookmark_time_am)
     val pm = stringResource(Res.string.bookmark_time_pm)
-    return remember(at, now, arabic, am, pm) {
-        formatPlacedAt(at, now, TimeZone.currentSystemDefault(), arabic, am, pm)
+    return remember(at, now, am, pm) {
+        formatPlacedAt(at, now, TimeZone.currentSystemDefault(), am, pm)
     }
 }

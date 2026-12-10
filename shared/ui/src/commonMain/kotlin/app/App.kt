@@ -22,8 +22,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * Root of the app on every platform. Koin must have been started with
  * [com.haithamassoli.aywabayan.ui.app.initKoin] before this is composed.
  *
- * The layout is right-to-left in every language: the mushaf is bound on the right, and the pager, drawer and
- * bars of the Ayah design are laid out around that.
+ * The layout is right to left: the mushaf is bound on the right, and the pager, drawer and bars of the Ayah design
+ * are laid out around that.
  */
 @Composable
 fun App() {
