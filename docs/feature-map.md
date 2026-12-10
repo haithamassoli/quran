@@ -88,16 +88,17 @@ down the settings you found and set them back when you are done.
 
 ## Web app
 
-There is no mushaf on the web yet: it is the surah index and a page per surah. Every page has the skip link «انتقل
+There is no mushaf on the web yet: it is the surah index and a page per surah. Every page has the skip link «الانتقال
 إلى المحتوى», a header with the home link and the theme button «المظهر», and a footer.
 
-- **`/`, the surah index.** «فهرس السور», the count of surahs and ayahs, the search field «ابحث عن سورة» and 114
-  rows from الفاتحة to الناس. Search takes an Arabic name without diacritics, a number or a Latin name; «امسح
-  البحث» and Esc clear it; a status line counts the results. Nothing found: «لا توجد سورة تطابق «…»» with a hint.
+- **`/`, the surah index.** «فهرس السور», the count of surahs and ayahs, the search field «البحث عن سورة» and 114
+  rows from الفاتحة to الناس. Search takes an Arabic name without diacritics, a number or a Latin name; «مسح
+  البحث» and Esc clear it; a status line counts the results. Nothing found: «لا توجد سورة تطابق «…».» with a hint.
 - **`/surah/1` to `/surah/114`.** «سورة البقرة», its details («ترتيبها في المصحف»، «عدد آياتها»، «نزولها»), a card
   saying the ayah text is not published yet (expected), and «السورة السابقة» / «السورة التالية». Surah 1 has no
   previous link and surah 114 no next link: check both ends when you touch the pager.
-- **Anything else**, `/surah/115` included: «الصفحة غير موجودة» with a 404 status.
+- **Anything else**, `/surah/115` included: «الصفحة غير موجودة» and «الانتقال إلى فهرس السور», with a 404
+  status.
 - **Redirects.** `/ar`, `/en` and anything under them go to the same path without the prefix.
 - **Themes.** «حسب النظام» (the default), «فاتح», «داكن» and «ورقي» (sepia), from the theme button. next-themes keeps
   the choice in `localStorage` under `theme`.

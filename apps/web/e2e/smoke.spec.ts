@@ -6,6 +6,8 @@ test("the index lists all 114 surahs, right to left", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.getByRole("heading", { level: 1, name: "فهرس السور" })).toBeVisible();
+  // Arabic plural forms and Arabic-Indic digits (Home.summary).
+  await expect(page.getByText("١١٤ سورة، ٦٬٢٣٦ آية")).toBeVisible();
 
   const rows = page.getByRole("list", { name: "السور" }).getByRole("listitem");
   await expect(rows).toHaveCount(114);
@@ -15,7 +17,7 @@ test("the index lists all 114 surahs, right to left", async ({ page }) => {
 
 test("search narrows the list by Arabic name, number or Latin name", async ({ page }) => {
   await page.goto("/");
-  const search = page.getByRole("textbox", { name: "ابحث عن سورة" });
+  const search = page.getByRole("textbox", { name: "البحث عن سورة" });
   const rows = page.getByRole("list", { name: "السور" }).getByRole("listitem");
 
   // Typed without vowel marks and with ha instead of ta marbuta.
@@ -35,7 +37,7 @@ test("search narrows the list by Arabic name, number or Latin name", async ({ pa
   await expect(page.getByRole("list", { name: "السور" })).toHaveCount(0);
   await expect(page.getByText("لا توجد سورة تطابق")).toBeVisible();
 
-  await page.getByRole("button", { name: "امسح البحث" }).first().click();
+  await page.getByRole("button", { name: "مسح البحث" }).first().click();
   await expect(rows).toHaveCount(114);
 });
 

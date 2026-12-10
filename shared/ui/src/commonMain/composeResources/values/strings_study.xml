@@ -71,7 +71,7 @@
     <string name="study_stats_harakat_every_ayah">الحركات التي وردت في كل آياتها</string>
     <string name="study_play_word">استماع إلى الكلمة</string>
     <string name="study_stop_word">إيقاف</string>
-    <string name="study_audio_failed">تعذّر تشغيل الصوت</string>
+    <string name="study_audio_failed">تعذّر تشغيل الصوت.</string>
 
     <!-- Tafsir screen -->
     <string name="study_tafsir_title">تفسير %1$s</string>
@@ -81,7 +81,7 @@
     <string name="study_tafsir_unavailable">تعذّر تحميل التفسير.</string>
     <string name="study_tafsir_issue_unreadable">تعذّرت قراءة %1$s.</string>
     <string name="study_tafsir_issue_damaged">ملف %1$s تالف. حمّله مرة أخرى.</string>
-    <string name="study_tafsir_issue_retry">حاول مرة أخرى</string>
+    <string name="study_tafsir_issue_retry">إعادة المحاولة</string>
     <string name="study_tafsir_issue_manage">إدارة</string>
 
     <!-- Tafsir manager screen -->
@@ -124,7 +124,7 @@
     <string name="study_tafsir_picker_section">من بيانات الآية</string>
     <string name="study_tafsir_picker_more">تحميل المزيد من التفاسير</string>
     <string name="study_tafsir_quran_text">نص القرآن</string>
-    <string name="study_tafsir_quran_text_subtitle">عرض القرآن وحده كنص يكبر مع حجم الخط في إعدادات النظام</string>
+    <string name="study_tafsir_quran_text_subtitle">عرض القرآن وحده كنص يكبر مع حجم الخط في إعدادات النظام.</string>
     <string name="study_tafsir_picker_hidden_chosen">مختار، ولا يظهر مع نص القرآن</string>
     <string name="study_tafsir_picker_hidden_other">غير مختار، ولا يظهر مع نص القرآن</string>
     <string name="study_tafsir_picker_quran_text_hint">لا تظهر التفاسير مع نص القرآن. اختر تفسيرًا لإظهارها من جديد.</string>

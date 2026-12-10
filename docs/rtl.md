@@ -52,7 +52,8 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
    clipped at its start, which is the part the reader needs. Use `maxLines = 1` with `TextOverflow.Clip` and fade
    the end, as `FadingText` (`designsystem/components/FadingText.kt`) does.
 10. **Numbers use Arabic-Indic digits** (`toArabicIndicDigits()` and `withArabicIndicDigits()` of `shared/core`),
-    as the mushaf prints them.
+    as the mushaf prints them. A count followed by a noun also needs Arabic plural forms: see "Numbers and counts"
+    in [docs/arabic-text.md](arabic-text.md).
 
 ### Icons
 
@@ -73,7 +74,8 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
    `type="text"` with its own clear button, because the clear control of `type="search"` sits on the wrong side
    in RTL pages (`src/components/surah-index.tsx`).
 6. **The web manifest declares `lang: "ar"` and `dir: "rtl"`** (`src/app/manifest.ts`).
-7. **Numbers use Arabic-Indic digits**: format them with `formatNumber` (`src/lib/format.ts`).
+7. **Numbers use Arabic-Indic digits**: format them with `formatNumber` (`src/lib/format.ts`). A count followed by
+   a noun also needs Arabic plural forms: see "Numbers and counts" in [docs/arabic-text.md](arabic-text.md).
 
 ## Checking a change
 

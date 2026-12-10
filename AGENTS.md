@@ -4,7 +4,8 @@
 A router, not a manual: only what an agent cannot find by reading the repository, or would not go and look for.
 Details go in a topic doc or a skill, linked from here. Claude Code strips this comment before the model reads it.
 Skills live in .agents/skills/<name>/SKILL.md; .claude/skills links there so every agent reads the same copy.
-.claude/rules/rtl.md links to docs/rtl.md, whose front matter makes Claude Code load it only for UI files.
+.claude/rules/rtl.md links to docs/rtl.md, whose front matter makes Claude Code load it only for UI files, and
+.claude/rules/arabic-text.md to docs/arabic-text.md, loaded for the string files.
 -->
 
 Ay wa Bayan (آي وبيان) is a Quran reading app for the web, Android and iOS, built from one repository. The domain logic
@@ -24,9 +25,9 @@ architecture, the repository layout and every command; this file lists what you 
    - Not enforced, so on you: pack text pasted into an allowed file (a test, a fixture, a doc), and anything sent
      outside git.
 2. **The apps are in Arabic only and laid out right to left.** No other language and no translation folder:
-   strings go in `shared/ui/src/commonMain/composeResources/values` and `apps/web/messages/ar.json`. Read
-   [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon; `tools/check-rtl.sh` (pre-commit,
-   CI) enforces the rules a pattern can recognise.
+   strings go in `shared/ui/src/commonMain/composeResources/values` and `apps/web/messages/ar.json`, written as
+   [docs/arabic-text.md](docs/arabic-text.md) says. Read [docs/rtl.md](docs/rtl.md) before changing a layout, a
+   text style or an icon; `tools/check-rtl.sh` (pre-commit, CI) enforces the rules a pattern can recognise.
 3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
    and plugins in `gradle/libs.versions.toml`. In `.github/workflows/ci.yml`, ruff and zizmor are pinned in its
    `env`, SwiftLint and actionlint by the image tags of their jobs. `pnpm check:deps` (sherif) enforces the npm
