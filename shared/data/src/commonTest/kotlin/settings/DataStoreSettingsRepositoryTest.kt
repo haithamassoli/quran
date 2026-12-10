@@ -78,4 +78,34 @@ class DataStoreSettingsRepositoryTest {
                 assertEquals(ThemeMode.LIGHT, awaitItem())
             }
         }
+
+    @Test
+    fun tafsirModeIsOffUntilTurnedOn() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            assertEquals(false, repository.tafsirMode.first())
+            repository.setTafsirMode(true)
+            assertEquals(true, repository.tafsirMode.first())
+        }
+
+    @Test
+    fun tafsirSelectionIsNullUntilChosenAndKeepsItsOrder() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            assertEquals(null, repository.tafsirSelection.first())
+            repository.setTafsirSelection(listOf("saadi", "@irab", "mokhtasar"))
+            assertEquals(listOf("saadi", "@irab", "mokhtasar"), repository.tafsirSelection.first())
+        }
+
+    @Test
+    fun anEmptyTafsirSelectionIsStoredAsChosen() =
+        runTest {
+            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+
+            repository.setTafsirSelection(emptyList())
+
+            assertEquals(emptyList(), repository.tafsirSelection.first())
+        }
 }
