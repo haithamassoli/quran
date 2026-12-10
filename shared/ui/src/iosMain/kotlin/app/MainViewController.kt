@@ -19,8 +19,8 @@ fun MainViewController(onSystemBarsVisibilityChange: (Boolean) -> Unit): UIViewC
 }
 
 /**
- * Starts dependency injection on iOS. Call it once from the initialiser of the Swift `@main` app; Swift sees
- * it as `MainViewControllerKt.doInitKoin()`.
+ * Starts dependency injection on iOS. Call it once from the initialiser of the SwiftUI `App`; Swift sees it as
+ * `MainViewControllerKt.doInitKoin()`.
  */
 fun initKoin() {
     initKoin {}
