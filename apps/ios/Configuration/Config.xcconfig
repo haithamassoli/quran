@@ -1,9 +1,9 @@
 // Build configuration of the iOS app, shared by the Debug and Release configurations.
 
 // APP_NAME names the product and executable, so it has no spaces; the name under the icon is APP_DISPLAY_NAME,
-// localized in iosApp/InfoPlist.xcstrings.
+// the Arabic brand name in every language, so it has no translations.
 APP_NAME = AyWaBayan
-APP_DISPLAY_NAME = Ay wa Bayan
+APP_DISPLAY_NAME = آي وبيان
 BUNDLE_ID = com.haithamassoli.aywabayan
 MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
