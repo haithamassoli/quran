@@ -1,25 +1,12 @@
 package com.haithamassoli.aywabayan.data.study
 
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.usePinned
-import kotlinx.cinterop.value
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import platform.Foundation.NSData
-import platform.Foundation.NSFileHandle
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileSize
-import platform.Foundation.NSNumber
-import platform.Foundation.closeFile
-import platform.Foundation.fileHandleForReadingAtPath
-import platform.Foundation.fileHandleForWritingAtPath
-import platform.Foundation.writeData
-import platform.posix.memcpy
 
+/**
+ * iOS file operations for downloaded tafsirs. Uses [NSFileManager] for all I/O; the "download" is currently a
+ * local file copy from the app bundle so a single [copyItemAtPath] call is both fast and atomic.
+ */
 @OptIn(ExperimentalForeignApi::class)
 internal actual class TafsirFileOperations actual constructor() {
     private val manager = NSFileManager.defaultManager
@@ -39,44 +26,20 @@ internal actual class TafsirFileOperations actual constructor() {
         destPath: String,
         onProgress: (Float) -> Unit,
     ) {
-        val attrs = manager.attributesOfItemAtPath(sourcePath, error = null)
-        val sourceLength =
-            when (val size = attrs?.get(NSFileSize)) {
-                is NSNumber -> size.longLongValue
-                is Number -> size.toLong()
-                else -> 1L
-            }.coerceAtLeast(1L)
-
         val temporary = "$destPath.tmp"
-        // Ensure the temporary file exists for writing.
-        manager.createFileAtPath(temporary, contents = null, attributes = null)
-
         try {
-            val input =
-                NSFileHandle.fileHandleForReadingAtPath(sourcePath)
-                    ?: throw IllegalStateException("Cannot open $sourcePath for reading")
-            val output =
-                NSFileHandle.fileHandleForWritingAtPath(temporary)
-                    ?: throw IllegalStateException("Cannot open $temporary for writing")
+            // Remove a leftover temp file from a previous failed attempt.
+            if (manager.fileExistsAtPath(temporary)) manager.removeItemAtPath(temporary, null)
 
-            var copied = 0L
-            try {
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val chunk = input.readDataOfLength(BUFFER_SIZE.toULong())
-                    if (chunk.length == 0UL) break
-                    output.writeData(chunk)
-                    copied += chunk.length.toLong()
-                    onProgress((copied.toFloat() / sourceLength).coerceIn(0f, 1f))
-                }
-            } finally {
-                input.closeFile()
-                output.closeFile()
-            }
+            onProgress(0f)
+            val ok = manager.copyItemAtPath(sourcePath, toPath = temporary, error = null)
+            if (!ok) throw IllegalStateException("NSFileManager.copyItemAtPath failed: $sourcePath -> $temporary")
 
             // Atomic rename: remove old destination if it exists, then rename.
             if (manager.fileExistsAtPath(destPath)) manager.removeItemAtPath(destPath, null)
-            manager.moveItemAtPath(temporary, toPath = destPath, error = null)
+            val moved = manager.moveItemAtPath(temporary, toPath = destPath, error = null)
+            if (!moved) throw IllegalStateException("NSFileManager.moveItemAtPath failed: $temporary -> $destPath")
+            onProgress(1f)
         } finally {
             if (manager.fileExistsAtPath(temporary)) manager.removeItemAtPath(temporary, null)
         }
@@ -86,9 +49,5 @@ internal actual class TafsirFileOperations actual constructor() {
         @Suppress("UNCHECKED_CAST")
         val contents = manager.contentsOfDirectoryAtPath(directoryPath, error = null) as? List<String>
         return contents.orEmpty()
-    }
-
-    private companion object {
-        const val BUFFER_SIZE = 256 * 1024
     }
 }

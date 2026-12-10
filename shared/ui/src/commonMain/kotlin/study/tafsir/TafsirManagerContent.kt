@@ -165,6 +165,11 @@ private fun formatSize(bytes: Long): String {
         "${kb.toInt()} KB"
     } else {
         // Drop the decimal when the number is 10 MB or more.
-        if (mb >= COMPACT_MB_THRESHOLD) "${mb.toInt()} MB" else "${"%.1f".format(mb)} MB"
+        if (mb >= COMPACT_MB_THRESHOLD) {
+            "${mb.toInt()} MB"
+        } else {
+            val tenths = (mb * 10).toInt()
+            "${tenths / 10}.${tenths % 10} MB"
+        }
     }
 }

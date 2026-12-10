@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,7 +38,8 @@ internal class DefaultDownloadedTafsirRepository(
 
     // Only one download or delete at a time, so progress updates stay coherent.
     private val mutex = Mutex()
-    private var initialized = false
+
+    @Volatile private var initialized = false
 
     init {
         // Scan the storage directory once at construction to find which tafsirs are already installed.
@@ -66,7 +68,9 @@ internal class DefaultDownloadedTafsirRepository(
                 // regardless of the cause the partial file and state must be cleaned up.
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                withContext(Dispatchers.IO) {
+                // NonCancellable so cleanup runs even when the coroutine is already cancelled;
+                // without it, withContext checks for cancellation and throws before dispatching.
+                withContext(NonCancellable + Dispatchers.IO) {
                     val path = storage.pathFor(slug)
                     files.delete(path)
                     files.delete("$path.tmp")
