@@ -308,6 +308,69 @@ class DefaultDownloadedTafsirRepositoryTest {
         }
 
     @Test
+    fun aReinstallAskedForDuringADeletionWaitsForItAndStartsOnce() =
+        runTest {
+            installed(JALALAYN).writeText("not a database")
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val source = FaultySource(DirectoryTafsirSource(files) { sourceDirectory.path })
+            val repository = backgroundScope.repository(source)
+            repository.downloadedTafsirs(ayah)
+            assertEquals(TafsirDownloadState.Damaged, repository.stateOf(JALALAYN))
+            files.hold(JALALAYN)
+
+            // The deletion has seen the damaged book and stops at its source lookup.
+            source.hold()
+            val deletion = launch { repository.delete(JALALAYN) }
+            source.lookupStarted.await()
+            val reinstall = async { repository.download(JALALAYN) }
+            testScheduler.runCurrent()
+            assertEquals(TafsirDownloadState.Damaged, repository.stateOf(JALALAYN), "claimed during the deletion")
+
+            source.release()
+            deletion.join()
+            files.awaitCopyStarted(JALALAYN)
+            // The deletion is over and did not overwrite the reinstall, which a second request joins.
+            assertTrue(repository.stateOf(JALALAYN) is TafsirDownloadState.Downloading)
+            repository.download(JALALAYN)
+            files.release(JALALAYN)
+            reinstall.await()
+
+            assertEquals(1, files.copies.size)
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            assertEquals(DownloadedTafsirTexts(listOf(entry(JALALAYN))), repository.downloadedTafsirs(ayah))
+        }
+
+    @Test
+    fun aFailedDeletionHandsADamagedBookToTheWaitingReinstallAndCanBeRetried() =
+        runTest {
+            installed(JALALAYN).writeText("not a database")
+            TafsirFixtures.create(sourceDirectory, JALALAYN)
+            val source = FaultySource(DirectoryTafsirSource(files) { sourceDirectory.path })
+            val repository = backgroundScope.repository(source)
+            repository.downloadedTafsirs(ayah)
+            files.failDelete = true
+
+            source.hold()
+            val deletion = async { runCatching { repository.delete(JALALAYN) } }
+            source.lookupStarted.await()
+            val reinstall = async { repository.download(JALALAYN) }
+            testScheduler.runCurrent()
+            assertEquals(TafsirDownloadState.Damaged, repository.stateOf(JALALAYN))
+            source.release()
+
+            assertTrue(deletion.await().exceptionOrNull() is TafsirOperationException)
+            // The book was left damaged, so the reinstall replaces it.
+            reinstall.await()
+            assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            assertEquals(DownloadedTafsirTexts(listOf(entry(JALALAYN))), repository.downloadedTafsirs(ayah))
+
+            files.failDelete = false
+            repository.delete(JALALAYN)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
+            assertFalse(installed(JALALAYN).exists())
+        }
+
+    @Test
     fun aFileOfAnotherBookIsRefused() =
         runTest {
             TafsirFixtures.create(sourceDirectory, JALALAYN, metaSlug = RAZI)

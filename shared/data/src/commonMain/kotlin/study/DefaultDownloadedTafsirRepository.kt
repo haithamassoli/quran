@@ -45,6 +45,10 @@ private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadSt
  *   it was claimed from, whatever else fails on the way ([rollBack]), and removes only the temporary file. The
  *   copy runs in the application [scope], like the data pack's install: leaving the screen that asked for it
  *   does not stop it, and the caller still waits for it and gets its error.
+ * - **Claiming and deleting** take turns on the book's [owners] lock. A deletion holds it from its first look at
+ *   the state to the state it leaves, so a damaged book cannot be claimed for a reinstall in between (which the
+ *   deletion would then overwrite with NotDownloaded, while the copy runs and a second request is let in); a
+ *   reinstall asked for meanwhile claims the book once the deletion has finished or failed.
  * - **Reading and deleting** go through the per-book lock of [DownloadedTafsirStorage], so a deletion never
  *   closes a connection in use, and a reader never opens a file that is being replaced. A read that shows a
  *   file is wrong marks the book [TafsirDownloadState.Damaged]; one that merely failed changes nothing.
@@ -69,6 +73,9 @@ internal class DefaultDownloadedTafsirRepository(
     // One copy at a time: progress stays meaningful, and two large copies do not compete for the disk.
     private val copyLock = Mutex()
 
+    // Per book; held only for a claim, which does not suspend, and for a whole deletion. See the class comment.
+    private val owners: Map<String, Mutex> = DownloadableTafsirs.all.associate { it.slug to Mutex() }
+
     override val onDevice: Flow<Map<String, TafsirDownloadState>> =
         combine(scanned, states) { done, list -> if (done) list.onDevice() else null }
             .filterNotNull()
@@ -83,7 +90,7 @@ internal class DefaultDownloadedTafsirRepository(
     override suspend fun download(slug: String) {
         requireNotNull(DownloadableTafsirs.find(slug)) { "$slug is not in the catalog" }
         ensureScanned()
-        val previous = claim(slug) ?: return
+        val previous = owners.getValue(slug).withLock { claim(slug) } ?: return
         // No suspension point between the claim and this launch, so a claimed book always reaches its roll-back.
         scope.async { installClaimed(slug, previous) }.await()
     }
@@ -91,20 +98,22 @@ internal class DefaultDownloadedTafsirRepository(
     override suspend fun delete(slug: String) {
         requireNotNull(DownloadableTafsirs.find(slug)) { "$slug is not in the catalog" }
         ensureScanned()
-        if (!states.value.stateOf(slug).isOnDevice) return
-        try {
-            storage.exclusive(slug) { path ->
-                // Checked again under the lock: a second delete may have finished while this one waited.
-                if (!states.value.stateOf(slug).isOnDevice) return@exclusive
-                // Asked before the file goes, so nothing can fail between the deletion and its state.
-                val next = disk.notInstalledState(slug)
-                withContext(NonCancellable + io) {
-                    files.delete(path)
-                    setState(slug, next)
+        owners.getValue(slug).withLock {
+            // Under the lock: a second delete may have finished while this one waited.
+            if (!states.value.stateOf(slug).isOnDevice) return
+            try {
+                storage.exclusive(slug) { path ->
+                    // Asked before the file goes, so nothing can fail between the deletion and its state.
+                    val next = disk.notInstalledState(slug)
+                    withContext(NonCancellable + io) {
+                        files.delete(path)
+                        setState(slug, next)
+                    }
                 }
+            } catch (e: TafsirFileException) {
+                // The state was not touched, so a failed deletion leaves the book as it was.
+                throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
             }
-        } catch (e: TafsirFileException) {
-            throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
         }
     }
 
@@ -238,7 +247,7 @@ internal class DefaultDownloadedTafsirRepository(
 
     /**
      * Moves [slug] to Queued from NotDownloaded or Damaged and returns the state it left; `null` when it is
-     * queued, downloading or installed already.
+     * queued, downloading or installed already. The caller holds the book's [owners] lock.
      */
     private fun claim(slug: String): TafsirDownloadState? {
         while (true) {

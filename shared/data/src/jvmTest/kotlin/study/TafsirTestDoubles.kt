@@ -90,13 +90,31 @@ internal class FaultyTafsirFiles(
     private fun startedOf(slug: String) = started.getOrPut(slug) { CompletableDeferred() }
 }
 
-/** [real] with a switchable failure of [has], as when the source's index cannot be read. */
+/** [real] with a switchable failure of [has], as when the source's index cannot be read, and a gate on it. */
 internal class FaultySource(
     private val real: TafsirSource,
 ) : TafsirSource by real {
     @Volatile var failHas = false
 
+    /** Completes when a held [has] has started; see [hold]. */
+    val lookupStarted = CompletableDeferred<Unit>()
+
+    @Volatile private var gate: CompletableDeferred<Unit>? = null
+
+    /** Makes the next lookups wait until [release]. */
+    fun hold() {
+        gate = CompletableDeferred()
+    }
+
+    fun release() {
+        gate?.complete(Unit)
+    }
+
     override suspend fun has(slug: String): Boolean {
+        gate?.let {
+            lookupStarted.complete(Unit)
+            it.await()
+        }
         check(!failHas) { "source lookup failed (test)" }
         return real.has(slug)
     }
