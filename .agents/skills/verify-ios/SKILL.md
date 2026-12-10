@@ -47,7 +47,8 @@ swipes and screenshots.
 ## 4. Check the change
 
 - Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
-  harness' screenshot tool. Keep them out of the repository.
+  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf
+  pages or study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
 - Relaunch in English with `-AppleLanguages "(en)" -AppleLocale en_US` and check again.
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
   English text keeps its punctuation at its end, directional icons point the right way.

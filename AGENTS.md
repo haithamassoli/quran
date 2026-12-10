@@ -9,10 +9,15 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
 
 ## Hard constraints
 
-1. **Never commit, upload or quote data-pack material.** The mushaf data, page images, fonts, tafsirs and the
-   research folders `ayahapp-re/` and `surahapp-re/` are licensed from the Surah and Ayah apps and are not open
-   data. Read them locally for reference; never copy their contents into committed files, issues, pull requests
-   or external services. `tools/check-public-files.sh` (pre-commit and CI) refuses pack files in the index.
+1. **Licensed data stays on this machine.** The data pack (mushaf data, page images, fonts, tafsirs), its inputs
+   and the research folders `ayahapp-re/` and `surahapp-re/` are licensed from the Surah and Ayah apps, not open
+   data. Read them only when the task needs it. Unless the user allows it for the case at hand, never put their
+   content, or screenshots that show it, into committed files, issues, pull requests, shared logs, other AI tools
+   or any third-party service.
+   - Enforced: `.gitignore` keeps the research folders out of git, and `tools/check-public-files.sh` (pre-commit,
+     CI) refuses pack file types, pack folders and large files in the index.
+   - Not enforced, so on you: pack text pasted into an allowed file (a test, a fixture, a doc), and anything sent
+     outside git.
 2. **The native app is right to left in every language; the web app follows the language.** Read
    [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon.
 3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
@@ -46,8 +51,8 @@ or `apps/ios/` changed. `--e2e` adds the Playwright tests. `--strict` makes anyt
 Do not run every check of the repository for a small change; CI runs the full suite on the pull request.
 To fix formatting: `pnpm format` (Biome) and `./gradlew spotlessApply` (Kotlin).
 
-Tests cannot show a layout. After a UI change, look at it: the `verify-android` and `verify-ios` skills run the
-app, and the web app runs with `pnpm dev`.
+Tests cannot show a layout. After a UI change, look at it with the `verify-web`, `verify-android` or `verify-ios`
+skill.
 
 ## Every surface
 
@@ -88,7 +93,8 @@ A change is done when each surface it reaches is handled. Walk this list and say
 Procedures that are loaded only when needed live in `.agents/skills/<name>/SKILL.md`; `.claude/skills` is a link
 to that folder, so every agent reads the same copy.
 
-- `verify-android`, `verify-ios`: run the app, check the change in both languages, report PASS or BLOCKED.
+- `verify-web`, `verify-android`, `verify-ios`: run the app, look at the change in both languages, report PASS,
+  FAIL or BLOCKED.
 - `export-kotlin-to-web`: expose `shared/core` logic to the web app.
 
 ## Code and commits

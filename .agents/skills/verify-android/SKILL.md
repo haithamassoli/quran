@@ -33,7 +33,8 @@ adb shell am start -n com.haithamassoli.aywabayan/.MainActivity
 ## 4. Check the change
 
 - Take screenshots of the screens you changed: `adb exec-out screencap -p > <scratch dir>/<name>.png`, or the
-  harness' screenshot tool. Keep them out of the repository.
+  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf
+  pages or study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
 - The UI language follows the app locale. Check Arabic and English:
 
   ```sh
