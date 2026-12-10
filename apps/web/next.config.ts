@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   // Internal packages ship TypeScript source.
   transpilePackages: ["@aywabayan/ui"],
+  // The site was in Arabic and English under /ar and /en; it is Arabic only now, without a language prefix.
+  // Old links and search results keep working.
+  async redirects() {
+    // `/:path*` would send the bare `/ar` to an empty location, so it has a rule of its own.
+    return ["ar", "en"].flatMap((locale) => [
+      { source: `/${locale}`, destination: "/", permanent: true },
+      { source: `/${locale}/:path+`, destination: "/:path+", permanent: true },
+    ]);
+  },
 };
 
 export default withNextIntl(nextConfig);
