@@ -7,6 +7,8 @@ import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirTexts
+import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,8 +23,9 @@ import kotlinx.coroutines.flow.update
  * text with [setText], and make operations fail with [downloadFailure], [deleteFailure], [readFailure] and
  * [unreadable].
  *
- * [installed] is derived from the states the way the real repository's is: it emits only when the set of
- * [TafsirDownloadState.Downloaded] books changes, so a progress update does not reach it.
+ * [onDevice] is derived from the states the way the real repository's is: it emits only when the
+ * [TafsirDownloadState.Downloaded] or [TafsirDownloadState.Damaged] books change, so a progress update does not
+ * reach it.
  */
 internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
     private val states =
@@ -40,7 +43,10 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
     /** Thrown by [downloadedTafsirs], as when the whole query fails. */
     var readFailure: Exception? = null
 
-    /** Installed books whose file cannot be read: [downloadedTafsirs] leaves them out, like the real one. */
+    /**
+     * Installed books whose file cannot be read for now: [downloadedTafsirs] reports them as issues that are not
+     * damage, like the real one, until they are removed from this set.
+     */
     val unreadable = mutableSetOf<String>()
 
     /** How many times [downloadedTafsirs] was called, to tell whether a screen reloaded. */
@@ -49,9 +55,9 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
 
     override val tafsirs: StateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>> = states.asStateFlow()
 
-    override val installed: Flow<Set<String>> =
+    override val onDevice: Flow<Map<String, TafsirDownloadState>> =
         states
-            .map { list -> list.filter { it.second == TafsirDownloadState.Downloaded }.map { it.first.slug }.toSet() }
+            .map { list -> list.filter { it.second.isOnDevice }.associate { it.first.slug to it.second } }
             .distinctUntilChanged()
 
     fun stateOf(slug: String): TafsirDownloadState = states.value.first { it.first.slug == slug }.second
@@ -80,17 +86,29 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
 
     override suspend fun delete(slug: String) {
         deleteFailure?.let { throw it }
-        if (stateOf(slug) == TafsirDownloadState.Downloaded) setState(slug, TafsirDownloadState.NotDownloaded)
+        if (stateOf(slug).isOnDevice) setState(slug, TafsirDownloadState.NotDownloaded)
     }
 
-    override suspend fun downloadedTafsirs(key: AyahKey): List<TafsirEntry> {
+    override suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts {
         downloadedTafsirsCalls++
         readFailure?.let { throw it }
-        return states.value
-            .filter { (tafsir, state) -> state == TafsirDownloadState.Downloaded && tafsir.slug !in unreadable }
-            .mapNotNull { (tafsir, _) -> texts[tafsir.slug]?.get(key)?.let { TafsirEntry(testBook(tafsir.slug), it) } }
+        val entries = mutableListOf<TafsirEntry>()
+        val issues = mutableListOf<TafsirIssue>()
+        states.value.forEach { (tafsir, state) ->
+            val book = testBook(tafsir.slug)
+            when {
+                state == TafsirDownloadState.Damaged -> issues += TafsirIssue(book, damaged = true, detail = "test")
+                state != TafsirDownloadState.Downloaded -> Unit
+                tafsir.slug in unreadable -> issues += TafsirIssue(book, damaged = false, detail = "test")
+                else -> texts[tafsir.slug]?.get(key)?.let { entries += TafsirEntry(book, it) }
+            }
+        }
+        return DownloadedTafsirTexts(entries, issues)
     }
 }
+
+private val TafsirDownloadState.isOnDevice: Boolean
+    get() = this == TafsirDownloadState.Downloaded || this == TafsirDownloadState.Damaged
 
 /** The [TafsirBook] the real repository builds for a downloaded tafsir: a negative id from its catalog index. */
 internal fun testBook(slug: String): TafsirBook {

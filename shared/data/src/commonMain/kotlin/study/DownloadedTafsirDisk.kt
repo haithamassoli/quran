@@ -1,6 +1,9 @@
 package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteException
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 import kotlinx.coroutines.NonCancellable
@@ -17,10 +20,10 @@ internal class DownloadedTafsirDisk(
 ) {
     /**
      * Whether [slug] is installed. A temporary file is what an attempt the app did not survive left behind, and
-     * a file that is definitely not this book's database is removed, so the book can be installed again. A file
-     * that could not be read this time (no free file handle, an I/O error, iOS data protection before the first
-     * unlock) is kept and counted as installed: its reads are skipped until they work, and the reader can still
-     * delete it.
+     * is removed. A file that is definitely not this book's database is [TafsirDownloadState.Damaged]: kept, so
+     * nothing the reader installed disappears without a word, and offered for reinstalling. A file that could not
+     * be read this time (no free file handle, an I/O error, iOS data protection before the first unlock) counts
+     * as installed: its reads report the failure until they work.
      */
     suspend fun stateOf(slug: String): TafsirDownloadState =
         storage.exclusive(slug) { path ->
@@ -31,8 +34,7 @@ internal class DownloadedTafsirDisk(
                 }
 
                 check(path, slug, thorough = false) is Check.Wrong -> {
-                    deleteQuietly(path)
-                    notInstalledState(slug)
+                    TafsirDownloadState.Damaged
                 }
 
                 else -> {
@@ -40,6 +42,12 @@ internal class DownloadedTafsirDisk(
                 }
             }
         }
+
+    /** The state of every book in the catalog, from what is in the storage folder. */
+    suspend fun scan(): List<Pair<DownloadableTafsir, TafsirDownloadState>> {
+        files.createDirectories(storage.directory())
+        return DownloadableTafsirs.all.map { tafsir -> tafsir to stateOf(tafsir.slug) }
+    }
 
     /** The state of a book that is not on disk: whether a source could install it. */
     suspend fun notInstalledState(slug: String): TafsirDownloadState =
@@ -70,11 +78,42 @@ internal class DownloadedTafsirDisk(
         return try {
             database.read { it.downloadedTafsirProblem(slug, thorough) }?.let(Check::Wrong) ?: Check.Sound
         } catch (e: SQLiteException) {
-            val message = e.message.orEmpty()
-            if (DEFINITE_ERRORS.any { it in message }) Check.Wrong(message) else Check.Unreadable(message)
+            classify(e)
         } finally {
             withContext(NonCancellable) { database.close() }
         }
+    }
+
+    /** The text of [slug] for [key], or why the book's file could not be read. */
+    suspend fun readText(
+        slug: String,
+        key: AyahKey,
+    ): Read =
+        try {
+            Read.Text(storage.read(slug) { it.loadDownloadedTafsirText(key) })
+        } catch (e: SQLiteException) {
+            Read.Failed(classify(e))
+        } catch (e: TafsirFileException) {
+            // The file went missing behind the app's back; only installing it again brings it back.
+            Read.Failed(Check.Wrong(e.message.orEmpty()))
+        }
+
+    sealed interface Read {
+        /** The book was read; [text] is `null` when it has no entry for the ayah, which is not a fault. */
+        data class Text(
+            val text: String?,
+        ) : Read
+
+        /** The book could not be read: [check] says whether the file is wrong or only this read failed. */
+        data class Failed(
+            val check: Check,
+        ) : Read
+    }
+
+    /** Whether [error], met while reading a book, says the file is wrong or only that this read failed. */
+    fun classify(error: SQLiteException): Check {
+        val message = error.message.orEmpty()
+        return if (DEFINITE_ERRORS.any { it in message }) Check.Wrong(message) else Check.Unreadable(message)
     }
 
     /** Deletes [path] if it can; for leftovers whose removal must not hide the error being reported. */

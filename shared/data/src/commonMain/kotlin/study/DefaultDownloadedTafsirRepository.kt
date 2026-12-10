@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.data.study
 
-import androidx.sqlite.SQLiteException
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
@@ -47,7 +46,8 @@ private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadSt
  *   copy runs in the application [scope], like the data pack's install: leaving the screen that asked for it
  *   does not stop it, and the caller still waits for it and gets its error.
  * - **Reading and deleting** go through the per-book lock of [DownloadedTafsirStorage], so a deletion never
- *   closes a connection in use, and a reader never opens a file that is being replaced.
+ *   closes a connection in use, and a reader never opens a file that is being replaced. A read that shows a
+ *   file is wrong marks the book [TafsirDownloadState.Damaged]; one that merely failed changes nothing.
  */
 internal class DefaultDownloadedTafsirRepository(
     private val storage: DownloadedTafsirStorage,
@@ -69,12 +69,12 @@ internal class DefaultDownloadedTafsirRepository(
     // One copy at a time: progress stays meaningful, and two large copies do not compete for the disk.
     private val copyLock = Mutex()
 
-    override val installed: Flow<Set<String>> =
-        combine(scanned, states) { done, list -> if (done) list.installedSlugs() else null }
+    override val onDevice: Flow<Map<String, TafsirDownloadState>> =
+        combine(scanned, states) { done, list -> if (done) list.onDevice() else null }
             .filterNotNull()
             .distinctUntilChanged()
             // Without a scan there is nothing to report; say so rather than staying silent.
-            .onStart { if (!tryScan()) emit(emptySet()) }
+            .onStart { if (!tryScan()) emit(emptyMap()) }
 
     init {
         scope.launch { tryScan() }
@@ -83,19 +83,19 @@ internal class DefaultDownloadedTafsirRepository(
     override suspend fun download(slug: String) {
         requireNotNull(DownloadableTafsirs.find(slug)) { "$slug is not in the catalog" }
         ensureScanned()
-        if (!claim(slug)) return
-        // No suspension point between the claim and this launch, so a claimed book always reaches the finally.
-        scope.async { installClaimed(slug) }.await()
+        val previous = claim(slug) ?: return
+        // No suspension point between the claim and this launch, so a claimed book always reaches its roll-back.
+        scope.async { installClaimed(slug, previous) }.await()
     }
 
     override suspend fun delete(slug: String) {
         requireNotNull(DownloadableTafsirs.find(slug)) { "$slug is not in the catalog" }
         ensureScanned()
-        if (states.value.stateOf(slug) != TafsirDownloadState.Downloaded) return
+        if (!states.value.stateOf(slug).isOnDevice) return
         try {
             storage.exclusive(slug) { path ->
                 // Checked again under the lock: a second delete may have finished while this one waited.
-                if (states.value.stateOf(slug) != TafsirDownloadState.Downloaded) return@exclusive
+                if (!states.value.stateOf(slug).isOnDevice) return@exclusive
                 // Asked before the file goes, so nothing can fail between the deletion and its state.
                 val next = disk.notInstalledState(slug)
                 withContext(NonCancellable + io) {
@@ -108,28 +108,53 @@ internal class DefaultDownloadedTafsirRepository(
         }
     }
 
-    override suspend fun downloadedTafsirs(key: AyahKey): List<TafsirEntry> {
+    override suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts {
         ensureScanned()
-        return states.value
-            .filter { it.second == TafsirDownloadState.Downloaded }
-            .mapNotNull { (tafsir, _) ->
-                // One unreadable book must not hide the others; it is left out and can be reinstalled.
-                val text =
-                    try {
-                        storage.read(tafsir.slug) { it.loadDownloadedTafsirText(key) }
-                    } catch (_: SQLiteException) {
-                        null
+        val entries = mutableListOf<TafsirEntry>()
+        val issues = mutableListOf<TafsirIssue>()
+        // One unreadable book must not hide the others: each is read, and fails, on its own.
+        for ((tafsir, state) in states.value) {
+            val book = tafsir.toBook()
+            when (state) {
+                TafsirDownloadState.Damaged -> {
+                    issues += TafsirIssue(book, damaged = true, detail = "damaged")
+                }
+
+                TafsirDownloadState.Downloaded -> {
+                    when (val read = disk.readText(tafsir.slug, key)) {
+                        is DownloadedTafsirDisk.Read.Text -> {
+                            read.text?.let { entries += TafsirEntry(book, it) }
+                        }
+
+                        is DownloadedTafsirDisk.Read.Failed -> {
+                            val damaged = read.check is DownloadedTafsirDisk.Check.Wrong
+                            // Only while it is still installed as read: a deletion may have finished since.
+                            if (damaged) {
+                                states.update { list ->
+                                    if (list.stateOf(tafsir.slug) != TafsirDownloadState.Downloaded) return@update list
+                                    list.with(tafsir.slug, TafsirDownloadState.Damaged)
+                                }
+                            }
+                            issues += TafsirIssue(book, damaged, detail = read.check.toString())
+                        }
                     }
-                text?.let { TafsirEntry(book = tafsir.toBook(), text = it) }
+                }
+
+                else -> {}
             }
+        }
+        return DownloadedTafsirTexts(entries, issues)
     }
 
     /**
-     * Installs [slug], which the caller has claimed. Any way out but the commit rolls it back, and the error that
-     * ended the attempt is the one thrown: what fails during the roll-back is attached to it as suppressed, never
-     * in its place.
+     * Installs [slug], which the caller has claimed from [previous]. Any way out but the commit rolls it back, and
+     * the error that ended the attempt is the one thrown: what fails during the roll-back is attached to it as
+     * suppressed, never in its place.
      */
-    private suspend fun installClaimed(slug: String) {
+    private suspend fun installClaimed(
+        slug: String,
+        previous: TafsirDownloadState,
+    ) {
         var temporary: String? = null
         var committed = false
         // runCatching, not finally: the roll-back needs the failure, to attach its own to it.
@@ -146,24 +171,31 @@ internal class DefaultDownloadedTafsirRepository(
                 failure
             }
         if (!committed) {
-            withContext(NonCancellable + io) { rollBack(slug, temporary) }.forEach(reported::addSuppressed)
+            withContext(NonCancellable + io) { rollBack(slug, previous, temporary) }.forEach(reported::addSuppressed)
         }
         throw reported
     }
 
     /**
-     * Returns [slug] from Queued or Downloading to its not-installed state, and removes the attempt's [temporary]
-     * file. Never throws: the state is set whatever fails, and the failures are returned. The state comes last,
-     * as setting it lets a new attempt start and write its own temporary file.
+     * Returns [slug] from Queued or Downloading to [previous], or to the right not-installed state, and removes
+     * the attempt's [temporary] file. Never throws: the state is set whatever fails, and the failures are
+     * returned. The state comes last, as setting it lets a new attempt start and write its own temporary file.
      */
     private suspend fun rollBack(
         slug: String,
+        previous: TafsirDownloadState,
         temporary: String?,
     ): List<Exception> {
         val problems = mutableListOf<Exception>()
         if (temporary != null) bestEffort(problems) { files.delete(temporary) }
-        // When even the source cannot be asked, the next attempt asks it again and reports its error.
-        val next = bestEffort(problems) { disk.notInstalledState(slug) } ?: TafsirDownloadState.NotDownloaded
+        val next =
+            if (previous == TafsirDownloadState.Damaged) {
+                // Nothing touched the installed file before the commit, so it is there and as damaged as it was.
+                previous
+            } else {
+                // When even the source cannot be asked, the next attempt asks it again and reports its error.
+                bestEffort(problems) { disk.notInstalledState(slug) } ?: TafsirDownloadState.NotDownloaded
+            }
         setState(slug, next)
         return problems
     }
@@ -204,21 +236,24 @@ internal class DefaultDownloadedTafsirRepository(
         }
     }
 
-    /** Moves [slug] from NotDownloaded to Queued; false when it is queued, downloading or installed already. */
-    private fun claim(slug: String): Boolean {
+    /**
+     * Moves [slug] to Queued from NotDownloaded or Damaged and returns the state it left; `null` when it is
+     * queued, downloading or installed already.
+     */
+    private fun claim(slug: String): TafsirDownloadState? {
         while (true) {
             val list = states.value
-            when (list.stateOf(slug)) {
+            when (val state = list.stateOf(slug)) {
                 TafsirDownloadState.Unavailable -> {
                     throw sourceUnavailable(slug)
                 }
 
-                TafsirDownloadState.NotDownloaded -> {
-                    if (states.compareAndSet(list, list.with(slug, TafsirDownloadState.Queued))) return true
+                TafsirDownloadState.NotDownloaded, TafsirDownloadState.Damaged -> {
+                    if (states.compareAndSet(list, list.with(slug, TafsirDownloadState.Queued))) return state
                 }
 
                 else -> {
-                    return false
+                    return null
                 }
             }
         }
@@ -244,14 +279,9 @@ internal class DefaultDownloadedTafsirRepository(
         scanLock.withLock {
             if (scanned.value) return
             // Nothing else changes [states] before [scanned] is set: every change waits for this scan first.
-            states.value = withContext(io) { scan() }
+            states.value = withContext(io) { disk.scan() }
             scanned.value = true
         }
-    }
-
-    private suspend fun scan(): CatalogStates {
-        files.createDirectories(storage.directory())
-        return DownloadableTafsirs.all.map { tafsir -> tafsir to disk.stateOf(tafsir.slug) }
     }
 
     private fun setState(
@@ -273,8 +303,11 @@ private fun CatalogStates.with(
     state: TafsirDownloadState,
 ): CatalogStates = map { if (it.first.slug == slug) it.first to state else it }
 
-private fun CatalogStates.installedSlugs(): Set<String> =
-    filter { it.second == TafsirDownloadState.Downloaded }.mapTo(mutableSetOf()) { it.first.slug }
+private val TafsirDownloadState.isOnDevice: Boolean
+    get() = this == TafsirDownloadState.Downloaded || this == TafsirDownloadState.Damaged
+
+private fun CatalogStates.onDevice(): Map<String, TafsirDownloadState> =
+    filter { it.second.isOnDevice }.associate { it.first.slug to it.second }
 
 /** Runs [action], adding what it throws to [problems] instead; for a roll-back that has to reach its end. */
 private inline fun <T> bestEffort(

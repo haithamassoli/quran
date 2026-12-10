@@ -97,6 +97,7 @@ fun TafsirScreen(
         onSelect = viewModel::select,
         onBack = onBack,
         onOpenManager = onOpenManager,
+        onRetry = viewModel::retry,
         modifier = modifier,
     )
 }

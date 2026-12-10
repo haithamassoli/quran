@@ -39,4 +39,11 @@ sealed interface TafsirDownloadState {
     ) : TafsirDownloadState
 
     data object Downloaded : TafsirDownloadState
+
+    /**
+     * The book's file is on the device but is definitely not a usable database of it: damaged, of another book,
+     * or of an older schema. It is not read, and it is kept until the reader acts: downloading again replaces
+     * it, deleting removes it. A file that merely could not be read once is not damaged; it stays [Downloaded].
+     */
+    data object Damaged : TafsirDownloadState
 }

@@ -9,6 +9,7 @@ import java.io.File
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
@@ -50,6 +51,14 @@ class DownloadedTafsirStorageTest {
             // Before the per-book lock, the deletion could close the connection under this read.
             assertEquals("text", read.await())
             deletion.await()
+            assertFailsWith<TafsirFileException> { storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) } }
+        }
+
+    @Test
+    fun aBookWithoutAnEntryForTheAyahReadsAsNull() =
+        runTest {
+            TafsirFixtures.create(directory, SLUG, texts = mapOf(AyahKey(2, 1) to "other"))
+
             assertNull(storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) })
         }
 
@@ -67,9 +76,9 @@ class DownloadedTafsirStorageTest {
         }
 
     @Test
-    fun aBookNotOnDiskReadsAsNothing() =
+    fun aBookNotOnDiskIsReportedMissingWithoutCreatingAFile() =
         runTest {
-            assertNull(storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) })
+            assertFailsWith<TafsirFileException> { storage.read(SLUG) { it.loadDownloadedTafsirText(ayah) } }
             assertFalse(File(directory, "$SLUG.db").exists())
         }
 

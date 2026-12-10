@@ -79,6 +79,10 @@
     <string name="study_tafsir_nozool">Occasions of revelation</string>
     <string name="study_tafsir_missing">This book has no text for this ayah.</string>
     <string name="study_tafsir_unavailable">The tafsir could not be loaded.</string>
+    <string name="study_tafsir_issue_unreadable">Could not read %1$s.</string>
+    <string name="study_tafsir_issue_damaged">The file of %1$s is damaged. Download it again.</string>
+    <string name="study_tafsir_issue_retry">Try again</string>
+    <string name="study_tafsir_issue_manage">Manage</string>
 
     <!-- Tafsir manager screen -->
     <string name="study_tafsir_manager_title">Downloadable tafsirs</string>
@@ -87,6 +91,8 @@
     <string name="study_tafsir_manager_queued">%1$s is waiting to download</string>
     <string name="study_tafsir_manager_downloading">Downloading %1$s</string>
     <string name="study_tafsir_manager_not_available">Not available yet</string>
+    <string name="study_tafsir_manager_damaged">Damaged</string>
+    <string name="study_tafsir_manager_redownload">Download %1$s again</string>
     <string name="study_tafsir_manager_size_kb">%1$s KB</string>
     <string name="study_tafsir_manager_size_mb">%1$s MB</string>
     <string name="study_tafsir_manager_delete_title">Delete %1$s?</string>

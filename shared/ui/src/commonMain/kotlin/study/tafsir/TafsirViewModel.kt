@@ -8,7 +8,9 @@ import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirTexts
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.study.loadOrNull
@@ -17,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal sealed interface TafsirUiState {
@@ -30,6 +34,8 @@ internal sealed interface TafsirUiState {
         val ayahText: String?,
         val sections: List<TafsirSection>,
         val selected: TafsirSectionKey,
+        /** Downloaded books that could not be read for this ayah; their tabs are missing. */
+        val issues: List<TafsirIssue> = emptyList(),
     ) : TafsirUiState {
         val selectedSection: TafsirSection get() = sections.first { it.key == selected }
     }
@@ -42,8 +48,9 @@ internal sealed interface TafsirUiState {
  * The bundled books are read once and shown as soon as they are ready. The downloaded ones are read again each
  * time a book is installed or deleted, because the management screen is pushed on top of this screen's
  * navigation entry: coming back keeps this view model, and it has to pick up the change itself. Download
- * progress does not reload anything, which is why this follows [DownloadedTafsirRepository.installed] and not
- * [DownloadedTafsirRepository.tafsirs].
+ * progress does not reload anything, which is why this follows [DownloadedTafsirRepository.onDevice] and not
+ * [DownloadedTafsirRepository.tafsirs]. A book that could not be read is named on the screen, with [retry] for
+ * a failure that may pass: nothing else would read it again while the set of books stays the same.
  */
 internal class TafsirViewModel(
     private val ayah: AyahKey,
@@ -62,21 +69,32 @@ internal class TafsirViewModel(
      */
     private var picked = false
 
+    /** Bumped by [retry] to read the downloaded books again. */
+    private val attempts = MutableStateFlow(0)
+
     init {
         viewModelScope.launch {
             val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
             val bundled = Bundled(books.await().orEmpty(), entries.await().orEmpty(), study.await())
-            publish(bundled, downloaded = emptyList())
+            publish(bundled, DownloadedTafsirTexts(entries = emptyList()))
             // collectLatest cancels a reload still running when the installed set changes again: it would
             // publish a stale set of books.
-            downloadedTafsirRepository.installed.collectLatest {
+            combine(downloadedTafsirRepository.onDevice, attempts) { _, _ -> }.collectLatest {
                 val downloaded =
                     log.loadOrNull("downloaded tafsirs of $ayah") { downloadedTafsirRepository.downloadedTafsirs(ayah) }
-                publish(bundled, downloaded.orEmpty())
+                downloaded?.issues?.forEach { issue ->
+                    log.w { "${issue.book.slug} not read for $ayah (damaged: ${issue.damaged}): ${issue.detail}" }
+                }
+                publish(bundled, downloaded ?: DownloadedTafsirTexts(entries = emptyList()))
             }
         }
+    }
+
+    /** Reads the downloaded books again, for one that could not be read the last time. */
+    fun retry() {
+        attempts.update { it + 1 }
     }
 
     fun select(key: TafsirSectionKey) {
@@ -89,9 +107,9 @@ internal class TafsirViewModel(
 
     private fun publish(
         bundled: Bundled,
-        downloaded: List<TafsirEntry>,
+        downloaded: DownloadedTafsirTexts,
     ) {
-        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded)
+        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
         if (sections.isEmpty()) {
             mutableState.value = TafsirUiState.Unavailable
             return
@@ -104,7 +122,8 @@ internal class TafsirViewModel(
             current?.orNullIfMissing()
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().key
-        mutableState.value = TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected)
+        mutableState.value =
+            TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues)
     }
 
     /** What the data pack holds for the ayah; read once, as it does not change while the screen is open. */

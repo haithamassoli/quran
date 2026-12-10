@@ -201,10 +201,53 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.setState("jalalayn", TafsirDownloadState.Downloaded)
             downloadedRepository.unreadable += "qurtubi"
 
-            val keys = viewModel().loaded().sections.map { it.key }
+            val loaded = viewModel().loaded()
+            val keys = loaded.sections.map { it.key }
 
             assertTrue(qurtubi !in keys)
             assertTrue(TafsirSectionKey.Book(testBook("jalalayn").id) in keys)
+            assertEquals(listOf("qurtubi" to false), loaded.issues.map { it.book.slug to it.damaged })
+        }
+
+    @Test
+    fun retryingReadsABookThatFailedBeforeWithoutAnyInstallOrDeletion() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            downloadedRepository.unreadable += "qurtubi"
+            val viewModel = viewModel()
+            assertTrue(qurtubi !in viewModel.loaded().sections.map { it.key })
+
+            downloadedRepository.unreadable -= "qurtubi"
+            viewModel.retry()
+
+            assertTrue(qurtubi in viewModel.loaded().sections.map { it.key })
+            assertEquals(emptyList(), viewModel.loaded().issues)
+        }
+
+    @Test
+    fun aDamagedBookIsNamedAndItsReinstallBringsItsTabBack() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Damaged)
+            val viewModel = viewModel()
+            assertEquals(listOf("qurtubi" to true), viewModel.loaded().issues.map { it.book.slug to it.damaged })
+
+            downloadedRepository.download("qurtubi")
+
+            assertTrue(qurtubi in viewModel.loaded().sections.map { it.key })
+            assertEquals(emptyList(), viewModel.loaded().issues)
+        }
+
+    @Test
+    fun deletingADamagedBookClearsItsNotice() =
+        runTest {
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Damaged)
+            val viewModel = viewModel()
+
+            downloadedRepository.delete("qurtubi")
+
+            assertEquals(emptyList(), viewModel.loaded().issues)
         }
 
     private fun TafsirViewModel.loaded() = assertIs<TafsirUiState.Loaded>(state.value)

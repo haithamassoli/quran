@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.data.study
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
+import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import kotlinx.coroutines.flow.Flow
@@ -20,32 +21,55 @@ interface DownloadedTafsirRepository {
     val tafsirs: StateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>>
 
     /**
-     * The slugs of the installed tafsirs. Emits first once the installed books have been found on disk, then
-     * only when a book is installed or deleted, never for progress updates.
+     * The books whose file is on the device, each [TafsirDownloadState.Downloaded] or
+     * [TafsirDownloadState.Damaged]. Emits first once the files have been found, then only when a book is
+     * installed, found damaged or deleted, never for progress updates.
      */
-    val installed: Flow<Set<String>>
+    val onDevice: Flow<Map<String, TafsirDownloadState>>
 
     /**
-     * Installs a tafsir. Returns at once when it is installed, queued or downloading already. A book that is
-     * installed stays installed and readable when a new attempt fails or is cancelled.
+     * Installs a tafsir, or reinstalls a [TafsirDownloadState.Damaged] one. Returns at once when it is installed,
+     * queued or downloading already. When an attempt fails or is cancelled, the book is left as it was before
+     * it: an installed or damaged file stays in place, and the book can be requested again.
      *
      * @throws TafsirOperationException when the book cannot be installed.
      */
     suspend fun download(slug: String)
 
     /**
-     * Deletes a downloaded tafsir, freeing its disk space. Does nothing when it is not installed.
+     * Deletes a downloaded or damaged tafsir, freeing its disk space. Does nothing when it is not on the device.
      *
      * @throws TafsirOperationException when the file could not be removed; the book then stays installed.
      */
     suspend fun delete(slug: String)
 
-    /**
-     * The tafsir text for [key] from every installed tafsir that has it, in catalog order. A book whose file
-     * cannot be read is left out; the others are still returned.
-     */
-    suspend fun downloadedTafsirs(key: AyahKey): List<TafsirEntry>
+    /** What the installed tafsirs hold for [key]; see [DownloadedTafsirTexts]. */
+    suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts
 }
+
+/** What the installed tafsirs hold for one ayah. */
+data class DownloadedTafsirTexts(
+    /**
+     * The text of every installed book that has one for the ayah, in catalog order. A sound book without an
+     * entry for the ayah is simply not here: many books leave ayahs out or comment on several at once.
+     */
+    val entries: List<TafsirEntry>,
+    /** Installed books that could not be read; the others are in [entries] all the same. */
+    val issues: List<TafsirIssue> = emptyList(),
+)
+
+/** An installed book that could not be read for an ayah. */
+data class TafsirIssue(
+    val book: TafsirBook,
+    /**
+     * True when the book is [TafsirDownloadState.Damaged] and must be downloaded again; false when this read
+     * failed for a reason that may pass (an I/O error, a file locked until the device is unlocked), so reading
+     * again may work.
+     */
+    val damaged: Boolean,
+    /** The error, for the log. Never tafsir text. */
+    val detail: String,
+)
 
 /** Why installing or deleting a downloadable tafsir failed, for a message the user can act on. */
 class TafsirOperationException(

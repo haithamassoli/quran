@@ -37,15 +37,20 @@ internal class DownloadedTafsirStorage(
     /** The absolute path of the database of [slug]. */
     suspend fun pathFor(slug: String): String = "${directory()}/$slug.db"
 
-    /** Runs [block] on the database of [slug]; `null` when the book is not on disk. */
+    /**
+     * Runs [block] on the database of [slug].
+     *
+     * @throws TafsirFileException when the book's file is not on disk, rather than letting SQLite fail to open
+     *   it with an error that reads like a passing one.
+     */
     suspend fun <T> read(
         slug: String,
         block: (SQLiteConnection) -> T,
-    ): T? {
+    ): T {
         val slot = slotOf(slug)
         return slot.lock.withLock {
             val path = pathFor(slug)
-            if (!withContext(Dispatchers.IO) { files.exists(path) }) return@withLock null
+            if (!withContext(Dispatchers.IO) { files.exists(path) }) throw TafsirFileException("$path is missing")
             val database = slot.database ?: ReadOnlyDatabase { path }.also { slot.database = it }
             database.read(block)
         }

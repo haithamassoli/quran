@@ -51,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete_cancel
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete_confirm
@@ -63,6 +64,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_inval
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_unavailable
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_available
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_queued
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_redownload
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_kb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_mb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_title
@@ -208,7 +210,8 @@ private fun TafsirRow(
 
 /**
  * The end of a row: a download or delete button, the download's progress, or why the book cannot be installed.
- * Queued and Downloading have no button, so repeated taps cannot request the same book twice.
+ * Queued and Downloading have no button, so repeated taps cannot request the same book twice. A damaged book
+ * says so and offers both: downloading it again replaces the file, deleting it frees the space.
  */
 @Composable
 private fun TafsirAction(
@@ -229,17 +232,8 @@ private fun TafsirAction(
         }
 
         TafsirDownloadState.NotDownloaded -> {
-            IconButton(onClick = { onDownload(tafsir.slug) }) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_add),
-                    contentDescription =
-                        stringResource(
-                            Res.string.study_tafsir_manager_download,
-                            tafsir.nameArabic,
-                        ),
-                    tint = colors.tint,
-                    modifier = Modifier.size(24.dp),
-                )
+            DownloadButton(stringResource(Res.string.study_tafsir_manager_download, tafsir.nameArabic)) {
+                onDownload(tafsir.slug)
             }
         }
 
@@ -261,15 +255,52 @@ private fun TafsirAction(
         }
 
         TafsirDownloadState.Downloaded -> {
-            IconButton(onClick = { onDelete(tafsir.slug) }) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_remove_circle),
-                    contentDescription = stringResource(Res.string.study_tafsir_manager_delete, tafsir.nameArabic),
-                    tint = colors.redText,
-                    modifier = Modifier.size(24.dp),
+            DeleteButton(tafsir, onDelete)
+        }
+
+        TafsirDownloadState.Damaged -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(Res.string.study_tafsir_manager_damaged),
+                    fontSize = 12.sp,
+                    color = colors.redText,
                 )
+                DownloadButton(stringResource(Res.string.study_tafsir_manager_redownload, tafsir.nameArabic)) {
+                    onDownload(tafsir.slug)
+                }
+                DeleteButton(tafsir, onDelete)
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadButton(
+    description: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_add),
+            contentDescription = description,
+            tint = AyWaBayanThemeTokens.colors.tint,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
+private fun DeleteButton(
+    tafsir: DownloadableTafsir,
+    onDelete: (String) -> Unit,
+) {
+    IconButton(onClick = { onDelete(tafsir.slug) }) {
+        Icon(
+            painter = painterResource(Res.drawable.ic_remove_circle),
+            contentDescription = stringResource(Res.string.study_tafsir_manager_delete, tafsir.nameArabic),
+            tint = AyWaBayanThemeTokens.colors.redText,
+            modifier = Modifier.size(24.dp),
+        )
     }
 }
 
