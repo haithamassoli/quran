@@ -1,12 +1,12 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.RevelationPlace
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
-import com.haithamassoli.mathani.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.RevelationPlace
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 
 /**
  * A mushaf for the reader tests: every page is [page10Line3] renumbered, with the header surahs a test sets in

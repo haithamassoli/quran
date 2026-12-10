@@ -39,7 +39,7 @@ dependencyResolutionManagement {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "mathani"
+rootProject.name = "aywabayan"
 
 include(":shared:core")
 include(":shared:data")

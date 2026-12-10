@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.core.mushaf
+package com.haithamassoli.aywabayan.core.mushaf
 
-import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.aywabayan.core.AyahKey
 
 /**
  * One word of the Quran, `surah:ayah:word`, with a 1-based [word] number inside its ayah.

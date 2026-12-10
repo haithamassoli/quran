@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
-import com.haithamassoli.mathani.data.di.dataModule
+import com.haithamassoli.aywabayan.data.di.dataModule
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.dsl.KoinAppDeclaration

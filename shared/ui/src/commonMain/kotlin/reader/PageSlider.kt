@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.reader
+package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,10 +21,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.reader_page_slider
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.reader_page_slider
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -42,7 +42,7 @@ internal fun PageSlider(
     onPageSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     val state = remember { SliderState(page.toFloat(), 0, 1f..Mushaf.PAGE_COUNT.toFloat()) }
     var dragging by remember { mutableStateOf(false) }
     // Follow the pager, except while the reader holds the thumb.

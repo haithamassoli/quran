@@ -81,7 +81,7 @@ ci_version() {
   sed -n "s/^  $1: \"\([^\"]*\)\".*$/\1/p" .github/workflows/ci.yml
 }
 
-# Gradle needs a JDK; the web checks need one too, because they build @mathani/core with Gradle (the same
+# Gradle needs a JDK; the web checks need one too, because they build @aywabayan/core with Gradle (the same
 # test as the lefthook jobs).
 has_java() {
   [ -n "${JAVA_HOME:-}" ] || java -version >/dev/null 2>&1
@@ -125,7 +125,7 @@ if [ "$web" = true ]; then
     run "biome" pnpm lint
     run "sherif" pnpm check:deps
     if has_java; then
-      # These build @mathani/core with Gradle first; Turborepo replays packages that did not change.
+      # These build @aywabayan/core with Gradle first; Turborepo replays packages that did not change.
       run "build" pnpm build
       run "typecheck" pnpm typecheck
       run "web unit tests" pnpm test
@@ -133,7 +133,7 @@ if [ "$web" = true ]; then
         run "playwright" pnpm e2e
       fi
     else
-      skip "web build, typecheck and tests" "no JDK, needed to build @mathani/core"
+      skip "web build, typecheck and tests" "no JDK, needed to build @aywabayan/core"
     fi
     run "knip" pnpm knip
   fi

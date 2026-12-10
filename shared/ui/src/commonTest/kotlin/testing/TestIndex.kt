@@ -1,10 +1,10 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.RevelationPlace
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.RevelationPlace
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 
 /** The start of the real index tables (first five surahs and juz, first six quarters), enough for the index tests. */
 internal object TestIndex {

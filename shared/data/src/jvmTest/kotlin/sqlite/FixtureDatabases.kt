@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.sqlite
+package com.haithamassoli.aywabayan.data.sqlite
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -8,13 +8,13 @@ import kotlin.io.path.createTempDirectory
 /**
  * Small hand-written pack databases created from the frozen schemas in `tools/quran-data/schema`, so the
  * repositories are tested against exactly the tables the pack builder produces. Gradle passes the schema
- * directory as the `mathani.schemaDir` system property (see `shared/data/build.gradle.kts`).
+ * directory as the `aywabayan.schemaDir` system property (see `shared/data/build.gradle.kts`).
  */
 internal object FixtureDatabases {
     private val schemaDirectory: File by lazy {
         val path =
-            requireNotNull(System.getProperty("mathani.schemaDir")) {
-                "Run the tests through Gradle, which sets the mathani.schemaDir system property"
+            requireNotNull(System.getProperty("aywabayan.schemaDir")) {
+                "Run the tests through Gradle, which sets the aywabayan.schemaDir system property"
             }
         File(path).also { require(it.isDirectory) { "No schema directory at $it" } }
     }

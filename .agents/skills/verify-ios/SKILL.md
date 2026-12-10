@@ -1,6 +1,6 @@
 ---
 name: verify-ios
-description: Build and run the Mathani iOS app on a simulator to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS or BLOCKED verdict and screenshots.
+description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS or BLOCKED verdict and screenshots.
 ---
 
 # Verify on iOS
@@ -35,8 +35,8 @@ Without a pack the app only shows its "data pack missing" screen.
 ```sh
 xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination "id=<UDID>" -derivedDataPath build/ios-derived CODE_SIGNING_ALLOWED=NO [QURAN_PACK_DIR=...] build
-xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulator/Mathani.app
-xcrun simctl launch <UDID> com.haithamassoli.mathani -AppleLanguages "(ar)" -AppleLocale ar
+xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulator/AyWaBayan.app
+xcrun simctl launch <UDID> com.haithamassoli.aywabayan -AppleLanguages "(ar)" -AppleLocale ar
 ```
 
 The first build compiles the Kotlin framework and takes several minutes.

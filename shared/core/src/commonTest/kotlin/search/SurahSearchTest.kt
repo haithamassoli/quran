@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.core.search
+package com.haithamassoli.aywabayan.core.search
 
-import com.haithamassoli.mathani.core.Surahs
+import com.haithamassoli.aywabayan.core.Surahs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

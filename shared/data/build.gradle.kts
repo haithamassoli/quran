@@ -1,7 +1,7 @@
 import java.io.File
 
 plugins {
-    id("mathani.kmp.library")
+    id("aywabayan.kmp.library")
     id("com.google.devtools.ksp")
     id("androidx.room3")
     id("org.jetbrains.kotlin.plugin.serialization")
@@ -39,7 +39,7 @@ dependencies {
 }
 
 // The JVM tests build fixture databases from the frozen schemas and, when it has been built, check the real
-// data pack. `-Pmathani.packDir=<dir containing quran-data/>` points them at a pack outside this checkout, the
+// data pack. `-Paywabayan.packDir=<dir containing quran-data/>` points them at a pack outside this checkout, the
 // same property the Android app uses, resolved the same way (relative to the root project). The QURAN_PACK_DIR
 // environment variable names the quran-data folder itself and wins over both. When either is given, a missing
 // pack fails the pack tests instead of skipping them.
@@ -53,14 +53,14 @@ val packDirectory =
                 .asFile.absolutePath
         }.orElse(
             providers
-                .gradleProperty("mathani.packDir")
+                .gradleProperty("aywabayan.packDir")
                 .map { rootProject.layout.projectDirectory.dir(it) }
                 .orElse(rootProject.layout.buildDirectory.dir("quran-pack"))
                 .map { it.dir("quran-data").asFile.absolutePath },
         )
 val packRequired: Boolean =
     providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
-        providers.gradleProperty("mathani.packDir").isPresent
+        providers.gradleProperty("aywabayan.packDir").isPresent
 
 tasks.named<Test>("jvmTest") {
     inputs.dir(schemaDirectory).withPropertyName("schemaDirectory")
@@ -68,7 +68,7 @@ tasks.named<Test>("jvmTest") {
     inputs.property("packRequired", packRequired)
     // Re-run the pack tests when the pack is (re)built; a missing manifest is a valid input too.
     inputs.files(packDirectory.map { File(it, "manifest.json") }).withPropertyName("packManifest")
-    systemProperty("mathani.schemaDir", schemaDirectory.asFile.absolutePath)
+    systemProperty("aywabayan.schemaDir", schemaDirectory.asFile.absolutePath)
     systemProperty("QURAN_PACK_DIR", packDirectory.get())
-    systemProperty("mathani.packRequired", packRequired.toString())
+    systemProperty("aywabayan.packRequired", packRequired.toString())
 }

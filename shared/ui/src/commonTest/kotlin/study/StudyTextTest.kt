@@ -1,10 +1,10 @@
-package com.haithamassoli.mathani.ui.study
+package com.haithamassoli.aywabayan.ui.study
 
-import com.haithamassoli.mathani.ui.study.StudySpanKind.EMPHASIS
-import com.haithamassoli.mathani.ui.study.StudySpanKind.FOOTNOTE
-import com.haithamassoli.mathani.ui.study.StudySpanKind.HEADING
-import com.haithamassoli.mathani.ui.study.StudySpanKind.PLAIN
-import com.haithamassoli.mathani.ui.study.StudySpanKind.QURAN
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind.EMPHASIS
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind.FOOTNOTE
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind.HEADING
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind.PLAIN
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind.QURAN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

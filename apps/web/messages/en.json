@@ -1,12 +1,12 @@
 {
   "Site": {
-    "name": "Mathani",
+    "name": "Ay wa Bayan",
     "description": "An index of the surahs of the Quran: names, order, number of ayahs and place of revelation.",
     "skipToContent": "Skip to content",
     "footer": "Surah names and details come from one library shared by the web, Android and iOS apps."
   },
   "Header": {
-    "home": "Mathani, surah index",
+    "home": "Ay wa Bayan, surah index",
     "navigation": "Main navigation",
     "switchLocale": "العربية",
     "switchLocaleLabel": "التحويل إلى العربية",

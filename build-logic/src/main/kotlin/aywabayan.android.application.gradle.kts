@@ -4,8 +4,8 @@ plugins {
     // Kotlin comes from AGP's built-in Kotlin support, so there is no `kotlin-android` plugin here.
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("mathani.spotless")
-    id("mathani.detekt")
+    id("aywabayan.spotless")
+    id("aywabayan.detekt")
 }
 
 val libs = the<LibrariesForLibs>()

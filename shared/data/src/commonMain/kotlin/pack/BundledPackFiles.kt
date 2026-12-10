@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
-import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext

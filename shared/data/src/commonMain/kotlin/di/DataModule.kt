@@ -1,23 +1,23 @@
-package com.haithamassoli.mathani.data.di
+package com.haithamassoli.aywabayan.data.di
 
 import androidx.room3.RoomDatabase
-import com.haithamassoli.mathani.data.bookmarks.BookmarkRepository
-import com.haithamassoli.mathani.data.bookmarks.RoomBookmarkRepository
-import com.haithamassoli.mathani.data.db.MathaniDatabase
-import com.haithamassoli.mathani.data.db.buildMathaniDatabase
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
-import com.haithamassoli.mathani.data.history.RoomReadingHistoryRepository
-import com.haithamassoli.mathani.data.mushaf.MushafRepository
-import com.haithamassoli.mathani.data.mushaf.SqliteMushafRepository
-import com.haithamassoli.mathani.data.pack.BundledPackFiles
-import com.haithamassoli.mathani.data.pack.DataPack
-import com.haithamassoli.mathani.data.pack.DataPackFiles
-import com.haithamassoli.mathani.data.pack.InstallingDataPack
-import com.haithamassoli.mathani.data.pack.PackDatabases
-import com.haithamassoli.mathani.data.settings.DataStoreSettingsRepository
-import com.haithamassoli.mathani.data.settings.SettingsRepository
-import com.haithamassoli.mathani.data.study.SqliteStudyRepository
-import com.haithamassoli.mathani.data.study.StudyRepository
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
+import com.haithamassoli.aywabayan.data.pack.BundledPackFiles
+import com.haithamassoli.aywabayan.data.pack.DataPack
+import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.pack.InstallingDataPack
+import com.haithamassoli.aywabayan.data.pack.PackDatabases
+import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
+import com.haithamassoli.aywabayan.data.study.StudyRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -35,10 +35,10 @@ import org.koin.dsl.module
 val dataModule: Module =
     module {
         includes(platformDataModule())
-        single<MathaniDatabase> { get<RoomDatabase.Builder<MathaniDatabase>>().buildMathaniDatabase() }
-        single { get<MathaniDatabase>().bookmarkDao() }
+        single<AyWaBayanDatabase> { get<RoomDatabase.Builder<AyWaBayanDatabase>>().buildAyWaBayanDatabase() }
+        single { get<AyWaBayanDatabase>().bookmarkDao() }
         single<BookmarkRepository> { RoomBookmarkRepository(dao = get()) }
-        single { get<MathaniDatabase>().readingSessionDao() }
+        single { get<AyWaBayanDatabase>().readingSessionDao() }
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
 
@@ -61,8 +61,8 @@ val dataModule: Module =
     }
 
 /**
- * Platform bindings: a `RoomDatabase.Builder<MathaniDatabase>` and a `DataStore<Preferences>` that point at
- * the place where the platform keeps app-private files, plus the [com.haithamassoli.mathani.data.pack.BundledPack]
- * and [com.haithamassoli.mathani.data.pack.DatabaseStore] of the data pack.
+ * Platform bindings: a `RoomDatabase.Builder<AyWaBayanDatabase>` and a `DataStore<Preferences>` that point at
+ * the place where the platform keeps app-private files, plus the [com.haithamassoli.aywabayan.data.pack.BundledPack]
+ * and [com.haithamassoli.aywabayan.data.pack.DatabaseStore] of the data pack.
  */
 internal expect fun platformDataModule(): Module

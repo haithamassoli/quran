@@ -12,10 +12,10 @@
   "iconLibrary": "lucide",
   "rtl": true,
   "aliases": {
-    "components": "@mathani/ui/components",
-    "utils": "@mathani/ui/lib/utils",
-    "hooks": "@mathani/ui/hooks",
-    "lib": "@mathani/ui/lib",
-    "ui": "@mathani/ui/components"
+    "components": "@aywabayan/ui/components",
+    "utils": "@aywabayan/ui/lib/utils",
+    "hooks": "@aywabayan/ui/hooks",
+    "lib": "@aywabayan/ui/lib",
+    "ui": "@aywabayan/ui/components"
   }
 }

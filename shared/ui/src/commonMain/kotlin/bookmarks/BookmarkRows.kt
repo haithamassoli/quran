@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.bookmarks
+package com.haithamassoli.aywabayan.ui.bookmarks
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,30 +25,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
-import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
-import com.haithamassoli.mathani.ui.designsystem.components.reference
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.designsystem.theme.bookmark
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.bookmark_color_blue
-import com.haithamassoli.mathani.ui.resources.bookmark_color_green
-import com.haithamassoli.mathani.ui.resources.bookmark_color_orange
-import com.haithamassoli.mathani.ui.resources.bookmark_color_purple
-import com.haithamassoli.mathani.ui.resources.bookmark_color_red
-import com.haithamassoli.mathani.ui.resources.bookmark_color_yellow
-import com.haithamassoli.mathani.ui.resources.bookmark_location
-import com.haithamassoli.mathani.ui.resources.bookmark_name_blue
-import com.haithamassoli.mathani.ui.resources.bookmark_name_green
-import com.haithamassoli.mathani.ui.resources.bookmark_name_orange
-import com.haithamassoli.mathani.ui.resources.bookmark_name_purple
-import com.haithamassoli.mathani.ui.resources.bookmark_name_red
-import com.haithamassoli.mathani.ui.resources.bookmark_name_yellow
-import com.haithamassoli.mathani.ui.resources.bookmark_time_am
-import com.haithamassoli.mathani.ui.resources.bookmark_time_pm
-import com.haithamassoli.mathani.ui.resources.ic_bookmark
-import com.haithamassoli.mathani.ui.resources.ic_bookmark_outline
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_blue
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_green
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_orange
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_purple
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_red
+import com.haithamassoli.aywabayan.ui.resources.bookmark_color_yellow
+import com.haithamassoli.aywabayan.ui.resources.bookmark_location
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_blue
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_green
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_orange
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_purple
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_red
+import com.haithamassoli.aywabayan.ui.resources.bookmark_name_yellow
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
+import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
+import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
@@ -108,7 +108,7 @@ internal fun BookmarkRow(
     leading: @Composable RowScope.() -> Unit = {},
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     val placed = slot.placed
     Row(
         modifier =
@@ -152,11 +152,11 @@ internal fun BookmarkActionRow(
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = MathaniThemeTokens.colors.tint,
+            tint = AyWaBayanThemeTokens.colors.tint,
             modifier = Modifier.size(30.dp),
         )
         Spacer(Modifier.width(16.dp))
-        Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MathaniThemeTokens.colors.text)
+        Text(text = title, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = AyWaBayanThemeTokens.colors.text)
     }
 }
 
@@ -180,7 +180,7 @@ internal fun BookmarkIcon(
 
 @Composable
 private fun BookmarkSubtitle(placed: PlacedBookmark) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     val arabic = isArabicUi()
     val time = rememberTimeText(placed.placedAt, arabic)
     val reference = placed.key.reference(arabic)

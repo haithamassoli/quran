@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.study.tafsir
+package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.core.study.TafsirBook
-import com.haithamassoli.mathani.core.study.TafsirEntry
-import com.haithamassoli.mathani.ui.study.present
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.ui.study.present
 
 /** Identifies a tab of the tafsir screen independently of the ayah, so the choice can carry over to the next one. */
 internal sealed interface TafsirSectionKey {

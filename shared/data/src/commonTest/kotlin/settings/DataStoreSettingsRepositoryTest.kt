@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.settings
+package com.haithamassoli.aywabayan.data.settings
 
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey

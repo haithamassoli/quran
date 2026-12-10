@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.designsystem.components
+package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -9,9 +9,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.action_back
-import com.haithamassoli.mathani.ui.resources.ic_arrow_back
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.action_back
+import com.haithamassoli.aywabayan.ui.resources.ic_arrow_back
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

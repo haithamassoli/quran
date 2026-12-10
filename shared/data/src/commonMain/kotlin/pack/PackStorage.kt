@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
 /**
  * Read access to the `quran-data/` folder shipped with the app (APK assets on Android, a bundle folder on iOS,

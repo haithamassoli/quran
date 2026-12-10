@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.ui.study.tafsir
+package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.ui.study.StudySession
-import com.haithamassoli.mathani.ui.testing.FakeStudyRepository
-import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
-import com.haithamassoli.mathani.ui.testing.TestTafsirBooks
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
+import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

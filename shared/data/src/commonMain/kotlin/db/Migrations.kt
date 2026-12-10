@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.db
+package com.haithamassoli.aywabayan.data.db
 
 import androidx.room3.RoomDatabase
 import androidx.room3.migration.Migration
@@ -46,7 +46,7 @@ internal val MIGRATION_3_4 =
         )
     }
 
-/** Every migration, oldest first; [buildMathaniDatabase] registers them all. */
+/** Every migration, oldest first; [buildAyWaBayanDatabase] registers them all. */
 internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */

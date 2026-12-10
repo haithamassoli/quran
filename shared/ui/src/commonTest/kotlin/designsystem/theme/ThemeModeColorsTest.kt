@@ -1,8 +1,8 @@
-package com.haithamassoli.mathani.ui.designsystem.theme
+package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

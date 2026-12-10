@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.Surahs
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.Surahs
 
 // Stepping through the mushaf in the study panel. Steps stop at the ends of the mushaf instead of wrapping.
 

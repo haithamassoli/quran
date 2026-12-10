@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
 /**
  * What the reader picked in the study panel. A remembered tab that a word or ayah does not have is skipped for

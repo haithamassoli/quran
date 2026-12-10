@@ -1,6 +1,6 @@
 ---
 name: verify-android
-description: Build, install and look at the Mathani Android app on an emulator or device to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS or BLOCKED verdict and screenshots.
+description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS or BLOCKED verdict and screenshots.
 ---
 
 # Verify on Android
@@ -21,13 +21,13 @@ nothing else.
 
 - In the main checkout the pack is `build/quran-pack/quran-data` (built by `tools/quran-data/build_data.py`).
 - In a git worktree there is none: point Gradle at the main checkout's pack with
-  `-Pmathani.packDir=<main checkout>/build/quran-pack`. Never copy pack files into the repository.
+  `-Paywabayan.packDir=<main checkout>/build/quran-pack`. Never copy pack files into the repository.
 
 ## 3. Build, install, launch
 
 ```sh
-./gradlew :apps:android:installDebug [-Pmathani.packDir=...]
-adb shell am start -n com.haithamassoli.mathani/.MainActivity
+./gradlew :apps:android:installDebug [-Paywabayan.packDir=...]
+adb shell am start -n com.haithamassoli.aywabayan/.MainActivity
 ```
 
 ## 4. Check the change
@@ -37,7 +37,7 @@ adb shell am start -n com.haithamassoli.mathani/.MainActivity
 - The UI language follows the app locale. Check Arabic and English:
 
   ```sh
-  adb shell cmd locale set-app-locales com.haithamassoli.mathani --locales en   # then ar
+  adb shell cmd locale set-app-locales com.haithamassoli.aywabayan --locales en   # then ar
   ```
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
@@ -49,4 +49,5 @@ adb shell am start -n com.haithamassoli.mathani/.MainActivity
 End with one line, `PASS` or `BLOCKED: <reason>`, followed by what you looked at and the screenshot paths. Do not
 report PASS for a screen you did not see.
 
-Leave the device as you found it: restore the locale (`--locales ""` or `ar`) and night mode.
+Leave the device as you found it: set the app locale back to `ar` (the app makes Arabic its default on the first
+launch, see `DefaultAppLanguage.kt`) and restore night mode.

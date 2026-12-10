@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
-import com.haithamassoli.mathani.data.sqlite.ReadOnlyDatabase
+import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 
 /**
  * The read-only connections to the pack databases, shared by the repositories. Each one is opened on its first

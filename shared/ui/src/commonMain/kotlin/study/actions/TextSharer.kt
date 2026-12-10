@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.actions
+package com.haithamassoli.aywabayan.ui.study.actions
 
 import androidx.compose.runtime.Composable
 

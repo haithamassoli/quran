@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.index
+package com.haithamassoli.aywabayan.ui.index
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 
 /** The navigation tables of the mushaf, loaded once; everything the index lists are built from. */
 internal data class MushafIndexData(

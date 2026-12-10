@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.settings
+package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.runtime.Composable
 

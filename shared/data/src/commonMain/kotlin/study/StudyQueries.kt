@@ -1,20 +1,20 @@
-package com.haithamassoli.mathani.data.study
+package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.core.study.SurahStatistics
-import com.haithamassoli.mathani.core.study.SurahStudy
-import com.haithamassoli.mathani.core.study.TafsirBook
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.core.study.wordAudioUrl
-import com.haithamassoli.mathani.data.sqlite.dbKey
-import com.haithamassoli.mathani.data.sqlite.getIntOrNull
-import com.haithamassoli.mathani.data.sqlite.getTextOrNull
-import com.haithamassoli.mathani.data.sqlite.query
-import com.haithamassoli.mathani.data.sqlite.queryFirst
-import com.haithamassoli.mathani.data.sqlite.wordKeys
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.SurahStatistics
+import com.haithamassoli.aywabayan.core.study.SurahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.core.study.wordAudioUrl
+import com.haithamassoli.aywabayan.data.sqlite.dbKey
+import com.haithamassoli.aywabayan.data.sqlite.getIntOrNull
+import com.haithamassoli.aywabayan.data.sqlite.getTextOrNull
+import com.haithamassoli.aywabayan.data.sqlite.query
+import com.haithamassoli.aywabayan.data.sqlite.queryFirst
+import com.haithamassoli.aywabayan.data.sqlite.wordKeys
 
 // Queries of quran-study.db (tools/quran-data/schema/study.sql).
 

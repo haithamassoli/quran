@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.data.history
+package com.haithamassoli.aywabayan.data.history
 
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.data.db.ReadingSessionDao
-import com.haithamassoli.mathani.data.db.ReadingSessionEntity
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository.Companion.MAX_SESSIONS
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.data.db.ReadingSessionDao
+import com.haithamassoli.aywabayan.data.db.ReadingSessionEntity
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository.Companion.MAX_SESSIONS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock

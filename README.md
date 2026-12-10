@@ -1,4 +1,4 @@
-# Mathani (مثاني)
+# Ay wa Bayan (آي وبيان)
 
 A Quran reading app for the web, Android and iOS, built from one repository.
 
@@ -16,7 +16,7 @@ The project is at an early stage.
      Kotlin (android, ios)              Kotlin/JS
                  |                           |
                  v                           v
-           shared/data             @mathani/core (pnpm package)
+           shared/data             @aywabayan/core (pnpm package)
    Room 3 + bundled SQLite,       ES modules + .d.mts, generated
    DataStore, Koin, read-only        into shared/core/build
    pack databases and their                  |
@@ -54,7 +54,7 @@ The builder writes the pack to `build/quran-pack/quran-data/`. The Android build
 settings.gradle.kts, build.gradle.kts,
 gradle.properties, gradlew, gradle/     Gradle root, version catalog in gradle/libs.versions.toml
 build-logic/                            Gradle convention plugins
-shared/core/                            Kotlin domain logic; also the pnpm package @mathani/core
+shared/core/                            Kotlin domain logic; also the pnpm package @aywabayan/core
 shared/data/                            Room 3 database, DataStore, Koin modules, data pack installer and
                                         read-only pack repositories
 shared/ui/                              Compose Multiplatform UI for Android and iOS
@@ -79,7 +79,7 @@ The repository is two workspaces laid over the same tree: a Gradle build (`share
 
 ### Kotlin packages
 
-The source folders of `shared/*` leave out the root package that every file of the module shares, as the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html#directory-structure) recommend for multiplatform projects: `shared/ui/src/commonMain/kotlin/reader/ReaderScreen.kt` is in package `com.haithamassoli.mathani.ui.reader`.
+The source folders of `shared/*` leave out the root package that every file of the module shares, as the [Kotlin coding conventions](https://kotlinlang.org/docs/coding-conventions.html#directory-structure) recommend for multiplatform projects: `shared/ui/src/commonMain/kotlin/reader/ReaderScreen.kt` is in package `com.haithamassoli.aywabayan.ui.reader`.
 
 ```
 shared/core     (root)          AyahKey, Surahs, SurahInfo, RevelationPlace
@@ -120,7 +120,7 @@ Notes:
 - Gradle runs through the wrapper (`./gradlew`), so no Gradle installation is needed.
 - Point Gradle at the Android SDK with the `ANDROID_HOME` environment variable or a `local.properties` file containing `sdk.dir=/path/to/sdk`.
 - Corepack reads the `packageManager` field and provides the pinned pnpm. Node.js no longer ships Corepack, so install it first: `npm install -g corepack && corepack enable`. Installing pnpm 12 any other way works too.
-- The web app cannot be built with Node.js alone. It imports `@mathani/core`, which Gradle compiles from Kotlin, so a JDK and an Android SDK are required as well.
+- The web app cannot be built with Node.js alone. It imports `@aywabayan/core`, which Gradle compiles from Kotlin, so a JDK and an Android SDK are required as well.
 
 ## Quick start
 
@@ -128,7 +128,7 @@ Notes:
 
 ```sh
 pnpm install
-pnpm dev       # compiles @mathani/core with Gradle first, then serves http://localhost:3000
+pnpm dev       # compiles @aywabayan/core with Gradle first, then serves http://localhost:3000
 ```
 
 ### Data pack (Android and iOS)
@@ -141,7 +141,7 @@ python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-da
 
 Without a pack the apps still build, and then report the pack as missing.
 
-`-Pmathani.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
+`-Paywabayan.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
 
 ### Android
 
@@ -172,9 +172,9 @@ Web (pnpm, run from the repository root):
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Start the web app in development mode |
-| `pnpm build` | Build everything in the pnpm workspace through Turborepo; builds `@mathani/core` with Gradle first |
+| `pnpm build` | Build everything in the pnpm workspace through Turborepo; builds `@aywabayan/core` with Gradle first |
 | `pnpm typecheck` | TypeScript type check |
-| `pnpm test` | Unit tests (Vitest, and the Kotlin/JS tests of `@mathani/core`) |
+| `pnpm test` | Unit tests (Vitest, and the Kotlin/JS tests of `@aywabayan/core`) |
 | `pnpm e2e` | Playwright end-to-end tests against the production build |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
@@ -195,7 +195,7 @@ Kotlin (Gradle, run from the repository root):
 | `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
 | `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only) |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
-| `./gradlew :shared:core:jsBrowserProductionLibraryDistribution` | Build the `@mathani/core` JavaScript and TypeScript declarations |
+| `./gradlew :shared:core:jsBrowserProductionLibraryDistribution` | Build the `@aywabayan/core` JavaScript and TypeScript declarations |
 
 Swift, Python and the workflows (tools installed separately; CI pins their versions in `.github/workflows/ci.yml`):
 
@@ -211,23 +211,23 @@ Swift, Python and the workflows (tools installed separately; CI pins their versi
 `shared/core` has a Kotlin/JS target configured as a library with ES modules and generated TypeScript declarations (`shared/core/build.gradle.kts`). Building it writes two files:
 
 ```
-shared/core/build/dist/js/productionLibrary/mathani-core.mjs
-shared/core/build/dist/js/productionLibrary/mathani-core.d.mts
+shared/core/build/dist/js/productionLibrary/aywabayan-core.mjs
+shared/core/build/dist/js/productionLibrary/aywabayan-core.d.mts
 ```
 
-`shared/core/package.json` makes that directory a pnpm workspace package named `@mathani/core`: its `exports` point at the two files and its `build` script runs the Gradle task. `apps/web` depends on it with `"@mathani/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
+`shared/core/package.json` makes that directory a pnpm workspace package named `@aywabayan/core`: its `exports` point at the two files and its `build` script runs the Gradle task. `apps/web` depends on it with `"@aywabayan/core": "workspace:*"`, so Turborepo runs the Gradle build before the web build. Nothing generated is committed.
 
-What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js/MathaniCore.kt`: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
+What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/core/src/jsMain/kotlin/js/AyWaBayanCore.kt`: only declarations marked `@JsExport` are exported, and the facade converts Kotlin types to plain JavaScript ones (arrays instead of `List`, strings instead of enums). On the web side a single module imports the package, `apps/web/src/lib/quran.ts`, and the rest of the app uses what that module exports.
 
 ### Adding an exported function
 
-1. Write the logic in common code, under `shared/core/src/commonMain/kotlin/` (package `com.haithamassoli.mathani.core`), with a test in `commonTest`. Android and iOS can call it from there.
+1. Write the logic in common code, under `shared/core/src/commonMain/kotlin/` (package `com.haithamassoli.aywabayan.core`), with a test in `commonTest`. Android and iOS can call it from there.
 
    ```kotlin
    fun juzOf(surah: Int, ayah: Int): Int? = TODO()
    ```
 
-2. Expose it to JavaScript in `MathaniCore.kt`. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
+2. Expose it to JavaScript in `AyWaBayanCore.kt`. Keep the signature to `Int`, `Double`, `Boolean`, `String`, arrays, nullable versions of these and other exported classes.
 
    ```kotlin
    /** The juz that contains the ayah, or `null` when there is no such ayah. */
@@ -235,18 +235,18 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun getJuzOf(surah: Int, ayah: Int): Int? = juzOf(surah, ayah)
    ```
 
-3. Add the name to the export lists of the package entry, `shared/core/src/jsMain/entry/mathani-core.mjs` and `mathani-core.d.mts`. The package re-exports a fixed list of names from the compiled module; a name missing there does not reach the web app.
+3. Add the name to the export lists of the package entry, `shared/core/src/jsMain/entry/aywabayan-core.mjs` and `aywabayan-core.d.mts`. The package re-exports a fixed list of names from the compiled module; a name missing there does not reach the web app.
 
-4. Rebuild the package. The KDoc comment ends up in the generated `mathani-core-kotlin.d.mts` file.
+4. Rebuild the package. The KDoc comment ends up in the generated `aywabayan-core-kotlin.d.mts` file.
 
    ```sh
-   pnpm --filter @mathani/core build
+   pnpm --filter @aywabayan/core build
    ```
 
 5. Use it in the web app through `apps/web/src/lib/quran.ts`.
 
    ```ts
-   import { getJuzOf } from "@mathani/core";
+   import { getJuzOf } from "@aywabayan/core";
    ```
 
 ## Tooling
@@ -270,7 +270,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 | next-intl | Arabic (default, right-to-left) and English routes and messages |
 | Tailwind CSS + shadcn | Components live in the repository (`packages/ui`) and can be edited |
 | pnpm with catalogs | One version of each dependency for the whole workspace; packages younger than two days are not installed |
-| Turborepo | Runs tasks in dependency order and caches them, including the Gradle build of `@mathani/core` |
+| Turborepo | Runs tasks in dependency order and caches them, including the Gradle build of `@aywabayan/core` |
 | Biome | Formatter and linter for TypeScript, JSON and CSS in one tool |
 | Vitest, Playwright | Unit tests and end-to-end tests of the web app |
 | knip, sherif | Find unused code and inconsistent dependency versions |

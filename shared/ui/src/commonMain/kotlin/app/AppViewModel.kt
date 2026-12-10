@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.haithamassoli.mathani.data.pack.DataPack
-import com.haithamassoli.mathani.data.pack.DataPackState
-import com.haithamassoli.mathani.data.settings.SettingsRepository
-import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.pack.DataPack
+import com.haithamassoli.aywabayan.data.pack.DataPackState
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

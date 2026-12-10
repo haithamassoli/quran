@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.data.sqlite
+package com.haithamassoli.aywabayan.data.sqlite
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 
 // The integer keys shared by quran-core.db and quran-study.db. As `INTEGER PRIMARY KEY` columns they are the
 // rowid, so a lookup by key is a single B-tree search.

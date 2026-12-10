@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.core.study
+package com.haithamassoli.aywabayan.core.study
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 
 /** Word-by-word study content shown in the word sheet. Text fields are `null` when the source has none. */
 data class WordStudy(

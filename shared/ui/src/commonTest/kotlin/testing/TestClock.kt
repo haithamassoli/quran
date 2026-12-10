@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
 import kotlin.time.Clock
 import kotlin.time.Duration

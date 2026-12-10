@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.ui.settings
+package com.haithamassoli.aywabayan.ui.settings
 
 import app.cash.turbine.test
-import com.haithamassoli.mathani.data.settings.ThemeMode
-import com.haithamassoli.mathani.ui.app.AppViewModel
-import com.haithamassoli.mathani.ui.testing.FakeDataPack
-import com.haithamassoli.mathani.ui.testing.FakeSettingsRepository
-import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.app.AppViewModel
+import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
+import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
+import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

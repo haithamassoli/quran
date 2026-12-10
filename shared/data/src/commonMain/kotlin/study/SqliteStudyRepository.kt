@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.data.study
+package com.haithamassoli.aywabayan.data.study
 
 import androidx.sqlite.SQLiteConnection
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.core.study.SurahStudy
-import com.haithamassoli.mathani.core.study.TafsirBook
-import com.haithamassoli.mathani.core.study.TafsirEntry
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.data.sqlite.ReadOnlyDatabase
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.SurahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 
 /**
  * [StudyRepository] over quran-study.db ([study]). The ayah texts are not duplicated in that file, so

@@ -1,13 +1,13 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
 import app.cash.turbine.test
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.BLUE
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.GREEN
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.PURPLE
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.RED
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.YELLOW
-import com.haithamassoli.mathani.data.db.BookmarkEntity
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.BLUE
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.GREEN
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.PURPLE
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.RED
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.YELLOW
+import com.haithamassoli.aywabayan.data.db.BookmarkEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

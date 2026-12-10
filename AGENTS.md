@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Mathani (مثاني) is a Quran reading app for the web, Android and iOS, built from one repository. The domain logic
+Ay wa Bayan (آي وبيان) is a Quran reading app for the web, Android and iOS, built from one repository. The domain logic
 is Kotlin Multiplatform (`shared/core`), Android and iOS share a Compose Multiplatform UI (`shared/ui`), and the web
 app is Next.js (`apps/web`), using the same Kotlin code compiled to JavaScript. [README.md](README.md) has the
 architecture, the repository layout and every command; this file lists what you need on top of it.
@@ -23,7 +23,7 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
    in a comment next to it.
 5. **Next.js here is newer than your training data.** Before writing web code, read
    [apps/web/AGENTS.md](apps/web/AGENTS.md) and the guide in `node_modules/next/dist/docs/` it points to.
-6. **Generated code is not committed.** `@mathani/core` is built from Kotlin into `shared/core/build`.
+6. **Generated code is not committed.** `@aywabayan/core` is built from Kotlin into `shared/core/build`.
 7. **Simulators and emulators may be shared.** Follow the `verify-ios` and `verify-android` skills: never boot,
    erase or delete a simulator or emulator the user did not hand you.
 
@@ -47,7 +47,7 @@ app, and the web app runs with `pnpm dev`.
 
 A change is done when each surface it reaches is handled. Walk this list and say which items applied:
 
-- **Who uses the code?** `shared/core` reaches Android, iOS and, through `@mathani/core`, the web app.
+- **Who uses the code?** `shared/core` reaches Android, iOS and, through `@aywabayan/core`, the web app.
   `shared/data` and `shared/ui` reach Android and iOS.
 - **Both languages.** Arabic (default) and English: strings in `shared/ui/src/commonMain/composeResources/values`
   and `values-ar`, and in `apps/web/messages/`.
@@ -58,11 +58,11 @@ A change is done when each surface it reaches is handled. Walk this list and say
 
 ## Environment
 
-- Gradle needs JDK 21 and an Android SDK for every task, the web build included (it compiles `@mathani/core`).
+- Gradle needs JDK 21 and an Android SDK for every task, the web build included (it compiles `@aywabayan/core`).
 - iOS builds and the `iosSimulatorArm64Test` task need macOS with Xcode. The first build compiles the Kotlin
   framework and takes several minutes.
 - The data pack is never in a git worktree or in CI. Point a worktree build at the main checkout's pack with
-  `-Pmathani.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
+  `-Paywabayan.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
   tests skip themselves without one.
 - Git hooks (lefthook) format staged files on commit and typecheck on push.
 

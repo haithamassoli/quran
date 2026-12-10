@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.core
+package com.haithamassoli.aywabayan.core
 
-import com.haithamassoli.mathani.core.text.toSmallIntOrNull
-import com.haithamassoli.mathani.core.text.withAsciiDigits
+import com.haithamassoli.aywabayan.core.text.toSmallIntOrNull
+import com.haithamassoli.aywabayan.core.text.withAsciiDigits
 
 /**
  * Identifies one ayah as `surah:ayah`, e.g. `2:255`.

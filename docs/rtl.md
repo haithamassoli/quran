@@ -26,7 +26,7 @@ follows the language.** Do not make one match the other.
 
 5. **A paragraph takes its direction from its own text** (`TextDirection.Content`). Without it, the RTL layout
    forces every paragraph right to left, and English text gets its full stop, ellipsis or "AM" at the wrong end.
-   `withContentDirection` in `designsystem/theme/MathaniTheme.kt` sets this on every typography style, and
+   `withContentDirection` in `designsystem/theme/AyWaBayanTheme.kt` sets this on every typography style, and
    `MaterialTheme` hands it to every `Text`.
 6. **`BasicText` and text drawn with a `TextMeasurer` do not read the theme.** Set
    `textDirection = TextDirection.Content` on their `TextStyle` yourself (see the surah names in `ReaderBars.kt`).

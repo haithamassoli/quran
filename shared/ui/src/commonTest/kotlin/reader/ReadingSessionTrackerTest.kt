@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.reader
+package com.haithamassoli.aywabayan.ui.reader
 
-import com.haithamassoli.mathani.ui.testing.FakeReadingHistoryRepository
-import com.haithamassoli.mathani.ui.testing.TestClock
+import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
+import com.haithamassoli.aywabayan.ui.testing.TestClock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

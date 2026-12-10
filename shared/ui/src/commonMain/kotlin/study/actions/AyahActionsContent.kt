@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.actions
+package com.haithamassoli.aywabayan.ui.study.actions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,35 +21,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.core.study.TafsirEntry
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.ui.bookmarks.BookmarkActionRow
-import com.haithamassoli.mathani.ui.bookmarks.BookmarkDialog
-import com.haithamassoli.mathani.ui.bookmarks.BookmarkRow
-import com.haithamassoli.mathani.ui.bookmarks.BookmarkSlot
-import com.haithamassoli.mathani.ui.bookmarks.fullTitle
-import com.haithamassoli.mathani.ui.bookmarks.lastUsed
-import com.haithamassoli.mathani.ui.bookmarks.title
-import com.haithamassoli.mathani.ui.bookmarks.unusedColor
-import com.haithamassoli.mathani.ui.designsystem.components.BackButton
-import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
-import com.haithamassoli.mathani.ui.designsystem.components.CardRow
-import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
-import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
-import com.haithamassoli.mathani.ui.designsystem.components.reference
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.bookmark_new
-import com.haithamassoli.mathani.ui.resources.bookmark_other
-import com.haithamassoli.mathani.ui.resources.ic_add
-import com.haithamassoli.mathani.ui.resources.ic_study_library
-import com.haithamassoli.mathani.ui.resources.ic_study_share
-import com.haithamassoli.mathani.ui.resources.study_library
-import com.haithamassoli.mathani.ui.resources.study_library_subtitle
-import com.haithamassoli.mathani.ui.resources.study_share
-import com.haithamassoli.mathani.ui.study.AyahActionsSheet
-import com.haithamassoli.mathani.ui.study.SheetHeader
-import com.haithamassoli.mathani.ui.study.rememberStudyText
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkDialog
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkRow
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
+import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
+import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
+import com.haithamassoli.aywabayan.ui.bookmarks.title
+import com.haithamassoli.aywabayan.ui.bookmarks.unusedColor
+import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
+import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_new
+import com.haithamassoli.aywabayan.ui.resources.bookmark_other
+import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_study_library
+import com.haithamassoli.aywabayan.ui.resources.ic_study_share
+import com.haithamassoli.aywabayan.ui.resources.study_library
+import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
+import com.haithamassoli.aywabayan.ui.resources.study_share
+import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
+import com.haithamassoli.aywabayan.ui.study.SheetHeader
+import com.haithamassoli.aywabayan.ui.study.rememberStudyText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -136,7 +136,7 @@ private fun AyahActionsHeader(
     onBack: (() -> Unit)?,
     onShare: (String) -> Unit,
 ) {
-    val tint = MathaniThemeTokens.colors.tint
+    val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
         title = {
             if (onBack != null) BackButton(onClick = onBack, tint = tint)
@@ -144,7 +144,7 @@ private fun AyahActionsHeader(
                 text = state.ayah.reference(arabic),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = MathaniThemeTokens.colors.text,
+                color = AyWaBayanThemeTokens.colors.text,
             )
         },
         actions = {
@@ -172,7 +172,7 @@ private fun LibraryRows(
     preview: TafsirEntry?,
     onOpenLibrary: () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     CardRow(
         icon = painterResource(Res.drawable.ic_study_library),
         title = stringResource(Res.string.study_library),

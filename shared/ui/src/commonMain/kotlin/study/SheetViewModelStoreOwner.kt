@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study
+package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect

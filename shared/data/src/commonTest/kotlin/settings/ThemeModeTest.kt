@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.settings
+package com.haithamassoli.aywabayan.data.settings
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

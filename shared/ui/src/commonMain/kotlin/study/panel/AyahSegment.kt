@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,28 +12,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.data.pack.PackFont
-import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
-import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.pack.rememberPackFont
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.study_irab_ayah
-import com.haithamassoli.mathani.ui.resources.study_irab_words
-import com.haithamassoli.mathani.ui.resources.study_tab_irab
-import com.haithamassoli.mathani.ui.resources.study_tab_mukhtasar
-import com.haithamassoli.mathani.ui.resources.study_tab_nozool
-import com.haithamassoli.mathani.ui.resources.study_tab_qiraat
-import com.haithamassoli.mathani.ui.resources.study_tab_sarf
-import com.haithamassoli.mathani.ui.resources.study_tab_tafsir
-import com.haithamassoli.mathani.ui.resources.study_tab_tajweed
-import com.haithamassoli.mathani.ui.study.AyahCard
-import com.haithamassoli.mathani.ui.study.StudyBodyFontSize
-import com.haithamassoli.mathani.ui.study.StudyBodyLineHeight
-import com.haithamassoli.mathani.ui.study.StudyChips
-import com.haithamassoli.mathani.ui.study.StudyTextBlock
-import com.haithamassoli.mathani.ui.study.present
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.study_irab_ayah
+import com.haithamassoli.aywabayan.ui.resources.study_irab_words
+import com.haithamassoli.aywabayan.ui.resources.study_tab_irab
+import com.haithamassoli.aywabayan.ui.resources.study_tab_mukhtasar
+import com.haithamassoli.aywabayan.ui.resources.study_tab_nozool
+import com.haithamassoli.aywabayan.ui.resources.study_tab_qiraat
+import com.haithamassoli.aywabayan.ui.resources.study_tab_sarf
+import com.haithamassoli.aywabayan.ui.resources.study_tab_tafsir
+import com.haithamassoli.aywabayan.ui.resources.study_tab_tajweed
+import com.haithamassoli.aywabayan.ui.study.AyahCard
+import com.haithamassoli.aywabayan.ui.study.StudyBodyFontSize
+import com.haithamassoli.aywabayan.ui.study.StudyBodyLineHeight
+import com.haithamassoli.aywabayan.ui.study.StudyChips
+import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -110,7 +110,7 @@ private fun TafsirTab(
     }
     GroupedCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = book.authorArabic, fontSize = 13.sp, color = MathaniThemeTokens.colors.secondaryText)
+            Text(text = book.authorArabic, fontSize = 13.sp, color = AyWaBayanThemeTokens.colors.secondaryText)
             part.content.tafsirText(book.id)?.let { StudyTextBlock(it) }
         }
     }
@@ -133,7 +133,7 @@ private fun QiraatTab(content: AyahContent) {
 /** القراءات of one word: each section under its title, each reader in tint before the reading. */
 @Composable
 internal fun QiraatView(sections: List<QiraatSection>) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { section ->
             section.title?.let {
@@ -215,7 +215,7 @@ private fun QuotedWord(word: WordStudy) {
         fontFamily = rememberPackFont(PackFont.HAFS),
         fontSize = 22.sp,
         lineHeight = 40.sp,
-        color = MathaniThemeTokens.colors.tafsirReference,
+        color = AyWaBayanThemeTokens.colors.tafsirReference,
     )
 }
 
