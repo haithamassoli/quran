@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.koin.compose.viewmodel)
             implementation(libs.kotlinx.serialization.core)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.reorderable)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

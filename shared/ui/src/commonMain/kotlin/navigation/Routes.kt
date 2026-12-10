@@ -25,6 +25,10 @@ internal data class TafsirRoute(
 @Serializable
 internal data object TafsirManagerRoute : Route
 
+/** Choosing the tafsirs of the reader's tafsir mode. */
+@Serializable
+internal data object TafsirPickerRoute : Route
+
 @Serializable
 internal data object SettingsRoute : Route
 
@@ -37,6 +41,7 @@ internal val navSavedStateConfiguration =
                     subclass(ReaderRoute::class, ReaderRoute.serializer())
                     subclass(TafsirRoute::class, TafsirRoute.serializer())
                     subclass(TafsirManagerRoute::class, TafsirManagerRoute.serializer())
+                    subclass(TafsirPickerRoute::class, TafsirPickerRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                 }
             }

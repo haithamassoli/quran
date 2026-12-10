@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
@@ -98,12 +99,27 @@ internal class ReaderViewModel(
     /** The surahs and juz of every page, for the page slider's preview; `null` until the indexes are read. */
     val pageGuide: StateFlow<PageGuide?> = mutablePageGuide.asStateFlow()
 
+    private val mutableTafsirMode = MutableStateFlow(false)
+
+    /**
+     * Whether the pages show their ayahs with the chosen tafsirs instead of the mushaf page. Read before
+     * [startPage] is set, so a reader who left the app in the tafsir mode does not see the mushaf page first.
+     */
+    val tafsirMode: StateFlow<Boolean> = mutableTafsirMode.asStateFlow()
+
     private val settledPage = MutableStateFlow<Int?>(null)
     private var autoHide: Job? = null
 
     init {
-        viewModelScope.launch { mutableStartPage.value = resolveStartPage() }
-        viewModelScope.launch { mutablePageGuide.value = loadPageGuide() }
+        viewModelScope.launch {
+            mutableTafsirMode.value = logger.loadOrNull("the tafsir mode") { settings.tafsirMode.first() } ?: false
+            mutableStartPage.value = resolveStartPage()
+        }
+        // Without the indexes the slider names pages only.
+        viewModelScope.launch {
+            mutablePageGuide.value =
+                logger.loadOrNull("the indexes for the page slider") { PageGuide(mushaf.surahs(), mushaf.juzs()) }
+        }
         viewModelScope.launch { recordPages() }
         // Like Ayah: the bars greet the reader when the first page appears, then get out of the way of the page.
         autoHide =
@@ -127,6 +143,19 @@ internal class ReaderViewModel(
      */
     fun onJump(page: Int) {
         if (Mushaf.isValidPage(page)) sessions.onJump(page)
+    }
+
+    /**
+     * Switches between the mushaf page and the tafsir mode, and remembers it. The tafsir mode keeps the bars on
+     * screen: its title chooses the tafsirs, and its pages scroll instead of toggling the bars on a tap.
+     */
+    fun toggleTafsirMode() {
+        val enabled = !mutableTafsirMode.value
+        mutableTafsirMode.value = enabled
+        // Back on the mushaf, the bars stay for the reader to switch again; they hide with a tap on the page.
+        autoHide?.cancel()
+        mutableBarsVisible.value = true
+        viewModelScope.launch { attempt("save the tafsir mode") { settings.setTafsirMode(enabled) } }
     }
 
     fun toggleBars() {
@@ -168,20 +197,6 @@ internal class ReaderViewModel(
             throw e
         } catch (e: Exception) {
             logger.e(e) { "Could not load page $number" }
-            null
-        }
-
-    /**
-     * The guide built from the surah and juz indexes; `null` when they cannot be read (the error is logged), in
-     * which case the slider names pages only.
-     */
-    private suspend fun loadPageGuide(): PageGuide? =
-        try {
-            PageGuide(mushaf.surahs(), mushaf.juzs())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w(e) { "Could not read the indexes for the page slider" }
             null
         }
 

@@ -230,4 +230,30 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             viewModel.select(PageSelection(42, PageHit.Ayah(AyahKey(2, 256))))
             assertNull(viewModel.foundAyah.value)
         }
+
+    @Test
+    fun opensInTheTafsirModeTheReaderLeftItIn() =
+        runTest {
+            assertFalse(viewModel().tafsirMode.value)
+            settings.tafsirModeState.value = true
+
+            assertTrue(viewModel().tafsirMode.value)
+        }
+
+    @Test
+    fun theTafsirModeIsRememberedAndKeepsTheBars() =
+        runTest {
+            val viewModel = viewModel()
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 2)
+            assertFalse(viewModel.barsVisible.value)
+
+            viewModel.toggleTafsirMode()
+            assertTrue(viewModel.tafsirMode.value)
+            assertTrue(settings.tafsirModeState.value)
+            assertTrue(viewModel.barsVisible.value)
+
+            viewModel.toggleTafsirMode()
+            assertFalse(viewModel.tafsirMode.value)
+            assertFalse(settings.tafsirModeState.value)
+        }
 }

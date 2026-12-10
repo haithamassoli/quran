@@ -101,7 +101,8 @@ shared/ui       app             App, the pack gate, Koin, the iOS entry point
                 reader          the mushaf pager and its bars; reader.rendering draws
                                 and hit-tests a page and does not depend on reader
                 study           the study sheets: panel (word, ayah, page, surah),
-                                actions (the ayah long-press sheet), tafsir
+                                actions (the ayah long-press sheet), tafsir (the
+                                tafsir sheet, manager, picker and the reader's tafsir mode)
 ```
 
 Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks` is the exception: the reader, the index and the ayah sheet all show and edit bookmarks, so they use its rows, dialog and slot helpers. The root of `study` holds what its three sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.

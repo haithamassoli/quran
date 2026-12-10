@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -50,10 +52,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
@@ -61,6 +65,7 @@ import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_page_and_juz
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.search_open
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -73,12 +78,16 @@ import org.jetbrains.compose.resources.stringResource
 
 private val BarEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 private const val BAR_ANIMATION_MILLIS = 250
-private val BarHeight = 56.dp
+
+/** Height of both bars, without the system bar under them. */
+internal val BarHeight = 56.dp
 
 /**
  * The top bar: [quranBars][com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors.quranBars] behind the status
  * bar and a 56 dp row with the index button on the right, and settings then search from the left, as in Ayah's
  * Arabic UI. Today is not built yet.
+ *
+ * @param title shown next to the index button, as Ayah names the tafsir there in its tafsir mode.
  */
 @Composable
 internal fun ReaderTopBar(
@@ -87,7 +96,9 @@ internal fun ReaderTopBar(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
 ) {
+    val ambientDirection = LocalLayoutDirection.current
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
@@ -108,7 +119,10 @@ internal fun ReaderTopBar(
             ) {
                 BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
                 BarButton(Res.drawable.ic_search, Res.string.search_open, onOpenSearch)
-                Spacer(Modifier.weight(1f))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    // The title is text: it gets the app's direction back from the left-to-right row.
+                    CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
+                }
                 BarButton(Res.drawable.ic_reader_index, Res.string.reader_open_index, onOpenIndex)
             }
         }
@@ -117,8 +131,9 @@ internal fun ReaderTopBar(
 
 /**
  * The bottom bar: a 56 dp row in `quranSecondaryBackground`, extended under the navigation bar, holding the
- * page slider. While the slider is dragged, a card above the bar names the surahs, page and juz it would open,
- * and a light tick is felt each time the thumb crosses into another surah.
+ * page slider and, at the left end as in Ayah, the switch to the tafsir mode. While the slider is dragged, a card
+ * above the bar names the surahs, page and juz it would open, and a light tick is felt each time the thumb
+ * crosses into another surah.
  *
  * @param currentPage read only here, so that turning a page recomposes the slider and not the whole reader.
  * @param guide the surahs and juz of each page; while `null` (still loading, or unreadable) the card names
@@ -129,6 +144,8 @@ internal fun ReaderBottomBar(
     visible: Boolean,
     currentPage: () -> Int,
     guide: PageGuide?,
+    tafsirMode: Boolean,
+    onToggleTafsirMode: () -> Unit,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -149,10 +166,9 @@ internal fun ReaderBottomBar(
                         .background(AyWaBayanThemeTokens.colors.quranSecondaryBackground)
                         .consumeTaps()
                         .windowInsetsPadding(WindowInsets.stableNavigationBars)
-                        .height(BarHeight)
-                        .padding(horizontal = SliderInset),
-                contentAlignment = Alignment.Center,
+                        .height(BarHeight),
             ) {
+                TafsirModeButton(tafsirMode, onToggleTafsirMode, Modifier.align(AbsoluteAlignment.CenterLeft))
                 PageSlider(
                     page = currentPage(),
                     onPreview = { page ->
@@ -163,8 +179,42 @@ internal fun ReaderBottomBar(
                         previewPage = page
                     },
                     onPageSelected = onNavigateToPage,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = SliderInset),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The switch between the mushaf page and the tafsir mode, drawn on a light tint disc while the tafsir mode is on.
+ * Its document icon reads left to right, so it is mirrored like the text it stands for.
+ */
+@Composable
+private fun TafsirModeButton(
+    checked: Boolean,
+    onCheckedChange: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    // 56 dp wide like the other bar buttons, so the glyph sits 28 dp from the edge; the disc stays round inside.
+    Box(modifier.width(BarHeight), contentAlignment = Alignment.Center) {
+        IconToggleButton(
+            checked = checked,
+            onCheckedChange = { onCheckedChange() },
+            modifier = Modifier.size(44.dp),
+            colors =
+                IconButtonDefaults.iconToggleButtonColors(
+                    contentColor = colors.tint,
+                    checkedContentColor = colors.tint,
+                    checkedContainerColor = colors.tintHighlight,
+                ),
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_reader_tafsir),
+                contentDescription = stringResource(Res.string.study_tafsir_mode_toggle),
+                modifier = Modifier.size(26.dp).mirroredInRtl(),
+            )
         }
     }
 }
