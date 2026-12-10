@@ -44,18 +44,21 @@ internal sealed interface TafsirSection {
 }
 
 /**
- * The tabs of the tafsir screen: every book in [books] order (المختصر first), then the i'rab and the occasions of
- * revelation when the ayah has them. A book is listed even without an entry for the ayah, so the tab row keeps the
- * same shape from ayah to ayah.
+ * The tabs of the tafsir screen: every bundled book in [books] order (المختصر first), then downloaded tafsirs
+ * that have text for the ayah, then the i'rab and the occasions of revelation. A bundled book is listed even
+ * without an entry, so the tab row keeps the same shape from ayah to ayah; a downloaded tafsir appears only when
+ * it has text, as there is no empty-state expectation for it.
  */
 internal fun tafsirSections(
     books: List<TafsirBook>,
     entries: List<TafsirEntry>,
     ayah: AyahStudy?,
+    downloadedEntries: List<TafsirEntry> = emptyList(),
 ): List<TafsirSection> {
     val textByBook = entries.associate { it.book.id to it.text }
     return buildList {
         books.forEach { add(TafsirSection.Book(it, textByBook[it.id].present())) }
+        downloadedEntries.forEach { add(TafsirSection.Book(it.book, it.text.present())) }
         ayah?.irab.present()?.let { add(TafsirSection.Irab(it)) }
         ayah?.nozool.present()?.let { add(TafsirSection.Nozool(it)) }
     }

@@ -116,6 +116,12 @@ val studyModule: Module =
             )
         }
         viewModel { (ayah: AyahKey) ->
-            TafsirViewModel(ayah = ayah, studyRepository = get(), session = get(), logger = get())
+            TafsirViewModel(
+                ayah = ayah,
+                studyRepository = get(),
+                downloadedTafsirRepository = get(),
+                session = get(),
+                logger = get(),
+            )
         }
     }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
@@ -37,6 +38,7 @@ internal sealed interface TafsirUiState {
 internal class TafsirViewModel(
     private val ayah: AyahKey,
     private val studyRepository: StudyRepository,
+    private val downloadedTafsirRepository: DownloadedTafsirRepository,
     private val session: StudySession,
     logger: Logger,
 ) : ViewModel() {
@@ -49,7 +51,17 @@ internal class TafsirViewModel(
             val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
-            val sections = tafsirSections(books.await().orEmpty(), entries.await().orEmpty(), study.await())
+            val downloaded =
+                async {
+                    log.loadOrNull("downloaded tafsirs of $ayah") { downloadedTafsirRepository.downloadedTafsirs(ayah) }
+                }
+            val sections =
+                tafsirSections(
+                    books.await().orEmpty(),
+                    entries.await().orEmpty(),
+                    study.await(),
+                    downloaded.await().orEmpty(),
+                )
             mutableState.value =
                 if (sections.isEmpty()) {
                     TafsirUiState.Unavailable
