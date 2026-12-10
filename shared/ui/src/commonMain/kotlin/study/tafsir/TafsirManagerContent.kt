@@ -46,7 +46,6 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -201,7 +200,7 @@ private fun TafsirRow(
                 color = colors.text,
             )
             Text(text = tafsir.authorArabic, fontSize = 13.sp, color = colors.secondaryText, maxLines = 2)
-            Text(text = localizedSize(tafsir.sizeBytes), fontSize = 12.sp, color = colors.tertiaryText)
+            Text(text = sizeLabel(tafsir.sizeBytes), fontSize = 12.sp, color = colors.tertiaryText)
         }
         Spacer(Modifier.width(8.dp))
         TafsirAction(tafsir, state, onDownload, onDelete)
@@ -318,16 +317,11 @@ private fun ProgressSlot(
     }
 }
 
-/** [bytes] as a size label in the current language, e.g. «1.2 MB» or «١٫٢ ميغابايت». */
+/** [bytes] as a size label in Arabic digits, e.g. «١٫٢ ميغابايت». */
 @Composable
-private fun localizedSize(bytes: Long): String {
+private fun sizeLabel(bytes: Long): String {
     val size = fileSize(bytes)
-    val amount =
-        if (isArabicUi()) {
-            size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
-        } else {
-            size.amount
-        }
+    val amount = size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
     val unit =
         when (size.unit) {
             FileSize.SizeUnit.KB -> Res.string.study_tafsir_manager_size_kb

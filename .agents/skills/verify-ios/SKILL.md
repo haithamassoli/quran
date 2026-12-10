@@ -1,6 +1,6 @@
 ---
 name: verify-ios
-description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on iOS
@@ -44,12 +44,14 @@ Write down the simulator's appearance to put it back at the end: `xcrun simctl u
 xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination "id=<UDID>" -derivedDataPath build/ios-derived CODE_SIGNING_ALLOWED=NO [QURAN_PACK_DIR=...] build
 xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulator/AyWaBayan.app
-xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan \
-  -AppleLanguages "(ar)" -AppleLocale ar
+xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan
 ```
 
 The first build compiles the Kotlin framework and takes several minutes. `--terminate-running-process` matters:
-without it, a launch while the app runs brings the old process to the front, still in its old language.
+without it, a launch while the app runs brings the old process to the front, still running the old build.
+
+Do not pass `-AppleLanguages` at launch: a launch argument overrides the language `AppLanguage.swift` sets, so the
+app would not run as it does on a reader's phone.
 
 If your harness offers device tools (a device panel, `agent-device`), use them with the same UDID for taps,
 swipes and screenshots.
@@ -59,10 +61,10 @@ swipes and screenshots.
 - Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
   harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
   study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
-- Relaunch in English, with `--terminate-running-process` and `-AppleLanguages "(en)" -AppleLocale en_US`, and
-  check again.
-- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
-  English text keeps its punctuation at its end, directional icons point the right way.
+- The app must be in Arabic, system text included (the text selection menu), whatever the language of the
+  simulator.
+- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
+  Latin text keeps its punctuation at its end, directional icons point the right way.
 - Sheets and the index drawer: open and dismiss them, including with a swipe.
 - Dark mode, when you changed colours: `xcrun simctl ui <UDID> appearance dark`.
 
@@ -72,7 +74,7 @@ Restore the appearance you recorded, then release the lease if you have one; do 
 
 End with one line:
 
-- `PASS`: you saw every changed screen work, in both languages.
+- `PASS`: you saw every changed screen work.
 - `FAIL: <what is wrong>`: the app does something wrong.
 - `BLOCKED: <reason>`: you could not check (no simulator, no pack for a reader change, a build that does not
   start).

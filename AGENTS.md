@@ -18,7 +18,7 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
      CI) refuses pack file types, pack folders and large files in the index.
    - Not enforced, so on you: pack text pasted into an allowed file (a test, a fixture, a doc), and anything sent
      outside git.
-2. **The native app is right to left in every language; the web app follows the language.** Read
+2. **The apps are in Arabic only and laid out right to left.** Read
    [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon.
 3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
    and plugins in `gradle/libs.versions.toml`. In `.github/workflows/ci.yml`, ruff and zizmor are pinned in its
@@ -68,8 +68,8 @@ A change is done when each surface it reaches is handled. Walk this list and say
 
 - **Who uses the code?** `shared/core` reaches Android, iOS and, through `@aywabayan/core`, the web app.
   `shared/data` and `shared/ui` reach Android and iOS.
-- **Both languages.** Arabic (default) and English: strings in `shared/ui/src/commonMain/composeResources/values`
-  and `values-ar`, and in `apps/web/messages/`.
+- **Arabic only.** The apps have no other language: strings in `shared/ui/src/commonMain/composeResources/values`
+  and in `apps/web/messages/ar.json`. Do not add another language or a translation folder.
 - **Right to left.** The rules in [docs/rtl.md](docs/rtl.md).
 - **Light, dark and black backgrounds** when you touched colours.
 - **No data pack.** CI and fresh worktrees have none; the app must still build and show its "pack missing" state.
@@ -101,7 +101,7 @@ A change is done when each surface it reaches is handled. Walk this list and say
 Procedures that are loaded only when needed live in `.agents/skills/<name>/SKILL.md`; `.claude/skills` is a link
 to that folder, so every agent reads the same copy.
 
-- `verify-web`, `verify-android`, `verify-ios`: run the app, look at the change in both languages, report PASS,
+- `verify-web`, `verify-android`, `verify-ios`: run the app, look at the change, report PASS,
   FAIL or BLOCKED.
 - `export-kotlin-to-web`: expose `shared/core` logic to the web app.
 

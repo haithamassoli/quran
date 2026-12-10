@@ -4,8 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 
 /**
- * The text shared from the ayah sheet: the ayah between ornate brackets, then «[البقرة: ٦٧]». The reference is
- * always Arabic because it cites Arabic text, whatever the UI language.
+ * The text shared from the ayah sheet: the ayah between ornate brackets, then «[البقرة: ٦٧]».
  */
 internal fun ayahShareText(
     text: String,

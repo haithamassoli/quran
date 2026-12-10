@@ -36,8 +36,6 @@ describe("listSurahs", () => {
   it("fills in every field", () => {
     for (const surah of surahs) {
       expect(surah.nameArabic).not.toBe("");
-      expect(surah.nameTransliterated).not.toBe("");
-      expect(surah.nameEnglish).not.toBe("");
       expect(surah.ayahCount).toBeGreaterThan(0);
       expect(["makkah", "madinah"]).toContain(surah.revelationPlace);
     }

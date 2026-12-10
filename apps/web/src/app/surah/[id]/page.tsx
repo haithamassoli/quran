@@ -1,14 +1,14 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Star } from "@/components/star";
-import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
 import { adjacentSurahs, findSurahByParam, listSurahs, type Surah } from "@/lib/quran";
-import { localizedUrl, pageAlternates, surahPath } from "@/lib/site";
+import { surahPath } from "@/lib/site";
 
-type Props = PageProps<"/[locale]/surah/[id]">;
+type Props = PageProps<"/surah/[id]">;
 
 /**
  * `params` is awaited outside <Suspense> on purpose. All 114 surahs are prerendered, so links
@@ -28,24 +28,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
 
-  const locale = await getLocale();
   const t = await getTranslations();
-  const name = locale === "ar" ? surah.nameArabic : surah.nameTransliterated;
-  const title = t("Surah.name", { name });
+  const title = t("Surah.name", { name: surah.nameArabic });
   const description = t("SurahPage.metaDescription", {
-    name,
-    meaning: surah.nameEnglish,
-    number: formatNumber(locale, surah.number),
+    name: surah.nameArabic,
+    number: formatNumber(surah.number),
     place: t(`Surah.revelation.${surah.revelationPlace}`),
-    ayahs: formatNumber(locale, surah.ayahCount),
+    ayahs: formatNumber(surah.ayahCount),
   });
   const pathname = surahPath(surah.number);
 
   return {
     title,
     description,
-    alternates: pageAlternates(locale, pathname),
-    openGraph: { title, description, url: localizedUrl(locale, pathname) },
+    alternates: { canonical: pathname },
+    openGraph: { title, description, url: pathname },
   };
 }
 
@@ -56,11 +53,8 @@ export default async function SurahPage({ params }: Props) {
     notFound();
   }
 
-  const locale = await getLocale();
   const t = await getTranslations();
   const { previous, next } = adjacentSurahs(surah.number);
-  // The frame always carries the Arabic name, whatever the page language.
-  const tArabic = await getTranslations({ locale: "ar", namespace: "Surah" });
 
   return (
     <article className="mx-auto max-w-3xl px-6 sm:px-8">
@@ -76,28 +70,16 @@ export default async function SurahPage({ params }: Props) {
 
       <header className="pt-8 pb-10 text-center sm:pt-12">
         <h1>
-          <span
-            lang="ar"
-            dir="rtl"
-            className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]"
-          >
+          <span className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]">
             <span className="surah-frame-star surah-frame-star-start">
               <Star className="size-9" />
             </span>
-            {tArabic("name", { name: surah.nameArabic })}
+            {t("Surah.name", { name: surah.nameArabic })}
             <span className="surah-frame-star surah-frame-star-end">
               <Star className="size-9" />
             </span>
           </span>
-          {locale === "ar" ? null : (
-            <span className="mt-8 block text-3xl font-medium">
-              {t("Surah.name", { name: surah.nameTransliterated })}
-            </span>
-          )}
         </h1>
-        {locale === "ar" ? null : (
-          <p className="mt-1 text-lg text-muted-foreground">{surah.nameEnglish}</p>
-        )}
       </header>
 
       <section aria-labelledby="surah-details">
@@ -105,8 +87,8 @@ export default async function SurahPage({ params }: Props) {
           {t("SurahPage.details")}
         </h2>
         <dl className="grid grid-cols-3 divide-x border-y text-center">
-          <Detail term={t("SurahPage.order")}>{formatNumber(locale, surah.number)}</Detail>
-          <Detail term={t("SurahPage.ayahCount")}>{formatNumber(locale, surah.ayahCount)}</Detail>
+          <Detail term={t("SurahPage.order")}>{formatNumber(surah.number)}</Detail>
+          <Detail term={t("SurahPage.ayahCount")}>{formatNumber(surah.ayahCount)}</Detail>
           <Detail term={t("SurahPage.revelation")}>
             {t(`Surah.revelation.${surah.revelationPlace}`)}
           </Detail>
@@ -144,7 +126,7 @@ function Detail({ term, children }: { term: string; children: React.ReactNode })
   );
 }
 
-async function PagerLink({
+function PagerLink({
   surah,
   label,
   direction,
@@ -153,7 +135,6 @@ async function PagerLink({
   label: string;
   direction: "previous" | "next";
 }) {
-  const locale = await getLocale();
   const Chevron = direction === "previous" ? ChevronLeft : ChevronRight;
 
   return (
@@ -170,11 +151,7 @@ async function PagerLink({
       />
       <span className="min-w-0">
         <span className="block text-sm text-muted-foreground">{label}</span>
-        {locale === "ar" ? (
-          <span className="block font-naskh text-2xl leading-[1.5]">{surah.nameArabic}</span>
-        ) : (
-          <span className="block text-lg font-medium">{surah.nameTransliterated}</span>
-        )}
+        <span className="block font-naskh text-2xl leading-[1.5]">{surah.nameArabic}</span>
       </span>
     </Link>
   );

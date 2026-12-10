@@ -30,8 +30,7 @@ import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -75,7 +74,7 @@ internal fun TafsirContent(
             TopAppBar(
                 title = {
                     Text(
-                        text = stringResource(Res.string.study_tafsir_title, ayah.reference(isArabicUi())),
+                        text = stringResource(Res.string.study_tafsir_title, ayah.arabicReference()),
                         fontSize = 22.sp,
                         color = colors.text,
                     )

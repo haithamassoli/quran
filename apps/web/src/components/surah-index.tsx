@@ -3,9 +3,9 @@
 import { Button } from "@aywabayan/ui/components/button";
 import { Input } from "@aywabayan/ui/components/input";
 import { Search, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
-import { Link } from "@/i18n/navigation";
 import { formatNumber } from "@/lib/format";
 import { hasSearchTerm, type Surah, searchSurahNumbers } from "@/lib/quran";
 import { surahPath } from "@/lib/site";
@@ -18,7 +18,6 @@ interface SurahIndexProps {
 
 export function SurahIndex({ surahs }: SurahIndexProps) {
   const t = useTranslations("Home");
-  const locale = useLocale();
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -85,7 +84,7 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
         {searching
           ? t("resultCount", {
               count: visible.length,
-              formatted: formatNumber(locale, visible.length),
+              formatted: formatNumber(visible.length),
             })
           : null}
       </p>
@@ -122,10 +121,9 @@ function pickSurahs(surahs: Surah[], numbers: number[]): Surah[] {
 
 function SurahRow({ surah }: { surah: Surah }) {
   const t = useTranslations("Surah");
-  const locale = useLocale();
   const ayahs = t("ayahs", {
     count: surah.ayahCount,
-    formatted: formatNumber(locale, surah.ayahCount),
+    formatted: formatNumber(surah.ayahCount),
   });
   const revelation = t(`revelation.${surah.revelationPlace}`);
 
@@ -135,34 +133,13 @@ function SurahRow({ surah }: { surah: Surah }) {
       className="group -mx-2 flex items-center gap-4 rounded-md px-2 py-3 transition-colors hover:bg-muted"
     >
       <Star className="transition-colors group-hover:text-primary">
-        {formatNumber(locale, surah.number)}
+        {formatNumber(surah.number)}
       </Star>
-      {locale === "ar" ? (
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="block font-naskh text-[1.625rem] leading-[1.5]">
-              {surah.nameArabic}
-            </span>
-            <span className="block text-sm text-muted-foreground">{revelation}</span>
-          </span>
-          <span className="shrink-0 text-sm text-muted-foreground">{ayahs}</span>
-        </>
-      ) : (
-        <>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[1.0625rem] font-medium">{surah.nameTransliterated}</span>
-            <span className="block text-sm text-muted-foreground">{surah.nameEnglish}</span>
-          </span>
-          <span className="flex shrink-0 flex-col items-end">
-            <span lang="ar" dir="rtl" className="font-naskh text-[1.375rem] leading-[1.6]">
-              {surah.nameArabic}
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {revelation}, {ayahs}
-            </span>
-          </span>
-        </>
-      )}
+      <span className="min-w-0 flex-1">
+        <span className="block font-naskh text-[1.625rem] leading-[1.5]">{surah.nameArabic}</span>
+        <span className="block text-sm text-muted-foreground">{revelation}</span>
+      </span>
+      <span className="shrink-0 text-sm text-muted-foreground">{ayahs}</span>
     </Link>
   );
 }

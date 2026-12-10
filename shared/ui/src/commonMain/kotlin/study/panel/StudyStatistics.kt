@@ -17,11 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.SurahStatistics
 import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_none
@@ -67,15 +66,15 @@ internal fun WordStatistics(study: WordStudy) {
     Column {
         val rows =
             listOfNotNull(
-                study.wordFrequency?.let { Res.string.study_word_count to localizedNumber(it) },
-                study.wordSurahCount?.let { Res.string.study_word_surahs to localizedNumber(it) },
-                study.wordAyahCount?.let { Res.string.study_word_ayahs to localizedNumber(it) },
-                study.wordRank?.let { Res.string.study_word_rank to localizedNumber(it) },
+                study.wordFrequency?.let { Res.string.study_word_count to it.toArabicIndicDigits() },
+                study.wordSurahCount?.let { Res.string.study_word_surahs to it.toArabicIndicDigits() },
+                study.wordAyahCount?.let { Res.string.study_word_ayahs to it.toArabicIndicDigits() },
+                study.wordRank?.let { Res.string.study_word_rank to it.toArabicIndicDigits() },
                 study.presentRoot?.let { Res.string.study_word_root to it },
-                study.rootFrequency?.let { Res.string.study_root_count to localizedNumber(it) },
-                study.rootSurahCount?.let { Res.string.study_root_surahs to localizedNumber(it) },
-                study.rootAyahCount?.let { Res.string.study_root_ayahs to localizedNumber(it) },
-                study.rootRank?.let { Res.string.study_root_rank to localizedNumber(it) },
+                study.rootFrequency?.let { Res.string.study_root_count to it.toArabicIndicDigits() },
+                study.rootSurahCount?.let { Res.string.study_root_surahs to it.toArabicIndicDigits() },
+                study.rootAyahCount?.let { Res.string.study_root_ayahs to it.toArabicIndicDigits() },
+                study.rootRank?.let { Res.string.study_root_rank to it.toArabicIndicDigits() },
             )
         rows.forEachIndexed { index, (label, value) ->
             if (index > 0) CardDivider()
@@ -91,7 +90,7 @@ internal fun SurahStatisticsCards(stats: SurahStatistics) {
     StatsCard(
         Res.string.study_stats_about,
         listOf(
-            Res.string.study_stats_order to localizedNumber(stats.revelationOrder),
+            Res.string.study_stats_order to stats.revelationOrder.toArabicIndicDigits(),
             Res.string.study_stats_period to stats.period,
             Res.string.study_stats_length to (stats.lengthClass ?: none),
             Res.string.study_stats_opening to (stats.opening ?: none),
@@ -100,7 +99,7 @@ internal fun SurahStatisticsCards(stats: SurahStatistics) {
     StatsCard(
         Res.string.study_stats_ayahs,
         listOf(
-            Res.string.study_stats_ayah_count to localizedNumber(stats.ayahCount),
+            Res.string.study_stats_ayah_count to stats.ayahCount.toArabicIndicDigits(),
             Res.string.study_stats_unique_ayahs to countOrNone(stats.uniqueAyahCount),
             Res.string.study_stats_repeated_ayahs to listOrNone(stats.repeatedAyahs),
         ),
@@ -133,16 +132,13 @@ internal fun SurahStatisticsCards(stats: SurahStatistics) {
 }
 
 @Composable
-private fun countOrNone(value: Int?): String =
-    value?.let { localizedNumber(it) } ?: stringResource(Res.string.study_none)
+private fun countOrNone(value: Int?): String = value?.toArabicIndicDigits() ?: stringResource(Res.string.study_none)
 
 /**
- * A `/`-separated source list («ز/ض/ظ») as «ز، ض، ظ»; its numbers (the repeated ayahs) in the UI's digits and
- * separated by the UI's comma.
+ * A `/`-separated source list («ز/ض/ظ») as «ز، ض، ظ», its numbers (the repeated ayahs) in Arabic-Indic digits.
  */
 @Composable
 private fun listOrNone(value: String?): String {
-    val arabic = isArabicUi()
     val items =
         value
             ?.split('/')
@@ -150,7 +146,7 @@ private fun listOrNone(value: String?): String {
             ?.filter { it.isNotEmpty() }
             .orEmpty()
     if (items.isEmpty()) return stringResource(Res.string.study_none)
-    return if (arabic) items.joinToString("، ").withArabicIndicDigits() else items.joinToString(", ")
+    return items.joinToString("، ").withArabicIndicDigits()
 }
 
 @Composable
@@ -191,7 +187,7 @@ private fun StatRow(
             fontWeight = FontWeight.SemiBold,
             color = colors.tint,
             // The end of the right-to-left row. TextAlign.End would follow the text's own direction (see AyWaBayanTheme)
-            // and push a wrapped English value to the right.
+            // and push a wrapped value that starts with a Latin letter to the right.
             textAlign = TextAlign.Left,
             modifier = Modifier.weight(1f, fill = false),
         )

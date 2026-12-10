@@ -49,8 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.ui.designsystem.components.displayName
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -92,7 +91,7 @@ internal fun ReaderTopBar(
         enter = slideInVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeIn(barTween()),
         exit = slideOutVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeOut(barTween()),
     ) {
-        // Laid out left to right on purpose: the index button stays on the drawer's (right) side in every language.
+        // Laid out left to right on purpose: the index button stays on the drawer's (right) side.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier =
@@ -180,13 +179,13 @@ private fun PagePreviewCard(
     guide: PageGuide?,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val surahNames = guide?.surahsOn(page).orEmpty().map { it.displayName() }
+    val surahNames = guide?.surahsOn(page).orEmpty().map { it.nameArabic }
     val juz = guide?.juzOf(page)
     val pageLine =
         if (juz != null) {
-            stringResource(Res.string.reader_page_and_juz, localizedNumber(page), localizedNumber(juz))
+            stringResource(Res.string.reader_page_and_juz, page.toArabicIndicDigits(), juz.toArabicIndicDigits())
         } else {
-            stringResource(Res.string.reader_page_number, localizedNumber(page))
+            stringResource(Res.string.reader_page_number, page.toArabicIndicDigits())
         }
     Column(
         modifier =
@@ -210,8 +209,8 @@ private fun PagePreviewCard(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
-                        // BasicText does not read the theme's text style (see AyWaBayanTheme). Without this the
-                        // transliterated names of an English UI would be listed right to left, last surah first.
+                        // BasicText does not read the theme's text style (see AyWaBayanTheme), so it takes the
+                        // direction of its text here as every other text of the app does.
                         textDirection = TextDirection.Content,
                     ),
                 overflow = TextOverflow.Ellipsis,

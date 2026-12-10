@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
-import { directionOf, routing } from "@/i18n/routing";
-import "../globals.css";
+import "./globals.css";
 
 /*
  * Both faces are under the SIL Open Font License.
@@ -35,12 +34,7 @@ const ui = IBM_Plex_Sans_Arabic({
  */
 export const ensureStatic = "navigation";
 
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
-
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
   const t = await getTranslations("Site");
   const name = t("name");
 
@@ -49,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: name, template: `%s | ${name}` },
     description: t("description"),
     applicationName: name,
-    openGraph: { type: "website", siteName: name, locale },
+    openGraph: { type: "website", siteName: name, locale: "ar" },
     formatDetection: { telephone: false },
   };
 }
@@ -61,14 +55,13 @@ export const viewport: Viewport = {
   ],
 };
 
-export default async function LocaleLayout({ children }: LayoutProps<"/[locale]">) {
-  const locale = await getLocale();
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   const t = await getTranslations("Site");
 
   return (
     <html
-      lang={locale}
-      dir={directionOf(locale)}
+      lang="ar"
+      dir="rtl"
       className={`${ui.variable} ${naskh.variable}`}
       // next-themes sets data-theme on <html> before hydration.
       suppressHydrationWarning

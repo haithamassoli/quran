@@ -22,8 +22,6 @@ export interface Surah {
   /** Position in the mushaf, 1 to 114. */
   number: number;
   nameArabic: string;
-  nameTransliterated: string;
-  nameEnglish: string;
   ayahCount: number;
   revelationPlace: RevelationPlace;
 }
@@ -43,8 +41,6 @@ function toSurah(info: SurahInfo): Surah {
   return {
     number: info.number,
     nameArabic: info.nameArabic,
-    nameTransliterated: info.nameTransliterated,
-    nameEnglish: info.nameEnglish,
     ayahCount: info.ayahCount,
     revelationPlace: info.revelationPlace === "madinah" ? "madinah" : "makkah",
   };

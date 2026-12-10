@@ -1,6 +1,6 @@
 ---
 name: verify-android
-description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on Android
@@ -51,14 +51,16 @@ adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restar
 - Take screenshots of the screens you changed: `adb exec-out screencap -p > <scratch dir>/<name>.png`, or the
   harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
   study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
-- Check Arabic and English. Changing the app locale restarts the app in that language:
+- When the change touches text or layout, check that the app stays in Arabic in another language. Set one,
+  then restart the app: it sets its language back to Arabic as it starts.
 
   ```sh
-  adb shell cmd locale set-app-locales com.haithamassoli.aywabayan --locales en   # then ar
+  adb shell cmd locale set-app-locales com.haithamassoli.aywabayan --locales en
+  adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity
   ```
 
-- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
-  English text keeps its punctuation at its end, directional icons point the right way.
+- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,
+  Latin text keeps its punctuation at its end, directional icons point the right way.
 - Check dark mode when you changed colours: `adb shell cmd uimode night yes`.
 
 ## 6. Put the device back and report
@@ -68,7 +70,7 @@ after `--locales` for an empty list) and `cmd uimode night` with the recorded mo
 
 End with one line:
 
-- `PASS`: you saw every changed screen work, in both languages.
+- `PASS`: you saw every changed screen work.
 - `FAIL: <what is wrong>`: the app does something wrong.
 - `BLOCKED: <reason>`: you could not check (no device, no pack for a reader change, a build that does not start).
 

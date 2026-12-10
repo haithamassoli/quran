@@ -1,50 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Bookmarks (الفواصل): the colours as listed, and the full bookmark name. -->
-    <string name="bookmark_color_red">Red</string>
-    <string name="bookmark_color_yellow">Yellow</string>
-    <string name="bookmark_color_green">Green</string>
-    <string name="bookmark_color_blue">Blue</string>
-    <string name="bookmark_color_orange">Orange</string>
-    <string name="bookmark_color_purple">Purple</string>
-    <string name="bookmark_name_red">Red bookmark</string>
-    <string name="bookmark_name_yellow">Yellow bookmark</string>
-    <string name="bookmark_name_green">Green bookmark</string>
-    <string name="bookmark_name_blue">Blue bookmark</string>
-    <string name="bookmark_name_orange">Orange bookmark</string>
-    <string name="bookmark_name_purple">Purple bookmark</string>
+    <string name="bookmark_color_red">الأحمر</string>
+    <string name="bookmark_color_yellow">الأصفر</string>
+    <string name="bookmark_color_green">الأخضر</string>
+    <string name="bookmark_color_blue">الأزرق</string>
+    <string name="bookmark_color_orange">البرتقالي</string>
+    <string name="bookmark_color_purple">البنفسجي</string>
+    <string name="bookmark_name_red">الفاصل الأحمر</string>
+    <string name="bookmark_name_yellow">الفاصل الأصفر</string>
+    <string name="bookmark_name_green">الفاصل الأخضر</string>
+    <string name="bookmark_name_blue">الفاصل الأزرق</string>
+    <string name="bookmark_name_orange">الفاصل البرتقالي</string>
+    <string name="bookmark_name_purple">الفاصل البنفسجي</string>
     <!-- The ayah (Al-Baqarah: 66), the page number. -->
-    <string name="bookmark_location">%1$s - Page %2$s</string>
-    <string name="bookmark_time_am">AM</string>
-    <string name="bookmark_time_pm">PM</string>
+    <string name="bookmark_location">%1$s - الصفحة %2$s</string>
+    <string name="bookmark_time_am">ص</string>
+    <string name="bookmark_time_pm">م</string>
     <!-- The bookmark name. -->
-    <string name="bookmark_remove">Delete %1$s</string>
-    <string name="bookmark_edit">Edit %1$s</string>
+    <string name="bookmark_remove">حذف %1$s</string>
+    <string name="bookmark_edit">تعديل %1$s</string>
 
     <!-- Ayah sheet -->
-    <string name="bookmark_other">Other bookmark…</string>
-    <string name="bookmark_new">New bookmark…</string>
+    <string name="bookmark_other">فاصل آخر…</string>
+    <string name="bookmark_new">فاصل جديد…</string>
 
     <!-- Bookmark dialog -->
-    <string name="bookmark_dialog_new">New bookmark</string>
-    <string name="bookmark_dialog_edit">Bookmark name</string>
-    <string name="bookmark_dialog_save">Done</string>
-    <string name="bookmark_dialog_cancel">Cancel</string>
+    <string name="bookmark_dialog_new">فاصل جديد</string>
+    <string name="bookmark_dialog_edit">اسم الفاصل</string>
+    <string name="bookmark_dialog_save">تم</string>
+    <string name="bookmark_dialog_cancel">إلغاء</string>
 
     <!-- Bookmarks tab of the index -->
-    <string name="bookmarks_title">Bookmarks</string>
-    <string name="bookmarks_edit">Edit</string>
-    <string name="bookmarks_done">Done</string>
-    <string name="bookmarks_empty">Long-press an ayah and pick a bookmark to see it here.</string>
+    <string name="bookmarks_title">الفواصل</string>
+    <string name="bookmarks_edit">تحرير</string>
+    <string name="bookmarks_done">تم</string>
+    <string name="bookmarks_empty">اضغط مطولًا على آية ثم اختر فاصلًا ليظهر هنا.</string>
 
     <!-- Recently read (آخر القراءات), in the bookmarks tab -->
-    <string name="recent_title">Recently read</string>
+    <string name="recent_title">آخر القراءات</string>
     <!-- The page, the juz. -->
-    <string name="recent_page">Page %1$s - Juz %2$s</string>
+    <string name="recent_page">الصفحة %1$s - الجزء %2$s</string>
     <!-- The first page read, the last page read, the juz of the last one. -->
-    <string name="recent_pages">Pages %1$s to %2$s - Juz %3$s</string>
+    <string name="recent_pages">من الصفحة %1$s إلى %2$s - الجزء %3$s</string>
     <!-- Title of a row when the page names no surah. -->
-    <string name="recent_page_title">Page %1$s</string>
+    <string name="recent_page_title">الصفحة %1$s</string>
     <!-- The row title (the surah names). -->
-    <string name="recent_remove">Remove %1$s from recently read</string>
+    <string name="recent_remove">حذف %1$s من آخر القراءات</string>
 </resources>

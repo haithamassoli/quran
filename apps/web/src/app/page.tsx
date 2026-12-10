@@ -1,22 +1,19 @@
 import type { Metadata } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { SurahIndex } from "@/components/surah-index";
 import { formatNumber } from "@/lib/format";
 import { ayahCount, listSurahs, surahCount } from "@/lib/quran";
-import { pageAlternates } from "@/lib/site";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = await getLocale();
   const t = await getTranslations("Home");
 
   return {
     title: t("title"),
-    alternates: pageAlternates(locale),
+    alternates: { canonical: "/" },
   };
 }
 
 export default async function HomePage() {
-  const locale = await getLocale();
   const t = await getTranslations("Home");
 
   return (
@@ -27,8 +24,8 @@ export default async function HomePage() {
         </h1>
         <p className="mt-1 text-muted-foreground">
           {t("summary", {
-            surahs: formatNumber(locale, surahCount),
-            ayahs: formatNumber(locale, ayahCount),
+            surahs: formatNumber(surahCount),
+            ayahs: formatNumber(ayahCount),
           })}
         </p>
       </div>
