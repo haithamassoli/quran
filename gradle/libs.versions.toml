@@ -19,6 +19,7 @@ androidx-lifecycle = "2.11.0"
 androidx-navigation3 = "1.2.0"
 androidx-room = "3.0.3"
 androidx-sqlite = "2.7.1"
+# Upgrading past 1.13.0: drop trackFlingsOnScreen() in the iOS MainViewController once CMP-10830 is fixed.
 compose-multiplatform = "1.13.0"
 kermit = "2.2.0"
 koin = "4.2.2"

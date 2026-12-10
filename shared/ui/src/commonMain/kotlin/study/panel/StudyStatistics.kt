@@ -190,7 +190,9 @@ private fun StatRow(
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = colors.tint,
-            textAlign = TextAlign.End,
+            // The end of the right-to-left row. TextAlign.End would follow the text's own direction (see QuranTheme)
+            // and push a wrapped English value to the right.
+            textAlign = TextAlign.Left,
             modifier = Modifier.weight(1f, fill = false),
         )
     }

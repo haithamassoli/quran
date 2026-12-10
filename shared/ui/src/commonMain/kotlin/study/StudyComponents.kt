@@ -36,9 +36,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -47,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -70,6 +75,7 @@ internal fun StudySheet(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val bodyFling = remember { BodyFlingToSheet() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         // Hidden or fully expanded only: the sheets are short enough that a half-open state would only add a step.
@@ -78,8 +84,44 @@ internal fun StudySheet(
         containerColor = QuranThemeTokens.colors.groupedBackground,
         contentColor = QuranThemeTokens.colors.text,
         dragHandle = null,
-        content = content,
-    )
+    ) {
+        // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
+        Column(Modifier.nestedScroll(bodyFling), content = content)
+    }
+}
+
+/**
+ * Gives the sheet the release velocity of a drag that pulled it down by its scrolling body.
+ *
+ * Once a body is scrolled to its top, the rest of a downward drag moves the sheet, and on release the body flings
+ * first and hands the sheet what it did not use. On iOS a scroll container swallows a fling slower than 500 px/s
+ * without moving, as UIScrollView does, so the sheet would settle as if the finger had stopped: it would close only
+ * when pulled past half its height, where the same drag by the header closes it after 56 dp. When the drag moved
+ * the sheet and the body kept the whole fling, this passes it on. Android's scroll containers hand back what they
+ * cannot scroll, so nothing changes there.
+ */
+private class BodyFlingToSheet : NestedScrollConnection {
+    private var movedSheet = false
+
+    override fun onPostScroll(
+        consumed: Offset,
+        available: Offset,
+        source: NestedScrollSource,
+    ): Offset {
+        // What the body leaves of a drag goes to the sheet.
+        if (source == NestedScrollSource.UserInput && available.y != 0f) movedSheet = true
+        return Offset.Zero
+    }
+
+    override suspend fun onPostFling(
+        consumed: Velocity,
+        available: Velocity,
+    ): Velocity {
+        val swallowed = movedSheet && available.y == 0f
+        movedSheet = false
+        // The sheet, the next parent, receives what is available minus what this returns.
+        return if (swallowed) Velocity(0f, -consumed.y) else Velocity.Zero
+    }
 }
 
 /**
