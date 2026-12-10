@@ -299,7 +299,8 @@ private class FakePackFiles : DataPackFiles {
     override suspend fun font(font: PackFont): ByteArray? = null
 }
 
-private class FakeImageBitmap(
+/** A bitmap that only knows the file it was decoded from; real bitmaps need the platform's graphics. */
+internal class FakeImageBitmap(
     val name: String,
 ) : ImageBitmap {
     override val width: Int = 1
