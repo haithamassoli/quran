@@ -66,6 +66,9 @@ packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
 tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
+tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
+AGENTS.md, CLAUDE.md, docs/,
+.agents/skills/                         guide, topic docs and skills for coding agents
 package.json, pnpm-workspace.yaml,
 turbo.json, biome.json                  pnpm workspace root
 .github/workflows/ci.yml                CI
@@ -138,7 +141,7 @@ python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-da
 
 Without a pack the apps still build, and then report the pack as missing.
 
-`-Pquran.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
+`-Paywabayan.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
 
 ### Android
 
@@ -175,6 +178,7 @@ Web (pnpm, run from the repository root):
 | `pnpm e2e` | Playwright end-to-end tests against the production build |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
+| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`) |
 | `pnpm check:deps` | sherif: consistency of dependencies across the workspace |
 | `pnpm knip` | knip: unused files, exports and dependencies |
 
@@ -231,13 +235,15 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun getJuzOf(surah: Int, ayah: Int): Int? = juzOf(surah, ayah)
    ```
 
-3. Rebuild the package. The KDoc comment ends up in the `.d.mts` file.
+3. Add the name to the export lists of the package entry, `shared/core/src/jsMain/entry/aywabayan-core.mjs` and `aywabayan-core.d.mts`. The package re-exports a fixed list of names from the compiled module; a name missing there does not reach the web app.
+
+4. Rebuild the package. The KDoc comment ends up in the generated `aywabayan-core-kotlin.d.mts` file.
 
    ```sh
    pnpm --filter @aywabayan/core build
    ```
 
-4. Use it in the web app through `apps/web/src/lib/quran.ts`.
+5. Use it in the web app through `apps/web/src/lib/quran.ts`.
 
    ```ts
    import { getJuzOf } from "@aywabayan/core";
@@ -282,7 +288,9 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job looks at the changed paths and starts only the jobs that are affected.
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job runs `tools/changes.mjs`, which maps the changed paths to the jobs below and starts only those (`pnpm check:changed` uses the same rules locally). A path no rule covers starts every job, and so does a failure to compute the diff. The same job runs the tests of those rules and of `pnpm check:changed` (`node --test tools/changes.test.mjs tools/check-changed.test.mjs`).
+
+The table summarises the rules; `tools/changes.mjs` is the authority.
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
@@ -290,7 +298,7 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 | `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
-| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
+| `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
 | `kotlin` | Ubuntu | `shared`, `apps/android`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, debug APK (uploaded as an artifact), Android Lint |
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |

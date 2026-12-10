@@ -1,0 +1,80 @@
+---
+name: verify-ios
+description: Build and run the Ay wa Bayan iOS app on a simulator to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/ios when tests alone cannot show the result (layout, RTL, gestures, sheets, pack loading). Needs macOS with Xcode. Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+---
+
+# Verify on iOS
+
+Unit tests do not show a layout. Run the app and look at what changed. This needs macOS with Xcode; on any
+other OS report BLOCKED.
+
+## 1. Get a simulator
+
+Simulators may be shared with other agents and with the user.
+
+- **If `simpilot` is installed** (`command -v simpilot`), the machine has a shared simulator pool. Lease one:
+
+  ```sh
+  simpilot acquire --project . --task minimal --owner "<agent/thread>"
+  ```
+
+  It prints `SIMPILOT_UDID` and `SIMPILOT_TOKEN`. Use only that UDID, run `simpilot heartbeat --token <TOKEN>` at
+  least every 10 minutes, and **release the lease however the verification ends**, including a failed build or
+  check, or stopping early: `simpilot release --token <TOKEN>`. Never boot, shut down, erase or delete
+  simulators yourself, and never use `booted` as a device name.
+- **Otherwise** use a simulator the user names, or one that is already booted (`xcrun simctl list devices booted`),
+  always by its UDID. Do not create or erase simulators unless the user asked for it.
+
+Touch only this app on this simulator: do not terminate, uninstall or reset other apps.
+
+## 2. Make sure the data pack is there
+
+The Xcode build phase "Bundle Quran data pack" copies `build/quran-pack/quran-data` into the app. In a git
+worktree there is none: pass `QURAN_PACK_DIR=<main checkout>/build/quran-pack/quran-data` as a build setting.
+Without a pack the app only shows its "data pack missing" screen.
+
+## 3. Record what you will change
+
+Write down the simulator's appearance to put it back at the end: `xcrun simctl ui <UDID> appearance` (prints
+`light` or `dark`). The language is passed at launch and changes nothing on the simulator.
+
+## 4. Build, install, launch
+
+```sh
+xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination "id=<UDID>" -derivedDataPath build/ios-derived CODE_SIGNING_ALLOWED=NO [QURAN_PACK_DIR=...] build
+xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulator/AyWaBayan.app
+xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan \
+  -AppleLanguages "(ar)" -AppleLocale ar
+```
+
+The first build compiles the Kotlin framework and takes several minutes. `--terminate-running-process` matters:
+without it, a launch while the app runs brings the old process to the front, still in its old language.
+
+If your harness offers device tools (a device panel, `agent-device`), use them with the same UDID for taps,
+swipes and screenshots.
+
+## 5. Check the change
+
+- Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
+  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
+  study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
+- Relaunch in English, with `--terminate-running-process` and `-AppleLanguages "(en)" -AppleLocale en_US`, and
+  check again.
+- Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
+  English text keeps its punctuation at its end, directional icons point the right way.
+- Sheets and the index drawer: open and dismiss them, including with a swipe.
+- Dark mode, when you changed colours: `xcrun simctl ui <UDID> appearance dark`.
+
+## 6. Put the simulator back and report
+
+Restore the appearance you recorded, then release the lease if you have one; do both whatever the outcome.
+
+End with one line:
+
+- `PASS`: you saw every changed screen work, in both languages.
+- `FAIL: <what is wrong>`: the app does something wrong.
+- `BLOCKED: <reason>`: you could not check (no simulator, no pack for a reader change, a build that does not
+  start).
+
+Then list what you looked at and the screenshot paths. A screen you did not see is not covered by PASS.

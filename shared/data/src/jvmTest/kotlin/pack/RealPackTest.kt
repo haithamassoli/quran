@@ -40,7 +40,7 @@ import kotlin.time.measureTimedValue
  *
  * Gradle passes the pack folder as the `QURAN_PACK_DIR` system property: the `QURAN_PACK_DIR` environment
  * variable, which names the `quran-data` folder itself, else `<aywabayan.packDir>/quran-data` for the Gradle property
- * `-Pquran.packDir`, which names its parent, else `build/quran-pack/quran-data`. The tests are skipped when the
+ * `-Paywabayan.packDir`, which names its parent, else `build/quran-pack/quran-data`. The tests are skipped when the
  * default folder holds no pack (CI), and fail when a pack was named explicitly but is not there.
  */
 class RealPackTest {

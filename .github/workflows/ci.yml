@@ -39,10 +39,10 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read # paths-filter lists a pull request's files through the API
     outputs:
       # Everything runs on a manual run and on the push that creates the branch
-      # (there is no previous commit to diff against). Otherwise the filters decide.
+      # (there is no previous commit to diff against). Otherwise the rules in
+      # tools/changes.mjs decide; pnpm check:changed uses the same rules.
       web: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.web == 'true' }}
       kotlin: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.kotlin == 'true' }}
       ios: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.ios == 'true' }}
@@ -50,73 +50,35 @@ jobs:
       swift: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.swift == 'true' }}
       workflows: ${{ github.event_name == 'workflow_dispatch' || github.event.created == true || steps.filter.outputs.workflows == 'true' }}
     steps:
-      # On a push the filter compares commits with git; the repository is public,
-      # so that needs no stored credentials.
+      # A pull request is checked out as its merge commit; depth 2 brings its
+      # first parent, the base branch. A push fetches the commit it replaced;
+      # the repository is public, so that needs no stored credentials.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
 
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Test the change detection
+        run: node --test tools/changes.test.mjs tools/check-changed.test.mjs
+
+      # Prints web=true|false, kotlin=..., one line per area. When the diff
+      # cannot be computed it turns every area on, so it never skips a job.
+      # Output that is not exactly one line per area fails the step (and so
+      # ci-ok) instead of leaving outputs empty, which would skip their jobs.
+      - name: Detect changes
         id: filter
         if: github.event_name != 'workflow_dispatch'
-        with:
-          # Pull requests are compared with their base branch, pushes to main
-          # with the commit main pointed at before the push.
-          filters: |
-            workflow: &workflow
-              - '.github/workflows/ci.yml'
-            # Gradle configures every project on every invocation, so the build
-            # setup is an input of all three jobs, the web one included: it
-            # builds @aywabayan/core with Gradle.
-            gradle: &gradle
-              - 'gradle/**'
-              - 'build-logic/**'
-              - '**/*.gradle.kts'
-              - 'gradle.properties'
-              - 'gradlew'
-              - 'gradlew.bat'
-            web:
-              - *workflow
-              - *gradle
-              - 'apps/web/**'
-              - 'packages/**'
-              # The Kotlin sources of @aywabayan/core: its JavaScript and its
-              # TypeScript declarations are generated from them.
-              - 'shared/core/**'
-              # Root package.json, turbo.json, biome.json, knip.json, renovate.json ...
-              # ("biome check ." lints every JSON file in the repository).
-              - '*.{json,jsonc}'
-              - 'pnpm-lock.yaml'
-              - 'pnpm-workspace.yaml'
-              - '.node-version'
-              - '.npmrc'
-            kotlin:
-              - *workflow
-              - *gradle
-              - 'shared/**'
-              - 'apps/android/**'
-              - '.editorconfig'
-              # detekt and Android Lint configuration.
-              - 'config/**'
-              # The shared/data JVM tests build their fixture databases from
-              # the frozen schemas of the pack builder.
-              - 'tools/quran-data/schema/**'
-            ios:
-              - *workflow
-              - *gradle
-              - 'shared/**'
-              - 'apps/ios/**'
-            tools:
-              - *workflow
-              - 'tools/quran-data/**'
-              - 'ruff.toml'
-            swift:
-              - *workflow
-              - 'apps/ios/**'
-              - '.swiftlint.yml'
-            # Every workflow, and the actionlint and zizmor configuration.
-            workflows:
-              - '.github/**'
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node tools/changes.mjs ci > "$RUNNER_TEMP/areas"
+          cat "$RUNNER_TEMP/areas"
+          node tools/changes.mjs check-output "$RUNNER_TEMP/areas"
+          cat "$RUNNER_TEMP/areas" >> "$GITHUB_OUTPUT"
 
   # Every run: nothing proprietary (data-pack inputs or outputs) and no
   # unexpectedly large file may reach this public repository.

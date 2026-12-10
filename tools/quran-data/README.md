@@ -61,7 +61,7 @@ Gradle property, resolved against the repository root, and defaults to `build/qu
 nothing else is needed. From a git worktree, point it at the pack of the main checkout:
 
 ```sh
-./gradlew :apps:android:assembleDebug -Pquran.packDir=<main-checkout>/build/quran-pack
+./gradlew :apps:android:assembleDebug -Paywabayan.packDir=<main-checkout>/build/quran-pack
 ```
 
 The iOS app gets the pack from the Xcode build phase "Bundle Quran data pack", which copies
