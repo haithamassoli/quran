@@ -185,7 +185,9 @@ private const val CHUNK_LENGTH = 1_500
 
 /**
  * A paragraph longer than this is also cut between sentences. High, because that cut shows as a line break the
- * source does not have; 4k characters still lay out in a few milliseconds, where the longest paragraph (25k) does not.
+ * source does not have, so that it falls only in the few paragraphs long enough (the longest has 25k characters) to
+ * make one long measure on their own. The value is a judgement, not a measurement: time the layout of a chunk on a
+ * release build before tuning it.
  */
 private const val LONG_PARAGRAPH = 4_000
 
