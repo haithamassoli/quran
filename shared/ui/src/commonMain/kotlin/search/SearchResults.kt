@@ -115,7 +115,9 @@ private fun LazyListScope.section(
     item(key = "header-${section.kind}", contentType = "header") {
         SectionHeader(section.kind.label, section.hits.size)
     }
-    items(section.hits, key = { it.key }, contentType = { "hit" }) { hit ->
+    // By kind: only ayah, juz and quarter rows have Quran text under their title, so a slot is reused for a row of
+    // the same layout.
+    items(section.hits, key = { it.key }, contentType = { it::class }) { hit ->
         HitRow(hit, hafs, onClick = { onOpen(hit) })
     }
 }
