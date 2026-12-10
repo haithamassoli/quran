@@ -145,5 +145,11 @@ private fun PageContent(
     )
 }
 
-/** Layouts kept by the shared text measurer: a few pages of marker numbers and titles. */
-private const val TEXT_LAYOUT_CACHE_SIZE = 64
+/**
+ * Layouts kept by the shared text measurer. The markers of the whole mushaf use 286 distinct number glyphs (about
+ * 10 a page, up to 40), and each page adds a few titles and its page number, which rarely repeat. Room for every
+ * glyph plus about two dozen pages of titles leaves a new page about two texts to measure, the ones that are new
+ * to it; with 64 layouts it measured about 9 to 14, as the glyphs pushed each other out. Each layout is one short
+ * line of one to a few words.
+ */
+private const val TEXT_LAYOUT_CACHE_SIZE = 384
