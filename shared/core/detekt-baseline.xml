@@ -1,0 +1,11 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LoopWithTooManyJumpStatements:ArabicNormalizer.kt:ArabicNormalizer$for</ID>
+    <ID>LoopWithTooManyJumpStatements:SurahSearch.kt:for</ID>
+    <ID>MagicNumber:Study.kt:3</ID>
+    <ID>ReturnCount:AyahKey.kt:AyahKey.Companion$fun parse: AyahKey?</ID>
+    <ID>ReturnCount:SurahSearch.kt:fun searchSurahs: List&lt;SurahInfo&gt;</ID>
+  </CurrentIssues>
+</SmellBaseline>
