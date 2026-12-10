@@ -95,8 +95,10 @@ private fun IndexRows(
 ) {
     ScrollToCurrentRow(list, listState)
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-        item(key = "title") { DrawerTitle(stringResource(Res.string.index_title)) }
-        items(list.rows, key = { it.key }) { row ->
+        item(key = "title", contentType = "title") { DrawerTitle(stringResource(Res.string.index_title)) }
+        // A juz header is a single Text and a row is a badge and two Texts: by kind, a row scrolled out is reused
+        // for one of its own layout, instead of a header slot being rebuilt into a row in the middle of a fling.
+        items(list.rows, key = { it.key }, contentType = { it::class }) { row ->
             when (row) {
                 is IndexRow.JuzHeader -> {
                     JuzHeader(row.juz, onClick = { onNavigateToPage(row.juz.startPage) })
