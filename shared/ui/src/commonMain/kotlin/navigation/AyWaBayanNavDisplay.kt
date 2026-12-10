@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
+import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 
 @Composable
@@ -34,11 +35,18 @@ internal fun AyWaBayanNavDisplay() {
                         initialPage = route.page,
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenTafsir = { key -> backStack.add(TafsirRoute(key.surah, key.ayah)) },
+                        onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                     )
                 }
                 entry<TafsirRoute> { route ->
                     TafsirScreen(
                         ayah = AyahKey(route.surah, route.ayah),
+                        onBack = { backStack.pop() },
+                        onOpenManager = { backStack.add(TafsirManagerRoute) },
+                    )
+                }
+                entry<TafsirPickerRoute> {
+                    TafsirPickerScreen(
                         onBack = { backStack.pop() },
                         onOpenManager = { backStack.add(TafsirManagerRoute) },
                     )

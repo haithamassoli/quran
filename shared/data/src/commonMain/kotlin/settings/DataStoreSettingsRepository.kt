@@ -56,10 +56,32 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[LAST_PAGE] = page }
     }
 
+    override val tafsirMode: Flow<Boolean> =
+        preferences.map { it[TAFSIR_MODE] ?: false }.distinctUntilChanged()
+
+    override suspend fun setTafsirMode(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[TAFSIR_MODE] = enabled }
+    }
+
+    // One string rather than a string set: a set does not keep the order the reader chose.
+    override val tafsirSelection: Flow<List<String>?> =
+        preferences
+            .map { preferences ->
+                preferences[TAFSIR_SELECTION]?.split(SELECTION_SEPARATOR)?.filter { it.isNotEmpty() }
+            }.distinctUntilChanged()
+
+    override suspend fun setTafsirSelection(ids: List<String>) {
+        require(ids.none { SELECTION_SEPARATOR in it }) { "A tafsir id cannot contain the separator: $ids" }
+        dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = ids.joinToString(SELECTION_SEPARATOR) }
+    }
+
     private companion object {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
         val LAST_PAGE = intPreferencesKey("last_page")
+        val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
+        val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
+        const val SELECTION_SEPARATOR = ","
     }
 }

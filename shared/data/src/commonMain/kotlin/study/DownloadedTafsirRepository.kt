@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.data.study
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
@@ -43,9 +44,27 @@ interface DownloadedTafsirRepository {
      */
     suspend fun delete(slug: String)
 
-    /** What the installed tafsirs hold for [key]; see [DownloadedTafsirTexts]. */
-    suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts
+    /**
+     * What the installed tafsirs hold for [key]; see [DownloadedTafsirTexts]. With [slugs], only those books are
+     * read: the tafsir mode reads a whole page of ayahs and needs the books the reader chose, not every one.
+     */
+    suspend fun downloadedTafsirs(
+        key: AyahKey,
+        slugs: Set<String>? = null,
+    ): DownloadedTafsirTexts
 }
+
+/**
+ * The book a downloaded tafsir's entries are filed under. Downloaded books use negative ids, apart from the bundled
+ * ones (1..6); the catalog order keeps them stable.
+ */
+fun DownloadableTafsir.toTafsirBook(): TafsirBook =
+    TafsirBook(
+        id = -(DownloadableTafsirs.all.indexOf(this) + 1),
+        slug = slug,
+        nameArabic = nameArabic,
+        authorArabic = authorArabic,
+    )
 
 /** What the installed tafsirs hold for one ayah. */
 data class DownloadedTafsirTexts(

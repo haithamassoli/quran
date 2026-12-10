@@ -89,12 +89,15 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
         if (stateOf(slug).isOnDevice) setState(slug, TafsirDownloadState.NotDownloaded)
     }
 
-    override suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts {
+    override suspend fun downloadedTafsirs(
+        key: AyahKey,
+        slugs: Set<String>?,
+    ): DownloadedTafsirTexts {
         downloadedTafsirsCalls++
         readFailure?.let { throw it }
         val entries = mutableListOf<TafsirEntry>()
         val issues = mutableListOf<TafsirIssue>()
-        states.value.forEach { (tafsir, state) ->
+        states.value.filter { slugs == null || it.first.slug in slugs }.forEach { (tafsir, state) ->
             val book = testBook(tafsir.slug)
             when {
                 state == TafsirDownloadState.Damaged -> issues += TafsirIssue(book, damaged = true, detail = "test")

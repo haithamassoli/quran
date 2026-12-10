@@ -23,4 +23,18 @@ interface SettingsRepository {
     val lastPage: Flow<Int?>
 
     suspend fun setLastPage(page: Int)
+
+    /** Whether the reader shows each page as its ayahs with their tafsirs instead of the mushaf page. */
+    val tafsirMode: Flow<Boolean>
+
+    suspend fun setTafsirMode(enabled: Boolean)
+
+    /**
+     * The tafsirs the reader chose for the tafsir mode, in the order they are shown under each ayah, as stable
+     * ids (a book's slug, or an id of an ayah-level section); `null` until the reader chooses. Ids of books that
+     * are not on the device any more stay in the list, so a book downloaded again takes its place back.
+     */
+    val tafsirSelection: Flow<List<String>?>
+
+    suspend fun setTafsirSelection(ids: List<String>)
 }

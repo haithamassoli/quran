@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.data.study
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
-import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -117,13 +116,17 @@ internal class DefaultDownloadedTafsirRepository(
         }
     }
 
-    override suspend fun downloadedTafsirs(key: AyahKey): DownloadedTafsirTexts {
+    override suspend fun downloadedTafsirs(
+        key: AyahKey,
+        slugs: Set<String>?,
+    ): DownloadedTafsirTexts {
         ensureScanned()
         val entries = mutableListOf<TafsirEntry>()
         val issues = mutableListOf<TafsirIssue>()
         // One unreadable book must not hide the others: each is read, and fails, on its own.
         for ((tafsir, state) in states.value) {
-            val book = tafsir.toBook()
+            if (slugs != null && tafsir.slug !in slugs) continue
+            val book = tafsir.toTafsirBook()
             when (state) {
                 TafsirDownloadState.Damaged -> {
                     issues += TafsirIssue(book, damaged = true, detail = "damaged")
@@ -333,12 +336,3 @@ private inline fun <T> bestEffort(
         problems += e
         null
     }
-
-/** Downloaded books use negative ids, apart from the bundled ones (1..6); the catalog order keeps them stable. */
-private fun DownloadableTafsir.toBook(): TafsirBook =
-    TafsirBook(
-        id = -(DownloadableTafsirs.all.indexOf(this) + 1),
-        slug = slug,
-        nameArabic = nameArabic,
-        authorArabic = authorArabic,
-    )

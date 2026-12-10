@@ -5,16 +5,20 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import org.koin.core.parameter.parametersOf
@@ -36,6 +40,7 @@ internal class StudyModuleTest : MainDispatcherTest() {
                     single<DownloadedTafsirRepository> { FakeDownloadedTafsirRepository() }
                     single<BookmarkRepository> { FakeBookmarkRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
+                    single<SettingsRepository> { FakeSettingsRepository() }
                 },
                 studyModule,
             )
@@ -47,6 +52,8 @@ internal class StudyModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah) })
         assertNotNull(koin.get<StudyPanelViewModel> { parametersOf(StudyFocus(WordRef(ayah, 1), page = 10)) })
         assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah) })
+        assertNotNull(koin.get<TafsirPickerViewModel>())
+        assertNotNull(koin.get<TafsirReadingViewModel>())
     }
 
     @Test

@@ -70,6 +70,21 @@ class DefaultDownloadedTafsirRepositoryTest {
         }
 
     @Test
+    fun onlyTheNamedBooksAreReadWhenSlugsAreGiven() =
+        runTest {
+            TafsirFixtures.create(storageDirectory, JALALAYN)
+            TafsirFixtures.create(storageDirectory, NASAFI)
+            File(storageDirectory, "$MUQATIL.db").writeText("not a database")
+            val repository = backgroundScope.repository()
+
+            assertEquals(
+                DownloadedTafsirTexts(listOf(entry(NASAFI))),
+                repository.downloadedTafsirs(ayah, slugs = setOf(NASAFI)),
+            )
+            assertEquals(2, repository.downloadedTafsirs(ayah).entries.size)
+        }
+
+    @Test
     fun wrongFilesAreKeptAsDamagedAndLeftoversRemovedAtStartUp() =
         runTest {
             File(storageDirectory, "$MUQATIL.db").writeText("not a database")

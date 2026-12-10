@@ -103,4 +103,24 @@
     <string name="study_tafsir_manager_error_download">تعذّر حفظ التفسير. تحقق من المساحة المتاحة على جهازك.</string>
     <string name="study_tafsir_manager_error_delete">تعذّر حذف التفسير.</string>
     <string name="study_tafsir_manager_button">المزيد من التفاسير</string>
+
+    <!-- Tafsir mode of the reader -->
+    <string name="study_tafsir_mode_toggle">وضع التفسير</string>
+    <string name="study_tafsir_mode_title_more">%1$s +%2$s</string>
+    <string name="study_tafsir_mode_none_chosen">لم تختر أي تفسير بعد.</string>
+    <string name="study_tafsir_mode_ayah_actions">خيارات الآية</string>
+    <string name="study_tafsir_mode_no_text">لا يوجد تفسير لهذه الآية في التفاسير المختارة.</string>
+    <string name="study_tafsir_mode_page_failed">تعذّرت قراءة هذه الصفحة.</string>
+    <string name="study_tafsir_mode_surah">سورة %1$s</string>
+
+    <!-- Tafsir picker -->
+    <string name="study_tafsir_picker_title">اختيار التفاسير</string>
+    <string name="study_tafsir_picker_selected">التفاسير المختارة</string>
+    <string name="study_tafsir_picker_selected_hint">تظهر تحت كل آية بهذا الترتيب. اسحبها من المقبض لتغييره.</string>
+    <string name="study_tafsir_picker_none">لم تختر أي تفسير. اختر من القائمة أدناه.</string>
+    <string name="study_tafsir_picker_others">تفاسير أخرى</string>
+    <string name="study_tafsir_picker_move_up">نقل إلى الأعلى</string>
+    <string name="study_tafsir_picker_move_down">نقل إلى الأسفل</string>
+    <string name="study_tafsir_picker_section">من بيانات الآية</string>
+    <string name="study_tafsir_picker_more">تحميل المزيد من التفاسير</string>
 </resources>

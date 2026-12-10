@@ -38,4 +38,20 @@ internal class FakeSettingsRepository(
     override suspend fun setLastPage(page: Int) {
         lastPageState.value = page
     }
+
+    val tafsirModeState = MutableStateFlow(false)
+
+    override val tafsirMode: Flow<Boolean> = tafsirModeState
+
+    override suspend fun setTafsirMode(enabled: Boolean) {
+        tafsirModeState.value = enabled
+    }
+
+    val tafsirSelectionState = MutableStateFlow<List<String>?>(null)
+
+    override val tafsirSelection: Flow<List<String>?> = tafsirSelectionState
+
+    override suspend fun setTafsirSelection(ids: List<String>) {
+        tafsirSelectionState.value = ids
+    }
 }

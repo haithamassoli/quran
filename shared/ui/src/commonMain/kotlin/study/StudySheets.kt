@@ -1,11 +1,20 @@
 package com.haithamassoli.aywabayan.ui.study
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.actions.rememberTextSharer
@@ -14,10 +23,16 @@ import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerContent
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingPager
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirModeTitle
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -120,6 +135,77 @@ fun TafsirManagerScreen(
     )
 }
 
+/** Full screen: choosing the tafsirs of the reader's tafsir mode and their order. */
+@Composable
+fun TafsirPickerScreen(
+    onBack: () -> Unit,
+    onOpenManager: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel = koinViewModel<TafsirPickerViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    TafsirPickerContent(
+        state = state,
+        onToggle = viewModel::toggle,
+        onReorder = viewModel::reorder,
+        onMoveBy = viewModel::moveBy,
+        onBack = onBack,
+        onOpenManager = onOpenManager,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The reader's tafsir mode: the pages of [pagerState] as their ayahs, each followed by the chosen tafsirs. Its
+ * view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
+ *
+ * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
+ * @param foundAyah the ayah a search result opened; its page scrolls to it.
+ * @param contentPadding room for the reader's bars.
+ */
+@Composable
+fun TafsirReading(
+    pagerState: PagerState,
+    selectedAyah: AyahKey?,
+    foundAyah: AyahKey?,
+    contentPadding: PaddingValues,
+    onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
+    onOpenPicker: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel = koinViewModel<TafsirReadingViewModel>()
+    val sources by viewModel.selection.collectAsStateWithLifecycle()
+    TafsirReadingPager(
+        state = pagerState,
+        sources = sources,
+        loadPage = viewModel::loadPage,
+        selectedAyah = selectedAyah,
+        foundAyah = foundAyah,
+        contentPadding = contentPadding,
+        onLongPressAyah = onLongPressAyah,
+        onOpenPicker = onOpenPicker,
+        modifier = modifier,
+    )
+}
+
+/** The chosen tafsirs, named in the reader's top bar while the tafsir mode is on; nothing until they are read. */
+@Composable
+fun TafsirModeTitle(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sources by koinViewModel<TafsirReadingViewModel>().selection.collectAsStateWithLifecycle()
+    val chosen = sources ?: return
+    TextButton(onClick = onClick, modifier = modifier) {
+        FadingText(
+            text = tafsirModeTitle(chosen),
+            color = AyWaBayanThemeTokens.colors.tint,
+            style = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            fadeWidth = 32.dp,
+        )
+    }
+}
+
 /** Koin bindings of the study feature. View models take the [AyahKey] or [WordRef] as a parameter. */
 val studyModule: Module =
     module {
@@ -154,4 +240,22 @@ val studyModule: Module =
             )
         }
         viewModel { TafsirManagerViewModel(repository = get(), logger = get()) }
+        factory {
+            TafsirChoiceReader(
+                studyRepository = get(),
+                downloadedTafsirRepository = get(),
+                settings = get(),
+                logger = get(),
+            )
+        }
+        viewModel { TafsirPickerViewModel(reader = get()) }
+        viewModel {
+            TafsirReadingViewModel(
+                mushaf = get(),
+                studyRepository = get(),
+                downloadedTafsirRepository = get(),
+                choiceReader = get(),
+                logger = get(),
+            )
+        }
     }

@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
@@ -18,7 +20,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -39,6 +43,8 @@ import com.haithamassoli.aywabayan.ui.search.SearchHit
 import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
+import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
+import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -62,6 +68,7 @@ fun ReaderScreen(
     initialPage: Int?,
     onOpenSettings: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
+    onOpenTafsirPicker: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ReaderViewModel> { parametersOf(initialPage) }
@@ -70,7 +77,7 @@ fun ReaderScreen(
     // The app shows the reader only once the data pack is ready; until the last read page has been read, which
     // takes a moment, the empty page background stands in.
     Box(modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.quranBackground)) {
-        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir) }
+        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker) }
     }
 }
 
@@ -80,10 +87,13 @@ private fun Reader(
     startPage: Int,
     onOpenSettings: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
+    onOpenTafsirPicker: () -> Unit,
 ) {
     val images = koinInject<PackImageCache>()
     val logger = koinInject<Logger>()
-    val barsVisible by viewModel.barsVisible.collectAsStateWithLifecycle()
+    val tafsirMode by viewModel.tafsirMode.collectAsStateWithLifecycle()
+    // The tafsir mode keeps the bars: its pages scroll, and a tap on them does not hide the bars.
+    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || tafsirMode
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
@@ -134,33 +144,50 @@ private fun Reader(
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            MushafPager(
-                state = pagerState,
-                viewModel = viewModel,
-                images = images,
-                ornaments = ornaments,
-                numbersFont = numbersFont,
-                showSections = showSections,
-                bookmarkColors = bookmarkColors,
-                selection = selection,
-                onTap = viewModel::toggleBars,
-                onLongPress = { target ->
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    viewModel.select(target)
-                },
-                logger = logger,
-            )
+            if (tafsirMode) {
+                TafsirReading(
+                    pagerState = pagerState,
+                    selectedAyah = selection?.hit?.ayah,
+                    foundAyah = foundAyah?.hit?.ayah,
+                    contentPadding = tafsirContentPadding(),
+                    onLongPressAyah = { page, ayah ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
+                    },
+                    onOpenPicker = onOpenTafsirPicker,
+                )
+            } else {
+                MushafPager(
+                    state = pagerState,
+                    viewModel = viewModel,
+                    images = images,
+                    ornaments = ornaments,
+                    numbersFont = numbersFont,
+                    showSections = showSections,
+                    bookmarkColors = bookmarkColors,
+                    selection = selection,
+                    onTap = viewModel::toggleBars,
+                    onLongPress = { target ->
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.select(target)
+                    },
+                    logger = logger,
+                )
+            }
             ReaderTopBar(
                 visible = barsVisible,
                 onOpenIndex = { scope.launch { drawerState.open() } },
                 onOpenSearch = { searching = true },
                 onOpenSettings = onOpenSettings,
                 modifier = Modifier.align(Alignment.TopCenter),
+                title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
             )
             ReaderBottomBar(
                 visible = barsVisible,
                 currentPage = { pagerState.currentPage + 1 },
                 guide = pageGuide,
+                tafsirMode = tafsirMode,
+                onToggleTafsirMode = viewModel::toggleTafsirMode,
                 onNavigateToPage = navigateToPage,
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
@@ -197,6 +224,18 @@ private fun Reader(
             }
         }
     }
+}
+
+/**
+ * Room above and below the tafsir mode's list for the bars, which stay over it: the status bar and the top bar,
+ * the bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
+ */
+@Composable
+private fun tafsirContentPadding(): PaddingValues {
+    val density = LocalDensity.current
+    val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
+    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    return PaddingValues(top = top + BarHeight, bottom = bottom + BarHeight + 16.dp)
 }
 
 /** The ornaments of the current theme; `null` until decoded (or when they cannot be). */
