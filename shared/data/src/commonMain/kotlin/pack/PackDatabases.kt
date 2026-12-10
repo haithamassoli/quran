@@ -10,5 +10,12 @@ internal class PackDatabases(
     pack: InstallingDataPack,
 ) {
     val core = ReadOnlyDatabase { pack.databasePath(PackDatabase.CORE) }
+
+    /**
+     * A second connection to quran-core.db, for the search alone. The search reads the whole text of the mushaf
+     * (6,236 ayahs, about a million characters) when it first opens; on [core] the reader's page loads and the
+     * tafsir's ayah texts would queue behind that read.
+     */
+    val coreSearch = ReadOnlyDatabase { pack.databasePath(PackDatabase.CORE) }
     val study = ReadOnlyDatabase { pack.databasePath(PackDatabase.STUDY) }
 }
