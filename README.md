@@ -191,7 +191,7 @@ Web (pnpm, run from the repository root):
 | `pnpm build` | Build everything in the pnpm workspace through Turborepo; builds `@aywabayan/core` with Gradle first |
 | `pnpm typecheck` | TypeScript type check |
 | `pnpm test` | Unit tests (Vitest, and the Kotlin/JS tests of `@aywabayan/core`) |
-| `pnpm e2e` | Playwright end-to-end tests against the production build |
+| `pnpm e2e` | Playwright end-to-end tests against the production build, on port 3100 or `PLAYWRIGHT_E2E_PORT` (to run next to another worktree) |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
 | `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`) |
