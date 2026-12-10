@@ -267,7 +267,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 | actionlint, zizmor | Correctness and security of the GitHub Actions workflows |
 | CodeQL | Security analysis of the TypeScript, Python and workflow code (`.github/workflows/codeql.yml`) |
 | Next.js (App Router) | Server-rendered pages for content that should be indexable and load fast |
-| next-intl | Arabic (default, right-to-left) and English routes and messages |
+| next-intl | The Arabic message catalogue, with ICU plurals |
 | Tailwind CSS + shadcn | Components live in the repository (`packages/ui`) and can be edited |
 | pnpm with catalogs | One version of each dependency for the whole workspace; packages younger than two days are not installed |
 | Turborepo | Runs tasks in dependency order and caches them, including the Gradle build of `@aywabayan/core` |
