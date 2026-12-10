@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -209,6 +210,9 @@ private fun PagePreviewCard(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
+                        // BasicText does not read the theme's text style (see QuranTheme). Without this the
+                        // transliterated names of an English UI would be listed right to left, last surah first.
+                        textDirection = TextDirection.Content,
                     ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
