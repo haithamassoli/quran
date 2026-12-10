@@ -1,13 +1,13 @@
-package io.github.haithamassoli44.quran.ui.study.tafsir
+package com.haithamassoli.mathani.ui.study.tafsir
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.study.StudyRepository
-import io.github.haithamassoli44.quran.ui.study.StudySession
-import io.github.haithamassoli44.quran.ui.study.TafsirScreen
-import io.github.haithamassoli44.quran.ui.study.loadOrNull
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.study.StudyRepository
+import com.haithamassoli.mathani.ui.study.StudySession
+import com.haithamassoli.mathani.ui.study.TafsirScreen
+import com.haithamassoli.mathani.ui.study.loadOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

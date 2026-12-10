@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core.util
+package com.haithamassoli.mathani.core.util
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

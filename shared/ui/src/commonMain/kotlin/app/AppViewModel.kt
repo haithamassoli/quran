@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.app
+package com.haithamassoli.mathani.ui.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.github.haithamassoli44.quran.data.pack.DataPack
-import io.github.haithamassoli44.quran.data.pack.DataPackState
-import io.github.haithamassoli44.quran.data.settings.SettingsRepository
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.pack.DataPack
+import com.haithamassoli.mathani.data.pack.DataPackState
+import com.haithamassoli.mathani.data.settings.SettingsRepository
+import com.haithamassoli.mathani.data.settings.ThemeMode
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,47 +15,47 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.study.SurahStatistics
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.core.text.withArabicIndicDigits
-import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.designsystem.components.localizedNumber
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.study_none
-import io.github.haithamassoli44.quran.ui.resources.study_root_ayahs
-import io.github.haithamassoli44.quran.ui.resources.study_root_count
-import io.github.haithamassoli44.quran.ui.resources.study_root_rank
-import io.github.haithamassoli44.quran.ui.resources.study_root_surahs
-import io.github.haithamassoli44.quran.ui.resources.study_stats_about
-import io.github.haithamassoli44.quran.ui.resources.study_stats_ayah_count
-import io.github.haithamassoli44.quran.ui.resources.study_stats_ayahs
-import io.github.haithamassoli44.quran.ui.resources.study_stats_frequent_letter
-import io.github.haithamassoli44.quran.ui.resources.study_stats_frequent_words
-import io.github.haithamassoli44.quran.ui.resources.study_stats_harakat
-import io.github.haithamassoli44.quran.ui.resources.study_stats_harakat_count
-import io.github.haithamassoli44.quran.ui.resources.study_stats_harakat_every_ayah
-import io.github.haithamassoli44.quran.ui.resources.study_stats_harakat_missing
-import io.github.haithamassoli44.quran.ui.resources.study_stats_length
-import io.github.haithamassoli44.quran.ui.resources.study_stats_letter_count
-import io.github.haithamassoli44.quran.ui.resources.study_stats_letters
-import io.github.haithamassoli44.quran.ui.resources.study_stats_letters_every_ayah
-import io.github.haithamassoli44.quran.ui.resources.study_stats_letters_missing
-import io.github.haithamassoli44.quran.ui.resources.study_stats_longest_word
-import io.github.haithamassoli44.quran.ui.resources.study_stats_opening
-import io.github.haithamassoli44.quran.ui.resources.study_stats_order
-import io.github.haithamassoli44.quran.ui.resources.study_stats_period
-import io.github.haithamassoli44.quran.ui.resources.study_stats_repeated_ayahs
-import io.github.haithamassoli44.quran.ui.resources.study_stats_unique_ayahs
-import io.github.haithamassoli44.quran.ui.resources.study_stats_word_count
-import io.github.haithamassoli44.quran.ui.resources.study_stats_words
-import io.github.haithamassoli44.quran.ui.resources.study_word_ayahs
-import io.github.haithamassoli44.quran.ui.resources.study_word_count
-import io.github.haithamassoli44.quran.ui.resources.study_word_rank
-import io.github.haithamassoli44.quran.ui.resources.study_word_root
-import io.github.haithamassoli44.quran.ui.resources.study_word_surahs
+import com.haithamassoli.mathani.core.study.SurahStatistics
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.core.text.withArabicIndicDigits
+import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
+import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.study_none
+import com.haithamassoli.mathani.ui.resources.study_root_ayahs
+import com.haithamassoli.mathani.ui.resources.study_root_count
+import com.haithamassoli.mathani.ui.resources.study_root_rank
+import com.haithamassoli.mathani.ui.resources.study_root_surahs
+import com.haithamassoli.mathani.ui.resources.study_stats_about
+import com.haithamassoli.mathani.ui.resources.study_stats_ayah_count
+import com.haithamassoli.mathani.ui.resources.study_stats_ayahs
+import com.haithamassoli.mathani.ui.resources.study_stats_frequent_letter
+import com.haithamassoli.mathani.ui.resources.study_stats_frequent_words
+import com.haithamassoli.mathani.ui.resources.study_stats_harakat
+import com.haithamassoli.mathani.ui.resources.study_stats_harakat_count
+import com.haithamassoli.mathani.ui.resources.study_stats_harakat_every_ayah
+import com.haithamassoli.mathani.ui.resources.study_stats_harakat_missing
+import com.haithamassoli.mathani.ui.resources.study_stats_length
+import com.haithamassoli.mathani.ui.resources.study_stats_letter_count
+import com.haithamassoli.mathani.ui.resources.study_stats_letters
+import com.haithamassoli.mathani.ui.resources.study_stats_letters_every_ayah
+import com.haithamassoli.mathani.ui.resources.study_stats_letters_missing
+import com.haithamassoli.mathani.ui.resources.study_stats_longest_word
+import com.haithamassoli.mathani.ui.resources.study_stats_opening
+import com.haithamassoli.mathani.ui.resources.study_stats_order
+import com.haithamassoli.mathani.ui.resources.study_stats_period
+import com.haithamassoli.mathani.ui.resources.study_stats_repeated_ayahs
+import com.haithamassoli.mathani.ui.resources.study_stats_unique_ayahs
+import com.haithamassoli.mathani.ui.resources.study_stats_word_count
+import com.haithamassoli.mathani.ui.resources.study_stats_words
+import com.haithamassoli.mathani.ui.resources.study_word_ayahs
+import com.haithamassoli.mathani.ui.resources.study_word_count
+import com.haithamassoli.mathani.ui.resources.study_word_rank
+import com.haithamassoli.mathani.ui.resources.study_word_root
+import com.haithamassoli.mathani.ui.resources.study_word_surahs
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -163,7 +163,7 @@ private fun StatsCard(
             text = stringResource(title),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            color = QuranThemeTokens.colors.secondaryText,
+            color = MathaniThemeTokens.colors.secondaryText,
             modifier = Modifier.padding(horizontal = 32.dp),
         )
         GroupedCard {
@@ -181,7 +181,7 @@ private fun StatRow(
     label: String,
     value: String,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text = label, fontSize = 16.sp, color = colors.text, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(16.dp))
@@ -190,7 +190,7 @@ private fun StatRow(
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = colors.tint,
-            // The end of the right-to-left row. TextAlign.End would follow the text's own direction (see QuranTheme)
+            // The end of the right-to-left row. TextAlign.End would follow the text's own direction (see MathaniTheme)
             // and push a wrapped English value to the right.
             textAlign = TextAlign.Left,
             modifier = Modifier.weight(1f, fill = false),

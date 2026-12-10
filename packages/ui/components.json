@@ -12,10 +12,10 @@
   "iconLibrary": "lucide",
   "rtl": true,
   "aliases": {
-    "components": "@quran/ui/components",
-    "utils": "@quran/ui/lib/utils",
-    "hooks": "@quran/ui/hooks",
-    "lib": "@quran/ui/lib",
-    "ui": "@quran/ui/components"
+    "components": "@mathani/ui/components",
+    "utils": "@mathani/ui/lib/utils",
+    "hooks": "@mathani/ui/hooks",
+    "lib": "@mathani/ui/lib",
+    "ui": "@mathani/ui/components"
   }
 }

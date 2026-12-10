@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@quran/ui/components/button";
-import { Input } from "@quran/ui/components/input";
+import { Button } from "@mathani/ui/components/button";
+import { Input } from "@mathani/ui/components/input";
 import { Search, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core.text
+package com.haithamassoli.mathani.core.text
 
 /** Returns this text with Arabic-Indic (`٠-٩`) and Eastern Arabic-Indic (`۰-۹`) digits replaced by `0-9`. */
 internal fun String.withAsciiDigits(): String {

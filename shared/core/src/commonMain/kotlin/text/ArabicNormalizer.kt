@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core.text
+package com.haithamassoli.mathani.core.text
 
 /**
  * Folds Arabic text to a canonical, unvocalised form so that text typed on an ordinary keyboard matches

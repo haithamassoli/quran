@@ -10,7 +10,7 @@ indent_style = space
 indent_size = 2
 
 # Kotlin. ktlint (run through Spotless) reads this section. The three ktlint
-# keys repeat the overrides in build-logic/src/main/kotlin/quran.spotless.gradle.kts,
+# keys repeat the overrides in build-logic/src/main/kotlin/mathani.spotless.gradle.kts,
 # so the IDE and the build agree; change them in both places.
 [*.{kt,kts}]
 indent_size = 4

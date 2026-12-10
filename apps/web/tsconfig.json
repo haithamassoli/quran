@@ -1,5 +1,5 @@
 {
-  "extends": "@quran/typescript-config/nextjs.json",
+  "extends": "@mathani/typescript-config/nextjs.json",
   "compilerOptions": {
     "paths": {
       "@/*": ["./src/*"]

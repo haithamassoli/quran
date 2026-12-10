@@ -1,15 +1,15 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.core.study.SurahStatistics
-import io.github.haithamassoli44.quran.core.study.SurahStudy
-import io.github.haithamassoli44.quran.core.study.TafsirBook
-import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.core.study.wordAudioUrl
-import io.github.haithamassoli44.quran.data.study.StudyRepository
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.core.study.SurahStatistics
+import com.haithamassoli.mathani.core.study.SurahStudy
+import com.haithamassoli.mathani.core.study.TafsirBook
+import com.haithamassoli.mathani.core.study.TafsirEntry
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.core.study.wordAudioUrl
+import com.haithamassoli.mathani.data.study.StudyRepository
 
 /** In-memory [StudyRepository]. With [failure] set, every call throws it, like a pack that cannot be read. */
 internal class FakeStudyRepository(

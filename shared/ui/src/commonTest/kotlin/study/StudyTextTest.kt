@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.ui.study
+package com.haithamassoli.mathani.ui.study
 
-import io.github.haithamassoli44.quran.ui.study.StudySpanKind.EMPHASIS
-import io.github.haithamassoli44.quran.ui.study.StudySpanKind.FOOTNOTE
-import io.github.haithamassoli44.quran.ui.study.StudySpanKind.HEADING
-import io.github.haithamassoli44.quran.ui.study.StudySpanKind.PLAIN
-import io.github.haithamassoli44.quran.ui.study.StudySpanKind.QURAN
+import com.haithamassoli.mathani.ui.study.StudySpanKind.EMPHASIS
+import com.haithamassoli.mathani.ui.study.StudySpanKind.FOOTNOTE
+import com.haithamassoli.mathani.ui.study.StudySpanKind.HEADING
+import com.haithamassoli.mathani.ui.study.StudySpanKind.PLAIN
+import com.haithamassoli.mathani.ui.study.StudySpanKind.QURAN
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

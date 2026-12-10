@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,25 +26,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.data.pack.PackFont
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.ic_study_play
-import io.github.haithamassoli44.quran.ui.resources.ic_study_stop
-import io.github.haithamassoli44.quran.ui.resources.study_audio_failed
-import io.github.haithamassoli44.quran.ui.resources.study_play_word
-import io.github.haithamassoli44.quran.ui.resources.study_qiraat_note
-import io.github.haithamassoli44.quran.ui.resources.study_stop_word
-import io.github.haithamassoli44.quran.ui.resources.study_tab_irab
-import io.github.haithamassoli44.quran.ui.resources.study_tab_meaning
-import io.github.haithamassoli44.quran.ui.resources.study_tab_qiraat
-import io.github.haithamassoli44.quran.ui.resources.study_tab_rasm
-import io.github.haithamassoli44.quran.ui.resources.study_tab_sarf
-import io.github.haithamassoli44.quran.ui.resources.study_tab_stats
-import io.github.haithamassoli44.quran.ui.study.StudyTextBlock
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.pack.rememberPackFont
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.ic_study_play
+import com.haithamassoli.mathani.ui.resources.ic_study_stop
+import com.haithamassoli.mathani.ui.resources.study_audio_failed
+import com.haithamassoli.mathani.ui.resources.study_play_word
+import com.haithamassoli.mathani.ui.resources.study_qiraat_note
+import com.haithamassoli.mathani.ui.resources.study_stop_word
+import com.haithamassoli.mathani.ui.resources.study_tab_irab
+import com.haithamassoli.mathani.ui.resources.study_tab_meaning
+import com.haithamassoli.mathani.ui.resources.study_tab_qiraat
+import com.haithamassoli.mathani.ui.resources.study_tab_rasm
+import com.haithamassoli.mathani.ui.resources.study_tab_sarf
+import com.haithamassoli.mathani.ui.resources.study_tab_stats
+import com.haithamassoli.mathani.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -70,7 +70,7 @@ internal fun WordSegment(
 /** The ayah in grey with the studied word in the reference colour, as the Surah app opens its word tabs. */
 @Composable
 private fun WordInAyah(part: WordPart) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val text =
         remember(part.ayahWords, part.study.ref, colors) {
             buildAnnotatedString {
@@ -103,7 +103,7 @@ private fun WordTitle(
     playback: PlaybackState,
     onTogglePlayback: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
@@ -130,7 +130,7 @@ private fun PlayButton(
     playback: PlaybackState,
     onClick: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val playing = playback == PlaybackState.LOADING || playback == PlaybackState.PLAYING
     val label = stringResource(if (playing) Res.string.study_stop_word else Res.string.study_play_word)
     Box(
@@ -176,7 +176,7 @@ private fun WordTabBody(
                         text = stringResource(Res.string.study_qiraat_note),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = QuranThemeTokens.colors.secondaryText,
+                        color = MathaniThemeTokens.colors.secondaryText,
                     )
                     StudyTextBlock(note)
                 }

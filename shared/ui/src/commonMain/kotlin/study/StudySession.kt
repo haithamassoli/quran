@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.study
+package com.haithamassoli.mathani.ui.study
 
-import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelChoices
-import io.github.haithamassoli44.quran.ui.study.panel.StudyPanelViewModel
-import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirSectionKey
-import io.github.haithamassoli44.quran.ui.study.tafsir.TafsirViewModel
+import com.haithamassoli.mathani.ui.study.panel.StudyPanelChoices
+import com.haithamassoli.mathani.ui.study.panel.StudyPanelViewModel
+import com.haithamassoli.mathani.ui.study.tafsir.TafsirSectionKey
+import com.haithamassoli.mathani.ui.study.tafsir.TafsirViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.core
+package com.haithamassoli.mathani.core
 
-import io.github.haithamassoli44.quran.core.RevelationPlace.MADINAH
-import io.github.haithamassoli44.quran.core.RevelationPlace.MAKKAH
+import com.haithamassoli.mathani.core.RevelationPlace.MADINAH
+import com.haithamassoli.mathani.core.RevelationPlace.MAKKAH
 
 /** Number of surahs in the Quran. */
 const val TOTAL_SURAHS: Int = 114

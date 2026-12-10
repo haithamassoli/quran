@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.reader
+package com.haithamassoli.mathani.ui.reader
 
-import io.github.haithamassoli44.quran.ui.testing.FakeReadingHistoryRepository
-import io.github.haithamassoli44.quran.ui.testing.TestClock
+import com.haithamassoli.mathani.ui.testing.FakeReadingHistoryRepository
+import com.haithamassoli.mathani.ui.testing.TestClock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const env = createEnv({
   client: {
-    /** Public origin of the site, e.g. https://quran.example.com (no trailing slash). */
+    /** Public origin of the site, e.g. https://mathani.example.com (no trailing slash). */
     NEXT_PUBLIC_SITE_URL: z
       .url()
       .default("http://localhost:3000")

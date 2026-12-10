@@ -1,11 +1,11 @@
-package io.github.haithamassoli44.quran.ui.settings
+package com.haithamassoli.mathani.ui.settings
 
 import app.cash.turbine.test
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
-import io.github.haithamassoli44.quran.ui.app.AppViewModel
-import io.github.haithamassoli44.quran.ui.testing.FakeDataPack
-import io.github.haithamassoli44.quran.ui.testing.FakeSettingsRepository
-import io.github.haithamassoli44.quran.ui.testing.MainDispatcherTest
+import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.mathani.ui.app.AppViewModel
+import com.haithamassoli.mathani.ui.testing.FakeDataPack
+import com.haithamassoli.mathani.ui.testing.FakeSettingsRepository
+import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

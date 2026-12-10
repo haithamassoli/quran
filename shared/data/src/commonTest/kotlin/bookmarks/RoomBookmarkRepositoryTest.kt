@@ -1,13 +1,13 @@
-package io.github.haithamassoli44.quran.data.bookmarks
+package com.haithamassoli.mathani.data.bookmarks
 
 import app.cash.turbine.test
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.BLUE
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.GREEN
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.PURPLE
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.RED
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.YELLOW
-import io.github.haithamassoli44.quran.data.db.BookmarkEntity
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.BLUE
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.GREEN
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.PURPLE
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.RED
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.YELLOW
+import com.haithamassoli.mathani.data.db.BookmarkEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

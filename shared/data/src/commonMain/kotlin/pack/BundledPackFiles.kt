@@ -1,6 +1,6 @@
-package io.github.haithamassoli44.quran.data.pack
+package com.haithamassoli.mathani.data.pack
 
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
+import com.haithamassoli.mathani.core.mushaf.Mushaf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext

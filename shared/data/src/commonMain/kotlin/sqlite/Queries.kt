@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.sqlite
+package com.haithamassoli.mathani.data.sqlite
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement

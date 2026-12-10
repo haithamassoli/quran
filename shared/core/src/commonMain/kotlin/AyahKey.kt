@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.core
+package com.haithamassoli.mathani.core
 
-import io.github.haithamassoli44.quran.core.text.toSmallIntOrNull
-import io.github.haithamassoli44.quran.core.text.withAsciiDigits
+import com.haithamassoli.mathani.core.text.toSmallIntOrNull
+import com.haithamassoli.mathani.core.text.withAsciiDigits
 
 /**
  * Identifies one ayah as `surah:ayah`, e.g. `2:255`.

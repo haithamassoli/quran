@@ -1,16 +1,16 @@
 @file:OptIn(ExperimentalJsExport::class)
 
-package io.github.haithamassoli44.quran.core.js
+package com.haithamassoli.mathani.core.js
 
-import io.github.haithamassoli44.quran.core.Surahs
-import io.github.haithamassoli44.quran.core.text.ArabicNormalizer
-import io.github.haithamassoli44.quran.core.AyahKey as CoreAyahKey
-import io.github.haithamassoli44.quran.core.SurahInfo as CoreSurahInfo
-import io.github.haithamassoli44.quran.core.TOTAL_AYAHS as CORE_TOTAL_AYAHS
-import io.github.haithamassoli44.quran.core.TOTAL_SURAHS as CORE_TOTAL_SURAHS
-import io.github.haithamassoli44.quran.core.search.searchSurahs as coreSearchSurahs
+import com.haithamassoli.mathani.core.Surahs
+import com.haithamassoli.mathani.core.text.ArabicNormalizer
+import com.haithamassoli.mathani.core.AyahKey as CoreAyahKey
+import com.haithamassoli.mathani.core.SurahInfo as CoreSurahInfo
+import com.haithamassoli.mathani.core.TOTAL_AYAHS as CORE_TOTAL_AYAHS
+import com.haithamassoli.mathani.core.TOTAL_SURAHS as CORE_TOTAL_SURAHS
+import com.haithamassoli.mathani.core.search.searchSurahs as coreSearchSurahs
 
-// The JavaScript/TypeScript surface of the `@quran/core` package. It is a thin facade over the common API
+// The JavaScript/TypeScript surface of the `@mathani/core` package. It is a thin facade over the common API
 // that only exposes plain JavaScript types: numbers, strings and arrays rather than Kotlin collections
 // and enums.
 

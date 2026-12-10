@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- نصوص مشتركة بين الميزات. نصوص كل ميزة في strings_<feature>.xml. -->
-    <string name="app_name">القرآن</string>
+    <string name="app_name">مثاني</string>
 
     <string name="action_back">رجوع</string>
 

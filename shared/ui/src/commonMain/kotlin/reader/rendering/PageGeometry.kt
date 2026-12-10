@@ -1,12 +1,12 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
-import io.github.haithamassoli44.quran.core.mushaf.AyahMarker
-import io.github.haithamassoli44.quran.core.mushaf.AyahSegment
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.mushaf.SurahHeaderFrame
+import com.haithamassoli.mathani.core.mushaf.AyahMarker
+import com.haithamassoli.mathani.core.mushaf.AyahSegment
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.core.mushaf.SurahHeaderFrame
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round

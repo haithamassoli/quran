@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@quran/ui/components/button";
+import { Button } from "@mathani/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,7 +9,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@quran/ui/components/dropdown-menu";
+} from "@mathani/ui/components/dropdown-menu";
 import { SunMoon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";

@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.data.history
+package com.haithamassoli.mathani.data.history
 
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.data.db.ReadingSessionDao
-import io.github.haithamassoli44.quran.data.db.ReadingSessionEntity
-import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository.Companion.MAX_SESSIONS
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.data.db.ReadingSessionDao
+import com.haithamassoli.mathani.data.db.ReadingSessionEntity
+import com.haithamassoli.mathani.data.history.ReadingHistoryRepository.Companion.MAX_SESSIONS
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock

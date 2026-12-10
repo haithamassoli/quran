@@ -1,15 +1,15 @@
-package io.github.haithamassoli44.quran.data.mushaf
+package com.haithamassoli.mathani.data.mushaf
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
 
 /**
  * Read access to `quran-core.db` of the data pack. Every call may suspend on disk I/O; implementations
- * do their work off the main thread. Callers must wait for [io.github.haithamassoli44.quran.data.pack.DataPack]
- * to be [io.github.haithamassoli44.quran.data.pack.DataPackState.Ready] first.
+ * do their work off the main thread. Callers must wait for [com.haithamassoli.mathani.data.pack.DataPack]
+ * to be [com.haithamassoli.mathani.data.pack.DataPackState.Ready] first.
  */
 interface MushafRepository {
     /** Page [number] (`1..604`). Throws [IllegalArgumentException] for other numbers. */

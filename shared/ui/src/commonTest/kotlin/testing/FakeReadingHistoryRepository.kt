@@ -1,8 +1,8 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.data.history.BegunSession
-import io.github.haithamassoli44.quran.data.history.ReadingHistoryRepository
-import io.github.haithamassoli44.quran.data.history.ReadingSession
+import com.haithamassoli.mathani.data.history.BegunSession
+import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
+import com.haithamassoli.mathani.data.history.ReadingSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

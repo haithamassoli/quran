@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.actions
+package com.haithamassoli.mathani.ui.study.actions
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,35 +21,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkActionRow
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkDialog
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkRow
-import io.github.haithamassoli44.quran.ui.bookmarks.BookmarkSlot
-import io.github.haithamassoli44.quran.ui.bookmarks.fullTitle
-import io.github.haithamassoli44.quran.ui.bookmarks.lastUsed
-import io.github.haithamassoli44.quran.ui.bookmarks.title
-import io.github.haithamassoli44.quran.ui.bookmarks.unusedColor
-import io.github.haithamassoli44.quran.ui.designsystem.components.BackButton
-import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
-import io.github.haithamassoli44.quran.ui.designsystem.components.CardRow
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.components.isArabicUi
-import io.github.haithamassoli44.quran.ui.designsystem.components.reference
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.bookmark_new
-import io.github.haithamassoli44.quran.ui.resources.bookmark_other
-import io.github.haithamassoli44.quran.ui.resources.ic_add
-import io.github.haithamassoli44.quran.ui.resources.ic_study_library
-import io.github.haithamassoli44.quran.ui.resources.ic_study_share
-import io.github.haithamassoli44.quran.ui.resources.study_library
-import io.github.haithamassoli44.quran.ui.resources.study_library_subtitle
-import io.github.haithamassoli44.quran.ui.resources.study_share
-import io.github.haithamassoli44.quran.ui.study.AyahActionsSheet
-import io.github.haithamassoli44.quran.ui.study.SheetHeader
-import io.github.haithamassoli44.quran.ui.study.rememberStudyText
+import com.haithamassoli.mathani.core.study.TafsirEntry
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkActionRow
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkDialog
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkRow
+import com.haithamassoli.mathani.ui.bookmarks.BookmarkSlot
+import com.haithamassoli.mathani.ui.bookmarks.fullTitle
+import com.haithamassoli.mathani.ui.bookmarks.lastUsed
+import com.haithamassoli.mathani.ui.bookmarks.title
+import com.haithamassoli.mathani.ui.bookmarks.unusedColor
+import com.haithamassoli.mathani.ui.designsystem.components.BackButton
+import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
+import com.haithamassoli.mathani.ui.designsystem.components.CardRow
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
+import com.haithamassoli.mathani.ui.designsystem.components.reference
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.bookmark_new
+import com.haithamassoli.mathani.ui.resources.bookmark_other
+import com.haithamassoli.mathani.ui.resources.ic_add
+import com.haithamassoli.mathani.ui.resources.ic_study_library
+import com.haithamassoli.mathani.ui.resources.ic_study_share
+import com.haithamassoli.mathani.ui.resources.study_library
+import com.haithamassoli.mathani.ui.resources.study_library_subtitle
+import com.haithamassoli.mathani.ui.resources.study_share
+import com.haithamassoli.mathani.ui.study.AyahActionsSheet
+import com.haithamassoli.mathani.ui.study.SheetHeader
+import com.haithamassoli.mathani.ui.study.rememberStudyText
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -136,7 +136,7 @@ private fun AyahActionsHeader(
     onBack: (() -> Unit)?,
     onShare: (String) -> Unit,
 ) {
-    val tint = QuranThemeTokens.colors.tint
+    val tint = MathaniThemeTokens.colors.tint
     SheetHeader(
         title = {
             if (onBack != null) BackButton(onClick = onBack, tint = tint)
@@ -144,7 +144,7 @@ private fun AyahActionsHeader(
                 text = state.ayah.reference(arabic),
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = QuranThemeTokens.colors.text,
+                color = MathaniThemeTokens.colors.text,
             )
         },
         actions = {
@@ -172,7 +172,7 @@ private fun LibraryRows(
     preview: TafsirEntry?,
     onOpenLibrary: () -> Unit,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     CardRow(
         icon = painterResource(Res.drawable.ic_study_library),
         title = stringResource(Res.string.study_library),

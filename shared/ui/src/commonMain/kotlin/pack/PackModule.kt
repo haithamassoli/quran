@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.pack
+package com.haithamassoli.mathani.ui.pack
 
 import org.koin.core.module.Module
 import org.koin.dsl.module

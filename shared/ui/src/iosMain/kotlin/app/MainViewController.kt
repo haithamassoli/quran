@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.app
+package com.haithamassoli.mathani.ui.app
 
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.window.ComposeUIViewController
-import io.github.haithamassoli44.quran.ui.reader.SystemBarsHost
+import com.haithamassoli.mathani.ui.reader.SystemBarsHost
 import platform.UIKit.UIViewController
 
 /**

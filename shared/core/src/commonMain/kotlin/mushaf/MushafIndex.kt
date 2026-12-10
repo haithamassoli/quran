@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.core.mushaf
+package com.haithamassoli.mathani.core.mushaf
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.RevelationPlace
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.RevelationPlace
 
 /** A row of the surah index. */
 data class SurahEntry(

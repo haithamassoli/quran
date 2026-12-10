@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.designsystem.components
+package com.haithamassoli.mathani.ui.designsystem.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
 
 // Cards in the Ayah app's grouped style (specs/02-chrome-ui.md §3), shared by the study sheets and the index.
 
@@ -40,7 +40,7 @@ internal fun GroupedCard(
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = CardShape,
-        color = QuranThemeTokens.colors.secondaryGroupedBackground,
+        color = MathaniThemeTokens.colors.secondaryGroupedBackground,
     ) {
         Column(content = content)
     }
@@ -53,11 +53,11 @@ internal fun CardRow(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = QuranThemeTokens.colors.tint,
+    iconTint: Color = MathaniThemeTokens.colors.tint,
     subtitle: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Row(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -75,5 +75,5 @@ internal fun CardRow(
 /** Ayah's hairline divider between rows of one card. */
 @Composable
 internal fun CardDivider() {
-    HorizontalDivider(thickness = 0.3.dp, color = QuranThemeTokens.colors.separator)
+    HorizontalDivider(thickness = 0.3.dp, color = MathaniThemeTokens.colors.separator)
 }

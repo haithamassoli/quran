@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.index
+package com.haithamassoli.mathani.ui.index
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,12 +20,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.ic_bookmark
-import io.github.haithamassoli44.quran.ui.resources.ic_index
-import io.github.haithamassoli44.quran.ui.resources.index_tab_bookmarks
-import io.github.haithamassoli44.quran.ui.resources.index_tab_surahs
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.ic_bookmark
+import com.haithamassoli.mathani.ui.resources.ic_index
+import com.haithamassoli.mathani.ui.resources.index_tab_bookmarks
+import com.haithamassoli.mathani.ui.resources.index_tab_surahs
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -62,7 +62,7 @@ internal fun IndexBottomBar(
             IndexTab.entries.forEach { tab ->
                 val color =
                     if (tab == selected) {
-                        QuranThemeTokens.colors.tint
+                        MathaniThemeTokens.colors.tint
                     } else {
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
                     }

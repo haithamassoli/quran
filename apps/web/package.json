@@ -1,5 +1,5 @@
 {
-  "name": "@quran/web",
+  "name": "@mathani/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@quran/core": "workspace:*",
-    "@quran/ui": "workspace:*",
+    "@mathani/core": "workspace:*",
+    "@mathani/ui": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
@@ -24,8 +24,8 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@mathani/typescript-config": "workspace:*",
     "@playwright/test": "catalog:",
-    "@quran/typescript-config": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",

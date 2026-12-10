@@ -1,20 +1,20 @@
-package io.github.haithamassoli44.quran.data.study
+package com.haithamassoli.mathani.data.study
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.core.study.SurahStatistics
-import io.github.haithamassoli44.quran.core.study.SurahStudy
-import io.github.haithamassoli44.quran.core.study.TafsirBook
-import io.github.haithamassoli44.quran.core.study.WordStudy
-import io.github.haithamassoli44.quran.core.study.wordAudioUrl
-import io.github.haithamassoli44.quran.data.sqlite.dbKey
-import io.github.haithamassoli44.quran.data.sqlite.getIntOrNull
-import io.github.haithamassoli44.quran.data.sqlite.getTextOrNull
-import io.github.haithamassoli44.quran.data.sqlite.query
-import io.github.haithamassoli44.quran.data.sqlite.queryFirst
-import io.github.haithamassoli44.quran.data.sqlite.wordKeys
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.study.SurahStatistics
+import com.haithamassoli.mathani.core.study.SurahStudy
+import com.haithamassoli.mathani.core.study.TafsirBook
+import com.haithamassoli.mathani.core.study.WordStudy
+import com.haithamassoli.mathani.core.study.wordAudioUrl
+import com.haithamassoli.mathani.data.sqlite.dbKey
+import com.haithamassoli.mathani.data.sqlite.getIntOrNull
+import com.haithamassoli.mathani.data.sqlite.getTextOrNull
+import com.haithamassoli.mathani.data.sqlite.query
+import com.haithamassoli.mathani.data.sqlite.queryFirst
+import com.haithamassoli.mathani.data.sqlite.wordKeys
 
 // Queries of quran-study.db (tools/quran-data/schema/study.sql).
 

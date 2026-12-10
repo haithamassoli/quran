@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.pack
+package com.haithamassoli.mathani.data.pack
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

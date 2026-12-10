@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.settings
+package com.haithamassoli.mathani.ui.settings
 
 import android.content.Context
 import android.content.pm.PackageManager

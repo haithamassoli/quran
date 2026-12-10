@@ -1,7 +1,7 @@
 import org.gradle.accessors.dm.LibrariesForLibs
 
 plugins {
-    id("quran.kmp.library")
+    id("mathani.kmp.library")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.compose")
 }
@@ -28,6 +28,6 @@ kotlin {
 }
 
 compose.resources {
-    // :shared:ui -> io.github.haithamassoli44.quran.ui.resources
-    packageOfResClass = "io.github.haithamassoli44.quran.${project.name}.resources"
+    // :shared:ui -> com.haithamassoli.mathani.ui.resources
+    packageOfResClass = "com.haithamassoli.mathani.${project.name}.resources"
 }

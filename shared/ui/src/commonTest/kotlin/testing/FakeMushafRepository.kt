@@ -1,12 +1,12 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.PageAyah
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
-import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.PageAyah
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.data.mushaf.MushafRepository
 
 /**
  * An in-memory mushaf. [pages] lists the ayahs of each page that tests open; other pages have none.

@@ -1,8 +1,8 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.ui.testing.page10Line3
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.ui.testing.page10Line3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

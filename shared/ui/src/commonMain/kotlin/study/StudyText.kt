@@ -1,6 +1,6 @@
-package io.github.haithamassoli44.quran.ui.study
+package com.haithamassoli.mathani.ui.study
 
-import io.github.haithamassoli44.quran.core.text.withArabicIndicDigits
+import com.haithamassoli.mathani.core.text.withArabicIndicDigits
 
 /** How a run of study text (tafsir, i'rab, word notes) is styled. */
 internal enum class StudySpanKind {

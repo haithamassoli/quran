@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.data.mushaf
+package com.haithamassoli.mathani.data.mushaf
 
 import androidx.sqlite.SQLiteConnection
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.RevelationPlace
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
-import io.github.haithamassoli44.quran.data.sqlite.dbKey
-import io.github.haithamassoli44.quran.data.sqlite.query
-import io.github.haithamassoli44.quran.data.sqlite.queryFirst
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.RevelationPlace
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.data.sqlite.dbKey
+import com.haithamassoli.mathani.data.sqlite.query
+import com.haithamassoli.mathani.data.sqlite.queryFirst
 
 // Queries of the navigation tables of quran-core.db (tools/quran-data/schema/core.sql).
 

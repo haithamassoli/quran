@@ -1,22 +1,22 @@
-package io.github.haithamassoli44.quran.data.di
+package com.haithamassoli.mathani.data.di
 
 import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import io.github.haithamassoli44.quran.data.db.DATABASE_FILE_NAME
-import io.github.haithamassoli44.quran.data.db.QuranDatabase
-import io.github.haithamassoli44.quran.data.pack.AssetPack
-import io.github.haithamassoli44.quran.data.pack.BundledPack
-import io.github.haithamassoli44.quran.data.pack.DatabaseStore
-import io.github.haithamassoli44.quran.data.pack.FileDatabaseStore
-import io.github.haithamassoli44.quran.data.settings.SETTINGS_FILE_NAME
-import io.github.haithamassoli44.quran.data.settings.createSettingsDataStore
+import com.haithamassoli.mathani.data.db.DATABASE_FILE_NAME
+import com.haithamassoli.mathani.data.db.MathaniDatabase
+import com.haithamassoli.mathani.data.pack.AssetPack
+import com.haithamassoli.mathani.data.pack.BundledPack
+import com.haithamassoli.mathani.data.pack.DatabaseStore
+import com.haithamassoli.mathani.data.pack.FileDatabaseStore
+import com.haithamassoli.mathani.data.settings.SETTINGS_FILE_NAME
+import com.haithamassoli.mathani.data.settings.createSettingsDataStore
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 internal actual fun platformDataModule(): Module =
     module {
-        single<RoomDatabase.Builder<QuranDatabase>> { quranDatabaseBuilder(context = get()) }
+        single<RoomDatabase.Builder<MathaniDatabase>> { mathaniDatabaseBuilder(context = get()) }
         single {
             val context: Context = get()
             createSettingsDataStore { context.filesDir.resolve("datastore/$SETTINGS_FILE_NAME").absolutePath }
@@ -32,9 +32,9 @@ internal actual fun platformDataModule(): Module =
         }
     }
 
-internal fun quranDatabaseBuilder(context: Context): RoomDatabase.Builder<QuranDatabase> {
+internal fun mathaniDatabaseBuilder(context: Context): RoomDatabase.Builder<MathaniDatabase> {
     val appContext = context.applicationContext
-    return Room.databaseBuilder<QuranDatabase>(
+    return Room.databaseBuilder<MathaniDatabase>(
         context = appContext,
         name = appContext.getDatabasePath(DATABASE_FILE_NAME).absolutePath,
     )

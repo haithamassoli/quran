@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.designsystem.components
+package com.haithamassoli.mathani.ui.designsystem.components
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -9,9 +9,9 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.haithamassoli44.quran.ui.resources.Res
-import io.github.haithamassoli44.quran.ui.resources.action_back
-import io.github.haithamassoli44.quran.ui.resources.ic_arrow_back
+import com.haithamassoli.mathani.ui.resources.Res
+import com.haithamassoli.mathani.ui.resources.action_back
+import com.haithamassoli.mathani.ui.resources.ic_arrow_back
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 

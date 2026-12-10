@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.designsystem.theme
+package com.haithamassoli.mathani.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.uikit.LocalUIViewController
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.settings.ThemeMode
 import platform.UIKit.UIUserInterfaceStyle
 
 @Composable

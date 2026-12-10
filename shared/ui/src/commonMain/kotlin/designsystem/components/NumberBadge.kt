@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.designsystem.components
+package com.haithamassoli.mathani.ui.designsystem.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box

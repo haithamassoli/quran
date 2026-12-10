@@ -1,5 +1,5 @@
 {
-  "name": "@quran/core",
+  "name": "@mathani/core",
   "version": "0.0.0",
   "private": true,
   "description": "Shared Quran domain logic, compiled from Kotlin Multiplatform to ES modules with TypeScript definitions.",
@@ -7,8 +7,8 @@
   "sideEffects": false,
   "exports": {
     ".": {
-      "types": "./build/dist/js/productionLibrary/quran-core.d.mts",
-      "default": "./build/dist/js/productionLibrary/quran-core.mjs"
+      "types": "./build/dist/js/productionLibrary/mathani-core.d.mts",
+      "default": "./build/dist/js/productionLibrary/mathani-core.mjs"
     }
   },
   "scripts": {

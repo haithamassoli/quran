@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.TOTAL_SURAHS
-import io.github.haithamassoli44.quran.core.mushaf.Mushaf
-import io.github.haithamassoli44.quran.core.mushaf.WordRef
-import io.github.haithamassoli44.quran.core.study.AyahStudy
-import io.github.haithamassoli44.quran.core.study.SurahStudy
-import io.github.haithamassoli44.quran.core.study.TafsirBook
-import io.github.haithamassoli44.quran.core.study.TafsirEntry
-import io.github.haithamassoli44.quran.core.study.WordStudy
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.TOTAL_SURAHS
+import com.haithamassoli.mathani.core.mushaf.Mushaf
+import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.mathani.core.study.AyahStudy
+import com.haithamassoli.mathani.core.study.SurahStudy
+import com.haithamassoli.mathani.core.study.TafsirBook
+import com.haithamassoli.mathani.core.study.TafsirEntry
+import com.haithamassoli.mathani.core.study.WordStudy
 
 /** Content that is read from the pack: loading, missing (or unreadable), or there. */
 internal sealed interface Loadable<out T> {

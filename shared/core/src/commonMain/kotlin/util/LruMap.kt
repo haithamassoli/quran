@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.core.util
+package com.haithamassoli.mathani.core.util
 
 /**
  * A small least-recently-used map of at most [capacity] entries. Not thread-safe: callers guard it with a lock

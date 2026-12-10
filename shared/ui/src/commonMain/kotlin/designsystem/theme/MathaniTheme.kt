@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.designsystem.theme
+package com.haithamassoli.mathani.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -12,7 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.settings.ThemeMode
 
 /** Whether [this] mode results in a dark colour scheme, given the light/dark setting of the system. */
 fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
@@ -32,15 +32,15 @@ internal fun ayahColors(
         else -> DarkAyahColors
     }
 
-/** Entry point for the Ayah-specific tokens: `QuranThemeTokens.colors.quranText`. */
-object QuranThemeTokens {
+/** Entry point for the Ayah-specific tokens: `MathaniThemeTokens.colors.quranText`. */
+object MathaniThemeTokens {
     val colors: AyahColors
         @Composable @ReadOnlyComposable
         get() = LocalAyahColors.current
 }
 
 @Composable
-fun QuranTheme(
+fun MathaniTheme(
     themeMode: ThemeMode,
     blackBackground: Boolean = false,
     content: @Composable () -> Unit,

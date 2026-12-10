@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.actions
+package com.haithamassoli.mathani.ui.study.actions
 
 import androidx.compose.runtime.Composable
 

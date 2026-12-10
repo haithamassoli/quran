@@ -1,10 +1,10 @@
-package io.github.haithamassoli44.quran.core.search
+package com.haithamassoli.mathani.core.search
 
-import io.github.haithamassoli44.quran.core.SurahInfo
-import io.github.haithamassoli44.quran.core.Surahs
-import io.github.haithamassoli44.quran.core.text.ArabicNormalizer
-import io.github.haithamassoli44.quran.core.text.toSmallIntOrNull
-import io.github.haithamassoli44.quran.core.text.withAsciiDigits
+import com.haithamassoli.mathani.core.SurahInfo
+import com.haithamassoli.mathani.core.Surahs
+import com.haithamassoli.mathani.core.text.ArabicNormalizer
+import com.haithamassoli.mathani.core.text.toSmallIntOrNull
+import com.haithamassoli.mathani.core.text.withAsciiDigits
 
 /**
  * Finds surahs by number, Arabic name, transliterated name or English meaning.

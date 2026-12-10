@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
-import io.github.haithamassoli44.quran.core.text.withArabicIndicDigits
-import io.github.haithamassoli44.quran.ui.study.parseStudyText
+import com.haithamassoli.mathani.core.text.withArabicIndicDigits
+import com.haithamassoli.mathani.ui.study.parseStudyText
 
 /**
  * One part of a word's القراءات: the readings for one situation. The first part has no [title]; later ones are

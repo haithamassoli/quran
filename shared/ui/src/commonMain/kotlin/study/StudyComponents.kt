@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study
+package com.haithamassoli.mathani.ui.study
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,20 +56,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.text.toArabicIndicDigits
-import io.github.haithamassoli44.quran.data.pack.PackFont
-import io.github.haithamassoli44.quran.ui.designsystem.components.CardDivider
-import io.github.haithamassoli44.quran.ui.designsystem.components.GroupedCard
-import io.github.haithamassoli44.quran.ui.designsystem.theme.QuranThemeTokens
-import io.github.haithamassoli44.quran.ui.pack.rememberPackFont
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.text.toArabicIndicDigits
+import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
+import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
+import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
+import com.haithamassoli.mathani.ui.pack.rememberPackFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
 /** Top corners of the Ayah sheets, measured at ≈ 24 dp (Material's default 28 dp does not match the curve). */
 private val SheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
-/** A full-height modal sheet on [QuranThemeTokens.colors]' grouped background, without a drag handle. */
+/** A full-height modal sheet on [MathaniThemeTokens.colors]' grouped background, without a drag handle. */
 @Composable
 internal fun StudySheet(
     onDismiss: () -> Unit,
@@ -81,8 +81,8 @@ internal fun StudySheet(
         // Hidden or fully expanded only: the sheets are short enough that a half-open state would only add a step.
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         shape = SheetShape,
-        containerColor = QuranThemeTokens.colors.groupedBackground,
-        contentColor = QuranThemeTokens.colors.text,
+        containerColor = MathaniThemeTokens.colors.groupedBackground,
+        contentColor = MathaniThemeTokens.colors.text,
         dragHandle = null,
     ) {
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
@@ -133,7 +133,7 @@ internal fun SheetHeader(
     title: @Composable RowScope.() -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Surface(color = QuranThemeTokens.colors.secondaryGroupedBackground) {
+    Surface(color = MathaniThemeTokens.colors.secondaryGroupedBackground) {
         Row(
             modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -162,7 +162,7 @@ internal fun AyahCard(
             fontSize = 24.sp,
             lineHeight = 48.sp,
             textAlign = TextAlign.Center,
-            color = QuranThemeTokens.colors.text,
+            color = MathaniThemeTokens.colors.text,
             modifier = Modifier.fillMaxWidth().padding(16.dp),
         )
     }
@@ -185,7 +185,7 @@ internal class StudyDocument(
 
 @Composable
 private fun rememberStudyDocument(raw: String): StudyDocument {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val hafs = rememberPackFont(PackFont.HAFS)
     return remember(raw, colors, hafs) {
         val quranStyle = SpanStyle(color = colors.tafsirReference)
@@ -239,7 +239,7 @@ internal fun StudyTextBlock(
     raw: String,
     modifier: Modifier = Modifier,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val document = rememberStudyDocument(raw)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
@@ -288,7 +288,7 @@ internal fun StudyTabRow(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     val selected = selectedIndex.coerceAtLeast(0)
     PrimaryScrollableTabRow(
         selectedTabIndex = selected,
@@ -336,7 +336,7 @@ internal fun StudyChips(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     FlowRow(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -378,7 +378,7 @@ internal fun StudySegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = QuranThemeTokens.colors
+    val colors = MathaniThemeTokens.colors
     Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup()) {
         labels.forEachIndexed { index, label ->
             val checked = index == selectedIndex

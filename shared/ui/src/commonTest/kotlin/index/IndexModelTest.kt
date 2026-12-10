@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.index
+package com.haithamassoli.mathani.ui.index
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.ui.testing.TestIndex
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.ui.testing.TestIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

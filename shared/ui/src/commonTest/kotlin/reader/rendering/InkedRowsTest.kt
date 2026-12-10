@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.reader.rendering
+package com.haithamassoli.mathani.ui.reader.rendering
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

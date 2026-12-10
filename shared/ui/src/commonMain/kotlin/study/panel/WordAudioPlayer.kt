@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import kotlinx.coroutines.flow.StateFlow
 
@@ -15,7 +15,7 @@ internal enum class PlaybackState {
 }
 
 /**
- * Streams the recitation of single words ([io.github.haithamassoli44.quran.core.study.WordStudy.audioUrl]).
+ * Streams the recitation of single words ([com.haithamassoli.mathani.core.study.WordStudy.audioUrl]).
  * Word clips are a second long, so there is no seeking or pausing: a tap plays the clip, a second tap stops it.
  *
  * Instances hold a native player and must be [release]d; [WordStudyViewModel] does that when the sheet closes.

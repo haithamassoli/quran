@@ -39,7 +39,7 @@ dependencyResolutionManagement {
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
-rootProject.name = "quran"
+rootProject.name = "mathani"
 
 include(":shared:core")
 include(":shared:data")

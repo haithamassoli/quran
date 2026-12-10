@@ -1,14 +1,14 @@
-package io.github.haithamassoli44.quran.ui.bookmarks
+package com.haithamassoli.mathani.ui.bookmarks
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.BLUE
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.GREEN
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.ORANGE
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.RED
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor.YELLOW
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkPlacement
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.Bookmark
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.BLUE
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.GREEN
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.ORANGE
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.RED
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.YELLOW
+import com.haithamassoli.mathani.data.bookmarks.BookmarkPlacement
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

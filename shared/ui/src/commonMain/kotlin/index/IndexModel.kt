@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.index
+package com.haithamassoli.mathani.ui.index
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
 
 /** The navigation tables of the mushaf, loaded once; everything the index lists are built from. */
 internal data class MushafIndexData(

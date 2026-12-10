@@ -1,9 +1,9 @@
-package io.github.haithamassoli44.quran.ui.bookmarks
+package com.haithamassoli.mathani.ui.bookmarks
 
 import androidx.compose.runtime.Immutable
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.data.bookmarks.Bookmark
-import io.github.haithamassoli44.quran.data.bookmarks.BookmarkColor
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.data.bookmarks.Bookmark
+import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
 import kotlin.time.Instant
 
 /** Where a bookmark is placed: the ayah, its page (`null` when it cannot be read) and when. */

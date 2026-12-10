@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.settings
+package com.haithamassoli.mathani.data.settings
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException

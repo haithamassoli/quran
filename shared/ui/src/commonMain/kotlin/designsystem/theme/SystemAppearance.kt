@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.designsystem.theme
+package com.haithamassoli.mathani.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
-import io.github.haithamassoli44.quran.data.settings.ThemeMode
+import com.haithamassoli.mathani.data.settings.ThemeMode
 
 /**
  * Keeps the system chrome around the app (status bar and navigation bar icons) readable on top of the

@@ -1,12 +1,12 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.core.RevelationPlace
-import io.github.haithamassoli44.quran.core.mushaf.JuzEntry
-import io.github.haithamassoli44.quran.core.mushaf.MushafPage
-import io.github.haithamassoli44.quran.core.mushaf.QuarterEntry
-import io.github.haithamassoli44.quran.core.mushaf.SurahEntry
-import io.github.haithamassoli44.quran.data.mushaf.MushafRepository
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.core.RevelationPlace
+import com.haithamassoli.mathani.core.mushaf.JuzEntry
+import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.mathani.core.mushaf.QuarterEntry
+import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.mathani.data.mushaf.MushafRepository
 
 /**
  * A mushaf for the reader tests: every page is [page10Line3] renumbered, with the header surahs a test sets in

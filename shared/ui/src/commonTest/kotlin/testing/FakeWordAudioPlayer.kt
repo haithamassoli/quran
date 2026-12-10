@@ -1,7 +1,7 @@
-package io.github.haithamassoli44.quran.ui.testing
+package com.haithamassoli.mathani.ui.testing
 
-import io.github.haithamassoli44.quran.ui.study.panel.PlaybackState
-import io.github.haithamassoli44.quran.ui.study.panel.WordAudioPlayer
+import com.haithamassoli.mathani.ui.study.panel.PlaybackState
+import com.haithamassoli.mathani.ui.study.panel.WordAudioPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Records what the view model asked for; tests drive [state] by hand. */

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.bookmarks
+package com.haithamassoli.mathani.data.bookmarks
 
 /**
  * The colours a bookmark (فاصل) can take, in the order the colour picker lists them. The first four are the

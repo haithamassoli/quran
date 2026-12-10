@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran
+package com.haithamassoli.mathani
 
 import android.app.LocaleManager
 import android.content.Context

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.study.panel
+package com.haithamassoli.mathani.ui.study.panel
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.data.db
+package com.haithamassoli.mathani.data.db
 
 import androidx.room3.Dao
 import androidx.room3.Insert

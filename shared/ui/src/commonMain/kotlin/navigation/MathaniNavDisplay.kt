@@ -1,4 +1,4 @@
-package io.github.haithamassoli44.quran.ui.navigation
+package com.haithamassoli.mathani.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -8,13 +8,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import io.github.haithamassoli44.quran.core.AyahKey
-import io.github.haithamassoli44.quran.ui.reader.ReaderScreen
-import io.github.haithamassoli44.quran.ui.settings.SettingsScreen
-import io.github.haithamassoli44.quran.ui.study.TafsirScreen
+import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.mathani.ui.reader.ReaderScreen
+import com.haithamassoli.mathani.ui.settings.SettingsScreen
+import com.haithamassoli.mathani.ui.study.TafsirScreen
 
 @Composable
-internal fun QuranNavDisplay() {
+internal fun MathaniNavDisplay() {
     val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
 
     NavDisplay(
