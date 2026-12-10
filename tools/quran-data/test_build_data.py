@@ -1,6 +1,6 @@
 """Unit tests of the pure helpers of build_data.py (no inputs needed).
 
-    python3 -I tools/quran-data/test_build_data.py
+python3 -I tools/quran-data/test_build_data.py
 """
 
 import importlib.util

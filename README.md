@@ -184,11 +184,23 @@ Kotlin (Gradle, run from the repository root):
 | --- | --- |
 | `./gradlew spotlessCheck` | Check Kotlin formatting (Spotless + ktlint) |
 | `./gradlew spotlessApply` | Fix Kotlin formatting |
-| `./gradlew check` | All unit tests: JVM, Android host, JS, iOS simulator (the last one needs macOS) |
+| `./gradlew detekt` | Static analysis of the Kotlin sources (detekt + Compose rules); findings in a module's `detekt-baseline.xml` are tolerated |
+| `./gradlew lint` | Android Lint of the app and of the shared modules' Android and JVM sources; warnings fail too, except those in `lint-baseline.xml` |
+| `./gradlew detektBaseline` / `./gradlew updateLintBaseline` | Rewrite the baselines, after fixing old findings or to record the findings of a new check |
+| `./gradlew check` | All unit tests (JVM, Android host, JS, iOS simulator; the last one needs macOS), detekt and Android Lint |
 | `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
 | `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only) |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
 | `./gradlew :shared:core:jsBrowserProductionLibraryDistribution` | Build the `@quran/core` JavaScript and TypeScript declarations |
+
+Swift, Python and the workflows (tools installed separately; CI pins their versions in `.github/workflows/ci.yml`):
+
+| Command | What it does |
+| --- | --- |
+| `swiftlint lint --strict` | Lint the Swift code of `apps/ios` with `.swiftlint.yml` |
+| `ruff check .` / `ruff format .` | Lint / format the Python code (`tools/quran-data`) with `ruff.toml`; `uvx ruff@<version> ...` without installing it |
+| `actionlint` | Check the GitHub Actions workflows (with shellcheck on their scripts) |
+| `zizmor .github` | Security audit of the workflows |
 
 ## The Kotlin to TypeScript package
 
@@ -242,6 +254,12 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 | Koin | Dependency injection that works in common code |
 | Gradle convention plugins (`build-logic`) | Module build configuration written once; versions only in `gradle/libs.versions.toml` |
 | Spotless + ktlint | One Kotlin formatter, enforced in CI |
+| detekt + compose-rules | Static analysis of the Kotlin code, Compose conventions included (`config/detekt/detekt.yml`) |
+| Android Lint | Android API, resource and Compose checks (`config/lint/lint.xml`, `build-logic/src/main/kotlin/AndroidLint.kt`) |
+| SwiftLint | Lint of the Swift app shell (`.swiftlint.yml`) |
+| ruff | Linter and formatter of the Python data pack builder (`ruff.toml`) |
+| actionlint, zizmor | Correctness and security of the GitHub Actions workflows |
+| CodeQL | Security analysis of the TypeScript, Python and workflow code (`.github/workflows/codeql.yml`) |
 | Next.js (App Router) | Server-rendered pages for content that should be indexable and load fast |
 | next-intl | Arabic (default, right-to-left) and English routes and messages |
 | Tailwind CSS + shadcn | Components live in the repository (`packages/ui`) and can be edited |
@@ -264,14 +282,16 @@ A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To
 
 ## CI
 
-One workflow, `.github/workflows/ci.yml`, runs on pushes to `main` and on pull requests. A first job looks at the changed paths and starts only the jobs that are affected.
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A first job looks at the changed paths and starts only the jobs that are affected.
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
 | `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no data pack material or unexpectedly large file in the repository |
-| `tools` | Ubuntu | `tools/quran-data` | the unit tests of the pack builder, which need none of its inputs |
+| `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
+| `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
+| `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
 | `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
-| `kotlin` | Ubuntu | `shared`, `apps/android`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, JVM, JS and Android host tests, debug APK (uploaded as an artifact) |
+| `kotlin` | Ubuntu | `shared`, `apps/android`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, debug APK (uploaded as an artifact), Android Lint |
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
 
@@ -281,9 +301,11 @@ A change to the workflow file runs every job. So does starting the workflow by h
 
 Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `main` and only read elsewhere.
 
+`.github/workflows/codeql.yml` runs CodeQL on the same events and once a week, for the TypeScript, Python and workflow code. Its results are code scanning alerts in the Security tab. Kotlin is not analysed yet: CodeQL does not support Kotlin 2.5.
+
 ## Dependency updates
 
-Renovate (`renovate.json`) opens grouped pull requests once a week for npm packages, the Gradle version catalog and wrapper, and the pinned GitHub Actions. It waits two days after a release before proposing it, the same delay pnpm enforces on install. Only patch and digest updates of development tooling are merged automatically.
+Renovate (`renovate.json`) opens grouped pull requests once a week for npm packages, the Gradle version catalog and wrapper, the pinned GitHub Actions, and the linter versions CI downloads (ruff, zizmor, SwiftLint, actionlint). It waits two days after a release before proposing it, the same delay pnpm enforces on install. Only patch and digest updates of development tooling are merged automatically.
 
 ## Content and licensing
 

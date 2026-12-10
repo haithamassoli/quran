@@ -1,0 +1,47 @@
+# Ruff (https://docs.astral.sh/ruff/): linter and formatter of the Python code, which is the data pack
+# builder in tools/quran-data. The version CI runs is pinned in .github/workflows/ci.yml (RUFF_VERSION).
+#
+#   ruff check .           lint            ruff check --fix .   apply the safe fixes
+#   ruff format .          format          (uvx ruff@<version> ... without a local install)
+
+line-length = 120
+# build_data.py needs Python 3.11+ (tools/quran-data/README.md).
+target-version = "py311"
+
+[lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # Pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "B",        # flake8-bugbear
+    "S",        # flake8-bandit
+    "UP",       # pyupgrade
+    "SIM",      # flake8-simplify
+    "C4",       # flake8-comprehensions
+    "PIE",      # flake8-pie
+    "RET",      # flake8-return
+    "ISC",      # flake8-implicit-str-concat
+    "EXE",      # flake8-executable
+    "PTH",      # flake8-use-pathlib
+    "PERF",     # Perflint
+    "FURB",     # refurb
+    "PL",       # Pylint
+    "RUF",      # Ruff's own rules
+]
+ignore = [
+    # Arabic text in strings, comments and docstrings is the point of this code, not a lookalike of Latin.
+    "RUF001", "RUF002", "RUF003",
+    # The builder fills SQL statements with table and column names of its own schema, never with input.
+    "S608",
+    # Fires on every subprocess call. The calls pass an argument list and no shell, the form it recommends.
+    "S603",
+    # `class CheckFailed(Exception)`: the name says what happened; an Error suffix adds nothing.
+    "N818",
+    # Pylint's size limits (arguments, branches, statements): the builder is a linear sequence of checked steps.
+    "PLR0912", "PLR0913", "PLR0915", "PLR0917",
+]
+
+[format]
+# The same as the Kotlin and TypeScript code.
+line-ending = "lf"

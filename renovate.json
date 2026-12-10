@@ -22,6 +22,14 @@
       "matchStrings": ["\\nktlint\\s*=\\s*\"(?<currentValue>[^\"\\n]+)\""],
       "depNameTemplate": "com.pinterest.ktlint:ktlint-cli",
       "datasourceTemplate": "maven"
+    },
+    {
+      "description": "Tool versions in workflows, annotated with a '# renovate: datasource=... depName=...' comment on the line above (ruff and zizmor in ci.yml).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>[^\\s]+)\\s+[A-Z0-9_]+:\\s*\"(?<currentValue>[^\"]+)\""
+      ]
     }
   ],
   "packageRules": [
@@ -86,6 +94,13 @@
       "matchDepNames": ["/^com\\.diffplug\\.spotless([.:]|$)/", "/^com\\.pinterest\\.ktlint:/"]
     },
     {
+      "description": "compose-rules is built against one detekt version (its release notes have the matrix), and detekt 2 is still in alpha: update them together.",
+      "groupName": "detekt and compose-rules",
+      "groupSlug": "detekt",
+      "matchManagers": ["gradle"],
+      "matchDepNames": ["/^dev\\.detekt([.:]|$)/", "/^io\\.nlopez\\.compose\\.rules:/"]
+    },
+    {
       "groupName": "Gradle",
       "matchManagers": ["gradle-wrapper"]
     },
@@ -143,6 +158,12 @@
     {
       "groupName": "GitHub Actions",
       "matchManagers": ["github-actions"]
+    },
+    {
+      "description": "Linters CI runs: ruff and zizmor (workflow env), SwiftLint (container image), actionlint (docker action). After the GitHub Actions rule, which would otherwise claim the last two.",
+      "groupName": "CI linters",
+      "groupSlug": "ci-linters",
+      "matchDepNames": ["ruff", "zizmor", "ghcr.io/realm/swiftlint", "rhysd/actionlint"]
     },
     {
       "description": "Automerge is limited to patch and digest updates of tooling that never ships in an app: formatters, linters, test runners, the task runner, git hooks, type definitions. Needs 'Allow auto-merge' and a required 'ci-ok' check on main; without them Renovate just leaves the PR open.",

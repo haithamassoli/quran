@@ -1,0 +1,65 @@
+name: CodeQL
+
+# Security analysis with CodeQL. The results go to the repository's code
+# scanning alerts (Security tab) and show up on pull requests as the
+# "CodeQL" check. Weekly runs pick up new queries without a code change.
+#
+# Analysed (no build needed, "build-mode: none"):
+#   actions                the workflows in .github/workflows
+#   javascript-typescript  apps/web, packages, the JS entry of shared/core
+#   python                 the data pack builder in tools/quran-data
+#
+# Not analysed:
+#   java-kotlin  CodeQL's Kotlin extractor supports Kotlin up to 2.4.2x and
+#                this repository is on 2.5. Add it to the matrix (with
+#                "build-mode: manual" and a Gradle build) once CodeQL supports
+#                the Kotlin version in gradle/libs.versions.toml.
+#   swift        Needs a macOS runner and a full Xcode build for three files of
+#                app shell; the app's logic and UI are Kotlin.
+#
+# Do not turn on CodeQL's "default setup" in the repository settings as well:
+# GitHub rejects the results of this workflow while it is on.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload the results to code scanning
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [actions, javascript-typescript, python]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # security-extended: the default security queries plus the ones with
+      # lower precision or severity. Code quality queries are left to the
+      # linters (Biome, ruff, detekt).
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}

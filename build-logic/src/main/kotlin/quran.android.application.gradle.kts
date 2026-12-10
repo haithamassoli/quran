@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("quran.spotless")
+    id("quran.detekt")
 }
 
 val libs = the<LibrariesForLibs>()
@@ -49,6 +50,10 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    lint {
+        quranDefaults(layout.projectDirectory, rootProject.layout.projectDirectory)
     }
 
     packaging {

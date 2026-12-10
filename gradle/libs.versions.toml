@@ -5,6 +5,10 @@ kotlin = "2.5.0"
 ksp = "2.3.15"
 spotless = "8.12.0"
 ktlint = "1.8.0"
+# detekt 2 is still alpha, but 1.23.x (built with Kotlin 2.0) cannot analyse Kotlin 2.5 sources.
+# compose-rules is built against one detekt version: move both together (see renovate.json).
+detekt = "2.0.0-alpha.7"
+compose-rules = "0.6.10"
 
 # Android SDK levels. Compose 1.13 needs the 37.1 APIs, so the minor level of compileSdk matters.
 android-compileSdk = "37"
@@ -14,6 +18,7 @@ android-minSdk = "26"
 
 # Libraries
 androidx-activity = "1.13.0"
+androidx-core = "1.18.0"
 androidx-datastore = "1.3.0"
 androidx-lifecycle = "2.11.0"
 androidx-navigation3 = "1.2.0"
@@ -30,6 +35,7 @@ turbine = "1.2.1"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "androidx-datastore" }
 androidx-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-lifecycle" }
@@ -42,6 +48,7 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose-multiplatform" }
 compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "compose-multiplatform" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose-multiplatform" }
+compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref = "compose-rules" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose-multiplatform" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
@@ -62,6 +69,7 @@ composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "k
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+detekt = { id = "dev.detekt", version.ref = "detekt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room3", version.ref = "androidx-room" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

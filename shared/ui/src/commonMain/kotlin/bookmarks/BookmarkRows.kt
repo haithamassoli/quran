@@ -160,18 +160,21 @@ internal fun BookmarkActionRow(
     }
 }
 
-/** The 30 dp bookmark icon of Ayah's rows: filled for a placed bookmark, outlined for an unplaced one. */
+/**
+ * The bookmark icon of Ayah's rows: filled for a placed bookmark, outlined for an unplaced one. 30 dp unless
+ * [modifier] sets a size (the first size modifier wins).
+ */
 @Composable
 internal fun BookmarkIcon(
     filled: Boolean,
     tint: Color,
-    modifier: Modifier = Modifier.size(30.dp),
+    modifier: Modifier = Modifier,
 ) {
     Icon(
         painter = painterResource(if (filled) Res.drawable.ic_bookmark else Res.drawable.ic_bookmark_outline),
         contentDescription = null,
         tint = tint,
-        modifier = modifier,
+        modifier = modifier.size(30.dp),
     )
 }
 

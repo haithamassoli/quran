@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.os.Build
 import android.os.LocaleList
+import androidx.core.content.edit
 
 /**
  * Makes Arabic the app language on the first launch, so the app opens in Arabic even on a phone set to another
@@ -24,7 +25,7 @@ internal fun Context.applyDefaultAppLanguageOnce() {
     if (localeManager.applicationLocales.isEmpty) {
         localeManager.applicationLocales = LocaleList.forLanguageTags(DEFAULT_LANGUAGE)
     }
-    preferences.edit().putBoolean(KEY_APPLIED, true).apply()
+    preferences.edit { putBoolean(KEY_APPLIED, true) }
 }
 
 private const val PREFERENCES_NAME = "app_language"

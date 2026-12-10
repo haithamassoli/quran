@@ -81,8 +81,9 @@ object ArabicNormalizer {
             // Arabic Extended-A Quranic marks.
             in '࣓'..'ࣿ' -> true
 
-            // Zero-width characters, bidirectional controls and the byte order mark.
-            in '​'..'‏', in '‪'..'‮', in '⁦'..'⁩', '﻿' -> true
+            // Zero-width characters, bidirectional controls and the byte order mark. Escaped: written out, they
+            // are invisible in an editor and a stray BOM breaks tools that read the file.
+            in '\u200B'..'\u200F', in '\u202A'..'\u202E', in '\u2066'..'\u2069', '\uFEFF' -> true
 
             else -> false
         }

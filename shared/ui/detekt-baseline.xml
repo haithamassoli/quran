@@ -1,0 +1,61 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ReaderBars.kt:guide != null &amp;&amp; previous != null &amp;&amp; page != null &amp;&amp; guide.crossesSurah(previous, page)</ID>
+    <ID>ComplexCondition:SystemBars.ios.kt:SystemBarsHost$holding &amp;&amp; visible &amp;&amp; statusBars.covers(shownStatusBars, density, layoutDirection) &amp;&amp; navigationBars.covers(shownNavigationBars, density, layoutDirection)</ID>
+    <ID>CompositionLocalAllowlist:Colors.kt:internal val LocalAyahColors = staticCompositionLocalOf { LightAyahColors }</ID>
+    <ID>CompositionLocalAllowlist:SystemBars.ios.kt:/** * The [SystemBarsHost] of the Compose view controller, provided by `MainViewController`; `null` where nothing * hosts the system bars (tests), and then the reader leaves them alone. */ internal val LocalSystemBarsHost: ProvidableCompositionLocal&lt;SystemBarsHost?&gt; = staticCompositionLocalOf { null }</ID>
+    <ID>CyclomaticComplexMethod:BookmarksList.kt:@Composable internal fun BookmarksTabContent</ID>
+    <ID>FunctionNaming:MainViewController.kt:@Suppress("ktlint:standard:function-naming") fun MainViewController: UIViewController</ID>
+    <ID>LongMethod:BookmarksList.kt:@Composable internal fun BookmarksTabContent</ID>
+    <ID>LongMethod:MushafPageView.kt:@Composable internal fun MushafPageView</ID>
+    <ID>LongMethod:ReaderScreen.kt:@Composable private fun Reader</ID>
+    <ID>LongMethod:RecentReadings.kt:@Composable private fun RecentReadingRow</ID>
+    <ID>LongMethod:SettingsScreen.kt:@Composable internal fun SettingsScreen</ID>
+    <ID>LoopWithTooManyJumpStatements:StudyText.kt:while</ID>
+    <ID>MagicNumber:BookmarkTime.kt:12</ID>
+    <ID>MagicNumber:PackGate.kt:100</ID>
+    <ID>MagicNumber:PageGeometry.kt:PageGeometry.Companion$0.027f</ID>
+    <ID>MagicNumber:PageGeometry.kt:PageGeometry.Companion$0.03f</ID>
+    <ID>MagicNumber:StudyPanelContent.kt:180f</ID>
+    <ID>MatchingDeclarationName:IndexBottomBar.kt:IndexTab</ID>
+    <ID>MatchingDeclarationName:IndexListSwitch.kt:IndexListKind</ID>
+    <ID>MatchingDeclarationName:PageHitTest.kt:PageHit</ID>
+    <ID>MatchingDeclarationName:RecentReadings.kt:RecentReading</ID>
+    <ID>MatchingDeclarationName:StudyPanelContent.kt:StudyPanelActions</ID>
+    <ID>MatchingDeclarationName:SystemBars.ios.kt:SystemBarsHost</ID>
+    <ID>ModifierClickableOrder:BookmarkDialog.kt:selectable( selected = color == selected, onClick = { onSelect(color) }, role = Role.RadioButton, )</ID>
+    <ID>ModifierMissing:App.kt:@Composable fun App</ID>
+    <ID>MultipleEmitters:PackGate.kt:@Composable private fun Preparing</ID>
+    <ID>MultipleEmitters:PackGate.kt:@Composable private fun Problem</ID>
+    <ID>MultipleEmitters:StudyStatistics.kt:@Composable internal fun SurahStatisticsCards</ID>
+    <ID>ParameterNaming:PageSlider.kt:onPageSelected: (Int) -&gt; Unit</ID>
+    <ID>ReturnCount:PageDrawing.kt:private fun TextLayoutResult.rasterInkCenterY: Float</ID>
+    <ID>ReturnCount:PageHitTest.kt:internal fun MushafPage.hitTest: PageHit?</ID>
+    <ID>ReturnCount:Qiraat.kt:private fun parseEntries: List&lt;QiraatEntry&gt;</ID>
+    <ID>ReturnCount:StudyPanelUiState.kt:private fun Loadable&lt;AyahRaw&gt;.ayahPart: Loadable&lt;AyahPart&gt;</ID>
+    <ID>ReturnCount:StudyText.kt:private fun emphasisEnd: Int</ID>
+    <ID>ReturnCount:StudyText.kt:private fun footnoteEnd: Int</ID>
+    <ID>ReturnCount:StudyText.kt:private fun headingEnd: Int</ID>
+    <ID>ReturnCount:StudyText.kt:private fun quoteEnd: Int</ID>
+    <ID>StringShouldBeRawString:StudyTextTest.kt:StudyTextTest$PLAIN to "أول\nثان\n\nثالث"</ID>
+    <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IOException</ID>
+    <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IllegalArgumentException</ID>
+    <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IllegalStateException</ID>
+    <ID>TooGenericExceptionCaught:AyahActionsViewModel.kt:AyahActionsViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:IndexViewModel.kt:IndexViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:LoadOrNull.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:MushafPager.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PackFontCache.kt:PackFontCache$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PackImageCache.kt:PackImageCache$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:PackResources.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReaderScreen.kt:e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ReaderViewModel.kt:ReaderViewModel$e: Exception</ID>
+    <ID>TooManyFunctions:IndexLists.kt:io.github.haithamassoli44.quran.ui.index.IndexLists.kt</ID>
+    <ID>TooManyFunctions:PageDrawing.kt:io.github.haithamassoli44.quran.ui.reader.rendering.PageDrawing.kt</ID>
+    <ID>TooManyFunctions:StudyPanelViewModel.kt:StudyPanelViewModel : ViewModelStudyPanelActions</ID>
+    <ID>ViewModelForwarding:MushafPager.kt:PageContent( number = number, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, measurer = measurer, showSections = showSections, bookmarkColors = bookmarkColors, selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah, onTap = onTap, onLongPress = { hit -&gt; onLongPress(PageSelection(number, hit)) }, logger = logger, )</ID>
+    <ID>ViewModelForwarding:ReaderScreen.kt:MushafPager( state = pagerState, viewModel = viewModel, images = images, ornaments = ornaments, numbersFont = numbersFont, showSections = showSections, bookmarkColors = bookmarkColors, selection = selection, onTap = viewModel::toggleBars, onLongPress = { target -&gt; haptics.performHapticFeedback(HapticFeedbackType.LongPress) viewModel.select(target) }, logger = logger, )</ID>
+  </CurrentIssues>
+</SmellBaseline>

@@ -4,7 +4,10 @@ import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTes
 plugins {
     id("org.jetbrains.kotlin.multiplatform")
     id("com.android.kotlin.multiplatform.library")
+    // Android Lint for the androidMain (and jvm) sources; see AndroidLint.kt.
+    id("com.android.lint")
     id("quran.spotless")
+    id("quran.detekt")
 }
 
 val libs = the<LibrariesForLibs>()
@@ -34,6 +37,10 @@ kotlin {
                 .get()
                 .toInt()
 
+        lint {
+            quranDefaults(layout.projectDirectory, rootProject.layout.projectDirectory)
+        }
+
         // Runs commonTest on the host JVM against the Android variant (`testAndroidHostTest`).
         withHostTest {}
     }
@@ -51,6 +58,12 @@ kotlin {
             implementation(libs.kotlin.test)
         }
     }
+}
+
+// The androidMain sources are linted with the Android target's settings, the jvm ones with the plugin's. Each
+// has its own baseline: updateLintBaseline writes both, and one shared file would keep only the last write.
+lint {
+    quranDefaults(layout.projectDirectory, rootProject.layout.projectDirectory, baselineName = "lint-baseline-jvm.xml")
 }
 
 // The simulator `iosSimulatorArm64Test` runs on. Machines with a shared simulator pool pass

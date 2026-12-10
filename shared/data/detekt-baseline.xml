@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:FileDatabaseStoreTest.kt:FileDatabaseStoreTest$10</ID>
+    <ID>MagicNumber:FileDatabaseStoreTest.kt:FileDatabaseStoreTest$10L</ID>
+    <ID>MagicNumber:IndexQueries.kt:3</ID>
+    <ID>MagicNumber:IndexQueries.kt:4</ID>
+    <ID>MagicNumber:IndexQueries.kt:5</ID>
+    <ID>MagicNumber:IndexQueries.kt:6</ID>
+    <ID>MagicNumber:IndexQueries.kt:7</ID>
+    <ID>MagicNumber:IndexQueries.kt:8</ID>
+    <ID>MagicNumber:PageQueries.kt:3</ID>
+    <ID>MagicNumber:StudyQueries.kt:10</ID>
+    <ID>MagicNumber:StudyQueries.kt:11</ID>
+    <ID>MagicNumber:StudyQueries.kt:12</ID>
+    <ID>MagicNumber:StudyQueries.kt:13</ID>
+    <ID>MagicNumber:StudyQueries.kt:14</ID>
+    <ID>MagicNumber:StudyQueries.kt:15</ID>
+    <ID>MagicNumber:StudyQueries.kt:16</ID>
+    <ID>MagicNumber:StudyQueries.kt:17</ID>
+    <ID>MagicNumber:StudyQueries.kt:18</ID>
+    <ID>MagicNumber:StudyQueries.kt:19</ID>
+    <ID>MagicNumber:StudyQueries.kt:20</ID>
+    <ID>MagicNumber:StudyQueries.kt:21</ID>
+    <ID>MagicNumber:StudyQueries.kt:22</ID>
+    <ID>MagicNumber:StudyQueries.kt:3</ID>
+    <ID>MagicNumber:StudyQueries.kt:4</ID>
+    <ID>MagicNumber:StudyQueries.kt:5</ID>
+    <ID>MagicNumber:StudyQueries.kt:6</ID>
+    <ID>MagicNumber:StudyQueries.kt:7</ID>
+    <ID>MagicNumber:StudyQueries.kt:8</ID>
+    <ID>MagicNumber:StudyQueries.kt:9</ID>
+    <ID>ReturnCount:InstallingDataPack.kt:InstallingDataPack$private suspend fun installIfNeeded: DataPackState</ID>
+    <ID>StringShouldBeRawString:SqliteStudyRepositoryTest.kt:SqliteStudyRepositoryTest$"سورة الفاتحة\n\n*أسماؤها التوقيفية*\nفاتحة الكتاب"</ID>
+    <ID>StringShouldBeRawString:StudyFixture.kt:"INSERT INTO surah_study VALUES " + "(1, 'سورة الفاتحة\n\n*أسماؤها التوقيفية*\nفاتحة الكتاب', 'ذهب الجمهور إلى أن الفاتحة مكية ¬ترجمته¥', " + "'سورة الفاتحة أعظم سورة في القرآن الكريم', 'تحقيق العبودية الخالصة لله تعالى.', " + "'هي سبعُ آياتٍ في جميع العدد.', 'وآيُها: سبع متفق الإجمال.', 5, 'مكية', 'المثاني', 'ثناء', 7, 7, " + "NULL, 29, 'الْمُسْتَقِيمَ', 'الرحمن/عليهم/الرحيم', 139, 'ث/ج/خ', 'ا/ن/ي', 'ل', 117, " + "'الفتحتان/الكسرتان/الضمتان', 'الفتحة/الكسرة/السكون/الشدة'), " + "(108, 'سورة الكوثر', 'نزول السورة', 'فضائل سورة الكوثر', 'بيان منّة الله على نبيه.', " + "'وهي: ثلاثُ آياتٍ', 'وآيها: ثلاث.', 15, 'مكية', 'قصار المفصل', 'خبر', 3, 3, NULL, 10, " + "'أَعْطَيْنَٰكَ/الْكَوْثَرَ/الْأَبْتَرُ', NULL, 42, NULL, NULL, 'ن', 41, NULL, NULL)"</ID>
+    <ID>TooGenericExceptionCaught:InstallingDataPack.kt:InstallingDataPack$e: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>
