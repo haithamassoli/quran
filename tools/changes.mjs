@@ -35,10 +35,10 @@ const RULES = {
     /^packages\//,
     // The Kotlin sources of @aywabayan/core: its JavaScript and its TypeScript declarations come from them.
     /^shared\/core\//,
-    // "biome check ." formats and lints every script, JSON and CSS file outside the folders biome.json
-    // excludes (the tools scripts, root package.json, turbo.json, renovate.json, .vscode settings ...), and
-    // reads .editorconfig.
-    /^(?!apps\/(android|ios)\/|shared\/[^/]+\/(src|schemas)\/).*\.([cm]?[jt]sx?|jsonc?|css)$/,
+    // "biome check ." formats and lints every file of a language it knows (scripts, JSON, CSS, HTML, GraphQL,
+    // Vue, Svelte, Astro, GritQL) outside the folders biome.json excludes: the tools scripts, root
+    // package.json, turbo.json, renovate.json, .vscode settings ... It also reads .editorconfig.
+    /^(?!apps\/(android|ios)\/|shared\/[^/]+\/(src|schemas)\/).*\.([cm]?[jt]sx?|jsonc?|css|html|graphql|gql|vue|svelte|astro|grit)$/,
     /^\.editorconfig$/,
     /^pnpm-lock\.yaml$/,
     /^pnpm-workspace\.yaml$/,
@@ -56,7 +56,8 @@ const RULES = {
     /^tools\/quran-data\/schema\//,
   ],
   ios: [...GRADLE, /^shared\//, /^apps\/ios\//],
-  tools: [/^tools\/quran-data\//, /^ruff\.toml$/],
+  // ruff.toml has no "include", so ruff checks every Python file of the repository.
+  tools: [/^tools\/quran-data\//, /^ruff\.toml$/, /\.py$/, /(^|\/)pyproject\.toml$/],
   swift: [/^apps\/ios\//, /^\.swiftlint\.yml$/],
   // Every workflow, and the actionlint and zizmor configuration.
   workflows: [/^\.github\//],
@@ -108,6 +109,8 @@ export function git(args, cwd, env = process.env) {
       cwd,
       env,
       encoding: "utf8",
+      // A large untracked folder or a mass rename lists more than the default 1 MiB of paths.
+      maxBuffer: 256 * 1024 * 1024,
       stdio: ["ignore", "pipe", "pipe"],
     });
   } catch (error) {

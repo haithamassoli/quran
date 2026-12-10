@@ -47,7 +47,8 @@ same rules as CI (`tools/changes.mjs`), runs them, and ends with one result:
 Report that result word for word, and name the checks that did not run: PARTIAL and BLOCKED are not a pass.
 Even PASS is a local result. It does not mean CI passed, and it leaves out what was not selected:
 
-- Pass `--e2e` (Playwright) when you changed pages, routing, translations or a user flow of the web app.
+- Pass `--e2e` (Playwright) when you changed pages, routing, translations or a user flow of the web app. It
+  runs on a free port; to run `pnpm e2e` yourself next to another worktree, set `PLAYWRIGHT_E2E_PORT`.
 - `--no-ios` skips the iOS tests and the Xcode build, which take minutes; run them before you finish when
   `shared/` or `apps/ios/` changed.
 - `--strict` exits non-zero unless the result is PASS, and also counts untracked files no rule covers, which a

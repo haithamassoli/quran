@@ -28,6 +28,10 @@ describe("parseArgs", () => {
     assert.deepEqual(options, { base: "main", e2e: true, ios: false, strict: true, dryRun: true });
   });
 
+  test("ignores the -- that pnpm passes through", () => {
+    assert.equal(parseArgs(["--", "--e2e"]).e2e, true);
+  });
+
   test("--base=<ref> works like --base <ref>", () => {
     assert.equal(parseArgs(["--base=origin/dev"]).base, "origin/dev");
   });

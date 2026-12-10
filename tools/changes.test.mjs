@@ -50,6 +50,11 @@ describe("classify", () => {
     ["tools/quran-data/realm/dump.cjs", ["web", "tools"]],
     [".vscode/settings.json", ["web"]],
     [".editorconfig", ["web", "kotlin"]],
+    ["docs/diagram.html", ["web"]],
+    [".agents/skills/x/schema.graphql", ["web"]],
+    // ruff checks every Python file.
+    [".agents/skills/x/run.py", ["tools"]],
+    ["apps/ios/scripts/gen.py", ["ios", "tools", "swift"]],
     // biome.json leaves these folders out.
     ["shared/data/schemas/db/1.json", ["kotlin", "ios"]],
     ["apps/ios/iosApp/Assets.xcassets/Contents.json", ["ios", "swift"]],

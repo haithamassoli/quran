@@ -12,8 +12,18 @@ import { dirname, join } from "node:path";
  */
 export function scratchRepos(prefix) {
   const scratch = mkdtempSync(join(tmpdir(), prefix));
+  // A git hook (or a shell) may have these set for the real repository; git would then act on it.
+  const {
+    GIT_DIR,
+    GIT_WORK_TREE,
+    GIT_INDEX_FILE,
+    GIT_OBJECT_DIRECTORY,
+    GIT_COMMON_DIR,
+    GIT_ALTERNATE_OBJECT_DIRECTORIES,
+    ...inherited
+  } = process.env;
   const env = {
-    ...process.env,
+    ...inherited,
     GIT_CEILING_DIRECTORIES: scratch,
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",

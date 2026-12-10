@@ -32,6 +32,8 @@ export function parseArgs(argv) {
   const options = { base: "origin/main", e2e: false, ios: true, strict: false, dryRun: false };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
+    // pnpm passes a "--" through (pnpm check:changed -- --e2e); it separates nothing here.
+    if (arg === "--") continue;
     if (arg === "--base" || arg.startsWith("--base=")) {
       options.base = arg === "--base" ? argv[++index] : arg.slice("--base=".length);
       if (!options.base || options.base.startsWith("-")) throw new Error("--base needs a ref");
@@ -53,14 +55,27 @@ const has = (tool) => succeeds("sh", ["-c", `command -v ${tool}`]);
 // configures the Android projects each time; the web build, typecheck and tests use it too, to build
 // @aywabayan/core.
 function gradleMissing(root) {
-  if (!process.env.JAVA_HOME && !succeeds("java", ["-version"])) return "no JDK";
-  const sdk =
-    process.env.ANDROID_HOME ||
-    process.env.ANDROID_SDK_ROOT ||
-    (existsSync(`${root}/local.properties`) &&
-      /^sdk\.dir=/m.test(readFileSync(`${root}/local.properties`, "utf8")));
-  if (!sdk) return "no Android SDK (ANDROID_HOME or sdk.dir in local.properties)";
+  const javaHome = process.env.JAVA_HOME;
+  const java = javaHome ? existsSync(`${javaHome}/bin/java`) : succeeds("java", ["-version"]);
+  if (!java) return javaHome ? `no JDK at JAVA_HOME (${javaHome})` : "no JDK";
+  const properties = `${root}/local.properties`;
+  const sdkDir = existsSync(properties)
+    ? readFileSync(properties, "utf8")
+        .match(/^sdk\.dir=(.+)$/m)?.[1]
+        .trim()
+    : undefined;
+  const sdk = [process.env.ANDROID_HOME, process.env.ANDROID_SDK_ROOT, sdkDir].find(Boolean);
+  if (!sdk || !existsSync(sdk)) {
+    return "no Android SDK (ANDROID_HOME, or sdk.dir in local.properties, naming a folder that exists)";
+  }
   return undefined;
+}
+
+// A port nothing listens on, so that Playwright's server cannot collide with another worktree's run.
+function freePort() {
+  const script =
+    'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})';
+  return spawnSync(process.execPath, ["-e", script], { encoding: "utf8" }).stdout.trim();
 }
 
 // /usr/bin/xcodebuild exists on every Mac; without Xcode itself (Command Line Tools only) it just fails.
@@ -118,8 +133,10 @@ function plan(areas, files, options, root) {
     web("typecheck", ["pnpm", "typecheck"], true);
     web("web unit tests", ["pnpm", "test"], true);
     web("knip", ["pnpm", "knip"]);
-    if (options.e2e) web("playwright", ["pnpm", "e2e"], true);
-    else
+    if (options.e2e) {
+      web("playwright", ["pnpm", "e2e"], true);
+      checks.at(-1).env = { PLAYWRIGHT_E2E_PORT: process.env.PLAYWRIGHT_E2E_PORT || freePort() };
+    } else
       add("playwright", ["pnpm", "e2e"], {
         optional:
           "not selected; pass --e2e when pages, routing, translations or user flows changed",
@@ -300,7 +317,11 @@ function main(argv) {
     console.log(`\n==> ${check.label}: ${check.command.join(" ")}`);
     if (options.dryRun) continue;
     const [command, ...args] = check.command;
-    const { status, error } = spawnSync(command, args, { cwd: root, stdio: "inherit" });
+    const { status, error } = spawnSync(command, args, {
+      cwd: root,
+      env: { ...process.env, ...check.env },
+      stdio: "inherit",
+    });
     if (error?.code === "ENOENT") {
       console.log(`--> ${command} not found`);
       results.missing.push(`${check.label} (${command} not found)`);
