@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Shared by every feature. Feature strings live in strings_<feature>.xml. -->
-    <string name="app_name">Mathani</string>
+    <string name="app_name">Ay wa Bayan</string>
 
     <string name="action_back">Back</string>
 

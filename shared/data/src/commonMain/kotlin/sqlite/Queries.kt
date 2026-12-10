@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.sqlite
+package com.haithamassoli.aywabayan.data.sqlite
 
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement

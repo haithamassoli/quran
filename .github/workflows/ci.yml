@@ -67,7 +67,7 @@ jobs:
               - '.github/workflows/ci.yml'
             # Gradle configures every project on every invocation, so the build
             # setup is an input of all three jobs, the web one included: it
-            # builds @mathani/core with Gradle.
+            # builds @aywabayan/core with Gradle.
             gradle: &gradle
               - 'gradle/**'
               - 'build-logic/**'
@@ -80,7 +80,7 @@ jobs:
               - *gradle
               - 'apps/web/**'
               - 'packages/**'
-              # The Kotlin sources of @mathani/core: its JavaScript and its
+              # The Kotlin sources of @aywabayan/core: its JavaScript and its
               # TypeScript declarations are generated from them.
               - 'shared/core/**'
               # Root package.json, turbo.json, biome.json, knip.json, renovate.json ...
@@ -224,7 +224,7 @@ jobs:
           cache: pnpm
 
       # "pnpm build" starts with ./gradlew :shared:core:jsBrowserProductionLibraryDistribution
-      # (the build script of @mathani/core), so this job needs a JDK and Gradle too.
+      # (the build script of @aywabayan/core), so this job needs a JDK and Gradle too.
       # Gradle configures the Android projects as well; the runner image ships an
       # Android SDK and sets ANDROID_HOME.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -278,7 +278,7 @@ jobs:
 
       - run: pnpm test
 
-      # After the build on purpose: knip resolves @mathani/core through its
+      # After the build on purpose: knip resolves @aywabayan/core through its
       # package.json "exports", which point at files the build generates.
       - run: pnpm knip
 

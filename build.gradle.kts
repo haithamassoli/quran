@@ -4,7 +4,7 @@ import org.jetbrains.kotlin.gradle.targets.js.npm.NpmExtension
 // Every third-party Gradle plugin is put on the build classpath once by `build-logic`, so modules apply
 // plugins by id (without a version) and the versions live only in gradle/libs.versions.toml.
 plugins {
-    id("mathani.spotless")
+    id("aywabayan.spotless")
 }
 
 // `build-logic` is an included build with its own Spotless setup: fold it into the root tasks.

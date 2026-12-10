@@ -56,7 +56,7 @@ python3 -I tools/quran-data/test_build_data.py             # unit tests of the h
 A build takes a few seconds. `built_at` is the current UTC time; set `SOURCE_DATE_EPOCH` to get
 byte-identical databases from the same inputs.
 
-The Android app packs `<mathani.packDir>/quran-data` as APK assets when that folder exists. `mathani.packDir` is a
+The Android app packs `<aywabayan.packDir>/quran-data` as APK assets when that folder exists. `aywabayan.packDir` is a
 Gradle property, resolved against the repository root, and defaults to `build/quran-pack`, so after a default build
 nothing else is needed. From a git worktree, point it at the pack of the main checkout:
 
@@ -70,7 +70,7 @@ The iOS app gets the pack from the Xcode build phase "Bundle Quran data pack", w
 
 Without a pack both apps still build; they then report the pack as missing.
 
-The `shared/data` JVM tests check the pack in `<mathani.packDir>/quran-data`, or in the folder named by the
+The `shared/data` JVM tests check the pack in `<aywabayan.packDir>/quran-data`, or in the folder named by the
 `QURAN_PACK_DIR` environment variable (the `quran-data` folder itself). They are skipped when the default folder
 has no pack and fail when a pack named with either setting is not there.
 

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.core.mushaf
+package com.haithamassoli.aywabayan.core.mushaf
 
 /** Geometry constants of the Madani mushaf (1441 AH edition) whose line images the app ships. */
 object Mushaf {

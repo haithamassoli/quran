@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.bookmarks
+package com.haithamassoli.aywabayan.ui.bookmarks
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,14 +33,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.designsystem.theme.bookmark
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.bookmark_dialog_cancel
-import com.haithamassoli.mathani.ui.resources.bookmark_dialog_edit
-import com.haithamassoli.mathani.ui.resources.bookmark_dialog_new
-import com.haithamassoli.mathani.ui.resources.bookmark_dialog_save
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_cancel
+import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_edit
+import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_new
+import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_save
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -56,7 +56,7 @@ internal fun BookmarkDialog(
     onSave: (name: String, color: BookmarkColor) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     var name by rememberSaveable { mutableStateOf(slot?.name.orEmpty()) }
     var color by rememberSaveable { mutableStateOf(slot?.color ?: newColor) }
     val save = { onSave(name, color) }
@@ -112,7 +112,7 @@ private fun ColorPicker(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         BookmarkColor.entries.forEach { color ->
-            val swatch = MathaniThemeTokens.colors.bookmark(color).icon
+            val swatch = AyWaBayanThemeTokens.colors.bookmark(color).icon
             val label = stringResource(color.label)
             Box(
                 modifier =

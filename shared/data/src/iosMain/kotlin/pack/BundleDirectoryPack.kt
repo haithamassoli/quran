@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf

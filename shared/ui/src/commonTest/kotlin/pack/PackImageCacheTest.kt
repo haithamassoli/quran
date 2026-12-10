@@ -1,12 +1,12 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import com.haithamassoli.mathani.data.pack.DataPackFiles
-import com.haithamassoli.mathani.data.pack.Ornament
-import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.pack.Ornament
+import com.haithamassoli.aywabayan.data.pack.PackFont
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob

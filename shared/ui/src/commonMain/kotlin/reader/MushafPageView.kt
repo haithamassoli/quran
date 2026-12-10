@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.reader
+package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -20,22 +20,22 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.pack.PageLineMasks
-import com.haithamassoli.mathani.ui.pack.PageOrnaments
-import com.haithamassoli.mathani.ui.reader.rendering.PageGeometry
-import com.haithamassoli.mathani.ui.reader.rendering.PageHit
-import com.haithamassoli.mathani.ui.reader.rendering.PageTextMeasurer
-import com.haithamassoli.mathani.ui.reader.rendering.ReaderPage
-import com.haithamassoli.mathani.ui.reader.rendering.drawFooter
-import com.haithamassoli.mathani.ui.reader.rendering.drawHeader
-import com.haithamassoli.mathani.ui.reader.rendering.drawImageArea
-import com.haithamassoli.mathani.ui.reader.rendering.hitTest
-import com.haithamassoli.mathani.ui.reader.rendering.layoutFooterTexts
-import com.haithamassoli.mathani.ui.reader.rendering.layoutPageTexts
-import com.haithamassoli.mathani.ui.reader.rendering.textTint
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
+import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
+import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
+import com.haithamassoli.aywabayan.ui.reader.rendering.drawFooter
+import com.haithamassoli.aywabayan.ui.reader.rendering.drawHeader
+import com.haithamassoli.aywabayan.ui.reader.rendering.drawImageArea
+import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
+import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
+import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
+import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.
@@ -65,7 +65,7 @@ internal fun MushafPageView(
     onLongPress: (PageHit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
     val densityScope = LocalDensity.current
     val density = densityScope.density

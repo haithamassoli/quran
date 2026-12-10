@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap

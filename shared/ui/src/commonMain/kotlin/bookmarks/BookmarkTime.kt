@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.bookmarks
+package com.haithamassoli.aywabayan.ui.bookmarks
 
-import com.haithamassoli.mathani.core.text.withArabicIndicDigits
-import com.haithamassoli.mathani.ui.designsystem.components.formatNumber
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.formatNumber
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant

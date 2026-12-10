@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.index
+package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -15,8 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.mathani.data.pack.PackFont
-import com.haithamassoli.mathani.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
@@ -28,7 +28,7 @@ import org.koin.dsl.module
  * the bottom navigation between the surah index and the bookmarks (الفواصل) with the last places read. Tapping a
  * row calls [onNavigateToPage].
  *
- * The host ([com.haithamassoli.mathani.ui.reader.ReaderScreen]) owns the drawer container itself. This
+ * The host ([com.haithamassoli.aywabayan.ui.reader.ReaderScreen]) owns the drawer container itself. This
  * content draws behind the status and navigation bars and pads itself for them, so the container should not
  * add window insets of its own.
  */

@@ -1,12 +1,12 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.PageAyah
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
-import com.haithamassoli.mathani.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.PageAyah
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 
 /**
  * An in-memory mushaf. [pages] lists the ayahs of each page that tests open; other pages have none.

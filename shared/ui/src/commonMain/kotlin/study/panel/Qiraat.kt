@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
-import com.haithamassoli.mathani.core.text.withArabicIndicDigits
-import com.haithamassoli.mathani.ui.study.parseStudyText
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.study.parseStudyText
 
 /**
  * One part of a word's القراءات: the readings for one situation. The first part has no [title]; later ones are

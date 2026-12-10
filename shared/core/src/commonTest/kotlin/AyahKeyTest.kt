@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.core
+package com.haithamassoli.aywabayan.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

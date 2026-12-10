@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.ui.reader
+package com.haithamassoli.aywabayan.ui.reader
 
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds

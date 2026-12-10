@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.navigation
+package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -8,13 +8,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.ui.reader.ReaderScreen
-import com.haithamassoli.mathani.ui.settings.SettingsScreen
-import com.haithamassoli.mathani.ui.study.TafsirScreen
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
+import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
+import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 
 @Composable
-internal fun MathaniNavDisplay() {
+internal fun AyWaBayanNavDisplay() {
     val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
 
     NavDisplay(

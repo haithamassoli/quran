@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.reader
+package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
@@ -14,14 +14,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.ui.pack.PackImageCache
-import com.haithamassoli.mathani.ui.pack.PageLineMasks
-import com.haithamassoli.mathani.ui.pack.PageOrnaments
-import com.haithamassoli.mathani.ui.reader.rendering.PageHit
-import com.haithamassoli.mathani.ui.reader.rendering.PageTextMeasurer
-import com.haithamassoli.mathani.ui.reader.rendering.ReaderPage
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.pack.PackImageCache
+import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
+import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
+import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 
 /**

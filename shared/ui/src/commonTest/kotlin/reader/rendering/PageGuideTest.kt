@@ -1,10 +1,10 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.RevelationPlace
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
-import com.haithamassoli.mathani.ui.testing.TestIndex
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.RevelationPlace
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.ui.testing.TestIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

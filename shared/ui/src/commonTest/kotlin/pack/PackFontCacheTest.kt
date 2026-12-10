@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.ui.text.font.FontFamily
-import com.haithamassoli.mathani.data.pack.DataPackFiles
-import com.haithamassoli.mathani.data.pack.Ornament
-import com.haithamassoli.mathani.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.pack.Ornament
+import com.haithamassoli.aywabayan.data.pack.PackFont
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.job

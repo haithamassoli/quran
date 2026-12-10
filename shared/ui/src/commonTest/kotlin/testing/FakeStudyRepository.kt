@@ -1,15 +1,15 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.core.study.SurahStatistics
-import com.haithamassoli.mathani.core.study.SurahStudy
-import com.haithamassoli.mathani.core.study.TafsirBook
-import com.haithamassoli.mathani.core.study.TafsirEntry
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.core.study.wordAudioUrl
-import com.haithamassoli.mathani.data.study.StudyRepository
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.SurahStatistics
+import com.haithamassoli.aywabayan.core.study.SurahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.core.study.wordAudioUrl
+import com.haithamassoli.aywabayan.data.study.StudyRepository
 
 /** In-memory [StudyRepository]. With [failure] set, every call throws it, like a pack that cannot be read. */
 internal class FakeStudyRepository(

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
 /**
  * The colours a bookmark (فاصل) can take, in the order the colour picker lists them. The first four are the

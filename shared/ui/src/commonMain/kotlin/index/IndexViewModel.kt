@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.ui.index
+package com.haithamassoli.aywabayan.ui.index
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.data.bookmarks.BookmarkRepository
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
-import com.haithamassoli.mathani.data.mushaf.MushafRepository
-import com.haithamassoli.mathani.ui.bookmarks.BookmarkSlot
-import com.haithamassoli.mathani.ui.bookmarks.bookmarkSlots
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
+import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi

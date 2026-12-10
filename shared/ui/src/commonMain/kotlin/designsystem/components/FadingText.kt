@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.designsystem.components
+package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text

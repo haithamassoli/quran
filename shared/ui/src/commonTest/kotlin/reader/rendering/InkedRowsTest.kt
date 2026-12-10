@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

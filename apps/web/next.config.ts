@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   typedRoutes: true,
   // Internal packages ship TypeScript source.
-  transpilePackages: ["@mathani/ui"],
+  transpilePackages: ["@aywabayan/ui"],
 };
 
 export default withNextIntl(nextConfig);

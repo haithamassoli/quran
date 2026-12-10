@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.core
+package com.haithamassoli.aywabayan.core
 
-import com.haithamassoli.mathani.core.text.ArabicNormalizer
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull

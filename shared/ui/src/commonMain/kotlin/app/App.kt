@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,17 +10,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.mathani.data.settings.ThemeMode
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniTheme
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.designsystem.theme.SystemAppearanceEffect
-import com.haithamassoli.mathani.ui.designsystem.theme.isDark
-import com.haithamassoli.mathani.ui.navigation.MathaniNavDisplay
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
+import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
+import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Root of the app on every platform. Koin must have been started with
- * [com.haithamassoli.mathani.ui.app.initKoin] before this is composed.
+ * [com.haithamassoli.aywabayan.ui.app.initKoin] before this is composed.
  *
  * The layout is right-to-left in every language: the mushaf is bound on the right, and the pager, drawer and
  * bars of the Ayah design are laid out around that.
@@ -37,11 +37,11 @@ fun App() {
     SystemAppearanceEffect(themeMode = themeMode, isDark = themeMode.isDark(isSystemInDarkTheme()))
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        MathaniTheme(themeMode, blackBackground = blackBackground) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MathaniThemeTokens.colors.quranBackground) {
+        AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
+            Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
                 if (storedThemeMode != null) {
                     PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                        MathaniNavDisplay()
+                        AyWaBayanNavDisplay()
                     }
                 }
             }

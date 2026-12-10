@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.data.mushaf
+package com.haithamassoli.aywabayan.data.mushaf
 
 import androidx.sqlite.SQLiteConnection
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
-import com.haithamassoli.mathani.core.util.LruMap
-import com.haithamassoli.mathani.data.sqlite.ReadOnlyDatabase
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.util.LruMap
+import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
 
 /**
  * [MushafRepository] over quran-core.db.

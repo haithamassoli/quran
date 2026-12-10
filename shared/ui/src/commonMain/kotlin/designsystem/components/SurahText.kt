@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.ui.designsystem.components
+package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalLocale
-import com.haithamassoli.mathani.core.RevelationPlace
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
-import com.haithamassoli.mathani.core.text.toArabicIndicDigits
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.revelation_madinah
-import com.haithamassoli.mathani.ui.resources.revelation_makkah
+import com.haithamassoli.aywabayan.core.RevelationPlace
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.revelation_madinah
+import com.haithamassoli.aywabayan.ui.resources.revelation_makkah
 import org.jetbrains.compose.resources.stringResource
 
 /** Whether the app is shown in Arabic, in which case surah names need no transliteration. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonVariants } from "@mathani/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";

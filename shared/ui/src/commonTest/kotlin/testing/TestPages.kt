@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.AyahMarker
-import com.haithamassoli.mathani.core.mushaf.AyahSegment
-import com.haithamassoli.mathani.core.mushaf.LineType
-import com.haithamassoli.mathani.core.mushaf.MushafLine
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.PageAyah
-import com.haithamassoli.mathani.core.mushaf.WordBox
-import com.haithamassoli.mathani.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
+import com.haithamassoli.aywabayan.core.mushaf.AyahSegment
+import com.haithamassoli.aywabayan.core.mushaf.LineType
+import com.haithamassoli.aywabayan.core.mushaf.MushafLine
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.PageAyah
+import com.haithamassoli.aywabayan.core.mushaf.WordBox
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 
 /**
  * Line 3 of page 10 as the data pack has it: the end of 2:62 (words 18–24 and its marker) and the start of

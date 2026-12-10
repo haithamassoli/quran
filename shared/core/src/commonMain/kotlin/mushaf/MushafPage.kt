@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.core.mushaf
+package com.haithamassoli.aywabayan.core.mushaf
 
-import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.aywabayan.core.AyahKey
 
 /**
  * Everything needed to draw one mushaf page and to hit-test taps on it.

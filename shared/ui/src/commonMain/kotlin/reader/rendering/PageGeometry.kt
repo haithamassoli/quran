@@ -1,12 +1,12 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntRect
-import com.haithamassoli.mathani.core.mushaf.AyahMarker
-import com.haithamassoli.mathani.core.mushaf.AyahSegment
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.core.mushaf.SurahHeaderFrame
+import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
+import com.haithamassoli.aywabayan.core.mushaf.AyahSegment
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.SurahHeaderFrame
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round

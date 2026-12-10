@@ -1,9 +1,9 @@
 {
-  "extends": "@mathani/typescript-config/base.json",
+  "extends": "@aywabayan/typescript-config/base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
     "paths": {
-      "@mathani/ui/*": ["./src/*"]
+      "@aywabayan/ui/*": ["./src/*"]
     }
   },
   "include": ["src"],

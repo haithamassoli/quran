@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.window.ComposeUIViewController
-import com.haithamassoli.mathani.ui.reader.SystemBarsHost
+import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import platform.UIKit.UIViewController
 
 /**

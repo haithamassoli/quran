@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Font

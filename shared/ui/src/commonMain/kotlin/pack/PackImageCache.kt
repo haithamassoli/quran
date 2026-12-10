@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.core.util.LruMap
-import com.haithamassoli.mathani.data.pack.DataPackFiles
-import com.haithamassoli.mathani.data.pack.Ornament
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.util.LruMap
+import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.pack.Ornament
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred

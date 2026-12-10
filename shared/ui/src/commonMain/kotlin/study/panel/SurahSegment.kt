@@ -1,17 +1,17 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.runtime.Composable
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.study_count_dani
-import com.haithamassoli.mathani.ui.resources.study_count_jabari
-import com.haithamassoli.mathani.ui.resources.study_tab_ayah_count
-import com.haithamassoli.mathani.ui.resources.study_tab_goals
-import com.haithamassoli.mathani.ui.resources.study_tab_names
-import com.haithamassoli.mathani.ui.resources.study_tab_revelation
-import com.haithamassoli.mathani.ui.resources.study_tab_stats
-import com.haithamassoli.mathani.ui.resources.study_tab_virtues
-import com.haithamassoli.mathani.ui.study.StudyChips
-import com.haithamassoli.mathani.ui.study.present
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.study_count_dani
+import com.haithamassoli.aywabayan.ui.resources.study_count_jabari
+import com.haithamassoli.aywabayan.ui.resources.study_tab_ayah_count
+import com.haithamassoli.aywabayan.ui.resources.study_tab_goals
+import com.haithamassoli.aywabayan.ui.resources.study_tab_names
+import com.haithamassoli.aywabayan.ui.resources.study_tab_revelation
+import com.haithamassoli.aywabayan.ui.resources.study_tab_stats
+import com.haithamassoli.aywabayan.ui.resources.study_tab_virtues
+import com.haithamassoli.aywabayan.ui.study.StudyChips
+import com.haithamassoli.aywabayan.ui.study.present
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 

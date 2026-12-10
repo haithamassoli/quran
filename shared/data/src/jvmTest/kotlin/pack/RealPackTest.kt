@@ -1,15 +1,15 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.Surahs
-import com.haithamassoli.mathani.core.mushaf.LineType
-import com.haithamassoli.mathani.core.mushaf.Mushaf
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.data.mushaf.SqliteMushafRepository
-import com.haithamassoli.mathani.data.sqlite.dbKey
-import com.haithamassoli.mathani.data.sqlite.queryFirst
-import com.haithamassoli.mathani.data.study.SqliteStudyRepository
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.mushaf.LineType
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
+import com.haithamassoli.aywabayan.data.sqlite.dbKey
+import com.haithamassoli.aywabayan.data.sqlite.queryFirst
+import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +39,7 @@ import kotlin.time.measureTimedValue
  * the app wires them.
  *
  * Gradle passes the pack folder as the `QURAN_PACK_DIR` system property: the `QURAN_PACK_DIR` environment
- * variable, which names the `quran-data` folder itself, else `<mathani.packDir>/quran-data` for the Gradle property
+ * variable, which names the `quran-data` folder itself, else `<aywabayan.packDir>/quran-data` for the Gradle property
  * `-Pquran.packDir`, which names its parent, else `build/quran-pack/quran-data`. The tests are skipped when the
  * default folder holds no pack (CI), and fail when a pack was named explicitly but is not there.
  */
@@ -61,8 +61,8 @@ class RealPackTest {
                 !System.getenv(DirectoryPack.PACK_DIR_KEY).isNullOrBlank()
         if (explicit) {
             require(present) {
-                "QURAN_PACK_DIR/mathani.packDir was set but $directory has no $MANIFEST_FILE_NAME " +
-                    "(QURAN_PACK_DIR names the quran-data folder; mathani.packDir names its parent)"
+                "QURAN_PACK_DIR/aywabayan.packDir was set but $directory has no $MANIFEST_FILE_NAME " +
+                    "(QURAN_PACK_DIR names the quran-data folder; aywabayan.packDir names its parent)"
             }
         } else {
             assumeTrue("No data pack at $directory; build it or set QURAN_PACK_DIR", present)
@@ -417,6 +417,6 @@ class RealPackTest {
         }
 
     private companion object {
-        const val PACK_REQUIRED_KEY = "mathani.packRequired"
+        const val PACK_REQUIRED_KEY = "aywabayan.packRequired"
     }
 }

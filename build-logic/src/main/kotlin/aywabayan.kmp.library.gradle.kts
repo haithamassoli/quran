@@ -6,8 +6,8 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     // Android Lint for the androidMain (and jvm) sources; see AndroidLint.kt.
     id("com.android.lint")
-    id("mathani.spotless")
-    id("mathani.detekt")
+    id("aywabayan.spotless")
+    id("aywabayan.detekt")
 }
 
 val libs = the<LibrariesForLibs>()
@@ -17,8 +17,8 @@ kotlin {
 
     // Android and iOS are the targets every shared module has; modules add `jvm()` / `js {}` themselves.
     android {
-        // :shared:core -> com.haithamassoli.mathani.core
-        namespace = "com.haithamassoli.mathani." + project.name
+        // :shared:core -> com.haithamassoli.aywabayan.core
+        namespace = "com.haithamassoli.aywabayan." + project.name
         compileSdk {
             version =
                 release(
@@ -68,7 +68,7 @@ lint {
 
 // The simulator `iosSimulatorArm64Test` runs on. Machines with a shared simulator pool pass
 // `-Pquran.ios.simulator=<device name or UDID>`; without it the Kotlin plugin picks a default device.
-val iosSimulator = providers.gradleProperty("mathani.ios.simulator").orNull
+val iosSimulator = providers.gradleProperty("aywabayan.ios.simulator").orNull
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     if (iosSimulator != null) device.set(iosSimulator)
 }

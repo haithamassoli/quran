@@ -1,8 +1,8 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.db.BookmarkDao
-import com.haithamassoli.mathani.data.db.BookmarkEntity
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.db.BookmarkDao
+import com.haithamassoli.aywabayan.data.db.BookmarkEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock

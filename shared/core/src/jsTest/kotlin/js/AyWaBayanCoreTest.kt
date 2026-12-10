@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.core.js
+package com.haithamassoli.aywabayan.core.js
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 
-class MathaniCoreTest {
+class AyWaBayanCoreTest {
     @Test
     fun exposesTheTotals() {
         assertEquals(114, TOTAL_SURAHS)

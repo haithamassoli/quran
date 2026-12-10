@@ -1,10 +1,10 @@
-package com.haithamassoli.mathani.core.search
+package com.haithamassoli.aywabayan.core.search
 
-import com.haithamassoli.mathani.core.SurahInfo
-import com.haithamassoli.mathani.core.Surahs
-import com.haithamassoli.mathani.core.text.ArabicNormalizer
-import com.haithamassoli.mathani.core.text.toSmallIntOrNull
-import com.haithamassoli.mathani.core.text.withAsciiDigits
+import com.haithamassoli.aywabayan.core.SurahInfo
+import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
+import com.haithamassoli.aywabayan.core.text.toSmallIntOrNull
+import com.haithamassoli.aywabayan.core.text.withAsciiDigits
 
 /**
  * Finds surahs by number, Arabic name, transliterated name or English meaning.

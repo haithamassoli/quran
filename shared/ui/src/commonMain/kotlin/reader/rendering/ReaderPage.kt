@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
 import androidx.compose.runtime.Immutable
-import com.haithamassoli.mathani.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 
 /** A page ready to draw: the page data and its header text, which needs the surah names. */
 @Immutable

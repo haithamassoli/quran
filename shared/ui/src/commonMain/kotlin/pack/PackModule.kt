@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.pack
+package com.haithamassoli.aywabayan.ui.pack
 
 import org.koin.core.module.Module
 import org.koin.dsl.module

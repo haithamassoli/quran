@@ -1,23 +1,23 @@
-package com.haithamassoli.mathani.data.mushaf
+package com.haithamassoli.aywabayan.data.mushaf
 
 import androidx.sqlite.SQLiteConnection
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.AyahMarker
-import com.haithamassoli.mathani.core.mushaf.AyahSegment
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.LineType
-import com.haithamassoli.mathani.core.mushaf.MushafLine
-import com.haithamassoli.mathani.core.mushaf.MushafPage
-import com.haithamassoli.mathani.core.mushaf.PageAyah
-import com.haithamassoli.mathani.core.mushaf.QuarterEntry
-import com.haithamassoli.mathani.core.mushaf.QuarterStart
-import com.haithamassoli.mathani.core.mushaf.SurahHeaderFrame
-import com.haithamassoli.mathani.core.mushaf.WordBox
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.data.sqlite.ayahKeyOf
-import com.haithamassoli.mathani.data.sqlite.getIntOrNull
-import com.haithamassoli.mathani.data.sqlite.query
-import com.haithamassoli.mathani.data.sqlite.queryFirst
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
+import com.haithamassoli.aywabayan.core.mushaf.AyahSegment
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.LineType
+import com.haithamassoli.aywabayan.core.mushaf.MushafLine
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.PageAyah
+import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
+import com.haithamassoli.aywabayan.core.mushaf.QuarterStart
+import com.haithamassoli.aywabayan.core.mushaf.SurahHeaderFrame
+import com.haithamassoli.aywabayan.core.mushaf.WordBox
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.data.sqlite.ayahKeyOf
+import com.haithamassoli.aywabayan.data.sqlite.getIntOrNull
+import com.haithamassoli.aywabayan.data.sqlite.query
+import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 
 /**
  * Builds page [number] from quran-core.db with one query per table. Each one is a range on the table's

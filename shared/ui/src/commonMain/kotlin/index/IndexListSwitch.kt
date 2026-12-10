@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.index
+package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,10 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.index_list_quarters
-import com.haithamassoli.mathani.ui.resources.index_list_surahs
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.index_list_quarters
+import com.haithamassoli.aywabayan.ui.resources.index_list_surahs
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,7 +53,7 @@ internal fun IndexListSwitch(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(MathaniThemeTokens.colors.groupedBackground)
+                .background(AyWaBayanThemeTokens.colors.groupedBackground)
                 .statusBarsPadding()
                 .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -81,7 +81,7 @@ private fun Segment(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val tint = MathaniThemeTokens.colors.tint
+    val tint = AyWaBayanThemeTokens.colors.tint
     val onSurface = MaterialTheme.colorScheme.onSurface
     val corner = 4.dp
     // Only the outer corners of the group are rounded; start and end follow the layout direction.
@@ -97,7 +97,7 @@ private fun Segment(
                 .minimumInteractiveComponentSize()
                 .size(width = 88.dp, height = 36.dp)
                 .clip(shape)
-                .background(if (checked) tint.copy(alpha = 0.08f) else MathaniThemeTokens.colors.groupedBackground)
+                .background(if (checked) tint.copy(alpha = 0.08f) else AyWaBayanThemeTokens.colors.groupedBackground)
                 .border(width = 1.dp, color = if (checked) tint else onSurface.copy(alpha = 0.12f), shape = shape)
                 .selectable(selected = checked, onClick = onClick, role = Role.RadioButton),
         contentAlignment = Alignment.Center,

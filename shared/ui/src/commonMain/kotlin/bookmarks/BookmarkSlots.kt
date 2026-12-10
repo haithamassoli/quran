@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.bookmarks
+package com.haithamassoli.aywabayan.ui.bookmarks
 
 import androidx.compose.runtime.Immutable
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.Bookmark
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import kotlin.time.Instant
 
 /** Where a bookmark is placed: the ayah, its page (`null` when it cannot be read) and when. */

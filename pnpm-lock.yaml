@@ -287,10 +287,10 @@ importers:
 
   apps/web:
     dependencies:
-      '@mathani/core':
+      '@aywabayan/core':
         specifier: workspace:*
         version: link:../../shared/core
-      '@mathani/ui':
+      '@aywabayan/ui':
         specifier: workspace:*
         version: link:../../packages/ui
       '@t3-oss/env-nextjs':
@@ -318,7 +318,7 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@mathani/typescript-config':
+      '@aywabayan/typescript-config':
         specifier: workspace:*
         version: link:../../packages/typescript-config
       '@playwright/test':
@@ -378,7 +378,7 @@ importers:
         specifier: 'catalog:'
         version: 1.4.0
     devDependencies:
-      '@mathani/typescript-config':
+      '@aywabayan/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
       '@types/react':

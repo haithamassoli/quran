@@ -1,8 +1,8 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
 import androidx.compose.runtime.Immutable
-import com.haithamassoli.mathani.core.mushaf.JuzEntry
-import com.haithamassoli.mathani.core.mushaf.SurahEntry
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 
 /**
  * Where a page sits in the mushaf, for the page slider's preview: the surahs it holds and its juz.

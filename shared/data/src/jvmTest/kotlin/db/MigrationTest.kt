@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.data.db
+package com.haithamassoli.aywabayan.data.db
 
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.Bookmark
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.data.bookmarks.BookmarkPlacement
-import com.haithamassoli.mathani.data.bookmarks.RoomBookmarkRepository
-import com.haithamassoli.mathani.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkPlacement
+import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -128,8 +128,8 @@ class MigrationTest {
     private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) =
         withDatabase { block(RoomBookmarkRepository(it.bookmarkDao())) }
 
-    private suspend fun withDatabase(block: suspend (MathaniDatabase) -> Unit) {
-        val database = Room.databaseBuilder<MathaniDatabase>(name = file.absolutePath).buildMathaniDatabase()
+    private suspend fun withDatabase(block: suspend (AyWaBayanDatabase) -> Unit) {
+        val database = Room.databaseBuilder<AyWaBayanDatabase>(name = file.absolutePath).buildAyWaBayanDatabase()
         try {
             block(database)
         } finally {
@@ -137,7 +137,7 @@ class MigrationTest {
         }
     }
 
-    /** The file exactly as [version] of the app left it (schemas/…MathaniDatabase/<version>.json). */
+    /** The file exactly as [version] of the app left it (schemas/…AyWaBayanDatabase/<version>.json). */
     private fun writeDatabase(
         version: Int,
         identityHash: String,

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayInputStream

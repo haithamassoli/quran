@@ -1,5 +1,5 @@
 plugins {
-    id("mathani.android.application")
+    id("aywabayan.android.application")
 }
 
 // The offline data pack (tools/quran-data/build_data.py) holds licensed material that is never committed.
@@ -8,15 +8,15 @@ plugins {
 // APK (AGP's default), so the line images can be read in place.
 val quranPackDir: File =
     providers
-        .gradleProperty("mathani.packDir")
+        .gradleProperty("aywabayan.packDir")
         .map { rootDir.resolve(it) }
         .getOrElse(rootDir.resolve("build/quran-pack"))
 
 android {
-    namespace = "com.haithamassoli.mathani"
+    namespace = "com.haithamassoli.aywabayan"
 
     defaultConfig {
-        applicationId = "com.haithamassoli.mathani"
+        applicationId = "com.haithamassoli.aywabayan"
         versionCode = 1
         versionName = "0.1.0"
     }

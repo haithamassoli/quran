@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,30 +26,30 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.ui.designsystem.components.CardDivider
-import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
-import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
-import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
-import com.haithamassoli.mathani.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.mathani.ui.designsystem.components.reference
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.ic_study_chevron
-import com.haithamassoli.mathani.ui.resources.ic_study_close
-import com.haithamassoli.mathani.ui.resources.study_back
-import com.haithamassoli.mathani.ui.resources.study_close
-import com.haithamassoli.mathani.ui.resources.study_forward
-import com.haithamassoli.mathani.ui.resources.study_page_caption
-import com.haithamassoli.mathani.ui.resources.study_segment_ayah
-import com.haithamassoli.mathani.ui.resources.study_segment_page
-import com.haithamassoli.mathani.ui.resources.study_segment_surah
-import com.haithamassoli.mathani.ui.resources.study_segment_word
-import com.haithamassoli.mathani.ui.resources.study_surah_caption
-import com.haithamassoli.mathani.ui.resources.study_unavailable
-import com.haithamassoli.mathani.ui.study.StudyPanelSheet
-import com.haithamassoli.mathani.ui.study.StudySegmentedControl
-import com.haithamassoli.mathani.ui.study.StudyTabRow
-import com.haithamassoli.mathani.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.study_back
+import com.haithamassoli.aywabayan.ui.resources.study_close
+import com.haithamassoli.aywabayan.ui.resources.study_forward
+import com.haithamassoli.aywabayan.ui.resources.study_page_caption
+import com.haithamassoli.aywabayan.ui.resources.study_segment_ayah
+import com.haithamassoli.aywabayan.ui.resources.study_segment_page
+import com.haithamassoli.aywabayan.ui.resources.study_segment_surah
+import com.haithamassoli.aywabayan.ui.resources.study_segment_word
+import com.haithamassoli.aywabayan.ui.resources.study_surah_caption
+import com.haithamassoli.aywabayan.ui.resources.study_unavailable
+import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
+import com.haithamassoli.aywabayan.ui.study.StudySegmentedControl
+import com.haithamassoli.aywabayan.ui.study.StudyTabRow
+import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -101,7 +101,7 @@ internal fun ColumnScope.StudyPanelContent(
         Text(
             text = caption(state),
             fontSize = 14.sp,
-            color = MathaniThemeTokens.colors.tint,
+            color = AyWaBayanThemeTokens.colors.tint,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
         )
@@ -153,7 +153,7 @@ internal fun <T> SegmentBody(
     when (loadable) {
         Loadable.Loading -> {
             Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
-                CircularProgressIndicator(color = MathaniThemeTokens.colors.tint)
+                CircularProgressIndicator(color = AyWaBayanThemeTokens.colors.tint)
             }
         }
 
@@ -193,7 +193,7 @@ internal fun PanelMessage(text: String) {
     Text(
         text = text,
         fontSize = 16.sp,
-        color = MathaniThemeTokens.colors.secondaryText,
+        color = AyWaBayanThemeTokens.colors.secondaryText,
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(24.dp),
     )
@@ -216,7 +216,7 @@ private fun PanelToolbar(
     actions: StudyPanelActions,
     onClose: () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     CardDivider()
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),

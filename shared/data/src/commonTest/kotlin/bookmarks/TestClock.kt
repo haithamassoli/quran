@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
 import kotlin.time.Clock
 import kotlin.time.Duration

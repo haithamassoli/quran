@@ -3,7 +3,7 @@
  *
  * Import after `tailwindcss` in the consuming app's stylesheet:
  *   @import "tailwindcss";
- *   @import "@mathani/ui/theme.css";
+ *   @import "@aywabayan/ui/theme.css";
  *
  * Three themes, selected with `data-theme` on <html> (see next-themes):
  *   light  cool paper, green-black ink, malachite accent

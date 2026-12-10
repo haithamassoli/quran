@@ -3,8 +3,8 @@ import { routing } from "@/i18n/routing";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "مثاني",
-    short_name: "مثاني",
+    name: "آي وبيان",
+    short_name: "آي وبيان",
     description: "فهرس سور القرآن الكريم",
     lang: routing.defaultLocale,
     dir: "rtl",

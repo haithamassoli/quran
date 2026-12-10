@@ -1,8 +1,8 @@
-// Entry point of the `@mathani/core` package.
+// Entry point of the `@aywabayan/core` package.
 //
 // Kotlin/JS exports top-level constants from ES modules as `{ get(): T }` accessor objects. This module
 // re-exports the compiled Kotlin API unchanged and unwraps the two constants into plain numbers.
-import { TOTAL_AYAHS as totalAyahs, TOTAL_SURAHS as totalSurahs } from "./mathani-core-kotlin.mjs";
+import { TOTAL_AYAHS as totalAyahs, TOTAL_SURAHS as totalSurahs } from "./aywabayan-core-kotlin.mjs";
 
 export {
   AyahKey,
@@ -12,7 +12,7 @@ export {
   parseAyahKey,
   SurahInfo,
   searchSurahs,
-} from "./mathani-core-kotlin.mjs";
+} from "./aywabayan-core-kotlin.mjs";
 
 /** Number of surahs in the Quran: 114. */
 export const TOTAL_SURAHS = totalSurahs.get();

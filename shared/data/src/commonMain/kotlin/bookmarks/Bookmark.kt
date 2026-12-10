@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
-import com.haithamassoli.mathani.core.AyahKey
+import com.haithamassoli.aywabayan.core.AyahKey
 import kotlin.time.Instant
 
 /**

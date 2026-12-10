@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.actions
+package com.haithamassoli.aywabayan.ui.study.actions
 
 import android.app.Activity
 import android.content.Context

@@ -1,8 +1,8 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
-    id("mathani.kmp.library")
-    id("mathani.kmp.compose")
+    id("aywabayan.kmp.library")
+    id("aywabayan.kmp.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 

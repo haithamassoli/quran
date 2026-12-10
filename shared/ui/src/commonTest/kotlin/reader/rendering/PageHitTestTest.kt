@@ -1,8 +1,8 @@
-package com.haithamassoli.mathani.ui.reader.rendering
+package com.haithamassoli.aywabayan.ui.reader.rendering
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.ui.testing.page10Line3
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
