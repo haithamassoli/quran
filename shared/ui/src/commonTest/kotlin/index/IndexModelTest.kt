@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.index
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.testing.TestIndex
 import kotlin.test.Test
 import kotlin.test.assertEquals

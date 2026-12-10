@@ -9,9 +9,9 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudySession
-import com.haithamassoli.aywabayan.ui.study.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.rememberSheetViewModelStoreOwner
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
