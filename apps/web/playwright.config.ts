@@ -1,6 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3100;
+// PLAYWRIGHT_E2E_PORT lets two worktrees run their tests side by side (turbo passes PLAYWRIGHT_* through).
+const PORT = Number(process.env.PLAYWRIGHT_E2E_PORT || 3100);
+if (!Number.isInteger(PORT) || PORT <= 0 || PORT > 65535) {
+  throw new Error(
+    `PLAYWRIGHT_E2E_PORT must be a port number, not "${process.env.PLAYWRIGHT_E2E_PORT}"`,
+  );
+}
 const baseURL = `http://localhost:${PORT}`;
 const isCI = Boolean(process.env.CI);
 
@@ -20,7 +26,9 @@ export default defineConfig({
   webServer: {
     command: `pnpm exec next start --port ${PORT}`,
     url: baseURL,
-    reuseExistingServer: !isCI,
+    // Never reuse a server that is already up: it may be another worktree's build, and the tests would pass
+    // or fail against code that is not this one. A busy port fails the run instead; pick another port above.
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 });

@@ -1,18 +1,25 @@
 ---
 name: verify-android
-description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS or BLOCKED verdict and screenshots.
+description: Build, install and look at the Ay wa Bayan Android app on an emulator or device to confirm that a change works, in Arabic and English. Use after changing shared/ui, shared/data or apps/android when tests alone cannot show the result (layout, RTL, gestures, pack loading). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on Android
 
 Unit tests do not show a layout. Run the app and look at what changed.
 
-## 1. Pick a device
+## 1. Pick one device
 
 - If your harness offers device tools (a device panel, `agent-device`), use them to choose and drive the device.
-- Otherwise run `adb devices`. Use a device that is already listed. Do not create, wipe or cold-boot an emulator
-  (AVD) unless the user asked for it; if none is running, stop and report BLOCKED with the reason.
-- With more than one device, pass `-s <serial>` to every `adb` command.
+- Otherwise run `adb devices` and use a device that is already listed. Do not create, wipe or cold-boot an
+  emulator (AVD) unless the user asked for it; if none is running, stop and report BLOCKED.
+- Export its serial, so that Gradle installs on it alone (`installDebug` otherwise installs on every connected
+  device) and every `adb` command below talks to it:
+
+  ```sh
+  export ANDROID_SERIAL=<serial from adb devices>
+  ```
+
+Touch only this app on this device: do not stop, clear or uninstall other apps.
 
 ## 2. Make sure the data pack is there
 
@@ -23,19 +30,28 @@ nothing else.
 - In a git worktree there is none: point Gradle at the main checkout's pack with
   `-Paywabayan.packDir=<main checkout>/build/quran-pack`. Never copy pack files into the repository.
 
-## 3. Build, install, launch
+## 3. Record what you will change
+
+Write down the app's language and the device's night mode before you change them, to put them back at the end:
+
+```sh
+adb shell cmd locale get-app-locales com.haithamassoli.aywabayan   # e.g. "... are [ar]", or [] for the default
+adb shell cmd uimode night                                          # "Night mode: no", "yes" or "auto"
+```
+
+## 4. Build, install, launch
 
 ```sh
 ./gradlew :apps:android:installDebug [-Paywabayan.packDir=...]
-adb shell am start -n com.haithamassoli.aywabayan/.MainActivity
+adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restarts it if it was running
 ```
 
-## 4. Check the change
+## 5. Check the change
 
 - Take screenshots of the screens you changed: `adb exec-out screencap -p > <scratch dir>/<name>.png`, or the
-  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf
-  pages or study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
-- The UI language follows the app locale. Check Arabic and English:
+  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
+  study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
+- Check Arabic and English. Changing the app locale restarts the app in that language:
 
   ```sh
   adb shell cmd locale set-app-locales com.haithamassoli.aywabayan --locales en   # then ar
@@ -43,12 +59,17 @@ adb shell am start -n com.haithamassoli.aywabayan/.MainActivity
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left in English,
   English text keeps its punctuation at its end, directional icons point the right way.
-- Check dark mode when you changed colours (`adb shell cmd uimode night yes`, then `no`).
+- Check dark mode when you changed colours: `adb shell cmd uimode night yes`.
 
-## 5. Report
+## 6. Put the device back and report
 
-End with one line, `PASS` or `BLOCKED: <reason>`, followed by what you looked at and the screenshot paths. Do not
-report PASS for a screen you did not see.
+Restore what you recorded in step 3, whatever the outcome: `set-app-locales` with the recorded locales (nothing
+after `--locales` for an empty list) and `cmd uimode night` with the recorded mode.
 
-Leave the device as you found it: set the app locale back to `ar` (the app makes Arabic its default on the first
-launch, see `DefaultAppLanguage.kt`) and restore night mode.
+End with one line:
+
+- `PASS`: you saw every changed screen work, in both languages.
+- `FAIL: <what is wrong>`: the app does something wrong.
+- `BLOCKED: <reason>`: you could not check (no device, no pack for a reader change, a build that does not start).
+
+Then list what you looked at and the screenshot paths. A screen you did not see is not covered by PASS.

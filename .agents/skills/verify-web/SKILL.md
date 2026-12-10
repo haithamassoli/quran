@@ -11,25 +11,61 @@ PASS for a page you did not see rendered.
 The web app does not use the data pack; it gets its data from `@aywabayan/core`. There is no "pack missing" state
 to check here.
 
-## 1. Get a server
+## 1. Get a server for this checkout
 
-- Reuse a dev server that is already running: `curl -sf -o /dev/null http://localhost:3000/ar` succeeds. Never stop
-  a server you did not start.
-- Otherwise start one in the background with `pnpm dev` (it builds `@aywabayan/core` with Gradle first, so a JDK is
-  needed) and wait until that URL answers. Stop it when you are done.
-- Every page lives under a locale: `/ar/...` (the default, right to left) and `/en/...`.
+A page answering on `localhost:3000` proves nothing: it may be a server of another worktree or branch. Use a server
+only when you know it serves this checkout:
 
-## 2. Look at the pages
+- the URL the user gave you for this task, or
+- a server you started yourself in this session.
 
-Use the browser tools of your harness if it has them (a browser panel, Chrome DevTools, agent-browser): they let you
-click through the flow, read the console and inspect elements. Without them, the Playwright that the web app's e2e
-tests already use takes screenshots; no other browser tool is needed:
+Otherwise start one in the background on a free port, from this checkout. It builds `@aywabayan/core` with Gradle
+first, so a JDK is needed.
 
 ```sh
-cd apps/web
-pnpm exec playwright screenshot --full-page --viewport-size=390,844 --color-scheme=light \
-  http://localhost:3000/ar/surah/2 <scratch dir>/surah-ar-phone-light.png
+PORT=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
+pnpm dev -- --port "$PORT"          # then wait until http://localhost:$PORT/ar answers
 ```
+
+Use that URL everywhere below. Stop the server you started when you are done, and never stop one you did not
+start. Every page lives under a locale: `/ar/...` (the default, right to left) and `/en/...`.
+
+## 2. Use the pages
+
+Use the browser tools of your harness if it has them (a browser panel, Chrome DevTools, agent-browser): click
+through the flow, read the console, inspect elements. Without them, use the Playwright the e2e tests already use;
+no other browser tool is needed.
+
+- A screenshot shows a state; it does not show that a flow works. For a flow (a link, a switcher, search), drive
+  it with a throwaway script in your scratch directory, outside the repository:
+
+  ```js
+  // node flow.cjs <repo root> <base URL> <screenshot dir>
+  const [root, base, out] = process.argv.slice(2);
+  const { chromium } = require(require.resolve("@playwright/test", { paths: [`${root}/apps/web`] }));
+  (async () => {
+    const browser = await chromium.launch();
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: "light" });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+    await page.goto(`${base}/ar`);
+    await page.getByRole("link", { name: "English" }).click(); // the flow under test
+    await page.waitForURL(`${base}/en`);
+    await page.screenshot({ path: `${out}/en-phone-light.png`, fullPage: true });
+    console.log("errors:", errors);
+    await browser.close();
+  })();
+  ```
+
+- For a page that only needs looking at, a screenshot is enough:
+
+  ```sh
+  cd apps/web && pnpm exec playwright screenshot --full-page --viewport-size=390,844 --color-scheme=light \
+    "http://localhost:$PORT/ar/surah/2" <scratch dir>/surah-ar-phone-light.png
+  ```
+
+- If you cannot drive the flow, say so in the report: a screenshot alone is not a PASS for a flow.
 
 Check, for each page the change touches:
 
@@ -50,3 +86,4 @@ Keep screenshots in your scratch directory, not in the repository.
 
 End with one line, `PASS`, `FAIL: <what is wrong>` or `BLOCKED: <reason>`, then the pages, locales, widths and themes
 you looked at and the screenshot paths. A combination you did not check is not covered by PASS; list it.
+Pre-existing console errors count too: list them, and say whether your change caused them.
