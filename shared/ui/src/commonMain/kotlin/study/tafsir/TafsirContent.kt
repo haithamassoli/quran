@@ -135,8 +135,10 @@ private fun TafsirBody(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val section = state.selectedSection
-    // The parts are parsed already (TafsirSection.document); this only lists them.
-    val parts = remember(section) { section.document?.cardParts().orEmpty() }
+    // The parts are parsed already (TafsirUiState.Loaded.document); this only lists them.
+    val parts = remember(state.document) { state.document?.cardParts().orEmpty() }
+    // A text the view model is still parsing: its card shows a spinner until then.
+    val parsing = section.text != null && state.document == null
     val author = (section as? TafsirSection.Book)?.book?.authorArabic
     val styles = rememberStudyTextStyles()
     LazyColumn(
@@ -164,7 +166,16 @@ private fun TafsirBody(
                 }
             }
         }
-        if (parts.isEmpty()) {
+        if (parsing) {
+            item(key = "$selected:parsing", contentType = "parsing") {
+                SectionSlice(first = author == null, last = true, gap = author != null) {
+                    CircularProgressIndicator(
+                        color = colors.tint,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                    )
+                }
+            }
+        } else if (parts.isEmpty()) {
             item(key = "$selected:missing", contentType = "missing") {
                 SectionSlice(first = author == null, last = true, gap = author != null) {
                     Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)

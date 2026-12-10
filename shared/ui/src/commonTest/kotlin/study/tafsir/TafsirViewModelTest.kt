@@ -4,13 +4,18 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.study.studyDocument
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
 import com.haithamassoli.aywabayan.ui.testing.testBook
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -28,8 +33,10 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
 
     private val downloadedRepository = FakeDownloadedTafsirRepository()
 
-    private fun viewModel(study: FakeStudyRepository = repository) =
-        TafsirViewModel(ayah, study, downloadedRepository, session, logger, parseDispatcher = Dispatchers.Unconfined)
+    private fun viewModel(
+        study: FakeStudyRepository = repository,
+        parseDispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
+    ) = TafsirViewModel(ayah, study, downloadedRepository, session, logger, parseDispatcher)
 
     @Test
     fun opensOnAlMukhtasarWithEveryBookAndTheAyahSections() =
@@ -58,6 +65,49 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             viewModel.select(TafsirSectionKey.Irab)
 
             assertEquals("irab text", assertIs<TafsirUiState.Loaded>(viewModel.state.value).selectedSection.text)
+        }
+
+    @Test
+    fun onlyTheSelectedSectionIsParsedAndOnlyOnce() =
+        runTest {
+            val parses = CountingDispatcher()
+            val viewModel = viewModel(parseDispatcher = parses)
+            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+            assertEquals(1, parses.count)
+
+            viewModel.select(TafsirSectionKey.Book(2))
+            assertEquals(studyDocument("moyassar"), viewModel.loaded().document)
+            viewModel.select(TafsirSectionKey.Book(1))
+            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+            // A book without an entry for the ayah has nothing to parse.
+            viewModel.select(TafsirSectionKey.Book(3))
+            assertEquals(null, viewModel.loaded().document)
+
+            assertEquals(2, parses.count)
+        }
+
+    @Test
+    fun theTabsShowBeforeTheSelectedTextIsParsed() =
+        runTest {
+            val viewModel = viewModel(parseDispatcher = StandardTestDispatcher(testScheduler))
+            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            assertEquals(null, viewModel.loaded().document)
+
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+        }
+
+    @Test
+    fun aTextParsedAfterItsTabWasLeftDoesNotShowUnderAnotherTab() =
+        runTest {
+            val viewModel = viewModel(parseDispatcher = StandardTestDispatcher(testScheduler))
+
+            viewModel.select(TafsirSectionKey.Irab)
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(TafsirSectionKey.Irab, viewModel.loaded().selected)
+            assertEquals(studyDocument("irab text"), viewModel.loaded().document)
         }
 
     @Test
@@ -252,6 +302,19 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         }
 
     private fun TafsirViewModel.loaded() = assertIs<TafsirUiState.Loaded>(state.value)
+
+    /** Runs each parse at once, as [Dispatchers.Unconfined] would, and counts them. */
+    private class CountingDispatcher : CoroutineDispatcher() {
+        var count = 0
+
+        override fun dispatch(
+            context: CoroutineContext,
+            block: Runnable,
+        ) {
+            count++
+            block.run()
+        }
+    }
 
     private companion object {
         val qurtubi = TafsirSectionKey.Book(testBook("qurtubi").id)
