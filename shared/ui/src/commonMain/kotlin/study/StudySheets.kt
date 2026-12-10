@@ -135,7 +135,7 @@ fun TafsirManagerScreen(
     )
 }
 
-/** Full screen: choosing the tafsirs of the reader's tafsir mode and their order. */
+/** Full screen: choosing the tafsirs of the reader's tafsir mode and their order, or the Quran text alone. */
 @Composable
 fun TafsirPickerScreen(
     onBack: () -> Unit,
@@ -147,6 +147,7 @@ fun TafsirPickerScreen(
     TafsirPickerContent(
         state = state,
         onToggle = viewModel::toggle,
+        onToggleQuranText = viewModel::toggleQuranText,
         onReorder = viewModel::reorder,
         onMoveBy = viewModel::moveBy,
         onBack = onBack,
@@ -156,7 +157,8 @@ fun TafsirPickerScreen(
 }
 
 /**
- * The reader's tafsir mode: the pages of [pagerState] as their ayahs, each followed by the chosen tafsirs. Its
+ * The reader's tafsir mode: the pages of [pagerState] as their ayahs, each followed by the chosen tafsirs (or
+ * alone, when the reader chose the Quran text). Its
  * view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
  *
  * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
@@ -174,10 +176,10 @@ fun TafsirReading(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<TafsirReadingViewModel>()
-    val sources by viewModel.selection.collectAsStateWithLifecycle()
+    val choice by viewModel.selection.collectAsStateWithLifecycle()
     TafsirReadingPager(
         state = pagerState,
-        sources = sources,
+        choice = choice,
         loadPage = viewModel::loadPage,
         selectedAyah = selectedAyah,
         foundAyah = foundAyah,
@@ -188,14 +190,17 @@ fun TafsirReading(
     )
 }
 
-/** The chosen tafsirs, named in the reader's top bar while the tafsir mode is on; nothing until they are read. */
+/**
+ * The chosen tafsirs (or the Quran text), named in the reader's top bar while the tafsir mode is on; nothing until
+ * they are read.
+ */
 @Composable
 fun TafsirModeTitle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val sources by koinViewModel<TafsirReadingViewModel>().selection.collectAsStateWithLifecycle()
-    val chosen = sources ?: return
+    val choice by koinViewModel<TafsirReadingViewModel>().selection.collectAsStateWithLifecycle()
+    val chosen = choice ?: return
     TextButton(onClick = onClick, modifier = modifier) {
         FadingText(
             text = tafsirModeTitle(chosen),

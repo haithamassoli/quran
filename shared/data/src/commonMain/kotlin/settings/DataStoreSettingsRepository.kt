@@ -71,8 +71,27 @@ internal class DataStoreSettingsRepository(
             }.distinctUntilChanged()
 
     override suspend fun setTafsirSelection(ids: List<String>) {
+        val joined = joinedSelection(ids)
+        dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = joined }
+    }
+
+    private fun joinedSelection(ids: List<String>): String {
         require(ids.none { SELECTION_SEPARATOR in it }) { "A tafsir id cannot contain the separator: $ids" }
-        dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = ids.joinToString(SELECTION_SEPARATOR) }
+        return ids.joinToString(SELECTION_SEPARATOR)
+    }
+
+    override val quranTextOnly: Flow<Boolean> =
+        preferences.map { it[QURAN_TEXT_ONLY] ?: false }.distinctUntilChanged()
+
+    override suspend fun setTafsirChoice(
+        ids: List<String>,
+        quranTextOnly: Boolean,
+    ) {
+        val joined = joinedSelection(ids)
+        dataStore.edit { preferences ->
+            preferences[TAFSIR_SELECTION] = joined
+            preferences[QURAN_TEXT_ONLY] = quranTextOnly
+        }
     }
 
     private companion object {
@@ -82,6 +101,7 @@ internal class DataStoreSettingsRepository(
         val LAST_PAGE = intPreferencesKey("last_page")
         val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
         val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
+        val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
         const val SELECTION_SEPARATOR = ","
     }
 }

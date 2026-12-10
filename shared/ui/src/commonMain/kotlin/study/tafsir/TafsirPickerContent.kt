@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -45,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -56,15 +58,20 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_drag_handle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_hidden_chosen
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_hidden_other
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_down
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_up
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_none
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_others
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_quran_text_hint
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_section
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_selected
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_selected_hint
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_quran_text
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_quran_text_subtitle
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -73,9 +80,11 @@ import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /**
- * The tafsir picker: the chosen tafsirs first, in the order the tafsir mode shows them under each ayah, each with
- * a handle to drag it to another place, then the other tafsirs to add. Ticking or unticking a row adds or removes
- * it at once; there is nothing to confirm. [onOpenManager] opens the download management screen, for books that
+ * The tafsir picker: the Quran text alone first, as in the Ayah app's book list, then the chosen tafsirs, in the
+ * order the tafsir mode shows them under each ayah, each with a handle to drag it to another place, then the
+ * other tafsirs to add. Ticking or unticking a row adds or removes it at once; there is nothing to confirm. While
+ * the Quran text is ticked, the tafsirs stay listed as the reader left them, dimmed, and a tap on one brings them
+ * back. [onOpenManager] opens the download management screen, for books that
  * are not on the device yet.
  *
  * @param onReorder the order of the chosen tafsirs a drag left, when it ends.
@@ -84,6 +93,7 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 internal fun TafsirPickerContent(
     state: TafsirChoices?,
     onToggle: (String) -> Unit,
+    onToggleQuranText: () -> Unit,
     onReorder: (List<String>) -> Unit,
     onMoveBy: (id: String, offset: Int) -> Unit,
     onBack: () -> Unit,
@@ -115,7 +125,7 @@ internal fun TafsirPickerContent(
                 CircularProgressIndicator(color = colors.tint)
             }
         } else {
-            PickerList(state, onToggle, onReorder, onMoveBy, onOpenManager, padding)
+            PickerList(state, onToggle, onToggleQuranText, onReorder, onMoveBy, onOpenManager, padding)
         }
     }
 }
@@ -124,6 +134,7 @@ internal fun TafsirPickerContent(
 private fun PickerList(
     state: TafsirChoices,
     onToggle: (String) -> Unit,
+    onToggleQuranText: () -> Unit,
     onReorder: (List<String>) -> Unit,
     onMoveBy: (id: String, offset: Int) -> Unit,
     onOpenManager: () -> Unit,
@@ -155,8 +166,10 @@ private fun PickerList(
             PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        quranTextItems(checked = state.quranTextOnly, onToggle = onToggleQuranText)
         selectedItems(
             selected = selected,
+            dimmed = state.quranTextOnly,
             reorderState = reorderState,
             onToggle = onToggle,
             onMoveBy = onMoveBy,
@@ -170,18 +183,7 @@ private fun PickerList(
                 dragOrder?.let { order -> onReorder(order.map { it.id }) }
             },
         )
-        if (state.others.isNotEmpty()) {
-            item(key = HEADER_OTHERS) {
-                SectionHeader(title = stringResource(Res.string.study_tafsir_picker_others), hint = null)
-            }
-            items(state.others, key = { it.id }) { source ->
-                // Disabled, not left out: a row keeps its key when it is unticked, and the library would still
-                // take that key for a place to drop on.
-                ReorderableItem(reorderState, key = source.id, enabled = false) {
-                    SourceRow(source = source, checked = false, onToggle = { onToggle(source.id) })
-                }
-            }
-        }
+        otherItems(state.others, dimmed = state.quranTextOnly, reorderState = reorderState, onToggle = onToggle)
         item(key = MANAGER) {
             GroupedCard(Modifier.padding(top = 16.dp)) {
                 CardRow(
@@ -194,9 +196,59 @@ private fun PickerList(
     }
 }
 
-/** The header and the rows of the chosen tafsirs, which a drag reorders. */
+/** The Quran text alone, in a section of its own as in the Ayah app's book list. */
+private fun LazyListScope.quranTextItems(
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    item(key = HEADER_QURAN_TEXT) {
+        // The row under it has the same name; a screen reader would read it twice.
+        SectionHeader(
+            title = stringResource(Res.string.study_tafsir_quran_text),
+            hint = null,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+    }
+    item(key = QURAN_TEXT) {
+        SourceRow(
+            title = stringResource(Res.string.study_tafsir_quran_text),
+            subtitle = stringResource(Res.string.study_tafsir_quran_text_subtitle),
+            checked = checked,
+            onToggle = onToggle,
+        )
+    }
+}
+
+/** The tafsirs that are not chosen, to add; [dimmed] while the Quran text is chosen. */
+private fun LazyListScope.otherItems(
+    others: List<TafsirSource>,
+    dimmed: Boolean,
+    reorderState: ReorderableLazyListState,
+    onToggle: (String) -> Unit,
+) {
+    if (others.isEmpty()) return
+    item(key = HEADER_OTHERS) {
+        SectionHeader(title = stringResource(Res.string.study_tafsir_picker_others), hint = null)
+    }
+    items(others, key = { it.id }) { source ->
+        // Disabled, not left out: a row keeps its key when it is unticked, and the library would still take that
+        // key for a place to drop on.
+        ReorderableItem(reorderState, key = source.id, enabled = false) {
+            SourceRow(
+                title = source.title(),
+                subtitle = source.subtitle(),
+                checked = false,
+                onToggle = { onToggle(source.id) },
+                dimmed = dimmed,
+            )
+        }
+    }
+}
+
+/** The header and the rows of the chosen tafsirs, which a drag reorders; [dimmed] while the Quran text is chosen. */
 private fun LazyListScope.selectedItems(
     selected: List<TafsirSource>,
+    dimmed: Boolean,
     reorderState: ReorderableLazyListState,
     onToggle: (String) -> Unit,
     onMoveBy: (id: String, offset: Int) -> Unit,
@@ -204,10 +256,9 @@ private fun LazyListScope.selectedItems(
     onDragStop: () -> Unit,
 ) {
     item(key = HEADER_SELECTED) {
-        SectionHeader(
-            title = stringResource(Res.string.study_tafsir_picker_selected),
-            hint = stringResource(Res.string.study_tafsir_picker_selected_hint),
-        )
+        val hint =
+            if (dimmed) Res.string.study_tafsir_picker_quran_text_hint else Res.string.study_tafsir_picker_selected_hint
+        SectionHeader(title = stringResource(Res.string.study_tafsir_picker_selected), hint = stringResource(hint))
     }
     if (selected.isEmpty()) {
         item(key = NONE_SELECTED) {
@@ -223,6 +274,7 @@ private fun LazyListScope.selectedItems(
         ReorderableItem(reorderState, key = source.id) { isDragging ->
             SelectedRow(
                 source = source,
+                dimmed = dimmed,
                 isDragging = isDragging,
                 canMoveUp = index > 0,
                 canMoveDown = index < selected.lastIndex,
@@ -239,10 +291,11 @@ private fun LazyListScope.selectedItems(
 private fun SectionHeader(
     title: String,
     hint: String?,
+    modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(text = title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.secondaryText)
@@ -258,6 +311,7 @@ private fun SectionHeader(
 @Composable
 private fun ReorderableCollectionItemScope.SelectedRow(
     source: TafsirSource,
+    dimmed: Boolean,
     isDragging: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -273,9 +327,11 @@ private fun ReorderableCollectionItemScope.SelectedRow(
     val moveUp = stringResource(Res.string.study_tafsir_picker_move_up)
     val moveDown = stringResource(Res.string.study_tafsir_picker_move_down)
     SourceRow(
-        source = source,
+        title = source.title(),
+        subtitle = source.subtitle(),
         checked = true,
         onToggle = onToggle,
+        dimmed = dimmed && !isDragging,
         elevation = elevation,
         border = outline,
         actions =
@@ -302,24 +358,40 @@ private fun ReorderableCollectionItemScope.SelectedRow(
 }
 
 /**
- * One tafsir on its own card: a checkbox, the name over the author (or the kind of section), then [trailing].
- * The checkbox and the text are the toggle; [trailing] (the drag handle) is outside it, so that a tap on the
- * handle does not untick the row.
+ * One choice on its own card: a checkbox, the [title] (a tafsir's name) over the [subtitle] (its author, or the
+ * kind of section), then [trailing]. The checkbox and the text are the toggle; [trailing] (the drag handle) is
+ * outside it, so that a tap on the handle does not untick the row. [dimmed] rows are not shown in the tafsir mode
+ * at the moment (the Quran text is chosen) but still take a tap.
  */
 @Composable
 private fun SourceRow(
-    source: TafsirSource,
+    title: String,
+    subtitle: String,
     checked: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    dimmed: Boolean = false,
     elevation: Dp = 0.dp,
     border: BorderStroke? = null,
     actions: List<CustomAccessibilityAction> = emptyList(),
     trailing: @Composable () -> Unit = {},
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    // Dimming does not reach a screen reader: say that the tafsir is not shown, next to whether it is chosen.
+    val hiddenState =
+        if (!dimmed) {
+            null
+        } else if (checked) {
+            stringResource(Res.string.study_tafsir_picker_hidden_chosen)
+        } else {
+            stringResource(Res.string.study_tafsir_picker_hidden_other)
+        }
     Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .alpha(if (dimmed) DIMMED_ALPHA else 1f),
         shape = RowShape,
         color = colors.secondaryGroupedBackground,
         shadowElevation = elevation,
@@ -331,8 +403,10 @@ private fun SourceRow(
                     Modifier
                         .weight(1f)
                         .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-                        .semantics { if (actions.isNotEmpty()) customActions = actions }
-                        .heightIn(min = 64.dp)
+                        .semantics {
+                            if (actions.isNotEmpty()) customActions = actions
+                            hiddenState?.let { stateDescription = it }
+                        }.heightIn(min = 64.dp)
                         .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -350,12 +424,12 @@ private fun SourceRow(
                 )
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = source.title(),
+                        text = title,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.text,
                     )
-                    Text(text = source.subtitle(), fontSize = 13.sp, color = colors.secondaryText)
+                    Text(text = subtitle, fontSize = 13.sp, color = colors.secondaryText)
                 }
             }
             trailing()
@@ -372,7 +446,11 @@ private fun TafsirSource.subtitle(): String =
 
 private val RowShape = RoundedCornerShape(12.dp)
 
+private const val DIMMED_ALPHA = 0.45f
+
 // Keys of the list items that are not tafsirs. Tafsir keys are their ids, which never start with `#`.
+private const val HEADER_QURAN_TEXT = "#quran-text-header"
+private const val QURAN_TEXT = "#quran-text"
 private const val HEADER_SELECTED = "#selected"
 private const val NONE_SELECTED = "#none"
 private const val HEADER_OTHERS = "#others"

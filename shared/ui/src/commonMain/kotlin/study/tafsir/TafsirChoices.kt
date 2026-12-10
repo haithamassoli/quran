@@ -49,13 +49,27 @@ internal data class TafsirChoices(
     /** The bundled books in pack order, the installed downloaded books in catalog order, then the sections. */
     val available: List<TafsirSource>,
     val selectedIds: List<String>,
+    /** The reader chose the Quran text alone: the tafsir mode shows none of [selected], which stay chosen. */
+    val quranTextOnly: Boolean = false,
 ) {
     private val byId: Map<String, TafsirSource> = available.associateBy { it.id }
 
     val selected: List<TafsirSource> = selectedIds.distinct().mapNotNull(byId::get)
 
     val others: List<TafsirSource> = available.filter { it.id !in selectedIds }
+
+    /** What the tafsir mode shows under each ayah. */
+    val shown: TafsirModeChoice = TafsirModeChoice(if (quranTextOnly) emptyList() else selected, quranTextOnly)
 }
+
+/**
+ * What the tafsir mode shows: the [sources] under each ayah in the reader's order, or with [quranTextOnly] the
+ * ayahs alone, as the Ayah app's «نص القرآن» book does.
+ */
+internal data class TafsirModeChoice(
+    val sources: List<TafsirSource>,
+    val quranTextOnly: Boolean = false,
+)
 
 /**
  * The choices for [bundled] and the [installed] downloaded books. Until the reader chooses ([stored] `null`),
@@ -65,12 +79,13 @@ internal fun tafsirChoices(
     bundled: List<TafsirBook>,
     installed: List<TafsirBook>,
     stored: List<String>?,
+    quranTextOnly: Boolean = false,
 ): TafsirChoices {
     val available =
         bundled.map { TafsirSource.Book(it) } +
             installed.map { TafsirSource.Book(it) } +
             listOf(TafsirSource.Irab, TafsirSource.Nozool)
-    return TafsirChoices(available, stored ?: listOfNotNull(bundled.firstOrNull()?.slug))
+    return TafsirChoices(available, stored ?: listOfNotNull(bundled.firstOrNull()?.slug), quranTextOnly)
 }
 
 /**
@@ -86,8 +101,8 @@ internal fun List<String>.reordered(shownOrder: List<String>): List<String> {
 }
 
 /**
- * Follows the reader's choice of tafsirs: the bundled books (read once), the downloaded books on the device, and
- * the stored selection. Emits again when a book is installed or deleted or the selection changes.
+ * Follows the reader's choice of tafsirs: the bundled books (read once), the downloaded books on the device, the
+ * stored selection and the Quran text choice. Emits again when a book is installed or deleted or a choice changes.
  */
 internal class TafsirChoiceReader(
     private val studyRepository: StudyRepository,
@@ -101,32 +116,38 @@ internal class TafsirChoiceReader(
         flow {
             val bundled = log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() }.orEmpty()
             emitAll(
-                combine(downloadedTafsirRepository.onDevice, settings.tafsirSelection) { onDevice, stored ->
+                combine(
+                    downloadedTafsirRepository.onDevice,
+                    settings.tafsirSelection,
+                    settings.quranTextOnly,
+                ) { onDevice, stored, quranTextOnly ->
                     val installed =
                         DownloadableTafsirs.all
                             .filter { onDevice[it.slug] == TafsirDownloadState.Downloaded }
                             .map { it.toTafsirBook() }
-                    tafsirChoices(bundled, installed, stored)
+                    tafsirChoices(bundled, installed, stored, quranTextOnly)
                 },
             )
         }
 
     /**
-     * Saves [ids] even when the caller is cancelled midway: the picker saves from its view model, which is cleared
-     * as soon as the reader leaves the screen, often right after the last tick.
+     * Saves [ids] and [quranTextOnly] even when the caller is cancelled midway: the picker saves from its view
+     * model, which is cleared as soon as the reader leaves the screen, often right after the last tick.
      */
-    suspend fun save(ids: List<String>) =
-        withContext(NonCancellable) {
-            try {
-                settings.setTafsirSelection(ids)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (
-                // The settings file throws IOException and others that common code cannot all name; the screen
-                // keeps its copy of the selection, so a failed save only costs it the next launch.
-                @Suppress("TooGenericExceptionCaught") e: Exception,
-            ) {
-                log.w(e) { "Could not save the tafsir selection" }
-            }
+    suspend fun save(
+        ids: List<String>,
+        quranTextOnly: Boolean,
+    ) = withContext(NonCancellable) {
+        try {
+            settings.setTafsirChoice(ids, quranTextOnly)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (
+            // The settings file throws IOException and others that common code cannot all name; the screen
+            // keeps its copy of the choice, so a failed save only costs it the next launch.
+            @Suppress("TooGenericExceptionCaught") e: Exception,
+        ) {
+            log.w(e) { "Could not save the tafsir selection" }
         }
+    }
 }
