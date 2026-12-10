@@ -3,26 +3,104 @@ package com.haithamassoli.aywabayan.ui.testing
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
+import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
-/** A no-op [DownloadedTafsirRepository] that always reports nothing downloaded. */
+/**
+ * In-memory [DownloadedTafsirRepository] over the real catalog. Every book starts as
+ * [TafsirDownloadState.NotDownloaded]; tests move books between states with [setState], give installed books
+ * text with [setText], and make operations fail with [downloadFailure], [deleteFailure], [readFailure] and
+ * [unreadable].
+ *
+ * [installed] is derived from the states the way the real repository's is: it emits only when the set of
+ * [TafsirDownloadState.Downloaded] books changes, so a progress update does not reach it.
+ */
 internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
-    override val tafsirs: StateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>> =
-        MutableStateFlow(DownloadableTafsirs.all.map { it to TafsirDownloadState.NotDownloaded })
+    private val states =
+        MutableStateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>>(
+            DownloadableTafsirs.all.map { it to TafsirDownloadState.NotDownloaded },
+        )
+    private val texts = mutableMapOf<String, Map<AyahKey, String>>()
 
-    override val installed: Flow<Set<String>> = flowOf(emptySet())
+    /** Thrown by [download] instead of installing the book. */
+    var downloadFailure: Exception? = null
 
-    override suspend fun download(slug: String) = Unit
+    /** Thrown by [delete] instead of removing the book, which then stays installed. */
+    var deleteFailure: Exception? = null
 
-    override suspend fun delete(slug: String) = Unit
+    /** Thrown by [downloadedTafsirs], as when the whole query fails. */
+    var readFailure: Exception? = null
 
-    override val installed: Flow<Set<String>> = flowOf(emptySet())
+    /** Installed books whose file cannot be read: [downloadedTafsirs] leaves them out, like the real one. */
+    val unreadable = mutableSetOf<String>()
 
-    override suspend fun downloadedTafsirs(key: AyahKey): List<TafsirEntry> = emptyList()
+    /** How many times [downloadedTafsirs] was called, to tell whether a screen reloaded. */
+    var downloadedTafsirsCalls = 0
+        private set
+
+    override val tafsirs: StateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>> = states.asStateFlow()
+
+    override val installed: Flow<Set<String>> =
+        states
+            .map { list -> list.filter { it.second == TafsirDownloadState.Downloaded }.map { it.first.slug }.toSet() }
+            .distinctUntilChanged()
+
+    fun stateOf(slug: String): TafsirDownloadState = states.value.first { it.first.slug == slug }.second
+
+    fun setState(
+        slug: String,
+        state: TafsirDownloadState,
+    ) {
+        require(DownloadableTafsirs.all.any { it.slug == slug }) { "$slug is not in the catalog" }
+        states.update { list -> list.map { if (it.first.slug == slug) it.first to state else it } }
+    }
+
+    /** Gives [slug] [text] for [ayah]; it is returned only while the book is installed. */
+    fun setText(
+        slug: String,
+        ayah: AyahKey,
+        text: String,
+    ) {
+        texts[slug] = texts[slug].orEmpty() + (ayah to text)
+    }
+
+    override suspend fun download(slug: String) {
+        downloadFailure?.let { throw it }
+        setState(slug, TafsirDownloadState.Downloaded)
+    }
+
+    override suspend fun delete(slug: String) {
+        deleteFailure?.let { throw it }
+        if (stateOf(slug) == TafsirDownloadState.Downloaded) setState(slug, TafsirDownloadState.NotDownloaded)
+    }
+
+    override suspend fun downloadedTafsirs(key: AyahKey): List<TafsirEntry> {
+        downloadedTafsirsCalls++
+        readFailure?.let { throw it }
+        return states.value
+            .filter { (tafsir, state) -> state == TafsirDownloadState.Downloaded && tafsir.slug !in unreadable }
+            .mapNotNull { (tafsir, _) -> texts[tafsir.slug]?.get(key)?.let { TafsirEntry(testBook(tafsir.slug), it) } }
+    }
+}
+
+/** The [TafsirBook] the real repository builds for a downloaded tafsir: a negative id from its catalog index. */
+internal fun testBook(slug: String): TafsirBook {
+    val index = DownloadableTafsirs.all.indexOfFirst { it.slug == slug }
+    require(index >= 0) { "$slug is not in the catalog" }
+    val tafsir = DownloadableTafsirs.all[index]
+    return TafsirBook(
+        id = -(index + 1),
+        slug = slug,
+        nameArabic = tafsir.nameArabic,
+        authorArabic = tafsir.authorArabic,
+    )
 }

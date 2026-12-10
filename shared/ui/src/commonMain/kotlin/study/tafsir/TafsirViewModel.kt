@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.StudySession
@@ -13,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal sealed interface TafsirUiState {
@@ -34,6 +38,12 @@ internal sealed interface TafsirUiState {
 /**
  * State of [TafsirScreen] for one [ayah]: all tafsir books plus the ayah's i'rab and occasions of revelation.
  * Opens on the section picked last in this session ([StudySession]), else on المختصر.
+ *
+ * The bundled books are read once and shown as soon as they are ready. The downloaded ones are read again each
+ * time a book is installed or deleted, because the management screen is pushed on top of this screen's
+ * navigation entry: coming back keeps this view model, and it has to pick up the change itself. Download
+ * progress does not reload anything, which is why this follows [DownloadedTafsirRepository.installed] and not
+ * [DownloadedTafsirRepository.tafsirs].
  */
 internal class TafsirViewModel(
     private val ayah: AyahKey,
@@ -46,36 +56,61 @@ internal class TafsirViewModel(
     private val mutableState = MutableStateFlow<TafsirUiState>(TafsirUiState.Loading)
     val state: StateFlow<TafsirUiState> = mutableState.asStateFlow()
 
+    /**
+     * Whether the reader picked a tab on this screen. Until then the selection follows the remembered section,
+     * so a remembered downloaded book is selected once the downloaded books arrive after the bundled ones.
+     */
+    private var picked = false
+
     init {
         viewModelScope.launch {
             val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
-            val downloaded =
-                async {
+            val bundled = Bundled(books.await().orEmpty(), entries.await().orEmpty(), study.await())
+            publish(bundled, downloaded = emptyList())
+            // collectLatest cancels a reload still running when the installed set changes again: it would
+            // publish a stale set of books.
+            downloadedTafsirRepository.installed.collectLatest {
+                val downloaded =
                     log.loadOrNull("downloaded tafsirs of $ayah") { downloadedTafsirRepository.downloadedTafsirs(ayah) }
-                }
-            val sections =
-                tafsirSections(
-                    books.await().orEmpty(),
-                    entries.await().orEmpty(),
-                    study.await(),
-                    downloaded.await().orEmpty(),
-                )
-            mutableState.value =
-                if (sections.isEmpty()) {
-                    TafsirUiState.Unavailable
-                } else {
-                    val remembered = session.lastTafsirSection.value?.takeIf { key -> sections.any { it.key == key } }
-                    TafsirUiState.Loaded(study.await()?.textUthmani, sections, remembered ?: sections.first().key)
-                }
+                publish(bundled, downloaded.orEmpty())
+            }
         }
     }
 
     fun select(key: TafsirSectionKey) {
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
         if (loaded.sections.none { it.key == key }) return
+        picked = true
         mutableState.value = loaded.copy(selected = key)
         session.lastTafsirSection.value = key
     }
+
+    private fun publish(
+        bundled: Bundled,
+        downloaded: List<TafsirEntry>,
+    ) {
+        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded)
+        if (sections.isEmpty()) {
+            mutableState.value = TafsirUiState.Unavailable
+            return
+        }
+
+        fun TafsirSectionKey.orNullIfMissing() = takeIf { key -> sections.any { it.key == key } }
+        // A deleted book takes its tab with it; the remembered section, else the first one, replaces it.
+        val current = (mutableState.value as? TafsirUiState.Loaded)?.selected?.takeIf { picked }
+        val selected =
+            current?.orNullIfMissing()
+                ?: session.lastTafsirSection.value?.orNullIfMissing()
+                ?: sections.first().key
+        mutableState.value = TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected)
+    }
+
+    /** What the data pack holds for the ayah; read once, as it does not change while the screen is open. */
+    private class Bundled(
+        val books: List<TafsirBook>,
+        val entries: List<TafsirEntry>,
+        val study: AyahStudy?,
+    )
 }

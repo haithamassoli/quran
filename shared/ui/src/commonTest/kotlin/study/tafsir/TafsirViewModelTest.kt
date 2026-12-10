@@ -2,15 +2,18 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
+import com.haithamassoli.aywabayan.ui.testing.testBook
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 internal class TafsirViewModelTest : MainDispatcherTest() {
     private val ayah = AyahKey(2, 67)
@@ -90,4 +93,123 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
 
             assertEquals(TafsirUiState.Unavailable, viewModel(study).state.value)
         }
+
+    @Test
+    fun aBookInstalledWhileTheScreenIsOpenGetsATab() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            val viewModel = viewModel()
+            assertTrue(viewModel.loaded().sections.none { it.key == qurtubi })
+
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+
+            val sections = viewModel.loaded().sections
+            assertEquals(TafsirSection.Book(testBook("qurtubi"), "qurtubi text"), sections[TestTafsirBooks.size])
+            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+        }
+
+    @Test
+    fun aBookDeletedWhileTheScreenIsOpenLosesItsTab() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            val viewModel = viewModel()
+            assertTrue(viewModel.loaded().sections.any { it.key == qurtubi })
+
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
+
+            assertTrue(viewModel.loaded().sections.none { it.key == qurtubi })
+        }
+
+    @Test
+    fun deletingTheSelectedBookSelectsTheFirstSection() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            val viewModel = viewModel()
+            viewModel.select(qurtubi)
+
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
+
+            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            assertEquals("mokhtasar", viewModel.loaded().selectedSection.text)
+        }
+
+    @Test
+    fun anotherBookStaysSelectedWhenABookIsInstalledOrDeleted() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setText("jalalayn", ayah, "jalalayn text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            val viewModel = viewModel()
+            viewModel.select(TafsirSectionKey.Book(2))
+
+            downloadedRepository.setState("jalalayn", TafsirDownloadState.Downloaded)
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
+
+            assertEquals(TafsirSectionKey.Book(2), viewModel.loaded().selected)
+        }
+
+    @Test
+    fun aRememberedDownloadedBookIsSelectedOnceTheDownloadedBooksAreRead() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            session.lastTafsirSection.value = qurtubi
+
+            assertEquals(qurtubi, viewModel().loaded().selected)
+        }
+
+    @Test
+    fun downloadProgressDoesNotReloadTheDownloadedBooks() =
+        runTest {
+            val viewModel = viewModel()
+            val calls = downloadedRepository.downloadedTafsirsCalls
+            val before = viewModel.state.value
+
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Queued)
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloading(0.25f))
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloading(0.75f))
+
+            assertEquals(calls, downloadedRepository.downloadedTafsirsCalls)
+            assertEquals(before, viewModel.state.value)
+        }
+
+    @Test
+    fun theBundledBooksStayWhenTheDownloadedBooksCannotBeRead() =
+        runTest {
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            downloadedRepository.readFailure = IllegalStateException("disk error")
+
+            val state = viewModel().loaded()
+
+            assertEquals(
+                TestTafsirBooks.map {
+                    TafsirSectionKey.Book(it.id)
+                } + TafsirSectionKey.Irab,
+                state.sections.map { it.key },
+            )
+            assertEquals(TafsirSectionKey.Book(1), state.selected)
+        }
+
+    @Test
+    fun anUnreadableDownloadedBookIsLeftOutAndTheOthersShown() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setText("jalalayn", ayah, "jalalayn text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            downloadedRepository.setState("jalalayn", TafsirDownloadState.Downloaded)
+            downloadedRepository.unreadable += "qurtubi"
+
+            val keys = viewModel().loaded().sections.map { it.key }
+
+            assertTrue(qurtubi !in keys)
+            assertTrue(TafsirSectionKey.Book(testBook("jalalayn").id) in keys)
+        }
+
+    private fun TafsirViewModel.loaded() = assertIs<TafsirUiState.Loaded>(state.value)
+
+    private companion object {
+        val qurtubi = TafsirSectionKey.Book(testBook("qurtubi").id)
+    }
 }
