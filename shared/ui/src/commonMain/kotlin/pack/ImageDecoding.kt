@@ -11,7 +11,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 internal expect fun decodeLineMask(bytes: ByteArray): ImageBitmap
 
 /**
- * Decodes a full-colour ornament PNG (frames are drawn untinted). Platforms that can upload a bitmap to the GPU
- * ahead of time do so here, on the decoding thread, instead of in the first frame that draws it.
+ * Decodes a full-colour ornament PNG (frames are drawn untinted). Platforms that can start the GPU upload of a
+ * bitmap ahead of time (Android's `prepareToDraw`, which hands it to the render thread) do so here, instead of in
+ * the first frame that draws it.
  */
 internal expect fun decodeOrnament(bytes: ByteArray): ImageBitmap
