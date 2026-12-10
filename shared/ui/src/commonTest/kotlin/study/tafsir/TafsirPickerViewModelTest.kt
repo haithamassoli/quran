@@ -66,6 +66,63 @@ internal class TafsirPickerViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun theQuranTextIsSavedAndKeepsTheChosenTafsirsAndTheirOrder() =
+        runTest {
+            settings.tafsirSelectionState.value = listOf("saadi", "mokhtasar")
+            val viewModel = viewModel()
+
+            viewModel.toggleQuranText()
+            assertEquals(true, assertNotNull(viewModel.state.value).quranTextOnly)
+            assertEquals(listOf("saadi", "mokhtasar"), viewModel.selectedIds())
+            assertEquals(true, settings.quranTextOnlyState.value)
+            assertEquals(listOf("saadi", "mokhtasar"), settings.tafsirSelectionState.value)
+
+            viewModel.toggleQuranText()
+            assertEquals(false, settings.quranTextOnlyState.value)
+            assertEquals(listOf("saadi", "mokhtasar"), viewModel.selectedIds())
+        }
+
+    @Test
+    fun aTapOnATafsirWhileTheQuranTextIsChosenBringsTheTafsirsBackWithIt() =
+        runTest {
+            settings.tafsirSelectionState.value = listOf("saadi", "mokhtasar")
+            settings.quranTextOnlyState.value = true
+            val viewModel = viewModel()
+            assertEquals(true, assertNotNull(viewModel.state.value).quranTextOnly)
+
+            // A chosen tafsir stays chosen: the tap brings it back rather than unticking it.
+            viewModel.toggle("saadi")
+            assertEquals(false, settings.quranTextOnlyState.value)
+            assertEquals(listOf("saadi", "mokhtasar"), settings.tafsirSelectionState.value)
+
+            viewModel.toggleQuranText()
+            viewModel.toggle("@irab")
+            assertEquals(false, settings.quranTextOnlyState.value)
+            assertEquals(listOf("saadi", "mokhtasar", "@irab"), viewModel.selectedIds())
+        }
+
+    @Test
+    fun reorderingWhileTheQuranTextIsChosenKeepsItChosen() =
+        runTest {
+            settings.tafsirSelectionState.value = listOf("saadi", "mokhtasar")
+            settings.quranTextOnlyState.value = true
+            val viewModel = viewModel()
+
+            viewModel.moveBy("mokhtasar", -1)
+
+            assertEquals(listOf("mokhtasar", "saadi"), settings.tafsirSelectionState.value)
+            assertEquals(true, settings.quranTextOnlyState.value)
+        }
+
+    @Test
+    fun theTafsirModeShowsNoTafsirWhileTheQuranTextIsChosen() {
+        val choices = tafsirChoices(TestTafsirBooks, emptyList(), stored = listOf("saadi"), quranTextOnly = true)
+
+        assertEquals(listOf("saadi"), choices.selected.map { it.id })
+        assertEquals(TafsirModeChoice(emptyList(), quranTextOnly = true), choices.shown)
+    }
+
+    @Test
     fun theOrderADragLeavesIsShownAndSaved() =
         runTest {
             settings.tafsirSelectionState.value = listOf("mokhtasar", "moyassar", "saadi")

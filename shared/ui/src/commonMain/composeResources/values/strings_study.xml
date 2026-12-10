@@ -123,4 +123,9 @@
     <string name="study_tafsir_picker_move_down">نقل إلى الأسفل</string>
     <string name="study_tafsir_picker_section">من بيانات الآية</string>
     <string name="study_tafsir_picker_more">تحميل المزيد من التفاسير</string>
+    <string name="study_tafsir_quran_text">نص القرآن</string>
+    <string name="study_tafsir_quran_text_subtitle">عرض القرآن وحده كنص يكبر مع حجم الخط في إعدادات النظام</string>
+    <string name="study_tafsir_picker_hidden_chosen">مختار، ولا يظهر مع نص القرآن</string>
+    <string name="study_tafsir_picker_hidden_other">غير مختار، ولا يظهر مع نص القرآن</string>
+    <string name="study_tafsir_picker_quran_text_hint">لا تظهر التفاسير مع نص القرآن. اختر تفسيرًا لإظهارها من جديد.</string>
 </resources>

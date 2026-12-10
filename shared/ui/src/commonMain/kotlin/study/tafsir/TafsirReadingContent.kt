@@ -54,6 +54,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_surah
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_quran_text
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
  * its ayahs, every ayah followed by the chosen tafsirs in the reader's order. A long press on an ayah opens its
  * actions sheet, as on the mushaf page.
  *
- * @param sources the chosen tafsirs in the reader's order; `null` until read.
+ * @param choice the chosen tafsirs in the reader's order, or the Quran text alone; `null` until read.
  * @param loadPage reads a page with the texts of the given sources; `null` when it cannot be read.
  * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; the page that holds it scrolls to it.
@@ -72,7 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun TafsirReadingPager(
     state: PagerState,
-    sources: List<TafsirSource>?,
+    choice: TafsirModeChoice?,
     loadPage: suspend (number: Int, sources: List<TafsirSource>) -> TafsirPage?,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
@@ -92,12 +93,12 @@ internal fun TafsirReadingPager(
         ) { index ->
             val number = index + 1
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
-                if (sources == null) {
+                if (choice == null) {
                     Loading()
                 } else {
                     TafsirPageContent(
                         number = number,
-                        sources = sources,
+                        choice = choice,
                         loadPage = loadPage,
                         selectedAyah = selectedAyah,
                         foundAyah = foundAyah,
@@ -116,15 +117,17 @@ private sealed interface PageLoad {
 
     data object Failed : PageLoad
 
+    /** [largeAyahs] goes with the rows, so the ayahs keep their size until the rows of a new choice replace them. */
     data class Loaded(
         val rows: List<TafsirRow>,
+        val largeAyahs: Boolean,
     ) : PageLoad
 }
 
 @Composable
 private fun TafsirPageContent(
     number: Int,
-    sources: List<TafsirSource>,
+    choice: TafsirModeChoice,
     loadPage: suspend (number: Int, sources: List<TafsirSource>) -> TafsirPage?,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
@@ -133,8 +136,11 @@ private fun TafsirPageContent(
     onOpenPicker: () -> Unit,
 ) {
     // Keeps showing the last page while the texts of a new selection load, instead of flashing a spinner.
-    val load by produceState<PageLoad>(PageLoad.Loading, number, sources, loadPage) {
-        value = loadPage(number, sources)?.let { PageLoad.Loaded(tafsirRows(it, sources)) } ?: PageLoad.Failed
+    val load by produceState<PageLoad>(PageLoad.Loading, number, choice, loadPage) {
+        value =
+            loadPage(number, choice.sources)
+                ?.let { PageLoad.Loaded(tafsirRows(it, choice.sources, choice.quranTextOnly), choice.quranTextOnly) }
+                ?: PageLoad.Failed
     }
     when (val current = load) {
         PageLoad.Loading -> {
@@ -151,7 +157,15 @@ private fun TafsirPageContent(
         }
 
         is PageLoad.Loaded -> {
-            TafsirRows(current.rows, selectedAyah, foundAyah, contentPadding, onLongPressAyah, onOpenPicker)
+            TafsirRows(
+                rows = current.rows,
+                largeAyahs = current.largeAyahs,
+                selectedAyah = selectedAyah,
+                foundAyah = foundAyah,
+                contentPadding = contentPadding,
+                onLongPressAyah = onLongPressAyah,
+                onOpenPicker = onOpenPicker,
+            )
         }
     }
 }
@@ -159,6 +173,7 @@ private fun TafsirPageContent(
 @Composable
 private fun TafsirRows(
     rows: List<TafsirRow>,
+    largeAyahs: Boolean,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
@@ -186,7 +201,7 @@ private fun TafsirRows(
                 }
 
                 is TafsirRow.Ayah -> {
-                    AyahText(row.ayah.key, row.ayah.text, row.ayah.key == selectedAyah) {
+                    AyahText(row.ayah.key, row.ayah.text, row.ayah.key == selectedAyah, largeAyahs) {
                         onLongPressAyah(row.ayah.key)
                     }
                 }
@@ -250,13 +265,15 @@ private fun SurahTitle(surah: Int) {
 /**
  * The ayah in the Hafs font, ending with its number as the mushaf's medallion (see
  * [com.haithamassoli.aywabayan.ui.study.AyahCard]), on the page background as in the Ayah app. Without its text,
- * the ayah is named instead.
+ * the ayah is named instead. [large] when the ayahs are the whole page (the Quran text alone). The sizes are in
+ * `sp`, so the text grows with the system's font size, which is what the picker promises for the Quran text.
  */
 @Composable
 private fun AyahText(
     key: AyahKey,
     text: String?,
     selected: Boolean,
+    large: Boolean,
     onLongPress: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -268,15 +285,16 @@ private fun AyahText(
             .pointerInput(key) { detectTapGestures(onLongPress = { onLongPress() }) }
             // The long press is the way to the ayah's actions; screen readers get it as an action.
             .semantics { onLongClick(label = actionsLabel) { true.also { onLongPress() } } }
-            .padding(horizontal = 24.dp, vertical = 20.dp)
+            // Without tafsir cards between them, the ayahs need less room to stand apart.
+            .padding(horizontal = 24.dp, vertical = if (large) 12.dp else 20.dp)
     if (text == null) {
         Text(text = key.arabicReference(), fontSize = 18.sp, color = colors.secondaryText, modifier = modifier)
     } else {
         Text(
             text = "$text ${key.ayah.toArabicIndicDigits()}",
             fontFamily = rememberPackFont(PackFont.HAFS),
-            fontSize = 24.sp,
-            lineHeight = 48.sp,
+            fontSize = if (large) 28.sp else 24.sp,
+            lineHeight = if (large) 56.sp else 48.sp,
             color = colors.text,
             modifier = modifier,
         )
@@ -325,16 +343,29 @@ internal fun TafsirSource.title(): String =
     }
 
 /**
- * The bar's title in the tafsir mode: the first chosen tafsir, and how many more follow it («المختصر +٢»), or a
- * call to choose when none is.
+ * The bar's title in the tafsir mode: «نص القرآن» for the Quran text alone, the first chosen tafsir and how many
+ * more follow it («المختصر +٢»), or a call to choose when none is.
  */
 @Composable
-internal fun tafsirModeTitle(sources: List<TafsirSource>): String {
-    val first = sources.firstOrNull() ?: return stringResource(Res.string.study_tafsir_picker_title)
-    return if (sources.size == 1) {
-        first.title()
-    } else {
-        stringResource(Res.string.study_tafsir_mode_title_more, first.title(), (sources.size - 1).toArabicIndicDigits())
+internal fun tafsirModeTitle(choice: TafsirModeChoice): String {
+    val sources = choice.sources
+    return when {
+        choice.quranTextOnly -> {
+            stringResource(Res.string.study_tafsir_quran_text)
+        }
+
+        sources.isEmpty() -> {
+            stringResource(Res.string.study_tafsir_picker_title)
+        }
+
+        sources.size == 1 -> {
+            sources.first().title()
+        }
+
+        else -> {
+            val more = (sources.size - 1).toArabicIndicDigits()
+            stringResource(Res.string.study_tafsir_mode_title_more, sources.first().title(), more)
+        }
     }
 }
 

@@ -111,11 +111,24 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     fun theSelectionFollowsTheSettings() =
         runTest {
             val viewModel = viewModel()
-            assertEquals(listOf(mokhtasar), viewModel.selection.value)
+            assertEquals(TafsirModeChoice(listOf(mokhtasar)), viewModel.selection.value)
 
             settings.tafsirSelectionState.value = listOf("@irab", "saadi")
 
-            assertEquals(listOf(TafsirSource.Irab, saadi), viewModel.selection.value)
+            assertEquals(TafsirModeChoice(listOf(TafsirSource.Irab, saadi)), viewModel.selection.value)
+        }
+
+    @Test
+    fun theQuranTextAloneHidesTheChosenTafsirsUntilTurnedOff() =
+        runTest {
+            val viewModel = viewModel()
+            settings.tafsirSelectionState.value = listOf("@irab", "saadi")
+
+            settings.quranTextOnlyState.value = true
+            assertEquals(TafsirModeChoice(emptyList(), quranTextOnly = true), viewModel.selection.value)
+
+            settings.quranTextOnlyState.value = false
+            assertEquals(TafsirModeChoice(listOf(TafsirSource.Irab, saadi)), viewModel.selection.value)
         }
 
     @Test
@@ -143,5 +156,15 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         )
         assertEquals(true, (tafsirRows(page, listOf(mokhtasar, saadi))[1] as TafsirRow.Tafsir).named)
         assertEquals(TafsirRow.NoneChosen, tafsirRows(page, emptyList()).first())
+    }
+
+    @Test
+    fun theQuranTextAloneIsTheAyahsWithoutAPromptToChoose() {
+        val page = TafsirPage(number = 50, ayahs = listOf(TafsirPageAyah(AyahKey(3, 1), "الٓمٓ", emptyList())))
+
+        assertEquals(
+            listOf(TafsirRow.SurahTitle(3), TafsirRow.Ayah(page.ayahs[0])),
+            tafsirRows(page, emptyList(), quranTextOnly = true),
+        )
     }
 }

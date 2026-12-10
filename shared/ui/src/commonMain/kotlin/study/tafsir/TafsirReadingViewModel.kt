@@ -110,14 +110,16 @@ internal sealed interface TafsirRow {
 
 /**
  * The rows of [page]: the surah's name before its first ayah, each ayah, then its tafsirs, or one line saying the
- * chosen books have nothing on it. Without a chosen source, the page opens with a way to choose one.
+ * chosen books have nothing on it. Without a chosen source, the page opens with a way to choose one, unless the
+ * reader chose the Quran text alone ([quranTextOnly]).
  */
 internal fun tafsirRows(
     page: TafsirPage,
     sources: List<TafsirSource>,
+    quranTextOnly: Boolean = false,
 ): List<TafsirRow> =
     buildList {
-        if (sources.isEmpty()) add(TafsirRow.NoneChosen)
+        if (sources.isEmpty() && !quranTextOnly) add(TafsirRow.NoneChosen)
         page.ayahs.forEach { ayah ->
             if (ayah.key.ayah == 1) add(TafsirRow.SurahTitle(ayah.key.surah))
             add(TafsirRow.Ayah(ayah))
@@ -139,10 +141,10 @@ internal class TafsirReadingViewModel(
 ) : ViewModel() {
     private val log = logger.withTag("TafsirMode")
 
-    /** The chosen sources in the reader's order; `null` until read. */
-    val selection: StateFlow<List<TafsirSource>?> =
+    /** What the tafsir mode shows under each ayah; `null` until read. */
+    val selection: StateFlow<TafsirModeChoice?> =
         choiceReader.choices
-            .map { it.selected }
+            .map { it.shown }
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 

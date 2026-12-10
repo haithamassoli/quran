@@ -14,9 +14,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * State of the tafsir picker: which tafsirs the tafsir mode shows under each ayah, and in which order.
+ * State of the tafsir picker: which tafsirs the tafsir mode shows under each ayah, and in which order, or the
+ * Quran text alone.
  *
- * The screen keeps its own copy of the chosen ids once they are read, so that a change shows without a round trip
+ * The screen keeps its own copy of the choice once it is read, so that a change shows without a round trip
  * through the settings file. Every change is saved at once. A drag is not a change until it ends: the screen
  * moves the row itself while the finger is down and hands the final order to [reorder].
  */
@@ -29,18 +30,41 @@ internal class TafsirPickerViewModel(
     /** The chosen ids as this screen has them, including books that are not on the device; `null` until read. */
     private val selectedIds = MutableStateFlow<List<String>?>(null)
 
+    private val quranTextOnly = MutableStateFlow(false)
+
     /** `null` until the books and the selection have been read. */
     val state: StateFlow<TafsirChoices?> =
-        combine(choices, selectedIds.filterNotNull()) { choices, ids -> choices.copy(selectedIds = ids) }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
+        combine(choices, selectedIds.filterNotNull(), quranTextOnly) { choices, ids, quranTextOnly ->
+            choices.copy(selectedIds = ids, quranTextOnly = quranTextOnly)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     init {
-        viewModelScope.launch { selectedIds.value = choices.first().selectedIds }
+        viewModelScope.launch {
+            val first = choices.first()
+            quranTextOnly.value = first.quranTextOnly
+            selectedIds.value = first.selectedIds
+        }
     }
 
-    /** Adds [id] at the end of the chosen tafsirs, or removes it. */
+    /**
+     * Adds [id] at the end of the chosen tafsirs, or removes it. While the Quran text is chosen, a tap on a tafsir
+     * brings the tafsirs back instead, with [id] among them: unticking a tafsir the reader cannot see would only
+     * puzzle them.
+     */
     fun toggle(id: String) {
-        selectedIds.update { ids -> ids?.let { if (id in it) it - id else it + id } }
+        if (quranTextOnly.value) {
+            quranTextOnly.value = false
+            selectedIds.update { ids -> ids?.let { if (id in it) it else it + id } }
+        } else {
+            selectedIds.update { ids -> ids?.let { if (id in it) it - id else it + id } }
+        }
+        save()
+    }
+
+    /** Shows the Quran text alone, or the chosen tafsirs again; the chosen tafsirs and their order are kept. */
+    fun toggleQuranText() {
+        if (selectedIds.value == null) return
+        quranTextOnly.update { !it }
         save()
     }
 
@@ -78,6 +102,7 @@ internal class TafsirPickerViewModel(
 
     private fun save() {
         val ids = selectedIds.value ?: return
-        viewModelScope.launch { reader.save(ids) }
+        val quranTextOnly = quranTextOnly.value
+        viewModelScope.launch { reader.save(ids, quranTextOnly) }
     }
 }
