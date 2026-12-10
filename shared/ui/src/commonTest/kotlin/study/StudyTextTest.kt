@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study
 
+import androidx.compose.ui.text.SpanStyle
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.EMPHASIS
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.FOOTNOTE
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.HEADING
@@ -7,6 +8,7 @@ import com.haithamassoli.aywabayan.ui.study.StudySpanKind.PLAIN
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.QURAN
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 internal class StudyTextTest {
     private fun parse(raw: String) = parseStudyText(raw).map { it.kind to it.text }
@@ -88,5 +90,97 @@ internal class StudyTextTest {
     @Test
     fun carriageReturnsBecomeLineBreaks() {
         assertEquals(listOf(PLAIN to "أ\nب\nج"), parse("أ\r\nب\rج"))
+    }
+
+    private fun chunks(
+        raw: String,
+        chunkLength: Int,
+        longParagraph: Int = 1_000,
+    ) = studyDocument(raw, chunkLength = chunkLength, longParagraph = longParagraph).chunks.map { chunk ->
+        chunk.spans.joinToString("") { it.text }
+    }
+
+    private fun lines(vararg lines: String) = lines.joinToString("\n")
+
+    @Test
+    fun paragraphsArePackedIntoChunksUpToTheChunkLength() {
+        assertEquals(listOf("أولى\nثانية", "ثالثة"), chunks("أولى\nثانية\nثالثة", chunkLength = 10))
+        assertEquals(listOf("أولى\nثانية\nثالثة"), chunks("أولى\nثانية\nثالثة", chunkLength = 100))
+    }
+
+    @Test
+    fun aParagraphLongerThanAChunkIsAChunkOfItsOwn() {
+        assertEquals(listOf("أ", "فقرة طويلة جدا", "ب"), chunks("أ\nفقرة طويلة جدا\nب", chunkLength = 5))
+    }
+
+    @Test
+    fun aBlankLineOpensTheNextChunkAndNeverEndsOne() {
+        // Stacked, "\nثانية" under "أولى" shows the blank line between them.
+        assertEquals(listOf("أولى", "\nثانية"), chunks("أولى<br><br>ثانية", chunkLength = 6))
+    }
+
+    @Test
+    fun theChunksReadAsTheWholeText() {
+        val raw = lines("سطر أول", "سطر ثان فيه {آية", "على سطرين} وبعدها", "", "*عنوان*", "فقرة _مهمة_ أخيرة")
+        val whole = parseStudyText(raw).joinToString("") { it.text }
+
+        for (length in 1..40) {
+            assertEquals(whole, chunks(raw, chunkLength = length).joinToString("\n"), "chunks of $length")
+        }
+    }
+
+    @Test
+    fun aQuotationOverTwoLinesIsNeverCut() {
+        assertEquals(
+            listOf("قبل", lines("﴿آية", "ثانية﴾"), "بعد"),
+            chunks(lines("قبل", "{آية", "ثانية}", "بعد"), chunkLength = 1),
+        )
+    }
+
+    @Test
+    fun onlyALongParagraphIsCutBetweenSentences() {
+        val paragraph = "جملة أولى هنا. جملة ثانية هنا؟ جملة ثالثة هنا! جملة رابعة هنا؛ جملة خامسة"
+
+        assertEquals(
+            listOf("جملة أولى هنا. جملة ثانية هنا؟ جملة ثالثة هنا!", "جملة رابعة هنا؛ جملة خامسة"),
+            chunks(paragraph, chunkLength = 1_000, longParagraph = 60),
+        )
+        assertEquals(listOf(paragraph), chunks(paragraph, chunkLength = 1, longParagraph = paragraph.length))
+    }
+
+    @Test
+    fun aSentenceEndRightBeforeAFootnoteIsNotACut() {
+        val document = studyDocument("أولى.¬حاشية¥ ثانية. ثالثة", chunkLength = 1, longParagraph = 4)
+
+        assertEquals(
+            listOf(listOf(PLAIN to "أولى.", FOOTNOTE to "حاشية", PLAIN to " ثانية."), listOf(PLAIN to "ثالثة")),
+            document.chunks.map { chunk -> chunk.spans.map { it.kind to it.text } },
+        )
+    }
+
+    @Test
+    fun footnotesAreNumberedOverTheWholeTextAcrossChunks() {
+        val document = studyDocument("أ ¬أولى¥\nب ¬ثانية¥ ج ¬ثالثة {آية}¥", chunkLength = 1)
+        val styles = StudyTextStyles(SpanStyle(), SpanStyle(), SpanStyle(), SpanStyle(), SpanStyle())
+
+        assertEquals(listOf(0, 1), document.chunks.map { it.firstFootnote })
+        assertEquals(listOf("أ(١)", "ب(٢) ج(٣)"), document.chunks.map { it.styled(styles).text })
+        assertEquals(
+            listOf(listOf(PLAIN to "أولى"), listOf(PLAIN to "ثانية"), listOf(PLAIN to "ثالثة ", QURAN to "﴿آية﴾")),
+            document.footnotes.map { note -> note.map { it.kind to it.text } },
+        )
+    }
+
+    @Test
+    fun theCardPartsAreTheChunksThenTheFootnotes() {
+        val parts = studyDocument("أ ¬أولى¥\nب", chunkLength = 1).cardParts()
+
+        assertEquals(listOf("p0", "p1", "n1"), parts.map { it.key })
+        assertEquals(1, assertIs<StudyCardPart.Footnote>(parts.last()).number)
+    }
+
+    @Test
+    fun anUnchunkedDocumentKeepsTheTextWhole() {
+        assertEquals(1, studyDocument("أ\nب\nج", chunked = false, chunkLength = 1).chunks.size)
     }
 }

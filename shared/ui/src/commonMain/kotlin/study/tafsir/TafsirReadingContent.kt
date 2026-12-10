@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,6 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -44,6 +43,7 @@ import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -58,7 +58,9 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_quran_text
-import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.study.StudyCardPart
+import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
+import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -192,15 +194,19 @@ private fun TafsirRows(
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(foundAyah) {
+        // The rows are the list's items one for one, tafsir parts included, so a row's index is its item's.
         val index = rows.indexOfFirst { it is TafsirRow.Ayah && it.ayah.key == foundAyah }
         if (index >= 0) listState.scrollToItem(index)
     }
+    // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
+    val hafs = rememberPackFont(PackFont.HAFS)
+    val styles = rememberStudyTextStyles(hafs)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
-        items(rows, key = { it.key }) { row ->
+        items(rows, key = { it.key }, contentType = { it.contentType() }) { row ->
             when (row) {
                 TafsirRow.NoneChosen -> {
                     NoneChosen(onOpenPicker)
@@ -211,13 +217,28 @@ private fun TafsirRows(
                 }
 
                 is TafsirRow.Ayah -> {
-                    AyahText(row.ayah.key, row.ayah.text, row.ayah.key == selectedAyah, largeAyahs) {
+                    AyahText(row.ayah.key, row.ayah.text, hafs, row.ayah.key == selectedAyah, largeAyahs) {
                         onLongPressAyah(row.ayah.key)
                     }
                 }
 
-                is TafsirRow.Tafsir -> {
-                    TafsirCard(row.text, row.named)
+                is TafsirRow.TafsirName -> {
+                    TafsirSlice(first = true, last = false) {
+                        Text(
+                            text = row.source.title(),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AyWaBayanThemeTokens.colors.tint,
+                        )
+                    }
+                }
+
+                is TafsirRow.TafsirPart -> {
+                    TafsirSlice(row.first, row.last) {
+                        // The text keeps its distance from the source's name above it.
+                        val afterName = row.part is StudyCardPart.Text && row.part.index == 0 && !row.first
+                        StudyCardPartText(row.part, styles, Modifier.padding(top = if (afterName) 8.dp else 0.dp))
+                    }
                 }
 
                 is TafsirRow.NoText -> {
@@ -282,6 +303,7 @@ private fun SurahTitle(surah: Int) {
 private fun AyahText(
     key: AyahKey,
     text: String?,
+    hafs: FontFamily?,
     selected: Boolean,
     large: Boolean,
     onLongPress: () -> Unit,
@@ -302,7 +324,7 @@ private fun AyahText(
     } else {
         Text(
             text = "$text ${key.ayah.toArabicIndicDigits()}",
-            fontFamily = rememberPackFont(PackFont.HAFS),
+            fontFamily = hafs,
             fontSize = if (large) 28.sp else 24.sp,
             lineHeight = if (large) 56.sp else 48.sp,
             color = colors.text,
@@ -311,36 +333,34 @@ private fun AyahText(
     }
 }
 
-@Composable
-private fun TafsirCard(
-    text: TafsirText,
-    named: Boolean,
-) {
-    TafsirCard {
-        if (named) {
-            Text(
-                text = text.source.title(),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AyWaBayanThemeTokens.colors.tint,
-            )
-        }
-        StudyTextBlock(text.text)
-    }
-}
-
+/** A tafsir card in one piece: the prompt to choose a tafsir, or the line saying an ayah has none. */
 @Composable
 private fun TafsirCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp),
-        shape = CardShape,
-        color = AyWaBayanThemeTokens.colors.quranSecondaryBackground,
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+    TafsirSlice(first = true, last = true, modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        content()
     }
+}
+
+/** A slice of a tafsir card ([CardSlice]) on the page, 12 dp from its sides and 8 dp above the next card. */
+@Composable
+private fun TafsirSlice(
+    first: Boolean,
+    last: Boolean,
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CardSlice(
+        first = first,
+        last = last,
+        color = AyWaBayanThemeTokens.colors.quranSecondaryBackground,
+        modifier = modifier.padding(horizontal = 12.dp).padding(bottom = if (last) 8.dp else 0.dp),
+        verticalArrangement = verticalArrangement,
+        content = content,
+    )
 }
 
 /** The name of a source as the picker and the cards show it. */
@@ -378,5 +398,3 @@ internal fun tafsirModeTitle(choice: TafsirModeChoice): String {
         }
     }
 }
-
-private val CardShape = RoundedCornerShape(12.dp)

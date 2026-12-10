@@ -4,16 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.study.AyahStudy
-import com.haithamassoli.aywabayan.core.study.TafsirBook
-import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
-import com.haithamassoli.aywabayan.data.study.DownloadedTafsirTexts
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +20,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal sealed interface TafsirUiState {
     data object Loading : TafsirUiState
@@ -51,6 +50,9 @@ internal sealed interface TafsirUiState {
  * progress does not reload anything, which is why this follows [DownloadedTafsirRepository.onDevice] and not
  * [DownloadedTafsirRepository.tafsirs]. A book that could not be read is named on the screen, with [retry] for
  * a failure that may pass: nothing else would read it again while the set of books stays the same.
+ *
+ * @param parseDispatcher where the texts are parsed ([TafsirSection.document]): off the main thread, as one ayah
+ *   has up to 400k characters over all its books.
  */
 internal class TafsirViewModel(
     private val ayah: AyahKey,
@@ -58,6 +60,7 @@ internal class TafsirViewModel(
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
     private val session: StudySession,
     logger: Logger,
+    private val parseDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val log = logger.withTag("Tafsir")
     private val mutableState = MutableStateFlow<TafsirUiState>(TafsirUiState.Loading)
@@ -77,8 +80,16 @@ internal class TafsirViewModel(
             val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
-            val bundled = Bundled(books.await().orEmpty(), entries.await().orEmpty(), study.await())
-            publish(bundled, DownloadedTafsirTexts(entries = emptyList()))
+            val bookList = books.await().orEmpty()
+            val entryList = entries.await().orEmpty()
+            val ayahStudy = study.await()
+            // Parsed once: a change in the downloaded books parses only theirs again (withDownloaded).
+            val bundled =
+                Bundled(
+                    ayahText = ayahStudy?.textUthmani,
+                    sections = withContext(parseDispatcher) { tafsirSections(bookList, entryList, ayahStudy) },
+                )
+            publish(bundled, bundled.sections, issues = emptyList())
             // collectLatest cancels a reload still running when the installed set changes again: it would
             // publish a stale set of books.
             combine(downloadedTafsirRepository.onDevice, attempts) { _, _ -> }.collectLatest {
@@ -87,7 +98,9 @@ internal class TafsirViewModel(
                 downloaded?.issues?.forEach { issue ->
                     log.w { "${issue.book.slug} not read for $ayah (damaged: ${issue.damaged}): ${issue.detail}" }
                 }
-                publish(bundled, downloaded ?: DownloadedTafsirTexts(entries = emptyList()))
+                val sections =
+                    withContext(parseDispatcher) { bundled.sections.withDownloaded(downloaded?.entries.orEmpty()) }
+                publish(bundled, sections, downloaded?.issues.orEmpty())
             }
         }
     }
@@ -107,9 +120,9 @@ internal class TafsirViewModel(
 
     private fun publish(
         bundled: Bundled,
-        downloaded: DownloadedTafsirTexts,
+        sections: List<TafsirSection>,
+        issues: List<TafsirIssue>,
     ) {
-        val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
         if (sections.isEmpty()) {
             mutableState.value = TafsirUiState.Unavailable
             return
@@ -123,13 +136,15 @@ internal class TafsirViewModel(
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().key
         mutableState.value =
-            TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues)
+            TafsirUiState.Loaded(bundled.ayahText, sections, selected, issues)
     }
 
-    /** What the data pack holds for the ayah; read once, as it does not change while the screen is open. */
+    /**
+     * What the data pack holds for the ayah, its sections without the downloaded books; read and parsed once, as it
+     * does not change while the screen is open.
+     */
     private class Bundled(
-        val books: List<TafsirBook>,
-        val entries: List<TafsirEntry>,
-        val study: AyahStudy?,
+        val ayahText: String?,
+        val sections: List<TafsirSection>,
     )
 }

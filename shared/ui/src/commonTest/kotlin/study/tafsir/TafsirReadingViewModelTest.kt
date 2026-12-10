@@ -3,6 +3,10 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.ui.study.StudyCardPart
+import com.haithamassoli.aywabayan.ui.study.StudyChunk
+import com.haithamassoli.aywabayan.ui.study.StudySpan
+import com.haithamassoli.aywabayan.ui.study.StudySpanKind
 import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReaderMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
@@ -11,11 +15,14 @@ import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
 import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import com.haithamassoli.aywabayan.ui.testing.testBook
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     // Page 10 as the fake mushaf has it: 2:62 ends on the page, 2:63 starts on it and goes on to the next one.
@@ -39,6 +46,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
             downloadedTafsirRepository = downloaded,
             choiceReader = TafsirChoiceReader(study, downloaded, settings, logger),
             logger = logger,
+            loadDispatcher = Dispatchers.Unconfined,
         )
 
     private val mokhtasar = TafsirSource.Book(TestTafsirBooks[0])
@@ -144,18 +152,62 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
                     ),
             )
 
+        val m = StudyCardPart.Text(StudyChunk(listOf(StudySpan("m", StudySpanKind.PLAIN))), index = 0)
         assertEquals(
             listOf(
                 TafsirRow.Ayah(page.ayahs[0]),
-                TafsirRow.Tafsir(AyahKey(2, 286), TafsirText(mokhtasar, "m"), named = false),
+                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = true, last = true),
                 TafsirRow.SurahTitle(3),
                 TafsirRow.Ayah(page.ayahs[1]),
                 TafsirRow.NoText(first),
             ),
             tafsirRows(page, listOf(mokhtasar)),
         )
-        assertEquals(true, (tafsirRows(page, listOf(mokhtasar, saadi))[1] as TafsirRow.Tafsir).named)
+        assertEquals(
+            listOf(
+                TafsirRow.TafsirName(AyahKey(2, 286), mokhtasar),
+                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = false, last = true),
+            ),
+            tafsirRows(page, listOf(mokhtasar, saadi)).subList(1, 3),
+        )
         assertEquals(TafsirRow.NoneChosen, tafsirRows(page, emptyList()).first())
+    }
+
+    @Test
+    fun aLongTafsirIsCutIntoPartsWithOneCardAroundThem() {
+        val ayah = AyahKey(2, 196)
+        val long = List(4) { "فقرة رقم $it ".repeat(60).trim() }.joinToString("\n") + " ¬حاشية¥"
+        val page =
+            TafsirPage(number = 30, ayahs = listOf(TafsirPageAyah(ayah, "text", listOf(TafsirText(saadi, long)))))
+
+        val parts = tafsirRows(page, listOf(saadi)).filterIsInstance<TafsirRow.TafsirPart>()
+
+        assertTrue(parts.size > 2, "parts: ${parts.size}")
+        assertEquals(listOf(true) + List(parts.size - 1) { false }, parts.map { it.first })
+        assertEquals(List(parts.size - 1) { false } + true, parts.map { it.last })
+        assertIs<StudyCardPart.Footnote>(parts.last().part)
+        assertEquals(parts.size, parts.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun aFoundAyahIsTheIndexOfItsRowAfterTheLongTafsirsBeforeIt() {
+        val long = List(4) { "فقرة رقم $it ".repeat(60).trim() }.joinToString("\n")
+        val next = AyahKey(2, 197)
+        val page =
+            TafsirPage(
+                number = 30,
+                ayahs =
+                    listOf(
+                        TafsirPageAyah(AyahKey(2, 196), "text", listOf(TafsirText(saadi, long))),
+                        TafsirPageAyah(next, "text", emptyList()),
+                    ),
+            )
+
+        val rows = tafsirRows(page, listOf(saadi))
+        val index = rows.indexOfFirst { it is TafsirRow.Ayah && it.ayah.key == next }
+
+        // The first ayah, then one row per chunk of its tafsir.
+        assertEquals(1 + TafsirText(saadi, long).document.chunks.size, index)
     }
 
     @Test

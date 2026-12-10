@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
 import com.haithamassoli.aywabayan.ui.testing.testBook
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +29,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
     private val downloadedRepository = FakeDownloadedTafsirRepository()
 
     private fun viewModel(study: FakeStudyRepository = repository) =
-        TafsirViewModel(ayah, study, downloadedRepository, session, logger)
+        TafsirViewModel(ayah, study, downloadedRepository, session, logger, parseDispatcher = Dispatchers.Unconfined)
 
     @Test
     fun opensOnAlMukhtasarWithEveryBookAndTheAyahSections() =
