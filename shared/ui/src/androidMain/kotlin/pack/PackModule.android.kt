@@ -13,6 +13,7 @@ import java.io.File
 internal actual fun platformPackModule(): Module =
     module {
         single<PackFontLoader> { FileFontLoader(directory = File(get<Context>().cacheDir, "pack-fonts")) }
+        single<MemoryPressure> { ComponentMemoryPressure(context = get()) }
     }
 
 /**

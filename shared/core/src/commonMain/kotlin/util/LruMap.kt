@@ -48,4 +48,10 @@ class LruMap<K, V : Any>(
     }
 
     operator fun contains(key: K): Boolean = key in entries
+
+    /** Evicts the least recently used entries until at most [size] are left, e.g. when memory runs low. */
+    fun trimToSize(size: Int) {
+        require(size >= 0) { "size must not be negative: $size" }
+        while (entries.size > size) entries.remove(entries.keys.first())
+    }
 }

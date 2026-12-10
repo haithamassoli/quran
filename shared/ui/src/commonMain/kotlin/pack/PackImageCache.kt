@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -138,6 +139,22 @@ internal class PackImageCache(
         }
     }
 
+    /**
+     * Lets go of every page but the [keep] most recently asked for, when the system wants memory back (low memory,
+     * or the app went to the background). Those cover the page on screen and its neighbours; a page dropped while
+     * it is still on screen keeps its masks in composition, so dropping it would free nothing.
+     *
+     * Entries only leave the map: nothing is cancelled, so a caller awaiting a dropped load still gets it, and the
+     * next request decodes again instead of finding a cancelled load. Nothing is closed either: the render
+     * thread may still draw a dropped bitmap, so the garbage collector frees it once nothing refers to it.
+     * The current theme's ornaments stay, as every page draws them.
+     */
+    fun trim(keep: Int = TRIM_KEEP): Job =
+        scope.launch {
+            lock.withLock { pages.trimToSize(keep) }
+            hintNativeMemoryReleased()
+        }
+
     /** The ornaments of the light theme, or of the dark theme when [night]. Every page needs them, so urgent. */
     suspend fun ornaments(night: Boolean): PageOrnaments {
         val load =
@@ -240,5 +257,6 @@ internal class PackImageCache(
 
     private companion object {
         const val PAGE_CAPACITY = 5
+        const val TRIM_KEEP = 3
     }
 }

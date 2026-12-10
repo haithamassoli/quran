@@ -222,6 +222,45 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun trimKeepsTheMostRecentPagesAndReloadsTheOthers() =
+        runTest {
+            val cache = cache(capacity = 5)
+            val first = cache.lineMasks(1)
+            val second = cache.lineMasks(2)
+            val third = cache.lineMasks(3)
+            val ornaments = cache.ornaments(night = false)
+
+            cache.trim(keep = 2).join()
+            decoded.clear()
+
+            assertSame(second, cache.lineMasks(2))
+            assertSame(third, cache.lineMasks(3))
+            assertSame(ornaments, cache.ornaments(night = false), "every page draws the ornaments")
+            assertEquals(0, decoded.size)
+            assertNotSame(first, cache.lineMasks(1), "a trimmed page is decoded again")
+            assertEquals(15, decoded.size)
+        }
+
+    @Test
+    fun aLoadTrimmedWhileDecodingStillReachesItsCaller() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            files.pageGates[7] = gate
+            val cache = cache(capacity = 5)
+            val waiting = async { cache.lineMasks(7) }
+            testScheduler.runCurrent()
+
+            cache.trim(keep = 0).join()
+            gate.complete(Unit)
+
+            assertEquals("lines/7/1.png", (waiting.await()[1] as FakeImageBitmap).name)
+            // The next request is not handed a cancelled or stale load: it decodes the page again.
+            decoded.clear()
+            cache.lineMasks(7)
+            assertEquals(15, decoded.size)
+        }
+
+    @Test
     fun rejectsPagesOutsideTheMushaf() =
         runTest {
             assertFailsWith<IllegalArgumentException> { cache().lineMasks(605) }
