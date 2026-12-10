@@ -39,7 +39,8 @@ web app as the generated package `@aywabayan/core`. Do not reimplement it in Typ
    ```
 
 5. **Import it in one place only**: `apps/web/src/lib/quran.ts` is the only module that imports `@aywabayan/core`.
-   Wrap or re-export there, and have the rest of the web app import from `@/lib/quran`.
+   Wrap or re-export there, and have the rest of the web app import from `@/lib/quran`. Biome's
+   `noRestrictedImports` rejects the package anywhere else.
 
 6. **Verify**: `pnpm check:changed` (Kotlin tests, the Kotlin/JS tests through `pnpm test`, typecheck and knip,
    which flags an export nothing uses).
