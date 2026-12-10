@@ -11,8 +11,10 @@ import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
@@ -23,6 +25,17 @@ internal actual fun platformDataModule(): Module =
         single { BundleDirectoryPack.inMainBundle() }
         single<BundledPack> { get<BundleDirectoryPack>() }
         single<DatabaseStore> { get<BundleDirectoryPack>() }
+
+        // Downloaded tafsirs go in Application Support, next to the Room database.
+        single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
+            val path: suspend () -> String = { "${applicationSupportDirectory()}/downloaded-tafsirs" }
+            path
+        }
+        // On iOS the source is the bundle's quran-data/downloadable-tafsirs folder.
+        single<suspend () -> String>(named(TAFSIR_SOURCE_DIR)) {
+            val path: suspend () -> String = { "${NSBundle.mainBundle.resourcePath}/quran-data/downloadable-tafsirs" }
+            path
+        }
     }
 
 internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase> =

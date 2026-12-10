@@ -16,13 +16,18 @@ import com.haithamassoli.aywabayan.data.pack.InstallingDataPack
 import com.haithamassoli.aywabayan.data.pack.PackDatabases
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.study.DefaultDownloadedTafsirRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirStorage
 import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.data.study.TafsirFileOperations
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 /**
@@ -58,7 +63,24 @@ val dataModule: Module =
             val databases = get<PackDatabases>()
             SqliteStudyRepository(study = databases.study, core = databases.core)
         }
+
+        // Downloaded tafsirs: each in its own .db file, copied from the builder output on "download".
+        single { DownloadedTafsirStorage(directory = get(named(TAFSIR_STORAGE_DIR))) }
+        single<DownloadedTafsirRepository> {
+            DefaultDownloadedTafsirRepository(
+                storage = get(),
+                sourceDirectory = get(named(TAFSIR_SOURCE_DIR)),
+                files = TafsirFileOperations(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+            )
+        }
     }
+
+/** Koin qualifier for a `suspend () -> String` returning the directory where downloaded tafsirs are stored. */
+internal const val TAFSIR_STORAGE_DIR = "tafsirStorageDir"
+
+/** Koin qualifier for a `suspend () -> String` returning the directory where tafsir .db files can be copied from. */
+internal const val TAFSIR_SOURCE_DIR = "tafsirSourceDir"
 
 /**
  * Platform bindings: a `RoomDatabase.Builder<AyWaBayanDatabase>` and a `DataStore<Preferences>` that point at
