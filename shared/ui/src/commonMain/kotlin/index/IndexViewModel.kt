@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.runningReduce
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -49,6 +50,31 @@ internal sealed interface IndexUiState {
     ) : IndexUiState
 }
 
+/** The page the host reported and the ayahs printed on it; [span] is `null` when the page cannot be read. */
+private class ShownPage(
+    val number: Int,
+    val span: PageSpan?,
+)
+
+/** Both index lists as marked for [page], `null` until the host reports a page. */
+private class PageLists(
+    val page: Int?,
+    val surahs: IndexList,
+    val quarters: IndexList,
+) {
+    /** These lists, with each one that equals its counterpart in [previous] replaced by that earlier instance. */
+    fun reusing(previous: PageLists?): PageLists =
+        if (previous == null) {
+            this
+        } else {
+            PageLists(
+                page = page,
+                surahs = if (surahs == previous.surahs) previous.surahs else surahs,
+                quarters = if (quarters == previous.quarters) previous.quarters else quarters,
+            )
+        }
+}
+
 /**
  * State of the index drawer: the surah and quarter lists with the rows of the current page marked, the
  * bookmarks and the reading history. The host reports the page with [showPage]; the index tables are read once.
@@ -70,14 +96,27 @@ internal class IndexViewModel(
         }
     private val index: Flow<MushafIndexData?> = flow { emit(indexData.await()) }
 
-    private val span: Flow<PageSpan?> =
+    private val shownPage: Flow<ShownPage?> =
         currentPage
             .filterNotNull()
-            .mapLatest { page -> attempt("page $page") { mushaf.page(page).ayahs.map { it.key } } }
-            .map { keys -> keys?.takeIf { it.isNotEmpty() }?.let { PageSpan(it.min(), it.max()) } }
-            .onStart { emit(null) }
+            .mapLatest { page -> ShownPage(page, span(page)) }
+            .onStart<ShownPage?> { emit(null) }
 
-    // Kept apart from [span], so turning a page does not look up the bookmarked pages again.
+    /**
+     * The index lists with the rows of the current page marked. The page and its span reach the lists together, so
+     * a page turn rebuilds them once, after the span is known, and not a first time for the new page with the old
+     * span. A list equal to the one before keeps its earlier instance, so its rows can skip recomposition.
+     */
+    private val lists: Flow<PageLists?> =
+        combine(index, shownPage) { data, shown ->
+            data?.let {
+                traceSection("IndexState") {
+                    PageLists(shown?.number, surahIndex(it, shown?.span), quarterIndex(it, shown?.span))
+                }
+            }
+        }.runningReduce { previous, next -> next?.reusing(previous) }
+
+    // Kept apart from the lists, so turning a page does not look up the bookmarked pages again.
     private val bookmarks: Flow<List<BookmarkSlot>?> =
         bookmarkRepository.bookmarks
             .mapLatest { list -> bookmarkSlots(list) { key -> attempt("page of $key") { mushaf.pageOf(key) } } }
@@ -114,29 +153,28 @@ internal class IndexViewModel(
                 emit(emptyList())
             }
 
+    // A new bookmark or history entry reuses the lists as they are: only the page rebuilds them.
     val state: StateFlow<IndexUiState> =
-        combine(index, span, bookmarks, recent, currentPage) { data, span, bookmarks, recent, page ->
-            traceSection("IndexState") { indexState(data, span, bookmarks, recent, page) }
+        combine(lists, bookmarks, recent) { lists, bookmarks, recent ->
+            if (lists == null) {
+                IndexUiState.Failed
+            } else {
+                IndexUiState.Ready(
+                    surahs = lists.surahs,
+                    quarters = lists.quarters,
+                    bookmarks = bookmarks,
+                    // Listed once the page is known, so the place being read never shows as a past one.
+                    recent =
+                        lists.page?.let { page -> recent?.filter { it.page != page }?.take(RECENT_READINGS) },
+                )
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), IndexUiState.Loading)
 
-    private fun indexState(
-        data: MushafIndexData?,
-        span: PageSpan?,
-        bookmarks: List<BookmarkSlot>?,
-        recent: List<RecentReading>?,
-        page: Int?,
-    ): IndexUiState =
-        if (data == null) {
-            IndexUiState.Failed
-        } else {
-            IndexUiState.Ready(
-                surahs = surahIndex(data, span),
-                quarters = quarterIndex(data, span),
-                bookmarks = bookmarks,
-                // Listed once the page is known, so the place being read never shows as a past one.
-                recent = if (page == null) null else recent?.filter { it.page != page }?.take(RECENT_READINGS),
-            )
-        }
+    /** The first and last ayah printed on [page]; `null` when the page cannot be read. */
+    private suspend fun span(page: Int): PageSpan? =
+        attempt("page $page") { mushaf.page(page).ayahs.map { it.key } }
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { PageSpan(it.min(), it.max()) }
 
     /** Marks the surahs and quarters printed on [page] as current. */
     fun showPage(page: Int) {
