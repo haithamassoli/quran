@@ -26,12 +26,11 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
-import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.designsystem.components.reference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
@@ -120,20 +119,18 @@ internal fun ColumnScope.StudyPanelContent(
 /** «البلد: ١» for a word or ayah, «الصفحة ٥٩٤», «سورة البلد». */
 @Composable
 private fun caption(state: StudyPanelUiState): String {
-    val arabic = isArabicUi()
     val ayah = state.focus.ayah
     return when (state.segment) {
         StudySegment.WORD, StudySegment.AYAH -> {
-            ayah.reference(arabic)
+            ayah.arabicReference()
         }
 
         StudySegment.PAGE -> {
-            stringResource(Res.string.study_page_caption, localizedNumber(state.focus.page))
+            stringResource(Res.string.study_page_caption, state.focus.page.toArabicIndicDigits())
         }
 
         StudySegment.SURAH -> {
-            val name = if (arabic) ayah.surahInfo.nameArabic else ayah.surahInfo.nameTransliterated
-            stringResource(Res.string.study_surah_caption, name)
+            stringResource(Res.string.study_surah_caption, ayah.surahInfo.nameArabic)
         }
     }
 }

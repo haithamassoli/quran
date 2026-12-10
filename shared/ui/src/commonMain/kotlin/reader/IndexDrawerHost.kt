@@ -17,8 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
 /**
- * Ayah's index drawer container: it slides in from the right edge whatever the UI language, because it belongs
- * to the right-to-left mushaf, is `min(screen width − 32 dp, 500 dp)` wide, flat, on a 60 % black scrim.
+ * Ayah's index drawer container: it slides in from the right edge because it belongs to the right-to-left mushaf,
+ * is `min(screen width − 32 dp, 500 dp)` wide, flat, on a 60 % black scrim.
  *
  * The sheet adds no window insets: [drawerContent] pads itself for the status and navigation bars.
  *

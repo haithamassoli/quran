@@ -22,8 +22,8 @@ android {
     }
 
     androidResources {
-        // The app is translated into these languages only; drop the other locales libraries ship.
-        localeFilters += listOf("en", "ar")
+        // The app is in Arabic only; drop the other locales libraries ship.
+        localeFilters += listOf("ar")
     }
 }
 

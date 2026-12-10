@@ -4,8 +4,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
-import com.haithamassoli.aywabayan.ui.designsystem.components.formatNumber
-import com.haithamassoli.aywabayan.ui.designsystem.components.reference
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.study.actions.ayahShareText
 import com.haithamassoli.aywabayan.ui.study.panel.WordTab
 import com.haithamassoli.aywabayan.ui.study.panel.availableTabs
@@ -23,20 +22,13 @@ internal class StudyFormattingTest {
     private val ayah = AyahKey(2, 67)
 
     @Test
-    fun namesAnAyahInTheUiLanguage() {
-        assertEquals("البقرة: ٦٧", ayah.reference(arabic = true))
-        assertEquals("Al-Baqarah: 67", ayah.reference(arabic = false))
+    fun namesAnAyahByItsArabicSurahName() {
+        assertEquals("البقرة: ٦٧", ayah.arabicReference())
     }
 
     @Test
     fun sharedTextCitesTheAyahInArabic() {
         assertEquals("﴿نص﴾ [البقرة: ٦٧]", ayahShareText("نص", ayah))
-    }
-
-    @Test
-    fun countsUseTheDigitsOfTheUiLanguage() {
-        assertEquals("١٧٢٢", formatNumber(1722, arabic = true))
-        assertEquals("1722", formatNumber(1722, arabic = false))
     }
 
     @Test

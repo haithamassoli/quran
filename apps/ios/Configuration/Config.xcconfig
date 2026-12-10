@@ -1,7 +1,7 @@
 // Build configuration of the iOS app, shared by the Debug and Release configurations.
 
 // APP_NAME names the product and executable, so it has no spaces; the name under the icon is APP_DISPLAY_NAME,
-// the Arabic brand name in every language, so it has no translations.
+// the Arabic brand name.
 APP_NAME = AyWaBayan
 APP_DISPLAY_NAME = آي وبيان
 BUNDLE_ID = com.haithamassoli.aywabayan
