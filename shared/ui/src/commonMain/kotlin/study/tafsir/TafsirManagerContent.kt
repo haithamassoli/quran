@@ -128,10 +128,16 @@ private fun TafsirRow(
                 }
             }
 
-            is TafsirDownloadState.Downloading -> {
+            TafsirDownloadState.Unavailable -> {
+                Spacer(Modifier.size(48.dp))
+            }
+
+            TafsirDownloadState.Queued,
+            is TafsirDownloadState.Downloading,
+            -> {
                 Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(
-                        progress = { state.progress },
+                        progress = { (state as? TafsirDownloadState.Downloading)?.progress ?: 0f },
                         modifier = Modifier.size(24.dp),
                         color = colors.tint,
                         strokeWidth = 2.dp,

@@ -10,13 +10,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.concurrent.Volatile
 
 /**
  * Repository backed by [DownloadedTafsirStorage] and a source directory. Downloading a tafsir copies its `.db`
@@ -35,6 +39,11 @@ internal class DefaultDownloadedTafsirRepository(
     private val mutableTafsirs =
         MutableStateFlow(DownloadableTafsirs.all.map { it to TafsirDownloadState.NotDownloaded as TafsirDownloadState })
     override val tafsirs: StateFlow<List<Pair<DownloadableTafsir, TafsirDownloadState>>> = mutableTafsirs.asStateFlow()
+
+    override val installed: Flow<Set<String>> =
+        tafsirs
+            .map { list -> list.filter { it.second == TafsirDownloadState.Downloaded }.map { it.first.slug }.toSet() }
+            .distinctUntilChanged()
 
     // Only one download or delete at a time, so progress updates stay coherent.
     private val mutex = Mutex()
