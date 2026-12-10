@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.ImageBitmap
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.util.LruMap
@@ -11,10 +12,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -66,6 +75,12 @@ internal class PageOrnaments(
  *
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
  * [scope]: the reader usually comes back to that page. A failed decode is not cached and is retried next time.
+ *
+ * The page the reader waits for decodes first. After a jump or at a cold start the pager asks for the page on
+ * screen and both neighbours at once, 45 line decodes on a pool with one thread per core. A neighbour is asked
+ * for as a prefetch ([lineMasksInTurn]): each of its lines waits until no urgent load (a page on screen, the
+ * ornaments) is left, and moves up as soon as the page itself comes on screen. The page on screen is never
+ * throttled: it keeps the whole pool, as a bounded pool would make every jump slower.
  */
 internal class PackImageCache(
     private val files: DataPackFiles,
@@ -75,20 +90,93 @@ internal class PackImageCache(
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
     private val lock = Mutex()
-    private val pages = LruMap<Int, Deferred<PageLineMasks>>(pageCapacity)
+    private val pages = LruMap<Int, PageLoad>(pageCapacity)
     private val ornaments = LruMap<Boolean, Deferred<PageOrnaments>>(capacity = 1)
 
-    /** The line masks of [page] (`1..604`). */
-    suspend fun lineMasks(page: Int): PageLineMasks {
+    /** Urgent loads still running; prefetched lines start only while there are none. */
+    private val urgentLoads = MutableStateFlow(0)
+
+    /**
+     * The line masks of [page] (`1..604`). A [prefetch] decodes after the urgent loads; a later request without
+     * it makes the shared decode urgent.
+     */
+    suspend fun lineMasks(
+        page: Int,
+        prefetch: Boolean = false,
+    ): PageLineMasks {
         require(Mushaf.isValidPage(page)) { "No such page: $page" }
-        val load = lock.withLock { pages.getOrPut(page) { scope.async { decodePage(page) } } }
-        return awaitOrForget(load) { pages.remove(page, load) }
+        val load =
+            lock.withLock {
+                pages[page]?.also { if (!prefetch) it.makeUrgent() }
+                    ?: PageLoad(page, prefetch).also { pages[page] = it }
+            }
+        return awaitOrForget(load.masks) { pages.remove(page, load) }
     }
 
-    /** The ornaments of the light theme, or of the dark theme when [night]. */
+    /**
+     * The line masks of [page] for a pager: urgent while [isCurrent], else a prefetch until [isCurrent] turns
+     * true. [isCurrent] reads snapshot state (the pager's current page), so the switch needs no recomposition.
+     */
+    suspend fun lineMasksInTurn(
+        page: Int,
+        isCurrent: () -> Boolean,
+    ): PageLineMasks {
+        if (isCurrent()) return lineMasks(page)
+        return coroutineScope {
+            val prefetched = async { lineMasks(page, prefetch = true) }
+            val promoted =
+                async {
+                    snapshotFlow(isCurrent).first { it }
+                    lineMasks(page)
+                }
+            // Usually the same decode; they differ only when the prefetch was evicted before the page came on
+            // screen, and then the urgent one must not wait behind the stale prefetch.
+            select {
+                prefetched.onAwait { it }
+                promoted.onAwait { it }
+            }.also { coroutineContext.cancelChildren() }
+        }
+    }
+
+    /** The ornaments of the light theme, or of the dark theme when [night]. Every page needs them, so urgent. */
     suspend fun ornaments(night: Boolean): PageOrnaments {
-        val load = lock.withLock { ornaments.getOrPut(night) { scope.async { decodeOrnaments(night) } } }
+        val load =
+            lock.withLock {
+                ornaments.getOrPut(night) { scope.async { decodeOrnaments(night) }.also(::countAsUrgent) }
+            }
         return awaitOrForget(load) { ornaments.remove(night, load) }
+    }
+
+    /** One page's decode, shared by every request for it. Created and promoted under [lock]. */
+    private inner class PageLoad(
+        page: Int,
+        prefetch: Boolean,
+    ) {
+        private val urgent = MutableStateFlow(!prefetch)
+        val masks: Deferred<PageLineMasks> = scope.async { decodePage(page, urgent) }
+
+        init {
+            if (!prefetch) countAsUrgent(masks)
+        }
+
+        fun makeUrgent() {
+            if (urgent.value) return
+            urgent.value = true
+            countAsUrgent(masks)
+        }
+    }
+
+    private fun countAsUrgent(load: Job) {
+        urgentLoads.update { it + 1 }
+        // Runs at once if the load has already finished; a failed or cancelled load counts as finished too, so
+        // prefetches never wait for a load that will not end.
+        load.invokeOnCompletion { urgentLoads.update { it - 1 } }
+    }
+
+    /** Waits until no urgent load is left, or until this prefetch has become urgent itself. */
+    private suspend fun awaitTurn(urgent: StateFlow<Boolean>) {
+        if (urgent.value) return
+        combine(urgent, urgentLoads) { mine, others -> mine || others == 0 }.first { it }
     }
 
     private suspend fun <T> awaitOrForget(
@@ -105,12 +193,18 @@ internal class PackImageCache(
             throw e
         }
 
-    private suspend fun decodePage(page: Int): PageLineMasks =
+    private suspend fun decodePage(
+        page: Int,
+        urgent: StateFlow<Boolean>,
+    ): PageLineMasks =
         coroutineScope {
             val masks =
                 (1..Mushaf.LINES_PER_PAGE)
                     .map { line ->
                         async {
+                            // Per line rather than per page: a prefetch already under way yields its lines not
+                            // started yet to a page that became urgent meanwhile.
+                            awaitTurn(urgent)
                             // One "decodePage" section per line image: the lines decode in parallel, on several
                             // threads, and a section cannot span the suspension that waits for them.
                             files.lineImage(page, line)?.let { bytes ->

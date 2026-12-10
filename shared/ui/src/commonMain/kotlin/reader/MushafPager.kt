@@ -77,6 +77,7 @@ internal fun MushafPager(
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
+                    isCurrent = { state.currentPage == index },
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
                     logger = logger,
@@ -98,6 +99,7 @@ private fun PageContent(
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
     reportsFirstDraw: Boolean,
+    isCurrent: () -> Boolean,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
@@ -106,7 +108,8 @@ private fun PageContent(
     val masks by produceState<PageLineMasks?>(null, number, images) {
         value =
             try {
-                images.lineMasks(number)
+                // The page on screen decodes before its neighbours.
+                images.lineMasksInTurn(number, isCurrent)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
