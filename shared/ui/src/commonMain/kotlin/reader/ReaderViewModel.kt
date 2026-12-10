@@ -15,7 +15,6 @@ import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
-import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -108,6 +107,9 @@ internal class ReaderViewModel(
     val tafsirMode: StateFlow<Boolean> = mutableTafsirMode.asStateFlow()
 
     private val settledPage = MutableStateFlow<Int?>(null)
+
+    /** The pages of the mushaf with their header text, for the pager. */
+    val pages = ReaderPages(mushaf, logger)
     private var autoHide: Job? = null
 
     init {
@@ -186,19 +188,6 @@ internal class ReaderViewModel(
     fun clearSelection() {
         mutableSelection.value = null
     }
-
-    /** Loads page [number] with its header text; `null` when it cannot be read (the error is logged). */
-    suspend fun loadPage(number: Int): ReaderPage? =
-        try {
-            val page = mushaf.page(number)
-            val names = mushaf.surahs().associate { it.number to it.nameArabic }
-            ReaderPage(page, page.headerSurahs.mapNotNull(names::get).joinToString(" "))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.e(e) { "Could not load page $number" }
-            null
-        }
 
     private suspend fun resolveStartPage(): Int {
         initialPage?.takeIf(Mushaf::isValidPage)?.let { return it }

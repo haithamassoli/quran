@@ -12,6 +12,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -136,6 +137,25 @@ internal class PackImageCache(
                 prefetched.onAwait { it }
                 promoted.onAwait { it }
             }.also { coroutineContext.cancelChildren() }
+        }
+    }
+
+    /**
+     * The line masks of [page] if they are decoded and still kept, without waiting; `null` otherwise, and also when
+     * another caller holds the cache at that moment. A page that comes back into composition (the mushaf after the
+     * tafsir mode, the reader after another screen) starts from them and draws its lines in its first frame; it
+     * still asks [lineMasks] for the rest.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun decodedLineMasks(page: Int): PageLineMasks? {
+        // The map is changed under the lock from background threads; this runs in composition and must not wait.
+        if (!lock.tryLock()) return null
+        return try {
+            // The experimental getters, read only once the load completed: one that failed or was cancelled has an
+            // exception, and getCompleted would throw it.
+            pages[page]?.masks?.takeIf { it.isCompleted && it.getCompletionExceptionOrNull() == null }?.getCompleted()
+        } finally {
+            lock.unlock()
         }
     }
 

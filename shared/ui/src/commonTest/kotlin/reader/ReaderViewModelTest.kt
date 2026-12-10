@@ -19,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -177,9 +178,28 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     fun loadsAPageWithTheSurahNamesOfItsHeader() =
         runTest {
             mushaf.headerSurahs[604] = listOf(112, 113)
-            val page = viewModel().loadPage(604)
+            val page = viewModel().pages.load(604)
             assertEquals(604, page?.page?.number)
             assertEquals("الإخلاص الفلق", page?.surahNames)
+        }
+
+    @Test
+    fun aLoadedPageIsCachedForTheNextComposition() =
+        runTest {
+            val viewModel = viewModel()
+            assertNull(viewModel.pages.cached(604))
+            val page = viewModel.pages.load(604)
+            assertSame(page, viewModel.pages.cached(604))
+            assertSame(page, viewModel.pages.load(604))
+        }
+
+    @Test
+    fun aBrokenPageIsNotCached() =
+        runTest {
+            mushaf.failingPages += 9
+            val viewModel = viewModel()
+            viewModel.pages.load(9)
+            assertNull(viewModel.pages.cached(9))
         }
 
     @Test
@@ -201,7 +221,7 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     fun aBrokenPageLoadsAsNull() =
         runTest {
             mushaf.failingPages += 9
-            assertNull(viewModel().loadPage(9))
+            assertNull(viewModel().pages.load(9))
         }
 
     @Test

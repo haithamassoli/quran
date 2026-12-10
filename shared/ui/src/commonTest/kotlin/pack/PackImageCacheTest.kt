@@ -96,6 +96,32 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun decodedMasksAreHandedOutWithoutWaiting() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            files.gate = gate
+            val cache = cache()
+            assertNull(cache.decodedLineMasks(4))
+
+            // Requested but still decoding: nothing to hand out yet.
+            val pending = async { cache.lineMasks(4) }
+            testScheduler.runCurrent()
+            assertNull(cache.decodedLineMasks(4))
+
+            gate.complete(Unit)
+            assertSame(pending.await(), cache.decodedLineMasks(4))
+        }
+
+    @Test
+    fun aFailedDecodeIsNotHandedOut() =
+        runTest {
+            files.failing = true
+            val cache = cache()
+            assertFailsWith<IllegalStateException> { cache.lineMasks(5) }
+            assertNull(cache.decodedLineMasks(5))
+        }
+
+    @Test
     fun ornamentsComeInTheRequestedTheme() =
         runTest {
             val cache = cache()

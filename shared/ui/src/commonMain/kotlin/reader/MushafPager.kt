@@ -104,8 +104,13 @@ private fun PageContent(
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
 ) {
-    val page by produceState<ReaderPage?>(null, number, viewModel) { value = viewModel.loadPage(number) }
-    val masks by produceState<PageLineMasks?>(null, number, images) {
+    // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
+    // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
+    // the page draws what it has as it arrives.
+    val page by produceState<ReaderPage?>(viewModel.pages.cached(number), number, viewModel) {
+        value = viewModel.pages.load(number)
+    }
+    val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number), number, images) {
         value =
             try {
                 // The page on screen decodes before its neighbours.
