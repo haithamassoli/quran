@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.navigation
+package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration

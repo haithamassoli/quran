@@ -1,11 +1,11 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.core.study.SurahStudy
-import com.haithamassoli.mathani.core.study.TafsirBook
-import com.haithamassoli.mathani.core.study.TafsirEntry
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.ui.study.present
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.SurahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirBook
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.ui.study.present
 
 /** The four parts of the study panel, from the smallest unit to the largest, in display order. */
 internal enum class StudySegment {

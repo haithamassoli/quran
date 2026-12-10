@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.history
+package com.haithamassoli.aywabayan.data.history
 
 import kotlin.time.Instant
 

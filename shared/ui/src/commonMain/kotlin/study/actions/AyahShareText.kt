@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.study.actions
+package com.haithamassoli.aywabayan.ui.study.actions
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 
 /**
  * The text shared from the ayah sheet: the ayah between ornate brackets, then «[البقرة: ٦٧]». The reference is

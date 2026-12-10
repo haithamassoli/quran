@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.designsystem.theme
+package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.uikit.LocalUIViewController
-import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import platform.UIKit.UIUserInterfaceStyle
 
 @Composable

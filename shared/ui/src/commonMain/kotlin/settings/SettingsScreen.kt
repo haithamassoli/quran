@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.settings
+package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,24 +18,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.mathani.data.settings.ThemeMode
-import com.haithamassoli.mathani.ui.designsystem.components.BackButton
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.settings_about
-import com.haithamassoli.mathani.ui.resources.settings_black_background
-import com.haithamassoli.mathani.ui.resources.settings_black_background_summary
-import com.haithamassoli.mathani.ui.resources.settings_category_interface
-import com.haithamassoli.mathani.ui.resources.settings_category_other
-import com.haithamassoli.mathani.ui.resources.settings_category_text
-import com.haithamassoli.mathani.ui.resources.settings_theme
-import com.haithamassoli.mathani.ui.resources.settings_title
-import com.haithamassoli.mathani.ui.resources.settings_topic_sections
-import com.haithamassoli.mathani.ui.resources.settings_topic_sections_summary
-import com.haithamassoli.mathani.ui.resources.settings_version
-import com.haithamassoli.mathani.ui.resources.theme_dark
-import com.haithamassoli.mathani.ui.resources.theme_light
-import com.haithamassoli.mathani.ui.resources.theme_system
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.settings_about
+import com.haithamassoli.aywabayan.ui.resources.settings_black_background
+import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
+import com.haithamassoli.aywabayan.ui.resources.settings_category_other
+import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_theme
+import com.haithamassoli.aywabayan.ui.resources.settings_title
+import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
+import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_version
+import com.haithamassoli.aywabayan.ui.resources.theme_dark
+import com.haithamassoli.aywabayan.ui.resources.theme_light
+import com.haithamassoli.aywabayan.ui.resources.theme_system
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -50,7 +50,7 @@ internal fun SettingsScreen(
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     val version = appVersionName()
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani
+package com.haithamassoli.aywabayan
 
 import android.app.LocaleManager
 import android.content.Context

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.db
+package com.haithamassoli.aywabayan.data.db
 
 import androidx.room3.Dao
 import androidx.room3.Insert

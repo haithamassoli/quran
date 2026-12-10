@@ -1,15 +1,15 @@
-package com.haithamassoli.mathani.data.study
+package com.haithamassoli.aywabayan.data.study
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.mushaf.WordRef
-import com.haithamassoli.mathani.core.study.AyahStudy
-import com.haithamassoli.mathani.core.study.SurahStatistics
-import com.haithamassoli.mathani.core.study.SurahStudy
-import com.haithamassoli.mathani.core.study.WordStudy
-import com.haithamassoli.mathani.data.sqlite.FixtureDatabases
-import com.haithamassoli.mathani.data.sqlite.ReadOnlyDatabase
-import com.haithamassoli.mathani.data.sqlite.coreFixtureRows
-import com.haithamassoli.mathani.data.sqlite.studyFixtureRows
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.SurahStatistics
+import com.haithamassoli.aywabayan.core.study.SurahStudy
+import com.haithamassoli.aywabayan.core.study.WordStudy
+import com.haithamassoli.aywabayan.data.sqlite.FixtureDatabases
+import com.haithamassoli.aywabayan.data.sqlite.ReadOnlyDatabase
+import com.haithamassoli.aywabayan.data.sqlite.coreFixtureRows
+import com.haithamassoli.aywabayan.data.sqlite.studyFixtureRows
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest

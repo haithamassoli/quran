@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.data.bookmarks
+package com.haithamassoli.aywabayan.data.bookmarks
 
-import com.haithamassoli.mathani.data.db.BookmarkDao
-import com.haithamassoli.mathani.data.db.BookmarkEntity
+import com.haithamassoli.aywabayan.data.db.BookmarkDao
+import com.haithamassoli.aywabayan.data.db.BookmarkEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update

@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.settings
+package com.haithamassoli.aywabayan.data.settings
 
 /** The colour theme the reader picked. */
 enum class ThemeMode(

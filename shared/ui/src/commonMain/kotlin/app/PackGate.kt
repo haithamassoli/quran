@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -24,16 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.data.pack.DataPackState
-import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.pack_failed_title
-import com.haithamassoli.mathani.ui.resources.pack_missing_body
-import com.haithamassoli.mathani.ui.resources.pack_missing_title
-import com.haithamassoli.mathani.ui.resources.pack_preparing
-import com.haithamassoli.mathani.ui.resources.pack_progress
-import com.haithamassoli.mathani.ui.resources.pack_retry
+import com.haithamassoli.aywabayan.data.pack.DataPackState
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.pack_failed_title
+import com.haithamassoli.aywabayan.ui.resources.pack_missing_body
+import com.haithamassoli.aywabayan.ui.resources.pack_missing_title
+import com.haithamassoli.aywabayan.ui.resources.pack_preparing
+import com.haithamassoli.aywabayan.ui.resources.pack_progress
+import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -56,7 +56,7 @@ internal fun PackGate(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(MathaniThemeTokens.colors.quranBackground)
+                .background(AyWaBayanThemeTokens.colors.quranBackground)
                 .safeDrawingPadding()
                 .padding(32.dp),
         contentAlignment = Alignment.Center,
@@ -85,7 +85,7 @@ internal fun PackGate(
                         onClick = onRetry,
                         colors =
                             ButtonDefaults.buttonColors(
-                                containerColor = MathaniThemeTokens.colors.tint,
+                                containerColor = AyWaBayanThemeTokens.colors.tint,
                                 contentColor = MaterialTheme.colorScheme.background,
                             ),
                     ) {
@@ -102,8 +102,8 @@ internal fun PackGate(
 /** [progress] `null` while the pack is only being checked, which is usually too quick to show a number for. */
 @Composable
 private fun Preparing(progress: Float?) {
-    val tint = MathaniThemeTokens.colors.tint
-    val track = MathaniThemeTokens.colors.sliderTrack
+    val tint = AyWaBayanThemeTokens.colors.tint
+    val track = AyWaBayanThemeTokens.colors.sliderTrack
     if (progress == null) {
         CircularProgressIndicator(color = tint, trackColor = track)
     } else {
@@ -111,14 +111,14 @@ private fun Preparing(progress: Float?) {
     }
     Text(
         text = stringResource(Res.string.pack_preparing),
-        color = MathaniThemeTokens.colors.text,
+        color = AyWaBayanThemeTokens.colors.text,
         fontSize = 18.sp,
         textAlign = TextAlign.Center,
     )
     if (progress != null) {
         Text(
             text = stringResource(Res.string.pack_progress, localizedNumber((progress * 100).toInt())),
-            color = MathaniThemeTokens.colors.secondaryText,
+            color = AyWaBayanThemeTokens.colors.secondaryText,
             fontSize = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
@@ -132,11 +132,11 @@ private fun Problem(
 ) {
     Text(
         text = title,
-        color = MathaniThemeTokens.colors.text,
+        color = AyWaBayanThemeTokens.colors.text,
         fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() },
     )
-    Text(text = body, color = MathaniThemeTokens.colors.secondaryText, fontSize = 15.sp, textAlign = TextAlign.Center)
+    Text(text = body, color = AyWaBayanThemeTokens.colors.secondaryText, fontSize = 15.sp, textAlign = TextAlign.Center)
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@mathani/web",
+  "name": "@aywabayan/web",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
-    "@mathani/core": "workspace:*",
-    "@mathani/ui": "workspace:*",
+    "@aywabayan/core": "workspace:*",
+    "@aywabayan/ui": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
@@ -24,7 +24,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@mathani/typescript-config": "workspace:*",
+    "@aywabayan/typescript-config": "workspace:*",
     "@playwright/test": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/node": "catalog:",

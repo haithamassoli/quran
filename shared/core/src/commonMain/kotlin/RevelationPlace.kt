@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.core
+package com.haithamassoli.aywabayan.core
 
 /** Where a surah was revealed, following the classification printed in the Madinah mushaf. */
 enum class RevelationPlace(

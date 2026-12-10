@@ -1,8 +1,8 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.data.history.BegunSession
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
-import com.haithamassoli.mathani.data.history.ReadingSession
+import com.haithamassoli.aywabayan.data.history.BegunSession
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.history.ReadingSession
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

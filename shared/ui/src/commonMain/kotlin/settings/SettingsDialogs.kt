@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.settings
+package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,18 +23,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.data.settings.ThemeMode
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.about_ayah
-import com.haithamassoli.mathani.ui.resources.about_mushaf
-import com.haithamassoli.mathani.ui.resources.about_surah
-import com.haithamassoli.mathani.ui.resources.app_name
-import com.haithamassoli.mathani.ui.resources.settings_about
-import com.haithamassoli.mathani.ui.resources.settings_dialog_cancel
-import com.haithamassoli.mathani.ui.resources.settings_dialog_close
-import com.haithamassoli.mathani.ui.resources.settings_theme
-import com.haithamassoli.mathani.ui.resources.settings_version
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.about_ayah
+import com.haithamassoli.aywabayan.ui.resources.about_mushaf
+import com.haithamassoli.aywabayan.ui.resources.about_surah
+import com.haithamassoli.aywabayan.ui.resources.app_name
+import com.haithamassoli.aywabayan.ui.resources.settings_about
+import com.haithamassoli.aywabayan.ui.resources.settings_dialog_cancel
+import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
+import com.haithamassoli.aywabayan.ui.resources.settings_theme
+import com.haithamassoli.aywabayan.ui.resources.settings_version
 import org.jetbrains.compose.resources.stringResource
 
 /** Ayah's `DayNightAlert`: the grouped background with the accent for buttons and controls. */
@@ -45,7 +45,7 @@ private fun AyahDialog(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
@@ -63,7 +63,7 @@ internal fun ThemeDialog(
     onSelect: (ThemeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     AyahDialog(
         title = stringResource(Res.string.settings_theme),
         dismissLabel = stringResource(Res.string.settings_dialog_cancel),
@@ -107,7 +107,7 @@ internal fun AboutDialog(
     version: String,
     onDismiss: () -> Unit,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     AyahDialog(
         title = stringResource(Res.string.settings_about),
         dismissLabel = stringResource(Res.string.settings_dialog_close),

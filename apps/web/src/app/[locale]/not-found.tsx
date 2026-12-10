@@ -1,4 +1,4 @@
-import { buttonVariants } from "@mathani/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 

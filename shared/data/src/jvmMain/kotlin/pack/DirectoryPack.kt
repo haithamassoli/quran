@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.pack
+package com.haithamassoli.aywabayan.data.pack
 
 import java.io.File
 
@@ -25,7 +25,7 @@ internal class DirectoryPack(
 
         /**
          * The directory named by [PACK_DIR_KEY], or `null` when neither is set. A directory that holds no
-         * manifest but a `quran-data/` folder with one (the `mathani.packDir` Gradle property names that parent)
+         * manifest but a `quran-data/` folder with one (the `aywabayan.packDir` Gradle property names that parent)
          * stands for that folder.
          */
         fun configuredDirectory(): File? {

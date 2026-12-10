@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
-import com.haithamassoli.mathani.ui.study.panel.PlaybackState
-import com.haithamassoli.mathani.ui.study.panel.WordAudioPlayer
+import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
+import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Records what the view model asked for; tests drive [state] by hand. */

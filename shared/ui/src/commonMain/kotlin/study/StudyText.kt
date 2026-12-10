@@ -1,6 +1,6 @@
-package com.haithamassoli.mathani.ui.study
+package com.haithamassoli.aywabayan.ui.study
 
-import com.haithamassoli.mathani.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 
 /** How a run of study text (tafsir, i'rab, word notes) is styled. */
 internal enum class StudySpanKind {

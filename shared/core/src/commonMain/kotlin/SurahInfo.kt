@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.core
+package com.haithamassoli.aywabayan.core
 
 /** Static metadata of one surah. */
 data class SurahInfo(

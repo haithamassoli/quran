@@ -1,14 +1,14 @@
-package com.haithamassoli.mathani.ui.bookmarks
+package com.haithamassoli.aywabayan.ui.bookmarks
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.Bookmark
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.BLUE
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.GREEN
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.ORANGE
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.RED
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor.YELLOW
-import com.haithamassoli.mathani.data.bookmarks.BookmarkPlacement
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.BLUE
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.GREEN
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.ORANGE
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.RED
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.YELLOW
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkPlacement
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals

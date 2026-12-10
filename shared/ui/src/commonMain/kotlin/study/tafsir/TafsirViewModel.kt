@@ -1,13 +1,13 @@
-package com.haithamassoli.mathani.ui.study.tafsir
+package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.study.StudyRepository
-import com.haithamassoli.mathani.ui.study.StudySession
-import com.haithamassoli.mathani.ui.study.TafsirScreen
-import com.haithamassoli.mathani.ui.study.loadOrNull
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.study.TafsirScreen
+import com.haithamassoli.aywabayan.ui.study.loadOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

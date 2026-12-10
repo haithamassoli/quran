@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study.panel
+package com.haithamassoli.aywabayan.ui.study.panel
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

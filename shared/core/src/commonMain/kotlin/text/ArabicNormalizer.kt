@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.core.text
+package com.haithamassoli.aywabayan.core.text
 
 /**
  * Folds Arabic text to a canonical, unvocalised form so that text typed on an ordinary keyboard matches

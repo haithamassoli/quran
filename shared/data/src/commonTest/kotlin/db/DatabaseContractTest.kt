@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.db
+package com.haithamassoli.aywabayan.data.db
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -7,19 +7,19 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import app.cash.turbine.test
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.data.bookmarks.BookmarkColor
-import com.haithamassoli.mathani.data.bookmarks.BookmarkRepository
-import com.haithamassoli.mathani.data.bookmarks.RoomBookmarkRepository
-import com.haithamassoli.mathani.data.bookmarks.TestClock
-import com.haithamassoli.mathani.data.di.dataModule
-import com.haithamassoli.mathani.data.history.BegunSession
-import com.haithamassoli.mathani.data.history.ReadingHistoryRepository
-import com.haithamassoli.mathani.data.history.ReadingSession
-import com.haithamassoli.mathani.data.history.RoomReadingHistoryRepository
-import com.haithamassoli.mathani.data.settings.InMemoryPreferencesDataStore
-import com.haithamassoli.mathani.data.settings.SettingsRepository
-import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.aywabayan.data.bookmarks.TestClock
+import com.haithamassoli.aywabayan.data.di.dataModule
+import com.haithamassoli.aywabayan.data.history.BegunSession
+import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.history.ReadingSession
+import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.koin.dsl.koinApplication
@@ -38,9 +38,9 @@ import kotlin.time.Duration.Companion.seconds
  * source sets subclass it. (The Android builder needs a `Context`, which host tests do not have.)
  */
 abstract class DatabaseContractTest {
-    internal abstract fun inMemoryDatabaseBuilder(): RoomDatabase.Builder<MathaniDatabase>
+    internal abstract fun inMemoryDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase>
 
-    private val database by lazy { inMemoryDatabaseBuilder().buildMathaniDatabase() }
+    private val database by lazy { inMemoryDatabaseBuilder().buildAyWaBayanDatabase() }
     private val dao by lazy { database.bookmarkDao() }
 
     @AfterTest
@@ -170,7 +170,7 @@ abstract class DatabaseContractTest {
                         dataModule,
                         // Replaces the platform bindings, which would create files in the user's home.
                         module {
-                            single<RoomDatabase.Builder<MathaniDatabase>> { inMemoryDatabaseBuilder() }
+                            single<RoomDatabase.Builder<AyWaBayanDatabase>> { inMemoryDatabaseBuilder() }
                             single<DataStore<Preferences>> { InMemoryPreferencesDataStore() }
                         },
                     )
@@ -189,7 +189,7 @@ abstract class DatabaseContractTest {
                 history.begin(77)
                 assertEquals(listOf(77), history.sessions.first().map { it.page })
             } finally {
-                koinApplication.koin.get<MathaniDatabase>().close()
+                koinApplication.koin.get<AyWaBayanDatabase>().close()
                 koinApplication.close()
             }
         }

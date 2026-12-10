@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.data.sqlite
+package com.haithamassoli.aywabayan.data.sqlite
 
 /**
  * Rows of a miniature quran-study.db: word 1:1:1 with every text, the whole of 2:1 (its four basmala words copy

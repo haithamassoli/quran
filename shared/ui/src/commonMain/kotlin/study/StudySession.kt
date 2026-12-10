@@ -1,9 +1,9 @@
-package com.haithamassoli.mathani.ui.study
+package com.haithamassoli.aywabayan.ui.study
 
-import com.haithamassoli.mathani.ui.study.panel.StudyPanelChoices
-import com.haithamassoli.mathani.ui.study.panel.StudyPanelViewModel
-import com.haithamassoli.mathani.ui.study.tafsir.TafsirSectionKey
-import com.haithamassoli.mathani.ui.study.tafsir.TafsirViewModel
+import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelChoices
+import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSectionKey
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**

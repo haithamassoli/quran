@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.testing
+package com.haithamassoli.aywabayan.ui.testing
 
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.loggerConfigInit

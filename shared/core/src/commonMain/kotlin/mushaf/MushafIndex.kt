@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.core.mushaf
+package com.haithamassoli.aywabayan.core.mushaf
 
-import com.haithamassoli.mathani.core.AyahKey
-import com.haithamassoli.mathani.core.RevelationPlace
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.RevelationPlace
 
 /** A row of the surah index. */
 data class SurahEntry(

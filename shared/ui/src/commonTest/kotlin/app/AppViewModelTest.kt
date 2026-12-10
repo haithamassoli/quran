@@ -1,10 +1,10 @@
-package com.haithamassoli.mathani.ui.app
+package com.haithamassoli.aywabayan.ui.app
 
-import com.haithamassoli.mathani.data.pack.DataPackState
-import com.haithamassoli.mathani.data.settings.ThemeMode
-import com.haithamassoli.mathani.ui.testing.FakeDataPack
-import com.haithamassoli.mathani.ui.testing.FakeSettingsRepository
-import com.haithamassoli.mathani.ui.testing.MainDispatcherTest
+import com.haithamassoli.aywabayan.data.pack.DataPackState
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
+import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
+import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

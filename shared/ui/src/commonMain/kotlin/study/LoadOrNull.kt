@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.study
+package com.haithamassoli.aywabayan.ui.study
 
 import co.touchlab.kermit.Logger
 import kotlin.coroutines.cancellation.CancellationException

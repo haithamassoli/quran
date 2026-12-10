@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.index
+package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,20 +23,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.mathani.core.Surahs
-import com.haithamassoli.mathani.ui.bookmarks.rememberTimeText
-import com.haithamassoli.mathani.ui.designsystem.components.GroupedCard
-import com.haithamassoli.mathani.ui.designsystem.components.isArabicUi
-import com.haithamassoli.mathani.ui.designsystem.components.localizedNumber
-import com.haithamassoli.mathani.ui.designsystem.theme.MathaniThemeTokens
-import com.haithamassoli.mathani.ui.resources.Res
-import com.haithamassoli.mathani.ui.resources.ic_history
-import com.haithamassoli.mathani.ui.resources.ic_remove_circle
-import com.haithamassoli.mathani.ui.resources.recent_page
-import com.haithamassoli.mathani.ui.resources.recent_page_title
-import com.haithamassoli.mathani.ui.resources.recent_pages
-import com.haithamassoli.mathani.ui.resources.recent_remove
-import com.haithamassoli.mathani.ui.resources.recent_title
+import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.isArabicUi
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedNumber
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_history
+import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
+import com.haithamassoli.aywabayan.ui.resources.recent_page
+import com.haithamassoli.aywabayan.ui.resources.recent_page_title
+import com.haithamassoli.aywabayan.ui.resources.recent_pages
+import com.haithamassoli.aywabayan.ui.resources.recent_remove
+import com.haithamassoli.aywabayan.ui.resources.recent_title
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
@@ -68,7 +68,7 @@ internal fun RecentReadingsSection(
     if (recent.isEmpty()) return
     Text(
         text = stringResource(Res.string.recent_title),
-        color = MathaniThemeTokens.colors.secondaryText,
+        color = AyWaBayanThemeTokens.colors.secondaryText,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
         modifier =
@@ -98,7 +98,7 @@ private fun RecentReadingRow(
     onClick: (() -> Unit)?,
     onDelete: (() -> Unit)?,
 ) {
-    val colors = MathaniThemeTokens.colors
+    val colors = AyWaBayanThemeTokens.colors
     val arabic = isArabicUi()
     val title = reading.title(arabic)
     val location =

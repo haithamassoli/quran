@@ -1,7 +1,7 @@
-package com.haithamassoli.mathani.ui.designsystem.theme
+package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.runtime.Composable
-import com.haithamassoli.mathani.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
 
 /**
  * Keeps the system chrome around the app (status bar and navigation bar icons) readable on top of the

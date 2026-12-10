@@ -1,4 +1,4 @@
-package com.haithamassoli.mathani.ui.settings
+package com.haithamassoli.aywabayan.ui.settings
 
 import android.content.Context
 import android.content.pm.PackageManager
