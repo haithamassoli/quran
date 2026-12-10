@@ -176,7 +176,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# The offline data pack (tools/quran-data) is licensed material that is never committed. When it has been\n# built, copy it into the bundle as quran-data/, where BundleDirectoryPack reads it; without it the app\n# reports the pack as missing. QURAN_PACK_DIR (environment or build setting) names the quran-data folder\n# or the folder that holds it; the default is build/quran-pack of this checkout, as for Android.\nPACK=\"${QURAN_PACK_DIR:-$SRCROOT/../../build/quran-pack}\"\nif [ ! -f \"$PACK/manifest.json\" ] && [ -f \"$PACK/quran-data/manifest.json\" ]; then\n  PACK=\"$PACK/quran-data\"\nfi\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/quran-data\"\nif [ -f \"$PACK/manifest.json\" ]; then\n  mkdir -p \"$DEST\"\n  rsync -a --delete --exclude '.*' \"$PACK/\" \"$DEST/\"\nelse\n  echo \"warning: No data pack at $PACK. Build it with tools/quran-data/build_data.py (see tools/quran-data/README.md); the app will report the pack as missing.\"\n  rm -rf \"$DEST\"\nfi\n";
+			shellScript = "# The offline data pack (tools/quran-data) is licensed material that is never committed. When it has been\n# built, copy it into the bundle as quran-data/, where BundleDirectoryPack reads it; without it the app\n# reports the pack as missing. QURAN_PACK_DIR (environment or build setting) names the quran-data folder\n# or the folder that holds it; the default is build/quran-pack of this checkout, as for Android.\nPACK=\"${QURAN_PACK_DIR:-$SRCROOT/../../build/quran-pack}\"\nif [ ! -f \"$PACK/manifest.json\" ] && [ -f \"$PACK/quran-data/manifest.json\" ]; then\n  PACK=\"$PACK/quran-data\"\nfi\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/quran-data\"\nif [ -f \"$PACK/manifest.json\" ]; then\n  mkdir -p \"$DEST\"\n  rsync -a --delete --exclude '.*' \"$PACK/\" \"$DEST/\"\nelse\n  echo \"warning: No data pack at $PACK. Build it with tools/quran-data/build_data.py (see tools/quran-data/README.md); the app will report the pack as missing.\"\n  rm -rf \"$DEST\"\nfi\n# Downloadable tafsirs have no download server yet. For development, QURAN_TAFSIRS_DIR (environment or build\n# setting; relative paths start at the repository root) names a folder of <slug>.db files, e.g. the tafsir\n# builder's build/downloadable-tafsirs, to bundle as downloadable-tafsirs/, which the app installs them from.\nTAFSIRS_DEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/downloadable-tafsirs\"\nif [ -n \"${QURAN_TAFSIRS_DIR:-}\" ]; then\n  case \"$QURAN_TAFSIRS_DIR\" in /*) TAFSIRS=\"$QURAN_TAFSIRS_DIR\" ;; *) TAFSIRS=\"$SRCROOT/../../$QURAN_TAFSIRS_DIR\" ;; esac\n  mkdir -p \"$TAFSIRS_DEST\"\n  rsync -a --delete --include '*.db' --exclude '*' \"$TAFSIRS/\" \"$TAFSIRS_DEST/\"\nelse\n  rm -rf \"$TAFSIRS_DEST\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -323,6 +323,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iosApp/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -353,6 +354,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = iosApp/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

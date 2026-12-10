@@ -11,6 +11,7 @@ import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
+import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 
 @Composable
@@ -36,7 +37,14 @@ internal fun AyWaBayanNavDisplay() {
                     )
                 }
                 entry<TafsirRoute> { route ->
-                    TafsirScreen(ayah = AyahKey(route.surah, route.ayah), onBack = { backStack.pop() })
+                    TafsirScreen(
+                        ayah = AyahKey(route.surah, route.ayah),
+                        onBack = { backStack.pop() },
+                        onOpenManager = { backStack.add(TafsirManagerRoute) },
+                    )
+                }
+                entry<TafsirManagerRoute> {
+                    TafsirManagerScreen(onBack = { backStack.pop() })
                 }
                 entry<SettingsRoute> {
                     SettingsScreen(onBack = { backStack.pop() })

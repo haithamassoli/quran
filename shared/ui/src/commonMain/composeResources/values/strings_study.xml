@@ -79,4 +79,28 @@
     <string name="study_tafsir_nozool">أسباب النزول</string>
     <string name="study_tafsir_missing">لا يوجد نص لهذه الآية في هذا الكتاب.</string>
     <string name="study_tafsir_unavailable">تعذّر تحميل التفسير.</string>
+    <string name="study_tafsir_issue_unreadable">تعذّرت قراءة %1$s.</string>
+    <string name="study_tafsir_issue_damaged">ملف %1$s تالف. حمّله مرة أخرى.</string>
+    <string name="study_tafsir_issue_retry">حاول مرة أخرى</string>
+    <string name="study_tafsir_issue_manage">إدارة</string>
+
+    <!-- Tafsir manager screen -->
+    <string name="study_tafsir_manager_title">التفاسير الإضافية</string>
+    <string name="study_tafsir_manager_download">تحميل %1$s</string>
+    <string name="study_tafsir_manager_delete">حذف %1$s</string>
+    <string name="study_tafsir_manager_queued">%1$s في انتظار التحميل</string>
+    <string name="study_tafsir_manager_downloading">جارٍ تحميل %1$s</string>
+    <string name="study_tafsir_manager_not_available">غير متاح بعد</string>
+    <string name="study_tafsir_manager_damaged">تالف</string>
+    <string name="study_tafsir_manager_redownload">إعادة تحميل %1$s</string>
+    <string name="study_tafsir_manager_size_kb">%1$s كيلوبايت</string>
+    <string name="study_tafsir_manager_size_mb">%1$s ميغابايت</string>
+    <string name="study_tafsir_manager_delete_title">حذف %1$s؟</string>
+    <string name="study_tafsir_manager_delete_confirm">حذف</string>
+    <string name="study_tafsir_manager_delete_cancel">إلغاء</string>
+    <string name="study_tafsir_manager_error_unavailable">هذا التفسير غير متاح على هذا الجهاز بعد.</string>
+    <string name="study_tafsir_manager_error_invalid">الملف المحمَّل تالف. حاول مرة أخرى.</string>
+    <string name="study_tafsir_manager_error_download">تعذّر حفظ التفسير. تحقق من المساحة المتاحة على جهازك.</string>
+    <string name="study_tafsir_manager_error_delete">تعذّر حذف التفسير.</string>
+    <string name="study_tafsir_manager_button">المزيد من التفاسير</string>
 </resources>

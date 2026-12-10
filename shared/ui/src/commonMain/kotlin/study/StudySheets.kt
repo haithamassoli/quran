@@ -15,6 +15,8 @@ import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -76,19 +78,46 @@ fun StudyPanelSheet(
 }
 
 /**
- * Full screen: the six tafsirs (المختصر، الميسر، السعدي، البغوي، ابن كثير، الطبري) and the ayah's i'rab / nozool.
- * The section picked last stays selected for the next ayah opened in this session.
+ * Full screen: the bundled and downloaded tafsirs, plus the ayah's i'rab / nozool. The section picked last
+ * stays selected for the next ayah opened in this session. [onOpenManager] opens the download management screen.
  */
 @Composable
 fun TafsirScreen(
     ayah: AyahKey,
     onBack: () -> Unit,
+    onOpenManager: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The navigation entry owns this view model; the key keeps two tafsir entries on the stack apart.
     val viewModel = koinViewModel<TafsirViewModel>(key = "tafsir:$ayah") { parametersOf(ayah) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    TafsirContent(ayah = ayah, state = state, onSelect = viewModel::select, onBack = onBack, modifier = modifier)
+    TafsirContent(
+        ayah = ayah,
+        state = state,
+        onSelect = viewModel::select,
+        onBack = onBack,
+        onOpenManager = onOpenManager,
+        onRetry = viewModel::retry,
+        modifier = modifier,
+    )
+}
+
+/** Full screen: browsing, downloading and deleting the 22 additional tafsirs. */
+@Composable
+fun TafsirManagerScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val viewModel = koinViewModel<TafsirManagerViewModel>()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    TafsirManagerContent(
+        state = state,
+        onDownload = viewModel::download,
+        onDelete = viewModel::delete,
+        onMessageDismiss = viewModel::messageShown,
+        onBack = onBack,
+        modifier = modifier,
+    )
 }
 
 /** Koin bindings of the study feature. View models take the [AyahKey] or [WordRef] as a parameter. */
@@ -116,6 +145,13 @@ val studyModule: Module =
             )
         }
         viewModel { (ayah: AyahKey) ->
-            TafsirViewModel(ayah = ayah, studyRepository = get(), session = get(), logger = get())
+            TafsirViewModel(
+                ayah = ayah,
+                studyRepository = get(),
+                downloadedTafsirRepository = get(),
+                session = get(),
+                logger = get(),
+            )
         }
+        viewModel { TafsirManagerViewModel(repository = get(), logger = get()) }
     }

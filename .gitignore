@@ -12,6 +12,7 @@
 # .git/info/exclude. tools/check-public-files.sh (CI, pre-commit) refuses such files as well.
 /surahapp-re/
 /ayahapp-re/
+/quranreader-re/
 /grok-architecture-answer.md
 *.realm
 *.apk

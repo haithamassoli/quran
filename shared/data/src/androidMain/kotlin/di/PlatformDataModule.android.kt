@@ -11,7 +11,10 @@ import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.FileDatabaseStore
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
+import com.haithamassoli.aywabayan.data.study.AssetTafsirSource
+import com.haithamassoli.aywabayan.data.study.TafsirSource
 import org.koin.core.module.Module
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 internal actual fun platformDataModule(): Module =
@@ -30,6 +33,14 @@ internal actual fun platformDataModule(): Module =
                 openBundled = assetPack::open,
             )
         }
+
+        // Downloaded tafsirs go in noBackupFilesDir so they are not restored from an old cloud backup.
+        single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
+            val path = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY).absolutePath
+            val directory: suspend () -> String = { path }
+            directory
+        }
+        single<TafsirSource> { AssetTafsirSource(get<Context>().assets) }
     }
 
 internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<AyWaBayanDatabase> {
@@ -41,3 +52,4 @@ internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<Ay
 }
 
 private const val INSTALLED_PACK_DIRECTORY = "quran-data"
+private const val DOWNLOADED_TAFSIRS_DIRECTORY = "downloaded-tafsirs"
