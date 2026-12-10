@@ -141,7 +141,7 @@ python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-da
 
 Without a pack the apps still build, and then report the pack as missing.
 
-`-Pquran.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
+`-Pmathani.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
 
 ### Android
 
@@ -235,13 +235,15 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
    fun getJuzOf(surah: Int, ayah: Int): Int? = juzOf(surah, ayah)
    ```
 
-3. Rebuild the package. The KDoc comment ends up in the `.d.mts` file.
+3. Add the name to the export lists of the package entry, `shared/core/src/jsMain/entry/mathani-core.mjs` and `mathani-core.d.mts`. The package re-exports a fixed list of names from the compiled module; a name missing there does not reach the web app.
+
+4. Rebuild the package. The KDoc comment ends up in the generated `mathani-core-kotlin.d.mts` file.
 
    ```sh
    pnpm --filter @mathani/core build
    ```
 
-4. Use it in the web app through `apps/web/src/lib/quran.ts`.
+5. Use it in the web app through `apps/web/src/lib/quran.ts`.
 
    ```ts
    import { getJuzOf } from "@mathani/core";

@@ -16,8 +16,8 @@ This file is a router, not a manual. Keep it short: put details in the topic doc
 2. **The native app is right to left in every language; the web app follows the language.** Read
    [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon.
 3. **Versions live in one place.** npm packages in the `catalog:` of `pnpm-workspace.yaml`, Gradle dependencies
-   and plugins in `gradle/libs.versions.toml`, linters CI downloads in the `env` of `.github/workflows/ci.yml`.
-   `pnpm check:deps` (sherif) enforces the npm side. Do not lower `minimumReleaseAge` to get a newer package.
+   and plugins in `gradle/libs.versions.toml`. In `.github/workflows/ci.yml`, ruff and zizmor are pinned in its
+   `env`, SwiftLint and actionlint by the image tags of their jobs. `pnpm check:deps` (sherif) enforces the npm side. Do not lower `minimumReleaseAge` to get a newer package.
 4. **Do not hide findings.** The detekt and Android Lint baselines hold old findings only. Fix what your change
    adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore` or `swiftlint:disable`
    in a comment next to it.
@@ -62,7 +62,7 @@ A change is done when each surface it reaches is handled. Walk this list and say
 - iOS builds and the `iosSimulatorArm64Test` task need macOS with Xcode. The first build compiles the Kotlin
   framework and takes several minutes.
 - The data pack is never in a git worktree or in CI. Point a worktree build at the main checkout's pack with
-  `-Pquran.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
+  `-Pmathani.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
   tests skip themselves without one.
 - Git hooks (lefthook) format staged files on commit and typecheck on push.
 

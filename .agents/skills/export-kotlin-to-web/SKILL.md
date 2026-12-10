@@ -25,17 +25,23 @@ web app as the generated package `@mathani/core`. Do not reimplement it in TypeS
    fun getJuzOf(surah: Int, ayah: Int): Int? = juzOf(surah, ayah)
    ```
 
-3. **Rebuild the package** and read the generated declaration to see what TypeScript gets:
+3. **Add the name to the package entry.** `@mathani/core` resolves to the hand-written files
+   `shared/core/src/jsMain/entry/mathani-core.mjs` and `mathani-core.d.mts`, which re-export a fixed list of names
+   from the compiled module `mathani-core-kotlin.mjs`. Add the new name to the `export { ... }` list of both
+   files; without it the web app cannot import it. A top-level `const` comes out as a `{ get() }` object and is
+   unwrapped there too (see `TOTAL_SURAHS`).
+
+4. **Rebuild the package** and read the generated declaration to see what TypeScript gets:
 
    ```sh
    pnpm --filter @mathani/core build
-   # shared/core/build/dist/js/productionLibrary/mathani-core.d.mts
+   # shared/core/build/dist/js/productionLibrary/mathani-core-kotlin.d.mts
    ```
 
-4. **Import it in one place only**: `apps/web/src/lib/quran.ts` is the only module that imports `@mathani/core`.
+5. **Import it in one place only**: `apps/web/src/lib/quran.ts` is the only module that imports `@mathani/core`.
    Wrap or re-export there, and have the rest of the web app import from `@/lib/quran`.
 
-5. **Verify**: `pnpm check:changed` (Kotlin tests, the Kotlin/JS tests through `pnpm test`, typecheck and knip,
+6. **Verify**: `pnpm check:changed` (Kotlin tests, the Kotlin/JS tests through `pnpm test`, typecheck and knip,
    which flags an export nothing uses).
 
 Nothing generated is committed. The full background is in the README section "The Kotlin to TypeScript package".

@@ -9,8 +9,8 @@
 #   pnpm check:changed --no-ios            skip the iOS simulator tests and the Xcode build (slow)
 #   pnpm check:changed --dry-run           print the commands without running them
 #
-# A check whose tool is not installed (ruff, swiftlint, actionlint, zizmor, Xcode off macOS) is reported as
-# skipped, not failed: CI runs it. The exit status is 1 when any check that ran failed.
+# A check whose tool is not installed (a JDK for Gradle, ruff, swiftlint, actionlint, zizmor, Xcode off macOS)
+# is reported as skipped, not failed: CI runs it. The exit status is 1 when any check that ran failed.
 set -u
 
 base=origin/main
@@ -45,9 +45,11 @@ merge_base=$(git merge-base HEAD "$base" 2>/dev/null) || {
 }
 
 # Committed, staged and unstaged changes since the merge base, plus untracked files that are not ignored.
+# --no-renames lists both paths of a moved file, as the CI filter does. core.quotePath=false prints non-ASCII
+# (Arabic) file names as they are instead of quoted octal escapes, which the patterns below would not match.
 changed=$({
-  git diff --name-only "$merge_base"
-  git ls-files --others --exclude-standard
+  git -c core.quotePath=false diff --no-renames --name-only "$merge_base"
+  git -c core.quotePath=false ls-files --others --exclude-standard
 } | sort -u)
 
 if [ -z "$changed" ]; then
@@ -74,9 +76,15 @@ touches -e "$workflow" -e '^tools/quran-data/' -e '^ruff\.toml$' && tools=true
 touches -e "$workflow" -e '^apps/ios/' -e '^\.swiftlint\.yml$' && swift=true
 touches -e '^\.github/' && workflows=true
 
-# The version CI pins for a linter it downloads (RUFF_VERSION, ZIZMOR_VERSION in ci.yml).
+# The version CI pins for a linter it downloads (RUFF_VERSION, ZIZMOR_VERSION in ci.yml), or nothing.
 ci_version() {
-  sed -n "s/^  $1: \"\(.*\)\"$/\1/p" .github/workflows/ci.yml
+  sed -n "s/^  $1: \"\([^\"]*\)\".*$/\1/p" .github/workflows/ci.yml
+}
+
+# Gradle needs a JDK; the web checks need one too, because they build @mathani/core with Gradle (the same
+# test as the lefthook jobs).
+has_java() {
+  [ -n "${JAVA_HOME:-}" ] || java -version >/dev/null 2>&1
 }
 
 passed=""; failed=""; skipped=""
@@ -116,20 +124,30 @@ if [ "$web" = true ]; then
   else
     run "biome" pnpm lint
     run "sherif" pnpm check:deps
-    # typecheck and test build @mathani/core with Gradle first; Turborepo replays packages that did not change.
-    run "typecheck" pnpm typecheck
-    run "web unit tests" pnpm test
-    run "knip" pnpm knip
-    if [ "$e2e" = true ]; then
-      run "playwright" pnpm e2e
+    if has_java; then
+      # These build @mathani/core with Gradle first; Turborepo replays packages that did not change.
+      run "build" pnpm build
+      run "typecheck" pnpm typecheck
+      run "web unit tests" pnpm test
+      if [ "$e2e" = true ]; then
+        run "playwright" pnpm e2e
+      fi
+    else
+      skip "web build, typecheck and tests" "no JDK, needed to build @mathani/core"
     fi
+    run "knip" pnpm knip
   fi
 fi
 
 if [ "$kotlin" = true ]; then
   # The same tasks as the kotlin job, in one Gradle run. Modules whose inputs did not change are up to date
   # or come from the build cache, so only what the change can affect does real work.
-  run "kotlin" ./gradlew spotlessCheck detekt jvmTest jsTest testAndroidHostTest lint --continue
+  if has_java; then
+    run "kotlin" ./gradlew spotlessCheck detekt jvmTest jsTest testAndroidHostTest :apps:android:assembleDebug lint \
+      --continue
+  else
+    skip "kotlin" "no JDK"
+  fi
 fi
 
 if [ "$ios" = true ]; then
@@ -137,6 +155,8 @@ if [ "$ios" = true ]; then
     skip "ios" "--no-ios"
   elif [ "$(uname -s)" != Darwin ] || ! command -v xcodebuild >/dev/null 2>&1; then
     skip "ios" "needs macOS with Xcode"
+  elif ! has_java; then
+    skip "ios" "no JDK"
   else
     run "ios unit tests" ./gradlew iosSimulatorArm64Test --continue
     # A generic destination needs no simulator. ARCHS=arm64: the shared modules have no x86_64 simulator target.
@@ -146,15 +166,16 @@ if [ "$ios" = true ]; then
 fi
 
 if [ "$tools" = true ]; then
-  if command -v ruff >/dev/null 2>&1; then
-    run "ruff check" ruff check
-    run "ruff format" ruff format --check --diff
-  elif command -v uvx >/dev/null 2>&1; then
-    ruff_version=$(ci_version RUFF_VERSION)
+  # The version CI pins, through uvx, so that local and CI results agree; an installed ruff otherwise.
+  ruff_version=$(ci_version RUFF_VERSION)
+  if [ -n "$ruff_version" ] && command -v uvx >/dev/null 2>&1; then
     run "ruff check" uvx "ruff@$ruff_version" check
     run "ruff format" uvx "ruff@$ruff_version" format --check --diff
+  elif command -v ruff >/dev/null 2>&1; then
+    run "ruff check" ruff check
+    run "ruff format" ruff format --check --diff
   else
-    skip "ruff" "neither ruff nor uvx installed"
+    skip "ruff" "neither uvx nor ruff installed"
   fi
   run "pack builder tests" python3 -I tools/quran-data/test_build_data.py
 fi
@@ -174,10 +195,11 @@ if [ "$workflows" = true ]; then
     skip "actionlint" "not installed"
   fi
   # --offline: the online audits need a GitHub token; CI runs them.
-  if command -v zizmor >/dev/null 2>&1; then
+  zizmor_version=$(ci_version ZIZMOR_VERSION)
+  if [ -n "$zizmor_version" ] && command -v uvx >/dev/null 2>&1; then
+    run "zizmor" uvx "zizmor@$zizmor_version" --offline .github
+  elif command -v zizmor >/dev/null 2>&1; then
     run "zizmor" zizmor --offline .github
-  elif command -v uvx >/dev/null 2>&1; then
-    run "zizmor" uvx "zizmor@$(ci_version ZIZMOR_VERSION)" --offline .github
   else
     skip "zizmor" "neither zizmor nor uvx installed"
   fi

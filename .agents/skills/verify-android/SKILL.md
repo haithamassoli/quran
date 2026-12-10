@@ -21,12 +21,12 @@ nothing else.
 
 - In the main checkout the pack is `build/quran-pack/quran-data` (built by `tools/quran-data/build_data.py`).
 - In a git worktree there is none: point Gradle at the main checkout's pack with
-  `-Pquran.packDir=<main checkout>/build/quran-pack`. Never copy pack files into the repository.
+  `-Pmathani.packDir=<main checkout>/build/quran-pack`. Never copy pack files into the repository.
 
 ## 3. Build, install, launch
 
 ```sh
-./gradlew :apps:android:installDebug [-Pquran.packDir=...]
+./gradlew :apps:android:installDebug [-Pmathani.packDir=...]
 adb shell am start -n com.haithamassoli.mathani/.MainActivity
 ```
 

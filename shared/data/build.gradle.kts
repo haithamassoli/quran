@@ -39,7 +39,7 @@ dependencies {
 }
 
 // The JVM tests build fixture databases from the frozen schemas and, when it has been built, check the real
-// data pack. `-Pquran.packDir=<dir containing quran-data/>` points them at a pack outside this checkout, the
+// data pack. `-Pmathani.packDir=<dir containing quran-data/>` points them at a pack outside this checkout, the
 // same property the Android app uses, resolved the same way (relative to the root project). The QURAN_PACK_DIR
 // environment variable names the quran-data folder itself and wins over both. When either is given, a missing
 // pack fails the pack tests instead of skipping them.
