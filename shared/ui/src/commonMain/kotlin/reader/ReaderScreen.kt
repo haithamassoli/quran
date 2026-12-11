@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -118,6 +119,7 @@ private fun Reader(
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
+    val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
@@ -156,55 +158,57 @@ private fun Reader(
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            Box(pageUnderSearch) {
-                if (tafsirMode) {
-                    TafsirReading(
-                        pagerState = pagerState,
-                        selectedAyah = selection?.hit?.ayah,
-                        foundAyah = foundAyah?.hit?.ayah,
-                        contentPadding = tafsirContentPadding(),
-                        onLongPressAyah = { page, ayah ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
-                        },
-                        onOpenPicker = onOpenTafsirPicker,
-                    )
-                } else {
-                    MushafPager(
-                        state = pagerState,
-                        viewModel = viewModel,
-                        images = images,
-                        ornaments = ornaments,
-                        numbersFont = numbersFont,
-                        showSections = showSections,
-                        bookmarkColors = bookmarkColors,
-                        selection = selection,
-                        onTap = viewModel::toggleBars,
-                        onLongPress = { target ->
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            viewModel.select(target)
-                        },
-                        logger = logger,
-                    )
+            Box(behindSearch) {
+                Box(pageUnderSearch) {
+                    if (tafsirMode) {
+                        TafsirReading(
+                            pagerState = pagerState,
+                            selectedAyah = selection?.hit?.ayah,
+                            foundAyah = foundAyah?.hit?.ayah,
+                            contentPadding = tafsirContentPadding(),
+                            onLongPressAyah = { page, ayah ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
+                            },
+                            onOpenPicker = onOpenTafsirPicker,
+                        )
+                    } else {
+                        MushafPager(
+                            state = pagerState,
+                            viewModel = viewModel,
+                            images = images,
+                            ornaments = ornaments,
+                            numbersFont = numbersFont,
+                            showSections = showSections,
+                            bookmarkColors = bookmarkColors,
+                            selection = selection,
+                            onTap = viewModel::toggleBars,
+                            onLongPress = { target ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.select(target)
+                            },
+                            logger = logger,
+                        )
+                    }
                 }
+                ReaderTopBar(
+                    visible = barsVisible,
+                    onOpenIndex = { scope.launch { drawerState.open() } },
+                    onOpenSearch = { searching = true },
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
+                )
+                ReaderBottomBar(
+                    visible = barsVisible,
+                    currentPage = { pagerState.currentPage + 1 },
+                    guide = pageGuide,
+                    tafsirMode = tafsirMode,
+                    onToggleTafsirMode = viewModel::toggleTafsirMode,
+                    onNavigateToPage = navigateToPage,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
-            ReaderTopBar(
-                visible = barsVisible,
-                onOpenIndex = { scope.launch { drawerState.open() } },
-                onOpenSearch = { searching = true },
-                onOpenSettings = onOpenSettings,
-                modifier = Modifier.align(Alignment.TopCenter),
-                title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
-            )
-            ReaderBottomBar(
-                visible = barsVisible,
-                currentPage = { pagerState.currentPage + 1 },
-                guide = pageGuide,
-                tafsirMode = tafsirMode,
-                onToggleTafsirMode = viewModel::toggleTafsirMode,
-                onNavigateToPage = navigateToPage,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
             if (search != null) {
                 ReaderSearch(
                     viewModel = search.viewModel,
@@ -267,6 +271,13 @@ private fun openSearch(open: Boolean): OpenSearch? {
  */
 private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
     drawWithContent { if (search?.state?.value?.coversPage != true) drawContent() }
+
+/**
+ * Takes the page and the bars out of the accessibility tree while [search] is open, so TalkBack and VoiceOver
+ * cannot move to them. The search is drawn over them in the same window, not in a dialog, so nothing else stops
+ * a screen reader there, and the search takes their touches ([ReaderSearch]) whether its scrim or its results show.
+ */
+private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
  * Room above and below the tafsir mode's list for the bars, which stay over it: the status bar and the top bar,
