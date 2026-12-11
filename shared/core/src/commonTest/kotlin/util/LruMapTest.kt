@@ -66,6 +66,24 @@ class LruMapTest {
     }
 
     @Test
+    fun trimmingKeepsTheMostRecentlyUsedEntries() {
+        val map = LruMap<Int, String>(capacity = 4)
+        map[1] = "one"
+        map[2] = "two"
+        map[3] = "three"
+        map[1]
+
+        map.trimToSize(2)
+
+        assertEquals(2, map.size)
+        assertTrue(1 in map)
+        assertTrue(3 in map)
+        assertFalse(2 in map)
+        map.trimToSize(0)
+        assertEquals(0, map.size)
+    }
+
+    @Test
     fun capacityMustBePositive() {
         assertFailsWith<IllegalArgumentException> { LruMap<Int, String>(capacity = 0) }
     }

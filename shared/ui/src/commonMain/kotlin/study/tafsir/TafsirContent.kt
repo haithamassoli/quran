@@ -1,14 +1,16 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +22,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +32,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -45,8 +49,10 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_unavailable
 import com.haithamassoli.aywabayan.ui.study.AyahCard
+import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
-import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
+import com.haithamassoli.aywabayan.ui.study.cardParts
+import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -128,35 +134,87 @@ private fun TafsirBody(
     issues: @Composable () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    val section = state.selectedSection
+    // The parts are parsed already (TafsirUiState.Loaded.document); this only lists them.
+    val parts = remember(state.document) { state.document?.cardParts().orEmpty() }
+    // A text the view model is still parsing: its card shows a spinner until then.
+    val parsing = section.text != null && state.document == null
+    val author = (section as? TafsirSection.Book)?.book?.authorArabic
+    val styles = rememberStudyTextStyles()
     LazyColumn(
         // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
         modifier = Modifier.padding(top = padding.calculateTopPadding()),
         contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // The 16 dp between items is padding on the items, not the list's spacing, which would also open gaps
+        // between the slices of the text's card.
         state.ayahText?.let { text ->
-            item(key = "ayah") { AyahCard(text, ayah, Modifier.padding(top = 16.dp)) }
+            item(key = "ayah", contentType = "ayah") {
+                AyahCard(text, ayah, Modifier.padding(top = 16.dp, bottom = 16.dp))
+            }
         }
         if (state.issues.isNotEmpty()) {
-            item(key = "issues") { issues() }
+            item(key = "issues", contentType = "issues") { Box(Modifier.padding(bottom = 16.dp)) { issues() } }
         }
-        stickyHeader(key = "tabs") { SectionTabs(state, onSelect) }
-        item(key = state.selected.toString()) {
-            val section = state.selectedSection
-            GroupedCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (section is TafsirSection.Book) {
-                        Text(text = section.book.authorArabic, fontSize = 13.sp, color = colors.secondaryText)
-                    }
-                    val text = section.text
-                    if (text == null) {
-                        Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)
-                    } else {
-                        StudyTextBlock(text)
-                    }
+        stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
+        // The selected text's card, cut into one item per part so a long tafsir is laid out a part at a time.
+        val selected = state.selected.toString()
+        if (author != null) {
+            item(key = "$selected:author", contentType = "author") {
+                // Never the last slice: the text, its spinner or the missing-text notice always follows it.
+                SectionSlice(first = true, last = false) {
+                    Text(text = author, fontSize = 13.sp, color = colors.secondaryText)
                 }
             }
         }
+        if (parsing) {
+            item(key = "$selected:parsing", contentType = "parsing") {
+                SectionSlice(first = author == null, last = true, gap = author != null) {
+                    CircularProgressIndicator(
+                        color = colors.tint,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                    )
+                }
+            }
+        } else if (parts.isEmpty()) {
+            item(key = "$selected:missing", contentType = "missing") {
+                SectionSlice(first = author == null, last = true, gap = author != null) {
+                    Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)
+                }
+            }
+        }
+        itemsIndexed(
+            parts,
+            key = { _, part -> "$selected:${part.key}" },
+            contentType = { _, part -> part::class },
+        ) { index, part ->
+            val first = author == null && index == 0
+            SectionSlice(first, last = index == parts.lastIndex, gap = author != null && index == 0) {
+                StudyCardPartText(part, styles)
+            }
+        }
+    }
+}
+
+/**
+ * A slice of the selected section's card ([CardSlice]), 16 dp under the tabs when it is the [first]; with [gap], the
+ * 12 dp that separates the text from the author's name above it.
+ */
+@Composable
+private fun SectionSlice(
+    first: Boolean,
+    last: Boolean,
+    gap: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CardSlice(
+        first = first,
+        last = last,
+        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        modifier = Modifier.padding(horizontal = 16.dp).padding(top = if (first) 16.dp else 0.dp),
+    ) {
+        if (gap) Spacer(Modifier.height(12.dp))
+        content()
     }
 }
 

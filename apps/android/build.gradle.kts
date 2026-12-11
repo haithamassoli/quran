@@ -1,5 +1,6 @@
 plugins {
     id("aywabayan.android.application")
+    id("androidx.baselineprofile")
 }
 
 // The offline data pack (tools/quran-data/build_data.py) holds licensed material that is never committed.
@@ -63,6 +64,18 @@ android {
     }
 }
 
+// The baseline profile (src/release/generated/baselineProfiles) lists the classes and methods that startup, page
+// turning, the index, the search and the tafsir mode run, so that they are compiled ahead of time when the app is
+// installed instead of interpreted at first. apps/benchmark generates it (README, "Measuring performance"). The
+// plugin adds two build types made from release, both signed with the local debug key and never published:
+// `nonMinifiedRelease`, which the generator drives, and `benchmarkRelease` (profileable rather than debuggable),
+// which the benchmarks measure.
+baselineProfile {
+    // Generating needs a device and the data pack: only on request, never as part of a build.
+    automaticGenerationDuringBuild = false
+    saveInSrc = true
+}
+
 androidComponents {
     onVariants { variant ->
         if (quranPackDir.resolve("quran-data").isDirectory) {
@@ -79,4 +92,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
     implementation(libs.koin.android)
+    // Compiles the baseline profile on install where the store does not (sideloads, local builds).
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(projects.apps.benchmark)
 }

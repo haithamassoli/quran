@@ -184,6 +184,18 @@ class SqliteStudyRepositoryTest {
         }
 
     @Test
+    fun onlyTheChosenBooksAreRead() =
+        runTest {
+            assertEquals(
+                listOf("نص المختصر", "نص الطبري"),
+                repository.tafsirs(AyahKey(2, 255), books = setOf(6, 1)).map { it.text },
+            )
+            assertEquals(listOf(1, 6), repository.tafsirs(AyahKey(2, 255), books = setOf(6, 1)).map { it.book.id })
+            assertEquals(emptyList(), repository.tafsirs(AyahKey(2, 255), books = emptySet()))
+            assertEquals(emptyList(), repository.tafsirs(AyahKey(2, 256), books = setOf(2)))
+        }
+
+    @Test
     fun aSurahStudyHasItsTextsAndStatistics() =
         runTest {
             assertEquals(

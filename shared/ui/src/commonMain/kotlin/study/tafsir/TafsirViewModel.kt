@@ -12,8 +12,12 @@ import com.haithamassoli.aywabayan.data.study.DownloadedTafsirTexts
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.study.StudyDocument
 import com.haithamassoli.aywabayan.ui.study.StudySession
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
+import com.haithamassoli.aywabayan.ui.study.studyDocument
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal sealed interface TafsirUiState {
     data object Loading : TafsirUiState
@@ -36,6 +41,8 @@ internal sealed interface TafsirUiState {
         val selected: TafsirSectionKey,
         /** Downloaded books that could not be read for this ayah; their tabs are missing. */
         val issues: List<TafsirIssue> = emptyList(),
+        /** The selected section's text parsed; `null` while it is being parsed, and when the section has no text. */
+        val document: StudyDocument? = null,
     ) : TafsirUiState {
         val selectedSection: TafsirSection get() = sections.first { it.key == selected }
     }
@@ -51,6 +58,12 @@ internal sealed interface TafsirUiState {
  * progress does not reload anything, which is why this follows [DownloadedTafsirRepository.onDevice] and not
  * [DownloadedTafsirRepository.tafsirs]. A book that could not be read is named on the screen, with [retry] for
  * a failure that may pass: nothing else would read it again while the set of books stays the same.
+ *
+ * Only the selected section's text is parsed ([TafsirUiState.Loaded.document]), when it is first selected, and it is
+ * kept for a return to its tab. Parsing every section up front would hold the screen on its spinner until every book
+ * of the ayah (up to 400k characters for one ayah) was parsed, though the reader mostly looks at one short tab.
+ *
+ * @param parseDispatcher where the texts are parsed: off the main thread, as one book runs to 170k characters.
  */
 internal class TafsirViewModel(
     private val ayah: AyahKey,
@@ -58,6 +71,7 @@ internal class TafsirViewModel(
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
     private val session: StudySession,
     logger: Logger,
+    private val parseDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val log = logger.withTag("Tafsir")
     private val mutableState = MutableStateFlow<TafsirUiState>(TafsirUiState.Loading)
@@ -71,6 +85,12 @@ internal class TafsirViewModel(
 
     /** Bumped by [retry] to read the downloaded books again. */
     private val attempts = MutableStateFlow(0)
+
+    /** The texts parsed so far, by tab. Touched on the main thread only, like [mutableState]. */
+    private val documents = mutableMapOf<TafsirSectionKey, Parsed>()
+
+    /** The tabs whose text is being parsed, so that a reload or a second tap does not parse it twice. */
+    private val parsing = mutableSetOf<TafsirSectionKey>()
 
     init {
         viewModelScope.launch {
@@ -101,8 +121,9 @@ internal class TafsirViewModel(
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
         if (loaded.sections.none { it.key == key }) return
         picked = true
-        mutableState.value = loaded.copy(selected = key)
+        mutableState.value = loaded.copy(selected = key, document = null).withDocument()
         session.lastTafsirSection.value = key
+        parseSelected()
     }
 
     private fun publish(
@@ -123,8 +144,44 @@ internal class TafsirViewModel(
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().key
         mutableState.value =
-            TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues)
+            TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues).withDocument()
+        parseSelected()
     }
+
+    /** [this] with the selected section's document when it is parsed already. */
+    private fun TafsirUiState.Loaded.withDocument(): TafsirUiState.Loaded {
+        val parsed = documents[selected]?.takeIf { it.text == selectedSection.text }
+        return if (parsed == null) this else copy(document = parsed.document)
+    }
+
+    /**
+     * Parses the selected section's text unless it is parsed already or being parsed, and shows it if its tab is still
+     * selected by then. A parse is not cancelled when the reader moves to another tab: it is kept for a return.
+     */
+    private fun parseSelected() {
+        val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
+        val key = loaded.selected
+        val text = loaded.selectedSection.text
+        if (text == null || loaded.document != null || !parsing.add(key)) return
+        viewModelScope.launch {
+            try {
+                documents[key] = Parsed(text, withContext(parseDispatcher) { studyDocument(text) })
+            } finally {
+                parsing.remove(key)
+            }
+            val now = mutableState.value as? TafsirUiState.Loaded ?: return@launch
+            if (now.selected != key || now.document != null) return@launch
+            // A downloaded book reinstalled meanwhile may have changed its text; that one is parsed in turn.
+            val updated = now.withDocument()
+            if (updated.document != null) mutableState.value = updated else parseSelected()
+        }
+    }
+
+    /** A section's [document] and the [text] it was parsed from, which a reinstalled book can change. */
+    private class Parsed(
+        val text: String,
+        val document: StudyDocument,
+    )
 
     /** What the data pack holds for the ayah; read once, as it does not change while the screen is open. */
     private class Bundled(

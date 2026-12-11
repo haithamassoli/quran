@@ -12,12 +12,19 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.study.StudyCardPart
+import com.haithamassoli.aywabayan.ui.study.StudyDocument
+import com.haithamassoli.aywabayan.ui.study.cardParts
 import com.haithamassoli.aywabayan.ui.study.present
+import com.haithamassoli.aywabayan.ui.study.studyDocument
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.withContext
 
 /** One page of the tafsir mode: the ayahs that end on mushaf page [number], each with the chosen tafsirs. */
 @Immutable
@@ -35,11 +42,17 @@ internal data class TafsirPageAyah(
     val tafsirs: List<TafsirText>,
 )
 
+/**
+ * The text of [source] for one ayah. It is parsed and cut into chunks ([document]) as it is made, which
+ * [TafsirReadingViewModel.loadPage] does off the main thread; equality goes by the text alone.
+ */
 @Immutable
 internal data class TafsirText(
     val source: TafsirSource,
     val text: String,
-)
+) {
+    val document: StudyDocument = studyDocument(text)
+}
 
 /**
  * The ayahs the tafsir mode shows for [page]: those whose end marker is on it, in reading order. An ayah that runs
@@ -72,7 +85,11 @@ internal fun tafsirTexts(
     }
 }
 
-/** The items of a page's list, flattened so that each ayah and each of its tafsirs scrolls on its own. */
+/**
+ * The items of a page's list, flattened so that each ayah scrolls on its own and each tafsir card is cut into parts
+ * ([StudyCardPart]): a lazy list can only skip whole items, so a long tafsir in one item would be laid out whole as
+ * soon as any of it shows.
+ */
 internal sealed interface TafsirRow {
     val key: String
 
@@ -92,13 +109,23 @@ internal sealed interface TafsirRow {
         override val key: String get() = "ayah:${ayah.key}"
     }
 
-    /** [named]: the card names its source, which it needs only when several are chosen. */
-    data class Tafsir(
+    /** The top of a tafsir's card, naming its source: only when several are chosen. */
+    data class TafsirName(
         val ayah: AyahKey,
-        val text: TafsirText,
-        val named: Boolean,
+        val source: TafsirSource,
     ) : TafsirRow {
-        override val key: String get() = "tafsir:$ayah:${text.source.id}"
+        override val key: String get() = "tafsir:$ayah:${source.id}:name"
+    }
+
+    /** One part of a tafsir's card; [first] and [last] say which carry the card's rounded ends. */
+    data class TafsirPart(
+        val ayah: AyahKey,
+        val source: TafsirSource,
+        val part: StudyCardPart,
+        val first: Boolean,
+        val last: Boolean,
+    ) : TafsirRow {
+        override val key: String get() = "tafsir:$ayah:${source.id}:${part.key}"
     }
 
     data class NoText(
@@ -107,6 +134,16 @@ internal sealed interface TafsirRow {
         override val key: String get() = "no-text:$ayah"
     }
 }
+
+/**
+ * The list item type of a row: rows of the same type share their item slots as the list scrolls, and a footnote is
+ * laid out unlike a paragraph.
+ */
+internal fun TafsirRow.contentType(): Any =
+    when (this) {
+        is TafsirRow.TafsirPart -> part::class
+        else -> this::class
+    }
 
 /**
  * The rows of [page]: the surah's name before its first ayah, each ayah, then its tafsirs, or one line saying the
@@ -123,7 +160,16 @@ internal fun tafsirRows(
         page.ayahs.forEach { ayah ->
             if (ayah.key.ayah == 1) add(TafsirRow.SurahTitle(ayah.key.surah))
             add(TafsirRow.Ayah(ayah))
-            ayah.tafsirs.forEach { add(TafsirRow.Tafsir(ayah.key, it, named = sources.size > 1)) }
+            ayah.tafsirs.forEach { tafsir ->
+                // A card names its source only when several are chosen.
+                val named = sources.size > 1
+                if (named) add(TafsirRow.TafsirName(ayah.key, tafsir.source))
+                val parts = tafsir.document.cardParts()
+                parts.forEachIndexed { index, part ->
+                    val first = !named && index == 0
+                    add(TafsirRow.TafsirPart(ayah.key, tafsir.source, part, first, last = index == parts.lastIndex))
+                }
+            }
             if (ayah.tafsirs.isEmpty() && sources.isNotEmpty()) add(TafsirRow.NoText(ayah.key))
         }
     }
@@ -131,6 +177,9 @@ internal fun tafsirRows(
 /**
  * Data of the reader's tafsir mode: the chosen tafsirs ([selection]) and the pages ([loadPage]). Scoped to the
  * reader's navigation entry, so the bar's title and the pages share one instance.
+ *
+ * @param loadDispatcher where pages are read and their texts parsed. Off the main thread: a page of الطبري holds
+ *   up to 170k characters, and the pager loads the neighbouring pages while the reader swipes.
  */
 internal class TafsirReadingViewModel(
     private val mushaf: MushafRepository,
@@ -138,6 +187,7 @@ internal class TafsirReadingViewModel(
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
     choiceReader: TafsirChoiceReader,
     logger: Logger,
+    private val loadDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
     private val log = logger.withTag("TafsirMode")
 
@@ -155,17 +205,25 @@ internal class TafsirReadingViewModel(
     suspend fun loadPage(
         number: Int,
         sources: List<TafsirSource>,
+    ): TafsirPage? = withContext(loadDispatcher) { readPage(number, sources) }
+
+    private suspend fun readPage(
+        number: Int,
+        sources: List<TafsirSource>,
     ): TafsirPage? {
         val keys = log.loadOrNull("page $number") { tafsirPageAyahs(mushaf.page(number)) } ?: return null
         val books = sources.filterIsInstance<TafsirSource.Book>()
-        val bundled = books.any { it.book.id > 0 }
+        // Only the chosen books: the others' texts (up to 170k characters an ayah) would be read and thrown away.
+        val bundled = books.filter { it.book.id > 0 }.mapTo(HashSet()) { it.book.id }
         val downloaded = books.filter { it.book.id < 0 }.mapTo(HashSet()) { it.book.slug }
         val ayahs =
             keys.map { key ->
                 val study = log.loadOrNull("study of $key") { studyRepository.ayah(key) }
                 val entries =
                     buildList {
-                        if (bundled) log.loadOrNull("tafsirs of $key") { studyRepository.tafsirs(key) }?.let(::addAll)
+                        if (bundled.isNotEmpty()) {
+                            log.loadOrNull("tafsirs of $key") { studyRepository.tafsirs(key, bundled) }?.let(::addAll)
+                        }
                         if (downloaded.isNotEmpty()) {
                             log
                                 .loadOrNull("downloaded tafsirs of $key") {

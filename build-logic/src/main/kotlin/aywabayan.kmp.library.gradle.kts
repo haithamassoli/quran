@@ -66,9 +66,18 @@ lint {
     quranDefaults(layout.projectDirectory, rootProject.layout.projectDirectory, baselineName = "lint-baseline-jvm.xml")
 }
 
-// The simulator `iosSimulatorArm64Test` runs on. Machines with a shared simulator pool pass
-// `-Pquran.ios.simulator=<device name or UDID>`; without it the Kotlin plugin picks a default device.
+// The simulator the iOS test tasks run on. `-Paywabayan.ios.simulator=<device name or UDID>` picks one that the
+// Kotlin plugin boots for the run (`simctl spawn --standalone`); without it the plugin picks a default device.
+// On a machine with a shared simulator pool (SimPilot), lease one and pass its UDID as
+// `-Paywabayan.iosTestDevice=<UDID>` instead: the tests then run on that already booted simulator, and Gradle
+// never boots or shuts one down itself.
 val iosSimulator = providers.gradleProperty("aywabayan.ios.simulator").orNull
+val iosTestDevice = providers.gradleProperty("aywabayan.iosTestDevice").orNull
 tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    if (iosSimulator != null) device.set(iosSimulator)
+    if (iosTestDevice != null) {
+        device.set(iosTestDevice)
+        standalone.set(false)
+    } else if (iosSimulator != null) {
+        device.set(iosSimulator)
+    }
 }

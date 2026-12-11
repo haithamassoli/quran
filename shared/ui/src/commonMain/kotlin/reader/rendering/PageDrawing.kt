@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 
@@ -71,7 +72,7 @@ internal class PageTextMeasurer(
      * text or Arabic-Indic digits, so the text is drawn once and its inked rows are measured.
      */
     fun inkCenterY(layout: TextLayoutResult): Float =
-        inkCenters.getOrPut(layout.layoutInput) { layout.rasterInkCenterY() }
+        inkCenters.getOrPut(layout.layoutInput) { traceSection("rasterInk") { layout.rasterInkCenterY() } }
 
     private companion object {
         const val INK_CACHE_SIZE = 128
@@ -168,6 +169,9 @@ internal fun Density.layoutFooterTexts(
     }
 
     return FooterTexts(
+        // Every page number is new to the ink cache, so each costs a raster. Composing it from the ink of the ten
+        // digits, rasterised once, would not be guaranteed to match: with subpixel glyph positioning the faintest
+        // edge rows of a glyph depend on where it lands horizontally, so the centre could move by half a pixel.
         pageNumber =
             place(
                 page.page.number.toArabicIndicDigits(),
@@ -359,17 +363,37 @@ private fun TextLayoutResult.rasterInkCenterY(): Float {
     return (rows.first + rows.last + 1) / 2f - margin
 }
 
-/** The first..last row of the [width]-wide ARGB [pixels] that has any non-transparent pixel; `null` when none. */
+/**
+ * The first..last row of the [width]-wide ARGB [pixels] that has any non-transparent pixel; `null` when none.
+ *
+ * Plain index loops: this scans every pixel of a page number raster in the frame the page enters the pager, and
+ * the range and predicate helpers of the standard library would box each index on the way.
+ */
 internal fun inkedRows(
     pixels: IntArray,
     width: Int,
 ): IntRange? {
     val rows = pixels.size / width
-
-    fun inked(row: Int): Boolean = (row * width until (row + 1) * width).any { pixels[it] ushr ALPHA_SHIFT != 0 }
-    val first = (0 until rows).firstOrNull(::inked) ?: return null
-    val last = (rows - 1 downTo first).first(::inked)
+    var first = 0
+    while (first < rows && !isRowInked(pixels, width, first)) first++
+    if (first == rows) return null
+    var last = rows - 1
+    while (!isRowInked(pixels, width, last)) last--
     return first..last
+}
+
+private fun isRowInked(
+    pixels: IntArray,
+    width: Int,
+    row: Int,
+): Boolean {
+    var index = row * width
+    val end = index + width
+    while (index < end) {
+        if (pixels[index] ushr ALPHA_SHIFT != 0) return true
+        index++
+    }
+    return false
 }
 
 private const val ALPHA_SHIFT = 24

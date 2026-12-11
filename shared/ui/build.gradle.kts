@@ -1,4 +1,7 @@
+import com.android.build.api.dsl.KotlinMultiplatformAndroidHostTestCompilation
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
     id("aywabayan.kmp.library")
@@ -7,11 +10,28 @@ plugins {
 }
 
 kotlin {
+    android {
+        // The trace sections of androidMain (designsystem/Performance.android.kt) call android.os.Trace, which the
+        // host tests' android.jar only stubs: there those calls do nothing instead of throwing.
+        compilations.withType<KotlinMultiplatformAndroidHostTestCompilation>().configureEach {
+            isReturnDefaultValues = true
+        }
+    }
+
     // The framework Xcode links into apps/ios (`import Shared`).
     targets.withType<KotlinNativeTarget>().configureEach {
         binaries.framework {
             baseName = "Shared"
             isStatic = true
+        }
+    }
+
+    // An optimised test binary for timings (tools/perf/README.md): `iosSimulatorArm64Test` runs the debug one,
+    // which Kotlin/Native does not optimise, `iosSimulatorArm64ReleaseTest` this one.
+    iosSimulatorArm64 {
+        binaries.test(listOf(NativeBuildType.RELEASE))
+        testRuns.create("release") {
+            setExecutionSourceFrom(binaries.getTest(NativeBuildType.RELEASE))
         }
     }
 
@@ -34,10 +54,56 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.tracing)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }
     }
+}
+
+// The iOS real-pack timing test (src/iosTest/kotlin/pack/LineMaskDecodeTiming.kt) finds the pack the way
+// shared/data's JVM tests do: the QURAN_PACK_DIR environment variable names the quran-data folder,
+// `-Paywabayan.packDir` names its parent, and the default is build/quran-pack of this checkout. `simctl spawn`
+// passes a variable to the test process only with the SIMCTL_CHILD_ prefix, which it strips; the Kotlin plugin
+// does not add it. When a pack was named explicitly, a missing one fails the test instead of skipping it.
+val packDirectory =
+    providers
+        .environmentVariable("QURAN_PACK_DIR")
+        .map {
+            rootProject.layout.projectDirectory
+                .dir(it)
+                .asFile.absolutePath
+        }.orElse(
+            providers
+                .gradleProperty("aywabayan.packDir")
+                .map { rootProject.layout.projectDirectory.dir(it) }
+                .orElse(rootProject.layout.buildDirectory.dir("quran-pack"))
+                .map { it.dir("quran-data").asFile.absolutePath },
+        )
+val packRequired: Boolean =
+    providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
+        providers.gradleProperty("aywabayan.packDir").isPresent
+
+// The Kotlin plugin makes every test run a part of `allTests` and `check`, the release one too. It links an
+// optimised test binary (minutes) and runs every iOS test a second time, so it runs only when asked for by name;
+// in `check` its link and test tasks are skipped.
+tasks.configureEach {
+    if (name == "iosSimulatorArm64ReleaseTest" || name == "linkReleaseTestIosSimulatorArm64") {
+        // A local, so the configuration cache stores a boolean and not a reference to this script.
+        val requested =
+            project.gradle.startParameter.taskNames.any {
+                it.substringAfterLast(':') == "iosSimulatorArm64ReleaseTest"
+            }
+        onlyIf("iosSimulatorArm64ReleaseTest was asked for by name") { requested }
+    }
+}
+
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    inputs.property("packDirectory", packDirectory)
+    environment("SIMCTL_CHILD_QURAN_PACK_DIR", packDirectory.get())
+    environment("SIMCTL_CHILD_AYWABAYAN_PACK_REQUIRED", packRequired.toString())
+    // Labels the timing lines, so a debug number is never mistaken for a release one.
+    environment("SIMCTL_CHILD_AYWABAYAN_TEST_BUILD", if (name.contains("Release")) "release" else "debug")
 }

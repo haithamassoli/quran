@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.pack
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
@@ -94,6 +96,32 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun decodedMasksAreHandedOutWithoutWaiting() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            files.gate = gate
+            val cache = cache()
+            assertNull(cache.decodedLineMasks(4))
+
+            // Requested but still decoding: nothing to hand out yet.
+            val pending = async { cache.lineMasks(4) }
+            testScheduler.runCurrent()
+            assertNull(cache.decodedLineMasks(4))
+
+            gate.complete(Unit)
+            assertSame(pending.await(), cache.decodedLineMasks(4))
+        }
+
+    @Test
+    fun aFailedDecodeIsNotHandedOut() =
+        runTest {
+            files.failing = true
+            val cache = cache()
+            assertFailsWith<IllegalStateException> { cache.lineMasks(5) }
+            assertNull(cache.decodedLineMasks(5))
+        }
+
+    @Test
     fun ornamentsComeInTheRequestedTheme() =
         runTest {
             val cache = cache()
@@ -137,6 +165,128 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun aPrefetchWaitsForThePageOnScreen() =
+        runTest {
+            val onScreen = CompletableDeferred<Unit>()
+            files.pageGates[10] = onScreen
+            val cache = cache(capacity = 5)
+            val current = async { cache.lineMasks(10) }
+            val neighbour = async { cache.lineMasks(11, prefetch = true) }
+            testScheduler.runCurrent()
+
+            assertTrue(decoded.none { it.startsWith("lines/11/") }, "the neighbour waits")
+            onScreen.complete(Unit)
+            current.await()
+            neighbour.await()
+            assertTrue(decoded.take(15).all { it.startsWith("lines/10/") }, "the page on screen decodes first")
+            assertEquals(30, decoded.size)
+        }
+
+    @Test
+    fun aPrefetchWaitsForTheOrnaments() =
+        runTest {
+            val ornaments = CompletableDeferred<Unit>()
+            files.ornamentGate = ornaments
+            val cache = cache()
+            val theme = async { cache.ornaments(night = false) }
+            val neighbour = async { cache.lineMasks(11, prefetch = true) }
+            testScheduler.runCurrent()
+
+            assertTrue(decoded.isEmpty(), "every page draws the ornaments, so they go first")
+            ornaments.complete(Unit)
+            theme.await()
+            neighbour.await()
+            assertTrue(decoded.last().startsWith("lines/11/"))
+        }
+
+    @Test
+    fun anUrgentRequestPromotesAWaitingPrefetch() =
+        runTest {
+            files.pageGates[10] = CompletableDeferred()
+            val cache = cache(capacity = 5)
+            val current = async { cache.lineMasks(10) }
+            val neighbour = async { cache.lineMasks(11, prefetch = true) }
+            testScheduler.runCurrent()
+
+            // A jump made page 11 the page on screen while page 10 is still decoding.
+            val promoted = cache.lineMasks(11)
+
+            assertSame(promoted, neighbour.await(), "the promoted request shares the prefetch's decode")
+            assertEquals(15, decoded.size)
+            current.cancel()
+        }
+
+    @Test
+    fun aPageComingOnScreenStopsWaiting() =
+        runTest {
+            files.pageGates[10] = CompletableDeferred()
+            val cache = cache(capacity = 5)
+            val currentPage = mutableIntStateOf(10)
+            val current = async { cache.lineMasksInTurn(10) { currentPage.intValue == 10 } }
+            val neighbour = async { cache.lineMasksInTurn(11) { currentPage.intValue == 11 } }
+            testScheduler.runCurrent()
+            assertTrue(decoded.isEmpty())
+
+            currentPage.intValue = 11
+            Snapshot.sendApplyNotifications()
+
+            assertEquals("lines/11/1.png", (neighbour.await()[1] as FakeImageBitmap).name)
+            current.cancel()
+        }
+
+    @Test
+    fun aFailedUrgentLoadReleasesThePrefetches() =
+        runTest {
+            files.failingPages += 10
+            val cache = cache(capacity = 5)
+            val current = async { runCatching { cache.lineMasks(10) } }
+            val neighbour = async { cache.lineMasks(11, prefetch = true) }
+
+            assertNotNull(neighbour.await()[1])
+            assertTrue(current.await().isFailure)
+            assertEquals(15, decoded.size)
+        }
+
+    @Test
+    fun trimKeepsTheMostRecentPagesAndReloadsTheOthers() =
+        runTest {
+            val cache = cache(capacity = 5)
+            val first = cache.lineMasks(1)
+            val second = cache.lineMasks(2)
+            val third = cache.lineMasks(3)
+            val ornaments = cache.ornaments(night = false)
+
+            cache.trim(keep = 2).join()
+            decoded.clear()
+
+            assertSame(second, cache.lineMasks(2))
+            assertSame(third, cache.lineMasks(3))
+            assertSame(ornaments, cache.ornaments(night = false), "every page draws the ornaments")
+            assertEquals(0, decoded.size)
+            assertNotSame(first, cache.lineMasks(1), "a trimmed page is decoded again")
+            assertEquals(15, decoded.size)
+        }
+
+    @Test
+    fun aLoadTrimmedWhileDecodingStillReachesItsCaller() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            files.pageGates[7] = gate
+            val cache = cache(capacity = 5)
+            val waiting = async { cache.lineMasks(7) }
+            testScheduler.runCurrent()
+
+            cache.trim(keep = 0).join()
+            gate.complete(Unit)
+
+            assertEquals("lines/7/1.png", (waiting.await()[1] as FakeImageBitmap).name)
+            // The next request is not handed a cancelled or stale load: it decodes the page again.
+            decoded.clear()
+            cache.lineMasks(7)
+            assertEquals(15, decoded.size)
+        }
+
+    @Test
     fun rejectsPagesOutsideTheMushaf() =
         runTest {
             assertFailsWith<IllegalArgumentException> { cache().lineMasks(605) }
@@ -147,14 +297,18 @@ internal class PackImageCacheTest {
 private class FakePackFiles : DataPackFiles {
     val emptyLines = mutableSetOf<Pair<Int, Int>>()
     var gate: CompletableDeferred<Unit>? = null
+    val pageGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
+    var ornamentGate: CompletableDeferred<Unit>? = null
     var failing = false
+    val failingPages = mutableSetOf<Int>()
 
     override suspend fun lineImage(
         page: Int,
         line: Int,
     ): ByteArray? {
         gate?.await()
-        check(!failing) { "Disk error" }
+        pageGates[page]?.await()
+        check(!failing && page !in failingPages) { "Disk error" }
         return if (page to line in emptyLines) null else "lines/$page/$line.png".encodeToByteArray()
     }
 
@@ -163,6 +317,7 @@ private class FakePackFiles : DataPackFiles {
         name: Ornament,
         night: Boolean,
     ): ByteArray {
+        ornamentGate?.await()
         val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL)
         return "ornaments/${name.fileName}${if (nightVariant) "_night" else ""}.png".encodeToByteArray()
     }
@@ -170,7 +325,8 @@ private class FakePackFiles : DataPackFiles {
     override suspend fun font(font: PackFont): ByteArray? = null
 }
 
-private class FakeImageBitmap(
+/** A bitmap that only knows the file it was decoded from; real bitmaps need the platform's graphics. */
+internal class FakeImageBitmap(
     val name: String,
 ) : ImageBitmap {
     override val width: Int = 1

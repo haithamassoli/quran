@@ -49,6 +49,7 @@ const RULES = {
     ...GRADLE,
     /^shared\//,
     /^apps\/android\//,
+    /^apps\/benchmark\//,
     /^\.editorconfig$/,
     // detekt and Android Lint configuration.
     /^config\//,
@@ -64,7 +65,8 @@ const RULES = {
 };
 
 // Paths no CI job reads, once the rules above have had their say (a JSON file under .vscode is still linted).
-// The public-files and rtl jobs run on every change, so they cover their own scripts.
+// The public-files and rtl jobs run on every change, so they cover their own scripts. The tools/perf scripts
+// run by hand on a Mac with a simulator or emulator, never in CI.
 const INERT = [
   /^docs\//,
   /^\.(agents|claude|vscode)\//,
@@ -72,6 +74,8 @@ const INERT = [
   /^LICENSE$/,
   /^tools\/check-public-files\.sh$/,
   /^tools\/check-rtl\.sh$/,
+  // Measurement scripts run by hand against a device or simulator.
+  /^tools\/perf\/[^/]+\.(sh|swift)$/,
 ];
 
 const matches = (patterns, path) => patterns.some((pattern) => pattern.test(path));

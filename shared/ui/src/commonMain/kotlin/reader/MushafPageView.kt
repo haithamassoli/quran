@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
@@ -79,11 +80,19 @@ internal fun MushafPageView(
             }
         val texts =
             remember(page, geometry, colors, numbersFont, densityScope, measurer) {
-                page?.let { with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont) } }
+                page?.let {
+                    traceSection("layoutPageTexts") {
+                        with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont) }
+                    }
+                }
             }
         val footerTexts =
             remember(page, geometry, colors, densityScope, measurer) {
-                page?.let { with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors) } }
+                page?.let {
+                    traceSection("layoutFooterTexts") {
+                        with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors) }
+                    }
+                }
             }
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier

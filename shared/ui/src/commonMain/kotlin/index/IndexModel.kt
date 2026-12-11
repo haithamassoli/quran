@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.index
 
+import androidx.compose.runtime.Immutable
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
@@ -26,7 +27,14 @@ internal data class PageSpan(
     }
 }
 
-/** A row of an index list. [key] is unique within a list and stable across updates. */
+/**
+ * A row of an index list. [key] is unique within a list and stable across updates.
+ *
+ * Immutable for Compose: the rows hold :shared:core entries, which Compose cannot see into and would otherwise
+ * compare by identity. Every new index state (a page turned, a reading saved) builds new rows; marked, a row whose
+ * contents are equal skips recomposition, so only the rows whose `isCurrent` flips are redrawn.
+ */
+@Immutable
 internal sealed interface IndexRow {
     val key: String
 
@@ -55,7 +63,8 @@ internal sealed interface IndexRow {
     }
 }
 
-/** One index list and where the current page is in it. */
+/** One index list and where the current page is in it. Immutable for the reason given at [IndexRow]. */
+@Immutable
 internal data class IndexList(
     val rows: List<IndexRow>,
     /** Position in [rows] of the first current row, or `null` when no row is current (yet). */

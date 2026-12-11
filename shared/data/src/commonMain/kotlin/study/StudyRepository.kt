@@ -30,4 +30,13 @@ interface StudyRepository {
 
     /** Every tafsir of [key], in [tafsirBooks] order. */
     suspend fun tafsirs(key: AyahKey): List<TafsirEntry>
+
+    /**
+     * The tafsirs of [key] in the [books] given by id, in [tafsirBooks] order: for a reader who chose some books,
+     * without reading the texts of the others (the longest run to 170k characters).
+     */
+    suspend fun tafsirs(
+        key: AyahKey,
+        books: Set<Int>,
+    ): List<TafsirEntry>
 }

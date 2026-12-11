@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.DataPackState
+import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_failed_title
@@ -75,11 +76,14 @@ internal fun PackGate(
                     Preparing(progress = state.progress)
                 }
 
+                // The two states that do not change by themselves end the startup, as the first page does.
                 DataPackState.Missing -> {
+                    ReportFullyDrawnWhen(true)
                     Problem(stringResource(Res.string.pack_missing_title), stringResource(Res.string.pack_missing_body))
                 }
 
                 is DataPackState.Failed -> {
+                    ReportFullyDrawnWhen(true)
                     Problem(stringResource(Res.string.pack_failed_title), state.message)
                     Button(
                         onClick = onRetry,

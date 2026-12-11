@@ -40,6 +40,17 @@ internal class FakeStudyRepository(
             books.mapNotNull { book -> texts[book.id]?.let { TafsirEntry(book, it) } }
         }
 
+    /** The book ids asked for by each call of the `tafsirs` that takes them, in call order. */
+    val tafsirBooksAsked = mutableListOf<Set<Int>>()
+
+    override suspend fun tafsirs(
+        key: AyahKey,
+        books: Set<Int>,
+    ): List<TafsirEntry> {
+        tafsirBooksAsked += books
+        return tafsirs(key).filter { it.book.id in books }
+    }
+
     private fun <T> checked(block: () -> T): T = failure?.let { throw it } ?: block()
 }
 

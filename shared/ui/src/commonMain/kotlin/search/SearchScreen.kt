@@ -93,19 +93,28 @@ import org.jetbrains.compose.resources.stringResource
 private val BarHeight = 56.dp
 
 /**
+ * Whether the search in this state hides the whole page under it. Everything but the scrim of [SearchUiState.Idle]
+ * is drawn on opaque backgrounds that fill the screen, the field's bar included, in every theme.
+ */
+internal val SearchUiState.coversPage: Boolean
+    get() = this != SearchUiState.Idle
+
+/**
  * The search over the reader: field on top, results under it.
  *
+ * @param state [viewModel]'s state, collected by the caller, which also reads it to know when the search covers
+ *   the page ([coversPage]); read through a lambda so that only the search recomposes when it changes.
  * @param onClose the back arrow, the system back gesture (handled by the caller) and a tap on the scrim.
  * @param onOpen a result was chosen: the caller closes the search and opens its page.
  */
 @Composable
 internal fun ReaderSearch(
     viewModel: SearchViewModel,
+    state: () -> SearchUiState,
     onClose: () -> Unit,
     onOpen: (SearchHit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
     // The field keeps its own text once shown; this only seeds it with the last query when the search reopens.
     val query by viewModel.query.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.prepare() }
@@ -122,7 +131,7 @@ internal fun ReaderSearch(
             },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (val current = state) {
+            when (val current = state()) {
                 SearchUiState.Idle -> {
                     Scrim(onClose)
                 }

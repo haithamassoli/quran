@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 
@@ -25,6 +26,7 @@ internal class IndexViewModelTest : MainDispatcherTest() {
         mapOf(
             1 to (1..7).map { AyahKey(1, it) },
             7 to (38..48).map { AyahKey(2, it) },
+            8 to (49..57).map { AyahKey(2, it) },
             50 to (1..9).map { AyahKey(3, it) },
         )
     private val mushaf = FakeMushafRepository(pages = pages)
@@ -59,6 +61,28 @@ internal class IndexViewModelTest : MainDispatcherTest() {
                 val next = assertIs<IndexUiState.Ready>(expectMostRecentItem())
                 assertEquals(listOf(3), next.surahs.rows.currentNumbers())
                 assertEquals(listOf(9), next.quarters.rows.currentNumbers())
+            }
+        }
+
+    @Test
+    fun anUnchangedListKeepsItsInstance() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                viewModel.showPage(7)
+                val first = assertIs<IndexUiState.Ready>(expectMostRecentItem())
+
+                // A bookmark changes the state but not the lists, nor does a page of the same surah change the
+                // surah list: their rows keep the same instances and can skip recomposition.
+                bookmarks.place(BLUE_ID, AyahKey(2, 40))
+                val bookmarked = assertIs<IndexUiState.Ready>(expectMostRecentItem())
+                assertSame(first.surahs, bookmarked.surahs)
+                assertSame(first.quarters, bookmarked.quarters)
+
+                viewModel.showPage(8)
+                val turned = assertIs<IndexUiState.Ready>(viewModel.state.value)
+                assertSame(first.surahs, turned.surahs)
+                cancelAndIgnoreRemainingEvents()
             }
         }
 

@@ -63,7 +63,7 @@ val dataModule: Module =
         single<DataPackFiles> { BundledPackFiles(pack = get()) }
         single { PackDatabases(pack = get()) }
         single<MushafRepository> { SqliteMushafRepository(database = get<PackDatabases>().core) }
-        single<SearchRepository> { SqliteSearchRepository(database = get<PackDatabases>().core) }
+        single<SearchRepository> { SqliteSearchRepository(database = get<PackDatabases>().coreSearch) }
         single<StudyRepository> {
             val databases = get<PackDatabases>()
             SqliteStudyRepository(study = databases.study, core = databases.core)

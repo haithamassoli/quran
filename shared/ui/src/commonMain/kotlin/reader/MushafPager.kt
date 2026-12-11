@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
@@ -52,6 +54,9 @@ internal fun MushafPager(
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
     val textMeasurer = rememberTextMeasurer(cacheSize = TEXT_LAYOUT_CACHE_SIZE)
     val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
+    // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
+    // recompose the pager.
+    val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         HorizontalPager(
             state = state,
@@ -71,6 +76,8 @@ internal fun MushafPager(
                     showSections = showSections,
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
+                    reportsFirstDraw = number == firstPage,
+                    isCurrent = { state.currentPage == index },
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
                     logger = logger,
@@ -91,15 +98,23 @@ private fun PageContent(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
+    reportsFirstDraw: Boolean,
+    isCurrent: () -> Boolean,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
 ) {
-    val page by produceState<ReaderPage?>(null, number, viewModel) { value = viewModel.loadPage(number) }
-    val masks by produceState<PageLineMasks?>(null, number, images) {
+    // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
+    // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
+    // the page draws what it has as it arrives.
+    val page by produceState<ReaderPage?>(viewModel.pages.cached(number), number, viewModel) {
+        value = viewModel.pages.load(number)
+    }
+    val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number), number, images) {
         value =
             try {
-                images.lineMasks(number)
+                // The page on screen decodes before its neighbours.
+                images.lineMasksInTurn(number, isCurrent)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -107,8 +122,10 @@ private fun PageContent(
                 null
             }
     }
-    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone.
-    val bookmarksHere =
+    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone. Any bookmark
+    // change builds a new map; `remember` compares its key by equality, so while this page's bookmarks stay the
+    // same the earlier map is kept, and MushafPageView, which compares the map by instance, skips.
+    val bookmarksOnPage =
         remember(page, bookmarkColors) {
             page
                 ?.page
@@ -117,6 +134,11 @@ private fun PageContent(
                 ?.toMap()
                 .orEmpty()
         }
+    val bookmarksHere = remember(bookmarksOnPage) { bookmarksOnPage }
+    if (reportsFirstDraw) {
+        // Fully drawn once the page has its text, line images, ornaments and marker numbers.
+        ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
+    }
     MushafPageView(
         page = page,
         masks = masks,
@@ -131,5 +153,11 @@ private fun PageContent(
     )
 }
 
-/** Layouts kept by the shared text measurer: a few pages of marker numbers and titles. */
-private const val TEXT_LAYOUT_CACHE_SIZE = 64
+/**
+ * Layouts kept by the shared text measurer. The markers of the whole mushaf use 286 distinct number glyphs (about
+ * 10 a page, up to 40), and each page adds a few titles and its page number, which rarely repeat. Room for every
+ * glyph plus about two dozen pages of titles leaves a new page about two texts to measure, the ones that are new
+ * to it; with 64 layouts it measured about 9 to 14, as the glyphs pushed each other out. Each layout is one short
+ * line of one to a few words.
+ */
+private const val TEXT_LAYOUT_CACHE_SIZE = 384

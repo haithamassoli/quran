@@ -10,18 +10,22 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -40,7 +44,9 @@ import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.search.ReaderSearch
 import com.haithamassoli.aywabayan.ui.search.SearchHit
+import com.haithamassoli.aywabayan.ui.search.SearchUiState
 import com.haithamassoli.aywabayan.ui.search.SearchViewModel
+import com.haithamassoli.aywabayan.ui.search.coversPage
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
@@ -105,9 +111,15 @@ private fun Reader(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
-    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, logger)
-    val numbersFont = rememberPackFont(PackFont.QURAN_NUMBERS)
+    // Only the mushaf page draws these: the tafsir mode would decode about 12 MB of ornaments for nothing.
+    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = !tafsirMode, logger)
+    val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
     var searching by rememberSaveable { mutableStateOf(false) }
+    val search = openSearch(searching)
+    // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
+    // the whole page under it.
+    val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
+    val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
@@ -135,7 +147,9 @@ private fun Reader(
         gesturesEnabled = (barsVisible && !searching) || drawerState.isOpen,
         drawerContent = {
             IndexDrawerContent(
-                currentPage = pagerState.currentPage + 1,
+                // The settled page, not the current one: that flips halfway through a swipe, and the hidden drawer
+                // would update its lists in the middle of the page animation.
+                currentPage = { pagerState.settledPage + 1 },
                 onNavigateToPage = { page ->
                     navigateToPage(page)
                     scope.launch { drawerState.close() }
@@ -144,56 +158,61 @@ private fun Reader(
         },
     ) {
         Box(Modifier.fillMaxSize()) {
-            if (tafsirMode) {
-                TafsirReading(
-                    pagerState = pagerState,
-                    selectedAyah = selection?.hit?.ayah,
-                    foundAyah = foundAyah?.hit?.ayah,
-                    contentPadding = tafsirContentPadding(),
-                    onLongPressAyah = { page, ayah ->
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
-                    },
-                    onOpenPicker = onOpenTafsirPicker,
+            Box(behindSearch) {
+                Box(pageUnderSearch) {
+                    if (tafsirMode) {
+                        TafsirReading(
+                            pagerState = pagerState,
+                            selectedAyah = selection?.hit?.ayah,
+                            foundAyah = foundAyah?.hit?.ayah,
+                            contentPadding = tafsirContentPadding(),
+                            onLongPressAyah = { page, ayah ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
+                            },
+                            onOpenPicker = onOpenTafsirPicker,
+                        )
+                    } else {
+                        MushafPager(
+                            state = pagerState,
+                            viewModel = viewModel,
+                            images = images,
+                            ornaments = ornaments,
+                            numbersFont = numbersFont,
+                            showSections = showSections,
+                            bookmarkColors = bookmarkColors,
+                            selection = selection,
+                            onTap = viewModel::toggleBars,
+                            onLongPress = { target ->
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.select(target)
+                            },
+                            logger = logger,
+                        )
+                    }
+                }
+                ReaderTopBar(
+                    visible = barsVisible,
+                    onOpenIndex = { scope.launch { drawerState.open() } },
+                    onOpenSearch = { searching = true },
+                    onOpenSettings = onOpenSettings,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
                 )
-            } else {
-                MushafPager(
-                    state = pagerState,
-                    viewModel = viewModel,
-                    images = images,
-                    ornaments = ornaments,
-                    numbersFont = numbersFont,
-                    showSections = showSections,
-                    bookmarkColors = bookmarkColors,
-                    selection = selection,
-                    onTap = viewModel::toggleBars,
-                    onLongPress = { target ->
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        viewModel.select(target)
-                    },
-                    logger = logger,
+                ReaderBottomBar(
+                    visible = barsVisible,
+                    currentPage = { pagerState.currentPage + 1 },
+                    guide = pageGuide,
+                    tafsirMode = tafsirMode,
+                    onToggleTafsirMode = viewModel::toggleTafsirMode,
+                    onNavigateToPage = navigateToPage,
+                    modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
-            ReaderTopBar(
-                visible = barsVisible,
-                onOpenIndex = { scope.launch { drawerState.open() } },
-                onOpenSearch = { searching = true },
-                onOpenSettings = onOpenSettings,
-                modifier = Modifier.align(Alignment.TopCenter),
-                title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
-            )
-            ReaderBottomBar(
-                visible = barsVisible,
-                currentPage = { pagerState.currentPage + 1 },
-                guide = pageGuide,
-                tafsirMode = tafsirMode,
-                onToggleTafsirMode = viewModel::toggleTafsirMode,
-                onNavigateToPage = navigateToPage,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
-            if (searching) {
+            if (search != null) {
                 ReaderSearch(
-                    viewModel = koinViewModel<SearchViewModel>(),
+                    viewModel = search.viewModel,
+                    state = { search.state.value },
                     onClose = { searching = false },
                     onOpen = openSearchHit,
                 )
@@ -226,6 +245,40 @@ private fun Reader(
     }
 }
 
+/** The search's view model and the state it shows, while the search is open. */
+private class OpenSearch(
+    val viewModel: SearchViewModel,
+    val state: State<SearchUiState>,
+)
+
+/**
+ * The search while it is [open], null while it is closed. The reader collects its state itself, for
+ * [hiddenUnder], and hands the same [State] to the search, so both see a new state in the same frame.
+ */
+@Composable
+private fun openSearch(open: Boolean): OpenSearch? {
+    if (!open) return null
+    val viewModel = koinViewModel<SearchViewModel>()
+    val state = viewModel.state.collectAsStateWithLifecycle()
+    return remember(viewModel, state) { OpenSearch(viewModel, state) }
+}
+
+/**
+ * Skips drawing the page while [search] covers it: results, a message or the progress fill the screen with opaque
+ * backgrounds ([coversPage]). Under a scrolling result list the page was otherwise drawn again on every frame, and
+ * its texts held places in the GPU's glyph cache that the Quran text of the results needed. The state is read while
+ * drawing, so the page shows again in the very frame the search shows its scrim or closes.
+ */
+private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
+    drawWithContent { if (search?.state?.value?.coversPage != true) drawContent() }
+
+/**
+ * Takes the page and the bars out of the accessibility tree while [search] is open, so TalkBack and VoiceOver
+ * cannot move to them. The search is drawn over them in the same window, not in a dialog, so nothing else stops
+ * a screen reader there, and the search takes their touches ([ReaderSearch]) whether its scrim or its results show.
+ */
+private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
+
 /**
  * Room above and below the tafsir mode's list for the bars, which stay over it: the status bar and the top bar,
  * the bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
@@ -238,15 +291,22 @@ private fun tafsirContentPadding(): PaddingValues {
     return PaddingValues(top = top + BarHeight, bottom = bottom + BarHeight + 16.dp)
 }
 
-/** The ornaments of the current theme; `null` until decoded (or when they cannot be). */
+/**
+ * The ornaments of the current theme; `null` until decoded (or when they cannot be). Nothing is decoded while not
+ * [enabled]; ornaments decoded before stay, so the mushaf page has them at once when it comes back, unless the
+ * theme changed meanwhile: they are kept with the theme they were decoded for, and those of the other theme are
+ * never returned (the page draws without ornaments until the new set is decoded, not with the wrong colours).
+ */
 @Composable
 private fun rememberOrnaments(
     images: PackImageCache,
     night: Boolean,
+    enabled: Boolean,
     logger: Logger,
 ): PageOrnaments? {
-    val ornaments by produceState<PageOrnaments?>(null, images, night) {
-        value =
+    val decoded by produceState<Pair<Boolean, PageOrnaments?>?>(null, images, night, enabled) {
+        if (!enabled) return@produceState
+        val loaded =
             try {
                 images.ornaments(night)
             } catch (e: CancellationException) {
@@ -255,8 +315,9 @@ private fun rememberOrnaments(
                 logger.e(e) { "Could not decode the page ornaments" }
                 null
             }
+        value = night to loaded
     }
-    return ornaments
+    return decoded?.takeIf { (decodedNight, _) -> decodedNight == night }?.second
 }
 
 /** Koin bindings of the reader feature. */

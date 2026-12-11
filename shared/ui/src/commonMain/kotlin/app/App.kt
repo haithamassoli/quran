@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
+import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -40,6 +41,7 @@ fun App() {
         AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
             Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
                 if (storedThemeMode != null) {
+                    StartupPrewarmEffect(packState)
                     PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
                         AyWaBayanNavDisplay()
                     }

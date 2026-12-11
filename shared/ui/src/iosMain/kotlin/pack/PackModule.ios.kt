@@ -9,4 +9,5 @@ internal actual fun platformPackModule(): Module =
     module {
         // Skia registers the typeface from memory under a stable identity, so no file is needed.
         single { PackFontLoader { font, bytes -> FontFamily(Font(identity = font.fileName, data = bytes)) } }
+        single<MemoryPressure> { NotificationMemoryPressure() }
     }
