@@ -10,7 +10,8 @@
 #   1. launch the app from scratch, wait for the reader and turn tafsir mode off if the last session left it on;
 #   2. open page 300 through search (there are no deep links: docs/feature-map.md, "Getting around");
 #   3. 20 fast swipes from left to right, the next page each time (page 1 is at the right);
-#   4. 10 s idle; with MEMORY_WARNING=1, a simulated memory warning and another 10 s idle.
+#   4. 10 s idle; with MEMORY_WARNING=1, a simulated memory warning and another 10 s idle. With AWAY=1 as well,
+#      the settings open before the warning, so the reader's pages are no longer on screen.
 #
 # tools/perf/ios-footprint.sh samples the app throughout. <out dir> gets its footprint.csv and summary.txt,
 # marks.csv with the footprint at the end of each step, and the build and agent-device logs. The last line is a
@@ -24,6 +25,7 @@
 #   QURAN_PACK_DIR   the quran-data folder to bundle (default: build/quran-pack/quran-data of this checkout)
 #   SKIP_BUILD=1     reuse the app of the last Release build in build/ios-derived-release
 #   MEMORY_WARNING=1 add step 4's memory warning
+#   AWAY=1           send it from the settings
 #   AGENT_DEVICE     the agent-device command bound to the simulator, when a harness gives you one (default:
 #                    agent-device --session perf-ios-<UDID> --platform ios --udid <UDID>)
 set -eu
@@ -184,6 +186,16 @@ mark swiped
 sleep 10
 mark idle
 if [ "${MEMORY_WARNING:-0}" = 1 ]; then
+  if [ "${AWAY:-0}" = 1 ]; then
+    with_bars 'role=button label="الإعدادات"' && run press 'role=button label="الإعدادات"'
+    sleep 5
+    # The reader's search button is gone once the settings cover it.
+    if run wait 'role=button label="البحث"' 1000; then
+      echo "error: the settings did not open (see $log)" >&2
+      exit 1
+    fi
+    mark away
+  fi
   xcrun swift "$root/tools/perf/ios-memory-warning.swift" "$udid" >&2
   sleep 10
   mark afterMemoryWarning
@@ -196,6 +208,11 @@ fi
 kill -TERM "$sampler"
 wait "$sampler" || true
 trap - EXIT
+# Back from the settings (AWAY=1) to the reader, whose slider tells the page.
+if [ "${MEMORY_WARNING:-0}" = 1 ] && [ "${AWAY:-0}" = 1 ]; then
+  run press 'role=button label="رجوع"' || true
+  sleep 2
+fi
 # After the measured steps, so the taps it may need do not count: a swipe that did not turn a page shows here.
 echo "reached page $(current_page) after $swipes swipes from $start_page" | tee "$out/pages.txt" >&2
 # Let go of the simulator, so the next run (or the next agent) can open its own session on it.
