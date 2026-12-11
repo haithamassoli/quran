@@ -18,9 +18,8 @@ import org.koin.compose.koinInject
 
 /**
  * Starts loading what the first mushaf page draws (its line masks, the ornaments of the theme and the numbers
- * font) while the app still checks the pack and the reader reads its start page. These come straight from the
- * pack files, not from the databases the pack check installs, so they need not wait for it. The caches share
- * a load in progress, so the reader's own requests join these instead of starting again.
+ * font) as soon as the pack is ready, while the reader still reads its start page from the databases. The caches
+ * share a load in progress, so the reader's own requests join these instead of starting again.
  */
 internal class StartupPrewarm(
     private val images: PackImageCache,
@@ -51,8 +50,8 @@ internal class StartupPrewarm(
 internal fun StartupPrewarmEffect(packState: DataPackState) {
     val prewarm = koinInject<StartupPrewarm>()
     val night by rememberUpdatedState(AyWaBayanThemeTokens.colors.isDark)
-    // A first launch copies the databases while installing; the reader is seconds away then, so the disk is left
-    // to the copy.
-    val due = packState == DataPackState.Checking || packState == DataPackState.Ready
-    LaunchedEffect(prewarm, due) { if (due) prewarm.prewarm(night) }
+    // Not while the pack is checked: a first launch then goes on to copy the databases, and decodes already started
+    // would carry on in the cache's scope beside the copy. Later launches measured no gain from the earlier start.
+    val ready = packState == DataPackState.Ready
+    LaunchedEffect(prewarm, ready) { if (ready) prewarm.prewarm(night) }
 }
