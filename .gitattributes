@@ -43,3 +43,4 @@ gradle/kotlin-js-store/** linguist-generated=true
 *.pbxproj linguist-generated=true
 gradlew linguist-generated=true
 gradlew.bat linguist-generated=true
+apps/android/src/release/generated/baselineProfiles/*.txt linguist-generated=true
