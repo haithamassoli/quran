@@ -1,0 +1,36 @@
+<resources>
+    <string name="practice_enter">وضع الحفظ</string>
+    <string name="practice_exit">إنهاء الحفظ</string>
+    <string name="practice_more">خيارات الحفظ</string>
+    <string name="practice_show">إظهار الآية</string>
+    <string name="practice_hide">إخفاء الآية</string>
+    <string name="practice_auto">الإظهار التلقائي</string>
+    <string name="practice_pause">إيقاف مؤقت</string>
+    <string name="practice_next_page">الصفحة التالية</string>
+    <string name="practice_previous_page">الصفحة السابقة</string>
+    <string name="practice_reset">إخفاء الصفحة كاملة</string>
+    <string name="practice_awake">إبقاء الشاشة مضاءة</string>
+    <string name="practice_tour">جولة في وضع الحفظ</string>
+    <string name="practice_skip">تخطَّ</string>
+    <string name="practice_back">السابق</string>
+    <string name="practice_next">التالي</string>
+    <string name="practice_start">ابدأ الحفظ</string>
+    <string name="practice_peek_title">احفظ القرآن بإخفاء الكلمات</string>
+    <string name="practice_peek_hint">المس كلمة مخفية لتظهر ثانيتين، ثم تختفي.</string>
+    <string name="practice_mark_title">علّم مواضع الضعف</string>
+    <string name="practice_mark_hint">المس الكلمة مرتين لوضع خط تحتها أو لإزالة العلامة. اضغط مطوّلًا لاختيار لونها. تبقى علاماتك على هذا الجهاز.</string>
+    <string name="practice_ayah_title">راجع آية آية</string>
+    <string name="practice_ayah_hint">المس رقم الآية لكشفها أو إخفائها، أو استخدم زري ＋ و − بالترتيب. اضغط مطوّلًا على أحدهما للصفحة كاملة. للتدرّب كلمةً كلمةً، اختر الإظهار التلقائي.</string>
+    <string name="practice_marks">مواضع الضعف</string>
+    <string name="practice_mark_label">سورة %1$s · الآية %2$s · الكلمة %3$s</string>
+    <string name="practice_no_marks">لم تحدد أي كلمة بعد</string>
+    <string name="practice_seconds">%1$s ث لكل كلمة</string>
+    <string name="practice_slower">زيادة المدة بين الكلمات</string>
+    <string name="practice_faster">تقليل المدة بين الكلمات</string>
+    <string name="practice_auto_hint">تظهر الكلمات واحدة تلو الأخرى. حاول أن تسبقها بتلاوتك.</string>
+    <string name="practice_play">ابدأ</string>
+    <string name="practice_cancel">ليس الآن</string>
+    <string name="practice_example">جرّب كشف الكلمات</string>
+    <string name="practice_default_color">اللون الأساسي للعلامات</string>
+    <string name="practice_gray">الرمادي</string>
+</resources>

@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -108,6 +109,15 @@ internal class ReaderViewModel(
 
     private val settledPage = MutableStateFlow<Int?>(null)
 
+    /** Kept in memory so page turns see the latest mark even while its write is pending. */
+    var practiceOptions = MemorizationPreferences()
+        private set
+
+    fun savePractice(value: MemorizationPreferences) {
+        practiceOptions = value
+        viewModelScope.launch { attempt("save memorization preferences") { settings.setMemorization(value) } }
+    }
+
     /** The pages of the mushaf with their header text, for the pager. */
     val pages = ReaderPages(mushaf, logger)
     private var autoHide: Job? = null
@@ -115,6 +125,8 @@ internal class ReaderViewModel(
     init {
         viewModelScope.launch {
             mutableTafsirMode.value = logger.loadOrNull("the tafsir mode") { settings.tafsirMode.first() } ?: false
+            practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
+                ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()
         }
         // Without the indexes the slider names pages only.

@@ -36,6 +36,7 @@ internal fun MushafPage.hitTest(
     geometry: PageGeometry,
     x: Float,
     y: Float,
+    includeAyahGaps: Boolean = true,
 ): PageHit? {
     markers
         .firstOrNull { geometry.markerRect(it).contains(x, y) }
@@ -49,6 +50,8 @@ internal fun MushafPage.hitTest(
         ?.firstOrNull { fraction >= it.left && fraction <= it.right }
         ?.let { return PageHit.Word(it.word) }
 
+    // A missed hint must never give away the entire ayah in memorization mode.
+    if (!includeAyahGaps) return null
     return ayahs
         .firstOrNull { ayah -> ayah.segments.any { it.line == line && fraction >= it.left && fraction <= it.right } }
         ?.let { PageHit.Ayah(it.key) }

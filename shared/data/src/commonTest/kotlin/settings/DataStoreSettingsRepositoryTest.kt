@@ -9,6 +9,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class DataStoreSettingsRepositoryTest {
+    @Test
+    fun practiceSettingsAndMarksSurviveReopening() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(MemorizationPreferences(), repository.memorization.first())
+            val value = MemorizationPreferences(true, false, 9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
+            repository.setMemorization(value)
+            assertEquals(value, DataStoreSettingsRepository(store).memorization.first())
+        }
+
     private val themeKey = stringPreferencesKey("theme_mode")
 
     @Test

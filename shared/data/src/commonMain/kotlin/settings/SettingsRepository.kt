@@ -4,6 +4,10 @@ import kotlinx.coroutines.flow.Flow
 
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository {
+    val memorization: Flow<MemorizationPreferences>
+
+    suspend fun setMemorization(value: MemorizationPreferences)
+
     /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
     val themeMode: Flow<ThemeMode>
 

@@ -148,3 +148,13 @@ internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets
         val insets = WindowInsets.navigationBars
         return LocalSystemBarsHost.current?.heldNavigationBars?.let(insets::union) ?: insets
     }
+
+@Composable
+internal actual fun KeepScreenAwake() {
+    DisposableEffect(Unit) {
+        val app = platform.UIKit.UIApplication.sharedApplication
+        val previous = app.idleTimerDisabled
+        app.idleTimerDisabled = true
+        onDispose { app.idleTimerDisabled = previous }
+    }
+}

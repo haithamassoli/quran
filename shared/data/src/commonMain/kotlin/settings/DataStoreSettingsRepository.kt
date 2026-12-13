@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import okio.Path.Companion.toPath
 
 internal const val SETTINGS_FILE_NAME = "settings.preferences_pb"
@@ -27,6 +29,19 @@ internal class DataStoreSettingsRepository(
     // An unreadable file must not take the app down: fall back to the defaults.
     private val preferences: Flow<Preferences> =
         dataStore.data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+
+    override val memorization: Flow<MemorizationPreferences> =
+        preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map { encoded ->
+            try {
+                encoded?.let { Json.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
+            } catch (_: SerializationException) {
+                MemorizationPreferences()
+            }
+        }
+
+    override suspend fun setMemorization(value: MemorizationPreferences) {
+        dataStore.edit { it[MEMORIZATION] = Json.encodeToString(value) }
+    }
 
     override val themeMode: Flow<ThemeMode> =
         preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
@@ -95,6 +110,7 @@ internal class DataStoreSettingsRepository(
     }
 
     private companion object {
+        val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")

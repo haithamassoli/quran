@@ -12,11 +12,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -37,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * One mushaf page, drawn the way the Ayah app draws it (see [PageGeometry]), filling the whole viewport.
@@ -62,6 +66,7 @@ internal fun MushafPageView(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
+    practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     modifier: Modifier = Modifier,
@@ -70,6 +75,7 @@ internal fun MushafPageView(
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
     val densityScope = LocalDensity.current
     val density = densityScope.density
+    val scope = rememberCoroutineScope()
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
 
@@ -102,19 +108,8 @@ internal fun MushafPageView(
                 Modifier
                     .fillMaxWidth()
                     .height(contentHeight)
-                    .pointerInput(page, geometry) {
-                        detectTapGestures(
-                            onTap = { currentOnTap() },
-                            onLongPress = { position ->
-                                page
-                                    ?.page
-                                    ?.hitTest(
-                                        geometry,
-                                        x = position.x - geometry.imageLeft,
-                                        y = position.y - geometry.imageTop,
-                                    )?.let { currentOnLongPress(it) }
-                            },
-                        )
+                    .pointerInput(page, geometry, practice) {
+                        pageGestures(page, geometry, practice, scope, { currentOnTap() }, { currentOnLongPress(it) })
                     }.drawWithCache {
                         val tint = textTint(colors.quranText)
                         onDrawBehind {
@@ -127,9 +122,10 @@ internal fun MushafPageView(
                                     geometry = geometry,
                                     colors = colors,
                                     textTint = tint,
-                                    showSections = showSections,
+                                    showSections = showSections && practice == null,
                                     bookmarkColors = bookmarkColors,
                                     selectedAyah = selectedAyah,
+                                    practice = practice,
                                 )
                             }
                             if (texts != null) {
@@ -151,6 +147,37 @@ internal fun MushafPageView(
                     }
                 }
             },
+        )
+    }
+}
+
+private suspend fun PointerInputScope.pageGestures(
+    page: ReaderPage?,
+    geometry: PageGeometry,
+    practice: Memorization?,
+    scope: CoroutineScope,
+    onTap: () -> Unit,
+    onLongPress: (PageHit) -> Unit,
+) {
+    fun hit(position: Offset) =
+        page?.page?.hitTest(
+            geometry,
+            position.x - geometry.imageLeft,
+            position.y - geometry.imageTop,
+            includeAyahGaps = practice == null,
+        )
+    if (practice == null) {
+        detectTapGestures(
+            onTap = { onTap() },
+            onLongPress = { hit(it)?.let(onLongPress) },
+        )
+    } else if (page?.page?.number == practice.page) {
+        // A peek starts on release. Waiting for detectTapGestures to rule out a double tap would
+        // delay every hint, and two quick taps on different words must never create a mark.
+        val taps = PracticeTaps(practice, scope, viewConfiguration.doubleTapTimeoutMillis)
+        detectTapGestures(
+            onTap = { taps.tap(hit(it)) },
+            onLongPress = { practice.choosingColor = (hit(it) as? PageHit.Word)?.word },
         )
     }
 }

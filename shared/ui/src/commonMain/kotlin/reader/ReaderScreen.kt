@@ -2,11 +2,16 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +46,11 @@ import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.packModule
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.practice_enter
+import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.search.ReaderSearch
 import com.haithamassoli.aywabayan.ui.search.SearchHit
 import com.haithamassoli.aywabayan.ui.search.SearchUiState
@@ -53,6 +62,7 @@ import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -99,7 +109,9 @@ private fun Reader(
     val logger = koinInject<Logger>()
     val tafsirMode by viewModel.tafsirMode.collectAsStateWithLifecycle()
     // The tafsir mode keeps the bars: its pages scroll, and a tap on them does not hide the bars.
-    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || tafsirMode
+    var practicing by rememberSaveable { mutableStateOf(false) }
+    val barsVisible =
+        readerBarsVisible(viewModel.barsVisible.collectAsStateWithLifecycle().value, tafsirMode, practicing)
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
@@ -108,6 +120,7 @@ private fun Reader(
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
+    val practice = if (practicing) rememberPractice(viewModel, pagerState.settledPage + 1) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -116,6 +129,7 @@ private fun Reader(
     val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
     var searching by rememberSaveable { mutableStateOf(false) }
     val search = openSearch(searching)
+    val overlays = ReaderOverlays(searching, drawerState.isOpen, longPressed)
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
@@ -136,15 +150,11 @@ private fun Reader(
         if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
         navigateToPage(hit.page)
     }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = searching,
-        onBackCompleted = { searching = false },
-    )
+    ReaderBack(searching, practicing, { searching = false }, { practicing = false })
 
     IndexDrawerHost(
         drawerState = drawerState,
-        gesturesEnabled = (barsVisible && !searching) || drawerState.isOpen,
+        gesturesEnabled = overlays.drawerGestures(barsVisible),
         drawerContent = {
             IndexDrawerContent(
                 // The settled page, not the current one: that flips halfway through a swipe, and the hidden drawer
@@ -159,13 +169,13 @@ private fun Reader(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
-                Box(pageUnderSearch) {
+                Box(if (practicing) pageUnderSearch.padding(readerContentPadding()) else pageUnderSearch) {
                     if (tafsirMode) {
                         TafsirReading(
                             pagerState = pagerState,
                             selectedAyah = selection?.hit?.ayah,
                             foundAyah = foundAyah?.hit?.ayah,
-                            contentPadding = tafsirContentPadding(),
+                            contentPadding = readerContentPadding(),
                             onLongPressAyah = { page, ayah ->
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                 viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
@@ -175,11 +185,12 @@ private fun Reader(
                     } else {
                         MushafPager(
                             state = pagerState,
-                            viewModel = viewModel,
+                            pages = viewModel.pages,
                             images = images,
                             ornaments = ornaments,
                             numbersFont = numbersFont,
                             showSections = showSections,
+                            practice = practice,
                             bookmarkColors = bookmarkColors,
                             selection = selection,
                             onTap = viewModel::toggleBars,
@@ -191,22 +202,20 @@ private fun Reader(
                         )
                     }
                 }
-                ReaderTopBar(
-                    visible = barsVisible,
-                    onOpenIndex = { scope.launch { drawerState.open() } },
-                    onOpenSearch = { searching = true },
-                    onOpenSettings = onOpenSettings,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                    title = if (tafsirMode) ({ TafsirModeTitle(onClick = onOpenTafsirPicker) }) else null,
-                )
-                ReaderBottomBar(
-                    visible = barsVisible,
-                    currentPage = { pagerState.currentPage + 1 },
-                    guide = pageGuide,
-                    tafsirMode = tafsirMode,
-                    onToggleTafsirMode = viewModel::toggleTafsirMode,
-                    onNavigateToPage = navigateToPage,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                ReaderControls(
+                    barsVisible,
+                    tafsirMode,
+                    practice,
+                    pagerState,
+                    pageGuide,
+                    obscured = overlays.obscured,
+                    openIndex = { scope.launch { drawerState.open() } },
+                    openSearch = { searching = true },
+                    onOpenSettings,
+                    onOpenTafsirPicker,
+                    viewModel::toggleTafsirMode,
+                    togglePractice = { practicing = !practicing },
+                    navigateToPage,
                 )
             }
             if (search != null) {
@@ -280,11 +289,11 @@ private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
 private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
- * Room above and below the tafsir mode's list for the bars, which stay over it: the status bar and the top bar,
+ * Room above and below the tafsir list or memorization page for the bars, which stay over it: the status bar and the top bar,
  * the bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
  */
 @Composable
-private fun tafsirContentPadding(): PaddingValues {
+private fun readerContentPadding(): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
@@ -335,3 +344,88 @@ val readerModule: Module =
             )
         }
     }
+
+@Composable
+private fun BoxScope.ReaderControls(
+    barsVisible: Boolean,
+    tafsirMode: Boolean,
+    practice: Memorization?,
+    pagerState: PagerState,
+    pageGuide: PageGuide?,
+    obscured: Boolean,
+    openIndex: () -> Unit,
+    openSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenTafsirPicker: () -> Unit,
+    toggleTafsir: () -> Unit,
+    togglePractice: () -> Unit,
+    navigateToPage: (Int) -> Unit,
+) {
+    val practicing = practice != null
+    ReaderTopBar(
+        visible = barsVisible,
+        onOpenIndex = openIndex,
+        onOpenSearch = openSearch,
+        onOpenSettings = onOpenSettings,
+        modifier = Modifier.align(Alignment.TopCenter),
+        title = {
+            if (tafsirMode) {
+                TafsirModeTitle(onClick = onOpenTafsirPicker)
+            } else {
+                TextButton(onClick = togglePractice) {
+                    val label = if (practicing) Res.string.practice_exit else Res.string.practice_enter
+                    Text(stringResource(label))
+                }
+            }
+        },
+    )
+    if (practice != null) {
+        PracticeBar(
+            practice,
+            paused = obscured || pagerState.isScrollInProgress,
+            navigateToPage,
+            Modifier.align(Alignment.BottomCenter),
+        )
+    } else {
+        ReaderBottomBar(
+            visible = barsVisible,
+            currentPage = { pagerState.currentPage + 1 },
+            guide = pageGuide,
+            tafsirMode = tafsirMode,
+            onToggleTafsirMode = toggleTafsir,
+            onNavigateToPage = navigateToPage,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+    }
+}
+
+private fun readerBarsVisible(
+    visible: Boolean,
+    tafsir: Boolean,
+    practicing: Boolean,
+) = visible || tafsir || practicing
+
+@Composable
+private fun ReaderBack(
+    searching: Boolean,
+    practicing: Boolean,
+    closeSearch: () -> Unit,
+    exit: () -> Unit,
+) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = searching || practicing,
+        onBackCompleted = if (searching) closeSearch else exit,
+    )
+}
+
+/** Drawer gestures can start only on an unobstructed reader. A visible overlay pauses timed practice. */
+private class ReaderOverlays(
+    private val searching: Boolean,
+    private val drawerOpen: Boolean,
+    selection: PageSelection?,
+) {
+    val obscured = searching || drawerOpen || selection != null
+
+    fun drawerGestures(bars: Boolean) = (bars && !searching) || drawerOpen
+}

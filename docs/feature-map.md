@@ -46,6 +46,13 @@ web strings in `apps/web/messages/ar.json`.
   topics of a page are shaded in turn.
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
   the right, and in tafsir mode a title button in the middle.
+- **Memorization (Android and iOS).** Tap «وضع الحفظ» in the mushaf top bar. The first visit shows a
+  three-step tour. Skip it or finish with «ابدأ الحفظ». Tap a blank word for a two-second peek, double-tap
+  to mark or unmark it, hold a word to choose its mark colour, and tap an ayah number to toggle that ayah.
+  Hold + or − for the whole page. The bottom controls show or hide an
+  ayah, reveal words automatically at an adjustable interval, pause, and turn pages. «خيارات الحفظ» lets
+  you keep the screen awake, revisit marked words, hide the page again and replay the tour. Page turns
+  start hidden. Marks persist locally. «إنهاء الحفظ» returns to ordinary reading.
 - **Bottom bar.** The page slider «الانتقال إلى صفحة», page 1 at its right end; while dragging, a card shows the
   surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page. On the left, the toggle
   «وضع التفسير».
