@@ -39,6 +39,25 @@ internal class AppViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun closingTheTourRemembersTheChoiceAcrossLaunches() {
+        val settings = FakeSettingsRepository()
+        val first = AppViewModel(settings, FakeDataPack())
+        assertEquals(false, first.tourCompleted.value)
+        first.completeTour()
+        assertEquals(true, first.tourCompleted.value)
+        assertEquals(true, AppViewModel(settings, FakeDataPack()).tourCompleted.value)
+    }
+
+    @Test
+    fun failedWriteDoesNotTrapTheReaderInTheTour() {
+        val settings = FakeSettingsRepository().apply { failTourWrite = true }
+        val app = AppViewModel(settings, FakeDataPack())
+        app.completeTour()
+        assertEquals(true, app.tourCompleted.value)
+        assertEquals(false, AppViewModel(settings, FakeDataPack()).tourCompleted.value)
+    }
+
+    @Test
     fun exposesTheStoredThemeAndBackground() {
         val settings = FakeSettingsRepository(ThemeMode.DARK).apply { blackBackgroundState.value = true }
 

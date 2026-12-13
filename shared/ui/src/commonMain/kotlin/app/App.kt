@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
+import com.haithamassoli.aywabayan.ui.tour.AppTour
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -43,7 +44,12 @@ fun App() {
                 if (storedThemeMode != null) {
                     StartupPrewarmEffect(packState)
                     PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                        AyWaBayanNavDisplay()
+                        val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
+                        when (completed) {
+                            null -> Unit
+                            false -> AppTour(onClose = viewModel::completeTour)
+                            true -> AyWaBayanNavDisplay()
+                        }
                     }
                 }
             }

@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -124,33 +123,10 @@ class MemorizationTest {
     }
 
     @Test
-    fun theTourMovesOnOnlyWhenEachGestureIsDone() =
-        runTest {
-            val practice = session()
-            assertEquals(CoachStep.PEEK, practice.tour.step)
-            practice.toggle(next.ayah)
-            assertEquals(CoachStep.PEEK, practice.tour.step)
-            practice.peek(first, this)
-            assertEquals(CoachStep.AYAH, practice.tour.step)
-            practice.toggle(next.ayah)
-            assertEquals(CoachStep.MARK, practice.tour.step)
-            practice.marks.toggle(second)
-            assertEquals(CoachStep.STEP, practice.tour.step)
-            assertFalse(stored.introduced)
-            practice.step(true)
-            assertNull(practice.tour.step)
-            assertTrue(stored.introduced)
-            assertNull(session().tour.step)
-        }
-
-    @Test
-    fun replayingTheTourFromSettingsRestartsItWithoutLosingMarks() {
-        stored = MemorizationPreferences(introduced = true)
+    fun changingTheDefaultColorKeepsExistingMarks() {
         val practice = session()
         practice.marks.toggle(first)
-        assertNull(practice.tour.step)
-        practice.adopt(stored.copy(introduced = false, defaultColor = MarkColor.BLUE))
-        assertEquals(CoachStep.PEEK, practice.tour.step)
+        practice.adopt(stored.copy(defaultColor = MarkColor.BLUE))
         assertEquals(MarkColor.ORANGE, practice.marks.color(first))
         practice.marks.toggle(second)
         assertEquals(MarkColor.BLUE, practice.marks.color(second))
@@ -169,13 +145,12 @@ class MemorizationTest {
     }
 
     @Test
-    fun theTourAndTheExerciseOutliveWhatRebuildsThePage() =
+    fun theExerciseSurvivesRebuildingTheSamePage() =
         runTest {
             val sessions = PracticeSessions({ stored }) { stored = it }
             val page = sessions.of(1, words)
             page.peek(first, this)
             page.toggle(next.ayah)
-            assertEquals(CoachStep.MARK, page.tour.step)
             // Back from the settings: the same exercise, with the preferences changed there.
             stored = stored.copy(byWord = true)
             val back = sessions.of(1, words)
@@ -183,11 +158,8 @@ class MemorizationTest {
             assertTrue(back.options.byWord)
             assertTrue(back.visible(next))
             assertFalse(back.peeking(first))
-            // A page turn: a fresh exercise, but the tour goes on.
+            // A page turn starts a fresh exercise.
             val turned = sessions.of(2, listOf(WordRef(AyahKey(1, 3), 1)))
             assertFalse(turned.visible(next))
-            assertEquals(CoachStep.MARK, turned.tour.step)
-            turned.tour.finish()
-            assertNull(sessions.of(3, words).tour.step)
         }
 }

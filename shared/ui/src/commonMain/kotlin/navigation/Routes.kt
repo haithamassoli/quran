@@ -32,6 +32,9 @@ internal data object TafsirPickerRoute : Route
 @Serializable
 internal data object SettingsRoute : Route
 
+@Serializable
+internal data object TourRoute : Route
+
 /** Tells the saved-state machinery how to (de)serialize the [NavKey]s on the back stack. */
 internal val navSavedStateConfiguration =
     SavedStateConfiguration {
@@ -43,6 +46,7 @@ internal val navSavedStateConfiguration =
                     subclass(TafsirManagerRoute::class, TafsirManagerRoute.serializer())
                     subclass(TafsirPickerRoute::class, TafsirPickerRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
+                    subclass(TourRoute::class, TourRoute.serializer())
                 }
             }
     }

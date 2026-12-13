@@ -27,8 +27,6 @@ internal class Memorization(
     val words: List<WordRef>,
     initial: MemorizationPreferences,
     private val save: (MemorizationPreferences) -> Unit,
-    tourStart: CoachStep? = if (initial.introduced) null else CoachStep.entries.first(),
-    tourMoved: (CoachStep?) -> Unit = {},
 ) {
     var options by mutableStateOf(initial)
         private set
@@ -39,15 +37,9 @@ internal class Memorization(
     private val peeks = mutableStateSetOf<WordRef>()
     private val timers = mutableMapOf<WordRef, Job>()
 
-    /** The first-visit tour, taught on this page from where the last page left it. Its end is remembered. */
-    val tour =
-        PracticeTour(tourStart, tourMoved) {
-            if (!options.introduced) configure(options.copy(introduced = true))
-        }
-
     /** The marks of this page's words; every change is saved with the other preferences. */
     val marks =
-        PracticeMarks(page, words, initial.marks, { options }, ::configure) { tour.learned(CoachStep.MARK) }
+        PracticeMarks(page, words, initial.marks, { options }, ::configure)
 
     fun visible(word: WordRef): Boolean = word in revealed || peeking(word)
 
@@ -66,7 +58,6 @@ internal class Memorization(
     fun adopt(value: MemorizationPreferences) {
         options = value
         marks.sync(value.marks)
-        tour.sync(value.introduced)
         timers.values.forEach(Job::cancel)
         timers.clear()
         peeks.clear()
@@ -85,7 +76,6 @@ internal class Memorization(
                 peeks.remove(word)
                 timers.remove(word)
             }
-        tour.learned(CoachStep.PEEK)
     }
 
     fun reveal(word: WordRef) {
@@ -111,14 +101,12 @@ internal class Memorization(
             revealed.addAll(group)
         }
         peeks.removeAll(group)
-        tour.learned(CoachStep.AYAH)
     }
 
     /** The show (`forward`) and hide buttons: the next hidden ayah or word, or the last revealed one. */
     fun step(forward: Boolean) {
         playing = false
         val target = if (forward) words.firstOrNull { it !in revealed } else words.lastOrNull { it in revealed }
-        tour.learned(CoachStep.STEP)
         target ?: return
         val group = if (options.byWord) listOf(target) else words.filter { it.ayah == target.ayah }
         if (forward) revealed.addAll(group) else revealed.removeAll(group.toSet())
@@ -162,14 +150,13 @@ private const val PEEK_MILLIS = 2000L
 
 /**
  * The exercise of the page on screen, kept while the reader visits another screen (the settings, from the menu)
- * and comes back, when the reader rebuilds it. A page turn starts a fresh exercise; the tour goes on where it was.
+ * and comes back, when the reader rebuilds it. A page turn starts a fresh exercise.
  */
 internal class PracticeSessions(
     private val options: () -> MemorizationPreferences,
     private val save: (MemorizationPreferences) -> Unit,
 ) {
     private var current: Memorization? = null
-    private var tourStep = CoachStep.entries.first()
 
     fun of(
         page: Int,
@@ -178,9 +165,7 @@ internal class PracticeSessions(
         val latest = options()
         val kept = current?.takeIf { it.page == page && it.words == words }
         kept?.adopt(latest)
-        return kept ?: Memorization(page, words, latest, save, tourStep.takeUnless { latest.introduced }) {
-            tourStep = it ?: CoachStep.entries.first()
-        }.also { current = it }
+        return kept ?: Memorization(page, words, latest, save).also { current = it }
     }
 }
 

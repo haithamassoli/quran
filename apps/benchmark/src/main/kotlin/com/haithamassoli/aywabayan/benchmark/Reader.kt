@@ -22,6 +22,7 @@ internal const val START_PAGE = 300
 // The labels, as in shared/ui/src/commonMain/composeResources/values.
 internal const val INDEX = "الفهرس"
 internal const val QUARTERS = "الأرباع"
+private const val SKIP_TOUR = "تخطّي الجولة"
 private const val SEARCH = "البحث"
 private const val READING_MODE = "وضع القراءة"
 private const val TAFSIR_MODE = "وضع التفسير"
@@ -87,8 +88,12 @@ internal fun UiDevice.showBars() {
             wait(Until.gone(By.text(PACK_PREPARING)), LAUNCH_TIMEOUT_MS)
             continue
         }
-        // A tap on the page toggles the bars; on the empty background before the reader opens it does nothing.
-        tapCentre()
+        if (hasObject(By.text(SKIP_TOUR))) {
+            find(By.text(SKIP_TOUR)).click()
+        } else {
+            // A tap on the page toggles the bars. On the empty background before the reader opens it does nothing.
+            tapCentre()
+        }
         if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
             // The bars slide in: a click before they stop would miss its button.
             SystemClock.sleep(BARS_ANIMATION_MS)

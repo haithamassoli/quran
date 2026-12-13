@@ -18,19 +18,9 @@
     <string name="practice_settings">إعدادات الحفظ</string>
     <string name="practice_exit">إنهاء وضع الحفظ</string>
     <string name="practice_unmark">إزالة العلامة</string>
-    <string name="practice_skip">تخطَّ</string>
     <string name="practice_mark_label">سورة %1$s · الآية %2$s · الصفحة %3$s</string>
     <string name="practice_no_marks">لم تعلّم أي كلمة بعد. المس كلمة مرتين أثناء الحفظ لتعليمها.</string>
     <string name="practice_gray">الرمادي</string>
-    <string name="practice_coach_peek_title">المس كلمة لتلمحها</string>
-    <string name="practice_coach_peek_hint">تظهر ثانيتين بلون مختلف ثم تختفي، فتعرف أين احتجت إلى تذكير.</string>
-    <string name="practice_coach_ayah_title">المس رقم آية</string>
-    <string name="practice_coach_ayah_hint">لتظهر الآية كاملة، والمسه مرة أخرى لإخفائها. ومرّر إصبعك على الكلمات لتبقى ظاهرة.</string>
-    <string name="practice_coach_mark_title">المس كلمة مرتين</string>
-    <string name="practice_coach_mark_hint">لتعلّمها موضعَ ضعف تعود إليه. اضغط عليها مطوّلًا لاختيار لونها.</string>
-    <string name="practice_coach_step_title">اضغط ＋ أسفل الشاشة</string>
-    <string name="practice_coach_step_hint">لإظهار الآية التالية، و− لإخفائها. اضغط مطوّلًا على أحدهما للصفحة كاملة.</string>
-    <string name="practice_coach_step_word_hint">لإظهار الكلمة التالية، و− لإخفائها. اضغط مطوّلًا على أحدهما للصفحة كاملة.</string>
     <string name="practice_category">الحفظ</string>
     <string name="practice_default_color">اللون الأساسي للعلامات</string>
     <string name="practice_pace">مدة الإظهار التلقائي</string>
@@ -39,7 +29,4 @@
     <string name="practice_pace_shorter">تقليل المدة</string>
     <string name="practice_by_word">إظهار كلمة كلمة</string>
     <string name="practice_by_word_summary">يُظهر زرا ＋ و− كلمة واحدة بدل آية كاملة.</string>
-    <string name="practice_tour">جولة في وضع الحفظ</string>
-    <string name="practice_tour_summary">تعرض الإيماءات على الصفحة نفسها.</string>
-    <string name="practice_tour_pending">ستظهر الجولة حين تفتح وضع الحفظ.</string>
 </resources>

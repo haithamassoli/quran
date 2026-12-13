@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
+import com.haithamassoli.aywabayan.ui.tour.AppTour
 
 @Composable
 internal fun AyWaBayanNavDisplay() {
@@ -55,7 +56,10 @@ internal fun AyWaBayanNavDisplay() {
                     TafsirManagerScreen(onBack = { backStack.pop() })
                 }
                 entry<SettingsRoute> {
-                    SettingsScreen(onBack = { backStack.pop() })
+                    SettingsScreen(onBack = { backStack.pop() }, onOpenTour = { backStack.add(TourRoute) })
+                }
+                entry<TourRoute> {
+                    AppTour(onClose = { backStack.pop() }, replay = true)
                 }
             },
     )

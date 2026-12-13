@@ -9,6 +9,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeSettingsRepository(
     initial: ThemeMode = ThemeMode.Default,
 ) : SettingsRepository {
+    var failTourWrite = false
+    override val tourCompleted = MutableStateFlow(false)
+
+    override suspend fun completeTour(): Boolean {
+        if (failTourWrite) return false
+        tourCompleted.value = true
+        return true
+    }
+
     override val keepAwake = MutableStateFlow(true)
 
     override suspend fun setKeepAwake(enabled: Boolean) {
@@ -16,10 +25,6 @@ internal class FakeSettingsRepository(
     }
 
     override val memorization = MutableStateFlow(MemorizationPreferences())
-
-    override suspend fun setMemorization(value: MemorizationPreferences) {
-        memorization.value = value
-    }
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         memorization.value = transform(memorization.value)

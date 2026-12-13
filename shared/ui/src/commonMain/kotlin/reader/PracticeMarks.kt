@@ -17,7 +17,6 @@ internal class PracticeMarks(
     initial: Map<String, WordMark>,
     private val read: () -> MemorizationPreferences,
     private val write: (MemorizationPreferences) -> Unit,
-    private val marked: () -> Unit,
 ) {
     private val colors = mutableStateMapOf<WordRef, MarkColor>()
 
@@ -39,7 +38,6 @@ internal class PracticeMarks(
         colors[word] = color
         val options = read()
         write(options.copy(marks = options.marks + (word.toString() to WordMark(page, color))))
-        marked()
     }
 
     /** Removes a mark by its saved key, on this page or another. */

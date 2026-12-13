@@ -38,6 +38,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_version
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
+import com.haithamassoli.aywabayan.ui.resources.tour_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -45,6 +46,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 internal fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenTour: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -104,6 +106,7 @@ internal fun SettingsScreen(
             SettingsCategoryDivider()
 
             SettingsCategory(stringResource(Res.string.settings_category_other))
+            SettingsRow(title = stringResource(Res.string.tour_title), onClick = onOpenTour)
             SettingsRow(
                 title = stringResource(Res.string.settings_about),
                 summary = stringResource(Res.string.settings_version, version),
