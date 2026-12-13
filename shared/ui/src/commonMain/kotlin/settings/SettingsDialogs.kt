@@ -2,28 +2,16 @@ package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.about_ayah
@@ -31,9 +19,7 @@ import com.haithamassoli.aywabayan.ui.resources.about_mushaf
 import com.haithamassoli.aywabayan.ui.resources.about_surah
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.settings_about
-import com.haithamassoli.aywabayan.ui.resources.settings_dialog_cancel
 import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
-import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_version
 import org.jetbrains.compose.resources.stringResource
 
@@ -54,47 +40,6 @@ private fun AyahDialog(
         text = content,
         containerColor = colors.groupedBackground,
     )
-}
-
-/** The المظهر picker: system, light or dark. Picking one applies it and closes the dialog. */
-@Composable
-internal fun ThemeDialog(
-    selected: ThemeMode,
-    onSelect: (ThemeMode) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    AyahDialog(
-        title = stringResource(Res.string.settings_theme),
-        dismissLabel = stringResource(Res.string.settings_dialog_cancel),
-        onDismiss = onDismiss,
-    ) {
-        Column(modifier = Modifier.selectableGroup()) {
-            ThemeMode.entries.forEach { mode ->
-                Row(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            // The whole row is one radio button for accessibility services and for touch.
-                            .selectable(
-                                selected = mode == selected,
-                                onClick = { onSelect(mode) },
-                                role = Role.RadioButton,
-                            ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(
-                        selected = mode == selected,
-                        onClick = null,
-                        colors = RadioButtonDefaults.colors(selectedColor = colors.tint, unselectedColor = colors.tint),
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Text(text = themeLabel(mode), color = colors.textLegacy, fontSize = 16.sp)
-                }
-            }
-        }
-    }
 }
 
 /**
