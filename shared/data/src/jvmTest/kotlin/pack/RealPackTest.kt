@@ -76,6 +76,7 @@ class RealPackTest {
         runBlocking<Unit> {
             if (directory != null && File(directory, MANIFEST_FILE_NAME).isFile) {
                 databases.core.close()
+                databases.coreSearch.close()
                 databases.study.close()
             }
             scope.cancel()
@@ -419,9 +420,21 @@ class RealPackTest {
         }
 
     @Test
+    fun juzPreviewsMatchTheFullSearchIndex() =
+        runBlocking<Unit> {
+            val repository = SqliteSearchRepository(databases.core, databases.coreSearch)
+            val index = QuranSearch(repository.searchableAyahs())
+            for (juz in mushaf.juzs()) {
+                val preview = assertNotNull(repository.searchableAyah(juz.start))
+                // A mismatch should name the juz without printing either text in the test log.
+                assertTrue(preview == index.ayah(juz.start), "Wrong opening ayah for juz ${juz.number}")
+            }
+        }
+
+    @Test
     fun everyAyahIsFoundByItsOwnText() =
         runBlocking<Unit> {
-            val ayahs = SqliteSearchRepository(databases.core).searchableAyahs()
+            val ayahs = SqliteSearchRepository(databases.core, databases.coreSearch).searchableAyahs()
             val search = QuranSearch(ayahs)
 
             assertEquals(Surahs.all.sumOf { it.ayahCount }, ayahs.size)

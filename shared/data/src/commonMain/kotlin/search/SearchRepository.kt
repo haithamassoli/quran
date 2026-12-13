@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.search
 
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 
 /**
@@ -8,6 +9,9 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
  * [com.haithamassoli.aywabayan.data.pack.DataPackState.Ready] first.
  */
 interface SearchRepository {
+    /** A reference or the opening ayah of a juz, without loading the full text index. */
+    suspend fun searchableAyah(key: AyahKey): SearchableAyah?
+
     /** All 6,236 ayahs in mushaf order. A few megabytes of text: read once, when the search first needs it. */
     suspend fun searchableAyahs(): List<SearchableAyah>
 }

@@ -4,12 +4,14 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.mushaf.QuarterEntry
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.core.search.QuranSearchResult
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -108,9 +110,9 @@ internal sealed interface SearchHit {
 /**
  * The reader's search ([QuranSearch]): pages, surahs, ajza', ayahs and quarters found by one field.
  *
- * The text of the mushaf is read and indexed when the search first opens, not with the reader, and is then kept
- * (a few megabytes) for as long as the reader lives, so that the search opens again at once, with its last query. Each query waits for typing to pause ([TYPING_DEBOUNCE]) and runs on
- * [searchDispatcher]; a newer query cancels an older one.
+ * Only an Arabic text query needs the whole mushaf. Start that read during the typing pause and keep it
+ * for the lifetime of the reader. A page number, a reference or a Latin name needs at most one ayah.
+ * Each query waits for typing to pause ([TYPING_DEBOUNCE]) and runs on [searchDispatcher].
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 internal class SearchViewModel(
@@ -127,7 +129,7 @@ internal class SearchViewModel(
 
     // Replaced by a fresh one when a read fails, so that the next query tries again (after a pack reinstall, say).
     // Only touched on the main thread, by viewModelScope.
-    private var index: Deferred<SearchIndex?> = readIndex()
+    private var index: Deferred<SearchIndex?> = fullIndex()
 
     val state: StateFlow<SearchUiState> =
         mutableQuery
@@ -139,8 +141,9 @@ internal class SearchViewModel(
                     emit(SearchUiState.Idle)
                     return@transformLatest
                 }
-                if (!index.isCompleted) emit(SearchUiState.Loading)
-                val ready = awaitIndex()
+                val fullText = needsFullText(query)
+                if (fullText && !index.isCompleted) emit(SearchUiState.Loading)
+                val ready = if (fullText) awaitIndex() else navigationIndex(query)
                 if (ready == null) {
                     emit(SearchUiState.Failed)
                 } else {
@@ -149,32 +152,41 @@ internal class SearchViewModel(
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState.Idle)
 
     fun onQueryChange(text: String) {
+        if (needsFullText(text)) index.start()
         mutableQuery.value = text
-    }
-
-    /** Starts reading the text of the mushaf ahead of the first query, e.g. when the field opens. */
-    fun prepare() {
-        index.start()
     }
 
     /** The page the keyboard's search key opens for the current query, if it is a page number alone. */
     fun submittedPage(): Int? = QuranSearch.pageNumberOf(mutableQuery.value)
 
-    private fun readIndex(): Deferred<SearchIndex?> =
-        viewModelScope.async(start = CoroutineStart.LAZY) {
-            logger.loadOrNull("the text of the mushaf") {
-                val ayahs = search.searchableAyahs()
-                val surahs = mushaf.surahs()
-                val juzs = mushaf.juzs()
-                val quarters = mushaf.quarters()
-                // Normalising 6,236 ayahs takes a moment: off the main thread.
-                withContext(searchDispatcher) { SearchIndex(QuranSearch(ayahs), surahs, juzs, quarters) }
-            }
+    // Arabic-Indic digits also lie in the Arabic block, including while typing an incomplete reference.
+    private fun needsFullText(query: String): Boolean = query.any { ArabicNormalizer.isArabic(it) && !it.isDigit() }
+
+    private fun fullIndex(): Deferred<SearchIndex?> =
+        viewModelScope.async(start = CoroutineStart.LAZY) { readIndex { search.searchableAyahs() } }
+
+    private suspend fun navigationIndex(query: String): SearchIndex? {
+        // Reuse a successful text search, but never make a page jump wait for one still being built.
+        if (index.isCompleted) awaitIndex()?.let { return it }
+        return readIndex { juzs ->
+            val number = QuranSearch.pageNumberOf(query)
+            val key = AyahKey.parse(query) ?: juzs.firstOrNull { it.number == number }?.start
+            listOfNotNull(key?.let { search.searchableAyah(it) })
+        }
+    }
+
+    private suspend fun readIndex(ayahsFor: suspend (List<JuzEntry>) -> List<SearchableAyah>): SearchIndex? =
+        logger.loadOrNull("the text of the mushaf") {
+            val juzs = mushaf.juzs()
+            val ayahs = ayahsFor(juzs)
+            val surahs = mushaf.surahs()
+            val quarters = mushaf.quarters()
+            withContext(searchDispatcher) { SearchIndex(QuranSearch(ayahs), surahs, juzs, quarters) }
         }
 
     private suspend fun awaitIndex(): SearchIndex? {
         val current = index
-        return current.await().also { if (it == null && index === current) index = readIndex() }
+        return current.await().also { if (it == null && index === current) index = fullIndex() }
     }
 
     private companion object {

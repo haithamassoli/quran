@@ -14,10 +14,20 @@ import kotlin.test.assertEquals
 class SqliteSearchRepositoryTest {
     private val file = FixtureDatabases.create("core.sql", coreFixtureRows)
     private val database = ReadOnlyDatabase { file.path }
-    private val repository = SqliteSearchRepository(database)
+    private val repository = SqliteSearchRepository(core = database, coreSearch = database)
 
     @AfterTest
     fun closeDatabase() = runBlocking<Unit> { database.close() }
+
+    @Test
+    fun looksUpOneAyahWithBothTextsOrNullWhenMissing() =
+        runTest {
+            val key = AyahKey(2, 255)
+            val unavailable = ReadOnlyDatabase { error("A lookup must not use the full-text connection") }
+            val lookup = SqliteSearchRepository(core = database, coreSearch = unavailable)
+            assertEquals(repository.searchableAyahs().single { it.key == key }, lookup.searchableAyah(key))
+            assertEquals(null, lookup.searchableAyah(AyahKey(1, 1)))
+        }
 
     @Test
     fun readsEveryAyahInMushafOrderWithItsPageAndBothTexts() =
