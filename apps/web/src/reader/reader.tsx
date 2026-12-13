@@ -36,7 +36,7 @@ import {
 } from "./features";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
-import { Continuous, loadPage, Retry } from "./pages";
+import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, SettingsSheet, Tour, usePreferences } from "./settings";
 import { useTafsir } from "./study/choices";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
@@ -130,6 +130,20 @@ type Overlay =
   | "tour"
   | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word };
 
+function useWideLandscape() {
+  const [query] = useState(() =>
+    matchMedia("(orientation: landscape) and (min-width: 900px) and (min-height: 600px)"),
+  );
+  const [wide, setWide] = useState(query.matches);
+  useEffect(() => {
+    const update = () => setWide(query.matches);
+    query.addEventListener("change", update);
+    update();
+    return () => query.removeEventListener("change", update);
+  }, [query]);
+  return wide;
+}
+
 function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const t = useTranslations("Reader");
   const { catalog } = initial;
@@ -146,6 +160,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [overlay, open] = useState<Overlay | undefined>(tour ? "tour" : undefined);
   const preferences = usePreferences();
   const { prefs } = preferences;
+  const wide = useWideLandscape();
+  const spread = wide && mode === "reading" && !prefs.vertical && !zoomed;
+  const step = spread ? 2 : 1;
+  const firstPage = (n: number) => n - ((n - 1) % step);
+  const first = firstPage(page.page);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
   const pending = useRef(page.page);
@@ -206,8 +225,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         if (mode === "practice") choose("reading");
         else show(true);
       }
-      if (e.key === "ArrowLeft") goTo(pending.current + 1);
-      if (e.key === "ArrowRight") goTo(pending.current - 1);
+      if (e.key === "ArrowLeft") goTo(firstPage(pending.current) + step);
+      if (e.key === "ArrowRight") goTo(firstPage(pending.current) - step);
       if (mode !== "practice" && e.key === "/") {
         e.preventDefault();
         open("search");
@@ -349,7 +368,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(p.clientY - touch.current.y) * 1.4)
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
-            else if (!prefs.vertical || mode === "tafsir") goTo(page.page + (dx > 0 ? 1 : -1));
+            else if (!prefs.vertical || mode === "tafsir") goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
@@ -373,6 +392,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               )}
               {prefs.vertical ? (
                 <Continuous {...mushaf} onScrollTo={goTo} />
+              ) : spread ? (
+                <Spread {...mushaf} />
               ) : (
                 <Mushaf {...mushaf} />
               )}
@@ -381,7 +402,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         </div>
       )}
       {mode !== "practice" && (
-        <PageSlider page={page.page} catalog={catalog} visible={visible} goTo={goTo} />
+        <PageSlider
+          previous={first - step}
+          next={first + step}
+          page={page.page}
+          catalog={catalog}
+          visible={visible}
+          goTo={goTo}
+        />
       )}
       {overlay === "tour" && (
         <Tour
@@ -424,11 +452,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
 }
 
 function PageSlider({
+  previous,
+  next,
   page,
   catalog,
   visible,
   goTo,
 }: {
+  previous: number;
+  next: number;
   page: number;
   catalog: Catalog;
   visible: boolean;
@@ -457,9 +489,9 @@ function PageSlider({
       <button
         type="button"
         className="icon-btn"
-        disabled={page === 1}
+        disabled={previous < 1}
         aria-label={t("previous")}
-        onClick={() => goTo(page - 1)}
+        onClick={() => goTo(previous)}
       >
         <ChevronLeft className="rtl:rotate-180" />
       </button>
@@ -487,9 +519,9 @@ function PageSlider({
       <button
         type="button"
         className="icon-btn"
-        disabled={page === 604}
+        disabled={next > 604}
         aria-label={t("next")}
-        onClick={() => goTo(page + 1)}
+        onClick={() => goTo(next)}
       >
         <ChevronRight className="rtl:rotate-180" />
       </button>

@@ -175,6 +175,23 @@
 .reader-stage > .mushaf {
   width: min(100%, 58.7cqh, 43rem);
 }
+.mushaf-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  width: min(100%, calc(117.4cqh + 2rem), 88rem);
+  pointer-events: none;
+}
+.mushaf-spread > div {
+  position: relative;
+  display: grid;
+}
+.mushaf-spread button {
+  pointer-events: auto;
+}
+.mushaf-spread .mushaf {
+  width: 100%;
+}
 .mushaf header,
 .mushaf footer {
   height: 5.5cqw;
