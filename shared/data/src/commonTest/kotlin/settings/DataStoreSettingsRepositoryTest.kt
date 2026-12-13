@@ -15,7 +15,7 @@ class DataStoreSettingsRepositoryTest {
             val store = InMemoryPreferencesDataStore()
             val repository = DataStoreSettingsRepository(store)
             assertEquals(MemorizationPreferences(), repository.memorization.first())
-            val value = MemorizationPreferences(true, 9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
+            val value = MemorizationPreferences(9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
             assertEquals(true, repository.keepAwake.first())
             repository.setKeepAwake(false)
             repository.setMemorization(value)
@@ -27,12 +27,13 @@ class DataStoreSettingsRepositoryTest {
     fun editingMarksPreservesThePreviousScreenPreference() =
         runTest {
             val key = stringPreferencesKey("memorization")
-            val old = """{"keepAwake":false,"introduced":true}"""
+            val old = """{"keepAwake":false,"introduced":true,"tenths":15}"""
             val store = InMemoryPreferencesDataStore(preferencesOf(key to old))
             val repository = DataStoreSettingsRepository(store)
             assertEquals(false, repository.keepAwake.first())
             val practice = repository.memorization.first()
-            assertEquals(true, practice.introduced)
+            assertEquals(15, practice.tenths)
+            assertEquals(false, repository.tourCompleted.first())
             repository.setMemorization(practice.copy(tenths = 8))
             assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
         }
@@ -49,6 +50,20 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(marks, stored.marks)
             assertEquals(true, stored.byWord)
             assertEquals(MarkColor.BLUE, stored.defaultColor)
+        }
+
+    @Test
+    fun completingTheAppTourSurvivesRestartAndKeepsLegacyMarks() =
+        runTest {
+            val old = """{"introduced":true,"marks":{"1:1:2":{"page":1,"color":"BLUE"}}}"""
+            val store = InMemoryPreferencesDataStore(preferencesOf(stringPreferencesKey("memorization") to old))
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(false, repository.tourCompleted.first())
+            repository.completeTour()
+            repository.updateMemorization { it.copy(byWord = true) }
+            val reopened = DataStoreSettingsRepository(store)
+            assertEquals(true, reopened.tourCompleted.first())
+            assertEquals(WordMark(1, MarkColor.BLUE), reopened.memorization.first().marks["1:1:2"])
         }
 
     private val themeKey = stringPreferencesKey("theme_mode")

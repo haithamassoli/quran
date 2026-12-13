@@ -2,12 +2,16 @@ package com.haithamassoli.aywabayan.ui.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -16,7 +20,7 @@ import kotlinx.coroutines.launch
  * so the databases are being copied while the first frame is drawn.
  */
 class AppViewModel(
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     private val dataPack: DataPack,
 ) : ViewModel() {
     /** The theme the reader picked; `null` until it has been read from storage. */
@@ -30,8 +34,20 @@ class AppViewModel(
     /** Whether the data pack is ready; the app shows its screens only once it is [DataPackState.Ready]. */
     val packState: StateFlow<DataPackState> = dataPack.state
 
+    // Read once so that a later preference edit cannot interrupt a reader, even if saving failed.
+    private val completed = MutableStateFlow<Boolean?>(null)
+    val tourCompleted: StateFlow<Boolean?> = completed.asStateFlow()
+
     init {
         installPack()
+        viewModelScope.launch { completed.value = settingsRepository.tourCompleted.first() }
+    }
+
+    fun completeTour() {
+        completed.value = true
+        viewModelScope.launch {
+            if (!settingsRepository.completeTour()) Logger.w { "Could not save tour completion" }
+        }
     }
 
     /** Checks the pack again after it was [DataPackState.Failed] (e.g. the disk was full). */

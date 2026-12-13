@@ -33,6 +33,17 @@ internal class DataStoreSettingsRepository(
     private val preferences: Flow<Preferences> =
         dataStore.data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
 
+    override val tourCompleted: Flow<Boolean> =
+        preferences.map { it[TOUR_COMPLETED] ?: false }.distinctUntilChanged()
+
+    override suspend fun completeTour(): Boolean =
+        try {
+            dataStore.edit { it[TOUR_COMPLETED] = true }
+            true
+        } catch (_: IOException) {
+            false
+        }
+
     override val keepAwake: Flow<Boolean> =
         preferences
             .map { it[KEEP_AWAKE] to it[MEMORIZATION] }
@@ -46,10 +57,6 @@ internal class DataStoreSettingsRepository(
 
     override val memorization: Flow<MemorizationPreferences> =
         preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice)
-
-    override suspend fun setMemorization(value: MemorizationPreferences) {
-        updateMemorization { value }
-    }
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         dataStore.edit {
@@ -126,6 +133,7 @@ internal class DataStoreSettingsRepository(
     }
 
     private companion object {
+        val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
         val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
         val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")

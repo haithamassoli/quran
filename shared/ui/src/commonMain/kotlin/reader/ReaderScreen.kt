@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
@@ -380,15 +379,6 @@ private fun BoxScope.ReaderControls(
         title = { ModeTitle(mode, onOpenTafsirPicker, select) },
     )
     if (practice != null) {
-        if (practice.recitation.phase == Recitation.Phase.IDLE) {
-            PracticeCoach(
-                practice,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.stableNavigationBars)
-                    .padding(bottom = BarHeight + 12.dp),
-            )
-        }
         PracticeBar(
             practice,
             paused = obscured || pagerState.isScrollInProgress,

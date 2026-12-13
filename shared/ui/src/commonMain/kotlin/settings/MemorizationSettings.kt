@@ -21,9 +21,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_pace
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_longer
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_shorter
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_summary
-import com.haithamassoli.aywabayan.ui.resources.practice_tour
-import com.haithamassoli.aywabayan.ui.resources.practice_tour_pending
-import com.haithamassoli.aywabayan.ui.resources.practice_tour_summary
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -63,14 +60,6 @@ internal fun MemorizationSettings(
         summary = stringResource(Res.string.practice_by_word_summary),
         checked = options.byWord,
         onCheckedChange = { enabled -> update { it.copy(byWord = enabled) } },
-    )
-    SettingsRow(
-        title = stringResource(Res.string.practice_tour),
-        summary =
-            stringResource(
-                if (options.introduced) Res.string.practice_tour_summary else Res.string.practice_tour_pending,
-            ),
-        onClick = { update { it.copy(introduced = false) } },
     )
 }
 

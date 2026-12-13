@@ -4,6 +4,12 @@ import kotlinx.coroutines.flow.Flow
 
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository {
+    /** Shared by all reader modes, independent of any previous memorization tips. */
+    val tourCompleted: Flow<Boolean>
+
+    /** Returns false on a storage error so the current session can still continue. */
+    suspend fun completeTour(): Boolean
+
     /** Prevent dimming while the reader is in the foreground, in any mode. */
     val keepAwake: Flow<Boolean>
 
@@ -11,7 +17,9 @@ interface SettingsRepository {
 
     val memorization: Flow<MemorizationPreferences>
 
-    suspend fun setMemorization(value: MemorizationPreferences)
+    suspend fun setMemorization(value: MemorizationPreferences) {
+        updateMemorization { value }
+    }
 
     /** Changes the stored preferences in one transaction, for edits that must not drop a concurrent mark. */
     suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences)
