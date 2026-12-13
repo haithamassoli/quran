@@ -1,8 +1,12 @@
+![Ay wa Bayan](docs/store/feature.jpg)
+
 # Ay wa Bayan · آي وبيان
 
 [العربية](README.md) · English
 
 Read the Quran, explore tafsir and review what you’ve memorized on the web, Android and iOS. The app has an Arabic interface and opens where you left off.
+
+[Download Android 1.0.0 (APK)](https://github.com/haithamassoli/quran/releases/download/v1.0.0/AyWaBayan-1.0.0-1.apk) · [Store artwork and copy](docs/store/README.md) · [Android releases](docs/android-release.md)
 
 ## Screenshots
 
@@ -31,6 +35,19 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 - **Explore tafsir** — Long-press a verse number and choose «المكتبة» to read its commentary, or switch to tafsir mode to read along with a book of your choice.
 - **Practice from memory** — Hide the text and reveal it one word or verse at a time. Tap a blank for a two-second hint or double-tap to mark a word for later review.
 
+## Books and recitation
+
+The Android release includes 604 pages and six offline commentaries (Al-Mukhtasar, Al-Muyassar,
+Al-Sa‘di, Al-Baghawi, Ibn Kathir and Al-Tabari). The mobile library can download
+[29 additional books](shared/core/src/commonMain/kotlin/study/DownloadableTafsirs.kt) from Wahy,
+including works on grammar, vocabulary, recitation and occasions of revelation.
+The [Arabic guide](README.md) lists every title.
+
+On Android and iOS, select a passage in memorization mode and tap the microphone.
+[Tilawa](https://github.com/yazinsai/tilawa) 2.4.0 Lite downloads about 34 MB on first use.
+It follows the selected passage on device with telemetry and recording disabled. Review flagged
+words at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
+
 ## Contributing
 
 Android and iOS share application logic through Kotlin Multiplatform and a user interface built with Compose Multiplatform.
@@ -46,3 +63,5 @@ Both builds require JDK 21 and Android SDK Platform 37. For iOS, you’ll also n
 ## Content sources
 
 The app uses [data from Surah and Ayah](tools/quran-data/README.md) with permission from their owners.
+
+A code license has yet to be selected. Content, fonts and models retain their respective rights.
