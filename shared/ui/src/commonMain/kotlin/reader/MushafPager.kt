@@ -1,11 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.systemGestures
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -64,16 +59,9 @@ internal fun MushafPager(
     // recompose the pager.
     val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        // A stroke can start on the outermost word. Keep it outside the system back gesture area.
-        val viewport =
-            if (practice == null) {
-                modifier
-            } else {
-                modifier.windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
-            }
         HorizontalPager(
             state = state,
-            modifier = viewport.fillMaxSize(),
+            modifier = modifier.fillMaxSize(),
             userScrollEnabled = practice == null,
             beyondViewportPageCount = 1,
             key = { it },

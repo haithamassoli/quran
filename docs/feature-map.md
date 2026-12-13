@@ -53,7 +53,7 @@ web strings in `apps/web/messages/ar.json`.
   one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
   picker.
 - **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no top bar, no system
-  bars, the page as tall as while reading (narrower by the side gesture areas); only its bottom bar stays.
+  bars, the same page width and line spacing as reading in portrait when space permits. Only the bottom bar stays.
   Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a
   word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
   the word, hidden or shown. Tap an ayah number to toggle that ayah, drag across words to reveal them. The page
