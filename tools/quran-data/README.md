@@ -16,14 +16,20 @@ two existing apps:
 The Surah app also supplies `Hafs_18.ttf` (KFGQPC HAFS Uthmanic Script v0.18), the font of the Quran text shown
 outside the page images.
 
-## Licensing
+## Sharing the pack
 
-The pack contains material from the Surah app (surahapp.com) and the Ayah app, used with the permission of their
-owners for this app. It is **not** open data. The pack, its inputs and anything derived from them must never be
-committed to this public repository. The default output folder `build/` is git-ignored, and so are
-`realm/work/` and the research folders `surahapp-re/` and `ayahapp-re/` (in the root `.gitignore`, so every clone
-has the rule). `tools/check-public-files.sh`, run by CI and the pre-commit hook, refuses databases, APKs, fonts and
-pack folders in the index. Only the build tools and the schemas live here.
+Surah and Ayah provided permission to share the data. To prepare a GitHub Release asset, run these
+commands from the repository root after building the pack. Use a fresh archive so removed files do not
+carry over from an earlier build.
+
+```sh
+(cd build/quran-pack && zip -qrFS ../quran-pack.zip quran-data -x '*/.*')
+unzip -tq build/quran-pack.zip
+```
+
+Attach `build/quran-pack.zip` to the release. To install it in a fresh checkout, run
+`unzip quran-pack.zip -d build/quran-pack` from the repository root. The manifest should then be at
+`build/quran-pack/quran-data/manifest.json`.
 
 ## Inputs
 

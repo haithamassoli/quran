@@ -64,9 +64,7 @@ pre-commit:
       stage_fixed: true
 
     - name: public-files
-      # Refuses proprietary data-pack material (databases, APKs, fonts, the
-      # research folders) and unexpectedly large files; reads the index, so
-      # staged files count. CI runs the same script.
+      # Check staged file sizes with the same script as CI.
       skip:
         - merge
         - rebase

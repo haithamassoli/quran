@@ -139,7 +139,7 @@ down the settings you found and set them back when you are done.
 ## Web app
 
 The Arabic reader uses the same page geometry, markers, fonts and study sources as Android and iOS.
-Use a production server for the offline checks. Keep screenshots with licensed material local.
+Use a production server for the offline checks.
 
 - **Launch and links.** `/` opens the six-step «جولة في التطبيق» once, then the last page (initially 1).
   Skip it or replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing

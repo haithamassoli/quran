@@ -7,9 +7,7 @@
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# Local research inputs of tools/quran-data: decompiled apps, their databases and realm dumps. Licensed,
-# proprietary material that must never be published; this entry protects every clone, unlike
-# .git/info/exclude. tools/check-public-files.sh (CI, pre-commit) refuses such files as well.
+# Local research workspaces and build artifacts
 /surahapp-re/
 /ayahapp-re/
 /quranreader-re/

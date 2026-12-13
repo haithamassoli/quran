@@ -14,15 +14,7 @@ architecture, the repository layout and every command; this file lists what you 
 
 ## Hard constraints
 
-1. **Licensed data stays on this machine.** The data pack (mushaf data, page images, fonts, tafsirs), its inputs
-   and the research folders `ayahapp-re/` and `surahapp-re/` are licensed from the Surah and Ayah apps, not open
-   data ([tools/quran-data/README.md](tools/quran-data/README.md)). Read them only when the task needs it. Unless
-   the user allows it for the case at hand, never put their content, or screenshots that show it, into committed
-   files, issues, pull requests, shared logs, other AI tools or any third-party service.
-   - Enforced: `.gitignore` keeps the research folders out of git, and `tools/check-public-files.sh` (pre-commit,
-     CI) refuses pack file types, pack folders and large files in the index.
-   - Not enforced, so on you: pack text pasted into an allowed file (a test, a fixture, a doc), and anything sent
-     outside git.
+1. **Data pack.** See [tools/quran-data/README.md](tools/quran-data/README.md) for sources and packaging.
 2. **The apps are in Arabic only and laid out right to left.** No other language and no translation folder:
    strings go in `shared/ui/src/commonMain/composeResources/values` and `apps/web/messages/ar.json`. Read
    [docs/rtl.md](docs/rtl.md) before changing a layout, a text style or an icon; `tools/check-rtl.sh` (pre-commit,
@@ -75,7 +67,7 @@ A change is done when each surface it reaches is handled. Walk this list and say
 - Gradle needs JDK 21 and an Android SDK for every task, the web build included (it compiles `@aywabayan/core`).
 - iOS builds and the `iosSimulatorArm64Test` task need macOS with Xcode. The first build compiles the Kotlin
   framework and takes several minutes.
-- The data pack is never in a git worktree or in CI. Point a worktree build at the main checkout's pack with
+- Fresh worktrees and CI start without a data pack. Point a worktree build at the main checkout's pack with
   `-Paywabayan.packDir=<main checkout>/build/quran-pack` (Gradle) or `QURAN_PACK_DIR` (Xcode, JVM tests). Real-pack
   tests skip themselves without one.
 - Git hooks (lefthook) format staged files on commit and typecheck on push.

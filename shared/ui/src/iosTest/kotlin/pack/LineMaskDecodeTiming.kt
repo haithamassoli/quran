@@ -25,7 +25,7 @@ import kotlin.time.TimeSource
  * number for changes to the decoder (tools/perf/README.md), not a pass/fail check, so it asserts only that it
  * decoded something.
  *
- * It needs the real data pack, which is licensed and never committed: Gradle forwards its `quran-data` folder as
+ * The test needs the real data pack. Gradle forwards its `quran-data` folder as
  * `QURAN_PACK_DIR` (shared/ui/build.gradle.kts). Without one (CI, a fresh worktree) the test returns at once; when
  * the pack was named explicitly (`AYWABAYAN_PACK_REQUIRED`) a missing one fails instead, as in shared/data's
  * RealPackTest. The bytes are read before timing starts, so the numbers are decode only, not file I/O.

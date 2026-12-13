@@ -7,7 +7,7 @@ import type { Catalog, ReaderPage } from "./types";
 
 // Only the server opens the two read-only databases. No pack files are copied into Next's static output.
 export function packRoot() {
-  // The licensed directory is mounted at runtime. Never trace it into a deployable build.
+  // The server resolves the pack at runtime so deployments can mount it separately.
   const root = resolve(
     /* turbopackIgnore: true */ process.env.QURAN_PACK_DIR || "../../build/quran-pack",
   );

@@ -51,7 +51,7 @@ MUSHAF = "madani-1441"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOL_DIR = Path(__file__).resolve().parent
 
-# The proprietary inputs live in git-ignored folders (surahapp-re/, ayahapp-re/) of a "research dir": the
+# The source files live in git-ignored folders (surahapp-re/, ayahapp-re/) of a "research dir": the
 # --research-dir option, else $QURAN_RESEARCH_DIR, else the main checkout of this repository (so a build from a
 # git worktree finds the folders of the main checkout).
 RESEARCH_DIR_ENV = "QURAN_RESEARCH_DIR"

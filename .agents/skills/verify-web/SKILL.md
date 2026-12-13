@@ -88,7 +88,7 @@ Check, for each page the change touches:
 - **Themes.** «فاتح», «داكن» and «ورقي» (sepia); the script sets each through `localStorage`. «حسب النظام»
   follows `prefers-color-scheme`: check it, and the theme menu itself, when you changed either.
 
-Keep screenshots in your scratch directory, not in the repository.
+Save screenshots in your scratch directory.
 
 ## 3. Report
 

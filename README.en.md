@@ -41,10 +41,8 @@ Both builds require JDK 21 and Android SDK Platform 37. For iOS, you’ll also n
 - **Android** — Run `./gradlew :apps:android:assembleDebug` from the repository root.
 - **iOS** — Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme.
 
-**A fresh checkout builds and launches with a missing data message.** Reading requires a local [data pack](tools/quran-data/README.md). See the [development guide](DEVELOPMENT.md) for setup, tests and project structure.
+**A fresh checkout builds and launches with a missing data message.** [Download the data pack](https://github.com/haithamassoli/quran/releases/download/data-2026-12-13/quran-pack.zip) and extract it into `build/quran-pack/` before building the app. See the [development guide](DEVELOPMENT.md) for setup, tests and project structure.
 
-## Code and content rights
+## Content sources
 
-The code does not yet have a licence. Only the permissions in GitHub’s terms of service apply.
-
-The app uses material from Surah and Ayah with permission from the owners. The data pack is excluded from this repository. The screenshots grant no rights to reuse or redistribute the material shown. See [content and licensing](DEVELOPMENT.md#content-and-licensing).
+The app uses [data from Surah and Ayah](tools/quran-data/README.md) with permission from their owners.

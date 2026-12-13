@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// Synthetic geometry and labels exercise the reader in CI without copying any licensed material.
+// Synthetic geometry and labels exercise the reader in CI without a data pack.
 async function reader(page: Page) {
   await page.route("**/api/mushaf/**", async (route) => {
     const url = new URL(route.request().url());
