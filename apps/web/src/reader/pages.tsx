@@ -73,6 +73,24 @@ function Neighbour({ number, ...props }: PageProps & { number: number }) {
   return page ? <Mushaf {...props} page={page} /> : null;
 }
 
+// Keep both slots in place while the other page decodes, including for links to the left page.
+export function Spread({ page, ...props }: PageProps & { page: ReaderPage }) {
+  const first = page.page % 2 ? page.page : page.page - 1;
+  return (
+    <div className="mushaf-spread">
+      {[first, first + 1].map((number) => (
+        <div key={number}>
+          {number === page.page ? (
+            <Mushaf {...props} page={page} />
+          ) : (
+            <Neighbour {...props} number={number} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
 export function Continuous({
   page,

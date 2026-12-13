@@ -180,6 +180,9 @@ Use a production server for the offline checks.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
 - **Reading.** Swipe right or press the left arrow to advance. Use the two arrows or drag
   «الانتقال إلى صفحة» for a preview. The previous arrow is disabled on 1 and the next on 604.
+  In landscape at 900 × 600 CSS pixels or larger, odd pages appear on the right and even pages
+  on the left. Arrows and swipes turn a pair at a time. Links and the slider still target an exact
+  page, which stays visible in portrait or zoom. Vertical scrolling remains single-column.
   On touch screens the bars hide automatically. Tap the page to toggle them. On wider screens
   «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» scrolls between pages.
 - **Index and search.** «الفهرس» opens on the right. Check surahs, quarters, juz headers, reading

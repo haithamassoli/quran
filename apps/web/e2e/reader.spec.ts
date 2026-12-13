@@ -59,6 +59,7 @@ async function reader(page: Page) {
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test("the tour runs once, page search and arrows persist across visits", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
   await reader(page);
   await page.goto("/");
   await button(page, "تخطّي الجولة").click();
@@ -81,10 +82,10 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
 }) => {
   await reader(page);
   await page.goto("/surah/1");
-  await page.locator("[data-word]").click();
+  await page.locator("[data-page='1'] [data-word]").click();
   await expect(page.getByText("معنى تجريبي")).toBeVisible();
   await page.keyboard.press("Escape");
-  await page.locator("[data-ayah]").click();
+  await page.locator("[data-page='1'] [data-ayah]").click();
   await button(page, "إضافة إلى المفضلة").click();
   await button(page, "إضافة ملاحظة").click();
   await expect(button(page, "حفظ")).toBeDisabled();
@@ -147,7 +148,7 @@ test("compare and recall a saved pair without revealing the page", async ({ page
     await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
   }
   await practice();
-  await page.locator("[data-ayah]").click({ delay: 650 });
+  await page.locator(".practice-stage [data-ayah]").click({ delay: 650 });
   await expect(page.getByText(/النص متطابق/)).toBeVisible();
   await button(page, "أظهر الإجابة").click();
   await expect(page.getByText("تكملة")).toBeVisible();
@@ -182,4 +183,38 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await button(page, "إزالة من المراجعة").click();
   await button(page, "إزالة من المراجعة").click();
   await expect(page.getByText(/احفظ مقارنة/)).toBeVisible();
+});
+
+test("landscape pairs pages in RTL order and keeps the linked page on rotation", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.goto("/#page-2");
+  const sheet = (n: number) => page.locator(`[data-page='${n}']`);
+  await expect(sheet(1)).toBeInViewport({ ratio: 1 });
+  await expect(sheet(2)).toBeInViewport({ ratio: 1 });
+  const right = await sheet(1).boundingBox();
+  const left = await sheet(2).boundingBox();
+  if (!right || !left) throw new Error("Both pages must be visible");
+  expect(right.x).toBeGreaterThan(left.x + left.width);
+  await expect(button(page, "الصفحة السابقة")).toBeDisabled();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.locator(".mushaf")).toHaveCount(1);
+  await expect(sheet(2)).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(sheet(1)).toBeVisible();
+  await button(page, "الصفحة التالية").click();
+  await expect(sheet(3)).toBeVisible();
+  await expect(sheet(4)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(sheet(1)).toBeVisible();
+  await button(page, "تكبير الصفحة").click();
+  await expect(page.locator(".mushaf")).toHaveCount(1);
+  await button(page, "عرض الصفحة كاملة").click();
+  await expect(sheet(2)).toBeVisible();
+  await page.goto("/surah/1#page-604");
+  await expect(sheet(603)).toBeVisible();
+  await expect(sheet(604)).toBeVisible();
+  await expect(button(page, "الصفحة التالية")).toBeDisabled();
 });
