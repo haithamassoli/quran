@@ -1,0 +1,19 @@
+<resources>
+    <string name="similar_title">المتشابهات ومعينات الحفظ</string>
+    <string name="similar_page">آيات الصفحة</string>
+    <string name="similar_saved">للمراجعة</string>
+    <string name="similar_hint">اقتراحات حسب تشابه الألفاظ. اضغط مطوّلًا على رقم الآية في المصحف للمقارنة مباشرة.</string>
+    <string name="similar_empty">لم نجد تشابهًا لفظيًا قريبًا هنا.</string>
+    <string name="similar_none_saved">احفظ مقارنة لتختبر نفسك فيها لاحقًا.</string>
+    <string name="similar_pair">%1$s · %2$s</string>
+    <string name="similar_count">%1$s من %2$s</string>
+    <string name="similar_test">اختبر نفسك</string>
+    <string name="similar_reveal">أظهر الإجابة</string>
+    <string name="similar_identical">النص متطابق. ما الآية التالية في كل موضع؟</string>
+    <string name="similar_end">نهاية السورة</string>
+    <string name="similar_save">حفظ للمراجعة</string>
+    <string name="similar_edit">تعديل المحفوظة</string>
+    <string name="similar_note">رابط يساعدك على التذكّر (اختياري)</string>
+    <string name="similar_remove">إزالة من المراجعة</string>
+    <string name="similar_confirm">إزالة المقارنة وملاحظتها من المراجعة؟</string>
+</resources>

@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.search.QuranSearch
+import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
 import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
@@ -429,6 +430,17 @@ class RealPackTest {
                 // A mismatch should name the juz without printing either text in the test log.
                 assertTrue(preview == index.ayah(juz.start), "Wrong opening ayah for juz ${juz.number}")
             }
+        }
+
+    @Test
+    fun reorderedPhrasesAreEachOthersClosestMatch() =
+        runBlocking {
+            val rows = SqliteSearchRepository(databases.core, databases.coreSearch).searchableAyahs()
+            val index = SimilarPassages(rows.map { it.text })
+
+            fun closest(key: AyahKey) = rows[index.matches(rows.indexOfFirst { it.key == key }).first()].key
+            assertEquals(AyahKey(7, 161), closest(AyahKey(2, 58)))
+            assertEquals(AyahKey(2, 58), closest(AyahKey(7, 161)))
         }
 
     @Test

@@ -6,6 +6,7 @@ interface Handlers {
   peek: (key: number) => void;
   toggleMark: (key: number) => void;
   choose: (choice: Choice) => void;
+  compare: (ayah: number) => void;
   toggleAyah: (ayah: number) => void;
   reveal: (keys: number[]) => void;
 }
@@ -18,9 +19,10 @@ interface Stroke {
   held?: boolean;
 }
 
-export function useGestures({ peek, toggleMark, choose, toggleAyah, reveal }: Handlers) {
+export function useGestures({ peek, toggleMark, choose, compare, toggleAyah, reveal }: Handlers) {
   const stroke = useRef<Stroke | undefined>(undefined);
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const heldAyah = useRef<number | undefined>(undefined);
   const previous = useRef<{ key: number; at: number } | undefined>(undefined);
   useEffect(() => () => clearTimeout(press.current), []);
 
@@ -47,16 +49,17 @@ export function useGestures({ peek, toggleMark, choose, toggleAyah, reveal }: Ha
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (!e.isPrimary || e.button !== 0) return;
+    heldAyah.current = undefined;
     e.currentTarget.setPointerCapture(e.pointerId);
     const element = hit(e.target);
     const start: Stroke = { id: e.pointerId, point: { x: e.clientX, y: e.clientY }, hit: element };
     stroke.current = start;
-    if (element?.dataset.word) {
+    if (element?.dataset.word || element?.dataset.ayah) {
       const key = Number(element.dataset.word);
       press.current = setTimeout(() => {
         start.held = true;
         previous.current = undefined;
-        choose({ key, box: element.getBoundingClientRect() });
+        if (key) choose({ key, box: element.getBoundingClientRect() });
       }, 500);
     }
   }
@@ -91,13 +94,17 @@ export function useGestures({ peek, toggleMark, choose, toggleAyah, reveal }: Ha
     if (s?.id !== e.pointerId) return;
     onPointerMove(e);
     cancel(e);
-    if (!s.boxes && !s.held) tap(s.hit);
+    // The click after pointerup would light-dismiss a dialog opened during the gesture.
+    if (s.held && s.hit?.dataset.ayah) heldAyah.current = Number(s.hit.dataset.ayah);
+    else if (!s.boxes && !s.held) tap(s.hit);
   }
 
   function onContextMenu(e: MouseEvent<HTMLDivElement>) {
     e.preventDefault();
     const element = hit(e.target);
-    if (element?.dataset.word && !stroke.current) {
+    if (stroke.current) return;
+    if (element?.dataset.ayah) compare(Number(element.dataset.ayah));
+    else if (element?.dataset.word) {
       choose({ key: Number(element.dataset.word), box: element.getBoundingClientRect() });
     }
   }
@@ -110,7 +117,10 @@ export function useGestures({ peek, toggleMark, choose, toggleAyah, reveal }: Ha
     onPointerCancel: cancel,
     onLostPointerCapture: cancel,
     onClick: (e: MouseEvent<HTMLDivElement>) => {
-      if (e.detail === 0) tap(hit(e.target));
+      if (heldAyah.current) {
+        compare(heldAyah.current);
+        heldAyah.current = undefined;
+      } else if (e.detail === 0) tap(hit(e.target));
     },
   };
 }

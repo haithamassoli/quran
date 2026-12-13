@@ -12,8 +12,7 @@ import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 /**
  * [SearchRepository] over the `ayah` table of quran-core.db.
  *
- * Nothing is cached here: the search keeps what it reads itself, and the app has no other use for the whole
- * text.
+ * Search and memorization own their indices so each can release them independently.
  */
 internal class SqliteSearchRepository(
     private val core: ReadOnlyDatabase,
