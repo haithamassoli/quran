@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
@@ -103,8 +104,7 @@ private fun Reader(
     val tafsirMode by viewModel.tafsirMode.collectAsStateWithLifecycle()
     // The tafsir mode keeps the bars: its pages scroll, and a tap on them does not hide the bars.
     var practicing by rememberSaveable { mutableStateOf(false) }
-    val barsVisible =
-        readerBarsVisible(viewModel.barsVisible.collectAsStateWithLifecycle().value, tafsirMode, practicing)
+    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || tafsirMode
     ReaderAwake(viewModel.keepAwake)
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
@@ -131,7 +131,8 @@ private fun Reader(
 
     LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
-    SystemBarsVisibilityEffect(visible = barsVisible || searching)
+    // Memorization is full screen: only its own bar stays, the top bar and the system bars give the page room.
+    SystemBarsVisibilityEffect(visible = (barsVisible && !practicing) || searching)
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
@@ -163,7 +164,7 @@ private fun Reader(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
-                Box(if (practicing) pageUnderSearch.padding(readerContentPadding()) else pageUnderSearch) {
+                Box(if (practicing) pageUnderSearch.padding(practiceContentPadding()) else pageUnderSearch) {
                     if (tafsirMode) {
                         TafsirReading(
                             pagerState = pagerState,
@@ -283,8 +284,8 @@ private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
 private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
- * Room above and below the tafsir list or memorization page for the bars, which stay over it: the status bar and the top bar,
- * the bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
+ * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar, the
+ * bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
  */
 @Composable
 private fun readerContentPadding(): PaddingValues {
@@ -292,6 +293,16 @@ private fun readerContentPadding(): PaddingValues {
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
     return PaddingValues(top = top + BarHeight, bottom = bottom + BarHeight + 16.dp)
+}
+
+/**
+ * Room under the memorization page for its bar, which never hides. The top is free: the mode is full screen, so
+ * the page sits where it sits while reading, and only shrinks if the bar would cover it.
+ */
+@Composable
+private fun practiceContentPadding(): PaddingValues {
+    val bottom = with(LocalDensity.current) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    return PaddingValues(bottom = bottom + BarHeight)
 }
 
 /**
@@ -356,27 +367,31 @@ private fun BoxScope.ReaderControls(
     navigateToPage: (Int) -> Unit,
 ) {
     val mode = ReaderMode.current(tafsirMode, practice != null)
-    var choosing by remember { mutableStateOf(false) }
-    if (choosing) {
-        ReaderModeSheet(mode, onDismiss = { choosing = false }) { choice ->
-            choosing = false
-            if ((choice == ReaderMode.TAFSIR) != tafsirMode) toggleTafsir()
-            if ((choice == ReaderMode.PRACTICE) != (practice != null)) togglePractice()
-        }
+    val select: (ReaderMode) -> Unit = { choice ->
+        if ((choice == ReaderMode.TAFSIR) != tafsirMode) toggleTafsir()
+        if ((choice == ReaderMode.PRACTICE) != (practice != null)) togglePractice()
     }
     ReaderTopBar(
-        visible = barsVisible,
+        visible = barsVisible && practice == null,
         onOpenIndex = openIndex,
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
-        title = { ModeTitle(mode, onOpenTafsirPicker) { choosing = true } },
+        title = { ModeTitle(mode, onOpenTafsirPicker, select) },
     )
     if (practice != null) {
+        PracticeCoach(
+            practice,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.stableNavigationBars)
+                .padding(bottom = BarHeight + 12.dp),
+        )
         PracticeBar(
             practice,
-            paused = choosing || obscured || pagerState.isScrollInProgress,
+            paused = obscured || pagerState.isScrollInProgress,
             navigateToPage,
+            PracticeExits(openIndex, onOpenSettings, exit = { select(ReaderMode.READING) }),
             Modifier.align(Alignment.BottomCenter),
         )
     } else {
@@ -389,12 +404,6 @@ private fun BoxScope.ReaderControls(
         )
     }
 }
-
-private fun readerBarsVisible(
-    visible: Boolean,
-    tafsir: Boolean,
-    practicing: Boolean,
-) = visible || tafsir || practicing
 
 @Composable
 private fun ReaderBack(

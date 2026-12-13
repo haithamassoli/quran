@@ -51,6 +51,7 @@ internal fun SettingsScreen(
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val memorization by viewModel.memorization.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     val version = appVersionName()
     val colors = AyWaBayanThemeTokens.colors
@@ -97,6 +98,9 @@ internal fun SettingsScreen(
                 checked = topicSections,
                 onCheckedChange = viewModel::setTopicSections,
             )
+            SettingsCategoryDivider()
+
+            MemorizationSettings(memorization, viewModel::updateMemorization)
             SettingsCategoryDivider()
 
             SettingsCategory(stringResource(Res.string.settings_category_other))

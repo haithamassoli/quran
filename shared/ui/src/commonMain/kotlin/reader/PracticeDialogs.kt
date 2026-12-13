@@ -1,252 +1,353 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.data.settings.MarkColor
+import com.haithamassoli.aywabayan.data.settings.WordMark
+import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
+import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.practice_auto
-import com.haithamassoli.aywabayan.ui.resources.practice_auto_hint
-import com.haithamassoli.aywabayan.ui.resources.practice_ayah_hint
-import com.haithamassoli.aywabayan.ui.resources.practice_ayah_title
-import com.haithamassoli.aywabayan.ui.resources.practice_back
-import com.haithamassoli.aywabayan.ui.resources.practice_cancel
-import com.haithamassoli.aywabayan.ui.resources.practice_default_color
-import com.haithamassoli.aywabayan.ui.resources.practice_example
-import com.haithamassoli.aywabayan.ui.resources.practice_faster
-import com.haithamassoli.aywabayan.ui.resources.practice_mark_hint
+import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_ayah_hint
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_ayah_title
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_mark_hint
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_mark_title
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_peek_hint
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_peek_title
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_step_hint
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_step_title
+import com.haithamassoli.aywabayan.ui.resources.practice_coach_step_word_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_mark_label
-import com.haithamassoli.aywabayan.ui.resources.practice_mark_title
 import com.haithamassoli.aywabayan.ui.resources.practice_marks
-import com.haithamassoli.aywabayan.ui.resources.practice_more
-import com.haithamassoli.aywabayan.ui.resources.practice_next
 import com.haithamassoli.aywabayan.ui.resources.practice_no_marks
-import com.haithamassoli.aywabayan.ui.resources.practice_peek_hint
-import com.haithamassoli.aywabayan.ui.resources.practice_peek_title
-import com.haithamassoli.aywabayan.ui.resources.practice_play
-import com.haithamassoli.aywabayan.ui.resources.practice_reset
-import com.haithamassoli.aywabayan.ui.resources.practice_seconds
 import com.haithamassoli.aywabayan.ui.resources.practice_skip
-import com.haithamassoli.aywabayan.ui.resources.practice_slower
-import com.haithamassoli.aywabayan.ui.resources.practice_start
-import com.haithamassoli.aywabayan.ui.resources.practice_tour
-import kotlinx.coroutines.delay
+import com.haithamassoli.aywabayan.ui.resources.practice_unmark
+import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
+/*
+ * What the memorization mode shows over the page: the colour popover next to a long-pressed word, the tour card
+ * above the bar and the sheet of marked words. Each one is small and sits where the reader is already looking.
+ */
+
+/**
+ * The colours of a mark, in a pill just above the long-pressed word (below it near the top of the screen). The
+ * word stays visible meanwhile ([Memorization.choosingColor]), so the reader sees what they are marking.
+ */
 @Composable
-internal fun PracticeDialogs(
-    dialog: PracticeDialog?,
+internal fun MarkPopover(
+    page: MushafPage?,
+    geometry: PageGeometry,
+    practice: Memorization?,
+) {
+    val word = practice?.choosingColor ?: return
+    val anchor = page?.takeIf { it.number == practice.page }?.wordRect(word, geometry) ?: return
+    val margin = with(LocalDensity.current) { POPOVER_MARGIN.roundToPx() }
+    val provider = remember(anchor, margin) { NextToWord(anchor, margin) }
+    val marked = practice.marks.color(word)
+    Popup(
+        popupPositionProvider = provider,
+        onDismissRequest = { practice.choosingColor = null },
+        properties = PopupProperties(focusable = true),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, AyWaBayanThemeTokens.colors.pillBorder),
+            shadowElevation = 6.dp,
+        ) {
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                MarkSwatches(marked, choose = { color ->
+                    practice.marks.set(word, color)
+                    practice.choosingColor = null
+                })
+                if (marked != null) {
+                    IconButton(onClick = {
+                        practice.marks.remove(word.toString())
+                        practice.choosingColor = null
+                    }) {
+                        Icon(
+                            painterResource(Res.drawable.ic_study_close),
+                            stringResource(Res.string.practice_unmark),
+                            tint = AyWaBayanThemeTokens.colors.secondaryText,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The word's box on the page, in the page's own pixels. */
+internal fun MushafPage.wordRect(
+    word: WordRef,
+    geometry: PageGeometry,
+): IntRect? {
+    for (line in lines) {
+        val box = line.words.firstOrNull { it.word == word } ?: continue
+        val top = geometry.imageTop + geometry.rowTop(line.number)
+        return IntRect(
+            left = geometry.imageLeft + (box.left * geometry.imageWidth).toInt(),
+            top = top,
+            right = geometry.imageLeft + (box.right * geometry.imageWidth).toInt(),
+            bottom = top + geometry.rowPitch,
+        )
+    }
+    return null
+}
+
+/** Centred over [word] (relative to the page the popup is placed in), kept inside the window. */
+private class NextToWord(
+    private val word: IntRect,
+    private val margin: Int,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val target = word.translate(anchorBounds.topLeft)
+        val widest = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val x = (target.center.x - popupContentSize.width / 2).coerceIn(margin, widest)
+        val above = target.top - popupContentSize.height - margin
+        return IntOffset(x, if (above >= margin) above else target.bottom + margin)
+    }
+}
+
+/**
+ * The first-visit tour, taught on the real page: each card names one gesture and moves on once the reader has
+ * done it ([PracticeTour]). Nothing covers the page but this card, so every gesture can be tried at once.
+ */
+@Composable
+internal fun PracticeCoach(
+    practice: Memorization,
+    modifier: Modifier = Modifier,
+) {
+    // While the words reveal themselves the ＋ the last card names is not on the bar.
+    val step = practice.tour.step?.takeUnless { practice.playing } ?: return
+    val (title, hint) =
+        when (step) {
+            CoachStep.PEEK -> {
+                Res.string.practice_coach_peek_title to Res.string.practice_coach_peek_hint
+            }
+
+            CoachStep.AYAH -> {
+                Res.string.practice_coach_ayah_title to Res.string.practice_coach_ayah_hint
+            }
+
+            CoachStep.MARK -> {
+                Res.string.practice_coach_mark_title to Res.string.practice_coach_mark_hint
+            }
+
+            CoachStep.STEP -> {
+                val byWord = practice.options.byWord
+                Res.string.practice_coach_step_title to
+                    (if (byWord) Res.string.practice_coach_step_word_hint else Res.string.practice_coach_step_hint)
+            }
+        }
+    Surface(
+        modifier.padding(horizontal = 16.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 6.dp,
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(title),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "‎${(step.ordinal + 1).toArabicIndicDigits()} / ${CoachStep.entries.size.toArabicIndicDigits()}",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                TextButton(onClick = practice.tour::finish) {
+                    Text(stringResource(Res.string.practice_skip), color = MaterialTheme.colorScheme.inversePrimary)
+                }
+            }
+            Text(
+                stringResource(hint),
+                Modifier.padding(end = 12.dp, bottom = 10.dp),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+    }
+}
+
+/**
+ * Every marked word of the mushaf, in reading order. A row names the word itself (from the study data, when it
+ * has it), its surah, ayah and page; a tap opens the page, the cross removes the mark.
+ */
+@Composable
+internal fun MarksSheet(
     practice: Memorization,
     navigate: (Int) -> Unit,
-    open: (PracticeDialog?) -> Unit,
-) {
-    practice.choosingColor?.let { word ->
-        ModalBottomSheet(onDismissRequest = { practice.choosingColor = null }) {
-            MarkPalette(practice.markColor(word)) {
-                practice.mark(word, it)
-                practice.choosingColor = null
-            }
-        }
-        return
-    }
-    if (dialog == null) return
-    val close = {
-        if (!practice.options.introduced) practice.configure(practice.options.copy(introduced = true))
-        open(null)
-    }
-    ModalBottomSheet(onDismissRequest = close) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            when (dialog) {
-                PracticeDialog.TOUR -> {
-                    Tour(close)
-                }
-
-                PracticeDialog.SPEED -> {
-                    Speed(practice, close)
-                }
-
-                PracticeDialog.MARKS -> {
-                    Marks(practice) {
-                        close()
-                        navigate(it)
-                    }
-                }
-
-                PracticeDialog.OPTIONS -> {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text(stringResource(Res.string.practice_more), style = MaterialTheme.typography.titleLarge)
-                        Text(stringResource(Res.string.practice_default_color))
-                        MarkPalette(
-                            practice.options.defaultColor,
-                        ) { practice.configure(practice.options.copy(defaultColor = it)) }
-                        TextButton(
-                            onClick = { open(PracticeDialog.MARKS) },
-                        ) { Text(stringResource(Res.string.practice_marks)) }
-                        TextButton(onClick = {
-                            practice.setPageVisible(false)
-                            close()
-                        }) { Text(stringResource(Res.string.practice_reset)) }
-                        TextButton(
-                            onClick = { open(PracticeDialog.TOUR) },
-                        ) { Text(stringResource(Res.string.practice_tour)) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private val steps =
-    listOf(
-        Res.string.practice_peek_title to Res.string.practice_peek_hint,
-        Res.string.practice_mark_title to Res.string.practice_mark_hint,
-        Res.string.practice_ayah_title to Res.string.practice_ayah_hint,
-    )
-
-@Composable
-private fun Tour(close: () -> Unit) {
-    var index by remember { mutableIntStateOf(0) }
-    val (title, hint) = steps[index]
-    val last = index == steps.lastIndex
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = close) { Text(stringResource(Res.string.practice_skip)) }
-        }
-        Demo(index)
-        Text(stringResource(hint))
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            TextButton(enabled = index > 0, onClick = { index-- }) { Text(stringResource(Res.string.practice_back)) }
-            Text("\u200E${(index + 1).toArabicIndicDigits()} / ${steps.size.toArabicIndicDigits()}")
-            Button(onClick = { if (last) close() else index++ }) {
-                Text(stringResource(if (last) Res.string.practice_start else Res.string.practice_next))
-            }
-        }
-    }
-}
-
-@Composable
-private fun Demo(index: Int) {
-    val colors = AyWaBayanThemeTokens.colors
-    var visible by remember(index) { mutableStateOf(false) }
-    LaunchedEffect(index) {
-        while (true) {
-            delay(DEMO_WAIT)
-            visible = true
-            delay(DEMO_PEEK)
-            visible = false
-        }
-    }
-    Row(
-        Modifier.fillMaxWidth().background(colors.quranBackground, RoundedCornerShape(16.dp)).padding(18.dp),
-        Arrangement.SpaceEvenly,
-        Alignment.CenterVertically,
-    ) {
-        stringResource(Res.string.practice_example).split(" ").forEachIndexed { position, word ->
-            val shown = visible && (index == steps.lastIndex || position == 1)
-            val marked = index == 1 && position == 1 && visible
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    word,
-                    color = if (shown) colors.quranText else androidx.compose.ui.graphics.Color.Transparent,
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                androidx.compose.material3.HorizontalDivider(
-                    Modifier.width(42.dp),
-                    thickness = 2.dp,
-                    color = if (marked) colors.bookmarkOrange.icon else colors.separator,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Speed(
-    practice: Memorization,
     close: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        var tenths by remember { mutableIntStateOf(practice.options.tenths) }
-        Text(stringResource(Res.string.practice_auto), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(Res.string.practice_auto_hint))
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-            PracticeButton(Res.string.practice_slower, "+") { tenths = (tenths + 1).coerceAtMost(MAX_TENTHS) }
-            val seconds = (tenths / TENTHS_PER_SECOND).toString().removeSuffix(".0").withArabicIndicDigits()
-            Text(stringResource(Res.string.practice_seconds, seconds))
-            PracticeButton(Res.string.practice_faster, "−") { tenths = (tenths - 1).coerceAtLeast(1) }
-        }
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Button(onClick = {
-                practice.configure(practice.options.copy(tenths = tenths))
-                practice.playing = true
-                close()
-            }) { Text(stringResource(Res.string.practice_play)) }
-            TextButton(onClick = close) { Text(stringResource(Res.string.practice_cancel)) }
-        }
+    val study = koinInject<StudyRepository>()
+    val marks =
+        practice.options.marks.entries
+            .mapNotNull { (key, mark) -> MarkedWord.of(key, mark) }
+            .sortedWith(compareBy({ it.word.ayah.surah }, { it.word.ayah.ayah }, { it.word.word }))
+    val texts by produceState(emptyMap<WordRef, String>(), marks.map { it.word }) {
+        value = marks.mapNotNull { marked -> study.textOf(marked.word)?.let { marked.word to it } }.toMap()
     }
-}
-
-@Composable
-private fun Marks(
-    practice: Memorization,
-    navigate: (Int) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val marks = practice.options.marks
-        Text(stringResource(Res.string.practice_marks), style = MaterialTheme.typography.titleLarge)
-        if (marks.isEmpty()) Text(stringResource(Res.string.practice_no_marks))
-        LazyColumn(Modifier.heightIn(max = 400.dp)) {
-            items(marks.keys.toList()) { key ->
-                val ayah = AyahKey.parse(key.substringBeforeLast(':')) ?: return@items
-                TextButton(onClick = { navigate(marks.getValue(key).page) }) {
-                    MarkDot(marks.getValue(key).color)
-                    Text(
-                        stringResource(
-                            Res.string.practice_mark_label,
-                            ayah.surahInfo.nameArabic,
-                            ayah.ayah.toArabicIndicDigits(),
-                            key.substringAfterLast(':').withArabicIndicDigits(),
-                        ),
-                    )
+    val colors = AyWaBayanThemeTokens.colors
+    ModalBottomSheet(onDismissRequest = close) {
+        Column(Modifier.padding(bottom = 16.dp)) {
+            Text(
+                stringResource(Res.string.practice_marks),
+                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            if (marks.isEmpty()) {
+                Text(
+                    stringResource(Res.string.practice_no_marks),
+                    Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    color = colors.secondaryText,
+                )
+            }
+            LazyColumn(Modifier.heightIn(max = MARKS_MAX_HEIGHT)) {
+                items(marks, key = { it.key }) { marked ->
+                    MarkRow(marked, texts[marked.word], remove = { practice.marks.remove(marked.key) }) {
+                        close()
+                        navigate(marked.page)
+                    }
                 }
             }
         }
     }
 }
 
-private const val DEMO_WAIT = 700L
-private const val DEMO_PEEK = 2000L
-private const val MAX_TENTHS = 50
-private const val TENTHS_PER_SECOND = 10.0
+@Composable
+private fun MarkRow(
+    marked: MarkedWord,
+    text: String?,
+    remove: () -> Unit,
+    open: () -> Unit,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = open)
+            .padding(start = 24.dp, end = 8.dp)
+            .heightIn(min = 56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MarkDot(marked.color)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            text?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            Text(
+                stringResource(
+                    Res.string.practice_mark_label,
+                    marked.word.ayah.surahInfo.nameArabic,
+                    marked.word.ayah.ayah
+                        .toArabicIndicDigits(),
+                    marked.page.toArabicIndicDigits(),
+                ),
+                color = colors.secondaryText,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        IconButton(onClick = remove) {
+            Icon(
+                painterResource(Res.drawable.ic_study_close),
+                stringResource(Res.string.practice_unmark),
+                Modifier.size(20.dp),
+                tint = colors.secondaryText,
+            )
+        }
+    }
+}
+
+private class MarkedWord(
+    val key: String,
+    val word: WordRef,
+    val page: Int,
+    val color: MarkColor,
+) {
+    companion object {
+        fun of(
+            key: String,
+            mark: WordMark,
+        ): MarkedWord? {
+            val ayah = AyahKey.parse(key.substringBeforeLast(':'))
+            val word = key.substringAfterLast(':').toIntOrNull()?.takeIf { it >= 1 }
+            return if (ayah == null ||
+                word == null
+            ) {
+                null
+            } else {
+                MarkedWord(key, WordRef(ayah, word), mark.page, mark.color)
+            }
+        }
+    }
+}
+
+private suspend fun StudyRepository.textOf(word: WordRef): String? =
+    try {
+        word(word)?.let(WordStudy::text)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // The list still names the surah, ayah and page; the word itself is only a convenience.
+        null
+    }
+
+private val POPOVER_MARGIN = 8.dp
+private val MARKS_MAX_HEIGHT = 420.dp

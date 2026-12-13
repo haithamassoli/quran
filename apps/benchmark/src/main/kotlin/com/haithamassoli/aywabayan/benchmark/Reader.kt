@@ -5,6 +5,7 @@ import android.widget.EditText
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
@@ -105,15 +106,19 @@ internal fun UiDevice.hideBars() {
     }
 }
 
+/** The top bar names the reading mode in words; in the tafsir mode it shows only the mode's icon. */
+private fun modeTitle(mode: String): BySelector = if (mode == TAFSIR_MODE) By.desc(mode) else By.text(mode)
+
 /** Turns the tafsir mode on or off. The app remembers it between launches, so every test sets the one it needs. */
 internal fun UiDevice.setTafsirMode(on: Boolean) {
     showBars()
     val target = if (on) TAFSIR_MODE else READING_MODE
     val current = if (on) READING_MODE else TAFSIR_MODE
-    if (hasObject(By.text(target))) return
-    find(By.text(current)).click()
+    if (hasObject(modeTitle(target))) return
+    find(modeTitle(current)).click()
+    // The menu names every mode in words.
     find(By.text(target)).click()
-    check(wait(Until.gone(By.text(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
+    check(wait(Until.gone(modeTitle(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
 }
 
 /** Opens [page] the fastest way the app has: the search, with a page number and the keyboard's search key. */

@@ -19,10 +19,14 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -112,13 +116,35 @@ internal class ReaderViewModel(
     private val settledPage = MutableStateFlow<Int?>(null)
 
     /** Kept in memory so page turns see the latest mark even while its write is pending. */
-    var practiceOptions = MemorizationPreferences()
-        private set
+    private var practiceOptions = MemorizationPreferences()
 
-    fun savePractice(value: MemorizationPreferences) {
+    private var practiceWrites = 0
+    private val mutablePracticeChanges =
+        MutableSharedFlow<MemorizationPreferences>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    /**
+     * Preferences changed outside the reader (the settings screen). The reader's own writes are not echoed: while
+     * one is pending, the store may still hold an older value, which must not undo a fresh mark.
+     */
+    val practiceChanges: SharedFlow<MemorizationPreferences> = mutablePracticeChanges.asSharedFlow()
+
+    private fun savePractice(value: MemorizationPreferences) {
         practiceOptions = value
-        viewModelScope.launch { attempt("save memorization preferences") { settings.setMemorization(value) } }
+        practiceWrites++
+        viewModelScope.launch {
+            try {
+                attempt("save memorization preferences") { settings.setMemorization(value) }
+            } finally {
+                practiceWrites--
+            }
+        }
     }
+
+    /** The exercise on screen, which outlives a visit to the settings. */
+    val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
 
     /** The pages of the mushaf with their header text, for the pager. */
     val pages = ReaderPages(mushaf, logger)
@@ -130,6 +156,14 @@ internal class ReaderViewModel(
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()
+            attempt("follow memorization preferences") {
+                settings.memorization.collect { stored ->
+                    if (practiceWrites == 0 && stored != practiceOptions) {
+                        practiceOptions = stored
+                        mutablePracticeChanges.tryEmit(stored)
+                    }
+                }
+            }
         }
         // Without the indexes the slider names pages only.
         viewModelScope.launch {

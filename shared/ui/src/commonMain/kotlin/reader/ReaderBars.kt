@@ -254,6 +254,6 @@ private fun BarButton(
 }
 
 /** Keeps taps on a bar from reaching the page below, where a tap toggles the bars. */
-private fun Modifier.consumeTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
+internal fun Modifier.consumeTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
 
 private fun <T> barTween() = tween<T>(BAR_ANIMATION_MILLIS, easing = BarEasing)

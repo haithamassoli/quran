@@ -144,7 +144,7 @@ with_bars 'role=button label="البحث"' || {
   echo "error: the reader did not show (see $log)" >&2
   exit 1
 }
-# The mode button opens a sheet with one row per mode.
+# The mode button (only an icon in tafsir mode) opens a menu with one row per mode.
 if run wait 'role=button label="وضع التفسير"' 500; then
   echo "turning tafsir mode off" >&2
   run press 'role=button label="وضع التفسير"'
