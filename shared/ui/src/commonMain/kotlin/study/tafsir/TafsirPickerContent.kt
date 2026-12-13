@@ -18,12 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -109,7 +109,7 @@ internal fun TafsirPickerContent(
                 title = {
                     Text(
                         text = stringResource(Res.string.study_tafsir_picker_title),
-                        fontSize = 22.sp,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = colors.text,
                     )
                 },
@@ -122,7 +122,7 @@ internal fun TafsirPickerContent(
     ) { padding ->
         if (state == null) {
             Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = colors.tint)
+                LoadingIndicator(color = colors.tint)
             }
         } else {
             PickerList(state, onToggle, onToggleQuranText, onReorder, onMoveBy, onOpenManager, padding)
@@ -321,7 +321,7 @@ private fun ReorderableCollectionItemScope.SelectedRow(
     onDragStop: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp)
+    val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, MaterialTheme.motionScheme.fastEffectsSpec())
     // A shadow barely shows on the dark backgrounds; the outline marks the lifted row in every theme.
     val outline = if (isDragging) BorderStroke(1.dp, colors.tint) else null
     val moveUp = stringResource(Res.string.study_tafsir_picker_move_up)
@@ -392,7 +392,7 @@ private fun SourceRow(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
                 .alpha(if (dimmed) DIMMED_ALPHA else 1f),
-        shape = RowShape,
+        shape = MaterialTheme.shapes.large,
         color = colors.secondaryGroupedBackground,
         shadowElevation = elevation,
         border = border,
@@ -443,8 +443,6 @@ private fun TafsirSource.subtitle(): String =
         is TafsirSource.Book -> book.authorArabic
         TafsirSource.Irab, TafsirSource.Nozool -> stringResource(Res.string.study_tafsir_picker_section)
     }
-
-private val RowShape = RoundedCornerShape(12.dp)
 
 private const val DIMMED_ALPHA = 0.45f
 

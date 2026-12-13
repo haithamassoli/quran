@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.tour
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -123,10 +123,11 @@ internal fun TouchTarget(
     val decoration =
         if (focused) {
             val pulse = remember { Animatable(1f) }
-            LaunchedEffect(Unit) {
+            val motion = MaterialTheme.motionScheme
+            LaunchedEffect(motion) {
                 repeat(2) {
-                    pulse.animateTo(PULSE_SCALE, tween(PULSE_MILLIS))
-                    pulse.animateTo(1f, tween(PULSE_MILLIS))
+                    pulse.animateTo(PULSE_SCALE, motion.slowSpatialSpec())
+                    pulse.animateTo(1f, motion.slowSpatialSpec())
                 }
             }
             Modifier
@@ -157,7 +158,6 @@ internal fun TouchPoint() {
 }
 
 private const val PULSE_SCALE = 1.12f
-private const val PULSE_MILLIS = 420
 private const val SQUARES = 4
 private const val ANGLE_STEP = 90f / SQUARES
 private const val DIAMOND_ANGLE = 45f

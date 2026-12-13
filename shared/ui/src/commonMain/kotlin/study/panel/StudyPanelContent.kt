@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -46,7 +49,6 @@ import com.haithamassoli.aywabayan.ui.resources.study_segment_word
 import com.haithamassoli.aywabayan.ui.resources.study_surah_caption
 import com.haithamassoli.aywabayan.ui.resources.study_unavailable
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
-import com.haithamassoli.aywabayan.ui.study.StudySegmentedControl
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
 import org.jetbrains.compose.resources.StringResource
@@ -92,7 +94,8 @@ internal fun ColumnScope.StudyPanelContent(
 ) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
         Spacer(Modifier.height(16.dp))
-        StudySegmentedControl(
+        ConnectedChoices(
+            modifier = Modifier.padding(horizontal = 16.dp),
             labels = StudySegment.entries.map { stringResource(it.title) },
             selectedIndex = state.segment.ordinal,
             onSelect = { actions.selectSegment(StudySegment.entries[it]) },
@@ -150,7 +153,7 @@ internal fun <T> SegmentBody(
     when (loadable) {
         Loadable.Loading -> {
             Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
-                CircularProgressIndicator(color = AyWaBayanThemeTokens.colors.tint)
+                LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
             }
         }
 
@@ -219,7 +222,11 @@ private fun PanelToolbar(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = actions::goBack, enabled = state.canGoBack) {
+        FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = actions::goBack,
+            enabled = state.canGoBack,
+        ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_study_chevron),
                 contentDescription = stringResource(Res.string.study_back),
@@ -228,7 +235,11 @@ private fun PanelToolbar(
             )
         }
         Spacer(Modifier.width(8.dp))
-        IconButton(onClick = actions::goForward, enabled = state.canGoForward) {
+        FilledTonalIconButton(
+            shapes = IconButtonDefaults.shapes(),
+            onClick = actions::goForward,
+            enabled = state.canGoForward,
+        ) {
             Icon(
                 painter = painterResource(Res.drawable.ic_study_chevron),
                 contentDescription = stringResource(Res.string.study_forward),
@@ -237,11 +248,10 @@ private fun PanelToolbar(
             )
         }
         Spacer(Modifier.weight(1f))
-        IconButton(onClick = onClose) {
+        FilledIconButton(shapes = IconButtonDefaults.shapes(), onClick = onClose) {
             Icon(
                 painter = painterResource(Res.drawable.ic_study_close),
                 contentDescription = stringResource(Res.string.study_close),
-                tint = colors.tint,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.designsystem.components
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,8 +77,7 @@ internal fun MarkDot(
 }
 
 /**
- * One round swatch per mark colour, the chosen one ringed. Used in the popover next to a word and in the settings,
- * so the reader recognises the same circles in both places.
+ * The selected colour also changes shape, so readers can identify it without relying on hue.
  */
 @Composable
 internal fun MarkSwatches(
@@ -87,9 +90,11 @@ internal fun MarkSwatches(
         MarkColor.entries.forEach { color ->
             val name = stringResource(color.label)
             val chosen = selected == color
+            val corner by animateDpAsState(if (chosen) 7.dp else 15.dp, MaterialTheme.motionScheme.fastSpatialSpec())
+            val shape = RoundedCornerShape(corner)
             Box(
                 Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .selectable(chosen, role = Role.RadioButton) { choose(color) }
                     .semantics { contentDescription = name },
@@ -101,9 +106,9 @@ internal fun MarkSwatches(
                         .border(
                             if (chosen) 2.dp else 1.dp,
                             if (chosen) colors.markTint(color) else colors.separator,
-                            CircleShape,
+                            shape,
                         ).padding(if (chosen) 3.dp else 0.dp)
-                        .background(colors.markHighlight(color), CircleShape),
+                        .background(colors.markHighlight(color), shape),
                 )
             }
         }

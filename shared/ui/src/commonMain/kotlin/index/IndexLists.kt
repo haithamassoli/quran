@@ -3,17 +3,16 @@ package com.haithamassoli.aywabayan.ui.index
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -143,18 +141,17 @@ private fun ScrollToCurrentRow(
     }
 }
 
-/** «الفهرس»: 24 sp in the strongest text colour, scrolling with the list. */
+/** The heading scrolls with the rows, leaving room for the current page. */
 @Composable
 internal fun DrawerTitle(text: String) {
     Text(
         text = text,
         color = AyWaBayanThemeTokens.colors.main,
-        fontSize = 24.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmallEmphasized,
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, top = 32.dp, end = 16.dp, bottom = 16.dp)
+                .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
                 .semantics { heading() },
     )
 }
@@ -167,14 +164,13 @@ private fun JuzHeader(
     Text(
         // The ordinal from the pack: «الجزء الأول».
         text = juz.title,
-        color = AyWaBayanThemeTokens.colors.tertiaryText,
-        fontSize = 15.sp,
-        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleSmallEmphasized,
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { heading() },
     )
 }
@@ -241,7 +237,7 @@ private fun QuarterRow(
     )
 }
 
-/** The badge of a surah row or of a hizb's first quarter: accent fill and background-coloured digits when current. */
+/** The badge of a surah row or of a hizb's first quarter: accent fill and contrasting digits when current. */
 @Composable
 private fun CurrentAwareBadge(
     label: String,
@@ -251,11 +247,11 @@ private fun CurrentAwareBadge(
     NumberBadge(
         label = label,
         fill = if (isCurrent) colors.tint else colors.tertiaryBackground,
-        labelColor = if (isCurrent) MaterialTheme.colorScheme.background else colors.textLegacy,
+        labelColor = if (isCurrent) MaterialTheme.colorScheme.onPrimary else colors.textLegacy,
     )
 }
 
-/** Badge, 16 dp gap, then title over subtitle; 16 dp padding all round (4 dp at the end of quarter rows). */
+/** Keep the extra width available to the quarter excerpts while the list item handles presses. */
 @Composable
 private fun IndexRowLayout(
     badge: @Composable () -> Unit,
@@ -264,21 +260,20 @@ private fun IndexRowLayout(
     onClick: () -> Unit,
     endPadding: Dp = 16.dp,
 ) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(start = 16.dp, top = 16.dp, end = endPadding, bottom = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        badge()
-        Spacer(Modifier.width(16.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            title()
-            Text(text = subtitle, color = AyWaBayanThemeTokens.colors.secondaryText, fontSize = 12.sp, maxLines = 1)
-        }
-    }
+    ListItem(
+        onClick = onClick,
+        leadingContent = badge,
+        supportingContent = {
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+            )
+        },
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = endPadding, bottom = 12.dp),
+        content = title,
+    )
 }
 
 @Composable
@@ -286,8 +281,7 @@ private fun RowTitle(text: String) {
     Text(
         text = text,
         color = AyWaBayanThemeTokens.colors.textLegacy,
-        fontSize = 18.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMediumEmphasized,
         maxLines = 1,
     )
 }
@@ -295,7 +289,7 @@ private fun RowTitle(text: String) {
 @Composable
 internal fun CenteredProgress() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = AyWaBayanThemeTokens.colors.tint)
+        LoadingIndicator()
     }
 }
 
@@ -303,8 +297,8 @@ internal fun CenteredProgress() {
 internal fun IndexMessage(text: String) {
     Text(
         text = text,
-        color = AyWaBayanThemeTokens.colors.tertiaryText,
-        fontSize = 15.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier.fillMaxWidth().padding(16.dp),
     )
 }

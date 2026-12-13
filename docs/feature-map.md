@@ -26,6 +26,14 @@ web strings in `apps/web/messages/ar.json`.
 
 ## Native app (Android and iOS)
 
+### Material 3 Expressive
+
+Android and iOS share the app palette and Material's expressive motion scheme. Check that the bars slide and
+fade without moving the page, and that reversing a transition midway leaves controls usable. Buttons change
+shape on press. Connected choices in Settings, the index and the word study sheet show one filled selection
+and follow RTL order. Waiting for content shows a morphing indicator. While installing the pack, the wavy
+progress ring and Arabic percentage show determinate progress.
+
 ### Getting around
 
 - **Launch** shows the pack gate until the data pack is ready, then «جولة في التطبيق» once, then the
@@ -62,7 +70,8 @@ web strings in `apps/web/messages/ar.json`.
   the word, hidden or shown. Tap an ayah number to toggle that ayah, drag across words to reveal them. The page
   stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
-  two page arrows and ⋯ «قائمة الحفظ». ▶ starts at once; while it plays the pills give way to «أبطأ», the interval
+  two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
+  ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
   («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «مواضع الضعف» (a sheet of marked words in mushaf
   order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
@@ -76,10 +85,10 @@ web strings in `apps/web/messages/ar.json`.
   recognized. «تسميع جديد» returns to the picker. Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
-- **Bottom bar.** The page slider «الانتقال إلى صفحة», page 1 at its right end; while dragging, a card shows the
-  surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
+- **Bottom bar.** The floating slider «الانتقال إلى صفحة» fills from page 1 at its right end.
+  While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. Two tabs at the bottom:
+  in from the right over a dark scrim and closes once a row is chosen. A short navigation bar has four tabs:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
@@ -111,7 +120,7 @@ web strings in `apps/web/messages/ar.json`.
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
-  checkboxes «خلفية سوداء للمظهر الداكن» and «إبقاء الشاشة مضاءة» (all three reader modes); «مظهر الخط»: «التفصيل
+  full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».
 

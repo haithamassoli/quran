@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -107,7 +111,7 @@ internal fun TafsirManagerContent(
                 title = {
                     Text(
                         text = stringResource(Res.string.study_tafsir_manager_title),
-                        fontSize = 22.sp,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = colors.text,
                     )
                 },
@@ -170,12 +174,12 @@ private fun DeleteDialog(
             Text(stringResource(Res.string.study_tafsir_manager_delete_title, tafsir.nameArabic), color = colors.text)
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onConfirm) {
                 Text(stringResource(Res.string.study_tafsir_manager_delete_confirm), color = colors.redText)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) {
                 Text(stringResource(Res.string.study_tafsir_manager_delete_cancel), color = colors.tint)
             }
         },
@@ -240,7 +244,7 @@ private fun TafsirAction(
 
         TafsirDownloadState.Queued -> {
             ProgressSlot(stringResource(Res.string.study_tafsir_manager_queued, tafsir.nameArabic)) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = colors.tint, strokeWidth = 2.dp)
+                LoadingIndicator(modifier = Modifier.size(24.dp), color = colors.tint)
             }
         }
 
@@ -280,7 +284,7 @@ private fun DownloadButton(
     description: String,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
         Icon(
             painter = painterResource(Res.drawable.ic_add),
             contentDescription = description,
@@ -295,7 +299,7 @@ private fun DeleteButton(
     tafsir: DownloadableTafsir,
     onDelete: (String) -> Unit,
 ) {
-    IconButton(onClick = { onDelete(tafsir.slug) }) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = { onDelete(tafsir.slug) }) {
         Icon(
             painter = painterResource(Res.drawable.ic_remove_circle),
             contentDescription = stringResource(Res.string.study_tafsir_manager_delete, tafsir.nameArabic),

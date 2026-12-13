@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -30,7 +31,7 @@ internal fun BackButton(
     onClick: () -> Unit,
     tint: Color = LocalContentColor.current,
 ) {
-    IconButton(onClick = onClick) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
         Icon(
             painter = painterResource(Res.drawable.ic_arrow_back),
             contentDescription = stringResource(Res.string.action_back),

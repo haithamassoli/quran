@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -144,7 +144,7 @@ private fun PlayButton(
     ) {
         when (playback) {
             PlaybackState.LOADING -> {
-                CircularProgressIndicator(color = colors.tint, strokeWidth = 2.5.dp, modifier = Modifier.size(24.dp))
+                LoadingIndicator(color = colors.tint, modifier = Modifier.size(24.dp))
             }
 
             PlaybackState.PLAYING -> {

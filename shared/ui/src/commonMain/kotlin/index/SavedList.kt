@@ -1,20 +1,24 @@
 package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,16 +27,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
-import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -125,33 +127,28 @@ private fun SavedRows(
     val active = selected?.takeIf { it in groups }
     val all = stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days)
     Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            FilterChip(!pages, { pages = false }, { Text(stringResource(Res.string.saved_date)) })
-            FilterChip(pages, { pages = true }, { Text(stringResource(Res.string.saved_page)) })
-        }
-        TextButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
+        ConnectedChoices(
+            labels = listOf(stringResource(Res.string.saved_date), stringResource(Res.string.saved_page)),
+            selectedIndex = if (pages) 1 else 0,
+            onSelect = { pages = it == 1 },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        TextButton(
+            onClick = { choosing = true },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             Text((active?.let { groupLabel(it, pages) } ?: all) + " ▾")
         }
         if (choosing) {
-            AlertDialog(
-                onDismissRequest = { choosing = false },
-                text = {
-                    LazyColumn {
-                        items(groups.keys.toList()) { value ->
-                            TextButton(onClick = {
-                                selected = value
-                                choosing = false
-                            }, modifier = Modifier.fillMaxWidth()) {
-                                Text(groupLabel(value, pages))
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        selected = null
-                        choosing = false
-                    }) { Text(all) }
+            SavedFilterDialog(
+                values = groups.keys.toList(),
+                pages = pages,
+                active = active,
+                onDismiss = { choosing = false },
+                onSelect = {
+                    selected = it
+                    choosing = false
                 },
             )
         }
@@ -164,6 +161,33 @@ private fun SavedRows(
             }
         }
     }
+}
+
+@Composable
+private fun SavedFilterDialog(
+    values: List<Int>,
+    pages: Boolean,
+    active: Int?,
+    onDismiss: () -> Unit,
+    onSelect: (Int?) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = {
+            LazyColumn(Modifier.selectableGroup()) {
+                items(values) { value ->
+                    ListItem(selected = value == active, onClick = { onSelect(value) }) {
+                        Text(groupLabel(value, pages))
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSelect(null) }, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(if (pages) Res.string.saved_all_pages else Res.string.saved_all_days))
+            }
+        },
+    )
 }
 
 @Composable
@@ -183,30 +207,44 @@ private fun SavedRow(
     open: () -> Unit,
     edit: () -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
-    GroupedCard {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = open).padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(entry.key.arabicReference(), color = colors.text, fontWeight = FontWeight.Bold)
-                entry.note?.let { Text(it, color = colors.text, maxLines = 4, overflow = TextOverflow.Ellipsis) }
-                val day =
-                    entry.updatedAt
-                        .toLocalDateTime(zone)
-                        .date
-                        .toEpochDays()
-                        .toInt()
-                Text(groupLabel(entry.page, true) + " · " + groupLabel(day, false), color = colors.secondaryText)
-            }
-            IconButton(onClick = edit) {
+    val day =
+        entry.updatedAt
+            .toLocalDateTime(zone)
+            .date
+            .toEpochDays()
+            .toInt()
+    SegmentedListItem(
+        onClick = open,
+        modifier = Modifier.padding(horizontal = 16.dp),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        trailingContent = {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = edit) {
                 Icon(
                     painterResource(if (entry.note == null) Res.drawable.ic_star else Res.drawable.ic_note),
                     stringResource(if (entry.note == null) Res.string.saved_unstar else Res.string.saved_edit_note),
-                    tint = colors.tint,
+                    tint = MaterialTheme.colorScheme.primary,
                 )
             }
-        }
+        },
+        supportingContent = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                entry.note?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    text = groupLabel(entry.page, true) + " · " + groupLabel(day, false),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+        },
+    ) {
+        Text(entry.key.arabicReference(), style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }

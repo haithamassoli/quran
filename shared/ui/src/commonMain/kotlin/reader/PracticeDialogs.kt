@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -89,10 +90,13 @@ internal fun MarkPopover(
                     practice.choosingColor = null
                 })
                 if (marked != null) {
-                    IconButton(onClick = {
-                        practice.marks.remove(word.toString())
-                        practice.choosingColor = null
-                    }) {
+                    IconButton(
+                        onClick = {
+                            practice.marks.remove(word.toString())
+                            practice.choosingColor = null
+                        },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
                         Icon(
                             painterResource(Res.drawable.ic_study_close),
                             stringResource(Res.string.practice_unmark),
@@ -166,7 +170,7 @@ internal fun MarksSheet(
             Text(
                 stringResource(Res.string.practice_marks),
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleLargeEmphasized,
             )
             if (marks.isEmpty()) {
                 Text(
@@ -219,7 +223,7 @@ private fun MarkRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        IconButton(onClick = remove) {
+        IconButton(onClick = remove, shapes = IconButtonDefaults.shapes()) {
             Icon(
                 painterResource(Res.drawable.ic_study_close),
                 stringResource(Res.string.practice_unmark),

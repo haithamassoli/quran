@@ -1,13 +1,16 @@
 package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.paced
 import com.haithamassoli.aywabayan.ui.reader.secondsLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -36,26 +39,38 @@ internal fun MemorizationSettings(
     update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
 ) {
     SettingsCategory(stringResource(Res.string.practice_category))
-    SettingsControlRow(stringResource(Res.string.practice_default_color)) {
-        MarkSwatches(options.defaultColor, choose = { color ->
-            update { it.copy(defaultColor = color) }
-        })
+    // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+        colors = settingsItemColors(),
+        supportingContent = {
+            MarkSwatches(options.defaultColor, choose = { color ->
+                update { it.copy(defaultColor = color) }
+            })
+        },
+    ) {
+        Text(stringResource(Res.string.practice_default_color))
     }
     val seconds = secondsLabel(options.tenths)
-    SettingsControlRow(
-        stringResource(Res.string.practice_pace),
-        stringResource(Res.string.practice_pace_summary, seconds),
+    SegmentedListItem(
+        shapes = ListItemDefaults.shapes(),
+        colors = settingsItemColors(),
+        supportingContent = { Text(stringResource(Res.string.practice_pace_summary, seconds)) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Step(Res.drawable.ic_add, Res.string.practice_pace_longer) {
+                    update { it.copy(tenths = paced(it.tenths, slower = true)) }
+                }
+                Step(Res.drawable.ic_remove, Res.string.practice_pace_shorter) {
+                    update { it.copy(tenths = paced(it.tenths, slower = false)) }
+                }
+            }
+        },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Step(Res.drawable.ic_add, Res.string.practice_pace_longer) {
-                update { it.copy(tenths = paced(it.tenths, slower = true)) }
-            }
-            Step(Res.drawable.ic_remove, Res.string.practice_pace_shorter) {
-                update { it.copy(tenths = paced(it.tenths, slower = false)) }
-            }
-        }
+        Text(stringResource(Res.string.practice_pace))
     }
-    SettingsCheckboxRow(
+    SettingsSwitchRow(
+        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
         title = stringResource(Res.string.practice_by_word),
         summary = stringResource(Res.string.practice_by_word_summary),
         checked = options.byWord,
@@ -69,7 +84,7 @@ private fun Step(
     label: StringResource,
     click: () -> Unit,
 ) {
-    IconButton(onClick = click) {
-        Icon(painterResource(icon), stringResource(label), tint = AyWaBayanThemeTokens.colors.tint)
+    FilledTonalIconButton(onClick = click, shapes = IconButtonDefaults.shapes()) {
+        Icon(painterResource(icon), stringResource(label))
     }
 }

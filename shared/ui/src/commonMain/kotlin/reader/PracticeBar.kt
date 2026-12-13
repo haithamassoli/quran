@@ -1,7 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -11,15 +15,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,7 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -153,11 +167,7 @@ internal fun PracticeBar(
             RecitationBar(practice.recitation)
             return@Row
         }
-        PracticeActions(practice)
-        Row {
-            TurnPage(false, practice.page > 1) { navigate(practice.page - 1) }
-            TurnPage(true, practice.page < Mushaf.PAGE_COUNT) { navigate(practice.page + 1) }
-        }
+        PracticeActions(practice, navigate)
         Box {
             BarIcon(Res.drawable.ic_more_horiz, Res.string.practice_more) { menu = true }
             PracticeMenu(
@@ -176,22 +186,39 @@ internal fun PracticeBar(
     if (marks) MarksSheet(practice, navigate) { marks = false }
 }
 
-/** The step pills yield space to the microphone on narrow screens. */
 @Composable
-private fun RowScope.PracticeActions(practice: Memorization) {
-    if (practice.playing) {
-        Pace(practice)
-        BarIcon(Res.drawable.ic_pause, Res.string.practice_pause) { practice.playing = false }
-    } else {
-        StepPills(practice)
-        IconButton(onClick = practice.recitation::choose, enabled = practice.words.isNotEmpty()) {
-            Icon(
-                painterResource(Res.drawable.ic_recite),
-                stringResource(Res.string.recite),
-                tint = AyWaBayanThemeTokens.colors.tint,
-            )
+private fun RowScope.PracticeActions(
+    practice: Memorization,
+    navigate: (Int) -> Unit,
+) {
+    // Keep the menu pinned and all targets reachable in narrow windows or at large text sizes.
+    Row(
+        Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (practice.playing) {
+            Pace(practice)
+            BarIcon(Res.drawable.ic_pause, Res.string.practice_pause) { practice.playing = false }
+        } else {
+            StepPills(practice)
+            IconButton(
+                onClick = practice.recitation::choose,
+                shapes = IconButtonDefaults.shapes(),
+                enabled = practice.words.isNotEmpty(),
+                colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            ) {
+                Icon(
+                    painterResource(Res.drawable.ic_recite),
+                    stringResource(Res.string.recite),
+                )
+            }
+            BarIcon(Res.drawable.ic_study_play, Res.string.practice_auto) { practice.playing = true }
         }
-        BarIcon(Res.drawable.ic_study_play, Res.string.practice_auto) { practice.playing = true }
+        Row {
+            TurnPage(false, practice.page > 1) { navigate(practice.page - 1) }
+            TurnPage(true, practice.page < Mushaf.PAGE_COUNT) { navigate(practice.page + 1) }
+        }
     }
 }
 
@@ -201,42 +228,72 @@ private fun Pace(practice: Memorization) {
     val colors = AyWaBayanThemeTokens.colors
     val seconds = secondsLabel(practice.options.tenths)
     Row(verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { practice.pace(slower = true) }) {
+        TextButton(
+            onClick = { practice.pace(slower = true) },
+            shapes = ButtonDefaults.shapes(),
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
+        ) {
             Text(stringResource(Res.string.practice_slower), color = colors.tint)
         }
         Text(
             stringResource(Res.string.practice_seconds, seconds),
-            Modifier.width(PACE_WIDTH).semantics { liveRegion = LiveRegionMode.Polite },
-            color = colors.secondaryText,
+            Modifier.widthIn(min = 40.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            color = colors.text,
+            style = MaterialTheme.typography.labelLargeEmphasized,
             textAlign = TextAlign.Center,
         )
-        TextButton(onClick = { practice.pace(slower = false) }) {
+        TextButton(
+            onClick = { practice.pace(slower = false) },
+            shapes = ButtonDefaults.shapes(),
+            contentPadding = ButtonDefaults.TextButtonContentPadding,
+        ) {
             Text(stringResource(Res.string.practice_faster), color = colors.tint)
         }
     }
 }
 
-/** A filled 64 × 40 dp button; holding it applies its action to the whole page. */
+/** Keep both click and hold on one target. Material's icon buttons only accept a single click. */
 @Composable
-private fun RowScope.Pill(
-    icon: DrawableResource,
+private fun StepButton(
+    show: Boolean,
     label: StringResource,
-    container: Color,
-    hold: () -> Unit,
-    click: () -> Unit,
+    practice: Memorization,
 ) {
     val description = stringResource(label)
+    val colors = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec())
     Box(
         Modifier
-            .weight(1f, fill = false)
-            .size(PillWidth, PillHeight)
-            .clip(CircleShape)
-            .background(container)
-            .combinedClickable(role = Role.Button, onLongClick = hold, onClick = click)
-            .semantics { contentDescription = description },
+            .minimumInteractiveComponentSize()
+            .size(48.dp, 40.dp)
+            .clip(
+                if (show) {
+                    ButtonGroupDefaults.connectedLeadingButtonShape
+                } else {
+                    ButtonGroupDefaults.connectedTrailingButtonShape
+                },
+            ).background(if (show) colors.primary else colors.primaryContainer)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
+                role = Role.Button,
+                onLongClick = { practice.setPageVisible(show) },
+                onClick = { practice.step(show) },
+            ).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), null, tint = AyWaBayanThemeTokens.colors.tint)
+        Icon(
+            painterResource(if (show) Res.drawable.ic_add else Res.drawable.ic_remove),
+            null,
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                },
+            tint = if (show) colors.onPrimary else colors.onPrimaryContainer,
+        )
     }
 }
 
@@ -246,29 +303,26 @@ private fun BarIcon(
     label: StringResource,
     click: () -> Unit,
 ) {
-    IconButton(onClick = click) {
+    IconButton(onClick = click, shapes = IconButtonDefaults.shapes()) {
         Icon(painterResource(icon), stringResource(label), tint = AyWaBayanThemeTokens.colors.tint)
     }
 }
 
 /** Show and hide: the next hidden ayah (or word) and the last revealed one; holding them covers the page. */
 @Composable
-private fun RowScope.StepPills(practice: Memorization) {
-    val colors = AyWaBayanThemeTokens.colors
+private fun StepPills(practice: Memorization) {
     val byWord = practice.options.byWord
-    Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill(
-            Res.drawable.ic_add,
-            if (byWord) Res.string.practice_show_word else Res.string.practice_show,
-            colors.tintHighlight,
-            hold = { practice.setPageVisible(true) },
-        ) { practice.step(true) }
-        Pill(
-            Res.drawable.ic_remove,
-            if (byWord) Res.string.practice_hide_word else Res.string.practice_hide,
-            colors.controlFill,
-            hold = { practice.setPageVisible(false) },
-        ) { practice.step(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        StepButton(
+            show = true,
+            label = if (byWord) Res.string.practice_show_word else Res.string.practice_show,
+            practice = practice,
+        )
+        StepButton(
+            show = false,
+            label = if (byWord) Res.string.practice_hide_word else Res.string.practice_hide,
+            practice = practice,
+        )
     }
 }
 
@@ -278,12 +332,23 @@ private fun PracticeMenu(
     close: () -> Unit,
     items: List<Pair<StringResource, () -> Unit>>,
 ) {
-    DropdownMenu(expanded = open, onDismissRequest = close) {
-        items.forEach { (label, action) ->
-            DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
-                close()
-                action()
-            })
+    DropdownMenuPopup(
+        expanded = open,
+        onDismissRequest = close,
+        popupPositionProvider = MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Above),
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+    ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+            items.forEachIndexed { index, (label, action) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    shape = MenuDefaults.itemShape(index, items.size).shape,
+                    onClick = {
+                        close()
+                        action()
+                    },
+                )
+            }
         }
     }
 }
@@ -294,7 +359,7 @@ private fun TurnPage(
     enabled: Boolean,
     click: () -> Unit,
 ) {
-    IconButton(onClick = click, enabled = enabled) {
+    IconButton(onClick = click, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
         Icon(
             painterResource(Res.drawable.ic_study_chevron),
             stringResource(if (next) Res.string.practice_next_page else Res.string.practice_previous_page),
@@ -304,8 +369,6 @@ private fun TurnPage(
     }
 }
 
-private val PillWidth = 64.dp
-private val PillHeight = 40.dp
-private val PACE_WIDTH = 72.dp
+private const val PRESSED_SCALE = 0.78f
 private const val MILLIS_PER_TENTH = 100L
 private const val HALF_TURN = 180f

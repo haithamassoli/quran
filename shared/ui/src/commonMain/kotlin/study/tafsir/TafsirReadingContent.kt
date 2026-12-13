@@ -14,7 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,7 +38,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -258,7 +258,7 @@ private fun TafsirRows(
 @Composable
 private fun Loading() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(color = AyWaBayanThemeTokens.colors.tint)
+        LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
     }
 }
 
@@ -270,7 +270,7 @@ private fun NoneChosen(onOpenPicker: () -> Unit) {
             fontSize = 16.sp,
             color = AyWaBayanThemeTokens.colors.secondaryText,
         )
-        TextButton(onClick = onOpenPicker) {
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = onOpenPicker) {
             Text(
                 text = stringResource(Res.string.study_tafsir_picker_title),
                 color = AyWaBayanThemeTokens.colors.tint,

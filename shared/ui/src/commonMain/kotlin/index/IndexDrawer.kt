@@ -25,7 +25,7 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
- * Content of the index drawer (الفهرس) in the Ayah style: segmented control السور / الأرباع, juz section
+ * Content of the index drawer (الفهرس) with connected buttons for السور / الأرباع, juz section
  * headers, surah rows with a circular number badge (filled for the surah of the [currentPage]), quarter rows,
  * and the bottom navigation for the index, bookmarks, favorites and notes. Tapping
  * a row calls [onNavigateToPage].
@@ -52,7 +52,7 @@ fun IndexDrawerContent(
     // The quarter titles are Quran text; until the pack font has loaded they use the default font.
     val quranFont = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
 
-    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when (tab) {
                 IndexTab.SURAHS -> {

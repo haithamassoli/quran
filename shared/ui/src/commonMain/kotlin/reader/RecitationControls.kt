@@ -13,12 +13,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -118,8 +120,17 @@ private fun ChoosePassage(
                 Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { Button(onClick = { start(selected) }) { Text(stringResource(Res.string.recite_start)) } },
-        dismissButton = { TextButton(onClick = close) { Text(stringResource(Res.string.recite_cancel)) } },
+        confirmButton = {
+            Button(shapes = ButtonDefaults.shapes(), onClick = {
+                start(selected)
+            }) { Text(stringResource(Res.string.recite_start)) }
+        },
+        dismissButton = {
+            TextButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = close,
+            ) { Text(stringResource(Res.string.recite_cancel)) }
+        },
     )
 }
 
@@ -168,6 +179,7 @@ private fun <T> Choice(
     var open by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
+            shapes = ButtonDefaults.shapes(),
             onClick = { open = true },
             contentPadding = PaddingValues(8.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
@@ -175,12 +187,24 @@ private fun <T> Choice(
             Text(label(selected))
             Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(DOWN).size(18.dp))
         }
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            values.forEach { value ->
-                DropdownMenuItem(text = { Text(label(value)) }, onClick = {
-                    open = false
-                    change(value)
-                })
+        DropdownMenuPopup(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) {
+            val options = values.toList()
+            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+                options.forEachIndexed { index, value ->
+                    SelectableDropdownMenuItem(
+                        selected = selected == value,
+                        shapes = MenuDefaults.itemShape(index, options.size),
+                        text = { Text(label(value)) },
+                        onClick = {
+                            open = false
+                            change(value)
+                        },
+                    )
+                }
             }
         }
     }
@@ -195,7 +219,7 @@ internal fun RecitationBar(state: Recitation) {
         if (listening) {
             Icon(painterResource(Res.drawable.ic_recite), null, Modifier.padding(8.dp), tint = colors.redText)
         } else {
-            CircularProgressIndicator(Modifier.padding(8.dp).size(20.dp), strokeWidth = 2.dp)
+            LoadingIndicator(Modifier.padding(8.dp).size(20.dp))
         }
         Text(
             status(state),
@@ -206,12 +230,15 @@ internal fun RecitationBar(state: Recitation) {
             overflow = TextOverflow.Ellipsis,
         )
         if (listening) {
-            Button(onClick = state::stop) {
+            Button(shapes = ButtonDefaults.shapes(), onClick = state::stop) {
                 Icon(painterResource(Res.drawable.ic_study_stop), null)
                 Text(stringResource(Res.string.recite_stop))
             }
         } else {
-            TextButton(onClick = state::close) { Text(stringResource(Res.string.recite_cancel)) }
+            TextButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = state::close,
+            ) { Text(stringResource(Res.string.recite_cancel)) }
         }
     }
 }
@@ -260,9 +287,14 @@ private fun ResultDialog(
                 Review(state)
             }
         },
-        confirmButton = { TextButton(onClick = state::close) { Text(stringResource(Res.string.recite_done)) } },
+        confirmButton = {
+            TextButton(
+                shapes = ButtonDefaults.shapes(),
+                onClick = state::close,
+            ) { Text(stringResource(Res.string.recite_done)) }
+        },
         dismissButton = {
-            TextButton(onClick = {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                 state.close()
                 state.choose()
             }) { Text(stringResource(Res.string.recite_retry)) }

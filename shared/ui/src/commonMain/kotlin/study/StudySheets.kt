@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -201,7 +202,7 @@ fun TafsirModeTitle(
 ) {
     val choice by koinViewModel<TafsirReadingViewModel>().selection.collectAsStateWithLifecycle()
     val chosen = choice ?: return
-    TextButton(onClick = onClick, modifier = modifier) {
+    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClick, modifier = modifier) {
         FadingText(
             text = tafsirModeTitle(chosen),
             color = AyWaBayanThemeTokens.colors.tint,

@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.ui.saved
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -144,6 +146,7 @@ internal fun NoteDialog(
                 if (!deleting) {
                     OutlinedTextField(
                         value = draft,
+                        shape = MaterialTheme.shapes.medium,
                         onValueChange = { draft = it },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !edits.busy,
@@ -152,9 +155,7 @@ internal fun NoteDialog(
                         label = { Text(stringResource(label)) },
                     )
                     if (entry != null) {
-                        TextButton(onClick = { deleting = true }, enabled = !edits.busy) {
-                            Text(stringResource(Res.string.saved_delete_note))
-                        }
+                        DeleteNoteButton(enabled = !edits.busy) { deleting = true }
                     }
                 }
                 if (edits.failed) Text(stringResource(Res.string.saved_error))
@@ -162,17 +163,36 @@ internal fun NoteDialog(
         },
         confirmButton = {
             if (deleting && entry != null) {
-                TextButton(onClick = { edits.remove(entry, dismiss) }, enabled = !edits.busy) {
-                    Text(stringResource(Res.string.saved_delete_note))
-                }
+                DeleteNoteButton(enabled = !edits.busy) { edits.remove(entry, dismiss) }
             } else {
-                TextButton(onClick = { edits.save(key, draft, dismiss) }, enabled = draft.isNotBlank() && !edits.busy) {
+                TextButton(
+                    onClick = { edits.save(key, draft, dismiss) },
+                    shapes = ButtonDefaults.shapes(),
+                    enabled = draft.isNotBlank() && !edits.busy,
+                ) {
                     Text(stringResource(Res.string.saved_save))
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = cancel, enabled = !edits.busy) { Text(stringResource(Res.string.saved_cancel)) }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = cancel, enabled = !edits.busy) {
+                Text(stringResource(Res.string.saved_cancel))
+            }
         },
     )
+}
+
+@Composable
+private fun DeleteNoteButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    TextButton(
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        enabled = enabled,
+    ) {
+        Text(stringResource(Res.string.saved_delete_note))
+    }
 }

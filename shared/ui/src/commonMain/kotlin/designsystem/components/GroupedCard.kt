@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,9 +28,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
 // Cards in the Ayah app's grouped style (specs/02-chrome-ui.md §3), shared by the study sheets and the index.
 
-/** Ayah's cards use Material's default card corner, 12 dp. */
-private val CardShape = RoundedCornerShape(12.dp)
-
 /** A rounded card on the grouped background, 16 dp from the sheet edges. */
 @Composable
 internal fun GroupedCard(
@@ -39,7 +36,7 @@ internal fun GroupedCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = CardShape,
+        shape = MaterialTheme.shapes.large,
         color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
     ) {
         Column(content = content)

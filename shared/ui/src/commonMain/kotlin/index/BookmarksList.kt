@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -91,7 +93,11 @@ internal fun BookmarksTabContent(
             }
 
             else -> {
-                TextButton(onClick = { editing = !editing }, modifier = Modifier.padding(horizontal = 4.dp)) {
+                TextButton(
+                    onClick = { editing = !editing },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                ) {
                     Text(
                         text = stringResource(if (editing) Res.string.bookmarks_done else Res.string.bookmarks_edit),
                         color = colors.tint,
@@ -166,7 +172,7 @@ private fun BookmarkListRow(
         onClick = if (editing || page == null) null else ({ onNavigateToPage(page) }),
         leading = {
             if (editing) {
-                IconButton(onClick = onDelete) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_remove_circle),
                         contentDescription = stringResource(Res.string.bookmark_remove, fullTitle),
@@ -178,7 +184,7 @@ private fun BookmarkListRow(
         },
         trailing = {
             if (editing) {
-                IconButton(onClick = onEdit) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_info),
                         contentDescription = stringResource(Res.string.bookmark_edit, fullTitle),
