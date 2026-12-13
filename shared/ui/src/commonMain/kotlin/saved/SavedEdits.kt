@@ -1,15 +1,16 @@
 package com.haithamassoli.aywabayan.ui.saved
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +23,7 @@ import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -125,7 +127,7 @@ internal fun NoteDialog(
     edits: SavedEdits,
     dismiss: () -> Unit,
 ) {
-    var draft by rememberSaveable(key) { mutableStateOf(entry?.note.orEmpty()) }
+    val draft = key(key) { rememberTextFieldState(entry?.note.orEmpty()) }
     var deleting by rememberSaveable(key) { mutableStateOf(false) }
     val cancel = {
         when {
@@ -144,15 +146,11 @@ internal fun NoteDialog(
         text = {
             Column {
                 if (!deleting) {
-                    OutlinedTextField(
-                        value = draft,
-                        shape = MaterialTheme.shapes.medium,
-                        onValueChange = { draft = it },
-                        modifier = Modifier.fillMaxWidth(),
+                    DialogTextField(
+                        state = draft,
+                        label = stringResource(label),
                         enabled = !edits.busy,
-                        minLines = 3,
-                        maxLines = 7,
-                        label = { Text(stringResource(label)) },
+                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 7),
                     )
                     if (entry != null) {
                         DeleteNoteButton(enabled = !edits.busy) { deleting = true }
@@ -166,9 +164,9 @@ internal fun NoteDialog(
                 DeleteNoteButton(enabled = !edits.busy) { edits.remove(entry, dismiss) }
             } else {
                 TextButton(
-                    onClick = { edits.save(key, draft, dismiss) },
+                    onClick = { edits.save(key, draft.text.toString(), dismiss) },
                     shapes = ButtonDefaults.shapes(),
-                    enabled = draft.isNotBlank() && !edits.busy,
+                    enabled = draft.text.isNotBlank() && !edits.busy,
                 ) {
                     Text(stringResource(Res.string.saved_save))
                 }

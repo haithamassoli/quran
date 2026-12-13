@@ -6,8 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scrim
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
@@ -51,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.search_clear
+import com.haithamassoli.aywabayan.ui.resources.search_close
 import com.haithamassoli.aywabayan.ui.resources.search_failed
 import com.haithamassoli.aywabayan.ui.resources.search_hint
 import com.haithamassoli.aywabayan.ui.resources.search_no_results
@@ -99,7 +99,11 @@ internal fun ReaderSearch(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (current) {
                 SearchUiState.Idle -> {
-                    Scrim(onClose)
+                    Scrim(
+                        contentDescription = stringResource(Res.string.search_close),
+                        color = AyWaBayanThemeTokens.colors.dialogScrim,
+                        onClick = onClose,
+                    )
                 }
 
                 SearchUiState.Loading -> {
@@ -199,21 +203,6 @@ private fun ClearButton(onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurface,
         )
     }
-}
-
-/** Ayah's `dialog_background` over the page while nothing is typed; a tap closes the search. */
-@Composable
-private fun Scrim(onClose: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(AyWaBayanThemeTokens.colors.dialogScrim)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClose,
-            ),
-    )
 }
 
 @Composable

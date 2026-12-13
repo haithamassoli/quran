@@ -1,8 +1,10 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.RippleDefaults
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,7 +52,10 @@ fun AyWaBayanTheme(
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
     val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
-    CompositionLocalProvider(LocalAyahColors provides ayahColors(dark, blackBackground)) {
+    CompositionLocalProvider(
+        LocalAyahColors provides ayahColors(dark, blackBackground),
+        LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
+    ) {
         MaterialExpressiveTheme(
             motionScheme = MotionScheme.expressive(),
             colorScheme = if (dark) DarkColors else LightColors,
