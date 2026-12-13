@@ -80,9 +80,7 @@ internal fun StudyChunk.styled(styles: StudyTextStyles): AnnotatedString =
                 StudySpanKind.QURAN -> {
                     withStyle(styles.quran) {
                         append(QURAN_OPEN)
-                        withStyle(styles.quranWords) {
-                            append(span.text.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE"))
-                        }
+                        appendQuotation(span.text.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE"), styles.quranWords)
                         append(QURAN_CLOSE)
                     }
                 }
@@ -98,6 +96,52 @@ internal fun StudyChunk.styled(styles: StudyTextStyles): AnnotatedString =
             }
         }
     }
+
+/**
+ * Hafs_18 maps some characters (including Persian yeh in المأثور and الجلالين) to a dotted placeholder.
+ * Use the pack's spellings only for display with this font. Leave punctuation and words with rare unsupported
+ * marks in the surrounding font so a combining mark stays with its base.
+ */
+private fun AnnotatedString.Builder.appendQuotation(
+    words: String,
+    hafs: SpanStyle,
+) {
+    if (hafs.fontFamily == null) {
+        append(words)
+        return
+    }
+    val text = words.forHafs()
+    var start = 0
+    for (match in FALLBACK_TEXT.findAll(text)) {
+        if (start < match.range.first) withStyle(hafs) { append(text.substring(start, match.range.first)) }
+        append(match.value)
+        start = match.range.last + 1
+    }
+    if (start < text.length) withStyle(hafs) { append(text.substring(start)) }
+}
+
+private val FALLBACK_TEXT = Regex("""[،؛؟]|(?<![^\s،؛؟])[^\s،؛؟]*[\u065C\u06D2\u06E3\u08F3][^\s،؛؟]*""")
+
+// Hafs already encloses Arabic-Indic digits in a medallion. Keep a standalone end-of-ayah sign.
+private val NUMBERED_END = Regex("۝(?=[٠-٩])")
+
+// Match the small round zero and the three open tanwin marks to the encoding of text_uthmani.
+private fun String.forHafs(): String =
+    buildString(length) {
+        for (char in this@forHafs) {
+            append(
+                when (char) {
+                    'ی' -> 'ي'
+                    in '۰'..'۹' -> '٠' + (char - '۰')
+                    '\u06DF' -> '\u0652'
+                    '\u08F0' -> '\u0657'
+                    '\u08F1' -> '\u065E'
+                    '\u08F2' -> '\u0656'
+                    else -> char
+                },
+            )
+        }
+    }.replace(NUMBERED_END, "")
 
 /**
  * [raw] study text styled for display (see [parseStudyText] and [StudyTextStyles]), its footnotes left as numbered

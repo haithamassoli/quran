@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.EMPHASIS
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.FOOTNOTE
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.HEADING
@@ -12,6 +13,33 @@ import kotlin.test.assertIs
 
 internal class StudyTextTest {
     private fun parse(raw: String) = parseStudyText(raw).map { it.kind to it.text }
+
+    private fun styled(
+        raw: String,
+        font: FontFamily? = FontFamily.Serif,
+    ) = StudyChunk(parseStudyText(raw)).styled(
+        StudyTextStyles(SpanStyle(), SpanStyle(fontFamily = font), SpanStyle(), SpanStyle(), SpanStyle()),
+    )
+
+    @Test
+    fun hafsRendersTheMathurQuoteWithOneMedallionAndArabicYeh() {
+        val raw = "﴿إِنَّ لَكَ أَلَّا تَجُوعَ فِیهَا وَلَا تَعۡرَىٰ ۝١١٨﴾"
+        assertEquals("﴿إِنَّ لَكَ أَلَّا تَجُوعَ فِيهَا وَلَا تَعۡرَىٰ ١١٨﴾", styled(raw).text)
+        assertEquals(raw, styled(raw, font = null).text)
+    }
+
+    @Test
+    fun hafsHandlesMixedDigitsAndOpenTanwinOnlyInsideQuotes() {
+        assertEquals("ی ۝۱ ﴿حمٓ ١ عٓسٓقٓ﴾ ﴿فِي ١٧٩ ۝﴾", styled("ی ۝۱ {حمٓ ۝۱ عٓسٓقٓ} ﴿فِی ۝١۷٩ ۝﴾").text)
+        assertEquals("﴿كَفَرُواْ هُدٗى مَرَضٞ ظُلُمَاتٖ﴾", styled("{كَفَرُوا۟ هُدࣰى مَرَضࣱ ظُلُمَاتࣲ}").text)
+    }
+
+    @Test
+    fun unsupportedMarksStayWithTheirWordsInTheSurroundingFont() {
+        val quote = styled("{قَالَ، مَجۡرٜىٰهَا وَمُرۡسَىٰهَا وَمَحْيَآےْ}")
+        val hafs = quote.spanStyles.filter { it.item.fontFamily != null }
+        assertEquals(listOf("قَالَ", " ", " وَمُرۡسَىٰهَا "), hafs.map { quote.text.substring(it.start, it.end) })
+    }
 
     @Test
     fun plainTextIsOneRun() {
