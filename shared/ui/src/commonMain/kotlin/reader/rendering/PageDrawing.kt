@@ -34,7 +34,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
-import com.haithamassoli.aywabayan.ui.reader.Memorization
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
@@ -205,7 +204,7 @@ internal fun DrawScope.drawImageArea(
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
-    practice: Memorization? = null,
+    practice: PracticeInk? = null,
 ) {
     if (page != null) {
         drawHighlights(page, geometry, colors, showSections, bookmarkColors, selectedAyah)

@@ -40,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
+import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import kotlinx.coroutines.CoroutineScope
 
@@ -78,6 +79,7 @@ internal fun MushafPageView(
     val densityScope = LocalDensity.current
     val density = densityScope.density
     val scope = rememberCoroutineScope()
+    val ink = practice?.let { rememberPracticeInk(it, page?.page?.number) }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
 
@@ -121,7 +123,7 @@ internal fun MushafPageView(
                     .height(contentHeight)
                     .pointerInput(page, geometry, practice) {
                         pageGestures(page, geometry, practice, scope, { currentOnTap() }, { currentOnLongPress(it) })
-                    }.practiceInput(page, geometry, practice)
+                    }.practiceInput(page, geometry, practice, scope)
                     .drawWithCache {
                         val tint = textTint(colors.quranText)
                         onDrawBehind {
@@ -138,7 +140,7 @@ internal fun MushafPageView(
                                     showSections = showSections && practice == null,
                                     bookmarkColors = bookmarkColors,
                                     selectedAyah = selectedAyah,
-                                    practice = practice,
+                                    practice = ink,
                                 )
                             }
                             if (texts != null) {
@@ -201,9 +203,10 @@ private fun Modifier.practiceInput(
     page: ReaderPage?,
     geometry: PageGeometry,
     practice: Memorization?,
+    scope: CoroutineScope,
 ): Modifier =
     if (practice != null && page != null && page.page.number == practice.page) {
-        pointerInput(page, geometry, practice) { practiceStrokes(page.page, geometry, practice) }
+        pointerInput(page, geometry, practice) { practiceStrokes(page.page, geometry, practice, scope) }
     } else {
         this
     }

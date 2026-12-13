@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
@@ -10,7 +11,6 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.TimeMark
@@ -19,7 +19,7 @@ import kotlin.time.TimeSource
 /**
  * A fresh exercise on each page turn. Only decisions the reader wants to keep go to DataStore.
  *
- * A word the reader revealed (ayah button, stroke, auto reveal) and a word they only peeked at are kept apart:
+ * Keep deliberate reveals (ayah marker, buttons, recitation) separate from hints (tap or stroke):
  * the page draws peeks in the tint colour, so the reader sees where they needed a hint.
  */
 internal class Memorization(
@@ -34,8 +34,7 @@ internal class Memorization(
     var playing by mutableStateOf(false)
     private val revealed = mutableStateSetOf<WordRef>()
     var choosingColor by mutableStateOf<WordRef?>(null)
-    private val peeks = mutableStateSetOf<WordRef>()
-    private val timers = mutableMapOf<WordRef, Job>()
+    private val peeks = mutableStateMapOf<WordRef, Hint>()
 
     /** The marks of this page's words; every change is saved with the other preferences. */
     val marks =
@@ -58,8 +57,6 @@ internal class Memorization(
     fun adopt(value: MemorizationPreferences) {
         options = value
         marks.sync(value.marks)
-        timers.values.forEach(Job::cancel)
-        timers.clear()
         peeks.clear()
         choosingColor = null
     }
@@ -68,14 +65,23 @@ internal class Memorization(
         word: WordRef,
         scope: CoroutineScope,
     ) {
-        timers.remove(word)?.cancel()
-        peeks.add(word)
-        timers[word] =
+        val hint = Hint()
+        hint.show(word)
+        hint.release(scope)
+    }
+
+    /** One timer per gesture. A later stroke can take over some words while the rest of this one expires. */
+    inner class Hint {
+        fun show(word: WordRef) {
+            if (word !in revealed) peeks[word] = this
+        }
+
+        fun release(scope: CoroutineScope) {
             scope.launch {
                 delay(PEEK_MILLIS)
-                peeks.remove(word)
-                timers.remove(word)
+                peeks.entries.removeAll { it.value === this@Hint }
             }
+        }
     }
 
     fun reveal(word: WordRef) {
@@ -100,7 +106,7 @@ internal class Memorization(
         } else {
             revealed.addAll(group)
         }
-        peeks.removeAll(group)
+        group.forEach(peeks::remove)
     }
 
     /** The show (`forward`) and hide buttons: the next hidden ayah or word, or the last revealed one. */
@@ -110,7 +116,7 @@ internal class Memorization(
         target ?: return
         val group = if (options.byWord) listOf(target) else words.filter { it.ayah == target.ayah }
         if (forward) revealed.addAll(group) else revealed.removeAll(group.toSet())
-        peeks.removeAll(group.toSet())
+        group.forEach(peeks::remove)
     }
 
     fun advance() {

@@ -43,6 +43,53 @@ class MemorizationTest {
         }
 
     @Test
+    fun strokesExpireTogetherTwoSecondsAfterReleaseAndAnAyahTapPinsOnlyThatAyah() =
+        runTest {
+            val practice = session()
+            val stroke = practice.Hint()
+            stroke.show(first)
+            advanceTimeBy(3000)
+            stroke.show(next)
+            assertTrue(practice.peeking(first))
+            stroke.release(this)
+            advanceTimeBy(1999)
+            assertTrue(practice.peeking(first))
+            assertTrue(practice.peeking(next))
+            val taps = PracticeTaps(practice, this, 300, testScheduler.timeSource)
+            taps.tap(PageHit.Ayah(first.ayah))
+            advanceTimeBy(1)
+            runCurrent()
+            assertEquals(listOf(first, second), words.filter(practice::visible))
+            assertFalse(practice.peeking(first))
+            taps.tap(PageHit.Ayah(first.ayah))
+            assertFalse(words.any(practice::visible))
+        }
+
+    @Test
+    fun aSecondStrokeRenewsOnlyCrossedWordsAndCannotHideRecitedWords() =
+        runTest {
+            val practice = session()
+            practice.marks.toggle(first)
+            val earlier = practice.Hint()
+            words.forEach(earlier::show)
+            earlier.release(this)
+            advanceTimeBy(1000)
+            val later = practice.Hint()
+            later.show(second)
+            later.show(next)
+            later.release(this)
+            practice.reveal(next)
+            advanceTimeBy(1000)
+            runCurrent()
+            assertFalse(practice.visible(first))
+            assertTrue(practice.peeking(second))
+            advanceTimeBy(1000)
+            runCurrent()
+            assertEquals(listOf(next), words.filter(practice::visible))
+            assertEquals(MarkColor.ORANGE, practice.marks.color(first))
+        }
+
+    @Test
     fun stepCompletesPartialAyahAndSkipsRevealedOnes() {
         val practice = session()
         practice.toggle(next.ayah)
