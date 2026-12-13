@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -53,6 +54,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_mark_label
 import com.haithamassoli.aywabayan.ui.resources.practice_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_no_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_unmark
+import com.haithamassoli.aywabayan.ui.resources.tools_review
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -154,6 +156,7 @@ private class NextToWord(
 internal fun MarksSheet(
     practice: Memorization,
     navigate: (Int) -> Unit,
+    review: () -> Unit,
     close: () -> Unit,
 ) {
     val study = koinInject<StudyRepository>()
@@ -172,6 +175,12 @@ internal fun MarksSheet(
                 Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.titleLargeEmphasized,
             )
+            TextButton(onClick = {
+                close()
+                review()
+            }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                Text(stringResource(Res.string.tools_review))
+            }
             if (marks.isEmpty()) {
                 Text(
                     stringResource(Res.string.practice_no_marks),

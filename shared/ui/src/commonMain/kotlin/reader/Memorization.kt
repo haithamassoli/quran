@@ -75,11 +75,18 @@ internal class Memorization(
 
     /** One timer per gesture. A later stroke can take over some words while the rest of this one expires. */
     inner class Hint {
+        private val requested = mutableSetOf<WordRef>()
+
         fun show(word: WordRef) {
+            if (!visible(word)) {
+                requested.add(word)
+                recitation.metrics.hint(word)
+            }
             if (word !in revealed) peeks[word] = this
         }
 
         fun release(scope: CoroutineScope) {
+            recordHints(requested)
             scope.launch {
                 delay(PEEK_MILLIS)
                 peeks.entries.removeAll { it.value === this@Hint }
@@ -107,6 +114,8 @@ internal class Memorization(
         if (group.all { it in revealed }) {
             revealed.removeAll(group)
         } else {
+            retryAyahs(listOf(ayah))
+            group.filterNot(::visible).forEach(recitation.metrics::hint)
             revealed.addAll(group)
         }
         group.forEach(peeks::remove)

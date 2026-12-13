@@ -254,6 +254,29 @@ class RecitationTest {
         assertEquals(page.subList(2, 5), page.filter(practice::visible))
     }
 
+    @Test
+    fun aDrillCanStartOffPageAndRetryItsSelectedPassageWithoutSavingAnyWarnings() {
+        val range = Passage(2, 4, 7)
+        take.choose()
+        take.start(engine, range, follow = true)
+        assertEquals(AyahKey(2, 4), take.destination)
+        engine.emit(RecitationEvent.Listening)
+        practice.Hint().show(page[0])
+        engine.emit(Heard(2, 6, 2, startAyah = 5))
+        engine.emit(Check("a", 2, 5, 1, "wrong_word", true))
+        assertEquals(AyahKey(2, 6), take.destination)
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(1, take.report?.hints)
+        assertEquals(2, take.report?.ayahs)
+        assertEquals(1, take.report?.notes)
+        assertTrue(practice.weakSpots().isEmpty())
+        take.retry(engine)
+        assertEquals(range, engine.passage)
+        assertEquals(AyahKey(2, 4), take.destination)
+        assertNull(take.report)
+        assertTrue(practice.weakSpots().isEmpty())
+    }
+
     private fun words(
         surah: Int,
         ayah: Int,

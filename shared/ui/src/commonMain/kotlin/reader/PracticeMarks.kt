@@ -37,7 +37,13 @@ internal class PracticeMarks(
     ) {
         colors[word] = color
         val options = read()
-        write(options.copy(marks = options.marks + (word.toString() to WordMark(page, color))))
+        val book = options.review
+        write(
+            options.copy(
+                marks = options.marks + (word.toString() to WordMark(page, color)),
+                review = book.copy(mastered = book.mastered - word.ayah.toString()),
+            ),
+        )
     }
 
     /** Removes a mark by its saved key, on this page or another. */

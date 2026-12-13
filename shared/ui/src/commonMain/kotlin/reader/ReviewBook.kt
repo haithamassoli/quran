@@ -1,0 +1,92 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.weaknessDue
+import com.haithamassoli.aywabayan.data.settings.ReviewBook
+
+/** Keep a single question per ayah even if several words in it require attention. */
+internal fun Memorization.weakSpots(): List<AyahKey> {
+    val book = options.review
+    val due =
+        buildSet {
+            addAll(options.marks.keys.map { it.substringBeforeLast(':') })
+            options.comparisons.keys.forEach { addAll(it.split("|")) }
+            addAll(book.confirmed.map { it.ayahId() })
+            book.peeks.forEach { (word, n) -> if (weaknessDue(n, 0, false)) add(word.ayahId()) }
+            book.retries.forEach { (key, n) -> if (weaknessDue(0, n, false)) add(key) }
+            removeAll(book.mastered)
+        }
+    return due.mapNotNull(AyahKey::parse).sorted()
+}
+
+private fun String.ayahId() = substringBeforeLast(':').takeIf { ':' in it } ?: this
+
+internal fun Memorization.recordHints(words: Set<WordRef>) {
+    if (words.isEmpty()) return
+    val book = options.review
+    val counts = book.peeks.toMutableMap()
+    val due = mutableSetOf<String>()
+    words.forEach { word ->
+        val key = word.toString()
+        val count = counts.getOrElse(key) { 0 }
+        if (!weaknessDue(count, 0, false)) counts[key] = count + 1
+        if (weaknessDue(count + 1, 0, false)) due.add(key.ayahId())
+    }
+    revise(book.copy(peeks = counts, mastered = book.mastered - due))
+}
+
+internal fun Memorization.retryAyahs(ayahs: Collection<AyahKey>) {
+    val book = options.review
+    val counts = book.retries.toMutableMap()
+    val due = mutableSetOf<String>()
+    ayahs.forEach { ayah ->
+        val key = ayah.toString()
+        val count = counts.getOrElse(key) { 0 }
+        if (!weaknessDue(0, count, false)) counts[key] = count + 1
+        if (weaknessDue(0, count + 1, false)) due.add(key)
+    }
+    revise(book.copy(retries = counts, mastered = book.mastered - due))
+}
+
+internal fun Memorization.confirmSpot(key: String) {
+    val book = options.review
+    revise(book.copy(confirmed = book.confirmed + key, mastered = book.mastered - key.ayahId()))
+}
+
+/** Clear old evidence so a mastered ayah only returns after fresh trouble or an explicit mark. */
+internal fun Memorization.master(key: AyahKey) {
+    val book = options.review
+    val id = key.toString()
+    revise(
+        book.copy(
+            peeks = book.peeks.filterKeys { it.ayahId() != id },
+            retries = book.retries - id,
+            confirmed = book.confirmed.filterNot { it.ayahId() == id }.toSet(),
+            mastered = book.mastered + id,
+        ),
+    )
+}
+
+private fun Memorization.revise(book: ReviewBook) {
+    if (options.review != book) configure(options.copy(review = book))
+}
+
+/** Adding a pair explicitly requests a fresh review, even when both ayahs were once mastered. */
+internal fun Memorization.saveComparison(
+    id: String,
+    note: String?,
+) {
+    val notes = options.comparisons
+    val next = if (note == null) notes - id else notes + (id to note)
+    val review = options.review
+    val updated =
+        if (note != null &&
+            id !in notes
+        ) {
+            review.copy(mastered = review.mastered - id.split("|").toSet())
+        } else {
+            review
+        }
+    configure(options.copy(comparisons = next, review = updated))
+}

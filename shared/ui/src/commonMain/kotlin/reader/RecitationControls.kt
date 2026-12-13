@@ -83,14 +83,16 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start. */
 @Composable
-internal fun RecitationDialogs(state: Recitation) {
-    val engine = rememberReciter()
+internal fun RecitationDialogs(
+    state: Recitation,
+    engine: Reciter,
+) {
     DisposableEffect(state, engine) { onDispose(state::close) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { state.interrupt() }
     when (state.phase) {
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }
-        Phase.FAILED -> ResultDialog(state, failed = true)
-        Phase.REVIEW -> ResultDialog(state, failed = false)
+        Phase.FAILED -> FailureDialog(state)
+        Phase.REVIEW -> ReportSheet(state, engine)
         else -> Unit
     }
 }
@@ -182,7 +184,7 @@ private fun PassagePicker(
 }
 
 @Composable
-private fun <T> Choice(
+internal fun <T> Choice(
     selected: T,
     values: Iterable<T>,
     label: @Composable (T) -> String,

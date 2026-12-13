@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
@@ -28,8 +29,17 @@ internal data class Warning(
 
 /** Audio belongs to the native engine. One take can outlive many page exercises and their load placeholders. */
 internal class Recitation(
-    private var practice: Memorization,
+    practice: Memorization,
 ) {
+    var practice by mutableStateOf(practice)
+        private set
+    var metrics = TakeMetrics()
+        private set
+    var report by mutableStateOf<PracticeReport?>(null)
+        private set
+    private var followRange by mutableStateOf(false)
+    val repeatRange get() = selected ?: metrics.range()
+
     enum class Phase { IDLE, CHOOSING, LOADING, LISTENING, FINISHING, REVIEW, FAILED }
 
     val passages get() =
@@ -67,7 +77,15 @@ internal class Recitation(
     private var take = 0
     private var selected by mutableStateOf<Passage?>(null)
     private val spans = mutableListOf<HeardSpan>()
-    val destination by derivedStateOf { if (selected == null) current?.ayah else null }
+    val destination by derivedStateOf {
+        val range = selected
+        when {
+            range == null -> current?.ayah
+            !followRange -> null
+            recognized -> current?.ayah
+            else -> current?.ayah ?: AyahKey(range.surah, range.from)
+        }
+    }
 
     /** Audio continues while the destination is loading. Replay just the evidence on the newly printed page. */
     fun attach(page: Memorization) {
@@ -83,9 +101,11 @@ internal class Recitation(
     fun start(
         engine: Reciter,
         passage: Passage?,
+        follow: Boolean = false,
     ) {
         if (phase != Phase.CHOOSING) return
-        if (passage != null && practice.words.none(passage::contains)) return
+        if (!follow && passage != null && practice.words.none(passage::contains)) return
+        followRange = follow
         selected = passage
         progress = 0f
         failure = null
@@ -97,8 +117,17 @@ internal class Recitation(
         }
     }
 
+    fun retry(engine: Reciter) {
+        val range = repeatRange
+        metrics.retried(practice)
+        close()
+        choose()
+        start(engine, range, follow = true)
+    }
+
     fun stop() {
         if (phase != Phase.LISTENING) return
+        metrics.stop()
         phase = Phase.FINISHING
         reciter?.stop()
     }
@@ -110,6 +139,8 @@ internal class Recitation(
         current = null
         latest = null
         selected = null
+        metrics = TakeMetrics()
+        report = null
         spans.clear()
         recognized = false
         candidates = emptyList()
@@ -131,6 +162,7 @@ internal class Recitation(
             RecitationEvent.Listening -> {
                 // Keep manual progress intact if permission or loading failed.
                 practice.setPageVisible(false, selected?.let { practice.words.filter(it::contains) } ?: practice.words)
+                metrics.begin()
                 phase = Phase.LISTENING
             }
 
@@ -151,6 +183,7 @@ internal class Recitation(
             RecitationEvent.Ended -> {
                 reciter = null
                 warnings = warnings.filterValues { !it.provisional }
+                report = metrics.summary(warnings.values, similar)
                 phase = Phase.REVIEW
             }
 
@@ -175,6 +208,7 @@ internal class Recitation(
         candidates = emptyList()
         recognized = true
         current = word
+        metrics.observe(first.ayah, word.ayah)
         val span = HeardSpan(first, word)
         val previous = spans.lastOrNull()
         if (previous == span) return
@@ -184,7 +218,7 @@ internal class Recitation(
     }
 
     private fun accepts(word: WordRef): Boolean =
-        selected == null || (selected?.contains(word) == true && word in practice.words)
+        selected == null || (selected?.contains(word) == true && (followRange || word in practice.words))
 
     private fun checkWord(event: Check) {
         if (!event.confirmed && !event.provisional) {
