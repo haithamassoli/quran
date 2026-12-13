@@ -84,3 +84,5 @@ export function hasSearchTerm(query: string): boolean {
 export function searchSurahNumbers(query: string): number[] {
   return searchSurahs(query).map((info) => info.number);
 }
+
+export { normalizeArabic };

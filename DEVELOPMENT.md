@@ -40,7 +40,7 @@
 
 ### The data pack
 
-The Android and iOS apps read the mushaf from a data pack: two read-only SQLite databases (`quran-core.db` with the pages, ayahs and index, `quran-study.db` with the word study and tafsirs), the line images of the 604 pages, the ornament bitmaps and the fonts. `tools/quran-data/build_data.py` builds it from material of the Surah and Ayah apps, used with their owners' permission. The pack and its inputs are licensed, not open data: they are **never committed**. They stay in git-ignored folders on the developer's machine, and an app build made from them bundles the pack (see [Content and licensing](#content-and-licensing)).
+All three apps read the mushaf from a data pack: two read-only SQLite databases (`quran-core.db` with the pages, ayahs and index, `quran-study.db` with the word study and tafsirs), the line images of the 604 pages, the ornament bitmaps and the fonts. `tools/quran-data/build_data.py` builds it from material of the Surah and Ayah apps, used with their owners' permission. The pack and its inputs are licensed, not open data: they are **never committed**. They stay in git-ignored folders on the developer's machine, and native builds bundle the pack (see [Content and licensing](#content-and-licensing)).
 
 The builder writes the pack to `build/quran-pack/quran-data/`. The Android build adds that folder to the APK assets and an Xcode build phase copies it into the iOS app bundle. At first start the Android app copies the two databases into app storage (SQLite cannot open a file inside the APK); iOS opens them in the bundle. Builds without a pack still work: the app then says that its data pack is missing. See [tools/quran-data/README.md](tools/quran-data/README.md) for the inputs, the checks and the pack layout.
 
@@ -113,7 +113,7 @@ Code that several features use belongs in `designsystem`, not in whichever featu
 | JDK | 21 | Everything that runs Gradle, including the web build |
 | Android SDK | platform 37 | Android, and any Gradle invocation (Gradle configures the Android projects every time) |
 | Xcode | 27 | iOS |
-| Python | 3.11 or newer, standard library only | Building the data pack for Android and iOS |
+| Python | 3.11 or newer, standard library only | Building the data pack |
 | Node.js | 26 (exact version in `.node-version`) | Web |
 | pnpm | 12 (exact version in `packageManager` in `package.json`) | Web |
 
@@ -133,7 +133,23 @@ pnpm install
 pnpm dev       # compiles @aywabayan/core with Gradle first, then serves http://localhost:3000
 ```
 
-### Data pack (Android and iOS)
+The Next.js server needs Node.js 26 with `node:sqlite`. For production run `pnpm build` then
+`pnpm --filter @aywabayan/web start`. Mount the licensed pack read-only on the application server,
+outside the public web root. Point `QURAN_PACK_DIR` at its absolute path, either the directory containing
+`quran-data` or that directory itself. The default is the checkout's `build/quran-pack/quran-data`.
+Restart the process after switching packs. The server returns only reader resources through
+`/api/mushaf` and never serves the SQLite files. A deployment without the mount shows the missing-pack
+message, searchable surah index and surah metadata. Keep the pack out of build artifacts and PRs.
+
+Use HTTPS for the microphone, wake lock and optional offline download. The download stores a copy
+of the reader, pages, fonts and search index in this browser. Bump the cache name in
+`apps/web/public/reader-sw.js` and `apps/web/src/reader/data.ts` together for an incompatible page
+format. An installed copy keeps its snapshot until removed and downloaded again. Downloaded commentaries
+use IndexedDB separately. The six server books, study panels and word audio require a connection.
+The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
+downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.
+
+### Data pack
 
 Build the data pack first. It needs Python 3.11 or newer and the local, git-ignored source folders described in [tools/quran-data/README.md](tools/quran-data/README.md):
 
@@ -147,7 +163,7 @@ Without a pack the apps still build, and then report the pack as missing.
 
 #### Downloadable tafsirs
 
-Android and iOS offer 29 additional books alongside the six in the pack. The list is local. When the reader chooses a book, the app requests its 114 surahs from [Wahy](https://web.wahy.net/mushaf) over HTTPS and stores it for offline reading. No account or reading position is sent. The [Wahy catalog](https://web.wahy.net/api/catalog) supplies the source IDs in `DownloadableTafsirs`. Append new entries to keep the existing local IDs stable. Sizes are approximate installed sizes, and coverage counts include explicit ayah ranges.
+All three apps offer 29 additional books alongside the six in the pack. The list is local. When the reader chooses a book, the app requests its 114 surahs from [Wahy](https://web.wahy.net/mushaf) over HTTPS and stores it for offline reading. No account or reading position is sent. The [Wahy catalog](https://web.wahy.net/api/catalog) supplies the source IDs in `DownloadableTafsirs`. Append new entries to keep the existing local IDs stable. Sizes are approximate installed sizes, and coverage counts include explicit ayah ranges.
 
 Each book is a private `<slug>.db`. Its `tafsir_meta(slug, name_ar, author_ar)` identifies it and `tafsir(ayah_key, text)` exposes one row per covered ayah. The importer stores shared passages once and maps only the ranges supplied by the source. A direct entry takes precedence. Some books cover selected ayahs or surahs only. A failed request or a download below the catalog's recorded coverage cannot replace an installed book.
 
@@ -375,7 +391,7 @@ Renovate (`renovate.json`) opens grouped pull requests once a week for npm packa
 
 This repository contains code only. No Quran text, translations, tafsirs, fonts, mushaf page images, databases or audio are committed, and none should be added in a pull request. `.gitignore` keeps the local source folders out, and `tools/check-public-files.sh` (CI and the pre-commit hook) refuses databases, APKs, fonts and other pack material.
 
-The Android and iOS apps get their content from the [data pack](#the-data-pack). It is built locally with `tools/quran-data` from material of the Surah app (surahapp.com) and the Ayah app, including their mushaf images and fonts (KFGQPC Hafs among them), used with the permission of their owners for this app. The pack is a build input: it is never committed, and the app builds made from it bundle it. That permission does not extend to anyone else, so whoever builds the app needs their own rights to the material.
+The apps get their content from the [data pack](#the-data-pack). It is built locally with `tools/quran-data` from material of the Surah app (surahapp.com) and the Ayah app, including their mushaf images and fonts (KFGQPC Hafs among them), used with the permission of their owners for this app. Native builds bundle the pack. The web server reads it from a runtime mount. That permission does not extend to anyone else, so whoever builds the app needs their own rights to the material.
 
 Other sources stay out of the repository for their own reasons:
 

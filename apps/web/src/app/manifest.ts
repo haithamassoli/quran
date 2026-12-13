@@ -4,14 +4,14 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "آي وبيان",
     short_name: "آي وبيان",
-    description: "فهرس سور القرآن الكريم",
+    description: "قراءة القرآن الكريم وتفسيره وحفظه",
     lang: "ar",
     dir: "rtl",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f9f6",
-    theme_color: "#1d5c4f",
+    background_color: "#fff9f2",
+    theme_color: "#007330",
     icons: [{ src: "/icon.svg", type: "image/svg+xml", sizes: "any", purpose: "any" }],
   };
 }

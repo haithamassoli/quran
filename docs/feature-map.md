@@ -22,7 +22,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../settings` | settings screen, inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
-| `apps/web`, `packages/ui` | the web pages below that render the changed component, in the four web themes |
+| `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes |
 
 ## Native app (Android and iOS)
 
@@ -138,16 +138,33 @@ down the settings you found and set them back when you are done.
 
 ## Web app
 
-There is no mushaf on the web yet: it is the surah index and a page per surah. Every page has the skip link «انتقل
-إلى المحتوى», a header with the home link and the theme button «المظهر», and a footer.
+The Arabic reader uses the same page geometry, markers, fonts and study sources as Android and iOS.
+Use a production server for the offline checks. Keep screenshots with licensed material local.
 
-- **`/`, the surah index.** «فهرس السور», the count of surahs and ayahs, the search field «ابحث عن سورة» and 114
-  rows from الفاتحة to الناس. Search takes an Arabic name without diacritics, a number or a Latin name; «امسح
-  البحث» and Esc clear it; a status line counts the results. Nothing found: «لا توجد سورة تطابق «…»» with a hint.
-- **`/surah/1` to `/surah/114`.** «سورة البقرة», its details («ترتيبها في المصحف»، «عدد آياتها»، «نزولها»), a card
-  saying the ayah text is not published yet (expected), and «السورة السابقة» / «السورة التالية». Surah 1 has no
-  previous link and surah 114 no next link: check both ends when you touch the pager.
-- **Anything else**, `/surah/115` included: «الصفحة غير موجودة» with a 404 status.
-- **Redirects.** `/ar`, `/en` and anything under them go to the same path without the prefix.
-- **Themes.** «حسب النظام» (the default), «فاتح», «داكن» and «ورقي» (sepia), from the theme button. next-themes keeps
-  the choice in `localStorage` under `theme`.
+- **Launch and links.** `/` opens the six-step «جولة في التطبيق» once, then the last page (initially 1).
+  Skip it or replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
+  the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
+  Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
+- **Reading.** Swipe right or press the left arrow to advance. Use the two arrows or drag
+  «الانتقال إلى صفحة» for a preview. The previous arrow is disabled on 1 and the next on 604.
+  On touch screens the bars hide automatically. Tap the page to toggle them. On wider screens
+  «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» scrolls between pages.
+- **Index and search.** «الفهرس» opens on the right. Check surahs, quarters, juz headers, reading
+  history, bookmark editing, favorites and notes with date and page filters. «البحث» or the slash
+  key opens grouped results. Search by Arabic text, surah name, Latin spelling or a reference like
+  «٢:٢٥٥». Enter a page number and press Enter to jump. An ayah result highlights its target.
+- **Study.** Press a verse number to share, place a bookmark, star, annotate or open «المكتبة».
+  Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»، «علوم السورة».
+  «وضع التفسير» remembers the chosen books and their order. Choose Quran text alone or several
+  books. The manager can download, retry and remove 29 more books from Wahy.
+- **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
+  drag reveal, ayah and word stepping, timed reveal and «مواضع الضعف» as the native app. The
+  microphone opens the range picker. Check permission denial, retry, review and cancellation on
+  backgrounding. Escape exits practice. The browser stores personal data locally.
+- **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option
+  in dark mode, and «ورقي». Check topic shading, screen wake lock and memorization defaults.
+- **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,
+  disconnect and reload, turn pages, search and open a surah link. Removing the download asks for
+  confirmation. Study content and word audio still need the network unless separately downloaded.
+- **No pack.** The missing-data message appears above the original searchable index of 114 surahs.
+  Surah pages show metadata and neighbor links. Check the first and last links and the theme menu.

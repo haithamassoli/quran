@@ -1,0 +1,30 @@
+/* The two colours in each native BookmarkSwatch are the badge and the page tint. */
+:root {
+  --bookmark-red: #c5262a;
+  --bookmark-yellow: #d6a219;
+  --bookmark-green: #439e26;
+  --bookmark-blue: #0085cc;
+  --bookmark-orange: #db6913;
+  --bookmark-purple: #942297;
+  --highlight-red: #fedfd8;
+  --highlight-yellow: #fff1b8;
+  --highlight-green: #dbebd3;
+  --highlight-blue: #d5eaf5;
+  --highlight-orange: #ffe1bf;
+  --highlight-purple: #f7dfee;
+}
+
+[data-theme="dark"] {
+  --bookmark-red: #ff5257;
+  --bookmark-yellow: #ffc600;
+  --bookmark-green: #62ba46;
+  --bookmark-blue: #09a8ff;
+  --bookmark-orange: #f7821b;
+  --bookmark-purple: #a550a6;
+  --highlight-red: #452f2a;
+  --highlight-yellow: #433c22;
+  --highlight-green: #203b1e;
+  --highlight-blue: #213845;
+  --highlight-orange: #423220;
+  --highlight-purple: #422e3e;
+}

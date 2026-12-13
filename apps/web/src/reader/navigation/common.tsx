@@ -1,0 +1,152 @@
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+import { formatNumber } from "@/lib/format";
+import type { Catalog } from "../types";
+
+export const rowClass =
+  "flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start hover:bg-accent focus-visible:-outline-offset-2";
+
+export function reference(catalog: Catalog, key: number) {
+  return `${catalog.surahs[Math.floor(key / 1000) - 1]?.name}: ${formatNumber(key % 1000)}`;
+}
+
+export function surahNames(catalog: Catalog, page: number) {
+  return catalog.surahs
+    .filter((surah) => surah.page <= page && (surah.end ?? surah.page) >= page)
+    .map((surah) => surah.name)
+    .join("، ");
+}
+
+export function Choice({
+  labels,
+  second,
+  onChange,
+}: {
+  labels: [string, string];
+  second: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <div className="m-3 flex shrink-0 gap-1 rounded-full bg-card p-1">
+      {labels.map((label, i) => (
+        <button
+          key={label}
+          type="button"
+          aria-pressed={second === (i === 1)}
+          className="min-h-10 flex-1 rounded-full font-medium transition-colors hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+          onClick={() => onChange(i === 1)}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Entry({
+  title,
+  detail,
+  number,
+  fraction,
+  current,
+  onClick,
+}: {
+  title: ReactNode;
+  detail: ReactNode;
+  number?: number;
+  fraction?: number;
+  current?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={current ? "location" : undefined}
+      className={rowClass}
+    >
+      {fraction ? (
+        <span
+          aria-hidden="true"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-muted"
+        >
+          <span
+            className="size-7 rounded-full border border-current"
+            style={{
+              color: current ? "var(--primary)" : "var(--muted-foreground)",
+              background: `conic-gradient(currentColor ${fraction * 100}%, transparent 0)`,
+            }}
+          />
+        </span>
+      ) : number ? (
+        <span
+          className={`grid size-10 shrink-0 place-items-center rounded-full font-medium ${current ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+        >
+          {formatNumber(number)}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-lg font-medium">{title}</span>
+        <span className="block text-sm text-muted-foreground">{detail}</span>
+      </span>
+    </button>
+  );
+}
+
+export function SurahEntry({
+  surah,
+  current,
+  onClick,
+}: {
+  surah: Catalog["surahs"][number];
+  current?: boolean;
+  onClick: () => void;
+}) {
+  const t = useTranslations();
+  return (
+    <Entry
+      title={surah.name}
+      number={surah.surah}
+      current={current}
+      onClick={onClick}
+      detail={t("Navigation.surahDetail", {
+        page: formatNumber(surah.page),
+        count: formatNumber(surah.count),
+        place: t(surah.place ? "Surah.revelation.madinah" : "Surah.revelation.makkah"),
+      })}
+    />
+  );
+}
+
+export function QuarterEntry({
+  catalog,
+  quarter,
+  current,
+  onClick,
+}: {
+  catalog: Catalog;
+  quarter: Catalog["quarters"][number];
+  current?: boolean;
+  onClick: () => void;
+}) {
+  const t = useTranslations("Navigation");
+  return (
+    <Entry
+      title={<span className="quran-font">{quarter.text}</span>}
+      current={current}
+      onClick={onClick}
+      number={Math.ceil(quarter.quarter / 4)}
+      fraction={((quarter.quarter - 1) % 4) / 4}
+      detail={`${quarter.name} · ${reference(catalog, quarter.surah * 1000 + quarter.ayah)} · ${t("page", { page: formatNumber(quarter.page) })}`}
+    />
+  );
+}
+
+export function StorageError() {
+  const t = useTranslations("Navigation");
+  return (
+    <p role="alert" className="p-3 text-destructive">
+      {t("storageError")}
+    </p>
+  );
+}

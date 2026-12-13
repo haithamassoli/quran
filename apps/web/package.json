@@ -15,10 +15,12 @@
     "@aywabayan/core": "workspace:*",
     "@aywabayan/ui": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
+    "@tilawa/core": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "next-intl": "catalog:",
     "next-themes": "catalog:",
+    "onnxruntime-web": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"
