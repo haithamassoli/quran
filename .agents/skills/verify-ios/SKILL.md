@@ -68,8 +68,7 @@ swipes and screenshots.
 ## 5. Check the change
 
 - Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
-  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
-  study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
+  harness' screenshot tool.
 - The app must be in Arabic, system text included (the text selection menu), whatever the language of the
   simulator.
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,

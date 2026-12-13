@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The original index and static metadata remain available on a host without the licensed pack.
+// The original index and static metadata remain available on a host without the pack.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/mushaf/catalog", (route) => route.fulfill({ json: null }));
 });

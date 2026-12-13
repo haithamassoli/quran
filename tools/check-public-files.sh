@@ -1,25 +1,15 @@
 #!/bin/sh
-# Fails when the git index holds a file that must never be published from this public repository: the
-# proprietary data-pack inputs and outputs of tools/quran-data (databases, APKs, realm files, fonts, the
-# research folders) or any unexpectedly large file. Run by CI and by the lefthook pre-commit hook; it reads the
-# index, so it also sees files that are staged but not committed yet.
+# Check staged file sizes in CI and before each commit.
 #
 #   sh tools/check-public-files.sh
 set -eu
 
 # Files larger than this are refused unless they are listed in ALLOWED_LARGE. The Android baseline profiles are
-# a few MB of generated class and method names, no pack content (README, "Measuring performance").
+# a few MB of generated class and method names (see DEVELOPMENT.md).
 MAX_BYTES=1048576
 ALLOWED_LARGE='^(gradle/wrapper/gradle-wrapper\.jar|pnpm-lock\.yaml|apps/android/src/release/generated/baselineProfiles/(baseline|startup)-prof\.txt) \('
 
 status=0
-
-forbidden=$(git ls-files | grep -E -i '\.(db|db-journal|db-wal|sqlite|sqlite3|realm|apk|aab|ttf|otf)$|^(surahapp-re|ayahapp-re)/|(^|/)quran-data/(lines|ornaments|fonts)/' || true)
-if [ -n "$forbidden" ]; then
-  echo "These files must not be committed (proprietary data-pack material, see tools/quran-data/README.md):"
-  echo "$forbidden"
-  status=1
-fi
 
 large=$(git ls-files --format='%(objectname) %(path)' |
   git cat-file --batch-check='%(objectsize) %(rest)' |

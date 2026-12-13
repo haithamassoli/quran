@@ -26,4 +26,4 @@ Never point Realm at the original file inside an extracted APK or research folde
 upgrades it in place. `dump.cjs` copies its input to a temporary directory and opens only the copy, so the
 input stays byte-identical, but keep working on an extracted copy anyway.
 
-`work/` holds proprietary data: it is git-ignored, like `node_modules/`. Never commit either.
+Git ignores the generated files in `work/` and dependencies in `node_modules/`.

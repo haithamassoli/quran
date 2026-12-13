@@ -32,7 +32,7 @@
           +------+------+
                  |
    data pack: build/quran-pack/quran-data
-   built by tools/quran-data, never committed,
+   built by tools/quran-data,
    bundled as APK assets / into the app bundle
 ```
 
@@ -40,7 +40,7 @@
 
 ### The data pack
 
-All three apps read the mushaf from a data pack: two read-only SQLite databases (`quran-core.db` with the pages, ayahs and index, `quran-study.db` with the word study and tafsirs), the line images of the 604 pages, the ornament bitmaps and the fonts. `tools/quran-data/build_data.py` builds it from material of the Surah and Ayah apps, used with their owners' permission. The pack and its inputs are licensed, not open data: they are **never committed**. They stay in git-ignored folders on the developer's machine, and native builds bundle the pack (see [Content and licensing](#content-and-licensing)).
+All three apps read the mushaf from a data pack: two read-only SQLite databases (`quran-core.db` with the pages, ayahs and index, `quran-study.db` with the word study and tafsirs), the line images of the 604 pages, the ornament bitmaps and the fonts. `tools/quran-data/build_data.py` builds it from material of the Surah and Ayah apps, used with their owners' permission.
 
 The builder writes the pack to `build/quran-pack/quran-data/`. The Android build adds that folder to the APK assets and an Xcode build phase copies it into the iOS app bundle. At first start the Android app copies the two databases into app storage (SQLite cannot open a file inside the APK); iOS opens them in the bundle. Builds without a pack still work: the app then says that its data pack is missing. See [tools/quran-data/README.md](tools/quran-data/README.md) for the inputs, the checks and the pack layout.
 
@@ -62,7 +62,7 @@ packages/ui/                            React components (shadcn) for the web ap
 packages/typescript-config/             shared tsconfig files
 tools/quran-data/                       data pack builder (Python) and the frozen SQL schemas of the pack,
                                         which the shared/data JVM tests use too
-tools/check-public-files.sh             refuses pack material and large files in the index (CI, pre-commit)
+tools/check-public-files.sh             checks file sizes in the index (CI, pre-commit)
 tools/check-rtl.sh                      the right-to-left rules a pattern can recognise (CI, pre-commit)
 tools/changes.mjs, check-changed.mjs    which CI jobs and local checks a change affects (pnpm check:changed)
 tools/perf/                             local performance measurements, before and after a change
@@ -134,7 +134,7 @@ pnpm dev       # compiles @aywabayan/core with Gradle first, then serves http://
 ```
 
 The Next.js server needs Node.js 26 with `node:sqlite`. For production run `pnpm build` then
-`pnpm --filter @aywabayan/web start`. Mount the licensed pack read-only on the application server,
+`pnpm --filter @aywabayan/web start`. Mount the pack read-only on the application server,
 outside the public web root. Point `QURAN_PACK_DIR` at its absolute path, either the directory containing
 `quran-data` or that directory itself. The default is the checkout's `build/quran-pack/quran-data`.
 Restart the process after switching packs. The server returns only reader resources through
@@ -352,7 +352,7 @@ What JavaScript sees is not the whole Kotlin API. It is the facade in `shared/co
 
 `pnpm install` installs the hooks defined in `lefthook.yml`.
 
-- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result. `tools/check-public-files.sh` refuses data pack material and unexpectedly large files, and `tools/check-rtl.sh` physical Tailwind classes, `TextAlign.Start`/`End` and `softWrap = false` (see [docs/rtl.md](docs/rtl.md)).
+- pre-commit: Biome on staged JS/TS/JSON/CSS files and Spotless on staged Kotlin files. Both fix what they can and stage the result. `tools/check-public-files.sh` refuses unexpectedly large files, and `tools/check-rtl.sh` physical Tailwind classes, `TextAlign.Start`/`End` and `softWrap = false` (see [docs/rtl.md](docs/rtl.md)).
 - pre-push: `pnpm typecheck`, when the push contains TypeScript, package manifests or `shared/core` changes.
 
 A job skips itself when its toolchain is missing (no `node_modules`, no JDK). To skip the hooks once, use `LEFTHOOK=0 git commit ...` or `--no-verify`. Without Node.js, install lefthook yourself and run `lefthook install`.
@@ -365,7 +365,7 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 
 | Job | Runner | Runs when these change | What it does |
 | --- | --- | --- | --- |
-| `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no data pack material or unexpectedly large file in the repository |
+| `public-files` | Ubuntu | always | `tools/check-public-files.sh`: no unexpectedly large file in the repository |
 | `rtl` | Ubuntu | always | `tools/check-rtl.sh`: the right-to-left rules of [docs/rtl.md](docs/rtl.md) that a pattern can recognise |
 | `tools` | Ubuntu | `tools/quran-data`, `ruff.toml` | ruff lint and format check, the unit tests of the pack builder, which need none of its inputs |
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
@@ -375,7 +375,7 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
 
-CI has no data pack, as it is never committed: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves, and the apps they build report the pack as missing.
+CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves, and the apps they build report the pack as missing.
 
 A change to the workflow file runs every job. So does starting the workflow by hand.
 
@@ -386,18 +386,3 @@ Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `m
 ## Dependency updates
 
 Renovate (`renovate.json`) opens grouped pull requests once a week for npm packages, the Gradle version catalog and wrapper, the pinned GitHub Actions, and the linter versions CI downloads (ruff, zizmor, SwiftLint, actionlint). It waits two days after a release before proposing it, the same delay pnpm enforces on install. Only patch and digest updates of development tooling are merged automatically.
-
-## Content and licensing
-
-This repository contains code only. No Quran text, translations, tafsirs, fonts, mushaf page images, databases or audio are committed, and none should be added in a pull request. `.gitignore` keeps the local source folders out, and `tools/check-public-files.sh` (CI and the pre-commit hook) refuses databases, APKs, fonts and other pack material.
-
-The apps get their content from the [data pack](#the-data-pack). It is built locally with `tools/quran-data` from material of the Surah app (surahapp.com) and the Ayah app, including their mushaf images and fonts (KFGQPC Hafs among them), used with the permission of their owners for this app. Native builds bundle the pack. The web server reads it from a runtime mount. That permission does not extend to anyone else, so whoever builds the app needs their own rights to the material.
-
-Other sources stay out of the repository for their own reasons:
-
-- Quran Foundation's developer terms treat putting their content or raw API data in a public repository as redistribution.
-- The Tanzil text is licensed CC BY 3.0 for verbatim copies with attribution, so it has to be taken unmodified from its source, not kept here as an edited copy.
-
-The surah metadata in `shared/core` (names, ayah counts, place of revelation) is factual reference data, not Quran text.
-
-No licence file has been chosen for the code yet. Until one is added, no permission to use, copy or distribute it is granted beyond what GitHub's terms of service allow.

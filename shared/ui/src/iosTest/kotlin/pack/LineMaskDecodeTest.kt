@@ -9,7 +9,7 @@ import kotlin.test.assertFails
 import kotlin.test.assertTrue
 
 /**
- * Checks the iOS [decodeLineMask] on a hand-made PNG (the pack's images are licensed and never used as fixtures):
+ * Checks the iOS [decodeLineMask] on a hand-made PNG:
  * the mask must be an immutable 8-bit alpha bitmap that keeps every alpha value of the source.
  */
 class LineMaskDecodeTest {

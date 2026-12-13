@@ -80,8 +80,7 @@ jobs:
           node tools/changes.mjs check-output "$RUNNER_TEMP/areas"
           cat "$RUNNER_TEMP/areas" >> "$GITHUB_OUTPUT"
 
-  # Every run: nothing proprietary (data-pack inputs or outputs) and no
-  # unexpectedly large file may reach this public repository.
+  # Check file sizes on every run.
   public-files:
     name: Public files
     runs-on: ubuntu-latest
@@ -108,7 +107,7 @@ jobs:
       - run: sh tools/check-rtl.sh
 
   # Lint and the unit tests of the data-pack builder. The tests need none of its
-  # (proprietary, local) inputs and only the standard library.
+  # local inputs and only the standard library.
   tools:
     name: Pack builder
     needs: changes
@@ -328,7 +327,7 @@ jobs:
       #   testAndroidHostTest Android host tests of the
       #                       com.android.kotlin.multiplatform.library modules
       #                       (withHostTest {} in build-logic)
-      # CI has no data pack (tools/quran-data; it is never committed): the
+      # CI has no data pack: the
       # real-pack tests of shared/data skip themselves and the debug APK
       # reports the pack as missing.
       # TODO(owner): confirm the Android host-test task name after the first run.

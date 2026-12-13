@@ -54,8 +54,7 @@ adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restar
 ## 5. Check the change
 
 - Take screenshots of the screens you changed: `adb exec-out screencap -p > <scratch dir>/<name>.png`, or the
-  harness' screenshot tool. Keep them out of the repository, and do not attach screenshots of mushaf pages or
-  study texts to issues or pull requests: they show licensed pack content (see AGENTS.md).
+  harness' screenshot tool.
 - When the change touches text or layout, check that the app stays in Arabic in another language. Set one,
   then restart the app: it sets its language back to Arabic as it starts.
 
