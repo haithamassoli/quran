@@ -148,6 +148,11 @@ private fun ModeMenu(
     select: (ReaderMode) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    val itemColors =
+        MenuDefaults.selectableItemColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
     DropdownMenuPopup(
         expanded = open,
         onDismissRequest = dismiss,
@@ -158,6 +163,7 @@ private fun ModeMenu(
                 val chosen = mode == selected
                 SelectableDropdownMenuItem(
                     selected = chosen,
+                    colors = itemColors,
                     onClick = { select(mode) },
                     text = { Text(stringResource(mode.label)) },
                     shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),

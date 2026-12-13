@@ -71,8 +71,8 @@ progress ring and Arabic percentage show determinate progress.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
   the right. The current mode in the middle opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
-  one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
-  picker.
+  one ticked and highlighted in the same colours as the mode button. In tafsir mode only the icon appears next
+  to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
   Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its eight swatches match the page in light,
