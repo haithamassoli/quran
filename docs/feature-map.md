@@ -91,9 +91,30 @@ progress ring and Arabic percentage show determinate progress.
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
   ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
-  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «المتشابهات ومعينات الحفظ», «مواضع الضعف» (a sheet of marked words in mushaf
+  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «مواضع الضعف» (a sheet of marked words in mushaf
   order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
+- **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «قائمة الحفظ» then «أدوات الحفظ».
+  - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
+    to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
+    suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
+    to retire it. Reopen after a restart. Coloured marks remain on the page.
+  - «استمع وردّد» streams per-ayah clips from [EveryAyah](https://everyayah.com/data/). Choose one of six
+    readers, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
+    Check pauses for repetition, progressive hiding, pause and resume, network failure and retry.
+    Dismissal stops playback. Finishing offers microphone recitation of the same passage.
+  - «اختبر حفظك» takes a page range. Try completing a verse, continuing to the next, starting at a
+    random reference, joining two pages, distinguishing similar passages and recalling weak spots.
+    Sessions draw up to ten questions without replacement, or all eligible weak spots. A single page
+    has no page join. The similar exercise masks differences and skips identical pairs. For comparisons
+    and joins across surahs, «سمّع الأولى» and «سمّع الثانية» start separate microphone takes.
+  - «ورد اليوم» starts at the chosen page with daily quotas for new, recent and older pages. Tap a page
+    to read or tick it off. Reopening on the same day retains ticks. Changing the first page or new quota
+    restarts the plan. Calendar days advance the schedule independently of ticks. Older pages rotate.
+  - «النتائج المحفوظة» lists the latest 50 reports saved explicitly on this device. End a microphone
+    session and check duration, distinct ayahs, hints, notes and ambiguous locations. Try «إعادة المقطع»,
+    «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. An ambiguous
+    recognition alone must not count as a mistake. No user audio is saved.
 - **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, or choose
   «المتشابهات ومعينات الحفظ» in the menu. «آيات الصفحة» offers lexical matches from the pack without revealing
   the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
@@ -194,7 +215,7 @@ Use a production server for the offline checks.
   «وضع التفسير» remembers the chosen books and their order. Choose Quran text alone or several
   books. The manager can download, retry and remove 29 more books from Wahy.
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
-  drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ» and «مواضع الضعف» as the native app. The
+  drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Escape exits practice. The browser stores personal data locally.
 - **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option
