@@ -11,6 +11,8 @@ fun weaknessDue(
     confirmed: Boolean,
 ): Boolean = confirmed || peeks >= 2 || retries >= 2
 
+private const val QUIZ_LENGTH = 10
+
 /** Prompts and answers stay in the selected consecutive range, even for page joins. */
 fun quizOrder(
     kind: String,
@@ -21,38 +23,30 @@ fun quizOrder(
     require(texts.size == pages.size)
     val indices = texts.indices
     val withNext = 0 until texts.lastIndex
-    val eligible =
-        when (kind) {
-            "complete" -> {
-                indices.filter { ' ' in texts[it].trim() }
-            }
+    // Sample before looking up similar pairs. Even an all-Quran quiz needs only a short set,
+    // and a matching pair should not be asked again in reverse order.
+    return when (kind) {
+        "complete" -> indices.filter { ' ' in texts[it].trim() }.shuffled().take(QUIZ_LENGTH)
+        "next" -> withNext.shuffled().take(QUIZ_LENGTH)
+        "random" -> indices.shuffled().take(QUIZ_LENGTH)
+        "bridge" -> withNext.filter { pages[it] + 1 == pages[it + 1] }.shuffled().take(QUIZ_LENGTH)
+        "similar" -> contrastingPairs(texts)
+        "weak" -> weak.distinct().filter { it in indices }.shuffled()
+        else -> error("Unknown quiz: $kind")
+    }
+}
 
-            "next" -> {
-                withNext.toList()
-            }
-
-            "random" -> {
-                indices.toList()
-            }
-
-            "bridge" -> {
-                withNext.filter { pages[it] + 1 == pages[it + 1] }
-            }
-
-            "similar" -> {
-                val passages = SimilarPassages(texts)
-                indices.filter { passages.partner(texts, it) != null }
-            }
-
-            "weak" -> {
-                weak.distinct().filter { it in indices }
-            }
-
-            else -> {
-                error("Unknown quiz: $kind")
-            }
-        }
-    return eligible.shuffled()
+private fun contrastingPairs(texts: List<String>): List<Int> {
+    val passages = SimilarPassages(texts)
+    val pairs = mutableSetOf<Pair<Int, Int>>()
+    return texts.indices
+        .shuffled()
+        .asSequence()
+        .filter { index ->
+            val other = passages.partner(texts, index)
+            other != null && pairs.add(minOf(index, other) to maxOf(index, other))
+        }.take(QUIZ_LENGTH)
+        .toList()
 }
 
 // Exact refrains have no contrasting words for this exercise.

@@ -41,12 +41,24 @@ class PracticeTest {
         assertEquals(listOf(0, 1, 2), prompts("next"))
         assertEquals(texts.indices.toList(), prompts("random"))
         assertEquals(listOf(1), prompts("bridge"))
-        assertEquals(listOf(1, 2, 3), prompts("similar"))
+        val similar = prompts("similar")
+        assertEquals(2, similar.size)
+        assertTrue(3 in similar && (1 in similar || 2 in similar))
         assertEquals(2, quizSimilar(texts, 1))
         assertEquals(-1, quizSimilar(texts, 0))
         assertEquals(listOf(0, 2), prompts("weak"))
         assertTrue(quizOrder("next", listOf("أ"), listOf(1), emptyList()).isEmpty())
         assertTrue(quizOrder("similar", listOf("أ", "أ"), listOf(1, 1), emptyList()).isEmpty())
+    }
+
+    @Test
+    fun aShortQuizSamplesWithoutReplacementButReviewKeepsEveryWeakSpot() {
+        val texts = List(50) { "أ ب" }
+        val pages = List(50) { 1 }
+        val weak = texts.indices.toList()
+        val random = quizOrder("random", texts, pages, weak)
+        assertEquals(10, random.distinct().size)
+        assertEquals(weak, quizOrder("weak", texts, pages, weak).sorted())
     }
 
     @Test
