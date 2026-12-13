@@ -3,7 +3,9 @@ package com.haithamassoli.aywabayan.ui.app
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.window.ComposeUIViewController
+import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
+import org.koin.dsl.module
 import platform.UIKit.UIViewController
 
 /**
@@ -44,8 +46,8 @@ private fun trackFlingsOnScreen() {
 
 /**
  * Starts dependency injection on iOS. Call it once from the initialiser of the SwiftUI `App`; Swift sees it as
- * `MainViewControllerKt.doInitKoin()`.
+ * `MainViewControllerKt.doInitKoin(recitation:)`.
  */
-fun initKoin() {
-    initKoin {}
+fun initKoin(recitation: RecitationHost) {
+    initKoin { modules(module { single { recitation } }) }
 }

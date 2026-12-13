@@ -55,6 +55,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.tracing)
+            implementation(libs.tilawa.android)
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

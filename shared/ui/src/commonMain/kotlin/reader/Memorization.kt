@@ -32,6 +32,7 @@ internal class Memorization(
 ) {
     var options by mutableStateOf(initial)
         private set
+    val recitation = Recitation(this)
     var playing by mutableStateOf(false)
     private val revealed = mutableStateSetOf<WordRef>()
     var choosingColor by mutableStateOf<WordRef?>(null)
@@ -92,10 +93,13 @@ internal class Memorization(
         revealed.add(word)
     }
 
-    fun setPageVisible(visible: Boolean) {
+    fun setPageVisible(
+        visible: Boolean,
+        passage: List<WordRef> = words,
+    ) {
         playing = false
         peeks.clear()
-        if (visible) revealed.addAll(words) else revealed.clear()
+        if (visible) revealed.addAll(passage) else revealed.removeAll(passage.toSet())
     }
 
     fun toggle(ayah: AyahKey) {

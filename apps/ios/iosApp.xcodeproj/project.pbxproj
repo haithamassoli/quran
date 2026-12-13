@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		A1B2C3D40000000000000042 /* Tilawa in Frameworks */ = {isa = PBXBuildFile; productRef = A1B2C3D40000000000000041 /* Tilawa */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		A1B2C3D40000000000000001 /* AyWaBayan.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AyWaBayan.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D40000000000000002 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
@@ -37,6 +41,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1B2C3D40000000000000042 /* Tilawa in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,6 +95,7 @@
 			);
 			name = iosApp;
 			packageProductDependencies = (
+				A1B2C3D40000000000000041 /* Tilawa */,
 			);
 			productName = iosApp;
 			productReference = A1B2C3D40000000000000001 /* AyWaBayan.app */;
@@ -119,6 +125,9 @@
 			);
 			mainGroup = A1B2C3D40000000000000006;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A1B2C3D40000000000000040 /* XCRemoteSwiftPackageReference "tilawa" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A1B2C3D40000000000000008 /* Products */;
 			projectDirPath = "";
@@ -394,6 +403,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A1B2C3D40000000000000040 /* XCRemoteSwiftPackageReference "tilawa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/yazinsai/tilawa";
+			requirement = {
+				kind = exactVersion;
+				version = 2.4.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A1B2C3D40000000000000041 /* Tilawa */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1B2C3D40000000000000040 /* XCRemoteSwiftPackageReference "tilawa" */;
+			productName = Tilawa;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A1B2C3D40000000000000014 /* Project object */;
 }

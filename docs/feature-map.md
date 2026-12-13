@@ -55,11 +55,21 @@ web strings in `apps/web/messages/ar.json`.
   word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
   the word, hidden or shown. Tap an ayah number to toggle that ayah, drag across words to reveal them. The page
   stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
-  «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), ▶ «الإظهار التلقائي», the
+  «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». ▶ starts at once; while it plays the pills give way to «أبطأ», the interval
   («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «مواضع الضعف» (a sheet of marked words in mushaf
   order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
+- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». Pick the surah on a
+  multi-surah page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
+  [Tilawa](https://github.com/yazinsai/tilawa) lite. The first download is about 34 MB. The SDK caches its
+  model and reference locally. It processes audio on the device with telemetry and recording disabled.
+  Only the selected passage resets when listening starts. Words appear within the detected span, with
+  the current word tinted. A red underline marks a possible mistake. «إنهاء التسميع» drains the final decisions
+  and opens «مراجعة التسميع» with the words and locations to review, or a separate message if no position was
+  recognized. «تسميع جديد» returns to the picker. Closing the review clears the temporary warnings, leaving
+  the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
+  initial download may still finish caching. Permission and loading errors offer another attempt.
 - **Bottom bar.** The page slider «الانتقال إلى صفحة», page 1 at its right end; while dragging, a card shows the
   surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
