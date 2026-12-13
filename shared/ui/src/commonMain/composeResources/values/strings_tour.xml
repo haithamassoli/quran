@@ -28,14 +28,14 @@
     <string name="tour_study_result">من هنا تختار التجويد أو التفسير أو الحفظ</string>
 
     <string name="tour_practice">اختبر حفظك</string>
-    <string name="tour_practice_body">في «وضع الحفظ»، المس كلمة مخفية لتظهر ثانيتين، أو المسها مرتين لتمييزها. المس رقم الآية لإظهارها كاملة أو إخفائها.</string>
+    <string name="tour_practice_body">في «وضع الحفظ»، المس كلمة أو مرّر إصبعك على الكلمات لتظهر ثانيتين. المس الكلمة مرتين لتمييزها، ورقم الآية لتثبيتها أو إخفائها.</string>
     <string name="tour_practice_try">المس الفراغ لتلمح الكلمة</string>
     <string name="tour_practice_result">استخدم ＋ للإظهار و− للإخفاء</string>
     <string name="tour_marked">تجد الكلمات المميّزة في «مواضع الضعف»</string>
     <string name="tour_example_word">تذكّر</string>
 
     <string name="tour_recite">سمّع وراجع</string>
-    <string name="tour_recite_body">في وضع الحفظ، المس الميكروفون وحدّد الآيات ثم ابدأ التسميع. اقرأ من حفظك، وراجع الكلمات التي تحتها خط أحمر.</string>
+    <string name="tour_recite_body">في وضع الحفظ، المس الميكروفون وابدأ التسميع من أي موضع أو حدّد مقطعًا من الصفحة. تابع القراءة عند تشابه الآيات، وراجع الكلمات التي تحتها خط أحمر.</string>
     <string name="tour_recite_try">المس الميكروفون لمعاينة المراجعة</string>
     <string name="tour_recite_result">يمكنك إعادة الجولة من الإعدادات</string>
     <string name="tour_review">موضع للمراجعة</string>

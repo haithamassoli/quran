@@ -23,19 +23,20 @@ internal data class Passage(
 internal data class Warning(
     val word: WordRef,
     val kind: String,
+    val provisional: Boolean,
 )
 
-/** Audio belongs to the native engine. Only page-local decisions survive until the reader closes the review. */
+/** Audio belongs to the native engine. One take can outlive many page exercises and their load placeholders. */
 internal class Recitation(
-    private val practice: Memorization,
+    private var practice: Memorization,
 ) {
     enum class Phase { IDLE, CHOOSING, LOADING, LISTENING, FINISHING, REVIEW, FAILED }
 
-    val passages by lazy {
+    val passages get() =
         practice.words.groupBy { it.ayah.surah }.map { (surah, group) ->
             Passage(surah, group.first().ayah.ayah, group.last().ayah.ayah)
         }
-    }
+
     var phase by mutableStateOf(Phase.IDLE)
         private set
     val active get() = phase == Phase.LOADING || phase == Phase.LISTENING || phase == Phase.FINISHING
@@ -45,15 +46,34 @@ internal class Recitation(
         private set
     var current by mutableStateOf<WordRef?>(null)
         private set
+    var recognized by mutableStateOf(false)
+        private set
+    var candidates by mutableStateOf(emptyList<AyahKey>())
+        private set
+    var similar by mutableStateOf(emptyList<AyahKey>())
+        private set
     var warnings by mutableStateOf(emptyMap<String, Warning>())
         private set
     val flagged by derivedStateOf { warnings.values.mapTo(mutableSetOf()) { it.word } }
 
+    val provisional by derivedStateOf {
+        val grouped = warnings.values.groupBy { it.word }
+        grouped.filterValues { notes -> notes.all { it.provisional } }.keys
+    }
+    var latest by mutableStateOf<String?>(null)
+        private set
+
     private var reciter: Reciter? = null
     private var take = 0
-    private var words = emptyList<WordRef>()
-    private var indices = emptyMap<WordRef, Int>()
-    private var lastSpan = IntRange.EMPTY
+    private var selected by mutableStateOf<Passage?>(null)
+    private val spans = mutableListOf<HeardSpan>()
+    val destination by derivedStateOf { if (selected == null) current?.ayah else null }
+
+    /** Audio continues while the destination is loading. Replay just the evidence on the newly printed page. */
+    fun attach(page: Memorization) {
+        practice = page
+        for (span in spans) span.reveal(page)
+    }
 
     fun choose() {
         practice.playing = false
@@ -62,19 +82,17 @@ internal class Recitation(
 
     fun start(
         engine: Reciter,
-        passage: Passage,
+        passage: Passage?,
     ) {
         if (phase != Phase.CHOOSING) return
-        words = practice.words.filter(passage::contains)
-        if (words.isEmpty()) return
-        indices = words.withIndex().associate { it.value to it.index }
-        lastSpan = IntRange.EMPTY
+        if (passage != null && practice.words.none(passage::contains)) return
+        selected = passage
         progress = 0f
         failure = null
         phase = Phase.LOADING
         reciter = engine
         val id = ++take
-        engine.start(passage.surah, passage.from, passage.to) { event ->
+        engine.start(passage) { event ->
             if (take == id && reciter != null) receive(event)
         }
     }
@@ -90,6 +108,12 @@ internal class Recitation(
         reciter?.cancel()
         reciter = null
         current = null
+        latest = null
+        selected = null
+        spans.clear()
+        recognized = false
+        candidates = emptyList()
+        similar = emptyList()
         warnings = emptyMap()
         phase = Phase.IDLE
     }
@@ -106,8 +130,14 @@ internal class Recitation(
 
             RecitationEvent.Listening -> {
                 // Keep manual progress intact if permission or loading failed.
-                practice.setPageVisible(false, words)
+                practice.setPageVisible(false, selected?.let { practice.words.filter(it::contains) } ?: practice.words)
                 phase = Phase.LISTENING
+            }
+
+            is RecitationEvent.Searching -> {
+                current = null
+                candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
+                if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
             }
 
             is Heard -> {
@@ -120,6 +150,7 @@ internal class Recitation(
 
             RecitationEvent.Ended -> {
                 reciter = null
+                warnings = warnings.filterValues { !it.provisional }
                 phase = Phase.REVIEW
             }
 
@@ -133,25 +164,64 @@ internal class Recitation(
 
     /** Only the observed span is evidence. A new lock after a skip must leave the gap hidden. */
     private fun follow(event: Heard) {
-        val word = printedWord(event.surah, event.ayah, event.word) ?: return
-        val index = indices[word] ?: return
-        val start = printedWord(event.surah, event.startAyah, event.startWord)
-        val first = if (start?.ayah == BAQARAH_OPENING) 0 else indices[start] ?: index
+        val word = printedWord(event.surah, event.ayah, event.word)?.takeIf(::accepts) ?: return
+        val start = printedWord(event.startSurah, event.startAyah, event.startWord)
+        val first =
+            when {
+                start == null || !accepts(start) || start.after(word) -> word
+                start.ayah == BAQARAH_OPENING -> WordRef(start.ayah, 1)
+                else -> start
+            }
+        candidates = emptyList()
+        recognized = true
         current = word
-        val span = first..index
-        for (i in span) {
-            if (i !in lastSpan) practice.reveal(words[i])
-        }
-        lastSpan = span
+        val span = HeardSpan(first, word)
+        val previous = spans.lastOrNull()
+        if (previous == span) return
+        if (previous != null && span.covers(previous)) spans.removeAt(spans.lastIndex)
+        spans.add(span)
+        span.reveal(practice, previous)
     }
 
+    private fun accepts(word: WordRef): Boolean =
+        selected == null || (selected?.contains(word) == true && word in practice.words)
+
     private fun checkWord(event: Check) {
-        if (!event.confirmed) {
+        if (!event.confirmed && !event.provisional) {
             warnings = warnings - event.id
             return
         }
         val word = printedWord(event.surah, event.ayah, event.word) ?: return
-        if (word in indices) warnings = warnings + (event.id to Warning(word, event.errorClass))
+        if (accepts(word)) {
+            warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional))
+            latest = event.id
+        }
+    }
+}
+
+private fun WordRef.after(other: WordRef) = ayah > other.ayah || (ayah == other.ayah && word > other.word)
+
+/** Coordinates stay in mushaf order even when the first word is on the previous page. */
+private data class HeardSpan(
+    val first: WordRef,
+    val last: WordRef,
+) {
+    private operator fun contains(word: WordRef): Boolean =
+        word.ayah in first.ayah..last.ayah &&
+            (word.ayah != first.ayah || word.word >= first.word) &&
+            (word.ayah != last.ayah || word.word <= last.word)
+
+    fun covers(other: HeardSpan) = other.first in this && other.last in this
+
+    fun reveal(
+        page: Memorization,
+        previous: HeardSpan? = null,
+    ) {
+        val words = page.words
+        if (words.isEmpty() || first.after(words.last()) || words.first().after(last)) return
+        for (word in words) {
+            if (word in this && (previous == null || word !in previous)) page.reveal(word)
+        }
     }
 }
 

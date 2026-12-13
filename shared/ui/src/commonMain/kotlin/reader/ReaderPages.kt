@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -25,6 +26,8 @@ internal class ReaderPages(
      * text in its first frame, rather than a frame or two later after a round trip to the database thread.
      */
     fun cached(number: Int): ReaderPage? = pages[number]
+
+    suspend fun pageOf(ayah: AyahKey): Int? = logger.loadOrNull("page of $ayah") { mushaf.pageOf(ayah) }
 
     /** Loads page [number] with its header text; `null` when it cannot be read (the error is logged). */
     suspend fun load(number: Int): ReaderPage? =

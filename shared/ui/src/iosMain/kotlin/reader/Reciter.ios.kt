@@ -8,9 +8,7 @@ import org.koin.compose.koinInject
 /** Swift owns the SwiftPM engine. Only the requested passage and its results cross the framework boundary. */
 interface RecitationHost {
     fun start(
-        surah: Int,
-        fromAyah: Int,
-        toAyah: Int,
+        passage: RecitationPassage?,
         events: RecitationEvents,
     )
 
@@ -21,6 +19,15 @@ interface RecitationHost {
     fun dispose()
 }
 
+/** A nullable object distinguishes free recitation from a range without reserving a surah number. */
+class RecitationPassage internal constructor(
+    passage: Passage,
+) {
+    val surah = passage.surah
+    val fromAyah = passage.from
+    val toAyah = passage.to
+}
+
 /** A new sink for each take, called on the main thread. Audio never crosses into Compose. */
 class RecitationEvents internal constructor(
     private val emit: (RecitationEvent) -> Unit,
@@ -29,22 +36,23 @@ class RecitationEvents internal constructor(
 
     fun listening() = emit(RecitationEvent.Listening)
 
-    fun heard(
-        surah: Int,
-        ayah: Int,
-        word: Int,
-        startAyah: Int,
-        startWord: Int,
-    ) = emit(RecitationEvent.Heard(surah, ayah, word, startAyah, startWord))
+    fun position(
+        state: String,
+        held: Boolean,
+        observed: List<RecitationLocation>,
+        hypotheses: List<RecitationLocation>,
+        start: RecitationLocation?,
+    ) = emit(recitationPosition(state, held, observed, hypotheses, start))
 
     fun check(
         id: String,
-        surah: Int,
-        ayah: Int,
-        word: Int,
+        location: RecitationLocation,
         errorClass: String,
-        confirmed: Boolean,
-    ) = emit(RecitationEvent.Check(id, surah, ayah, word, errorClass, confirmed))
+        state: String,
+        due: Boolean,
+    ) {
+        location.decision(id, errorClass, state, due)?.let(emit)
+    }
 
     fun ended() = emit(RecitationEvent.Ended)
 
@@ -68,11 +76,9 @@ private class IosReciter(
     private val host: RecitationHost,
 ) : Reciter {
     override fun start(
-        surah: Int,
-        fromAyah: Int,
-        toAyah: Int,
+        passage: Passage?,
         emit: (RecitationEvent) -> Unit,
-    ) = host.start(surah, fromAyah, toAyah, RecitationEvents(emit))
+    ) = host.start(passage?.let(::RecitationPassage), RecitationEvents(emit))
 
     override fun stop() = host.stop()
 

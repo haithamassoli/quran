@@ -9,6 +9,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
+import kotlinx.coroutines.CoroutineScope
 import kotlin.math.max
 import kotlin.math.min
 
@@ -17,6 +18,7 @@ internal suspend fun PointerInputScope.practiceStrokes(
     page: MushafPage,
     geometry: PageGeometry,
     practice: Memorization,
+    scope: CoroutineScope,
 ) {
     val origin = Offset(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat())
     awaitEachGesture {
@@ -24,17 +26,25 @@ internal suspend fun PointerInputScope.practiceStrokes(
         val start =
             awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
                 ?: return@awaitEachGesture
+        val hint = practice.Hint()
         var previous = down.position - origin
 
         fun reveal(position: Offset) {
             val current = position - origin
-            page.crossedWords(geometry, previous, current, practice::reveal)
+            page.crossedWords(geometry, previous, current) {
+                practice.playing = false
+                hint.show(it)
+            }
             previous = current
         }
-        reveal(start.position)
-        drag(start.id) { change ->
-            change.consume()
-            reveal(change.position)
+        try {
+            reveal(start.position)
+            drag(start.id) { change ->
+                change.consume()
+                reveal(change.position)
+            }
+        } finally {
+            hint.release(scope)
         }
     }
 }

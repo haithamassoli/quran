@@ -20,6 +20,7 @@ import dev.tilawa.TilawaEvent
 import dev.tilawa.TilawaException
 import dev.tilawa.TilawaOptions
 import dev.tilawa.TilawaSession
+import dev.tilawa.WordRef
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -100,9 +101,7 @@ private class AndroidReciter(
     private var finish: CompletableDeferred<Unit>? = null
 
     override fun start(
-        surah: Int,
-        fromAyah: Int,
-        toAyah: Int,
+        passage: Passage?,
         emit: (RecitationEvent) -> Unit,
     ) {
         cancel()
@@ -116,7 +115,7 @@ private class AndroidReciter(
                 }
                 val outcome =
                     access.withLock {
-                        runTake(TilawaPassage(surah, fromAyah, toAyah), stop, emit)
+                        runTake(passage, stop, emit)
                     }
                 currentCoroutineContext().ensureActive()
                 emit(outcome)
@@ -144,18 +143,17 @@ private class AndroidReciter(
     }
 
     private suspend fun runTake(
-        passage: TilawaPassage,
+        passage: Passage?,
         stop: CompletableDeferred<Unit>,
         emit: (RecitationEvent) -> Unit,
     ): RecitationEvent =
         try {
             val tilawa = engine ?: load(emit)
-            val policy = SessionPolicy(confirm = SessionPolicy.Confirm.AfterNextWord)
-            val session = withContext(NonCancellable) { tilawa.startMemorization(passage, policy) }
+            val session = withContext(NonCancellable) { tilawa.startSession(passage) }
             try {
                 currentCoroutineContext().ensureActive()
                 lifecycle.withResumed { }
-                session.record(stop, emit)
+                session.record(stop, passage == null, emit)
                 RecitationEvent.Ended
             } finally {
                 session.dispose()
@@ -217,14 +215,21 @@ private val DownloadProgress.fraction: Float
 private const val MODEL_SHARE = 0.75f
 private const val MIC_CHECK_MS = 1000L
 
+private suspend fun Tilawa.startSession(passage: Passage?): TilawaSession {
+    val policy = SessionPolicy(confirm = SessionPolicy.Confirm.AfterNextWord)
+    if (passage == null) return startFreeRecitation(policy)
+    return startMemorization(TilawaPassage(passage.surah, passage.from, passage.to), policy)
+}
+
 private suspend fun TilawaSession.record(
     stop: CompletableDeferred<Unit>,
+    free: Boolean,
     emit: (RecitationEvent) -> Unit,
 ) = coroutineScope {
     // Subscribe before capture. The stream closes after stop has sent all the final checker decisions.
     val collector =
         launch(start = CoroutineStart.UNDISPATCHED) {
-            events.collect { event -> event.toRecitationEvent()?.let(emit) }
+            events.collect { event -> event.toRecitationEvent(free)?.let(emit) }
         }
     val microphone = withContext(Dispatchers.IO) { listen() }
     emit(RecitationEvent.Listening)
@@ -236,18 +241,20 @@ private suspend fun TilawaSession.record(
     collector.join()
 }
 
-private fun TilawaEvent.toRecitationEvent(): RecitationEvent? =
+private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
     when (this) {
         is TilawaEvent.Position -> {
-            observed.firstOrNull()?.takeIf { state == "locked" }?.let { candidate ->
-                val word = candidate.word
-                val start = candidate.spanStart
-                RecitationEvent.Heard(word.surah, word.ayah, word.word, start.ayah, start.word)
-            }
+            recitationPosition(
+                state = state,
+                held = hold == "start" || (free && spanHold),
+                observed = observed.map { it.word.asLocation() },
+                hypotheses = hypotheses.map { it.word.asLocation() },
+                start = observed.firstOrNull()?.spanStart?.asLocation(),
+            )
         }
 
         is TilawaEvent.Checker -> {
-            decision()
+            location.asLocation().decision(id, errorClass, state, due)
         }
 
         else -> {
@@ -255,7 +262,4 @@ private fun TilawaEvent.toRecitationEvent(): RecitationEvent? =
         }
     }
 
-private fun TilawaEvent.Checker.decision(): RecitationEvent.Check? {
-    if (state != "confirmed" && state != "resolved" && state != "uncertain") return null
-    return RecitationEvent.Check(id, location.surah, location.ayah, location.word, errorClass, state == "confirmed")
-}
+private fun WordRef.asLocation() = RecitationLocation(surah, ayah, word)

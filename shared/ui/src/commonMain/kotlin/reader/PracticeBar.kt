@@ -94,8 +94,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun rememberPractice(
     viewModel: ReaderViewModel,
-    number: Int,
+    position: ReaderPosition,
 ): Memorization {
+    val number = position.settledPage + 1
     var page by remember(viewModel, number) { mutableStateOf(viewModel.pages.cached(number)) }
     LaunchedEffect(viewModel, number) {
         if (page == null) page = viewModel.pages.load(number)
@@ -110,6 +111,16 @@ internal fun rememberPractice(
                     .flatMap { line -> line.words.map { it.word } }
             viewModel.practiceSessions.of(number, words)
         }
+    val take = practice.recitation
+    val ayah = take.destination
+    LaunchedEffect(take, ayah, position) {
+        if (ayah == null || practice.words.any { it.ayah == ayah }) return@LaunchedEffect
+        val target = viewModel.pages.pageOf(ayah) ?: return@LaunchedEffect
+        if (take.destination == ayah && target != position.settledPage + 1) {
+            viewModel.onJump(target)
+            position.jump(target - 1)
+        }
+    }
     // The settings screen can change the default colour, the pace or the stepping while a page is open.
     LaunchedEffect(practice) { viewModel.practiceChanges.collect(practice::adopt) }
     return practice
