@@ -80,6 +80,13 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
     }
 
+    override val verticalScroll: Flow<Boolean> =
+        preferences.map { it[VERTICAL_SCROLL] ?: false }.distinctUntilChanged()
+
+    override suspend fun setVerticalScroll(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[VERTICAL_SCROLL] = enabled }
+    }
+
     override val topicSections: Flow<Boolean> =
         preferences.map { it[TOPIC_SECTIONS] ?: true }.distinctUntilChanged()
 
@@ -113,11 +120,6 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = joined }
     }
 
-    private fun joinedSelection(ids: List<String>): String {
-        require(ids.none { SELECTION_SEPARATOR in it }) { "A tafsir id cannot contain the separator: $ids" }
-        return ids.joinToString(SELECTION_SEPARATOR)
-    }
-
     override val quranTextOnly: Flow<Boolean> =
         preferences.map { it[QURAN_TEXT_ONLY] ?: false }.distinctUntilChanged()
 
@@ -138,12 +140,12 @@ internal class DataStoreSettingsRepository(
         val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
+        val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
         val LAST_PAGE = intPreferencesKey("last_page")
         val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
         val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
         val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
-        const val SELECTION_SEPARATOR = ","
     }
 }
 
@@ -164,3 +166,10 @@ private fun legacyAwake(encoded: String?): Boolean =
     } catch (_: SerializationException) {
         true
     }
+
+private const val SELECTION_SEPARATOR = ","
+
+private fun joinedSelection(ids: List<String>): String {
+    require(ids.none { SELECTION_SEPARATOR in it }) { "A tafsir id cannot contain the separator: $ids" }
+    return ids.joinToString(SELECTION_SEPARATOR)
+}

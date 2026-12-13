@@ -1,8 +1,13 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -16,6 +21,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
@@ -27,17 +33,14 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import kotlinx.coroutines.CancellationException
 
 /**
- * The 604 pages, full screen, read right to left like a printed mushaf: page 1 is the rightmost page and a
- * swipe from left to right turns to the next page. Pager index `i` is page `i + 1`.
- *
- * One page on each side is composed ahead of time, so its data and line masks are loaded and decoded (in the
- * background) before it scrolls into view.
+ * Both reading directions use the same cached drawings and hit targets. Index i is page i + 1.
+ * Horizontal turns precompose one neighbour on each side. The list uses a viewport-sized cache window.
  *
  * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
  */
 @Composable
 internal fun MushafPager(
-    state: PagerState,
+    position: ReaderPosition,
     pages: ReaderPages,
     images: PackImageCache,
     ornaments: PageOrnaments?,
@@ -57,15 +60,9 @@ internal fun MushafPager(
     val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
     // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
     // recompose the pager.
-    val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
+    val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        HorizontalPager(
-            state = state,
-            modifier = modifier.fillMaxSize(),
-            userScrollEnabled = practice == null,
-            beyondViewportPageCount = 1,
-            key = { it },
-        ) { index ->
+        val content: @Composable (Int) -> Unit = { index ->
             val number = index + 1
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 PageContent(
@@ -79,7 +76,7 @@ internal fun MushafPager(
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
-                    isCurrent = { state.currentPage == index },
+                    isCurrent = { position.currentPage == index },
                     practice = practice,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
@@ -87,8 +84,32 @@ internal fun MushafPager(
                 )
             }
         }
+        val list = position.list
+        if (list == null) {
+            HorizontalPager(
+                state = position.pager,
+                modifier = modifier.fillMaxSize(),
+                userScrollEnabled = practice == null,
+                beyondViewportPageCount = 1,
+                key = { it },
+            ) { content(it) }
+        } else {
+            BoxWithConstraints(modifier.fillMaxSize()) {
+                // Keep the full page in one list item even in landscape. A shorter viewport would give
+                // each page its own vertical scroll and trap the gesture inside that page.
+                val pageHeight = maxOf(maxHeight, maxWidth * PAGE_ASPECT_RATIO)
+                val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
+                LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
+                    items(Mushaf.PAGE_COUNT) { index ->
+                        Box(Modifier.fillMaxWidth().height(pageHeight)) { content(index) }
+                    }
+                }
+            }
+        }
     }
 }
+
+private const val PAGE_ASPECT_RATIO = 1.85f
 
 @Composable
 private fun PageContent(

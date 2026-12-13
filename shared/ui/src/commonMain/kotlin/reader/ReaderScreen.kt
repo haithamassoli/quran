@@ -7,12 +7,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -36,7 +32,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
@@ -64,7 +59,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
- * The mushaf reader: a right-to-left pager over the 604 pages drawn the way the Ayah app draws them, with
+ * The mushaf reader: 604 pages in a right-to-left pager or continuous vertical list drawn the way the Ayah app draws them, with
  * the top/bottom bars toggled by a tap, the index drawer ([com.haithamassoli.aywabayan.ui.index.IndexDrawerContent])
  * opening from the right edge, the search ([ReaderSearch]) opening over the page from the top bar, and the study
  * sheets ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet],
@@ -112,8 +107,9 @@ private fun Reader(
     val selection = longPressed ?: foundAyah
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(initialPage = startPage - 1) { Mushaf.PAGE_COUNT }
-    val practice = if (practicing) rememberPractice(viewModel, pagerState.settledPage + 1) else null
+    val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
+    val position = rememberReaderPosition(startPage, vertical, tafsirMode, practicing, viewModel::onPageSettled)
+    val practice = if (practicing) rememberPractice(viewModel, position.settledPage + 1) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
@@ -128,7 +124,6 @@ private fun Reader(
     val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
-    LaunchedEffect(pagerState) { snapshotFlow { pagerState.settledPage }.collect { viewModel.onPageSettled(it + 1) } }
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
     // Memorization is full screen: only its own bar stays, the top bar and the system bars give the page room.
     SystemBarsVisibilityEffect(visible = (barsVisible && !practicing) || searching)
@@ -136,7 +131,7 @@ private fun Reader(
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
         viewModel.onJump(page)
-        scope.launch { pagerState.scrollToPage(page - 1) }
+        scope.launch { position.jump(page - 1) }
     }
 
     val openSearchHit: (SearchHit) -> Unit = { hit ->
@@ -153,7 +148,7 @@ private fun Reader(
             IndexDrawerContent(
                 // The settled page, not the current one: that flips halfway through a swipe, and the hidden drawer
                 // would update its lists in the middle of the page animation.
-                currentPage = { pagerState.settledPage + 1 },
+                currentPage = { position.settledPage + 1 },
                 onNavigateToPage = { page ->
                     navigateToPage(page)
                     scope.launch { drawerState.close() }
@@ -166,7 +161,7 @@ private fun Reader(
                 Box(if (practicing) pageUnderSearch.padding(practiceContentPadding()) else pageUnderSearch) {
                     if (tafsirMode) {
                         TafsirReading(
-                            pagerState = pagerState,
+                            pagerState = position.pager,
                             selectedAyah = selection?.hit?.ayah,
                             foundAyah = foundAyah?.hit?.ayah,
                             contentPadding = readerContentPadding(),
@@ -178,7 +173,7 @@ private fun Reader(
                         )
                     } else {
                         MushafPager(
-                            state = pagerState,
+                            position = position,
                             pages = viewModel.pages,
                             images = images,
                             ornaments = ornaments,
@@ -200,7 +195,7 @@ private fun Reader(
                     barsVisible,
                     tafsirMode,
                     practice,
-                    pagerState,
+                    position,
                     pageGuide,
                     obscured = overlays.obscured,
                     openIndex = { scope.launch { drawerState.open() } },
@@ -354,7 +349,7 @@ private fun BoxScope.ReaderControls(
     barsVisible: Boolean,
     tafsirMode: Boolean,
     practice: Memorization?,
-    pagerState: PagerState,
+    position: ReaderPosition,
     pageGuide: PageGuide?,
     obscured: Boolean,
     openIndex: () -> Unit,
@@ -381,7 +376,7 @@ private fun BoxScope.ReaderControls(
     if (practice != null) {
         PracticeBar(
             practice,
-            paused = obscured || pagerState.isScrollInProgress,
+            paused = obscured || position.moving,
             navigateToPage,
             PracticeExits(openIndex, onOpenSettings, exit = { select(ReaderMode.READING) }),
             Modifier.align(Alignment.BottomCenter),
@@ -389,7 +384,7 @@ private fun BoxScope.ReaderControls(
     } else {
         ReaderBottomBar(
             visible = barsVisible,
-            currentPage = { pagerState.currentPage + 1 },
+            currentPage = { position.currentPage + 1 },
             guide = pageGuide,
             onNavigateToPage = navigateToPage,
             modifier = Modifier.align(Alignment.BottomCenter),

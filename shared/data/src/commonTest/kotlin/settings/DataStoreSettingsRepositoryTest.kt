@@ -10,6 +10,18 @@ import kotlin.test.assertEquals
 
 class DataStoreSettingsRepositoryTest {
     @Test
+    fun continuousScrollingSurvivesReopening() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(false, repository.verticalScroll.first())
+            repository.setVerticalScroll(true)
+            assertEquals(true, DataStoreSettingsRepository(store).verticalScroll.first())
+            repository.setVerticalScroll(false)
+            assertEquals(false, DataStoreSettingsRepository(store).verticalScroll.first())
+        }
+
+    @Test
     fun practiceSettingsAndMarksSurviveReopening() =
         runTest {
             val store = InMemoryPreferencesDataStore()

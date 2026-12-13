@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.setMemorization
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
@@ -81,6 +82,8 @@ internal class ReaderViewModel(
     /** Shade alternating topic sections. */
     val topicSections: StateFlow<Boolean> =
         settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
+
+    val verticalScroll = settings.verticalScroll.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 

@@ -7,6 +7,8 @@ import androidx.benchmark.macro.MemoryUsageMetric
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,10 +26,15 @@ class PagerBenchmark {
     @get:Rule
     val rule = MacrobenchmarkRule()
 
+    @Test
+    fun fastFling() = measurePages(vertical = false)
+
+    @Test
+    fun continuousScroll() = measurePages(vertical = true)
+
     // TraceSectionMetric and MemoryUsageMetric are experimental API.
     @OptIn(ExperimentalMetricApi::class)
-    @Test
-    fun fastFling() =
+    private fun measurePages(vertical: Boolean) =
         rule.measureRepeated(
             packageName = PACKAGE,
             metrics =
@@ -41,13 +48,32 @@ class PagerBenchmark {
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)
+                // Reset any partial offset from the preceding fling before jumping to the starting page.
+                device.setVerticalScroll(false)
                 device.goToPage(START_PAGE)
+                if (vertical) device.setVerticalScroll(true)
                 device.hideBars()
             },
         ) {
-            device.swipeToNextPages(SWIPES)
-            device.waitForIdle()
+            if (vertical) {
+                device.flingScreen(times = SWIPES / 2)
+            } else {
+                device.swipeToNextPages(SWIPES)
+                device.waitForIdle()
+            }
         }
+
+    // Each run can inherit the layout saved by an earlier run. Set it outside the measured frames.
+    private fun UiDevice.setVerticalScroll(enabled: Boolean) {
+        showBars()
+        find(By.desc("الإعدادات")).click()
+        val row = find(By.checkable(true).hasDescendant(By.text("التمرير العمودي")))
+        if (row.isChecked != enabled) row.click()
+        waitForIdle()
+        pressBack()
+        find(By.desc(INDEX))
+        waitForIdle()
+    }
 
     private companion object {
         const val SWIPES = 20

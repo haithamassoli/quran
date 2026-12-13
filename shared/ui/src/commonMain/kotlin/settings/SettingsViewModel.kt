@@ -27,6 +27,12 @@ class SettingsViewModel(
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(true)
 
+    val verticalScroll = settingsRepository.verticalScroll.asState(false)
+
+    fun setVerticalScroll(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setVerticalScroll(enabled) }
+    }
+
     val keepAwake = settingsRepository.keepAwake.asState(true)
 
     fun setKeepAwake(enabled: Boolean) {

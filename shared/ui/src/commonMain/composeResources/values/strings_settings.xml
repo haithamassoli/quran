@@ -11,6 +11,8 @@
     <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
 
     <string name="settings_category_text">مظهر الخط</string>
+    <string name="settings_vertical_scroll">التمرير العمودي</string>
+    <string name="settings_vertical_scroll_summary">مرّر للأعلى لمتابعة القراءة بين الصفحات دون توقّف. أوقف الخيار للعودة إلى التقليب الأفقي.</string>
     <string name="settings_topic_sections">التفصيل الموضوعي</string>
     <string name="settings_topic_sections_summary">تظليل مواضيع الصفحة بالتناوب لتمييز بداية كل موضوع ونهايته.</string>
 

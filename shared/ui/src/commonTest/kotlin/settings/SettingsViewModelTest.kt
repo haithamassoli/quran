@@ -97,6 +97,21 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun verticalScrollIsOptInAndCanBeTurnedOff() =
+        runTest {
+            val repository = FakeSettingsRepository()
+            val viewModel = SettingsViewModel(repository, logger)
+            viewModel.verticalScroll.test {
+                assertFalse(expectMostRecentItem())
+                viewModel.setVerticalScroll(true)
+                assertTrue(awaitItem())
+                assertTrue(repository.verticalScroll.value)
+                viewModel.setVerticalScroll(false)
+                assertFalse(awaitItem())
+            }
+        }
+
+    @Test
     fun togglingTopicSectionsStoresIt() =
         runTest {
             val repository = FakeSettingsRepository()
