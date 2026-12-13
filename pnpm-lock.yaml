@@ -190,17 +190,20 @@ catalogs:
       specifier: ^2.6.10
       version: 2.6.10
     '@playwright/test':
-      specifier: ^1.65.2
-      version: 1.65.2
+      specifier: ^1.66.0
+      version: 1.66.0
     '@t3-oss/env-nextjs':
       specifier: ^0.13.11
       version: 0.13.11
     '@tailwindcss/postcss':
       specifier: ^4.3.5
       version: 4.3.5
+    '@tilawa/core':
+      specifier: 2.4.0
+      version: 2.4.0
     '@types/node':
-      specifier: ^26.6.11
-      version: 26.6.11
+      specifier: ^26.6.12
+      version: 26.6.12
     '@types/react':
       specifier: ^19.3.3
       version: 19.3.3
@@ -223,17 +226,20 @@ catalogs:
       specifier: ^2.3.1
       version: 2.3.1
     lucide-react:
-      specifier: ^1.88.0
-      version: 1.88.0
+      specifier: ^1.90.0
+      version: 1.90.0
     next:
-      specifier: ^16.5.0
-      version: 16.5.0
+      specifier: ^16.5.1
+      version: 16.5.1
     next-intl:
-      specifier: ^4.16.3
-      version: 4.16.3
+      specifier: ^4.17.2
+      version: 4.17.2
     next-themes:
       specifier: ^0.4.6
       version: 0.4.6
+    onnxruntime-web:
+      specifier: 1.30.0
+      version: 1.30.0
     react:
       specifier: ^19.3.1
       version: 19.3.1
@@ -296,18 +302,24 @@ importers:
       '@t3-oss/env-nextjs':
         specifier: 'catalog:'
         version: 0.13.11(typescript@7.0.2)(zod@4.6.7)
+      '@tilawa/core':
+        specifier: 'catalog:'
+        version: 2.4.0(onnxruntime-web@1.30.0)
       lucide-react:
         specifier: 'catalog:'
-        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 'catalog:'
-        version: 16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-intl:
         specifier: 'catalog:'
-        version: 4.16.3(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 4.17.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       next-themes:
         specifier: 'catalog:'
         version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      onnxruntime-web:
+        specifier: 'catalog:'
+        version: 1.30.0
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -323,13 +335,13 @@ importers:
         version: link:../../packages/typescript-config
       '@playwright/test':
         specifier: 'catalog:'
-        version: 1.65.2
+        version: 1.66.0
       '@tailwindcss/postcss':
         specifier: 'catalog:'
         version: 4.3.5
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
       '@types/react':
         specifier: 'catalog:'
         version: 19.3.3
@@ -347,7 +359,7 @@ importers:
         version: 7.0.2
       vitest:
         specifier: 'catalog:'
-        version: 5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
   packages/typescript-config: {}
 
@@ -364,7 +376,7 @@ importers:
         version: 0.5.2
       lucide-react:
         specifier: 'catalog:'
-        version: 1.88.0(@types/react@19.3.3)(react@19.3.1)
+        version: 1.90.0(@types/react@19.3.3)(react@19.3.1)
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -513,17 +525,26 @@ packages:
   '@eloqnt/config@0.1.2':
     resolution: {integrity: sha512-0pdjiCFur3M1fxuoPIoLS/ElTNerOdmkjToiLi399ITOLE/HRvHxJ5OjuOPQqPIZcbYXr2+WAWu3dnXMjt/WZg==}
 
-  '@eloqnt/extractor@0.1.0':
-    resolution: {integrity: sha512-ZesGo0H7jCqGLvCE2e0vyUNhRPBnIRc3xuCtCMsrSXTc+DTtjhXfyF+BtCmDk2WVEgExL0e8Y3bJQygjmr3qdw==}
+  '@eloqnt/extractor@0.1.2':
+    resolution: {integrity: sha512-wbMqQx+fPk40cs06RG0lmg4oUfLxU+eeFuX4ArEKxFlnTzW7VwYm4e1hdixJF9WdFER4VyxgbB9lv/Moexor6Q==}
 
   '@eloqnt/format-json@0.1.2':
     resolution: {integrity: sha512-hfXb0gYhS/JR5Byvw+Aqq+kGy1J2Kwje3BGfeqkl1CDHzsBPRrgOOmdz3gVVz+rWpuIySrzu53CJ38z+BK0J6w==}
 
-  '@eloqnt/format-po@0.1.2':
-    resolution: {integrity: sha512-bohkA1SmJ9rJQG+tNsY8gWrdSo+pJazdjI+dTW+Wt2eg+UuwejXuYOkZDVcWRBCt6MH1dhHo0UuDau0jUmu/+Q==}
+  '@eloqnt/format-po@0.1.3':
+    resolution: {integrity: sha512-Tus5Q55YbomwOi18HguD9mgSTaTkY2VkHif4BTvZ5Lc6bMPo93vCR1T/OoasPW//RnnqqIW6U/goMRrPwgaqkg==}
+
+  '@eloqnt/icu-minify@4.16.1':
+    resolution: {integrity: sha512-buRqfLzvEWAXT5FFiRqhXOICNzOSsbGk3Iz4yiy0Tb23aDbGjBbPe59/PArAlrC0avpQ4SBYIKyLyEMHwyw8bQ==}
 
   '@eloqnt/messages@0.1.0':
     resolution: {integrity: sha512-/YIr/bPaRCJmPGR5OrqVoado0j5ijcD7q95jZlkIzd0ipmEM4s+805c9PafoLUKCrudMEI4gqIUsZ24hZ0d2pQ==}
+
+  '@eloqnt/po-parser@2.2.1':
+    resolution: {integrity: sha512-4JF196v1gph1Buo5ukWJPDrj9zoe+6awUCIDrHhtPDqWWGEdcbO8742RgJbfuBfuTAmgUqmC8XYs0wuzQzO9Sg==}
+
+  '@eloqnt/swc-plugin-extractor@4.15.3':
+    resolution: {integrity: sha512-6/4B8mBiMWI0DVV9eMhatOibcJ/amYjWn/7XyjW1SrMwhjdxNb62Hv+MbKt3cPOUHXXysFmsh4TL2s6Ev4U9Eg==}
 
   '@emnapi/core@2.0.0-beta.3':
     resolution: {integrity: sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg==}
@@ -749,8 +770,8 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
 
-  '@next/env@16.5.0':
-    resolution: {integrity: sha512-OjJ76ZNpTqioAHu8DI2MEx5J0hmHwaRHq/rN7KHb0HkjNiryFwvcQ+6hg3WrrFaIBrA7CyyeYm0Sbsy2FQw5uA==}
+  '@next/env@16.5.1':
+    resolution: {integrity: sha512-D1m3eyvnEKz7i2HtYrcghprEvR5WGLI1AfVaWRmJzdWy2glqibp9r03UGhdqyR5XVKmLVvn7eABIvDDe622CgA==}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     resolution: {integrity: sha512-eLmNqQUXb15/Rxdax/VJAgumutFqlSs5pcWYFYv/34UXaI9uTaguhBcPCkSlJWzrpmtLhDWR/iF86efmmcglJA==}
@@ -819,54 +840,54 @@ packages:
       '@next/safe-image-optimization-wasm32':
         optional: true
 
-  '@next/swc-darwin-arm64@16.5.0':
-    resolution: {integrity: sha512-Bi33Vc53rj+ufWkp6cNQJZF0ipyBgSytN1+Be7DMO0z1XQndl51W8t2gVbxAMQCebpaVLbDvUKDSRIkJ+mT96Q==}
+  '@next/swc-darwin-arm64@16.5.1':
+    resolution: {integrity: sha512-6FqbasT2/e2spNL/4aBe9OkeKTry6CMqHQ6IFpOLNP6tZCxYoppAIQpXaKb2z35to+JotXh312OG6RGtp0KWXw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [darwin]
 
-  '@next/swc-darwin-x64@16.5.0':
-    resolution: {integrity: sha512-FRX4oVXdMblWYQNhJF3/tSd4yDtDIcJs4Kogt50kFoSbz/DnU9QGOAw4Imtv25SPs9o33rP7xcFwRG2o9LlnzQ==}
+  '@next/swc-darwin-x64@16.5.1':
+    resolution: {integrity: sha512-Oo4Opvz+vVZEtIa8aMd8VngQswuCv+9T/erwkWQk503qTTv+x0e7X+JOF7/JeQRLiDM8W/MlWlKkr0BcsN9Y1Q==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [darwin]
 
-  '@next/swc-linux-arm64-gnu@16.5.0':
-    resolution: {integrity: sha512-brm9ei8qi+z3LyWsdZOSjOLxdhq0ohUYL1aDG7ERwawJECCPeejMzVGEVrG6L40A5JHpkARq4gl/PBUzaRizmw==}
+  '@next/swc-linux-arm64-gnu@16.5.1':
+    resolution: {integrity: sha512-HwPS+z+G1hHtme6dZoFRGRc6ftYWKUE0vTUKw4UOAB3eZwQ7xDG07nqpe9r77CC3VCCE44/D6zKT+EUS5/M9VA==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-arm64-musl@16.5.0':
-    resolution: {integrity: sha512-FflgsUED69t0wt5+Iu0nnQXEvRYum9A8KvJgZCelvILYMke4W/XkZ/uVBcGvLw29kan/n0jCEhCQ7qsUBovXLg==}
+  '@next/swc-linux-arm64-musl@16.5.1':
+    resolution: {integrity: sha512-EUDi0kB0vikVzg7u9ptYnhcNIn5k3EkmsAr1VB5TTLoXNoKukzPClFQpZo+l6sSUj1PYUFbeq98mci46LC94tQ==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-linux-x64-gnu@16.5.0':
-    resolution: {integrity: sha512-v7d+ytOVCwFs4cFUwkpl0naczJw1WeML23JUUPf5Db7Q0bqGAAh5bmdQJTDyYmCUMkH3x8YY9wVkJCQR35Wmww==}
+  '@next/swc-linux-x64-gnu@16.5.1':
+    resolution: {integrity: sha512-YmxdXdsqOhG78kaoU4XWi5nIurt3QMEr4W1lK/e3NSnDVkfN8V7HZezk61omXtB1D4nxrfVv9l39Zd2L+kkzXQ==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@next/swc-linux-x64-musl@16.5.0':
-    resolution: {integrity: sha512-WPirUqmwM9WcBn7J1hVNrr4/Gfm0XOw1Lgbir2xGYOPEJXSOgIGMdDCIfoQr90VL65SwIZcx3ms+IqJO4xf5Gg==}
+  '@next/swc-linux-x64-musl@16.5.1':
+    resolution: {integrity: sha512-2d8Sa5sZDOBtsPFZs4PonzFU6Od5uVLWofba7ZbUVVIBk6mDnimAtyYoU8RK9JfgUJYolBRJWRaAL7lmATh8xA==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@next/swc-win32-arm64-msvc@16.5.0':
-    resolution: {integrity: sha512-xVIZ30JBomw8NbR4EYAAUNtgA62AAvrYA1R4f280tcC/tXspirpg2v/Gj8Q9NPnC5vARwJsC2uGjqTNds2Q8cw==}
+  '@next/swc-win32-arm64-msvc@16.5.1':
+    resolution: {integrity: sha512-e1WqZja1QchFf4U25ltA8gSWzhkd7TVRHfd3K4QMTo9iOG0zWKI5Pz/2dp+ENabh5JtE+uv7XQNfWu9AenDXTw==}
     engines: {node: '>= 10'}
     cpu: [arm64]
     os: [win32]
 
-  '@next/swc-win32-x64-msvc@16.5.0':
-    resolution: {integrity: sha512-oYw8PhjiF/vs0EMowkzmCvkZ906dNI3rnTLt2NipsDVJLBtytyvexUQMHc0koRaSNcteSlMuaiRXhU8y6TZvBw==}
+  '@next/swc-win32-x64-msvc@16.5.1':
+    resolution: {integrity: sha512-xWyqkDtS21d3PyKdQSHb6EqLAeCePWSADum3rbkEuYsY/ZYoJtS0dJ+qLum4Z8CAMrGRUvDKru+/+5LOH8BC+A==}
     engines: {node: '>= 10'}
     cpu: [x64]
     os: [win32]
@@ -1184,10 +1205,37 @@ packages:
     resolution: {integrity: sha512-7FNeNl8NCE7aINx7WXiKQrPYZWC/hvrTsmk6zmxbI7LTXE7hVek/n8AfVgpe2y82zl3w0HvCHN0bVKMBoJcC0w==}
     engines: {node: '>= 10.0.0'}
 
-  '@playwright/test@1.65.2':
-    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
+  '@playwright/test@1.66.0':
+    resolution: {integrity: sha512-P+EWb/ZNUIcVi5ohPAEZaNk1udV7Q+aW+AuQ4P2QKKOrU90AGjBL4TV0zZKNTON7KkEX6i7OQJisgwIqfozbAw==}
     engines: {node: '>=20'}
     hasBin: true
+
+  '@protobufjs/aspromise@1.1.2':
+    resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
+
+  '@protobufjs/base64@1.1.2':
+    resolution: {integrity: sha512-AZkcAA5vnN/v4PDqKyMR5lx7hZttPDgClv83E//FMNhR2TMcLUhfRUBHCmSl0oi9zMgDDqRUJkSxO3wm85+XLg==}
+
+  '@protobufjs/codegen@2.0.5':
+    resolution: {integrity: sha512-zgXFLzW3Ap33e6d0Wlj4MGIm6Ce8O89n/apUaGNB/jx+hw+ruWEp7EwGUshdLKVRCxZW12fp9r40E1mQrf/34g==}
+
+  '@protobufjs/eventemitter@1.1.1':
+    resolution: {integrity: sha512-vW1GmwMZNnL+gMRaovlh9yZX74kc+TTU3FObkkurpMaRtBfLP3ldjS9KQWlwZgraRE0+dheEEoAxdzcJQ8eXZg==}
+
+  '@protobufjs/fetch@1.1.1':
+    resolution: {integrity: sha512-GpptLrs57adMSuHi3VNj0mAF8dwh36LMaYF6XyJ6JMWlVsc+t42tm1HSEDmOs3A8fC9yyeisgLhsTVQokOZ0zw==}
+
+  '@protobufjs/float@1.0.2':
+    resolution: {integrity: sha512-Ddb+kVXlXst9d+R9PfTIxh1EdNkgoRe5tOX6t01f1lYWOvJnSPDBlG241QLzcyPdoNTsblLUdujGSE4RzrTZGQ==}
+
+  '@protobufjs/path@1.1.2':
+    resolution: {integrity: sha512-6JOcJ5Tm08dOHAbdR3GrvP+yUUfkjG5ePsHYczMFLq3ZmMkAD98cDgcT2iA1lJ9NVwFd4tH/iSSoe44YWkltEA==}
+
+  '@protobufjs/pool@1.1.0':
+    resolution: {integrity: sha512-0kELaGSIDBKvcgS4zkjz1PeddatrjYcmMWOlAuAPwAeccUrPHdUqo/J6LiymHHEiJT5NrF1UVwxY14f+fy4WQw==}
+
+  '@protobufjs/utf8@1.1.2':
+    resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
@@ -1520,6 +1568,21 @@ packages:
   '@tailwindcss/postcss@4.3.5':
     resolution: {integrity: sha512-FAV37Tlx9wBiT/hkfgVD0Q6CWsP2oUX3lf28nrfjW8+ksILjnpuFulUqWDfNR4/ZiEHHDRBX8DUTzD1Rys687A==}
 
+  '@tilawa/core@2.4.0':
+    resolution: {integrity: sha512-ECtf7e/qpFLUZ41/s3Y4LelecrBEVj/3o0VbH8CmhRJaomGeOxCaglqK4k5NFsQZfkV6RmX8G5CeqTWkkg3N1w==}
+    engines: {node: '>=20.12'}
+    peerDependencies:
+      onnxruntime-node: '>=1.20.0'
+      onnxruntime-react-native: '>=1.20.0'
+      onnxruntime-web: '>=1.19.0'
+    peerDependenciesMeta:
+      onnxruntime-node:
+        optional: true
+      onnxruntime-react-native:
+        optional: true
+      onnxruntime-web:
+        optional: true
+
   '@turbo/darwin-64@2.11.14':
     resolution: {integrity: sha512-ti7YYdhZf2RemBVwDAl1fp3GfpnmSX/mT6tfMzAroFhg6r/b4fB+bTUGLCH8sHDe4Bg2uy91mM4ASsrc84NDRg==}
     cpu: [x64]
@@ -1562,8 +1625,8 @@ packages:
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
@@ -1778,6 +1841,9 @@ packages:
       picomatch:
         optional: true
 
+  flatbuffers@25.9.23:
+    resolution: {integrity: sha512-MI1qs7Lo4Syw0EOzUl0xjs2lsoeqFku44KpngfIduHBYvzm8h2+7K8YMQh1JtVVVrUvhLpNwqVi4DERegUJhPQ==}
+
   formatly@0.12.3:
     resolution: {integrity: sha512-jGtjZLVw6OXvfwqxrxYBc+x+CxmOcMT/KjZagmkrYCQTEtQxJPablRqZPFSNq75drNsHsadjb1djIsE9KE705w==}
     engines: {node: ^20.12.0 || >=22}
@@ -1798,8 +1864,8 @@ packages:
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
 
-  icu-minify@4.15.3:
-    resolution: {integrity: sha512-sDQdvX7BG43XOCO+TyR7lGQYyvhltSWpQBXcKwipu7bRF/afr22S5pzjtcwPsSxFQl34tQzy1jEp8DcqPc4Qhg==}
+  guid-typescript@1.0.9:
+    resolution: {integrity: sha512-Y8T4vYhEfwJOTbouREvG+3XDsjr8E3kIr7uf+JZ0BYloFsttiHU0WfvANVsR7TxNUJa/WpCnw/Ino/p+DeBhBQ==}
 
   intl-messageformat@12.2.1:
     resolution: {integrity: sha512-GvlBHj5Blu0ro39QT/QEbX3I23GAYvDh9/B+l33NnXjmYe/UoqFgZjNZoqPa6QdWwAliP/i27y5JeKjFkqlbRA==}
@@ -1954,8 +2020,11 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  lucide-react@1.88.0:
-    resolution: {integrity: sha512-kXYtoW6WrOopqyMdqOogyUb1LgTQp2RkXtvq3OyQz2owX895fkxaVwQO/eS63ToBCqrUa/BXyd4XM47dzLVs5Q==}
+  long@5.3.2:
+    resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
+
+  lucide-react@1.90.0:
+    resolution: {integrity: sha512-XI8n7p0/a/mayznuOyYTGudRESzIJcjJfQkZw7/leue3gAjr7wQYcSNnrI1ZY05avg9c1mbyOm+JobTKmfq5nw==}
     peerDependencies:
       '@types/react': '*'
       react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
@@ -1981,11 +2050,8 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  next-intl-swc-plugin-extractor@4.15.1:
-    resolution: {integrity: sha512-n+CrfyQ3obIpZoaHtlHvtTLg6EuFcmSC3c71Yv0Kh4/5zenBJ8WeYP/xAnsiwQjZcaK9zie0SHwWeIG+5OJaBw==}
-
-  next-intl@4.16.3:
-    resolution: {integrity: sha512-lFOTHVkX3IhrAFjlgT4pHV4LjpX9ZHq6jy4/JuCuLn8Tz0Z53Av037YV3lFxrU4q3ocJusAZs0dcp5CKiX2FLA==}
+  next-intl@4.17.2:
+    resolution: {integrity: sha512-afcNxHpD5AFctvCJiLH4C+rRCHSV40+qkq8r2TX4LDrwdh4SnYQ4BuZc/66gf79igsrZ7LsIyLN38WV98LJCYg==}
     peerDependencies:
       '@types/react': ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
       next: ^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
@@ -2000,8 +2066,8 @@ packages:
       react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
       react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
 
-  next@16.5.0:
-    resolution: {integrity: sha512-L3GsRCRxyxzQS7TSkr/rHY65hUg7v/GdHEhyHuXJ0SSFkCTbL492gk2OUUVZc6+2hIUIdn6WTaFuTH+LogRFNw==}
+  next@16.5.1:
+    resolution: {integrity: sha512-xGxfPz9+YECp/Cc9ayKaIYvAJ9QvsHIcI3EI2dffX0f4XRN6JJTOGuys7zZVvQPfYCC5turaww9qfpUjrhGCHw==}
     engines: {node: '>=20.9.0'}
     hasBin: true
     peerDependencies:
@@ -2027,6 +2093,12 @@ packages:
   obug@3.0.0:
     resolution: {integrity: sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw==}
     engines: {node: '>=12.20.0'}
+
+  onnxruntime-common@1.30.0:
+    resolution: {integrity: sha512-7fdVWjAID1dVhH/G8qK3APARunV4VkBFoCQAP7qp4Wkab0mrorvmc+sqiT+mKXOzDqdjN5j+/Z9nb4gzNPWcyA==}
+
+  onnxruntime-web@1.30.0:
+    resolution: {integrity: sha512-q0y+JrrtukXSzsBWEMccVfqX25LRmosXHF+CaRJmg8pZClzcV7svNc4rKY3jL02Vb7QmRMDs1SigqR4CXAfKYQ==}
 
   oxc-parser@0.161.0:
     resolution: {integrity: sha512-l1gf4O5aRXIAcrxqknUJMWH+qVTG9v2AeBNrHz7EDxn8ncoZa/1qy/6Wy8M8EGngcZrxK4Jt00kIH3yebLWiGA==}
@@ -2054,19 +2126,18 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
-  playwright-core@1.65.2:
-    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
+  platform@1.3.6:
+    resolution: {integrity: sha512-fnWVljUchTro6RiCFvCXBbNhJc2NijN7oIQxbwsyL0buWJPG85v81ehlHI9fXrJsMNgTofEoWIQeClKpgxFLrg==}
+
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.2:
-    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
+  playwright@1.66.0:
+    resolution: {integrity: sha512-GG19jftmeefQi14e+ovv4xQP+ZSZubqV7ZMcszvP27vE9Ke2SX/RlwmToHvq+IWCTZnidHuEWgdG3j8tqgwTfg==}
     engines: {node: '>=20'}
     hasBin: true
-
-  po-parser@2.2.0:
-    resolution: {integrity: sha512-NdTrKgh0oO7+y+RFX8KKhOB438x/j94UGXEFzl/7pHH0JjWSn42iJ9tgmPksIO6n1JKDHmNDcejPJfKspljB9g==}
-    deprecated: Moved to @eloqnt/po-parser, which continues from 2.2.1 with the same API
 
   postcss@8.5.23:
     resolution: {integrity: sha512-g50586zr4bZmwFiTlflMu8E0bDTb5I5gertgwAKmsdUlTQIhZtunzUlD1WSzwcVWPoAVpsrA6vlfCD7oXvRwgg==}
@@ -2075,6 +2146,10 @@ packages:
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
+
+  protobufjs@7.6.6:
+    resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
+    engines: {node: '>=12.0.0'}
 
   react-dom@19.3.1:
     resolution: {integrity: sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==}
@@ -2230,8 +2305,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  use-intl@4.15.1:
-    resolution: {integrity: sha512-WJwcDTRzrg4JaEu3Jl1oEEXu5fLkWh+R8jZAhEYrTWMYqGYExKAi51MwtSBZZpYa7HzqluJPx2jmEap21kQlUQ==}
+  use-intl@4.16.2:
+    resolution: {integrity: sha512-PJ+qmpBkQvmDTzRVtZucwURQmezIAAkECKlU/2T14iKMFb5biPE91lRh1ArerM1WWubyyu42cFjA5AuUdWYWJQ==}
     peerDependencies:
       '@types/react': ^17.0.0 || ^18.0.0 || ^19.0.0
       react: ^17.0.0 || ^18.0.0 || >=19.0.0-rc <19.0.0 || ^19.0.0
@@ -2428,11 +2503,11 @@ snapshots:
 
   '@eloqnt/config@0.1.2': {}
 
-  '@eloqnt/extractor@0.1.0(@swc/helpers@0.5.24)':
+  '@eloqnt/extractor@0.1.2(@swc/helpers@0.5.24)':
     dependencies:
       '@eloqnt/messages': 0.1.0
+      '@eloqnt/swc-plugin-extractor': 4.15.3
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
-      next-intl-swc-plugin-extractor: 4.15.1
     transitivePeerDependencies:
       - '@swc/helpers'
 
@@ -2440,16 +2515,24 @@ snapshots:
     dependencies:
       '@eloqnt/config': 0.1.2
 
-  '@eloqnt/format-po@0.1.2':
+  '@eloqnt/format-po@0.1.3':
     dependencies:
       '@eloqnt/config': 0.1.2
-      po-parser: 2.2.0
+      '@eloqnt/po-parser': 2.2.1
+
+  '@eloqnt/icu-minify@4.16.1':
+    dependencies:
+      '@formatjs/icu-messageformat-parser': 3.5.23
 
   '@eloqnt/messages@0.1.0':
     dependencies:
       '@eloqnt/config': 0.1.2
       '@eloqnt/format-json': 0.1.2
-      '@eloqnt/format-po': 0.1.2
+      '@eloqnt/format-po': 0.1.3
+
+  '@eloqnt/po-parser@2.2.1': {}
+
+  '@eloqnt/swc-plugin-extractor@4.15.3': {}
 
   '@emnapi/core@2.0.0-beta.3':
     dependencies:
@@ -2634,7 +2717,7 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
-  '@next/env@16.5.0': {}
+  '@next/env@16.5.1': {}
 
   '@next/safe-image-optimization-darwin-arm64@0.0.5':
     optional: true
@@ -2683,28 +2766,28 @@ snapshots:
       '@next/safe-image-optimization-win32-arm64-msvc': 0.0.5
       '@next/safe-image-optimization-win32-x64-msvc': 0.0.5
 
-  '@next/swc-darwin-arm64@16.5.0':
+  '@next/swc-darwin-arm64@16.5.1':
     optional: true
 
-  '@next/swc-darwin-x64@16.5.0':
+  '@next/swc-darwin-x64@16.5.1':
     optional: true
 
-  '@next/swc-linux-arm64-gnu@16.5.0':
+  '@next/swc-linux-arm64-gnu@16.5.1':
     optional: true
 
-  '@next/swc-linux-arm64-musl@16.5.0':
+  '@next/swc-linux-arm64-musl@16.5.1':
     optional: true
 
-  '@next/swc-linux-x64-gnu@16.5.0':
+  '@next/swc-linux-x64-gnu@16.5.1':
     optional: true
 
-  '@next/swc-linux-x64-musl@16.5.0':
+  '@next/swc-linux-x64-musl@16.5.1':
     optional: true
 
-  '@next/swc-win32-arm64-msvc@16.5.0':
+  '@next/swc-win32-arm64-msvc@16.5.1':
     optional: true
 
-  '@next/swc-win32-x64-msvc@16.5.0':
+  '@next/swc-win32-x64-msvc@16.5.1':
     optional: true
 
   '@oxc-parser/binding-android-arm-eabi@0.161.0':
@@ -2885,9 +2968,29 @@ snapshots:
       '@parcel/watcher-win32-arm64': 2.6.0
       '@parcel/watcher-win32-x64': 2.6.0
 
-  '@playwright/test@1.65.2':
+  '@playwright/test@1.66.0':
     dependencies:
-      playwright: 1.65.2
+      playwright: 1.66.0
+
+  '@protobufjs/aspromise@1.1.2': {}
+
+  '@protobufjs/base64@1.1.2': {}
+
+  '@protobufjs/codegen@2.0.5': {}
+
+  '@protobufjs/eventemitter@1.1.1': {}
+
+  '@protobufjs/fetch@1.1.1':
+    dependencies:
+      '@protobufjs/aspromise': 1.1.2
+
+  '@protobufjs/float@1.0.2': {}
+
+  '@protobufjs/path@1.1.2': {}
+
+  '@protobufjs/pool@1.1.0': {}
+
+  '@protobufjs/utf8@1.1.2': {}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true
@@ -3089,6 +3192,10 @@ snapshots:
       postcss: 8.5.34
       tailwindcss: 4.3.5
 
+  '@tilawa/core@2.4.0(onnxruntime-web@1.30.0)':
+    optionalDependencies:
+      onnxruntime-web: 1.30.0
+
   '@turbo/darwin-64@2.11.14':
     optional: true
 
@@ -3121,7 +3228,7 @@ snapshots:
 
   '@types/estree@1.0.11': {}
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -3193,14 +3300,14 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@vitest/mocker@5.1.2(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))':
+  '@vitest/mocker@5.1.2(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)
+      vite: 8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
 
   '@vitest/spy@5.1.2': {}
 
@@ -3253,6 +3360,8 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
+  flatbuffers@25.9.23: {}
+
   formatly@0.12.3:
     dependencies:
       fd-package-json: 2.0.0
@@ -3276,9 +3385,7 @@ snapshots:
 
   graceful-fs@4.2.12: {}
 
-  icu-minify@4.15.3:
-    dependencies:
-      '@formatjs/icu-messageformat-parser': 3.5.23
+  guid-typescript@1.0.9: {}
 
   intl-messageformat@12.2.1:
     dependencies:
@@ -3405,7 +3512,9 @@ snapshots:
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
 
-  lucide-react@1.88.0(@types/react@19.3.3)(react@19.3.1):
+  long@5.3.2: {}
+
+  lucide-react@1.90.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
       react: 19.3.1
     optionalDependencies:
@@ -3424,24 +3533,22 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next-intl-swc-plugin-extractor@4.15.1: {}
-
-  next-intl@4.16.3(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-intl@4.17.2(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@eloqnt/config': 0.1.2
-      '@eloqnt/extractor': 0.1.0(@swc/helpers@0.5.24)
+      '@eloqnt/extractor': 0.1.2(@swc/helpers@0.5.24)
       '@eloqnt/format-json': 0.1.2
-      '@eloqnt/format-po': 0.1.2
+      '@eloqnt/format-po': 0.1.3
+      '@eloqnt/icu-minify': 4.16.1
       '@eloqnt/messages': 0.1.0
+      '@eloqnt/swc-plugin-extractor': 4.15.3
       '@formatjs/intl-localematcher': 0.10.4
       '@parcel/watcher': 2.6.0
       '@swc/core': 1.16.30(@swc/helpers@0.5.24)
-      icu-minify: 4.15.3
       negotiator: 1.1.0
-      next: 16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-intl-swc-plugin-extractor: 4.15.1
+      next: 16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
-      use-intl: 4.15.1(@types/react@19.3.3)(react@19.3.1)
+      use-intl: 4.16.2(@types/react@19.3.3)(react@19.3.1)
     optionalDependencies:
       '@types/react': 19.3.3
     transitivePeerDependencies:
@@ -3452,9 +3559,9 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  next@16.5.0(@playwright/test@1.65.2)(@types/node@26.6.11)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.5.1(@playwright/test@1.66.0)(@types/node@26.6.12)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
-      '@next/env': 16.5.0
+      '@next/env': 16.5.1
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
       baseline-browser-mapping: 2.11.42
@@ -3464,17 +3571,17 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       styled-jsx: 5.1.6(react@19.3.1)
     optionalDependencies:
-      '@next/swc-darwin-arm64': 16.5.0
-      '@next/swc-darwin-x64': 16.5.0
-      '@next/swc-linux-arm64-gnu': 16.5.0
-      '@next/swc-linux-arm64-musl': 16.5.0
-      '@next/swc-linux-x64-gnu': 16.5.0
-      '@next/swc-linux-x64-musl': 16.5.0
-      '@next/swc-win32-arm64-msvc': 16.5.0
-      '@next/swc-win32-x64-msvc': 16.5.0
-      '@playwright/test': 1.65.2
+      '@next/swc-darwin-arm64': 16.5.1
+      '@next/swc-darwin-x64': 16.5.1
+      '@next/swc-linux-arm64-gnu': 16.5.1
+      '@next/swc-linux-arm64-musl': 16.5.1
+      '@next/swc-linux-x64-gnu': 16.5.1
+      '@next/swc-linux-x64-musl': 16.5.1
+      '@next/swc-win32-arm64-msvc': 16.5.1
+      '@next/swc-win32-x64-msvc': 16.5.1
+      '@playwright/test': 1.66.0
       babel-plugin-react-compiler: 1.0.0
-      sharp: 0.35.6(@types/node@26.6.11)
+      sharp: 0.35.6(@types/node@26.6.12)
     transitivePeerDependencies:
       - '@babel/core'
       - '@next/safe-image-optimization-wasm32'
@@ -3484,6 +3591,17 @@ snapshots:
   node-addon-api@7.1.1: {}
 
   obug@3.0.0: {}
+
+  onnxruntime-common@1.30.0: {}
+
+  onnxruntime-web@1.30.0:
+    dependencies:
+      flatbuffers: 25.9.23
+      guid-typescript: 1.0.9
+      long: 5.3.2
+      onnxruntime-common: 1.30.0
+      platform: 1.3.6
+      protobufjs: 7.6.6
 
   oxc-parser@0.161.0:
     dependencies:
@@ -3541,13 +3659,13 @@ snapshots:
 
   picomatch@4.0.7: {}
 
-  playwright-core@1.65.2: {}
+  platform@1.3.6: {}
 
-  playwright@1.65.2:
+  playwright-core@1.66.0: {}
+
+  playwright@1.66.0:
     dependencies:
-      playwright-core: 1.65.2
-
-  po-parser@2.2.0: {}
+      playwright-core: 1.66.0
 
   postcss@8.5.23:
     dependencies:
@@ -3560,6 +3678,20 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.3.0
+
+  protobufjs@7.6.6:
+    dependencies:
+      '@protobufjs/aspromise': 1.1.2
+      '@protobufjs/base64': 1.1.2
+      '@protobufjs/codegen': 2.0.5
+      '@protobufjs/eventemitter': 1.1.1
+      '@protobufjs/fetch': 1.1.1
+      '@protobufjs/float': 1.0.2
+      '@protobufjs/path': 1.1.2
+      '@protobufjs/pool': 1.1.0
+      '@protobufjs/utf8': 1.1.2
+      '@types/node': 26.6.12
+      long: 5.3.2
 
   react-dom@19.3.1(react@19.3.1):
     dependencies:
@@ -3599,7 +3731,7 @@ snapshots:
   semver@7.8.6:
     optional: true
 
-  sharp@0.35.6(@types/node@26.6.11):
+  sharp@0.35.6(@types/node@26.6.12):
     dependencies:
       '@img/colour': 1.1.0
       detect-libc: 2.1.2
@@ -3630,7 +3762,7 @@ snapshots:
       '@img/sharp-win32-arm64': 0.35.6
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     optional: true
 
   sherif-darwin-arm64@1.13.0:
@@ -3735,11 +3867,11 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  use-intl@4.15.1(@types/react@19.3.3)(react@19.3.1):
+  use-intl@4.16.2(@types/react@19.3.3)(react@19.3.1):
     dependencies:
+      '@eloqnt/icu-minify': 4.16.1
       '@formatjs/fast-memoize': 3.1.8
       '@schummar/icu-type-parser': 1.21.5
-      icu-minify: 4.15.3
       intl-messageformat: 12.2.1
       react: 19.3.1
     optionalDependencies:
@@ -3749,7 +3881,7 @@ snapshots:
     dependencies:
       react: 19.3.1
 
-  vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1):
+  vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -3757,16 +3889,16 @@ snapshots:
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
       fsevents: 2.3.3
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
       yaml: 2.9.1
 
-  vitest@5.1.2(@types/node@26.6.11)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)):
+  vitest@5.1.2(@types/node@26.6.12)(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
+      '@vitest/mocker': 5.1.2(vite@8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -3777,10 +3909,10 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.0
       tinyglobby: 0.2.17
-      vite: 8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1)
+      vite: 8.4.1(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
     transitivePeerDependencies:
       - msw
 

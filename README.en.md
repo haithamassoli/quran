@@ -2,7 +2,7 @@
 
 [العربية](README.md) · English
 
-Read the Quran, explore tafsir and review what you’ve memorized on Android and iOS. The app has an Arabic interface and opens where you left off.
+Read the Quran, explore tafsir and review what you’ve memorized on the web, Android and iOS. The app has an Arabic interface and opens where you left off.
 
 ## Screenshots
 
@@ -37,6 +37,7 @@ Android and iOS share application logic through Kotlin Multiplatform and a user 
 
 Both builds require JDK 21 and Android SDK Platform 37. For iOS, you’ll also need a Mac with Xcode 27.
 
+- **Web** — With Node.js 26 and pnpm 12, run `pnpm install` and `pnpm dev`. The server reads the pack at runtime. The surah index remains available without it.
 - **Android** — Run `./gradlew :apps:android:assembleDebug` from the repository root.
 - **iOS** — Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme.
 

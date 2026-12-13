@@ -1,0 +1,79 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Pack, packRoot } from "@/reader/pack";
+import { searchAyahs } from "@/reader/search";
+
+let pack: Pack | undefined;
+const headers = { "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600" };
+const missing = () => new Response(null, { status: 404 });
+const json = (body: unknown) => (body === undefined ? missing() : Response.json(body, { headers }));
+
+// Only explicitly listed assets and bounded numeric identifiers cross the filesystem boundary.
+export async function GET(request: Request, context: RouteContext<"/api/mushaf/[...path]">) {
+  const { path } = await context.params;
+  const root = packRoot();
+  const resource = path.join("/");
+  if (
+    !pack &&
+    (!existsSync(join(root, "quran-core.db")) || !existsSync(join(root, "quran-study.db")))
+  ) {
+    return resource === "catalog" ? Response.json(null) : missing();
+  }
+  if (
+    /^lines\/[1-9]\d{0,2}\/(?:[1-9]|1[0-5])\.png$/.test(resource) ||
+    /^ornaments\/(?:chapter_header|verse_marker|page_marker|quarter_marker_(?:left|right))(?:_night)?\.png$/.test(
+      resource,
+    ) ||
+    /^fonts\/(?:Hafs_18|quran_numbers|quran_titles)\.ttf$/.test(resource)
+  ) {
+    try {
+      const file = await readFile(join(root, resource));
+      return new Response(file, {
+        headers: {
+          ...headers,
+          "Content-Type": resource.endsWith(".png") ? "image/png" : "font/ttf",
+        },
+      });
+    } catch {
+      return missing();
+    }
+  }
+  pack ??= new Pack(root);
+  if (resource === "catalog") return json(pack.catalog());
+  if (/^print\/[1-9]\d{0,2}$/.test(resource)) {
+    const page = pack.page(Number(path[1]));
+    if (!page) return missing();
+    try {
+      await Promise.all(
+        page.lines.map(async (line) => {
+          if (line.empty) return;
+          const png = await readFile(join(root, "lines", String(page.page), `${line.line}.png`));
+          line.image = `data:image/png;base64,${png.toString("base64")}`;
+        }),
+      );
+    } catch {
+      return missing();
+    }
+    return Response.json(page, { headers: { "Cache-Control": "no-store" } });
+  }
+  if (/^page\/[1-9]\d{0,2}$/.test(resource)) return json(pack.page(Number(path[1])));
+  if (/^study\/(?:word|ayah|page|surah)\/[1-9]\d{0,8}$/.test(resource))
+    return json(pack.details(String(path[1]), Number(path[2])));
+  if (/^words\/\d{6,9}(,\d{6,9}){0,63}$/.test(resource))
+    return json(pack.words(String(path[1]).split(",").map(Number)));
+  if (/^tafsir\/(?:-1|[0-6])\/[1-9]\d{0,2}$/.test(resource) && Number(path[2]) <= 604)
+    return json(pack.tafsir(Number(path[1]), Number(path[2])));
+  if (resource === "lookup") return json(pack.searchIndex());
+  if (resource === "search") {
+    const params = new URL(request.url).searchParams;
+    const q = params.get("q") ?? "";
+    const offset = Number(params.get("offset") ?? 0);
+    if (q.length > 512 || !Number.isSafeInteger(offset) || offset < 0)
+      return new Response(null, { status: 400 });
+    return Response.json(searchAyahs(pack.searchIndex(), q, offset), {
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  }
+  return missing();
+}

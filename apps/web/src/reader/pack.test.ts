@@ -1,0 +1,57 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { GET } from "@/app/api/mushaf/[...path]/route";
+import { Pack, packRoot } from "./pack";
+
+const root = packRoot();
+function request(...path: string[]) {
+  return GET(new Request("https://quran.test"), { params: Promise.resolve({ path }) });
+}
+
+it("reports a missing mount without exposing the configured path", async () => {
+  vi.stubEnv("QURAN_PACK_DIR", join(root, "missing-fixture"));
+  try {
+    expect(await (await request("catalog")).json()).toBeNull();
+    expect((await request("page", "1")).status).toBe(404);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
+  it("allows reader resources only", async () => {
+    for (const parts of [
+      ["quran-core.db"],
+      ["fonts", "..", "quran-study.db"],
+      ["page", "605"],
+      ["print", "0"],
+      ["words", "123"],
+      ["tafsir", "7", "1"],
+    ]) {
+      expect((await request(...parts)).status).toBe(404);
+    }
+  });
+  it("matches every marker and word to a verse on its page", () => {
+    const pack = new Pack(root);
+    let ayahs = 0,
+      invalid = 0;
+    for (let n = 1; n <= 604; n++) {
+      const page = pack.page(n);
+      if (!page) throw new Error(`No page ${n}`);
+      const keys = new Set(page.ayahs.map((a) => a.key));
+      ayahs += keys.size;
+      if (
+        page.lines.length !== 15 ||
+        !page.words.length ||
+        page.markers.length !== keys.size ||
+        page.markers.some((m) => !keys.has(m.key)) ||
+        page.words.some((w) => !w.text || !keys.has(Math.floor(w.key / 1000)))
+      )
+        invalid++;
+    }
+    // Do not output source material on failure.
+    expect(invalid).toBe(0);
+    expect(ayahs).toBe(6236);
+  });
+});

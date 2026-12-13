@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+// The original index and static metadata remain available on a host without the licensed pack.
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/mushaf/catalog", (route) => route.fulfill({ json: null }));
+});
+
 test("the index lists all 114 surahs, right to left", async ({ page }) => {
   await page.goto("/");
 

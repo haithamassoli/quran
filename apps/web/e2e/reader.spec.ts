@@ -1,0 +1,130 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// Synthetic geometry and labels exercise the reader in CI without copying any licensed material.
+async function reader(page: Page) {
+  await page.route("**/api/mushaf/**", async (route) => {
+    const url = new URL(route.request().url());
+    const [, , , name, id] = url.pathname.split("/");
+    if (name === "catalog")
+      return route.fulfill({
+        json: {
+          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 1, title: 0, place: 0 }],
+          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
+          quarters: [],
+          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
+        },
+      });
+    if (name === "page") {
+      const number = Number(id);
+      return route.fulfill({
+        json: {
+          page: number,
+          surahs: [1],
+          juz: 1,
+          ayahs: [{ surah: 1, ayah: 1, key: 1001, page: number, text: "نص تجريبي", section: 1 }],
+          lines: Array.from({ length: 15 }, (_, i) => ({
+            line: i + 1,
+            type: 3,
+            empty: Number(i !== 7),
+          })),
+          words: [
+            {
+              key: 1001001,
+              surah: 1,
+              ayah: 1,
+              word: 1,
+              line: 8,
+              text: "نموذج",
+              left: 0.4,
+              right: 0.6,
+            },
+          ],
+          rects: [],
+          markers: [{ key: 1001, line: 8, x: 0.3, y: 0.5 }],
+          headers: [],
+        },
+      });
+    }
+    if (name === "lines" || name === "ornaments")
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
+      });
+    if (name === "fonts") return route.abort();
+    if (name === "tafsir") return route.fulfill({ json: { 1001: "تفسير تجريبي" } });
+    if (name === "study") return route.fulfill({ json: { word: { meaning: "معنى تجريبي" } } });
+    return route.fulfill({ status: 404 });
+  });
+}
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+test("the tour runs once, page search and arrows persist across visits", async ({ page }) => {
+  await reader(page);
+  await page.goto("/");
+  await button(page, "تخطّي الجولة").click();
+  await expect(button(page, "الصفحة السابقة")).toBeDisabled();
+  await button(page, "البحث").click();
+  await page.getByRole("textbox").fill("٦٠٤");
+  await page.getByRole("textbox").press("Enter");
+  await expect(button(page, "الصفحة التالية")).toBeDisabled();
+  await expect(page).toHaveURL(/#page-604$/);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("[data-page='603']")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-page"))).toBe("603");
+  await page.goto("/");
+  await expect(page.locator("[data-page='603']")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("reading, study, notes, favorites, tafsir and memorization use the same page", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  await page.locator("[data-word]").click();
+  await expect(page.getByText("معنى تجريبي")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-ayah]").click();
+  await button(page, "إضافة إلى المفضلة").click();
+  await button(page, "إضافة ملاحظة").click();
+  await expect(button(page, "حفظ")).toBeDisabled();
+  await page.locator("textarea").fill("ملاحظة للاختبار");
+  await button(page, "حفظ").click();
+  await expect(button(page, "تعديل الملاحظة")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "الفهرس").click();
+  await button(page, "الملاحظات").click();
+  await expect(page.getByText("ملاحظة للاختبار")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await expect(page.getByText("تفسير تجريبي")).toBeVisible();
+  await button(page, "وضع التفسير").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+});
+
+test("the continuous reader positions the current page inside the viewport", async ({ page }) => {
+  await reader(page);
+  await page.goto("/#page-50");
+  await button(page, "الإعدادات").click();
+  await page.getByRole("switch", { name: "التمرير العمودي" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
+  await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();
+  await expect(page.getByRole("slider")).toHaveValue("51");
+  await expect(page.locator(".mushaf")).toHaveCount(3);
+});
+
+test("a missing line fails the whole page until retry succeeds", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/lines/1/8.png", (route) => route.abort(), { times: 1 });
+  await page.goto("/surah/1");
+  await expect(page.locator(".mushaf")).toHaveCount(0);
+  await button(page, "إعادة المحاولة").click();
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+});

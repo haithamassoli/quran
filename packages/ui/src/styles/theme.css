@@ -6,8 +6,8 @@
  *   @import "@aywabayan/ui/theme.css";
  *
  * Three themes, selected with `data-theme` on <html> (see next-themes):
- *   light  cool paper, green-black ink, malachite accent
- *   dark   night green, pale ink
+ *   light  warm paper with the native green accent
+ *   dark   charcoal paper with the native teal accent
  *   sepia  aged paper, brown ink
  * `--gilt` is the ornament colour (surah medallions, title frame). It is
  * decorative only and never carries text.
@@ -20,49 +20,49 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --background: #f7f9f6;
-  --foreground: #17211e;
-  --card: #ffffff;
-  --card-foreground: #17211e;
-  --popover: #ffffff;
-  --popover-foreground: #17211e;
-  --primary: #1d5c4f;
-  --primary-foreground: #f7f9f6;
-  --secondary: #e9efea;
-  --secondary-foreground: #17211e;
-  --muted: #edf1ed;
-  --muted-foreground: #52605a;
-  --accent: #e3ece6;
-  --accent-foreground: #123f36;
-  --destructive: #a3302b;
-  --border: #dbe2dc;
-  --input: #7c8b84;
-  --ring: #1d5c4f;
-  --gilt: #a98a3c;
+  --background: #fff9f2;
+  --foreground: #40280d;
+  --card: #fffbf7;
+  --card-foreground: #40280d;
+  --popover: #fffbf7;
+  --popover-foreground: #40280d;
+  --primary: #007330;
+  --primary-foreground: #fff9f2;
+  --secondary: #f7f0e6;
+  --secondary-foreground: #40280d;
+  --muted: #f5efe9;
+  --muted-foreground: #805f3e;
+  --accent: #dbebd3;
+  --accent-foreground: #005e28;
+  --destructive: #b02125;
+  --border: #d1c0ac;
+  --input: #baa48a;
+  --ring: #007330;
+  --gilt: #ad865a;
   --radius: 0.5rem;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --background: #0e1513;
-  --foreground: #e3e8e2;
-  --card: #141d1a;
-  --card-foreground: #e3e8e2;
-  --popover: #18221f;
-  --popover-foreground: #e3e8e2;
-  --primary: #8fd0bd;
-  --primary-foreground: #0e1513;
-  --secondary: #1b2622;
-  --secondary-foreground: #e3e8e2;
-  --muted: #18211e;
-  --muted-foreground: #9daaa3;
-  --accent: #1f2d28;
-  --accent-foreground: #c9ecdf;
-  --destructive: #f0857c;
-  --border: #25312d;
-  --input: #62746c;
-  --ring: #8fd0bd;
-  --gilt: #c9ab66;
+  --background: #19191b;
+  --foreground: #d7dae0;
+  --card: #252527;
+  --card-foreground: #d7dae0;
+  --popover: #252527;
+  --popover-foreground: #d7dae0;
+  --primary: #00b8b8;
+  --primary-foreground: #19191b;
+  --secondary: #242426;
+  --secondary-foreground: #d7dae0;
+  --muted: #272829;
+  --muted-foreground: #a6abb4;
+  --accent: #223939;
+  --accent-foreground: #9be4e4;
+  --destructive: #ff7376;
+  --border: #454547;
+  --input: #606162;
+  --ring: #00b8b8;
+  --gilt: #9399a4;
 }
 
 [data-theme="sepia"] {

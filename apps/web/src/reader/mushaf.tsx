@@ -1,0 +1,220 @@
+import { Bookmark } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { type CSSProperties, useEffect, useRef } from "react";
+import { formatNumber } from "@/lib/format";
+import type { Ayah, Catalog, ReaderPage, Word } from "./types";
+
+interface Props {
+  page: ReaderPage;
+  catalog: Catalog;
+  topics?: boolean;
+  selected?: number;
+  highlight?: (key: number) => string | undefined;
+  onAyah?: (ayah: Ayah, page: ReaderPage) => void;
+  onWord?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
+  onToggle?: () => void;
+  practice?: (word: Word) => {
+    hidden: boolean;
+    highlight?: string;
+    tint?: string;
+    mistake?: boolean;
+  };
+}
+
+// Source coordinates are measured from the physical left edge, even in an RTL document.
+function span(left: number, right: number): CSSProperties {
+  return { insetInlineEnd: `${left * 100}%`, width: `${(right - left) * 100}%` };
+}
+
+export function Mushaf({
+  page,
+  catalog,
+  topics,
+  selected,
+  highlight,
+  onAyah,
+  onWord,
+  onToggle,
+  practice,
+}: Props) {
+  const t = useTranslations("Reader");
+  const timer = useRef<number>(0);
+  const held = useRef(false);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const ayahs = new Map(page.ayahs.map((a) => [a.key, a]));
+  const quarter = catalog.quarters.find((q) => q.page === page.page);
+  const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
+  const pageLabel = t("page", { page: formatNumber(page.page) });
+  return (
+    <article
+      className={practice ? "mushaf" : "mushaf reading-page"}
+      aria-label={pageLabel}
+      data-page={page.page}
+    >
+      <header className="flex items-center justify-between">
+        <span>{catalog.juz[page.juz - 1]?.name}</span>
+        <span>{page.surahs.map(name).join("، ")}</span>
+      </header>
+      <div className="mushaf-lines">
+        {page.lines.map(({ line, empty, image }) => {
+          const words = page.words.filter((w) => w.line === line);
+          const mask = {
+            maskImage: `url("${image ?? `/api/mushaf/lines/${page.page}/${line}.png`}")`,
+          };
+          const frame = page.headers.find((h) => h.line === line);
+          return (
+            <div className="mushaf-row" key={line}>
+              {!practice &&
+                page.rects
+                  .filter((r) => r.line === line)
+                  .map((rect) => {
+                    const ayah = ayahs.get(rect.key);
+                    if (!ayah) return null;
+                    const color =
+                      selected === rect.key
+                        ? "var(--selection)"
+                        : (highlight?.(rect.key) ??
+                          (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
+                    return (
+                      <button
+                        key={rect.key}
+                        type="button"
+                        tabIndex={-1}
+                        aria-label={t("bars")}
+                        className="absolute inset-y-0"
+                        style={{ ...span(rect.left, rect.right), backgroundColor: color }}
+                        onClick={onToggle}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          onAyah?.(ayah, page);
+                        }}
+                      />
+                    );
+                  })}
+              {frame && (
+                <span
+                  className="chapter"
+                  style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
+                />
+              )}
+              {!empty && (!practice || !words.length) && <span className="ink" style={mask} />}
+              {words.map((word, i) => {
+                const ayah = ayahs.get(word.surah * 1000 + word.ayah);
+                const look = practice?.(word);
+                // Share boundaries between adjacent masks so that diacritics aren't repeated or clipped.
+                const left =
+                  i === words.length - 1 ? 0 : (word.left + (words[i + 1]?.right ?? 0)) / 2;
+                const right = i === 0 ? 1 : (word.right + (words[i - 1]?.left ?? 1)) / 2;
+                const study = () => {
+                  if (ayah) onWord?.(word, ayah, page);
+                };
+                return (
+                  <div key={word.key}>
+                    {look && !look.hidden && (
+                      <span
+                        className="ink"
+                        style={{
+                          ...mask,
+                          clipPath: `inset(0 ${(1 - right) * 100}% 0 ${left * 100}%)`,
+                          backgroundColor: look.tint,
+                        }}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      data-word={word.key}
+                      className="word"
+                      style={span(word.left, word.right)}
+                      aria-label={
+                        look?.hidden
+                          ? t("PracticeWord", { number: formatNumber(word.word) })
+                          : t("word", { word: word.text })
+                      }
+                      onPointerDown={(e) => {
+                        if (practice) return;
+                        held.current = false;
+                        if (e.pointerType !== "mouse")
+                          timer.current = window.setTimeout(() => {
+                            held.current = true;
+                            study();
+                          }, 450);
+                      }}
+                      onPointerCancel={() => clearTimeout(timer.current)}
+                      onPointerMove={(e) => {
+                        if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3)
+                          clearTimeout(timer.current);
+                      }}
+                      onPointerUp={() => clearTimeout(timer.current)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        if (!practice && !held.current) study();
+                      }}
+                      onClick={(e) => {
+                        if (!practice && !held.current) {
+                          if (e.detail === 0 || matchMedia("(pointer:fine)").matches) study();
+                          else onToggle?.();
+                        }
+                      }}
+                    >
+                      {look && (
+                        <span
+                          className="absolute inset-x-px inset-y-[14%] rounded"
+                          style={{
+                            background: look.highlight,
+                            borderBottom: look.mistake
+                              ? "2px solid var(--destructive)"
+                              : look.hidden && !look.highlight
+                                ? "1px solid color-mix(in srgb,var(--ink) 24%,transparent)"
+                                : undefined,
+                          }}
+                        />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+              {page.markers
+                .filter((m) => m.line === line)
+                .map((m) => {
+                  const ayah = ayahs.get(m.key);
+                  if (!ayah) return null;
+                  const color = !practice && highlight?.(m.key);
+                  return (
+                    <button
+                      type="button"
+                      key={m.key}
+                      className="verse"
+                      data-ayah={m.key}
+                      aria-label={t("ayah", {
+                        surah: name(ayah.surah),
+                        ayah: formatNumber(ayah.ayah),
+                      })}
+                      style={{
+                        insetInlineEnd: `${m.x * 100}%`,
+                        top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
+                      }}
+                      onClick={() => onAyah?.(ayah, page)}
+                    >
+                      {color ? (
+                        <Bookmark
+                          size="54%"
+                          fill="currentColor"
+                          style={{ color: color.replace("--highlight-", "--bookmark-") }}
+                        />
+                      ) : (
+                        String.fromCodePoint(0xe900 + ayah.ayah - 1)
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
+          );
+        })}
+      </div>
+      <footer className={`flex gap-3 items-center ${page.page % 2 ? "" : "flex-row-reverse"}`}>
+        <span className="page-number">{formatNumber(page.page)}</span>
+        <span>{quarter?.name}</span>
+      </footer>
+    </article>
+  );
+}
