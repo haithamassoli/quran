@@ -381,7 +381,7 @@ private fun BoxScope.ReaderControls(
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
-        title = { ModeTitle(mode, onOpenTafsirPicker, select) },
+        title = { ModeTitle(mode, onOpenTafsirPicker, select) { position.autoScroll?.stop() } },
     )
     if (practice != null) {
         PracticeBar(
@@ -393,6 +393,7 @@ private fun BoxScope.ReaderControls(
             Modifier.align(Alignment.BottomCenter),
         )
     } else {
+        position.autoScroll?.let { AutoScrollEffect(it, obscured) }
         if (volumeButtons && !obscured) {
             val scope = rememberCoroutineScope()
             VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
@@ -400,6 +401,7 @@ private fun BoxScope.ReaderControls(
         ReaderBottomBar(
             visible = barsVisible,
             currentPage = { position.currentPage + 1 },
+            autoScroll = position.autoScroll,
             guide = pageGuide,
             onNavigateToPage = navigateToPage,
             modifier = Modifier.align(Alignment.BottomCenter),

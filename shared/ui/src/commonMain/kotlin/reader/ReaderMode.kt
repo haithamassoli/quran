@@ -97,6 +97,7 @@ internal fun ModeTitle(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
+    onOpenMenu: () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -104,7 +105,10 @@ internal fun ModeTitle(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             FilledTonalButton(
-                onClick = { open = true },
+                onClick = {
+                    onOpenMenu()
+                    open = true
+                },
                 shapes = ButtonDefaults.shapes(),
                 colors =
                     ButtonDefaults.filledTonalButtonColors(
@@ -131,7 +135,7 @@ internal fun ModeTitle(
                 if (choice != mode) select(choice)
             }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton()
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
     }
 }

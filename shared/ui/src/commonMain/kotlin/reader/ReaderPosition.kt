@@ -23,6 +23,7 @@ internal class ReaderPosition(
 ) {
     val pager = PagerState(currentPage = initial.page) { Mushaf.PAGE_COUNT }
     val list = if (vertical) LazyListState(initial.first, initial.offset) else null
+    val autoScroll = list?.let { AutoScroll(it) }
     var settledPage by mutableIntStateOf(initial.page)
 
     val currentPage by derivedStateOf {
@@ -44,6 +45,7 @@ internal class ReaderPosition(
     }
 
     suspend fun jump(index: Int) {
+        autoScroll?.stop()
         if (list != null) list.scrollToItem(index) else pager.scrollToPage(index)
     }
 }
