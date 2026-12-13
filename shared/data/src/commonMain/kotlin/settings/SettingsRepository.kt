@@ -13,6 +13,9 @@ interface SettingsRepository {
 
     suspend fun setMemorization(value: MemorizationPreferences)
 
+    /** Changes the stored preferences in one transaction, for edits that must not drop a concurrent mark. */
+    suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences)
+
     /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
     val themeMode: Flow<ThemeMode>
 

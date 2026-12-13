@@ -45,19 +45,17 @@ internal class DataStoreSettingsRepository(
     }
 
     override val memorization: Flow<MemorizationPreferences> =
-        preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map { encoded ->
-            try {
-                encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
-            } catch (_: SerializationException) {
-                MemorizationPreferences()
-            }
-        }
+        preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice)
 
     override suspend fun setMemorization(value: MemorizationPreferences) {
+        updateMemorization { value }
+    }
+
+    override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         dataStore.edit {
             // Move the old flag before the first mark edit drops it from the practice JSON.
             if (it[KEEP_AWAKE] == null) it[KEEP_AWAKE] = legacyAwake(it[MEMORIZATION])
-            it[MEMORIZATION] = Json.encodeToString(value)
+            it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
         }
     }
 
@@ -128,8 +126,6 @@ internal class DataStoreSettingsRepository(
     }
 
     private companion object {
-        // Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them.
-        val practiceJson = Json { ignoreUnknownKeys = true }
         val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
         val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -142,6 +138,16 @@ internal class DataStoreSettingsRepository(
         const val SELECTION_SEPARATOR = ","
     }
 }
+
+// Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them.
+private val practiceJson = Json { ignoreUnknownKeys = true }
+
+private fun decodePractice(encoded: String?): MemorizationPreferences =
+    try {
+        encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
+    } catch (_: SerializationException) {
+        MemorizationPreferences()
+    }
 
 private fun legacyAwake(encoded: String?): Boolean =
     try {

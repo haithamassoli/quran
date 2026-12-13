@@ -21,6 +21,10 @@ internal class FakeSettingsRepository(
         memorization.value = value
     }
 
+    override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
+        memorization.value = transform(memorization.value)
+    }
+
     private val state = MutableStateFlow(initial)
     val blackBackgroundState = MutableStateFlow(false)
     val topicSectionsState = MutableStateFlow(true)

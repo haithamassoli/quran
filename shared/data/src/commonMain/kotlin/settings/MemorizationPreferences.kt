@@ -9,6 +9,8 @@ data class MemorizationPreferences(
     val tenths: Int = 10,
     val marks: Map<String, WordMark> = emptyMap(),
     val defaultColor: MarkColor = MarkColor.ORANGE,
+    /** The show and hide buttons step a word at a time instead of an ayah. */
+    val byWord: Boolean = false,
 )
 
 @Serializable

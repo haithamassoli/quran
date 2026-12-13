@@ -37,6 +37,20 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
         }
 
+    @Test
+    fun updatingOnePracticeSettingKeepsTheMarks() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            val marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN))
+            repository.setMemorization(MemorizationPreferences(marks = marks))
+            repository.updateMemorization { it.copy(byWord = true, defaultColor = MarkColor.BLUE) }
+            val stored = DataStoreSettingsRepository(store).memorization.first()
+            assertEquals(marks, stored.marks)
+            assertEquals(true, stored.byWord)
+            assertEquals(MarkColor.BLUE, stored.defaultColor)
+        }
+
     private val themeKey = stringPreferencesKey("theme_mode")
 
     @Test
