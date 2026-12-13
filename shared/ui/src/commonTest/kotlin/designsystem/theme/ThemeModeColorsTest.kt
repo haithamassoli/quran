@@ -33,6 +33,16 @@ class ThemeModeColorsTest {
     }
 
     @Test
+    fun tafsirQuotationsContrastWithTheirCardsInEveryTheme() {
+        for (colors in listOf(LightAyahColors, DarkAyahColors, BlackAyahColors)) {
+            val ink = colors.tafsirReference.luminance()
+            val card = colors.quranSecondaryBackground.luminance()
+            val contrast = (maxOf(ink, card) + 0.05f) / (minOf(ink, card) + 0.05f)
+            assertTrue(contrast >= 4.5f, "Quotation contrast was $contrast")
+        }
+    }
+
+    @Test
     fun blackBackgroundOnlyAppliesToTheDarkPage() {
         assertSame(LightAyahColors, ayahColors(dark = false, blackBackground = true))
         val black = ayahColors(dark = true, blackBackground = true)
