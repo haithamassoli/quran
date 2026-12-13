@@ -1,8 +1,11 @@
-"""Prepare signed Play and GitHub artifacts locally. Never upload or provision keys."""
+"""Prepare signed Play and GitHub artifacts locally or in separate build and signing steps in CI."""
 
+import argparse
+import base64
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -50,7 +53,11 @@ def stage_pack(target: Path) -> set[str]:
 def run(*args: str | Path, role: str | None = None) -> None:
     # Only the signing process receives the password. Gradle and command lines never see it.
     env = os.environ.copy()
-    if role:
+    for name in ("APP_P12", "UPLOAD_P12", "APP_PASSWORD", "UPLOAD_PASSWORD"):
+        env.pop(name, None)
+    if role and os.environ.get("GITHUB_ACTIONS") == "true":
+        env["SIGNING_PASSWORD"] = os.environ[f"{role.upper()}_PASSWORD"]
+    elif role:
         env["SIGNING_PASSWORD"] = subprocess.check_output(
             [
                 "/usr/bin/security",
@@ -84,22 +91,16 @@ def verify_pack(archive: Path, names: set[str]) -> None:
             raise ValueError(f"Corrupt entry: {bad}")
 
 
-def prepare(work: Path) -> None:
-    sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools"
-    tools = max(
-        (p for p in sdk.iterdir() if p.name.replace(".", "").isdigit()),
-        key=lambda p: tuple(map(int, p.name.split("."))),
-    )
-    signer = tools / "apksigner"
-    jarsigner = executable("jarsigner")
-    for role in ("app", "upload"):
-        key = KEYS / f"{role}.p12"
-        if not key.is_file() or key.stat().st_mode & 0o077:
-            raise ValueError(f"Missing or insufficiently protected: {key}")
-
-    pack = work / "pack"
-    names = stage_pack(pack)
-    run(ROOT / "gradlew", ":apps:android:assembleRelease", ":apps:android:bundleRelease", f"-Paywabayan.packDir={pack}")
+def prepare(work: Path, mode: str) -> None:
+    # CI hands the unsigned files to a separate step so Gradle never inherits signing secrets.
+    names = stage_pack(work / "pack")
+    if mode != "sign":
+        run(
+            ROOT / "gradlew",
+            ":apps:android:assembleRelease",
+            ":apps:android:bundleRelease",
+            f"-Paywabayan.packDir={work / 'pack'}",
+        )
     apk_dir = OUTPUTS / "apk/release"
     metadata = json.loads((apk_dir / "output-metadata.json").read_text())
     (variant,) = metadata["elements"]
@@ -109,6 +110,36 @@ def prepare(work: Path) -> None:
     ):
         raise ValueError("Unexpected package or signing configuration")
     version = f"{variant['versionName']}-{variant['versionCode']}"
+    if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+-[1-9][0-9]*", version):
+        raise ValueError("Expected a numeric Android release version")
+    if mode == "build":
+        verify_pack(apk_dir / variant["outputFile"], names)
+        verify_pack(OUTPUTS / "bundle/release/android-release.aab", names)
+        return
+    sign(work, names, version)
+
+
+def sign(work: Path, names: set[str], version: str) -> None:
+    keys = KEYS
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        keys = work / "keys"
+        keys.mkdir(mode=0o700)
+        for role in ("app", "upload"):
+            key = keys / f"{role}.p12"
+            key.touch(mode=0o600)
+            key.write_bytes(base64.b64decode(os.environ[f"{role.upper()}_P12"], validate=True))
+    sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools"
+    tools = max(
+        (p for p in sdk.iterdir() if p.name.replace(".", "").isdigit()),
+        key=lambda p: tuple(map(int, p.name.split("."))),
+    )
+    signer = tools / "apksigner"
+    jarsigner = executable("jarsigner")
+    for role in ("app", "upload"):
+        key = keys / f"{role}.p12"
+        if not key.is_file() or key.stat().st_mode & 0o077:
+            raise ValueError(f"Missing or insufficiently protected: {key}")
+
     output = work / "signed"
     github = output / "github"
     github.mkdir(parents=True)
@@ -118,7 +149,7 @@ def prepare(work: Path) -> None:
         signer,
         "sign",
         "--ks",
-        KEYS / "app.p12",
+        keys / "app.p12",
         "--ks-key-alias",
         "app",
         "--ks-pass",
@@ -127,12 +158,12 @@ def prepare(work: Path) -> None:
         "false",
         "--out",
         apk,
-        apk_dir / variant["outputFile"],
+        OUTPUTS / "apk/release/android-release-unsigned.apk",
         role="app",
     )
     run(signer, "verify", "--verbose", "--print-certs", apk)
     run(tools / "zipalign", "-c", "-P", "16", "4", apk)
-    upload = ("-keystore", KEYS / "upload.p12", "-storepass:env", "SIGNING_PASSWORD")
+    upload = ("-keystore", keys / "upload.p12", "-storepass:env", "SIGNING_PASSWORD")
     run(jarsigner, *upload, "-signedjar", aab, OUTPUTS / "bundle/release/android-release.aab", "upload", role="upload")
     run(jarsigner, "-verify", "-strict", *upload, aab, "upload", role="upload")
     for artifact in (apk, aab):
@@ -145,6 +176,8 @@ def prepare(work: Path) -> None:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", choices=("build", "sign", "all"), default="all")
     RELEASE.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=RELEASE) as temp:
-        prepare(Path(temp))
+        prepare(Path(temp), parser.parse_args().mode)

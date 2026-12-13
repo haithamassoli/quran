@@ -28,3 +28,48 @@ destination is preserved. Move it aside before rebuilding the same version.
 - Attach only the APK and SHA256SUMS.txt from the github subfolder to the GitHub release for the matching tag.
   Verify with `shasum -a 256 -c SHA256SUMS.txt` inside that folder.
 - Archive mapping.txt privately with the exact release before cleaning build outputs.
+
+## GitHub Actions
+
+After merge, run **Actions → Android release → Run workflow** on `main`. Leave **draft** unchecked
+for a rehearsal. This downloads the [versioned pack](https://github.com/haithamassoli/quran/releases/tag/data-2026-12-13),
+checks its pinned SHA-256, builds both release archives and verifies their contents without signing.
+Update the URL and digest together after reviewing a new pack. Pull requests never trigger signing.
+
+For signed drafts, configure the **android-release** environment first. Restrict deployments to main
+and require a trusted reviewer. Review the entire commit, including build scripts, before approving.
+Use environment secrets only. Leave them unset to keep signing exclusively on the Mac.
+
+| Secret | Value |
+| --- | --- |
+| APP_P12, UPLOAD_P12 | Single-line base64 of the existing app.p12 and upload.p12 respectively |
+| APP_PASSWORD, UPLOAD_PASSWORD | Corresponding Keychain passwords |
+| ARCHIVE_PASSWORD | Independent random single-line passphrase saved in your password manager |
+
+To provision an approved environment from the signing Mac, pipe values directly to authenticated GitHub CLI.
+Confirm the repository with `gh repo view` first. Run only if you intend to entrust both keys to Actions.
+
+```bash
+set -euo pipefail
+for role in app upload; do
+  prefix=$(printf '%s' "$role" | tr '[:lower:]' '[:upper:]')
+  openssl base64 -A -in "$HOME/.aywabayan/android/$role.p12" | gh secret set "${prefix}_P12" --env android-release
+  security find-generic-password -s com.haithamassoli.aywabayan.android -a "$role" -w |
+    gh secret set "${prefix}_PASSWORD" --env android-release
+done
+gh secret set ARCHIVE_PASSWORD --env android-release
+```
+
+After checking CI and bumping both version fields, enable **draft**. Existing release tags are rejected.
+The workflow creates a draft for the built commit with the signed APK and checksum. Review the generated
+notes in Arabic and check the APK signing certificate against your original before publishing.
+Download the `play-<run id>` artifact within seven days. Unzip it, then run in an empty private directory
+with GnuPG installed and the archive password available.
+
+```sh
+gpg --output play.tar --decrypt play.tar.gpg
+tar -xf play.tar
+```
+
+The decrypted directory contains the signed AAB and its R8 mapping. Archive both securely.
+Upload the AAB manually to Play Console. This job neither publishes a GitHub release nor contacts Google Play.
