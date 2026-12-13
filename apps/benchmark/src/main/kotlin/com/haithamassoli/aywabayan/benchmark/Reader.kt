@@ -5,7 +5,6 @@ import android.widget.EditText
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
@@ -23,6 +22,7 @@ internal const val START_PAGE = 300
 internal const val INDEX = "الفهرس"
 internal const val QUARTERS = "الأرباع"
 private const val SEARCH = "البحث"
+private const val READING_MODE = "وضع القراءة"
 private const val TAFSIR_MODE = "وضع التفسير"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"
 private const val PACK_PREPARING = "جارٍ تجهيز المصحف…"
@@ -108,21 +108,13 @@ internal fun UiDevice.hideBars() {
 /** Turns the tafsir mode on or off. The app remembers it between launches, so every test sets the one it needs. */
 internal fun UiDevice.setTafsirMode(on: Boolean) {
     showBars()
-    val toggle = find(tafsirToggle())
-    if (toggle.isChecked != on) {
-        toggle.click()
-        if (on) {
-            check(wait(Until.hasObject(tafsirToggle().checked(true)), UI_TIMEOUT_MS)) { "Tafsir mode is off" }
-        } else {
-            check(wait(Until.gone(tafsirToggle().checked(true)), UI_TIMEOUT_MS)) { "Tafsir mode is on" }
-            // Out of the tafsir mode the bars hide at once, unless the reader had shown them; let them settle.
-            wait(Until.gone(By.desc(INDEX)), BARS_TIMEOUT_MS)
-        }
-    }
+    val target = if (on) TAFSIR_MODE else READING_MODE
+    val current = if (on) READING_MODE else TAFSIR_MODE
+    if (hasObject(By.text(target))) return
+    find(By.text(current)).click()
+    find(By.text(target)).click()
+    check(wait(Until.gone(By.text(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
 }
-
-/** The toggle button holds the checked state; its label is on the icon inside it. */
-private fun tafsirToggle(): BySelector = By.checkable(true).hasChild(By.desc(TAFSIR_MODE))
 
 /** Opens [page] the fastest way the app has: the search, with a page number and the keyboard's search key. */
 internal fun UiDevice.goToPage(page: Int) {

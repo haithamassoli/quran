@@ -78,6 +78,8 @@ internal class ReaderViewModel(
     val topicSections: StateFlow<Boolean> =
         settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
+
     private val mutableBarsVisible = MutableStateFlow(true)
 
     /** Whether the top and bottom bars (and the system bars) are shown. */

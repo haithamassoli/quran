@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +35,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.practice_auto
 import com.haithamassoli.aywabayan.ui.resources.practice_auto_hint
-import com.haithamassoli.aywabayan.ui.resources.practice_awake
 import com.haithamassoli.aywabayan.ui.resources.practice_ayah_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_ayah_title
 import com.haithamassoli.aywabayan.ui.resources.practice_back
@@ -91,7 +89,7 @@ internal fun PracticeDialogs(
         ) {
             when (dialog) {
                 PracticeDialog.TOUR -> {
-                    Tour(practice, close)
+                    Tour(close)
                 }
 
                 PracticeDialog.SPEED -> {
@@ -108,7 +106,6 @@ internal fun PracticeDialogs(
                 PracticeDialog.OPTIONS -> {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(stringResource(Res.string.practice_more), style = MaterialTheme.typography.titleLarge)
-                        Awake(practice)
                         Text(stringResource(Res.string.practice_default_color))
                         MarkPalette(
                             practice.options.defaultColor,
@@ -117,7 +114,7 @@ internal fun PracticeDialogs(
                             onClick = { open(PracticeDialog.MARKS) },
                         ) { Text(stringResource(Res.string.practice_marks)) }
                         TextButton(onClick = {
-                            practice.reset()
+                            practice.setPageVisible(false)
                             close()
                         }) { Text(stringResource(Res.string.practice_reset)) }
                         TextButton(
@@ -130,14 +127,6 @@ internal fun PracticeDialogs(
     }
 }
 
-@Composable
-private fun Awake(practice: Memorization) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.practice_awake), Modifier.weight(1f))
-        Switch(practice.options.keepAwake, { practice.configure(practice.options.copy(keepAwake = it)) })
-    }
-}
-
 private val steps =
     listOf(
         Res.string.practice_peek_title to Res.string.practice_peek_hint,
@@ -146,10 +135,7 @@ private val steps =
     )
 
 @Composable
-private fun Tour(
-    practice: Memorization,
-    close: () -> Unit,
-) {
+private fun Tour(close: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
     val (title, hint) = steps[index]
     val last = index == steps.lastIndex
@@ -160,7 +146,6 @@ private fun Tour(
         }
         Demo(index)
         Text(stringResource(hint))
-        if (last) Awake(practice)
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             TextButton(enabled = index > 0, onClick = { index-- }) { Text(stringResource(Res.string.practice_back)) }
             Text("\u200E${(index + 1).toArabicIndicDigits()} / ${steps.size.toArabicIndicDigits()}")

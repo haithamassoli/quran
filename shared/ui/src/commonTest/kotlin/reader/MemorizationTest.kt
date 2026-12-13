@@ -63,7 +63,7 @@ class MemorizationTest {
         practice.playing = true
         repeat(words.size) { practice.advance() }
         assertFalse(practice.playing)
-        practice.reset()
+        practice.setPageVisible(false)
         assertFalse(words.any(practice::visible))
         assertTrue(session().markColor(first) == MarkColor.ORANGE)
         session().toggleMark(first)
@@ -86,7 +86,7 @@ class MemorizationTest {
             assertTrue(practice.markColor(second) == MarkColor.ORANGE)
             practice.mark(second, MarkColor.GREEN)
             assertTrue(session().markColor(second) == MarkColor.GREEN)
-            practice.showPage()
+            practice.setPageVisible(true)
             assertTrue(words.all(practice::visible))
         }
 }

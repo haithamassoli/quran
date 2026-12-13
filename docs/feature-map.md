@@ -36,8 +36,7 @@ web strings in `apps/web/messages/ar.json`.
 - **There are no deep links or launch arguments.** The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
-- **Tafsir mode is remembered.** If the last session left it on, the app opens in it; turn it off with «وضع
-  التفسير» before checking the mushaf.
+- **Tafsir mode is remembered.** If the last session left it on, the app opens in it; tap «وضع التفسير» and choose «وضع القراءة» before checking the mushaf.
 
 ### Screens
 
@@ -45,17 +44,18 @@ web strings in `apps/web/messages/ar.json`.
   bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
   topics of a page are shaded in turn.
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
-  the right, and in tafsir mode a title button in the middle.
-- **Memorization (Android and iOS).** Tap «وضع الحفظ» in the mushaf top bar. The first visit shows a
+  the right. Tap the current mode to choose «وضع القراءة», «وضع الحفظ» or «وضع التفسير». The tafsir title still
+  opens the book picker.
+- **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode sheet. The first visit shows a
   three-step tour. Skip it or finish with «ابدأ الحفظ». Tap a blank word for a two-second peek, double-tap
   to mark or unmark it, hold a word to choose its mark colour, and tap an ayah number to toggle that ayah.
-  Hold + or − for the whole page. The bottom controls show or hide an
+  Drag across words to reveal them until hidden again. The page stays fixed and the edge drawer gesture is off.
+  Use the bottom arrows to turn pages. Hold + or − for the whole page. The bottom controls show or hide an
   ayah, reveal words automatically at an adjustable interval, pause, and turn pages. «خيارات الحفظ» lets
-  you keep the screen awake, revisit marked words, hide the page again and replay the tour. Page turns
-  start hidden. Marks persist locally. «إنهاء الحفظ» returns to ordinary reading.
+  you revisit marked words, hide the page again and replay the tour. Page turns
+  start hidden. Marks persist locally. «وضع القراءة» returns to ordinary reading.
 - **Bottom bar.** The page slider «الانتقال إلى صفحة», page 1 at its right end; while dragging, a card shows the
-  surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page. On the left, the toggle
-  «وضع التفسير».
+  surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. Two tabs at the bottom:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
@@ -75,7 +75,7 @@ web strings in `apps/web/messages/ar.json`.
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager.
-- **Tafsir mode.** The bottom bar's «وضع التفسير». The same pager, but each page is a scrolling list: each ayah
+- **Tafsir mode.** Choose «وضع التفسير» in the mode sheet. The same pager, but each page is a scrolling list: each ayah
   followed by the chosen tafsirs. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير».
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
@@ -84,7 +84,7 @@ web strings in `apps/web/messages/ar.json`.
   without `-Paywabayan.tafsirsDir` (Android) or `QURAN_TAFSIRS_DIR` (iOS) shows «غير متاح بعد» on every book:
   expected, there is no download server.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (dialog: «حسب النظام»، «فاتح»، «داكن») and the
-  checkbox «خلفية سوداء للمظهر الداكن»; «مظهر الخط»: «التفصيل الموضوعي»; «أخرى»: «عن التطبيق».
+  checkboxes «خلفية سوداء للمظهر الداكن» and «إبقاء الشاشة مضاءة» (all three reader modes); «مظهر الخط»: «التفصيل الموضوعي»; «أخرى»: «عن التطبيق».
 
 ### Themes
 

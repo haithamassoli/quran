@@ -1,6 +1,5 @@
 <resources>
     <string name="practice_enter">وضع الحفظ</string>
-    <string name="practice_exit">إنهاء الحفظ</string>
     <string name="practice_more">خيارات الحفظ</string>
     <string name="practice_show">إظهار الآية</string>
     <string name="practice_hide">إخفاء الآية</string>
@@ -9,14 +8,13 @@
     <string name="practice_next_page">الصفحة التالية</string>
     <string name="practice_previous_page">الصفحة السابقة</string>
     <string name="practice_reset">إخفاء الصفحة كاملة</string>
-    <string name="practice_awake">إبقاء الشاشة مضاءة</string>
     <string name="practice_tour">جولة في وضع الحفظ</string>
     <string name="practice_skip">تخطَّ</string>
     <string name="practice_back">السابق</string>
     <string name="practice_next">التالي</string>
     <string name="practice_start">ابدأ الحفظ</string>
     <string name="practice_peek_title">احفظ القرآن بإخفاء الكلمات</string>
-    <string name="practice_peek_hint">المس كلمة مخفية لتظهر ثانيتين، ثم تختفي.</string>
+    <string name="practice_peek_hint">المس كلمة لتظهر ثانيتين، أو مرّر إصبعك على الكلمات لتبقى ظاهرة. استخدم السهمين أسفل الصفحة للتنقّل.</string>
     <string name="practice_mark_title">علّم مواضع الضعف</string>
     <string name="practice_mark_hint">المس الكلمة مرتين لوضع خط تحتها أو لإزالة العلامة. اضغط مطوّلًا لاختيار لونها. تبقى علاماتك على هذا الجهاز.</string>
     <string name="practice_ayah_title">راجع آية آية</string>

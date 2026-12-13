@@ -85,7 +85,6 @@ internal fun PracticeBar(
     }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
-    if (resumed && practice.options.keepAwake) KeepScreenAwake()
     val sheetOpen = dialog != null || practice.choosingColor != null
     LaunchedEffect(practice, practice.playing, resumed, paused, sheetOpen) {
         if (resumed && !paused && !sheetOpen) {
@@ -105,8 +104,8 @@ internal fun PracticeBar(
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PracticeButton(Res.string.practice_show, "+", practice::showPage) { practice.step(true) }
-        PracticeButton(Res.string.practice_hide, "−", practice::reset) { practice.step(false) }
+        PracticeButton(Res.string.practice_show, "+", { practice.setPageVisible(true) }) { practice.step(true) }
+        PracticeButton(Res.string.practice_hide, "−", { practice.setPageVisible(false) }) { practice.step(false) }
         if (practice.playing) {
             PracticeButton(Res.string.practice_pause, "Ⅱ") { practice.playing = false }
         } else {

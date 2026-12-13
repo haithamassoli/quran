@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,9 +46,6 @@ import com.haithamassoli.aywabayan.ui.pack.packModule
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.practice_enter
-import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.search.ReaderSearch
 import com.haithamassoli.aywabayan.ui.search.SearchHit
 import com.haithamassoli.aywabayan.ui.search.SearchUiState
@@ -58,11 +53,9 @@ import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.search.coversPage
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
-import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -112,6 +105,7 @@ private fun Reader(
     var practicing by rememberSaveable { mutableStateOf(false) }
     val barsVisible =
         readerBarsVisible(viewModel.barsVisible.collectAsStateWithLifecycle().value, tafsirMode, practicing)
+    ReaderAwake(viewModel.keepAwake)
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
@@ -154,7 +148,7 @@ private fun Reader(
 
     IndexDrawerHost(
         drawerState = drawerState,
-        gesturesEnabled = overlays.drawerGestures(barsVisible),
+        gesturesEnabled = overlays.drawerGestures(barsVisible, practicing),
         drawerContent = {
             IndexDrawerContent(
                 // The settled page, not the current one: that flips halfway through a swipe, and the hidden drawer
@@ -361,28 +355,27 @@ private fun BoxScope.ReaderControls(
     togglePractice: () -> Unit,
     navigateToPage: (Int) -> Unit,
 ) {
-    val practicing = practice != null
+    val mode = ReaderMode.current(tafsirMode, practice != null)
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        ReaderModeSheet(mode, onDismiss = { choosing = false }) { choice ->
+            choosing = false
+            if ((choice == ReaderMode.TAFSIR) != tafsirMode) toggleTafsir()
+            if ((choice == ReaderMode.PRACTICE) != (practice != null)) togglePractice()
+        }
+    }
     ReaderTopBar(
         visible = barsVisible,
         onOpenIndex = openIndex,
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
-        title = {
-            if (tafsirMode) {
-                TafsirModeTitle(onClick = onOpenTafsirPicker)
-            } else {
-                TextButton(onClick = togglePractice) {
-                    val label = if (practicing) Res.string.practice_exit else Res.string.practice_enter
-                    Text(stringResource(label))
-                }
-            }
-        },
+        title = { ModeTitle(mode, onOpenTafsirPicker) { choosing = true } },
     )
     if (practice != null) {
         PracticeBar(
             practice,
-            paused = obscured || pagerState.isScrollInProgress,
+            paused = choosing || obscured || pagerState.isScrollInProgress,
             navigateToPage,
             Modifier.align(Alignment.BottomCenter),
         )
@@ -391,8 +384,6 @@ private fun BoxScope.ReaderControls(
             visible = barsVisible,
             currentPage = { pagerState.currentPage + 1 },
             guide = pageGuide,
-            tafsirMode = tafsirMode,
-            onToggleTafsirMode = toggleTafsir,
             onNavigateToPage = navigateToPage,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
@@ -427,5 +418,8 @@ private class ReaderOverlays(
 ) {
     val obscured = searching || drawerOpen || selection != null
 
-    fun drawerGestures(bars: Boolean) = (bars && !searching) || drawerOpen
+    fun drawerGestures(
+        bars: Boolean,
+        practicing: Boolean,
+    ) = drawerOpen || (bars && !searching && !practicing)
 }

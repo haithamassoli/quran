@@ -15,9 +15,26 @@ class DataStoreSettingsRepositoryTest {
             val store = InMemoryPreferencesDataStore()
             val repository = DataStoreSettingsRepository(store)
             assertEquals(MemorizationPreferences(), repository.memorization.first())
-            val value = MemorizationPreferences(true, false, 9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
+            val value = MemorizationPreferences(true, 9, mapOf("1:1:2" to WordMark(1, MarkColor.BLUE)))
+            assertEquals(true, repository.keepAwake.first())
+            repository.setKeepAwake(false)
             repository.setMemorization(value)
+            assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
             assertEquals(value, DataStoreSettingsRepository(store).memorization.first())
+        }
+
+    @Test
+    fun editingMarksPreservesThePreviousScreenPreference() =
+        runTest {
+            val key = stringPreferencesKey("memorization")
+            val old = """{"keepAwake":false,"introduced":true}"""
+            val store = InMemoryPreferencesDataStore(preferencesOf(key to old))
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(false, repository.keepAwake.first())
+            val practice = repository.memorization.first()
+            assertEquals(true, practice.introduced)
+            repository.setMemorization(practice.copy(tenths = 8))
+            assertEquals(false, DataStoreSettingsRepository(store).keepAwake.first())
         }
 
     private val themeKey = stringPreferencesKey("theme_mode")

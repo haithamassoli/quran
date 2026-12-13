@@ -6,7 +6,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class MemorizationPreferences(
     val introduced: Boolean = false,
-    val keepAwake: Boolean = true,
     val tenths: Int = 10,
     val marks: Map<String, WordMark> = emptyMap(),
     val defaultColor: MarkColor = MarkColor.ORANGE,

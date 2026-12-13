@@ -76,9 +76,15 @@ internal class Memorization(
         configure(options.copy(marks = options.marks + (word.toString() to WordMark(page, color))))
     }
 
-    fun showPage() {
+    fun reveal(word: WordRef) {
         playing = false
-        revealed.addAll(words)
+        revealed.add(word)
+    }
+
+    fun setPageVisible(visible: Boolean) {
+        playing = false
+        peeks.clear()
+        if (visible) revealed.addAll(words) else revealed.clear()
     }
 
     fun toggle(ayah: AyahKey) {
@@ -108,12 +114,6 @@ internal class Memorization(
     fun advance() {
         words.firstOrNull { it !in revealed }?.let { revealed.add(it) }
         if (revealed.size == words.size) playing = false
-    }
-
-    fun reset() {
-        playing = false
-        revealed.clear()
-        peeks.clear()
     }
 }
 

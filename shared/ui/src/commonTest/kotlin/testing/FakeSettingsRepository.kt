@@ -9,6 +9,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeSettingsRepository(
     initial: ThemeMode = ThemeMode.Default,
 ) : SettingsRepository {
+    override val keepAwake = MutableStateFlow(true)
+
+    override suspend fun setKeepAwake(enabled: Boolean) {
+        keepAwake.value = enabled
+    }
+
     override val memorization = MutableStateFlow(MemorizationPreferences())
 
     override suspend fun setMemorization(value: MemorizationPreferences) {

@@ -81,8 +81,13 @@ internal fun MushafPageView(
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val geometry =
-            remember(constraints.maxWidth, constraints.maxHeight, density) {
-                PageGeometry.of(constraints.maxWidth, constraints.maxHeight, density)
+            remember(constraints.maxWidth, constraints.maxHeight, density, practice != null) {
+                if (practice == null) {
+                    PageGeometry.of(constraints.maxWidth, constraints.maxHeight, density)
+                } else {
+                    // Fit the entire page even in landscape so vertical strokes never scroll the text.
+                    PageGeometry.portrait(constraints.maxWidth, constraints.maxHeight)
+                }
             }
         val texts =
             remember(page, geometry, colors, numbersFont, densityScope, measurer) {
@@ -110,7 +115,8 @@ internal fun MushafPageView(
                     .height(contentHeight)
                     .pointerInput(page, geometry, practice) {
                         pageGestures(page, geometry, practice, scope, { currentOnTap() }, { currentOnLongPress(it) })
-                    }.drawWithCache {
+                    }.practiceInput(page, geometry, practice)
+                    .drawWithCache {
                         val tint = textTint(colors.quranText)
                         onDrawBehind {
                             translate(geometry.imageLeft.toFloat(), geometry.imageTop.toFloat()) {
@@ -181,3 +187,14 @@ private suspend fun PointerInputScope.pageGestures(
         )
     }
 }
+
+private fun Modifier.practiceInput(
+    page: ReaderPage?,
+    geometry: PageGeometry,
+    practice: Memorization?,
+): Modifier =
+    if (practice != null && page != null && page.page.number == practice.page) {
+        pointerInput(page, geometry, practice) { practiceStrokes(page.page, geometry, practice) }
+    } else {
+        this
+    }

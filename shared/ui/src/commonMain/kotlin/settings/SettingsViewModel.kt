@@ -26,6 +26,12 @@ class SettingsViewModel(
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(true)
 
+    val keepAwake = settingsRepository.keepAwake.asState(true)
+
+    fun setKeepAwake(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setKeepAwake(enabled) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             settingsRepository.setThemeMode(mode)
