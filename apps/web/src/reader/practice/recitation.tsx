@@ -1,16 +1,22 @@
 import type { ErrorClass, MemorizationPassage } from "@tilawa/core";
 import { Mic, Square } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog, Word } from "../types";
 import { observedKeys, passages, printedKey } from "./exercise";
+import { TakeMetrics } from "./metrics";
+import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
+import { Review } from "./results";
+import { usePracticeSettings } from "./settings";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
 interface RecitationProps {
   words: Word[];
+  children?: ReactNode;
+  onHints: (capture: (key: number) => boolean) => void;
   catalog: Catalog;
   onClose: () => void;
   onShow: (keys: number[], visible: boolean) => void;
@@ -20,6 +26,8 @@ interface RecitationProps {
 
 export function Recitation({
   words,
+  children,
+  onHints,
   catalog,
   onClose,
   onShow,
@@ -34,7 +42,9 @@ export function Recitation({
   const [error, setError] = useState<Failure>();
   const [progress, setProgress] = useState(0);
   const [heard, setHeard] = useState<Word>();
-  const [warnings, setWarnings] = useState(new Map<string, { word: Word; kind: ErrorClass }>());
+  const [result, setResult] = useState<Result>();
+  const { track } = usePracticeSettings();
+  const metrics = useRef<TakeMetrics | undefined>(undefined);
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
 
   useEffect(() => {
@@ -65,30 +75,46 @@ export function Recitation({
     return () => document.removeEventListener("visibilitychange", interrupt);
   }, [phase, error, onClose]);
 
-  function start(sdk: Sdk, passage: MemorizationPassage) {
+  function start(sdk: Sdk, passage: MemorizationPassage, repeated: number[] = []) {
     const section = words.filter(
       (w) => w.surah === passage.surah && w.ayah >= passage.fromAyah && w.ayah <= passage.toAyah,
     );
     const keys = section.map((w) => w.key);
     const notes = new Map<string, { word: Word; kind: ErrorClass }>();
+    const log = new TakeMetrics();
+    metrics.current = log;
     setPhase("preparing");
     take.current = startTake(sdk, passage, {
       progress: setProgress,
-      failed: setError,
+      failed: (error) => {
+        onHints(() => false);
+        setError(error);
+      },
       listening: () => {
+        log.start();
+        if (repeated.length) track("repeat", ...repeated);
+        onHints((key) => {
+          if (!keys.includes(key)) return false;
+          log.hints.add(key);
+          return true;
+        });
         onShow(keys, false);
         setPhase("listening");
       },
       event: (event) => {
-        if (event.type === "position" && event.state === "locked" && event.observed[0]) {
-          const span = observedKeys(keys, event.observed[0]);
-          const current = span.at(-1);
-          if (!current) return;
+        if (event.type === "position") {
+          const span =
+            event.state === "locked" && event.observed[0]
+              ? observedKeys(keys, event.observed[0])
+              : [];
+          log.observe(event, span);
           if (event.withdrawn)
             onShow(
               event.withdrawn.map(printedKey).filter((key) => keys.includes(key)),
               false,
             );
+          const current = span.at(-1);
+          if (!current) return;
           onShow(span, true);
           setHeard(section.find((word) => word.key === current));
           onTint(current);
@@ -98,64 +124,56 @@ export function Recitation({
           if (event.state === "confirmed" && word)
             notes.set(event.id, { word, kind: event.errorClass });
           else if (!notes.delete(event.id)) return;
-          setWarnings(new Map(notes));
+
           onWarnings(new Set(Array.from(notes.values(), (note) => note.word.key)));
         }
       },
-      review: () => setPhase("review"),
+      review: () => {
+        setResult(log.result(passage, notes.values()));
+        setPhase("review");
+      },
     });
   }
 
   if (error || phase === "review") {
-    const reasons: Partial<Record<ErrorClass, "skipped" | "added" | "missing">> = {
-      skipped_passage: "skipped",
-      added_word: "added",
-      omitted_word: "missing",
-    };
+    function reset() {
+      onWarnings(new Set());
+      onTint();
+      setHeard(undefined);
+      setResult(undefined);
+      setProgress(0);
+      setError(undefined);
+      setPhase("choose");
+      if (!sdk) import("@tilawa/core/web").then(setSdk, () => setError("loadError"));
+    }
     return (
       <Sheet title={t(error ? "title" : "review")} onClose={onClose}>
-        <div className="p-5">
+        <div className="space-y-4 p-5">
           {error ? (
             <p role="alert">{t(error)}</p>
-          ) : warnings.size ? (
-            <>
-              <p>{t("notes", { count: formatNumber(warnings.size) })}</p>
-              {Array.from(warnings, ([id, { word, kind }]) => (
-                <div key={id} className="border-b py-2">
-                  <p className="quran-font text-2xl">{word.text}</p>
-                  <p className="text-muted-foreground">
-                    {t("note", {
-                      ayah: formatNumber(word.ayah),
-                      word: formatNumber(word.word),
-                      reason: t(reasons[kind] ?? "wrong"),
-                    })}
-                  </p>
-                </div>
-              ))}
-            </>
           ) : (
-            <p>{t(heard ? "noNotes" : "unheard")}</p>
+            result && (
+              <Review
+                result={result}
+                words={words}
+                catalog={catalog}
+                retry={() => {
+                  const heard = Array.from(metrics.current?.heardAyahs ?? [], (key) => key * 1000);
+                  reset();
+                  if (sdk && selection) start(sdk, selection, heard);
+                }}
+              />
+            )
           )}
-          <div className="mt-5 flex justify-end gap-2">
+          <div className="flex justify-end gap-2">
             <button type="button" className="pill" onClick={onClose}>
               {t("done")}
             </button>
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => {
-                onWarnings(new Set());
-                onTint();
-                setHeard(undefined);
-                setWarnings(new Map());
-                setProgress(0);
-                setError(undefined);
-                setPhase("choose");
-                if (!sdk) import("@tilawa/core/web").then(setSdk, () => setError("loadError"));
-              }}
-            >
-              {t("retry")}
-            </button>
+            {error && (
+              <button type="button" className="primary-btn" onClick={reset}>
+                {t("retry")}
+              </button>
+            )}
           </div>
         </div>
       </Sheet>
@@ -243,7 +261,7 @@ export function Recitation({
     );
   }
 
-  return (
+  const bar = (
     <div className="flex w-full items-center justify-between gap-2">
       <span role="status">
         {phase === "listening"
@@ -261,6 +279,8 @@ export function Recitation({
           type="button"
           className="primary-btn shrink-0"
           onClick={() => {
+            onHints(() => false);
+            metrics.current?.stop();
             setPhase("finishing");
             void take.current?.stop();
           }}
@@ -274,5 +294,13 @@ export function Recitation({
         </button>
       )}
     </div>
+  );
+  return children ? (
+    <Sheet title={t("recite")} onClose={onClose}>
+      {children}
+      <div className="p-3">{bar}</div>
+    </Sheet>
+  ) : (
+    bar
   );
 }

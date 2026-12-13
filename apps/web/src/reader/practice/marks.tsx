@@ -65,12 +65,15 @@ export function Marks({
   catalog,
   onClose,
   goTo,
+  review,
 }: {
   catalog: Catalog;
   onClose: () => void;
   goTo: GoTo;
+  review: () => void;
 }) {
   const t = useTranslations("Practice");
+  const training = useTranslations("Training");
   const { marks, mark } = usePracticeSettings();
   const [names, setNames] = useState<Record<number, string>>({});
   // Persist only the location and colour. A failed lookup can still show the word number.
@@ -93,6 +96,9 @@ export function Marks({
   const rows = Object.keys(marks).map(Number);
   return (
     <Sheet title={t("marks")} onClose={onClose}>
+      <button type="button" className="primary-btn m-3" onClick={review}>
+        {training("review")}
+      </button>
       {!rows.length && <p className="p-4 text-muted-foreground">{t("empty")}</p>}
       {rows.map((key) => {
         const item = marks[key];

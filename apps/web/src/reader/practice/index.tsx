@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Ellipsis,
   EyeOff,
+  GraduationCap,
   Highlighter,
   List,
   LogOut,
@@ -30,6 +31,7 @@ import { MarkPopover, Marks } from "./marks";
 import { Recitation } from "./recitation";
 import { Pace, usePracticeSettings } from "./settings";
 import { SimilarSheet } from "./similar";
+import { Tools } from "./tools";
 
 interface Props {
   page: ReaderPage;
@@ -81,10 +83,13 @@ function StepButton({
   );
 }
 
-/** The reader keys this component by page. Only the marks and settings survive a page turn. */
+/** The reader keys this component by page. Only saved progress and preferences survive a page turn. */
 export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: Props) {
   const t = useTranslations("Practice");
-  const { byWord, color, seconds, marks, mark } = usePracticeSettings();
+  const training = useTranslations("Training");
+  const [tools, setTools] = useState<"tools" | "review">();
+  const hints = useRef<(key: number) => boolean>(() => false);
+  const { byWord, color, seconds, marks, mark, track } = usePracticeSettings();
   const [shown, setShown] = useState(new Set<number>());
   const [peeks, setPeeks] = useState(new Set<number>());
   const timers = useRef(new Map<number, number>());
@@ -120,6 +125,10 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
   }, [playing, choice, words, shown, seconds]);
 
   function peek(key: number) {
+    if (!shown.has(key) && !peeks.has(key)) {
+      if (reciting && !hints.current(key)) return;
+      track("peek", key);
+    }
     clearTimeout(timers.current.get(key));
     setPeeks((prior) => visibility(prior, [key], true));
     timers.current.set(
@@ -148,6 +157,7 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
     toggleAyah: (ayah) => {
       setPlaying(false);
       const keys = ayahWords(words, ayah);
+      if (keys.some((key) => !shown.has(key))) track("repeat", ayah * 1000);
       setShown((prior) =>
         visibility(
           prior,
@@ -167,7 +177,18 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
     <>
       <div
         className="practice-stage grid min-h-0 flex-1 touch-none place-items-center select-none"
-        {...(reciting ? {} : gestures)}
+        {...(reciting
+          ? {
+              onClickCapture: (event) => {
+                if (event.target instanceof Element) {
+                  const key = Number(
+                    event.target.closest<HTMLElement>("[data-word]")?.dataset.word,
+                  );
+                  if (key) peek(key);
+                }
+              },
+            }
+          : gestures)}
       >
         <Mushaf
           page={page}
@@ -196,6 +217,9 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
             <Recitation
               catalog={catalog}
               words={words}
+              onHints={(capture) => {
+                hints.current = capture;
+              }}
               onClose={() => {
                 setReciting(false);
                 setCurrent(undefined);
@@ -268,6 +292,10 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
                   <Ellipsis />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" side="top" className="w-56 rounded-2xl p-2">
+                  <DropdownMenuItem className="min-h-11" onClick={() => setTools("tools")}>
+                    <GraduationCap />
+                    {training("tools")}
+                  </DropdownMenuItem>
                   <DropdownMenuItem className="min-h-11" onClick={onIndex}>
                     <List />
                     {t("index")}
@@ -309,7 +337,26 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
           onClose={() => setComparison(undefined)}
         />
       )}
-      {listing && <Marks catalog={catalog} goTo={goTo} onClose={() => setListing(false)} />}
+      {tools && (
+        <Tools
+          catalog={catalog}
+          page={page}
+          goTo={goTo}
+          start={tools}
+          onClose={() => setTools(undefined)}
+        />
+      )}
+      {listing && (
+        <Marks
+          review={() => {
+            setListing(false);
+            setTools("review");
+          }}
+          catalog={catalog}
+          goTo={goTo}
+          onClose={() => setListing(false)}
+        />
+      )}
     </>
   );
 }

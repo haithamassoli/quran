@@ -218,3 +218,100 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await expect(sheet(604)).toBeVisible();
   await expect(button(page, "الصفحة التالية")).toBeDisabled();
 });
+
+async function trainingPage(page: Page) {
+  await reader(page);
+  await page.route("**/api/mushaf/lookup", (route) =>
+    route.fulfill({
+      json: [{ key: 1001, surah: 1, ayah: 1, page: 1, text: "نص تجريبي", section: 1 }],
+    }),
+  );
+  await enterPractice(page);
+}
+
+async function enterPractice(page: Page) {
+  await page.goto("/surah/1");
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+}
+
+async function openTool(page: Page, name: string) {
+  await button(page, "قائمة الحفظ").click();
+  await page.getByRole("menuitem", { name: "أدوات الحفظ" }).click();
+  await button(page, name).click();
+}
+
+test("repeated hints create a review prompt and mastery persists", async ({ page }) => {
+  await trainingPage(page);
+  const word = page.locator(".practice-stage [data-word]");
+  await word.click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await word.click();
+  await openTool(page, "راجع مواضع ضعفي");
+  await button(page, "أظهر الإجابة").click();
+  await expect(page.getByText("نص تجريبي")).toBeVisible();
+  await button(page, "أتقنته").click();
+  await expect(page.getByText("انتهت الجلسة")).toBeVisible();
+  await page.reload();
+  await enterPractice(page);
+  await openTool(page, "راجع مواضع ضعفي");
+  await expect(page.getByText(/لا توجد مواضع للمراجعة/)).toBeVisible();
+});
+
+test("daily checklist survives reload and a quiz keeps its answer hidden", async ({ page }) => {
+  await trainingPage(page);
+  await openTool(page, "ورد اليوم");
+  await button(page, "احفظ الخطة").click();
+  const first = page.getByRole("checkbox", { name: "أتممت الصفحة ١" });
+  await first.check();
+  await page.reload();
+  await enterPractice(page);
+  await openTool(page, "ورد اليوم");
+  await expect(first).toBeChecked();
+  await button(page, "إغلاق").click();
+  await openTool(page, "اختبر حفظك");
+  await button(page, "ابدأ الاختبار").click();
+  await expect(page.getByText("نص تجريبي")).toHaveCount(0);
+  await button(page, "أظهر الإجابة").click();
+  await expect(page.getByText("نص تجريبي")).toBeVisible();
+  await button(page, "أحتاج إلى مراجعته").click();
+  await expect(page.getByText("انتهت الجلسة")).toBeVisible();
+});
+
+test("listen repeats the selected recording then offers recitation without opening the mic", async ({
+  page,
+}) => {
+  // Supply a tiny silent WAV. Exercise the real media element and ended events without external traffic.
+  const clip = Buffer.alloc(844);
+  clip.write("RIFF");
+  clip.writeUInt32LE(clip.length - 8, 4);
+  clip.write("WAVEfmt ", 8);
+  clip.writeUInt32LE(16, 16);
+  clip.writeUInt16LE(1, 20);
+  clip.writeUInt16LE(1, 22);
+  clip.writeUInt32LE(8000, 24);
+  clip.writeUInt32LE(8000, 28);
+  clip.writeUInt16LE(1, 32);
+  clip.writeUInt16LE(8, 34);
+  clip.write("data", 36);
+  clip.writeUInt32LE(800, 40);
+  clip.fill(128, 44);
+  const requests: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({ contentType: "audio/wav", body: clip });
+  });
+  await trainingPage(page);
+  await openTool(page, "استمع وردّد");
+  const reciters = page.getByRole("combobox", { name: "القارئ" });
+  await expect(reciters.locator("option")).toHaveCount(6);
+  await reciters.selectOption("minshawi");
+  await page.getByRole("combobox", { name: "تكرار كل آية" }).selectOption("2");
+  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "ابدأ الاستماع").click();
+  await expect(button(page, "ابدأ التسميع")).toBeVisible();
+  expect(requests).toEqual(
+    Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
+  );
+});

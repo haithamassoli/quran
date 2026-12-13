@@ -52,7 +52,7 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
   const [saved, setSaved] = useState(false);
   const [source, setSource] = useState(start);
   const [position, setPosition] = useState<number | undefined>(start ? 0 : undefined);
-  const { comparisons = {}, update } = usePracticeSettings();
+  const { comparisons = {}, items, update } = usePracticeSettings();
   useEffect(() => {
     if (failed) return;
     const controller = new AbortController();
@@ -185,7 +185,13 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
                 delete next[pairId(pair)];
                 if (saved) setPosition(undefined);
               } else next[pairId(pair)] = note;
-              update({ comparisons: next });
+              const progress = { ...items };
+              if (note !== undefined && comparisons[pairId(pair)] === undefined) {
+                for (const row of pair)
+                  if (progress[row.key]?.mastered)
+                    progress[row.key] = { ...progress[row.key], mastered: false };
+              }
+              update({ comparisons: next, items: progress });
             }}
           />
         </>

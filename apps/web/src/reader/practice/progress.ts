@@ -1,0 +1,90 @@
+import { z } from "zod";
+import { weaknessDue } from "@/lib/quran";
+
+const count = z.number().int().nonnegative();
+const page = count.min(1).max(604);
+const item = z.object({
+  peeks: z.record(z.string(), count).optional(),
+  retries: count.optional(),
+  confirmed: z.array(count).optional(),
+  mastered: z.boolean().optional(),
+});
+const result = z.object({
+  surah: count.min(1).max(114),
+  fromAyah: count.min(1).max(286),
+  toAyah: count.min(1).max(286),
+  date: count.max(8640000000000000),
+  seconds: count,
+  verses: count,
+  hints: count,
+  notes: z.array(
+    z.object({ key: count, reason: z.enum(["skipped", "added", "missing", "wrong"]) }),
+  ),
+  similar: z.array(count),
+});
+
+// Local references and counts only. Never serialize Tilawa events or audio.
+export const training = z.object({
+  items: z.record(z.string(), item).optional(),
+  reports: z.array(result).optional(),
+  plan: z
+    .object({
+      start: page,
+      fresh: count.min(1).max(10),
+      near: count.max(20),
+      far: count.max(30),
+      since: count,
+      day: count,
+      done: z.array(page),
+    })
+    .optional(),
+});
+export type Training = z.infer<typeof training>;
+export type Result = z.infer<typeof result>;
+type Item = z.infer<typeof item>;
+export type Action = "peek" | "repeat" | "confirm" | "master";
+
+export function record(items: Record<string, Item> = {}, action: Action, keys: number[]) {
+  const next = { ...items };
+  // Keys identify printed words. Word zero represents the whole ayah.
+  for (const key of keys) {
+    const ayah = Math.floor(key / 1000);
+    const word = key % 1000;
+    const row = next[ayah] ?? {};
+    if (action === "master") next[ayah] = { mastered: true };
+    if (action === "confirm")
+      next[ayah] = {
+        ...row,
+        mastered: false,
+        confirmed: [...new Set([...(row.confirmed ?? []), word])],
+      };
+    if (action === "peek")
+      next[ayah] = { ...row, peeks: { ...row.peeks, [word]: (row.peeks?.[word] ?? 0) + 1 } };
+    if (action === "repeat") next[ayah] = { ...row, retries: (row.retries ?? 0) + 1 };
+  }
+  return next;
+}
+
+// Review whole ayahs for context. Mastery dismisses the reminder without erasing the user's marks or notes.
+export function dueAyahs({
+  items = {},
+  marks,
+  comparisons = {},
+}: Training & { marks: Record<number, unknown>; comparisons?: Record<string, string> }) {
+  const due = new Set<number>();
+  for (const key of Object.keys(marks)) due.add(Math.floor(Number(key) / 1000));
+  for (const pair of Object.keys(comparisons))
+    for (const key of pair.split("|")) due.add(Number(key));
+  for (const [id, item] of Object.entries(items)) {
+    if (item.mastered) due.delete(Number(id));
+    if (
+      weaknessDue(
+        Math.max(0, ...Object.values(item.peeks ?? {})),
+        item.retries ?? 0,
+        Boolean(item.confirmed?.length),
+      )
+    )
+      due.add(Number(id));
+  }
+  return due;
+}
