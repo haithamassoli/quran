@@ -2,6 +2,9 @@ package com.haithamassoli.aywabayan.data.settings
 
 import kotlinx.coroutines.flow.Flow
 
+/** Memorization is temporary. Only the reading views survive a restart. */
+enum class PageMode { READING, TAJWEED, TAFSIR }
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository {
     /** Shared by all reader modes, independent of any previous memorization tips. */
@@ -45,10 +48,9 @@ interface SettingsRepository {
 
     suspend fun setLastPage(page: Int)
 
-    /** Whether the reader shows each page as its ayahs with their tafsirs instead of the mushaf page. */
-    val tafsirMode: Flow<Boolean>
+    val pageMode: Flow<PageMode>
 
-    suspend fun setTafsirMode(enabled: Boolean)
+    suspend fun setPageMode(mode: PageMode)
 
     /**
      * The tafsirs the reader chose for the tafsir mode, in the order they are shown under each ayah, as stable

@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.setMemorization
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
@@ -108,13 +109,8 @@ internal class ReaderViewModel(
     /** The surahs and juz of every page, for the page slider's preview; `null` until the indexes are read. */
     val pageGuide: StateFlow<PageGuide?> = mutablePageGuide.asStateFlow()
 
-    private val mutableTafsirMode = MutableStateFlow(false)
-
-    /**
-     * Whether the pages show their ayahs with the chosen tafsirs instead of the mushaf page. Read before
-     * [startPage] is set, so a reader who left the app in the tafsir mode does not see the mushaf page first.
-     */
-    val tafsirMode: StateFlow<Boolean> = mutableTafsirMode.asStateFlow()
+    private val mutablePageMode = MutableStateFlow(PageMode.READING)
+    val pageMode: StateFlow<PageMode> = mutablePageMode.asStateFlow()
 
     private val settledPage = MutableStateFlow<Int?>(null)
 
@@ -155,7 +151,7 @@ internal class ReaderViewModel(
 
     init {
         viewModelScope.launch {
-            mutableTafsirMode.value = logger.loadOrNull("the tafsir mode") { settings.tafsirMode.first() } ?: false
+            mutablePageMode.value = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: PageMode.READING
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()
@@ -198,17 +194,12 @@ internal class ReaderViewModel(
         if (Mushaf.isValidPage(page)) sessions.onJump(page)
     }
 
-    /**
-     * Switches between the mushaf page and the tafsir mode, and remembers it. The tafsir mode keeps the bars on
-     * screen: its title chooses the tafsirs, and its pages scroll instead of toggling the bars on a tap.
-     */
-    fun toggleTafsirMode() {
-        val enabled = !mutableTafsirMode.value
-        mutableTafsirMode.value = enabled
-        // Back on the mushaf, the bars stay for the reader to switch again; they hide with a tap on the page.
+    fun setPageMode(mode: PageMode) {
+        if (mutablePageMode.value == mode) return
+        mutablePageMode.value = mode
         autoHide?.cancel()
         mutableBarsVisible.value = true
-        viewModelScope.launch { attempt("save the tafsir mode") { settings.setTafsirMode(enabled) } }
+        viewModelScope.launch { attempt("save the page mode") { settings.setPageMode(mode) } }
     }
 
     fun toggleBars() {

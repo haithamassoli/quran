@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -67,7 +68,7 @@ internal class StartupPrewarmTest {
     @Test
     fun loadsNothingInTheTafsirMode() =
         runTest {
-            settings.tafsirModeState.value = true
+            settings.pageMode.value = PageMode.TAFSIR
 
             prewarm().first.prewarm(night = false)
 

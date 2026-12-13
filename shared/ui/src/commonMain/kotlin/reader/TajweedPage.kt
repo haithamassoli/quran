@@ -1,0 +1,156 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
+import com.haithamassoli.aywabayan.ui.resources.tajweed_failed
+import com.haithamassoli.aywabayan.ui.resources.tajweed_retry
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+internal expect fun tajweedFont(
+    identity: String,
+    bytes: ByteArray,
+): FontFamily
+
+internal class TajweedPage(
+    val font: FontFamily,
+    val lines: List<List<String>>,
+)
+
+/** Glyphs are consecutive within a page, including pause signs and ayah markers. Empty rows keep the pack art. */
+internal class TajweedLayout(
+    row: String,
+) {
+    private val fields = row.split(' ')
+    val page = fields[0].toInt()
+    val digest = fields[1]
+    val palette = fields[2].toInt()
+    private val runs = fields[3]
+
+    fun lines(): List<List<String>> {
+        var glyph = 0xFC41
+        return runs
+            .split(',')
+            .map { row ->
+                // A plus consumes the font's marker. The reader draws the number or bookmark in that gap.
+                row.split('+').mapIndexedNotNull { index, count ->
+                    if (index > 0) glyph++
+                    if (count.isEmpty() || count == "0") {
+                        null
+                    } else {
+                        buildString {
+                            repeat(count.toInt()) { append((glyph++).toChar()) }
+                        }
+                    }
+                }
+            }.also { require(it.size == Mushaf.LINES_PER_PAGE) }
+    }
+}
+
+internal class TajweedPages(
+    private val fonts: TajweedFonts,
+) {
+    private var index: List<String>? = null
+
+    suspend fun load(
+        page: MushafPage,
+        night: Boolean,
+        ink: Color,
+    ): TajweedPage {
+        val number = page.number
+        val rows =
+            index ?: Res
+                .readBytes("files/tajweed.txt")
+                .decodeToString()
+                .lines()
+                .also { index = it }
+        val layout = TajweedLayout(rows[number - 1])
+        check(layout.page == number)
+        val lines = layout.lines()
+        for (line in page.lines) {
+            val runs = lines[line.number - 1]
+            if (runs.isNotEmpty()) check(runs.size == line.words.distinctBy { it.word.ayah }.size)
+        }
+        val bytes = fonts.page(number, layout.digest)
+        return withContext(Dispatchers.Default) {
+            bytes.applyTajweedPalette(layout.palette, night, ink)
+            TajweedPage(tajweedFont("qcf4-$number-$night", bytes), lines)
+        }
+    }
+}
+
+private class TajweedLoad(
+    val page: TajweedPage?,
+)
+
+@Composable
+internal fun BoxScope.rememberTajweedPage(
+    mushaf: MushafPage,
+    logger: Logger,
+): TajweedPage? {
+    val number = mushaf.number
+    val pages = koinInject<TajweedPages>()
+    val colors = AyWaBayanThemeTokens.colors
+    var retry by remember(number) { mutableIntStateOf(0) }
+    // produceState keeps the old value while reloading. A different page must never inherit those glyphs.
+    return key(number, colors.isDark, retry) {
+        val loaded by produceState<TajweedLoad?>(null) {
+            value =
+                TajweedLoad(
+                    logger.loadOrNull("tajweed page $number") { pages.load(mushaf, colors.isDark, colors.quranText) },
+                )
+        }
+        var dismissed by remember { mutableStateOf(false) }
+        val page = loaded?.page
+        val overlay = Modifier.zIndex(1f).align(Alignment.BottomCenter).padding(bottom = 108.dp)
+        if (loaded == null) {
+            LinearProgressIndicator(overlay)
+        } else if (page == null && !dismissed) {
+            Snackbar(
+                modifier = overlay.padding(horizontal = 12.dp),
+                dismissAction = {
+                    IconButton(onClick = { dismissed = true }) {
+                        Icon(
+                            painterResource(Res.drawable.ic_study_close),
+                            stringResource(Res.string.settings_dialog_close),
+                        )
+                    }
+                },
+                action = { TextButton(onClick = { retry++ }) { Text(stringResource(Res.string.tajweed_retry)) } },
+            ) { Text(stringResource(Res.string.tajweed_failed)) }
+        }
+        page
+    }
+}

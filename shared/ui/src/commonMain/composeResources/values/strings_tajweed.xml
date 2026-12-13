@@ -1,0 +1,15 @@
+<resources>
+    <string name="tajweed_mode">المصحف المجوّد</string>
+    <string name="tajweed_key">مفتاح ألوان التجويد</string>
+    <string name="tajweed_silent">حرف لا يُنطق عند الوصل</string>
+    <string name="tajweed_normal">مدّ طبيعي · حركتان</string>
+    <string name="tajweed_permitted">مدّ جائز · ٢ أو ٤ أو ٦ حركات</string>
+    <string name="tajweed_connected">مدّ واجب متصل · ٤ أو ٥ حركات</string>
+    <string name="tajweed_necessary">مدّ لازم · ٦ حركات</string>
+    <string name="tajweed_ghunnah">غنّة أو إخفاء</string>
+    <string name="tajweed_qalqalah">قلقلة</string>
+    <string name="tajweed_heavy">تفخيم</string>
+    <string name="tajweed_source">خطوط مجمع الملك فهد من مؤسسة القرآن. تُحمَّل عند فتح الصفحات وتُحفظ مؤقتًا على جهازك.</string>
+    <string name="tajweed_failed">تعذّر تحميل ألوان التجويد</string>
+    <string name="tajweed_retry">إعادة المحاولة</string>
+</resources>

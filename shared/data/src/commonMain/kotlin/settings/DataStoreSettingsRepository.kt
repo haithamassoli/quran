@@ -101,11 +101,19 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[LAST_PAGE] = page }
     }
 
-    override val tafsirMode: Flow<Boolean> =
-        preferences.map { it[TAFSIR_MODE] ?: false }.distinctUntilChanged()
+    override val pageMode: Flow<PageMode> =
+        preferences
+            .map { prefs ->
+                // Honour the old switch until the first mode change after an upgrade.
+                PageMode.entries.find { it.name == prefs[PAGE_MODE] }
+                    ?: if (prefs[TAFSIR_MODE] == true) PageMode.TAFSIR else PageMode.READING
+            }.distinctUntilChanged()
 
-    override suspend fun setTafsirMode(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[TAFSIR_MODE] = enabled }
+    override suspend fun setPageMode(mode: PageMode) {
+        dataStore.edit {
+            it[PAGE_MODE] = mode.name
+            it.remove(TAFSIR_MODE)
+        }
     }
 
     // One string rather than a string set: a set does not keep the order the reader chose.
@@ -143,6 +151,7 @@ internal class DataStoreSettingsRepository(
         val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
         val LAST_PAGE = intPreferencesKey("last_page")
+        val PAGE_MODE = stringPreferencesKey("page_mode")
         val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
         val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
         val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
