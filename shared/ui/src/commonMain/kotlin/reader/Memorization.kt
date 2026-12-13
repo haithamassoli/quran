@@ -35,6 +35,8 @@ internal class Memorization(
     var playing by mutableStateOf(false)
     private val revealed = mutableStateSetOf<WordRef>()
     var choosingColor by mutableStateOf<WordRef?>(null)
+    var comparison by mutableStateOf<ComparisonRequest?>(null)
+    val covered get() = comparison != null || choosingColor != null
     private val peeks = mutableStateMapOf<WordRef, Hint>()
 
     /** The marks of this page's words; every change is saved with the other preferences. */

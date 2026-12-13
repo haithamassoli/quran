@@ -5,6 +5,7 @@ import {
   DropdownMenuTrigger,
 } from "@aywabayan/ui/components/dropdown-menu";
 import {
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
@@ -28,6 +29,7 @@ import { type Choice, useGestures } from "./gestures";
 import { MarkPopover, Marks } from "./marks";
 import { Recitation } from "./recitation";
 import { Pace, usePracticeSettings } from "./settings";
+import { SimilarSheet } from "./similar";
 
 interface Props {
   page: ReaderPage;
@@ -88,6 +90,8 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
   const timers = useRef(new Map<number, number>());
   const [choice, setChoice] = useState<Choice>();
   const [playing, setPlaying] = useState(false);
+  const similar = useTranslations("Similar");
+  const [comparison, setComparison] = useState<number>();
   const [listing, setListing] = useState(false);
   const [reciting, setReciting] = useState(false);
   const [current, setCurrent] = useState<number>();
@@ -136,6 +140,10 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
   const gestures = useGestures({
     peek,
     choose: setChoice,
+    compare: (ayah) => {
+      setPlaying(false);
+      setComparison(ayah);
+    },
     toggleMark: (key) => mark(key, page.page, marks[key] ? undefined : color),
     toggleAyah: (ayah) => {
       setPlaying(false);
@@ -264,6 +272,10 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
                     <List />
                     {t("index")}
                   </DropdownMenuItem>
+                  <DropdownMenuItem className="min-h-11" onClick={() => setComparison(0)}>
+                    <BookOpen />
+                    {similar("title")}
+                  </DropdownMenuItem>
                   <DropdownMenuItem className="min-h-11" onClick={() => setListing(true)}>
                     <Highlighter />
                     {t("marks")}
@@ -288,6 +300,14 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
       </div>
       {choice && (
         <MarkPopover choice={choice} onClose={() => setChoice(undefined)} page={page.page} />
+      )}
+      {comparison !== undefined && (
+        <SimilarSheet
+          catalog={catalog}
+          page={page}
+          start={comparison}
+          onClose={() => setComparison(undefined)}
+        />
       )}
       {listing && <Marks catalog={catalog} goTo={goTo} onClose={() => setListing(false)} />}
     </>

@@ -128,3 +128,58 @@ test("a missing line fails the whole page until retry succeeds", async ({ page }
   await button(page, "إعادة المحاولة").click();
   await expect(page.locator("[data-page='1']")).toBeVisible();
 });
+
+test("compare and recall a saved pair without revealing the page", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/lookup", (route) =>
+    route.fulfill({
+      json: ["نص تجريبي أول", "نص تجريبي ثان", "نص تجريبي أول", "تكملة"].map((text, i) => ({
+        key: 1001 + i,
+        surah: 1,
+        ayah: i + 1,
+        text,
+      })),
+    }),
+  );
+  async function practice() {
+    await page.goto("/surah/1");
+    await button(page, "وضع القراءة").click();
+    await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  }
+  await practice();
+  await page.locator("[data-ayah]").click({ delay: 650 });
+  await expect(page.getByText(/النص متطابق/)).toBeVisible();
+  await button(page, "أظهر الإجابة").click();
+  await expect(page.getByText("تكملة")).toBeVisible();
+  await button(page, "التالي").click();
+  await expect(page.locator("mark")).toHaveText(["أول", "ثان"]);
+  await button(page, "اختبر نفسك").click();
+  await expect(page.getByText(/تجريبي أول/)).toHaveCount(0);
+  await button(page, "حفظ للمراجعة").click();
+  await page.locator("textarea").fill("تذكير");
+  await button(page, "حفظ").click();
+  await button(page, "إغلاق").click();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  // The installed reader has the lookup in Cache Storage. A network request for it must not be needed.
+  await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    await cache.add("/api/mushaf/lookup");
+  });
+  await page.route("**/api/mushaf/lookup", (route) => route.abort());
+  await page.reload();
+  await practice();
+  await button(page, "قائمة الحفظ").click();
+  await page.getByRole("menuitem", { name: "المتشابهات ومعينات الحفظ" }).click();
+  await button(page, "للمراجعة").click();
+  await page.getByRole("button", { name: /نموذج.*١.*نموذج.*٢/ }).click();
+  await expect(page.getByText("تذكير")).toHaveCount(0);
+  await button(page, "أظهر الإجابة").click();
+  await expect(page.getByText("تذكير")).toBeVisible();
+  await button(page, "تعديل المحفوظة").click();
+  await button(page, "إزالة من المراجعة").click();
+  await button(page, "إلغاء").click();
+  await expect(page.locator("textarea")).toHaveValue("تذكير");
+  await button(page, "إزالة من المراجعة").click();
+  await button(page, "إزالة من المراجعة").click();
+  await expect(page.getByText(/احفظ مقارنة/)).toBeVisible();
+});

@@ -194,7 +194,13 @@ private suspend fun PointerInputScope.pageGestures(
         val taps = PracticeTaps(practice, scope, viewConfiguration.doubleTapTimeoutMillis)
         detectTapGestures(
             onTap = { taps.tap(hit(it)) },
-            onLongPress = { practice.choosingColor = (hit(it) as? PageHit.Word)?.word },
+            onLongPress = {
+                when (val target = hit(it)) {
+                    is PageHit.Ayah -> practice.compare(target.ayah)
+                    is PageHit.Word -> practice.choosingColor = target.word
+                    null -> Unit
+                }
+            },
         )
     }
 }

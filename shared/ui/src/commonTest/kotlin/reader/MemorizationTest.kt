@@ -26,6 +26,23 @@ class MemorizationTest {
     private fun session() = Memorization(1, words, stored, save = { stored = it })
 
     @Test
+    fun comparingPausesTheExerciseWithoutChangingRevealsOrMarks() {
+        val practice = session()
+        practice.toggle(first.ayah)
+        practice.playing = true
+        practice.compare(first.ayah)
+        assertTrue(practice.covered)
+        assertEquals(first.ayah, practice.comparison?.start)
+        assertFalse(practice.playing)
+        practice.comparison = null
+        assertFalse(practice.covered)
+        assertEquals(listOf(first, second), words.filter(practice::visible))
+        practice.recitation.choose()
+        practice.compare(next.ayah)
+        assertFalse(practice.covered)
+    }
+
+    @Test
     fun peeksExpireIndependentlyAndRenewOnTap() =
         runTest {
             val practice = session()

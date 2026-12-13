@@ -10,6 +10,8 @@ import {
   getSurah,
   getSurahs,
   normalizeArabic,
+  PassageIndex,
+  passageDifferences,
   type SurahInfo,
   searchSurahs,
   TOTAL_AYAHS,
@@ -85,4 +87,4 @@ export function searchSurahNumbers(query: string): number[] {
   return searchSurahs(query).map((info) => info.number);
 }
 
-export { normalizeArabic };
+export { normalizeArabic, PassageIndex, passageDifferences };

@@ -91,9 +91,17 @@ progress ring and Arabic percentage show determinate progress.
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
   ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
-  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «مواضع الضعف» (a sheet of marked words in mushaf
+  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «المتشابهات ومعينات الحفظ», «مواضع الضعف» (a sheet of marked words in mushaf
   order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
+- **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, or choose
+  «المتشابهات ومعينات الحفظ» in the menu. «آيات الصفحة» offers lexical matches from the pack without revealing
+  the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
+  masks differences, «أظهر الإجابة» reveals them. Identical texts (e.g. الرحمن ١٣ and ١٦) ask what comes
+  next, stopping at the end of the surah. Page through alternatives with «السابق» and «التالي».
+  «حفظ للمراجعة» saves the pair locally with an optional mnemonic. Reopen «للمراجعة» from any page. The
+  answer and note start hidden. Edit the note, cancel a removal, then confirm removal. Short taps still
+  reveal ayahs and a long press on a word still opens its colours. No microphone or additional pack is needed.
 - **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». The default
   «من أي موضع» follows the voice across the mushaf. «مقطع محدّد» lets you choose the surah on a multi-surah
   page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
@@ -183,7 +191,7 @@ Use a production server for the offline checks.
   «وضع التفسير» remembers the chosen books and their order. Choose Quran text alone or several
   books. The manager can download, retry and remove 29 more books from Wahy.
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
-  drag reveal, ayah and word stepping, timed reveal and «مواضع الضعف» as the native app. The
+  drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ» and «مواضع الضعف» as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Escape exits practice. The browser stores personal data locally.
 - **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option

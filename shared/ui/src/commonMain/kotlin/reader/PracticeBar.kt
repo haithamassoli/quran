@@ -84,6 +84,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_show
 import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
 import com.haithamassoli.aywabayan.ui.resources.recite
+import com.haithamassoli.aywabayan.ui.resources.similar_title
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -154,7 +155,7 @@ internal fun PracticeBar(
     var marks by remember { mutableStateOf(false) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
-    val covered = menu || marks || practice.choosingColor != null
+    val covered = menu || marks || practice.covered
     val manual = !paused && !covered && practice.recitation.phase == Recitation.Phase.IDLE
     if (volumeButtons && manual) {
         VolumeButtonEffect(practice::step)
@@ -191,6 +192,7 @@ internal fun PracticeBar(
                 close = { menu = false },
                 listOf(
                     Res.string.practice_index to exits.openIndex,
+                    Res.string.similar_title to { practice.compare() },
                     Res.string.practice_marks to { marks = true },
                     Res.string.practice_reset to { practice.setPageVisible(false) },
                     Res.string.practice_settings to exits.openSettings,
@@ -199,6 +201,7 @@ internal fun PracticeBar(
             )
         }
     }
+    practice.comparison?.let { SimilarSheet(practice) }
     if (marks) MarksSheet(practice, navigate) { marks = false }
 }
 

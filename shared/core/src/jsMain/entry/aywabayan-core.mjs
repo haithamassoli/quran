@@ -9,6 +9,8 @@ export {
   getSurah,
   getSurahs,
   normalizeArabic,
+  PassageIndex,
+  passageDifferences,
   parseAyahKey,
   SurahInfo,
   searchSurahs,

@@ -10,6 +10,8 @@ data class MemorizationPreferences(
     val defaultColor: MarkColor = MarkColor.ORANGE,
     /** The show and hide buttons step a word at a time instead of an ayah. */
     val byWord: Boolean = false,
+    /** Two canonical ayah references per comparison, plus the reader's optional mnemonic. */
+    val comparisons: Map<String, String> = emptyMap(),
 )
 
 @Serializable

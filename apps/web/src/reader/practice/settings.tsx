@@ -9,6 +9,7 @@ type Preferences = {
   color: Color;
   byWord: boolean;
   seconds: number;
+  comparisons?: Record<string, string>;
   marks: Record<number, { page: number; color: Color }>;
 };
 
@@ -20,6 +21,15 @@ function load(): Preferences {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return defaults;
     const p: Preferences = JSON.parse(raw);
+    if (
+      p.comparisons !== undefined &&
+      (!p.comparisons ||
+        typeof p.comparisons !== "object" ||
+        Array.isArray(p.comparisons) ||
+        Object.values(p.comparisons).some((v) => typeof v !== "string"))
+    ) {
+      delete p.comparisons;
+    }
     if (
       colors.includes(p.color) &&
       typeof p.byWord === "boolean" &&
