@@ -50,6 +50,12 @@ internal class FakeSettingsRepository(
         blackBackgroundState.value = enabled
     }
 
+    override val volumeButtons = MutableStateFlow(true)
+
+    override suspend fun setVolumeButtons(enabled: Boolean) {
+        volumeButtons.value = enabled
+    }
+
     override val verticalScroll = MutableStateFlow(false)
 
     override suspend fun setVerticalScroll(enabled: Boolean) {

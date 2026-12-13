@@ -28,10 +28,9 @@ internal fun createSettingsDataStore(producePath: () -> String): DataStore<Prefe
 
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
-) : SettingsRepository {
-    // An unreadable file must not take the app down: fall back to the defaults.
-    private val preferences: Flow<Preferences> =
-        dataStore.data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+) : SettingsRepository,
+    ReaderNavigationSettings by DataStoreNavigationSettings(dataStore) {
+    private val preferences = dataStore.readPreferences()
 
     override val tourCompleted: Flow<Boolean> =
         preferences.map { it[TOUR_COMPLETED] ?: false }.distinctUntilChanged()
@@ -78,13 +77,6 @@ internal class DataStoreSettingsRepository(
 
     override suspend fun setBlackBackground(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
-    }
-
-    override val verticalScroll: Flow<Boolean> =
-        preferences.map { it[VERTICAL_SCROLL] ?: false }.distinctUntilChanged()
-
-    override suspend fun setVerticalScroll(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[VERTICAL_SCROLL] = enabled }
     }
 
     override val topicSections: Flow<Boolean> =
@@ -148,13 +140,41 @@ internal class DataStoreSettingsRepository(
         val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
-        val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
         val LAST_PAGE = intPreferencesKey("last_page")
         val PAGE_MODE = stringPreferencesKey("page_mode")
         val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
         val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
         val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
+    }
+}
+
+// An unreadable file must not take the app down: fall back to the defaults.
+private fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
+    data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+
+private class DataStoreNavigationSettings(
+    private val dataStore: DataStore<Preferences>,
+) : ReaderNavigationSettings {
+    private val preferences = dataStore.readPreferences()
+
+    override val volumeButtons: Flow<Boolean> =
+        preferences.map { it[VOLUME_BUTTONS] ?: true }.distinctUntilChanged()
+
+    override suspend fun setVolumeButtons(enabled: Boolean) {
+        dataStore.edit { it[VOLUME_BUTTONS] = enabled }
+    }
+
+    override val verticalScroll: Flow<Boolean> =
+        preferences.map { it[VERTICAL_SCROLL] ?: false }.distinctUntilChanged()
+
+    override suspend fun setVerticalScroll(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[VERTICAL_SCROLL] = enabled }
+    }
+
+    private companion object {
+        val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
+        val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
     }
 }
 

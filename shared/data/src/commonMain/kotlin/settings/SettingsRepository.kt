@@ -5,8 +5,21 @@ import kotlinx.coroutines.flow.Flow
 /** Memorization is temporary. Only the reading views survive a restart. */
 enum class PageMode { READING, TAJWEED, TAFSIR }
 
+/** Ways to move through the mushaf. */
+interface ReaderNavigationSettings {
+    /** Use the hardware volume buttons to turn pages or step through memorization. */
+    val volumeButtons: Flow<Boolean>
+
+    suspend fun setVolumeButtons(enabled: Boolean)
+
+    /** Continuous scrolling in reading mode. Off keeps the original right-to-left page turns. */
+    val verticalScroll: Flow<Boolean>
+
+    suspend fun setVerticalScroll(enabled: Boolean)
+}
+
 /** The reader's preferences, persisted on the device. */
-interface SettingsRepository {
+interface SettingsRepository : ReaderNavigationSettings {
     /** Shared by all reader modes, independent of any previous memorization tips. */
     val tourCompleted: Flow<Boolean>
 
@@ -32,11 +45,6 @@ interface SettingsRepository {
     val blackBackground: Flow<Boolean>
 
     suspend fun setBlackBackground(enabled: Boolean)
-
-    /** Continuous scrolling in reading mode. Off keeps the original right-to-left page turns. */
-    val verticalScroll: Flow<Boolean>
-
-    suspend fun setVerticalScroll(enabled: Boolean)
 
     /** Shade alternating topic sections on the page (التفصيل الموضوعي). Default `true`. */
     val topicSections: Flow<Boolean>

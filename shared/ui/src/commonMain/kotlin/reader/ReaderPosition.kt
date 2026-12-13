@@ -38,6 +38,11 @@ internal class ReaderPosition(
 
     val moving get() = list?.isScrollInProgress ?: pager.isScrollInProgress
 
+    suspend fun turn(forward: Boolean) {
+        val target = currentPage + if (forward) 1 else -1
+        if (target in 0 until Mushaf.PAGE_COUNT) jump(target)
+    }
+
     suspend fun jump(index: Int) {
         if (list != null) list.scrollToItem(index) else pager.scrollToPage(index)
     }

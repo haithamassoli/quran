@@ -60,6 +60,11 @@ progress ring and Arabic percentage show determinate progress.
   Enable «التمرير العمودي» under «الإعدادات» › «الواجهة» for continuous upward swipes across pages. The page at
   the centre is saved when scrolling stops. Disable it to resume horizontal turns on that page. The preference
   survives relaunch and applies only to reading, leaving tafsir and memorization gestures unchanged.
+- **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
+  one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
+  ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
+  normal volume control. The system retains the buttons outside the reader and during recitation.
+  iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
   the right. The current mode in the middle opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
   one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
