@@ -136,6 +136,7 @@ internal fun UiDevice.goToPage(page: Int) {
 internal fun UiDevice.search(
     query: String,
     resultText: String,
+    dismissKeyboard: Boolean = true,
 ) {
     showBars()
     find(By.desc(SEARCH)).click()
@@ -143,7 +144,7 @@ internal fun UiDevice.search(
     find(By.textStartsWith(resultText), LAUNCH_TIMEOUT_MS)
     // The keyboard's search key only hides the keyboard when the query is not a page number, which frees the
     // screen for the results.
-    pressEnter()
+    if (dismissKeyboard) pressEnter()
     waitForIdle()
 }
 

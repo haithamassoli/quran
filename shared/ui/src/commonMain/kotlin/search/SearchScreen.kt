@@ -117,7 +117,6 @@ internal fun ReaderSearch(
 ) {
     // The field keeps its own text once shown; this only seeds it with the last query when the search reopens.
     val query by viewModel.query.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.prepare() }
 
     // Touches end here: under the search the page would turn, toggle the bars or open a sheet.
     Column(modifier.fillMaxSize().consumeTouches()) {

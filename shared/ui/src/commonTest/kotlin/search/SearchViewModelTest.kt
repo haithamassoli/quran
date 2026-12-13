@@ -24,6 +24,14 @@ internal class SearchViewModelTest : MainDispatcherTest() {
     private fun TestScope.viewModel() =
         SearchViewModel(search, mushaf, logger, searchDispatcher = UnconfinedTestDispatcher(testScheduler))
 
+    private fun SearchUiState.onlyHit(): SearchHit {
+        val results = assertIs<SearchUiState.Results>(this)
+        return results.sections
+            .single()
+            .hits
+            .single()
+    }
+
     /** Types [query] and waits out the typing pause. */
     private fun TestScope.type(
         viewModel: SearchViewModel,
@@ -53,8 +61,7 @@ internal class SearchViewModelTest : MainDispatcherTest() {
                 skipItems(1)
                 viewModel.onQueryChange("ر")
                 type(viewModel, "رحمه")
-                // The text is read on the first query.
-                assertEquals(SearchUiState.Loading, awaitItem())
+                // With an immediate repository the text is already indexed during the typing pause.
                 val results = assertIs<SearchUiState.Results>(awaitItem())
 
                 val ayahs = results.sections.single()
@@ -91,6 +98,8 @@ internal class SearchViewModelTest : MainDispatcherTest() {
                 val juz = assertIs<SearchHit.Juz>(sections[2].hits.single())
                 assertEquals(22, juz.page)
                 assertEquals("«سيقول السفهاء من الناس»", juz.text)
+                assertEquals(listOf(juz.juz.start), search.lookups)
+                assertEquals(0, search.reads)
                 // The test index has one quarter of hizb 2.
                 assertEquals(listOf(11), sections[3].hits.map { it.page })
             }
@@ -121,15 +130,72 @@ internal class SearchViewModelTest : MainDispatcherTest() {
             viewModel.state.test {
                 skipItems(1)
                 type(viewModel, "2:255")
-                val hit =
-                    assertIs<SearchUiState.Results>(expectMostRecentItem())
-                        .sections
-                        .single()
-                        .hits
-                        .single()
+                val hit = expectMostRecentItem().onlyHit()
 
                 assertEquals(42, assertIs<SearchHit.Ayah>(hit).page)
+                assertEquals(listOf(AyahKey(2, 255)), search.lookups)
+                assertEquals(0, search.reads)
             }
+        }
+
+    @Test
+    fun typingPageNumbersAndReferencesDoesNotBuildTheTextIndex() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "٣٠٠")
+                assertEquals(300, awaitItem().onlyHit().page)
+                type(viewModel, "Baqara")
+                val latin = assertIs<SearchUiState.Results>(awaitItem())
+                assertEquals(SearchSectionKind.SURAHS, latin.sections.single().kind)
+                type(viewModel, "۲:")
+                assertEquals(SearchUiState.Results(emptyList()), awaitItem())
+                assertEquals(emptyList(), search.lookups)
+
+                type(viewModel, "۲:۲۵۵")
+                assertEquals(42, awaitItem().onlyHit().page)
+                assertEquals(listOf(AyahKey(2, 255)), search.lookups)
+                assertEquals(0, search.reads)
+            }
+        }
+
+    @Test
+    fun pageLookupDoesNotWaitForTextAndReusesItOnceReady() =
+        runTest {
+            val gate = CompletableDeferred<Unit>()
+            search.gate = gate
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                type(viewModel, "الله")
+                assertEquals(SearchUiState.Loading, awaitItem())
+                type(viewModel, "300")
+                assertEquals(300, awaitItem().onlyHit().page)
+                gate.complete(Unit)
+                expectNoEvents()
+                type(viewModel, "٢:٢٥٥")
+                assertEquals(42, awaitItem().onlyHit().page)
+            }
+            assertEquals(1, search.reads)
+            assertEquals(emptyList(), search.lookups)
+        }
+
+    @Test
+    fun aFailedReferenceDoesNotPoisonTheNextLookup() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.state.test {
+                skipItems(1)
+                search.failing = true
+                type(viewModel, "2:157")
+                assertEquals(SearchUiState.Failed, awaitItem())
+
+                search.failing = false
+                type(viewModel, "2:255")
+                assertEquals(42, awaitItem().onlyHit().page)
+            }
+            assertEquals(0, search.reads)
         }
 
     @Test

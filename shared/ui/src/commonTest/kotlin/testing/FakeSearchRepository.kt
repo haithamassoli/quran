@@ -17,6 +17,14 @@ internal class FakeSearchRepository(
     var reads = 0
         private set
 
+    val lookups = mutableListOf<AyahKey>()
+
+    override suspend fun searchableAyah(key: AyahKey): SearchableAyah? {
+        lookups += key
+        check(!failing) { "broken pack" }
+        return ayahs.firstOrNull { it.key == key }
+    }
+
     override suspend fun searchableAyahs(): List<SearchableAyah> {
         reads++
         gate?.await()
