@@ -74,14 +74,22 @@ private fun DrawScope.drawMarks(
     for (line in page.lines) {
         val top = geometry.rowTop(line.number) + inset
         for (box in line.words) {
-            val mark = practice.marks.color(box.word) ?: continue
+            val mark = practice.marks.color(box.word)
+            val flagged = box.word in practice.recitation.flagged
+            if (mark == null && !flagged) continue
             val (start, end) = box.inked(width, this)
-            drawRoundRect(
-                colors.markHighlight(mark),
-                topLeft = Offset(start, top),
-                size = Size(end - start, geometry.rowPitch - 2 * inset),
-                cornerRadius = radius,
-            )
+            if (flagged) {
+                val y = top + geometry.rowPitch - 2 * inset
+                drawLine(colors.redText, Offset(start, y), Offset(end, y), 2.dp.toPx(), StrokeCap.Round)
+            }
+            if (mark != null) {
+                drawRoundRect(
+                    colors.markHighlight(mark),
+                    topLeft = Offset(start, top),
+                    size = Size(end - start, geometry.rowPitch - 2 * inset),
+                    cornerRadius = radius,
+                )
+            }
         }
     }
 }
@@ -112,7 +120,7 @@ private inline fun DrawScope.drawWords(
     for ((index, box) in words.withIndex()) {
         val left = words.boundary(index + 1) * width
         val right = words.boundary(index) * width
-        val peeked = practice?.peeking(box.word) == true
+        val peeked = practice?.peeking(box.word) == true || practice?.recitation?.current == box.word
         val shown = !peeked && practice?.visible(box.word) == true
         if (shown && runRight < 0) runRight = right
         if (runRight >= 0 && (!shown || index == words.lastIndex)) {

@@ -1,0 +1,32 @@
+<resources>
+    <string name="recite">التسميع</string>
+    <string name="recite_title">التسميع التجريبي</string>
+    <string name="recite_intro">اقرأ من حفظك لتظهر الكلمات مع تلاوتك. نضع خطًا أحمر تحت المواضع التي قد تحتاج إلى مراجعة.</string>
+    <string name="recite_privacy">يُعالَج الصوت على جهازك ولا يُحفظ. يحتاج التشغيل الأول إلى تنزيل نحو ٣٤ م.ب.</string>
+    <string name="recite_surah">سورة %1$s</string>
+    <string name="recite_from">من آية %1$s</string>
+    <string name="recite_to">إلى آية %1$s</string>
+    <string name="recite_start">بدء التسميع</string>
+    <string name="recite_preparing">جارٍ تجهيز التسميع…</string>
+    <string name="recite_loading">تنزيل ملفات التسميع %1$s٪</string>
+    <string name="recite_listening">أستمع إليك… ابدأ القراءة</string>
+    <string name="recite_at">أستمع إليك · الآية %1$s</string>
+    <string name="recite_stop">إنهاء التسميع</string>
+    <string name="recite_finishing">جارٍ مراجعة التلاوة…</string>
+    <string name="recite_denied">للتسميع، اسمح للتطبيق باستخدام الميكروفون في إعدادات الجهاز.</string>
+    <string name="recite_mic_error">تعذّر تشغيل الميكروفون. تأكّد من أنه متاح ثم حاول مجددًا.</string>
+    <string name="recite_load_error">تعذّر تجهيز ملفات التسميع. تحقّق من الاتصال بالإنترنت والمساحة المتاحة ثم حاول مجددًا.</string>
+    <string name="recite_error">توقّف التسميع بسبب خطأ. حاول مجددًا.</string>
+    <string name="recite_review">مراجعة التسميع</string>
+    <string name="recite_empty">لم نتعرّف على تلاوتك. اقترب من الميكروفون وابدأ من أول المقطع المحدّد.</string>
+    <string name="recite_no_notes">لم نرصد ملاحظات في الجزء الذي تعرّفنا عليه.</string>
+    <string name="recite_notes">ملاحظات للمراجعة (%1$s)</string>
+    <string name="recite_note">الآية %1$s · الكلمة %2$s · %3$s</string>
+    <string name="recite_skipped">تجاوز مقطع</string>
+    <string name="recite_missing">كلمة متروكة</string>
+    <string name="recite_added">كلمة زائدة</string>
+    <string name="recite_wrong">اختلاف في الكلمة</string>
+    <string name="recite_retry">تسميع جديد</string>
+    <string name="recite_done">تم</string>
+    <string name="recite_cancel">إلغاء</string>
+</resources>

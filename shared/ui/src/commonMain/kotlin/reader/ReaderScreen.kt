@@ -380,13 +380,15 @@ private fun BoxScope.ReaderControls(
         title = { ModeTitle(mode, onOpenTafsirPicker, select) },
     )
     if (practice != null) {
-        PracticeCoach(
-            practice,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.stableNavigationBars)
-                .padding(bottom = BarHeight + 12.dp),
-        )
+        if (practice.recitation.phase == Recitation.Phase.IDLE) {
+            PracticeCoach(
+                practice,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.stableNavigationBars)
+                    .padding(bottom = BarHeight + 12.dp),
+            )
+        }
         PracticeBar(
             practice,
             paused = obscured || pagerState.isScrollInProgress,

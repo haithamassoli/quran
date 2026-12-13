@@ -339,7 +339,7 @@ private class MarkedWord(
     }
 }
 
-private suspend fun StudyRepository.textOf(word: WordRef): String? =
+internal suspend fun StudyRepository.textOf(word: WordRef): String? =
     try {
         word(word)?.let(WordStudy::text)
     } catch (e: CancellationException) {

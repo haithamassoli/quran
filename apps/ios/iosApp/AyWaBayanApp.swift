@@ -16,7 +16,7 @@ enum AppEntryPoint {
 struct AyWaBayanApp: App {
     init() {
         // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
-        MainViewControllerKt.doInitKoin()
+        MainViewControllerKt.doInitKoin(recitation: TilawaReciter())
     }
 
     var body: some Scene {

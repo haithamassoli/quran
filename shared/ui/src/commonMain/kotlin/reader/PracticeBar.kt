@@ -5,6 +5,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
+import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
@@ -67,6 +69,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_settings
 import com.haithamassoli.aywabayan.ui.resources.practice_show
 import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
+import com.haithamassoli.aywabayan.ui.resources.recite
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -108,7 +111,7 @@ internal class PracticeExits(
 /**
  * The bottom bar of the memorization mode, always shown: it is the tool, not chrome around the page.
  *
- * Laid out from the right: show and hide (the main actions, as filled pills), the automatic reveal, the two page
+ * Laid out from the right: show and hide (the main actions, as filled pills), the microphone, automatic reveal, page
  * arrows and the menu. While the words reveal themselves, the show and hide pills give way to the pace, which the
  * reader can change without stopping.
  */
@@ -120,6 +123,7 @@ internal fun PracticeBar(
     exits: PracticeExits,
     modifier: Modifier = Modifier,
 ) {
+    RecitationDialogs(practice.recitation)
     var menu by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(false) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
@@ -145,12 +149,11 @@ internal fun PracticeBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (practice.playing) Pace(practice) else StepPills(practice)
-        if (practice.playing) {
-            BarIcon(Res.drawable.ic_pause, Res.string.practice_pause) { practice.playing = false }
-        } else {
-            BarIcon(Res.drawable.ic_study_play, Res.string.practice_auto) { practice.playing = true }
+        if (practice.recitation.active) {
+            RecitationBar(practice.recitation)
+            return@Row
         }
+        PracticeActions(practice)
         Row {
             TurnPage(false, practice.page > 1) { navigate(practice.page - 1) }
             TurnPage(true, practice.page < Mushaf.PAGE_COUNT) { navigate(practice.page + 1) }
@@ -171,6 +174,25 @@ internal fun PracticeBar(
         }
     }
     if (marks) MarksSheet(practice, navigate) { marks = false }
+}
+
+/** The step pills yield space to the microphone on narrow screens. */
+@Composable
+private fun RowScope.PracticeActions(practice: Memorization) {
+    if (practice.playing) {
+        Pace(practice)
+        BarIcon(Res.drawable.ic_pause, Res.string.practice_pause) { practice.playing = false }
+    } else {
+        StepPills(practice)
+        IconButton(onClick = practice.recitation::choose, enabled = practice.words.isNotEmpty()) {
+            Icon(
+                painterResource(Res.drawable.ic_recite),
+                stringResource(Res.string.recite),
+                tint = AyWaBayanThemeTokens.colors.tint,
+            )
+        }
+        BarIcon(Res.drawable.ic_study_play, Res.string.practice_auto) { practice.playing = true }
+    }
 }
 
 /** The interval of the automatic reveal, slower on the right and faster on the left, as the pills were. */
@@ -196,7 +218,7 @@ private fun Pace(practice: Memorization) {
 
 /** A filled 64 × 40 dp button; holding it applies its action to the whole page. */
 @Composable
-private fun Pill(
+private fun RowScope.Pill(
     icon: DrawableResource,
     label: StringResource,
     container: Color,
@@ -206,6 +228,7 @@ private fun Pill(
     val description = stringResource(label)
     Box(
         Modifier
+            .weight(1f, fill = false)
             .size(PillWidth, PillHeight)
             .clip(CircleShape)
             .background(container)
@@ -230,10 +253,10 @@ private fun BarIcon(
 
 /** Show and hide: the next hidden ayah (or word) and the last revealed one; holding them covers the page. */
 @Composable
-private fun StepPills(practice: Memorization) {
+private fun RowScope.StepPills(practice: Memorization) {
     val colors = AyWaBayanThemeTokens.colors
     val byWord = practice.options.byWord
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Pill(
             Res.drawable.ic_add,
             if (byWord) Res.string.practice_show_word else Res.string.practice_show,
