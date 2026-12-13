@@ -1,0 +1,19 @@
+<resources>
+    <string name="saved_favorites">المفضلة</string>
+    <string name="saved_notes">الملاحظات</string>
+    <string name="saved_star">إضافة إلى المفضلة</string>
+    <string name="saved_unstar">إزالة من المفضلة</string>
+    <string name="saved_add_note">إضافة ملاحظة</string>
+    <string name="saved_edit_note">تعديل الملاحظة</string>
+    <string name="saved_delete_note">حذف الملاحظة</string>
+    <string name="saved_confirm_delete">حذف الملاحظة على %1$s؟</string>
+    <string name="saved_save">حفظ</string>
+    <string name="saved_cancel">إلغاء</string>
+    <string name="saved_error">تعذّر حفظ التغييرات. حاول مرة أخرى.</string>
+    <string name="saved_date">التاريخ</string>
+    <string name="saved_page">الصفحات</string>
+    <string name="saved_all_days">كل التواريخ</string>
+    <string name="saved_all_pages">كل الصفحات</string>
+    <string name="saved_empty_notes">اضغط مطوّلًا على رقم آية لإضافة ملاحظة.</string>
+    <string name="saved_empty_favorites">اضغط مطوّلًا على رقم آية لإضافتها إلى المفضلة.</string>
+</resources>

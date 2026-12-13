@@ -24,24 +24,25 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_index
+import com.haithamassoli.aywabayan.ui.resources.ic_note
+import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.index_tab_bookmarks
 import com.haithamassoli.aywabayan.ui.resources.index_tab_surahs
+import com.haithamassoli.aywabayan.ui.resources.saved_favorites
+import com.haithamassoli.aywabayan.ui.resources.saved_notes
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The tabs of the drawer. Ayah also has الختمة, مميزة بنجمة and الملاحظات; they are left out until the app has
- * the data behind them, rather than shown as tabs that do nothing. The app marks ayahs with the coloured
- * bookmarks of الفواصل only.
- */
 internal enum class IndexTab(
     val label: StringResource,
     val icon: DrawableResource,
 ) {
     SURAHS(Res.string.index_tab_surahs, Res.drawable.ic_index),
     BOOKMARKS(Res.string.index_tab_bookmarks, Res.drawable.ic_bookmark),
+    FAVORITES(Res.string.saved_favorites, Res.drawable.ic_star),
+    NOTES(Res.string.saved_notes, Res.drawable.ic_note),
 }
 
 /** Ayah's drawer bottom navigation (MDC `BottomNavigationView`): 56 dp, labelled, accent on the selected tab. */

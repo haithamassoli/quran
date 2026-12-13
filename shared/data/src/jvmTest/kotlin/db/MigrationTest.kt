@@ -124,6 +124,48 @@ class MigrationTest {
             }
         }
 
+    @Test
+    fun version4RetainsHistoryAndKeepsStarsIndependentOfNoteEdits() =
+        runTest {
+            writeDatabase(version = 4, identityHash = "953e046058ea9db5efbbd4ba4f0f04f2") {
+                execSQL(
+                    "CREATE TABLE bookmarks (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "name TEXT, color TEXT NOT NULL, surah INTEGER, ayah INTEGER, placed_at INTEGER)",
+                )
+                execSQL(
+                    "CREATE TABLE reading_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "start_page INTEGER NOT NULL, page INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+                )
+                execSQL("INSERT INTO reading_sessions VALUES (1, 1, 42, 1000)")
+            }
+            val star = SavedAyahEntity(2, 1, false, 2, 1000, null)
+            val note = star.copy(isNote = true, note = "first")
+            withDatabase { database ->
+                val dao = database.savedAyahDao()
+                assertEquals(emptyList(), dao.observe(2, 1).first())
+                dao.save(star)
+                dao.save(note)
+                dao.save(note.copy(note = "edited", updatedAt = 2000))
+            }
+            withDatabase { database ->
+                val dao = database.savedAyahDao()
+                val history = RoomReadingHistoryRepository(database.readingSessionDao())
+                assertEquals(listOf(42), history.sessions.first().map { it.page })
+                assertEquals(
+                    "edited",
+                    dao
+                        .observeAll(true)
+                        .first()
+                        .single()
+                        .note,
+                )
+                dao.remove(2, 1, true)
+                assertEquals(listOf(star), dao.observe(2, 1).first())
+                dao.remove(2, 1, false)
+                assertEquals(emptyList(), dao.observeAll(false).first())
+            }
+        }
+
     /** Opens [file] with Room, which validates the migrated tables against the current schema. */
     private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) =
         withDatabase { block(RoomBookmarkRepository(it.bookmarkDao())) }
