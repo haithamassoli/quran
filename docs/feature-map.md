@@ -31,7 +31,8 @@ web strings in `apps/web/messages/ar.json`.
 Android and iOS share the app palette and Material's expressive motion scheme. Check that the bars slide and
 fade without moving the page, and that reversing a transition midway leaves controls usable. Buttons change
 shape on press. Connected choices in Settings, the index and the word study sheet show one filled selection
-and follow RTL order. Waiting for content shows a morphing indicator. While installing the pack, the wavy
+and follow RTL order. With a keyboard, Tab moves an inset focus ring between interactive Material controls.
+Waiting for content shows a morphing indicator. While installing the pack, the wavy
 progress ring and Arabic percentage show determinate progress.
 
 ### Getting around
@@ -96,12 +97,16 @@ progress ring and Arabic percentage show determinate progress.
   - «المفضلة» and «الملاحظات» list saved ayahs, newest first. «التاريخ» filters by local day of the last
     change. «الصفحات» lists in mushaf order and filters by page. Tap the dropdown to pick a value or show all.
     Tap a row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
-- **Bookmark dialog.** From the drawer's edit mode, or from the ayah sheet's «فاصل آخر…» › «فاصل جديد…». A name
-  field, six colour dots, «تم» and «إلغاء».
+    In the multi-line note field, a blank draft disables «حفظ». Cancelling deletion keeps the draft.
+- **Bookmark dialog.** From the drawer's edit mode, or from the ayah sheet's «فاصل آخر…» › «فاصل جديد…». «فاصل جديد»
+  and «تعديل الفاصل» show «اسم الفاصل» inside the field. A blank name previews the chosen colour's name.
+  Pick one of six colours and save with «تم» or the keyboard, or dismiss with «إلغاء».
 - **Search.** «البحث» turns the top bar into a back arrow and the field «ابحث أو أدخل رقم صفحة». Results are
-  grouped: «الصفحات»، «السور»، «الأجزاء»، «الآيات»، «الأرباع». A result opens its page; an ayah result also
-  highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج». Back, or a tap on the scrim of an empty
-  search, closes it.
+  grouped: «الصفحات»، «السور»، «الأجزاء»، «الآيات»، «الأرباع». When more than one group matches, swipe the
+  horizontal filter row, choose a group to see only its matches, or choose «الكل» to restore the full list.
+  A new result set starts at the top with all groups visible. The keyboard's search key still opens a typed page
+  number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
+  Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
   («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…») and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
   bookmark closes the sheet and tints the ayah.

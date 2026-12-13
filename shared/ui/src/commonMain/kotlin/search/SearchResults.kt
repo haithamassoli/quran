@@ -1,7 +1,9 @@
 package com.haithamassoli.aywabayan.ui.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,17 +18,27 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -40,6 +52,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
+import com.haithamassoli.aywabayan.ui.resources.search_all
 import com.haithamassoli.aywabayan.ui.resources.search_section
 import com.haithamassoli.aywabayan.ui.resources.search_section_ayahs
 import com.haithamassoli.aywabayan.ui.resources.search_section_juz
@@ -56,16 +69,68 @@ internal fun ResultList(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val hafs = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
-    val listState = rememberLazyListState()
-    // A new query starts at its first result, not where the previous list was scrolled to.
-    LaunchedEffect(sections) { listState.scrollToItem(0) }
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().background(colors.groupedBackground),
-        contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
-    ) {
-        sections.forEach { section(it, hafs, onOpen) }
+    // Keep the filter local to this result set. A different search starts with every match visible.
+    key(sections) {
+        var selected by remember { mutableStateOf<SearchSectionKind?>(null) }
+        Column(Modifier.fillMaxSize().background(colors.groupedBackground)) {
+            if (sections.size > 1) {
+                ResultFilters(sections, selected) { selected = it }
+            }
+            key(selected) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
+                ) {
+                    sections.forEach {
+                        if (selected == null || it.kind == selected) section(it, hafs, onOpen)
+                    }
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun ResultFilters(
+    sections: List<SearchSection>,
+    selected: SearchSectionKind?,
+    onSelect: (SearchSectionKind?) -> Unit,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().selectableGroup(),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item {
+            ResultFilter(stringResource(Res.string.search_all), selected == null) { onSelect(null) }
+        }
+        items(sections, key = { it.kind.name }) { section ->
+            ResultFilter(stringResource(section.kind.label), selected == section.kind) { onSelect(section.kind) }
+        }
+    }
+}
+
+@Composable
+private fun ResultFilter(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label) },
+        shapes = FilterChipDefaults.shapes(),
+        modifier = Modifier.semantics { role = Role.RadioButton },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+                labelColor = scheme.onSurface,
+                selectedContainerColor = scheme.primary,
+                selectedLabelColor = scheme.onPrimary,
+            ),
+    )
 }
 
 private fun LazyListScope.section(

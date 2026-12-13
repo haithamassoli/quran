@@ -15,14 +15,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,11 +38,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_cancel
 import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_edit
+import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_name
 import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_new
 import com.haithamassoli.aywabayan.ui.resources.bookmark_dialog_save
 import org.jetbrains.compose.resources.stringResource
@@ -62,10 +63,10 @@ internal fun BookmarkDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    var name by rememberSaveable { mutableStateOf(slot?.name.orEmpty()) }
+    val name = rememberTextFieldState(slot?.name.orEmpty())
     var color by rememberSaveable { mutableStateOf(slot?.color ?: newColor) }
     val preview by animateColorAsState(colors.bookmark(color).icon, MaterialTheme.motionScheme.fastEffectsSpec())
-    val save = { onSave(name, color) }
+    val save = { onSave(name.text.toString(), color) }
     val title = if (slot == null) Res.string.bookmark_dialog_new else Res.string.bookmark_dialog_edit
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -78,22 +79,13 @@ internal fun BookmarkDialog(
                 verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 BookmarkIcon(filled = true, tint = preview, modifier = Modifier.size(56.dp))
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(color.label)) },
-                    shape = MaterialTheme.shapes.medium,
+                DialogTextField(
+                    state = name,
+                    label = stringResource(Res.string.bookmark_dialog_name),
+                    placeholder = stringResource(color.label),
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    colors =
-                        OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = colors.text,
-                            unfocusedTextColor = colors.text,
-                            focusedBorderColor = colors.tint,
-                            cursorColor = colors.tint,
-                        ),
-                    modifier = Modifier.fillMaxWidth(),
+                    onKeyboardAction = { save() },
                 )
                 ColorPicker(selected = color, onSelect = { color = it })
             }

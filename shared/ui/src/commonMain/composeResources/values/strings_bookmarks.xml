@@ -27,7 +27,8 @@
 
     <!-- Bookmark dialog -->
     <string name="bookmark_dialog_new">فاصل جديد</string>
-    <string name="bookmark_dialog_edit">اسم الفاصل</string>
+    <string name="bookmark_dialog_edit">تعديل الفاصل</string>
+    <string name="bookmark_dialog_name">اسم الفاصل</string>
     <string name="bookmark_dialog_save">تم</string>
     <string name="bookmark_dialog_cancel">إلغاء</string>
 
