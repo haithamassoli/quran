@@ -95,7 +95,8 @@ web strings in `apps/web/messages/ar.json`.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager.
 - **Tafsir mode.** Choose «وضع التفسير» in the mode menu. The same pager, but each page is a scrolling list: each ayah
-  followed by the chosen tafsirs. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير».
+  followed by the chosen tafsirs. Quran quotations in the cards are green in light mode and teal in dark and
+  black modes. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير».
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
   are dimmed.
