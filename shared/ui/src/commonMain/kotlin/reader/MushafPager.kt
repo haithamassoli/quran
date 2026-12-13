@@ -46,6 +46,7 @@ internal fun MushafPager(
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
     showSections: Boolean,
+    tajweed: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selection: PageSelection?,
     practice: Memorization?,
@@ -73,6 +74,7 @@ internal fun MushafPager(
                     numbersFont = numbersFont,
                     measurer = measurer,
                     showSections = showSections,
+                    tajweed = tajweed,
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
@@ -120,6 +122,7 @@ private fun PageContent(
     numbersFont: FontFamily?,
     measurer: PageTextMeasurer,
     showSections: Boolean,
+    tajweed: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
     reportsFirstDraw: Boolean,
@@ -164,19 +167,23 @@ private fun PageContent(
         // Fully drawn once the page has its text, line images, ornaments and marker numbers.
         ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
     }
-    MushafPageView(
-        page = page,
-        masks = masks,
-        ornaments = ornaments,
-        numbersFont = numbersFont,
-        measurer = measurer,
-        showSections = showSections,
-        bookmarkColors = bookmarksHere,
-        selectedAyah = selectedAyah,
-        practice = practice,
-        onTap = onTap,
-        onLongPress = onLongPress,
-    )
+    Box(Modifier.fillMaxSize()) {
+        val colored = if (tajweed) page?.let { rememberTajweedPage(it.page, logger) } else null
+        MushafPageView(
+            tajweed = colored,
+            page = page,
+            masks = masks,
+            ornaments = ornaments,
+            numbersFont = numbersFont,
+            measurer = measurer,
+            showSections = showSections,
+            bookmarkColors = bookmarksHere,
+            selectedAyah = selectedAyah,
+            practice = practice,
+            onTap = onTap,
+            onLongPress = onLongPress,
+        )
+    }
 }
 
 /**

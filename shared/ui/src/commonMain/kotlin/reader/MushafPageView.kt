@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.drawImageArea
 import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
+import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import kotlinx.coroutines.CoroutineScope
 
@@ -59,6 +60,7 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 internal fun MushafPageView(
     page: ReaderPage?,
+    tajweed: TajweedPage?,
     masks: PageLineMasks?,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
@@ -97,6 +99,10 @@ internal fun MushafPageView(
                     }
                 }
             }
+        val coloredLines =
+            remember(page, tajweed, geometry, densityScope, measurer) {
+                with(densityScope) { layoutTajweed(page?.page, tajweed, geometry, measurer) }
+            }
         val footerTexts =
             remember(page, geometry, colors, densityScope, measurer) {
                 page?.let {
@@ -124,6 +130,7 @@ internal fun MushafPageView(
                                     page = page,
                                     texts = texts,
                                     masks = masks,
+                                    tajweed = coloredLines,
                                     ornaments = ornaments,
                                     geometry = geometry,
                                     colors = colors,

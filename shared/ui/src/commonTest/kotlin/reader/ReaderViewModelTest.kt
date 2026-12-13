@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
@@ -252,28 +253,19 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun opensInTheTafsirModeTheReaderLeftItIn() =
-        runTest {
-            assertFalse(viewModel().tafsirMode.value)
-            settings.tafsirModeState.value = true
-
-            assertTrue(viewModel().tafsirMode.value)
-        }
-
-    @Test
-    fun theTafsirModeIsRememberedAndKeepsTheBars() =
+    fun remembersReadingViewsAndShowsTheBarsAfterSwitching() =
         runTest {
             val viewModel = viewModel()
+            assertEquals(PageMode.READING, viewModel.pageMode.value)
             advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 2)
             assertFalse(viewModel.barsVisible.value)
 
-            viewModel.toggleTafsirMode()
-            assertTrue(viewModel.tafsirMode.value)
-            assertTrue(settings.tafsirModeState.value)
-            assertTrue(viewModel.barsVisible.value)
-
-            viewModel.toggleTafsirMode()
-            assertFalse(viewModel.tafsirMode.value)
-            assertFalse(settings.tafsirModeState.value)
+            for (mode in listOf(PageMode.TAFSIR, PageMode.TAJWEED, PageMode.READING)) {
+                viewModel.setPageMode(mode)
+                assertEquals(mode, viewModel.pageMode.value)
+                assertEquals(mode, settings.pageMode.value)
+                assertTrue(viewModel.barsVisible.value)
+                assertEquals(mode, viewModel().pageMode.value)
+            }
         }
 }

@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
+import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.pack.BundleDirectoryPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
@@ -20,12 +21,14 @@ import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
 
 internal actual fun platformDataModule(): Module =
     module {
+        single { TajweedFonts(NSTemporaryDirectory()) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
         single { BundleDirectoryPack.inMainBundle() }

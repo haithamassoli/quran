@@ -33,17 +33,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
+import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
@@ -51,10 +54,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * The three ways to show a page. Reading and tafsir are lasting views of the page (tafsir is a saved preference),
- * memorization is an exercise the reader enters for a while, so it comes last.
- */
+/** The three saved views plus a temporary memorization session. */
 internal enum class ReaderMode(
     val label: StringResource,
     val icon: DrawableResource,
@@ -62,17 +62,19 @@ internal enum class ReaderMode(
     val directional: Boolean = false,
 ) {
     READING(Res.string.reader_reading, Res.drawable.ic_menu_book),
+    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette),
     TAFSIR(Res.string.study_tafsir_mode_toggle, Res.drawable.ic_reader_tafsir, directional = true),
     PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off),
     ;
 
     companion object {
         fun current(
-            tafsir: Boolean,
+            mode: PageMode,
             practice: Boolean,
         ) = when {
-            tafsir -> TAFSIR
             practice -> PRACTICE
+            mode == PageMode.TAFSIR -> TAFSIR
+            mode == PageMode.TAJWEED -> TAJWEED
             else -> READING
         }
     }
@@ -86,7 +88,7 @@ internal fun ReaderAwake(setting: StateFlow<Boolean>) {
 }
 
 /**
- * The title of the top bar: the current mode, which opens a short menu of the three modes right under it. In the
+ * The title of the top bar: the current mode, which opens a short menu of the modes right under it. In the
  * tafsir mode the names of the chosen tafsirs already say where the reader is, so the mode shrinks to its icon and
  * leaves them the room.
  */
@@ -129,6 +131,7 @@ internal fun ModeTitle(
                 if (choice != mode) select(choice)
             }
         }
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton()
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
     }
 }

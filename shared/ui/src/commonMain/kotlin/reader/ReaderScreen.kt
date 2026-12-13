@@ -33,6 +33,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
@@ -95,9 +96,11 @@ private fun Reader(
 ) {
     val images = koinInject<PackImageCache>()
     val logger = koinInject<Logger>()
-    val tafsirMode by viewModel.tafsirMode.collectAsStateWithLifecycle()
+    val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
     // The tafsir mode keeps the bars: its pages scroll, and a tap on them does not hide the bars.
     var practicing by rememberSaveable { mutableStateOf(false) }
+    val mode = ReaderMode.current(pageMode, practicing)
+    val tafsirMode = mode == ReaderMode.TAFSIR
     val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || tafsirMode
     ReaderAwake(viewModel.keepAwake)
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
@@ -179,6 +182,7 @@ private fun Reader(
                             ornaments = ornaments,
                             numbersFont = numbersFont,
                             showSections = showSections,
+                            tajweed = mode == ReaderMode.TAJWEED,
                             practice = practice,
                             bookmarkColors = bookmarkColors,
                             selection = selection,
@@ -193,7 +197,7 @@ private fun Reader(
                 }
                 ReaderControls(
                     barsVisible,
-                    tafsirMode,
+                    mode,
                     practice,
                     position,
                     pageGuide,
@@ -202,7 +206,7 @@ private fun Reader(
                     openSearch = { searching = true },
                     onOpenSettings,
                     onOpenTafsirPicker,
-                    viewModel::toggleTafsirMode,
+                    viewModel::setPageMode,
                     togglePractice = { practicing = !practicing },
                     navigateToPage,
                 )
@@ -332,6 +336,7 @@ private fun rememberOrnaments(
 val readerModule: Module =
     module {
         includes(packModule)
+        single { TajweedPages(get()) }
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),
@@ -347,7 +352,7 @@ val readerModule: Module =
 @Composable
 private fun BoxScope.ReaderControls(
     barsVisible: Boolean,
-    tafsirMode: Boolean,
+    mode: ReaderMode,
     practice: Memorization?,
     position: ReaderPosition,
     pageGuide: PageGuide?,
@@ -356,14 +361,17 @@ private fun BoxScope.ReaderControls(
     openSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
-    toggleTafsir: () -> Unit,
+    setPageMode: (PageMode) -> Unit,
     togglePractice: () -> Unit,
     navigateToPage: (Int) -> Unit,
 ) {
-    val mode = ReaderMode.current(tafsirMode, practice != null)
     val select: (ReaderMode) -> Unit = { choice ->
-        if ((choice == ReaderMode.TAFSIR) != tafsirMode) toggleTafsir()
-        if ((choice == ReaderMode.PRACTICE) != (practice != null)) togglePractice()
+        when (choice) {
+            ReaderMode.TAFSIR -> setPageMode(PageMode.TAFSIR)
+            ReaderMode.TAJWEED -> setPageMode(PageMode.TAJWEED)
+            ReaderMode.READING -> setPageMode(PageMode.READING)
+            ReaderMode.PRACTICE -> togglePractice()
+        }
     }
     ReaderTopBar(
         visible = barsVisible && practice == null,
@@ -378,7 +386,7 @@ private fun BoxScope.ReaderControls(
             practice,
             paused = obscured || position.moving,
             navigateToPage,
-            PracticeExits(openIndex, onOpenSettings, exit = { select(ReaderMode.READING) }),
+            PracticeExits(openIndex, onOpenSettings, exit = togglePractice),
             Modifier.align(Alignment.BottomCenter),
         )
     } else {

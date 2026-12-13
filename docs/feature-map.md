@@ -61,9 +61,16 @@ progress ring and Arabic percentage show determinate progress.
   the centre is saved when scrolling stops. Disable it to resume horizontal turns on that page. The preference
   survives relaunch and applies only to reading, leaving tafsir and memorization gestures unchanged.
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
-  the right. The current mode in the middle opens a menu: «وضع القراءة», «وضع التفسير», «وضع الحفظ», the chosen
+  the right. The current mode in the middle opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
   one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
   picker.
+- **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
+  with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
+  Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its eight swatches match the page in light,
+  dark and black. The mode survives relaunch. Choose «وضع القراءة» for the plain page.
+  First use of each page downloads its QCF 4 font, including neighbouring pages the pager prepares. A cached
+  page works offline. While loading or on failure the ordinary page remains readable. «إعادة المحاولة» retries
+  a failed download, and the close button dismisses the message.
 - **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no top bar, no system
   bars, the same page width and line spacing as reading in portrait when space permits. Only the bottom bar stays.
   Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a

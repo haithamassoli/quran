@@ -5,6 +5,7 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
+import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.pack.AssetPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
@@ -20,6 +21,7 @@ import org.koin.dsl.module
 
 internal actual fun platformDataModule(): Module =
     module {
+        single { TajweedFonts(get<Context>().cacheDir.absolutePath) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder(context = get()) }
         single {
             val context: Context = get()

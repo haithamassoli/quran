@@ -25,6 +25,7 @@ internal const val QUARTERS = "الأرباع"
 private const val SKIP_TOUR = "تخطّي الجولة"
 private const val SEARCH = "البحث"
 private const val READING_MODE = "وضع القراءة"
+private const val TAJWEED_MODE = "المصحف المجوّد"
 private const val TAFSIR_MODE = "وضع التفسير"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"
 private const val PACK_PREPARING = "جارٍ تجهيز المصحف…"
@@ -118,8 +119,13 @@ private fun modeTitle(mode: String): BySelector = if (mode == TAFSIR_MODE) By.de
 internal fun UiDevice.setTafsirMode(on: Boolean) {
     showBars()
     val target = if (on) TAFSIR_MODE else READING_MODE
-    val current = if (on) READING_MODE else TAFSIR_MODE
     if (hasObject(modeTitle(target))) return
+    val current =
+        when {
+            hasObject(modeTitle(TAJWEED_MODE)) -> TAJWEED_MODE
+            on -> READING_MODE
+            else -> TAFSIR_MODE
+        }
     find(modeTitle(current)).click()
     // The menu names every mode in words.
     find(By.text(target)).click()

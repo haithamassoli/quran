@@ -181,3 +181,25 @@ word boxes and ayah rects. It needs Pillow:
 ```sh
 python3 -I tools/quran-data/render_page.py 50 --pack build/quran-pack --out /tmp/page50.png --boxes
 ```
+
+### Native tajweed index
+
+The optional coloured reader uses [Quran Foundation’s QCF 4 fonts and colour key](https://api-docs.quran.com/docs/tutorials/fonts/font-rendering/).
+The app downloads the King Fahd Complex page fonts on demand. The existing pack supplies word boxes, markers,
+surah titles and unnumbered basmalas. Neither the pack format nor a normal build needs a new input.
+
+To audit or refresh `shared/ui/src/commonMain/composeResources/files/tajweed.txt`, save these two responses
+for every page `N` from 1 to 604 in a scratch directory outside the repository.
+
+- `fonts/N.ttf` from `https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/pN.ttf`
+- `pages/N.json` from `https://api.quran.com/api/v4/verses/by_page/N?words=true&word_fields=code_v2&per_page=50&mushaf=19`
+
+```sh
+python3 -I tools/quran-data/tajweed_index.py /path/to/scratch build/quran-pack/quran-data/quran-core.db > /tmp/tajweed.txt
+diff -u shared/ui/src/commonMain/composeResources/files/tajweed.txt /tmp/tajweed.txt
+```
+
+Each row records the page, SHA-256, byte offset of the first CPAL colour and 15 comma-separated lines.
+Numbers count successive glyphs starting at U+FC41. Each `+` skips one ayah marker drawn by the app, and
+`0` keeps the original line. Review any font changes against the page, including the palette order and glyph
+coverage, before updating hashes. A changed font fails closed to the ordinary page until reviewed.

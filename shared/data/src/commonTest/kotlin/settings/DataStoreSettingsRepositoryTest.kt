@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
@@ -149,13 +150,16 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
-    fun tafsirModeIsOffUntilTurnedOn() =
+    fun remembersTajweedAndUpgradesTheOldTafsirSwitch() =
         runTest {
-            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
-
-            assertEquals(false, repository.tafsirMode.first())
-            repository.setTafsirMode(true)
-            assertEquals(true, repository.tafsirMode.first())
+            val store = InMemoryPreferencesDataStore(preferencesOf(booleanPreferencesKey("tafsir_mode") to true))
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(PageMode.READING, DataStoreSettingsRepository(InMemoryPreferencesDataStore()).pageMode.first())
+            assertEquals(PageMode.TAFSIR, repository.pageMode.first())
+            repository.setPageMode(PageMode.TAJWEED)
+            assertEquals(PageMode.TAJWEED, DataStoreSettingsRepository(store).pageMode.first())
+            repository.setPageMode(PageMode.READING)
+            assertEquals(PageMode.READING, DataStoreSettingsRepository(store).pageMode.first())
         }
 
     @Test

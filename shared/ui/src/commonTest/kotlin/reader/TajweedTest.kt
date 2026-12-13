@@ -1,0 +1,43 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+internal class TajweedTest {
+    @Test
+    fun fatihaSkipsMarkerGlyphsAndKeepsTheWholeFirstAyah() {
+        val lines = TajweedLayout("1 digest 123 0,0,0,0,0,4+,4+,2+3+,4+1,2+3,4,2+,0,0,0").lines()
+        assertTrue(lines[3].isEmpty())
+        assertEquals(listOf("\uFC41\uFC42\uFC43\uFC44"), lines[5])
+        assertEquals(listOf("\uFC4B\uFC4C", "\uFC4E\uFC4F\uFC50"), lines[7])
+        assertEquals("\uFC57", lines[8].last())
+        assertEquals("\uFC63", lines[11].single().last().toString())
+    }
+
+    @Test
+    fun bothPalettesMatchTheKeyAndPreserveTheRestOfTheFont() {
+        for (night in listOf(false, true)) {
+            val bytes = ByteArray(68)
+            bytes.applyTajweedPalette(2, night, Color.White)
+            assertEquals(
+                8,
+                TajweedRule.entries
+                    .map { it.color(night) }
+                    .distinct()
+                    .size,
+            )
+            for (rule in TajweedRule.entries) {
+                for (slot in rule.slots) {
+                    val start = 2 + slot * 4
+                    val argb = (3 downTo 0).fold(0) { acc, i -> (acc shl 8) or (bytes[start + i].toInt() and 255) }
+                    assertEquals(rule.color(night).toArgb(), argb)
+                }
+            }
+            assertEquals(0, bytes.first().toInt())
+            assertEquals(0, bytes.last().toInt())
+        }
+    }
+}

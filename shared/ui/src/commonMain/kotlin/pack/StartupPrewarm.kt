@@ -8,6 +8,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -30,8 +31,8 @@ internal class StartupPrewarm(
     /** Loads the first page's images in the light theme, or in the dark one when [night]. Never throws. */
     suspend fun prewarm(night: Boolean) {
         // The tafsir mode draws none of these.
-        val tafsirMode = logger.loadOrNull("the tafsir mode") { settings.tafsirMode.first() } ?: return
-        if (tafsirMode) return
+        val mode = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: return
+        if (mode == PageMode.TAFSIR) return
         // The reader opens on the last read page, as no route opens another page at start (ReaderViewModel).
         val page = logger.loadOrNull("the last page") { settings.lastPage.first() }?.takeIf(Mushaf::isValidPage) ?: 1
         coroutineScope {

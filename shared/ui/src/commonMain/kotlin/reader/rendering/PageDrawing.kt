@@ -197,6 +197,7 @@ internal fun DrawScope.drawImageArea(
     page: ReaderPage?,
     texts: PageTexts?,
     masks: PageLineMasks?,
+    tajweed: List<List<TajweedRun>>?,
     ornaments: PageOrnaments?,
     geometry: PageGeometry,
     colors: AyahColors,
@@ -215,7 +216,7 @@ internal fun DrawScope.drawImageArea(
     }
     if (masks != null) {
         if (practice == null) {
-            drawLines(masks, geometry, textTint)
+            drawLines(masks, geometry, textTint, tajweed)
         } else if (page != null) {
             drawPractice(page.page, masks, geometry, textTint, colors, practice)
         }
@@ -275,17 +276,23 @@ private fun DrawScope.drawLines(
     masks: PageLineMasks,
     geometry: PageGeometry,
     textTint: ColorFilter,
+    tajweed: List<List<TajweedRun>>?,
 ) {
     val size = IntSize(geometry.imageWidth, geometry.lineHeight)
     for (line in 1..Mushaf.LINES_PER_PAGE) {
-        val mask = masks[line] ?: continue
-        drawImage(
-            image = mask,
-            dstOffset = IntOffset(0, geometry.lineTop(line)),
-            dstSize = size,
-            colorFilter = textTint,
-            filterQuality = FilterQuality.Low,
-        )
+        val colored = tajweed?.get(line - 1)
+        if (!colored.isNullOrEmpty()) {
+            colored.forEach { it.draw(this) }
+        } else {
+            val mask = masks[line] ?: continue
+            drawImage(
+                image = mask,
+                dstOffset = IntOffset(0, geometry.lineTop(line)),
+                dstSize = size,
+                colorFilter = textTint,
+                filterQuality = FilterQuality.Low,
+            )
+        }
     }
 }
 

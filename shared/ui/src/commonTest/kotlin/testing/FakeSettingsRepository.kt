@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.testing
 
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -67,12 +68,10 @@ internal class FakeSettingsRepository(
         lastPageState.value = page
     }
 
-    val tafsirModeState = MutableStateFlow(false)
+    override val pageMode = MutableStateFlow(PageMode.READING)
 
-    override val tafsirMode: Flow<Boolean> = tafsirModeState
-
-    override suspend fun setTafsirMode(enabled: Boolean) {
-        tafsirModeState.value = enabled
+    override suspend fun setPageMode(mode: PageMode) {
+        pageMode.value = mode
     }
 
     val tafsirSelectionState = MutableStateFlow<List<String>?>(null)
