@@ -112,7 +112,7 @@ private fun Reader(
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val position = rememberReaderPosition(startPage, vertical, tafsirMode, practicing, viewModel::onPageSettled)
-    val practice = if (practicing) rememberPractice(viewModel, position.settledPage + 1) else null
+    val practice = if (practicing) rememberPractice(viewModel, position) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current

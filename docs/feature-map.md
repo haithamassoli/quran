@@ -75,7 +75,9 @@ progress ring and Arabic percentage show determinate progress.
   bars, the same page width and line spacing as reading in portrait when space permits. Only the bottom bar stays.
   Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a
   word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
-  the word, hidden or shown. Tap an ayah number to toggle that ayah, drag across words to reveal them. The page
+  the word, hidden or shown. Drag across words to peek until two seconds after lifting your finger.
+  Hints fade in and out. Tap the ayah number to keep its words visible, tap again to hide them. Expiring
+  hints leave words revealed by the reciter, buttons or a later gesture alone. The page
   stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
@@ -83,14 +85,21 @@ progress ring and Arabic percentage show determinate progress.
   («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «مواضع الضعف» (a sheet of marked words in mushaf
   order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
-- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». Pick the surah on a
-  multi-surah page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
-  [Tilawa](https://github.com/yazinsai/tilawa) lite. The first download is about 34 MB. The SDK caches its
+- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». The default
+  «من أي موضع» follows the voice across the mushaf. «مقطع محدّد» lets you choose the surah on a multi-surah
+  page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
+  [Tilawa](https://github.com/yazinsai/tilawa) v3 Lite. The first download is about 34 MB. The SDK caches its
   model and reference locally. It processes audio on the device with telemetry and recording disabled.
-  Only the selected passage resets when listening starts. Words appear within the detected span, with
-  the current word tinted. A red underline marks a possible mistake. «إنهاء التسميع» drains the final decisions
-  and opens «مراجعة التسميع» with the words and locations to review, or a separate message if no position was
-  recognized. «تسميع جديد» returns to the picker. Closing the review clears the temporary warnings, leaving
+  Listening resets the page in free mode or just the chosen passage. Start reciting on a different page
+  in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
+  turns without restarting the microphone. Only the observed span appears, with the current word tinted.
+  When Tilawa offers several possible ayahs the bar lists them under «مواضع متشابهة» until the voice
+  distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
+  omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
+  «إنهاء التسميع» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
+  ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
+  shown with their ayah texts, separately from mistakes. «تسميع جديد» returns to the picker.
+  Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
 - **Bottom bar.** The floating slider «الانتقال إلى صفحة» fills from page 1 at its right end.

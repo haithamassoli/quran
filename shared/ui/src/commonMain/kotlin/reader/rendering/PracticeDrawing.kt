@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -79,6 +80,8 @@ private fun DrawScope.drawMarks(
     val width = geometry.imageWidth.toFloat()
     val inset = geometry.rowPitch * MARK_INSET
     val radius = CornerRadius(MARK_RADIUS.dp.toPx())
+    val provisional = practice.recitation.provisional
+    val dash = if (provisional.isEmpty()) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))
     for (line in page.lines) {
         val top = geometry.rowTop(line.number) + inset
         for (box in line.words) {
@@ -88,7 +91,14 @@ private fun DrawScope.drawMarks(
             val (start, end) = box.inked(width, this)
             if (flagged) {
                 val y = top + geometry.rowPitch - 2 * inset
-                drawLine(colors.redText, Offset(start, y), Offset(end, y), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(
+                    colors.redText,
+                    Offset(start, y),
+                    Offset(end, y),
+                    2.dp.toPx(),
+                    StrokeCap.Round,
+                    pathEffect = dash.takeIf { box.word in provisional },
+                )
             }
             if (mark != null) {
                 drawRoundRect(

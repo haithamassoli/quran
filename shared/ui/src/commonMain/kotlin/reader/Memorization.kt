@@ -26,11 +26,12 @@ internal class Memorization(
     val page: Int,
     val words: List<WordRef>,
     initial: MemorizationPreferences,
+    ongoing: Recitation? = null,
     private val save: (MemorizationPreferences) -> Unit,
 ) {
     var options by mutableStateOf(initial)
         private set
-    val recitation = Recitation(this)
+    val recitation = ongoing ?: Recitation(this)
     var playing by mutableStateOf(false)
     private val revealed = mutableStateSetOf<WordRef>()
     var choosingColor by mutableStateOf<WordRef?>(null)
@@ -171,7 +172,12 @@ internal class PracticeSessions(
         val latest = options()
         val kept = current?.takeIf { it.page == page && it.words == words }
         kept?.adopt(latest)
-        return kept ?: Memorization(page, words, latest, save).also { current = it }
+        // Changing pages replaces the manual exercise, but a voice take owns its microphone until stopped.
+        val ongoing = current?.recitation
+        return kept ?: Memorization(page, words, latest, ongoing, save).also {
+            ongoing?.attach(it)
+            current = it
+        }
     }
 }
 

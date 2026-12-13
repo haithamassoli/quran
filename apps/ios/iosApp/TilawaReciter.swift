@@ -15,9 +15,11 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var model: Double = 0
     private var reference: Double = 0
 
-    func start(surah: Int32, fromAyah: Int32, toAyah: Int32, events: RecitationEvents) {
+    func start(passage: RecitationPassage?, events: RecitationEvents) {
         cancel()
-        let passage = Passage(surah: Int(surah), fromAyah: Int(fromAyah), toAyah: Int(toAyah))
+        let range = passage.map {
+            Passage(surah: Int($0.surah), fromAyah: Int($0.fromAyah), toAyah: Int($0.toAyah))
+        }
         // Never let a previous take's audio teardown deactivate a new microphone.
         work = Task { [work] in
             await work?.value
@@ -28,7 +30,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             do {
                 let tilawa = try await load(events)
                 try Task.checkCancellation()
-                try await listen(tilawa, passage, events)
+                try await listen(tilawa, range, events)
                 if !Task.isCancelled { events.ended() }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -91,8 +93,14 @@ final class TilawaReciter: @preconcurrency RecitationHost {
 
     private var percent: Int { Int(model * 75 + reference * 25) }
 
-    private func listen(_ engine: Tilawa, _ passage: Passage, _ events: RecitationEvents) async throws {
-        let session = try await engine.startMemorization(passage, policy: SessionPolicy(confirm: .nextWord))
+    private func listen(_ engine: Tilawa, _ passage: Passage?, _ events: RecitationEvents) async throws {
+        let policy = SessionPolicy(confirm: .nextWord)
+        let session: TilawaSession
+        if let passage {
+            session = try await engine.startMemorization(passage, policy: policy)
+        } else {
+            session = try await engine.startFreeRecitation(policy: policy)
+        }
         defer { session.dispose() }
         let stream = session.events
         try Task.checkCancellation()
@@ -108,44 +116,44 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             events.listening()
             for try await event in stream {
                 try Task.checkCancellation()
-                forward(event, to: events)
+                forward(event, free: passage == nil, to: events)
             }
             // Completion of the event stream alone does not guarantee that the final audio succeeded.
             try await drain?.value
             try Task.checkCancellation()
         } catch {
-            // Cancelling iteration (including a page turn) leaves the SDK microphone open until we stop it.
+            // Cancelling iteration leaves the SDK microphone open until we stop it.
             _ = try? await mic.stop()
             throw error
         }
     }
 
-    private func forward(_ event: TilawaEvent, to events: RecitationEvents) {
+    private func forward(_ event: TilawaEvent, free: Bool, to events: RecitationEvents) {
         switch event {
-        case .position(let position) where position.state == .locked:
-            guard let candidate = position.observed.first else { return }
-            let word = candidate.word
-            let start = candidate.span.start
-            events.heard(
-                surah: Int32(word.surah),
-                ayah: Int32(word.ayah),
-                word: Int32(word.word),
-                startAyah: Int32(start.ayah),
-                startWord: Int32(start.word)
+        case .position(let position):
+            events.position(
+                state: position.state.rawValue,
+                held: position.hold == "start" || (free && position.spanHold == true),
+                observed: position.observed.map { $0.word.recitationLocation },
+                hypotheses: position.hypotheses?.map { $0.word.recitationLocation } ?? [],
+                start: position.observed.first?.span.start.recitationLocation
             )
         case .checker(let check):
-            guard [.confirmed, .resolved, .uncertain].contains(check.state) else { return }
-            let word = check.location
             events.check(
                 id: check.id,
-                surah: Int32(word.surah),
-                ayah: Int32(word.ayah),
-                word: Int32(word.word),
+                location: check.location.recitationLocation,
                 errorClass: check.errorClass.rawValue,
-                confirmed: check.state == .confirmed
+                state: check.state.rawValue,
+                due: check.due == true
             )
         default:
             break
         }
+    }
+}
+
+private extension WordRef {
+    var recitationLocation: RecitationLocation {
+        RecitationLocation(surah: Int32(surah), ayah: Int32(ayah), word: Int32(word))
     }
 }

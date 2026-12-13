@@ -144,6 +144,116 @@ class RecitationTest {
         }
     }
 
+    @Test
+    fun freeTakeFollowsTheReciterAcrossPageLoadsAndKeepsTheWholeReview() {
+        val sessions = PracticeSessions({ MemorizationPreferences() }) {}
+        val first = sessions.of(1, words(1, 1, 4))
+        val state = first.recitation
+        state.choose()
+        state.start(engine, null)
+        assertNull(engine.passage)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Heard(2, 5, 2))
+        assertEquals(AyahKey(2, 5), state.destination)
+        sessions.of(2, emptyList())
+        engine.emit(Heard(2, 5, 4, startWord = 3))
+        val second = sessions.of(2, words(2, 5, 4))
+        assertEquals(second.words.drop(1), second.words.filter(second::visible))
+        engine.emit(Check("miss", 2, 5, 1, "omitted_word", true))
+        engine.emit(Heard(2, 6, 2, startAyah = 5, startWord = 4))
+        val next = sessions.of(3, words(2, 6, 4))
+        assertEquals(next.words.take(2), next.words.filter(next::visible))
+        assertEquals(next.recitation, state)
+        assertEquals(0, engine.cancels)
+        engine.emit(RecitationEvent.Searching())
+        assertNull(state.current)
+        assertNull(state.destination)
+        assertTrue(state.recognized)
+        state.stop()
+        engine.emit(Check("last", 2, 6, 2, "wrong_word", true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(setOf(second.words.first(), next.words[1]), state.flagged)
+        state.close()
+        assertEquals(listOf(Passage(2, 6, 6)), state.passages)
+        assertFalse(state.recognized)
+    }
+
+    @Test
+    fun ambiguousAndHeldPositionsCannotMoveThePageOrRevealWords() {
+        take.choose()
+        take.start(engine, null)
+        engine.emit(RecitationEvent.Listening)
+        val here = RecitationLocation(113, 1, 2)
+        val there = RecitationLocation(114, 1, 1)
+        val choices = listOf(there, here, RecitationLocation(115, 1, 1))
+        engine.emit(recitationPosition("ambiguous", false, listOf(here), choices, here))
+        assertEquals(listOf(AyahKey(114, 1), AyahKey(113, 1)), take.candidates)
+        assertNull(take.destination)
+        engine.emit(recitationPosition("locked", true, listOf(here), emptyList(), here))
+        assertNull(take.destination)
+        assertTrue(page.none(practice::visible))
+        engine.emit(recitationPosition("locked", false, listOf(here), emptyList(), there))
+        assertEquals(AyahKey(113, 1), take.destination)
+        assertEquals(listOf(page[4]), page.filter(practice::visible))
+        assertTrue(take.candidates.isEmpty())
+        assertEquals(2, take.similar.size)
+        take.close()
+        assertTrue(take.similar.isEmpty())
+    }
+
+    @Test
+    fun onlyDueOmissionsAreProvisionalAndOnlyConfirmedDecisionsReachReview() {
+        take.choose()
+        take.start(engine, passage)
+        engine.emit(RecitationEvent.Listening)
+        val location = RecitationLocation(113, 2, 1)
+
+        fun decision(
+            id: String,
+            state: String,
+            due: Boolean = false,
+        ) = location.decision(id, "omitted_word", state, due)?.let(engine.emit)
+        decision("a", "suspected")
+        assertTrue(take.flagged.isEmpty())
+        decision("a", "suspected", true)
+        assertEquals(setOf(page[5]), take.provisional)
+        decision("a", "resolved")
+        assertTrue(take.flagged.isEmpty())
+        decision("b", "suspected", true)
+        decision("b", "confirmed")
+        decision("c", "suspected", true)
+        assertTrue(take.provisional.isEmpty())
+        take.stop()
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(setOf("b"), take.warnings.keys)
+    }
+
+    @Test
+    fun aBoundedTakeDoesNotDisableNavigationOnTheNextFreeTake() {
+        take.choose()
+        take.start(engine, passage)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Heard(113, 2, 1))
+        assertNull(take.destination)
+        take.close()
+        take.choose()
+        take.start(engine, null)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Heard(36, 2, 1))
+        assertEquals(AyahKey(36, 2), take.destination)
+    }
+
+    @Test
+    fun evidenceCanSpanTheEndOfOneSurahAndTheStartOfTheNext() {
+        take.choose()
+        take.start(engine, null)
+        engine.emit(RecitationEvent.Listening)
+        val first = RecitationLocation(112, 4, 3)
+        val last = RecitationLocation(113, 1, 2)
+        engine.emit(recitationPosition("locked", false, listOf(last), emptyList(), first))
+        assertEquals(page.subList(2, 5), page.filter(practice::visible))
+    }
+
     private fun words(
         surah: Int,
         ayah: Int,
@@ -155,17 +265,15 @@ class RecitationTest {
 
 private class FakeReciter : Reciter {
     lateinit var emit: (RecitationEvent) -> Unit
-    lateinit var passage: Passage
+    var passage: Passage? = null
     var stops = 0
     var cancels = 0
 
     override fun start(
-        surah: Int,
-        fromAyah: Int,
-        toAyah: Int,
+        passage: Passage?,
         emit: (RecitationEvent) -> Unit,
     ) {
-        passage = Passage(surah, fromAyah, toAyah)
+        this.passage = passage
         this.emit = emit
     }
 
