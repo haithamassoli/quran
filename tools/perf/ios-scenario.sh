@@ -144,10 +144,12 @@ with_bars 'role=button label="البحث"' || {
   echo "error: the reader did not show (see $log)" >&2
   exit 1
 }
-# The switch's accessibility value is "1" when tafsir mode is on.
-if query get attrs 'role=switch label="وضع التفسير"' | grep -q '"value": *"1"'; then
+# The mode button (only an icon in tafsir mode) opens a menu with one row per mode.
+if run wait 'role=button label="وضع التفسير"' 500; then
   echo "turning tafsir mode off" >&2
-  run press 'role=switch label="وضع التفسير"'
+  run press 'role=button label="وضع التفسير"'
+  run wait 'label="وضع القراءة"' 3000
+  run press 'label="وضع القراءة"'
 fi
 mark launched
 

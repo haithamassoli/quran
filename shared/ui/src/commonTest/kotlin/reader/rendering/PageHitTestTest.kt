@@ -34,6 +34,13 @@ internal class PageHitTestTest {
     }
 
     @Test
+    fun aMissedHintDoesNotRevealTheAyah() {
+        assertNull(page.hitTest(geometry, x = 0.147f * 1080, y = line3Y, includeAyahGaps = false))
+        val marker = page.hitTest(geometry, x = 260f, y = 340f, includeAyahGaps = false)
+        assertEquals(PageHit.Ayah(AyahKey(2, 62)), marker)
+    }
+
+    @Test
     fun theWholeRowBelongsToTheLine() {
         // Near the bottom of row 3, below the word glyphs but above row 4.
         assertEquals(PageHit.Word(WordRef(AyahKey(2, 62), 18)), page.hitTest(geometry, x = 0.9f * 1080, y = 408f))

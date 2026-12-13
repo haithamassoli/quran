@@ -28,7 +28,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +35,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -52,12 +50,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
@@ -65,7 +61,6 @@ import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_page_and_juz
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.search_open
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -131,7 +126,7 @@ internal fun ReaderTopBar(
 
 /**
  * The bottom bar: a 56 dp row in `quranSecondaryBackground`, extended under the navigation bar, holding the
- * page slider and, at the left end as in Ayah, the switch to the tafsir mode. While the slider is dragged, a card
+ * page slider. While the slider is dragged, a card
  * above the bar names the surahs, page and juz it would open, and a light tick is felt each time the thumb
  * crosses into another surah.
  *
@@ -144,8 +139,6 @@ internal fun ReaderBottomBar(
     visible: Boolean,
     currentPage: () -> Int,
     guide: PageGuide?,
-    tafsirMode: Boolean,
-    onToggleTafsirMode: () -> Unit,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -168,7 +161,6 @@ internal fun ReaderBottomBar(
                         .windowInsetsPadding(WindowInsets.stableNavigationBars)
                         .height(BarHeight),
             ) {
-                TafsirModeButton(tafsirMode, onToggleTafsirMode, Modifier.align(AbsoluteAlignment.CenterLeft))
                 PageSlider(
                     page = currentPage(),
                     onPreview = { page ->
@@ -182,39 +174,6 @@ internal fun ReaderBottomBar(
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = SliderInset),
                 )
             }
-        }
-    }
-}
-
-/**
- * The switch between the mushaf page and the tafsir mode, drawn on a light tint disc while the tafsir mode is on.
- * Its document icon reads left to right, so it is mirrored like the text it stands for.
- */
-@Composable
-private fun TafsirModeButton(
-    checked: Boolean,
-    onCheckedChange: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    // 56 dp wide like the other bar buttons, so the glyph sits 28 dp from the edge; the disc stays round inside.
-    Box(modifier.width(BarHeight), contentAlignment = Alignment.Center) {
-        IconToggleButton(
-            checked = checked,
-            onCheckedChange = { onCheckedChange() },
-            modifier = Modifier.size(44.dp),
-            colors =
-                IconButtonDefaults.iconToggleButtonColors(
-                    contentColor = colors.tint,
-                    checkedContentColor = colors.tint,
-                    checkedContainerColor = colors.tintHighlight,
-                ),
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_reader_tafsir),
-                contentDescription = stringResource(Res.string.study_tafsir_mode_toggle),
-                modifier = Modifier.size(26.dp).mirroredInRtl(),
-            )
         }
     }
 }
@@ -295,6 +254,6 @@ private fun BarButton(
 }
 
 /** Keeps taps on a bar from reaching the page below, where a tap toggles the bars. */
-private fun Modifier.consumeTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
+internal fun Modifier.consumeTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
 
 private fun <T> barTween() = tween<T>(BAR_ANIMATION_MILLIS, easing = BarEasing)

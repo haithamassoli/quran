@@ -39,3 +39,13 @@ internal actual val WindowInsets.Companion.stableStatusBars: WindowInsets
 @OptIn(ExperimentalLayoutApi::class)
 internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets
     @Composable get() = WindowInsets.navigationBarsIgnoringVisibility
+
+@Composable
+internal actual fun KeepScreenAwake() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val previous = view.keepScreenOn
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = previous }
+    }
+}

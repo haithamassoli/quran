@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
@@ -18,10 +19,14 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,6 +82,8 @@ internal class ReaderViewModel(
     val topicSections: StateFlow<Boolean> =
         settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
+
     private val mutableBarsVisible = MutableStateFlow(true)
 
     /** Whether the top and bottom bars (and the system bars) are shown. */
@@ -108,6 +115,37 @@ internal class ReaderViewModel(
 
     private val settledPage = MutableStateFlow<Int?>(null)
 
+    /** Kept in memory so page turns see the latest mark even while its write is pending. */
+    private var practiceOptions = MemorizationPreferences()
+
+    private var practiceWrites = 0
+    private val mutablePracticeChanges =
+        MutableSharedFlow<MemorizationPreferences>(
+            extraBufferCapacity = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    /**
+     * Preferences changed outside the reader (the settings screen). The reader's own writes are not echoed: while
+     * one is pending, the store may still hold an older value, which must not undo a fresh mark.
+     */
+    val practiceChanges: SharedFlow<MemorizationPreferences> = mutablePracticeChanges.asSharedFlow()
+
+    private fun savePractice(value: MemorizationPreferences) {
+        practiceOptions = value
+        practiceWrites++
+        viewModelScope.launch {
+            try {
+                attempt("save memorization preferences") { settings.setMemorization(value) }
+            } finally {
+                practiceWrites--
+            }
+        }
+    }
+
+    /** The exercise on screen, which outlives a visit to the settings. */
+    val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
+
     /** The pages of the mushaf with their header text, for the pager. */
     val pages = ReaderPages(mushaf, logger)
     private var autoHide: Job? = null
@@ -115,7 +153,17 @@ internal class ReaderViewModel(
     init {
         viewModelScope.launch {
             mutableTafsirMode.value = logger.loadOrNull("the tafsir mode") { settings.tafsirMode.first() } ?: false
+            practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
+                ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()
+            attempt("follow memorization preferences") {
+                settings.memorization.collect { stored ->
+                    if (practiceWrites == 0 && stored != practiceOptions) {
+                        practiceOptions = stored
+                        mutablePracticeChanges.tryEmit(stored)
+                    }
+                }
+            }
         }
         // Without the indexes the slider names pages only.
         viewModelScope.launch {

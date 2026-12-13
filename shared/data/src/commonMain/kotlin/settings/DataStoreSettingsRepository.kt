@@ -13,6 +13,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import okio.Path.Companion.toPath
 
 internal const val SETTINGS_FILE_NAME = "settings.preferences_pb"
@@ -27,6 +32,32 @@ internal class DataStoreSettingsRepository(
     // An unreadable file must not take the app down: fall back to the defaults.
     private val preferences: Flow<Preferences> =
         dataStore.data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+
+    override val keepAwake: Flow<Boolean> =
+        preferences
+            .map { it[KEEP_AWAKE] to it[MEMORIZATION] }
+            .distinctUntilChanged()
+            .map { (value, legacy) -> value ?: legacyAwake(legacy) }
+            .distinctUntilChanged()
+
+    override suspend fun setKeepAwake(enabled: Boolean) {
+        dataStore.edit { it[KEEP_AWAKE] = enabled }
+    }
+
+    override val memorization: Flow<MemorizationPreferences> =
+        preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice)
+
+    override suspend fun setMemorization(value: MemorizationPreferences) {
+        updateMemorization { value }
+    }
+
+    override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
+        dataStore.edit {
+            // Move the old flag before the first mark edit drops it from the practice JSON.
+            if (it[KEEP_AWAKE] == null) it[KEEP_AWAKE] = legacyAwake(it[MEMORIZATION])
+            it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
+        }
+    }
 
     override val themeMode: Flow<ThemeMode> =
         preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
@@ -95,6 +126,8 @@ internal class DataStoreSettingsRepository(
     }
 
     private companion object {
+        val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
+        val MEMORIZATION = stringPreferencesKey("memorization")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
@@ -105,3 +138,21 @@ internal class DataStoreSettingsRepository(
         const val SELECTION_SEPARATOR = ","
     }
 }
+
+// Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them.
+private val practiceJson = Json { ignoreUnknownKeys = true }
+
+private fun decodePractice(encoded: String?): MemorizationPreferences =
+    try {
+        encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
+    } catch (_: SerializationException) {
+        MemorizationPreferences()
+    }
+
+private fun legacyAwake(encoded: String?): Boolean =
+    try {
+        val options = encoded?.let { Json.parseToJsonElement(it) as? JsonObject }
+        (options?.get("keepAwake") as? JsonPrimitive)?.booleanOrNull ?: true
+    } catch (_: SerializationException) {
+        true
+    }

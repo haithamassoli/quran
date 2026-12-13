@@ -90,6 +90,16 @@ internal fun SettingsCheckboxRow(
     }
 }
 
+/** A row whose control sits at its end, such as the swatches of a colour or a stepper. */
+@Composable
+internal fun SettingsControlRow(
+    title: String,
+    summary: String? = null,
+    control: @Composable () -> Unit,
+) {
+    SettingsRowLayout(title = title, summary = summary, trailing = control)
+}
+
 @Composable
 private fun SettingsRowLayout(
     title: String,

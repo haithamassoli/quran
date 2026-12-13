@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,20 @@ class SettingsViewModel(
 
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(true)
+
+    val keepAwake = settingsRepository.keepAwake.asState(true)
+
+    fun setKeepAwake(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setKeepAwake(enabled) }
+    }
+
+    /** The memorization preferences the reader changes once, not during an exercise. */
+    val memorization: StateFlow<MemorizationPreferences> =
+        settingsRepository.memorization.asState(MemorizationPreferences())
+
+    fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
+        viewModelScope.launch { settingsRepository.updateMemorization(transform) }
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {

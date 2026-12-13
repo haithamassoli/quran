@@ -28,6 +28,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summar
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_other
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
+import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
@@ -47,7 +49,9 @@ internal fun SettingsScreen(
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    val memorization by viewModel.memorization.collectAsStateWithLifecycle()
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
     val version = appVersionName()
     val colors = AyWaBayanThemeTokens.colors
@@ -79,6 +83,12 @@ internal fun SettingsScreen(
                 checked = blackBackground,
                 onCheckedChange = viewModel::setBlackBackground,
             )
+            SettingsCheckboxRow(
+                title = stringResource(Res.string.settings_keep_awake),
+                summary = stringResource(Res.string.settings_keep_awake_summary),
+                checked = keepAwake,
+                onCheckedChange = viewModel::setKeepAwake,
+            )
             SettingsCategoryDivider()
 
             SettingsCategory(stringResource(Res.string.settings_category_text))
@@ -88,6 +98,9 @@ internal fun SettingsScreen(
                 checked = topicSections,
                 onCheckedChange = viewModel::setTopicSections,
             )
+            SettingsCategoryDivider()
+
+            MemorizationSettings(memorization, viewModel::updateMemorization)
             SettingsCategoryDivider()
 
             SettingsCategory(stringResource(Res.string.settings_category_other))

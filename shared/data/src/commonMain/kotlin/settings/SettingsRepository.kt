@@ -4,6 +4,18 @@ import kotlinx.coroutines.flow.Flow
 
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository {
+    /** Prevent dimming while the reader is in the foreground, in any mode. */
+    val keepAwake: Flow<Boolean>
+
+    suspend fun setKeepAwake(enabled: Boolean)
+
+    val memorization: Flow<MemorizationPreferences>
+
+    suspend fun setMemorization(value: MemorizationPreferences)
+
+    /** Changes the stored preferences in one transaction, for edits that must not drop a concurrent mark. */
+    suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences)
+
     /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
     val themeMode: Flow<ThemeMode>
 

@@ -1,6 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
@@ -38,13 +43,14 @@ import kotlinx.coroutines.CancellationException
 @Composable
 internal fun MushafPager(
     state: PagerState,
-    viewModel: ReaderViewModel,
+    pages: ReaderPages,
     images: PackImageCache,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selection: PageSelection?,
+    practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageSelection) -> Unit,
     logger: Logger,
@@ -58,9 +64,17 @@ internal fun MushafPager(
     // recompose the pager.
     val firstPage = remember(state) { Snapshot.withoutReadObservation { state.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        // A stroke can start on the outermost word. Keep it outside the system back gesture area.
+        val viewport =
+            if (practice == null) {
+                modifier
+            } else {
+                modifier.windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Horizontal))
+            }
         HorizontalPager(
             state = state,
-            modifier = modifier.fillMaxSize(),
+            modifier = viewport.fillMaxSize(),
+            userScrollEnabled = practice == null,
             beyondViewportPageCount = 1,
             key = { it },
         ) { index ->
@@ -68,7 +82,7 @@ internal fun MushafPager(
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 PageContent(
                     number = number,
-                    viewModel = viewModel,
+                    pages = pages,
                     images = images,
                     ornaments = ornaments,
                     numbersFont = numbersFont,
@@ -78,6 +92,7 @@ internal fun MushafPager(
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
                     isCurrent = { state.currentPage == index },
+                    practice = practice,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
                     logger = logger,
@@ -90,7 +105,7 @@ internal fun MushafPager(
 @Composable
 private fun PageContent(
     number: Int,
-    viewModel: ReaderViewModel,
+    pages: ReaderPages,
     images: PackImageCache,
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
@@ -100,6 +115,7 @@ private fun PageContent(
     selectedAyah: AyahKey?,
     reportsFirstDraw: Boolean,
     isCurrent: () -> Boolean,
+    practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
@@ -107,8 +123,8 @@ private fun PageContent(
     // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
     // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
     // the page draws what it has as it arrives.
-    val page by produceState<ReaderPage?>(viewModel.pages.cached(number), number, viewModel) {
-        value = viewModel.pages.load(number)
+    val page by produceState<ReaderPage?>(pages.cached(number), number, pages) {
+        value = pages.load(number)
     }
     val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number), number, images) {
         value =
@@ -148,6 +164,7 @@ private fun PageContent(
         showSections = showSections,
         bookmarkColors = bookmarksHere,
         selectedAyah = selectedAyah,
+        practice = practice,
         onTap = onTap,
         onLongPress = onLongPress,
     )

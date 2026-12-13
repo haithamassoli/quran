@@ -36,8 +36,7 @@ web strings in `apps/web/messages/ar.json`.
 - **There are no deep links or launch arguments.** The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
-- **Tafsir mode is remembered.** If the last session left it on, the app opens in it; turn it off with «وضع
-  التفسير» before checking the mushaf.
+- **Tafsir mode is remembered.** If the last session left it on, the app opens in it; tap «وضع التفسير» and choose «وضع القراءة» before checking the mushaf.
 
 ### Screens
 
@@ -45,10 +44,24 @@ web strings in `apps/web/messages/ar.json`.
   bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
   topics of a page are shaded in turn.
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
-  the right, and in tafsir mode a title button in the middle.
+  the right. The current mode in the middle opens a menu: «وضع القراءة», «وضع التفسير», «وضع الحفظ», the chosen
+  one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
+  picker.
+- **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no top bar, no system
+  bars, the page as tall as while reading (narrower by the side gesture areas); only its bottom bar stays. The
+  first visit teaches on the page itself: a dark card above the bar names one gesture at a time («المس كلمة
+  لتلمحها», «المس رقم آية», «المس كلمة مرتين», «اضغط ＋ أسفل الشاشة») and moves on once it is done; «تخطَّ» ends
+  it. Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a
+  word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
+  the word, hidden or shown. Tap an ayah number to toggle that ayah, drag across words to reveal them. The page
+  stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
+  «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), ▶ «الإظهار التلقائي», the
+  two page arrows and ⋯ «قائمة الحفظ». ▶ starts at once; while it plays the pills give way to «أبطأ», the interval
+  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «مواضع الضعف» (a sheet of marked words in mushaf
+  order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
+  «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
 - **Bottom bar.** The page slider «الانتقال إلى صفحة», page 1 at its right end; while dragging, a card shows the
-  surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page. On the left, the toggle
-  «وضع التفسير».
+  surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. Two tabs at the bottom:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
@@ -68,7 +81,7 @@ web strings in `apps/web/messages/ar.json`.
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager.
-- **Tafsir mode.** The bottom bar's «وضع التفسير». The same pager, but each page is a scrolling list: each ayah
+- **Tafsir mode.** Choose «وضع التفسير» in the mode menu. The same pager, but each page is a scrolling list: each ayah
   followed by the chosen tafsirs. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير».
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
@@ -77,7 +90,9 @@ web strings in `apps/web/messages/ar.json`.
   without `-Paywabayan.tafsirsDir` (Android) or `QURAN_TAFSIRS_DIR` (iOS) shows «غير متاح بعد» on every book:
   expected, there is no download server.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (dialog: «حسب النظام»، «فاتح»، «داكن») and the
-  checkbox «خلفية سوداء للمظهر الداكن»; «مظهر الخط»: «التفصيل الموضوعي»; «أخرى»: «عن التطبيق».
+  checkboxes «خلفية سوداء للمظهر الداكن» and «إبقاء الشاشة مضاءة» (all three reader modes); «مظهر الخط»: «التفصيل
+  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
+  each), «إظهار كلمة كلمة» and «جولة في وضع الحفظ» (shows the tour again on the next visit); «أخرى»: «عن التطبيق».
 
 ### Themes
 

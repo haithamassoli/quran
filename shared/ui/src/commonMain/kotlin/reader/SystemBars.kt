@@ -21,3 +21,6 @@ internal expect val WindowInsets.Companion.stableStatusBars: WindowInsets
 /** The navigation bar inset, kept while the bar is hidden; see [stableStatusBars]. */
 internal expect val WindowInsets.Companion.stableNavigationBars: WindowInsets
     @Composable get
+
+@Composable
+internal expect fun KeepScreenAwake()

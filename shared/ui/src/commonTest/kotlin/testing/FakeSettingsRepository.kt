@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.testing
 
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -8,6 +9,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeSettingsRepository(
     initial: ThemeMode = ThemeMode.Default,
 ) : SettingsRepository {
+    override val keepAwake = MutableStateFlow(true)
+
+    override suspend fun setKeepAwake(enabled: Boolean) {
+        keepAwake.value = enabled
+    }
+
+    override val memorization = MutableStateFlow(MemorizationPreferences())
+
+    override suspend fun setMemorization(value: MemorizationPreferences) {
+        memorization.value = value
+    }
+
+    override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
+        memorization.value = transform(memorization.value)
+    }
+
     private val state = MutableStateFlow(initial)
     val blackBackgroundState = MutableStateFlow(false)
     val topicSectionsState = MutableStateFlow(true)
