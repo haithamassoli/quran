@@ -174,7 +174,9 @@ Or open the repository root in Android Studio and run the Android app from there
 
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
 itself fully drawn once the first page has its images), and the frame times of turning pages fast, scrubbing the
-page slider, flinging the index lists, the search results and the tafsir mode. They measure the `benchmarkRelease`
+page slider, flinging the index lists, the search results and the tafsir mode. `SearchBenchmark#pageLookup`
+measures memory after typing 300 in a fresh reader and waiting for the page result with the keyboard open.
+Keep the same saved reader page across builds. The benchmarks measure the `benchmarkRelease`
 build type of `apps/android`, which the baseline profile plugin makes from release: same code and R8, signed with
 the local debug key, profileable rather than debuggable. They need a device or emulator, Android 12 or newer for the
 frame overrun times, and an app built with the data pack; CI only compiles them.
