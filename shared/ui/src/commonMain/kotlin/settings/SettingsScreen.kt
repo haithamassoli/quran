@@ -25,6 +25,7 @@ import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
@@ -41,6 +42,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_version
 import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
 import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
+import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
@@ -107,6 +110,15 @@ internal fun SettingsScreen(
                 checked = keepAwake,
                 onCheckedChange = viewModel::setKeepAwake,
             )
+            if (volumeButtonsAvailable()) {
+                val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_volume_buttons),
+                    summary = stringResource(Res.string.settings_volume_buttons_summary),
+                    checked = enabled,
+                    onCheckedChange = viewModel::setVolumeButtons,
+                )
+            }
             SettingsSwitchRow(
                 title = stringResource(Res.string.settings_vertical_scroll),
                 summary = stringResource(Res.string.settings_vertical_scroll_summary),

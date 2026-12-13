@@ -84,6 +84,8 @@ internal class ReaderViewModel(
     val topicSections: StateFlow<Boolean> =
         settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    val volumeButtons = settings.volumeButtons.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
+
     val verticalScroll = settings.verticalScroll.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)

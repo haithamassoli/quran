@@ -144,6 +144,7 @@ internal class PracticeExits(
 internal fun PracticeBar(
     practice: Memorization,
     paused: Boolean,
+    volumeButtons: Boolean,
     navigate: (Int) -> Unit,
     exits: PracticeExits,
     modifier: Modifier = Modifier,
@@ -154,6 +155,10 @@ internal fun PracticeBar(
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifecycle == Lifecycle.State.RESUMED
     val covered = menu || marks || practice.choosingColor != null
+    val manual = !paused && !covered && practice.recitation.phase == Recitation.Phase.IDLE
+    if (volumeButtons && manual) {
+        VolumeButtonEffect(practice::step)
+    }
     LaunchedEffect(practice, practice.playing, resumed, paused, covered) {
         if (resumed && !paused && !covered) {
             while (practice.playing) {

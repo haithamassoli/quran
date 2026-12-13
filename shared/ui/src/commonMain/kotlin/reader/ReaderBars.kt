@@ -128,6 +128,7 @@ internal fun ReaderTopBar(
 internal fun ReaderBottomBar(
     visible: Boolean,
     currentPage: () -> Int,
+    autoScroll: AutoScroll?,
     guide: PageGuide?,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -156,9 +157,13 @@ internal fun ReaderBottomBar(
                     FloatingToolbarDefaults.standardFloatingToolbarColors(
                         toolbarContainerColor = AyWaBayanThemeTokens.colors.quranSecondaryBackground,
                     ),
-                contentPadding = PaddingValues(horizontal = 24.dp),
+                contentPadding = PaddingValues(horizontal = if (autoScroll == null) 24.dp else 12.dp),
                 expandedShadowElevation = 3.dp,
             ) {
+                if (autoScroll != null) {
+                    AutoScrollControls(autoScroll)
+                    if (autoScroll.playing) return@HorizontalFloatingToolbar
+                }
                 PageSlider(
                     page = currentPage(),
                     onPreview = { page ->

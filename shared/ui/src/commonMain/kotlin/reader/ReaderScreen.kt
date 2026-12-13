@@ -201,6 +201,7 @@ private fun Reader(
                     practice,
                     position,
                     pageGuide,
+                    volumeButtons = viewModel.volumeButtons.collectAsStateWithLifecycle().value,
                     obscured = overlays.obscured,
                     openIndex = { scope.launch { drawerState.open() } },
                     openSearch = { searching = true },
@@ -356,6 +357,7 @@ private fun BoxScope.ReaderControls(
     practice: Memorization?,
     position: ReaderPosition,
     pageGuide: PageGuide?,
+    volumeButtons: Boolean,
     obscured: Boolean,
     openIndex: () -> Unit,
     openSearch: () -> Unit,
@@ -379,20 +381,27 @@ private fun BoxScope.ReaderControls(
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
-        title = { ModeTitle(mode, onOpenTafsirPicker, select) },
+        title = { ModeTitle(mode, onOpenTafsirPicker, select) { position.autoScroll?.stop() } },
     )
     if (practice != null) {
         PracticeBar(
             practice,
             paused = obscured || position.moving,
+            volumeButtons = volumeButtons,
             navigateToPage,
             PracticeExits(openIndex, onOpenSettings, exit = togglePractice),
             Modifier.align(Alignment.BottomCenter),
         )
     } else {
+        position.autoScroll?.let { AutoScrollEffect(it, obscured) }
+        if (volumeButtons && !obscured) {
+            val scope = rememberCoroutineScope()
+            VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
+        }
         ReaderBottomBar(
             visible = barsVisible,
             currentPage = { position.currentPage + 1 },
+            autoScroll = position.autoScroll,
             guide = pageGuide,
             onNavigateToPage = navigateToPage,
             modifier = Modifier.align(Alignment.BottomCenter),

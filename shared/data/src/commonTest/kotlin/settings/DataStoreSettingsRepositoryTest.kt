@@ -11,6 +11,18 @@ import kotlin.test.assertEquals
 
 class DataStoreSettingsRepositoryTest {
     @Test
+    fun volumeButtonsAreOnByDefaultAndRememberOptingOut() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(true, repository.volumeButtons.first())
+            repository.setVolumeButtons(false)
+            assertEquals(false, DataStoreSettingsRepository(store).volumeButtons.first())
+            repository.setVolumeButtons(true)
+            assertEquals(true, DataStoreSettingsRepository(store).volumeButtons.first())
+        }
+
+    @Test
     fun continuousScrollingSurvivesReopening() =
         runTest {
             val store = InMemoryPreferencesDataStore()
