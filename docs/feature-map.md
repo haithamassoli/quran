@@ -19,7 +19,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
-| `shared/ui/.../settings` | settings screen, theme dialog, about dialog, and the reader in the theme you chose |
+| `shared/ui/.../settings` | settings screen, inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in the four web themes |
@@ -110,7 +110,7 @@ web strings in `apps/web/messages/ar.json`.
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally.
-- **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (dialog: «حسب النظام»، «فاتح»، «داكن») and the
+- **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   checkboxes «خلفية سوداء للمظهر الداكن» and «إبقاء الشاشة مضاءة» (all three reader modes); «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».

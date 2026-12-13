@@ -2,11 +2,15 @@ package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -16,6 +20,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
@@ -57,7 +63,7 @@ internal fun SettingsScreen(
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val memorization by viewModel.memorization.collectAsStateWithLifecycle()
-    var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     val version = appVersionName()
     val colors = AyWaBayanThemeTokens.colors
 
@@ -77,11 +83,7 @@ internal fun SettingsScreen(
     ) { contentPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState())) {
             SettingsCategory(stringResource(Res.string.settings_category_interface))
-            SettingsRow(
-                title = stringResource(Res.string.settings_theme),
-                summary = themeLabel(themeMode),
-                onClick = { dialog = SettingsDialog.THEME },
-            )
+            ThemeSelector(selected = themeMode, onSelect = viewModel::setThemeMode)
             SettingsCheckboxRow(
                 title = stringResource(Res.string.settings_black_background),
                 summary = stringResource(Res.string.settings_black_background_summary),
@@ -119,35 +121,49 @@ internal fun SettingsScreen(
             SettingsRow(
                 title = stringResource(Res.string.settings_about),
                 summary = stringResource(Res.string.settings_version, version),
-                onClick = { dialog = SettingsDialog.ABOUT },
+                onClick = { showAbout = true },
             )
         }
     }
 
-    when (dialog) {
-        SettingsDialog.THEME -> {
-            ThemeDialog(
-                selected = themeMode,
-                onSelect = { mode ->
-                    viewModel.setThemeMode(mode)
-                    dialog = null
-                },
-                onDismiss = { dialog = null },
-            )
-        }
-
-        SettingsDialog.ABOUT -> {
-            AboutDialog(version = version, onDismiss = { dialog = null })
-        }
-
-        null -> {}
+    if (showAbout) {
+        AboutDialog(version = version, onDismiss = { showAbout = false })
     }
 }
 
-private enum class SettingsDialog { THEME, ABOUT }
+@Composable
+private fun ThemeSelector(
+    selected: ThemeMode,
+    onSelect: (ThemeMode) -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(
+            text = stringResource(Res.string.settings_theme),
+            color = AyWaBayanThemeTokens.colors.textLegacy,
+            fontSize = 16.sp,
+        )
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            ThemeMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = mode == selected,
+                    onClick = { onSelect(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
+                    colors =
+                        SegmentedButtonDefaults.colors(
+                            activeContainerColor = scheme.primaryContainer,
+                            activeContentColor = scheme.onPrimaryContainer,
+                        ),
+                ) {
+                    Text(themeLabel(mode), textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
 
 @Composable
-internal fun themeLabel(mode: ThemeMode): String =
+private fun themeLabel(mode: ThemeMode): String =
     stringResource(
         when (mode) {
             ThemeMode.SYSTEM -> Res.string.theme_system

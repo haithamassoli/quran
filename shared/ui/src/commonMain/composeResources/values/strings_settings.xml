@@ -20,7 +20,6 @@
     <string name="settings_about">عن التطبيق</string>
     <string name="settings_version">الإصدار %1$s</string>
 
-    <string name="settings_dialog_cancel">إلغاء</string>
     <string name="settings_dialog_close">إغلاق</string>
 
     <string name="about_mushaf">المصحف: نص مصحف المدينة النبوية وصور صفحاته من مجمع الملك فهد لطباعة المصحف الشريف.</string>
