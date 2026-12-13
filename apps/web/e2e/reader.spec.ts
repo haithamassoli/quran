@@ -160,6 +160,12 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await button(page, "حفظ").click();
   await button(page, "إغلاق").click();
   await expect(page.locator(".ink")).toHaveCount(0);
+  // The installed reader has the lookup in Cache Storage. A network request for it must not be needed.
+  await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    await cache.add("/api/mushaf/lookup");
+  });
+  await page.route("**/api/mushaf/lookup", (route) => route.abort());
   await page.reload();
   await practice();
   await button(page, "قائمة الحفظ").click();
