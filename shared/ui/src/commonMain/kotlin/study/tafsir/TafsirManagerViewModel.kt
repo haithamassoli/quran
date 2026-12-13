@@ -26,6 +26,8 @@ internal enum class TafsirManagerMessage {
     /** The book has no source on this device yet. */
     SourceUnavailable,
 
+    Network,
+
     /** The downloaded file is not the requested book. */
     InvalidFile,
 
@@ -62,6 +64,7 @@ internal class TafsirManagerViewModel(
             message.value =
                 when (reason) {
                     TafsirOperationException.Reason.SourceUnavailable -> TafsirManagerMessage.SourceUnavailable
+                    TafsirOperationException.Reason.Network -> TafsirManagerMessage.Network
                     TafsirOperationException.Reason.InvalidFile -> TafsirManagerMessage.InvalidFile
                     TafsirOperationException.Reason.Storage -> TafsirManagerMessage.DownloadFailed
                 }

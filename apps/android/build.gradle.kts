@@ -13,10 +13,8 @@ val quranPackDir: File =
         .map { rootDir.resolve(it) }
         .getOrElse(rootDir.resolve("build/quran-pack"))
 
-// Downloadable tafsirs have no download server yet. For development, `-Paywabayan.tafsirsDir=<folder of
-// <slug>.db files>` (the tafsir builder's output, e.g. build/downloadable-tafsirs) bundles them as the asset folder
-// `downloadable-tafsirs/`, which the app installs them from. Off by default: together they are about 300 MB, and a
-// build without them shows the books as not available yet.
+// Optional local overrides for Wahy downloads. Supply a folder of <slug>.db files in a development
+// build with `-Paywabayan.tafsirsDir=build/downloadable-tafsirs`.
 val tafsirsDir: File? =
     providers
         .gradleProperty("aywabayan.tafsirsDir")

@@ -106,9 +106,10 @@ web strings in `apps/web/messages/ar.json`.
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
   are dimmed.
-- **Tafsir manager.** «التفاسير الإضافية»: 22 books, each with a download, progress or delete action. A build
-  without `-Paywabayan.tafsirsDir` (Android) or `QURAN_TAFSIRS_DIR` (iOS) shows «غير متاح بعد» on every book:
-  expected, there is no download server.
+- **Tafsir manager.** «التفاسير الإضافية» lists 29 books. Tap ＋ to download one from Wahy. The circle shows
+  progress and a second book waits its turn. The installed book appears in the picker and the library and
+  remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
+  confirmation and restores the download action. Development builds may supply some books locally.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (dialog: «حسب النظام»، «فاتح»، «داكن») and the
   checkboxes «خلفية سوداء للمظهر الداكن» and «إبقاء الشاشة مضاءة» (all three reader modes); «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second

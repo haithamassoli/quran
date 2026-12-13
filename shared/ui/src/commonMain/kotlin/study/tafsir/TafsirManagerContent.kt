@@ -60,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_downloading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_delete
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_download
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_invalid
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_network
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_unavailable
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_available
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_queued
@@ -72,7 +73,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The tafsir management screen: all 22 downloadable tafsirs in a scrollable list, each with its name, author,
+ * The tafsir management screen: all downloadable tafsirs in a scrollable list, each with its name, author,
  * size and its action: download, the download's progress, or delete. The layout mirrors the grouped-card style
  * of the tafsir viewer. Deleting asks first, as a deleted book has to be downloaded again; a failed action is
  * reported in a snackbar.
@@ -149,6 +150,7 @@ private val TafsirManagerMessage.text: StringResource
     get() =
         when (this) {
             TafsirManagerMessage.SourceUnavailable -> Res.string.study_tafsir_manager_error_unavailable
+            TafsirManagerMessage.Network -> Res.string.study_tafsir_manager_error_network
             TafsirManagerMessage.InvalidFile -> Res.string.study_tafsir_manager_error_invalid
             TafsirManagerMessage.DownloadFailed -> Res.string.study_tafsir_manager_error_download
             TafsirManagerMessage.DeleteFailed -> Res.string.study_tafsir_manager_error_delete

@@ -57,6 +57,22 @@ class DefaultDownloadedTafsirRepositoryTest {
         return TafsirEntry(TafsirBook(id, slug, tafsir.nameArabic, tafsir.authorArabic), "$slug 1:1")
     }
 
+    @Test
+    fun failedRequestRemovesTheStagedDatabaseAndOffersAnotherAttempt() =
+        runTest {
+            val bundled = DirectoryTafsirSource(files) { sourceDirectory.path }
+            val source =
+                WahyTafsirSource(bundled) { _, number ->
+                    if (number == 2) throw TafsirOperationException(TafsirOperationException.Reason.Network, "offline")
+                    """{"1":{"t":"first"}}"""
+                }
+            val repository = backgroundScope.repository(source)
+            val error = assertFailsWith<TafsirOperationException> { repository.download("samani") }
+            assertEquals(TafsirOperationException.Reason.Network, error.reason)
+            assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf("samani"))
+            assertTrue(storageDirectory.listFiles().orEmpty().isEmpty())
+        }
+
     // Start-up
 
     @Test

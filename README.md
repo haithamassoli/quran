@@ -151,7 +151,11 @@ Without a pack the apps still build, and then report the pack as missing.
 
 #### Downloadable tafsirs
 
-Besides the six tafsirs of the pack, the app lists 22 tafsirs that are installed one by one, each a `<slug>.db` file (tables `tafsir_meta(slug, name_ar, author_ar)` and `tafsir(ayah_key, text)`). There is no download server yet, so a build installs them only from files bundled into it, and without those the tafsir manager shows every book as not available yet. To try them, bundle a folder of these files, such as `build/downloadable-tafsirs`, into a development build. They total about 300 MB, so this is off by default:
+Android and iOS offer 29 additional books alongside the six in the pack. The list is local. When the reader chooses a book, the app requests its 114 surahs from [Wahy](https://web.wahy.net/mushaf) over HTTPS and stores it for offline reading. No account or reading position is sent. The [Wahy catalog](https://web.wahy.net/api/catalog) supplies the source IDs in `DownloadableTafsirs`. Append new entries to keep the existing local IDs stable. Sizes are approximate installed sizes, and coverage counts include explicit ayah ranges.
+
+Each book is a private `<slug>.db`. Its `tafsir_meta(slug, name_ar, author_ar)` identifies it and `tafsir(ayah_key, text)` exposes one row per covered ayah. The importer stores shared passages once and maps only the ranges supplied by the source. A direct entry takes precedence. Some books cover selected ayahs or surahs only. A failed request or a download below the catalog's recorded coverage cannot replace an installed book.
+
+For development, a bundled database takes precedence over the network for that book. The JVM uses only local files. To provide these optional copies, point the build at a folder of `<slug>.db` files.
 
 | Platform | Setting |
 | --- | --- |
@@ -159,7 +163,7 @@ Besides the six tafsirs of the pack, the app lists 22 tafsirs that are installed
 | iOS | `QURAN_TAFSIRS_DIR=build/downloadable-tafsirs` in the environment or as a build setting (bundle folder `downloadable-tafsirs/`) |
 | JVM | `QURAN_TAFSIRS_DIR` system property or environment variable; default `~/.quran/downloadable-tafsirs` |
 
-Installing copies the file into the app's private storage, checks it (SQLite `quick_check`, the two tables, and that `tafsir_meta` names the requested book), and only then renames it into place. The JVM tests use small synthetic databases and need none of these files.
+Both sources write a temporary file. Installation checks SQLite integrity (`quick_check`), the read schema and the book's slug before renaming it into place. Tests use synthetic responses and databases and need no network or book files.
 
 ### Android
 

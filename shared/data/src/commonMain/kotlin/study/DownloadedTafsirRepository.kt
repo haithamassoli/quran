@@ -97,8 +97,11 @@ class TafsirOperationException(
     cause: Throwable? = null,
 ) : Exception(message, cause) {
     enum class Reason {
-        /** No source on this device has the book (no download server yet, and the build did not bundle it). */
+        /** No configured source can provide the book. */
         SourceUnavailable,
+
+        /** A request failed before the book was complete. */
+        Network,
 
         /** The file was copied but is not a tafsir database of the requested book. */
         InvalidFile,
