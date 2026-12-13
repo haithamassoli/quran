@@ -46,8 +46,18 @@ internal val MIGRATION_3_4 =
         )
     }
 
+/** Personal annotations are separate from movable, coloured bookmarks. */
+internal val MIGRATION_4_5 =
+    Migration(4, 5) { connection ->
+        connection.execSQL(
+            "CREATE TABLE `saved_ayahs` (`surah` INTEGER NOT NULL, `ayah` INTEGER NOT NULL, " +
+                "`isNote` INTEGER NOT NULL, `page` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`note` TEXT, PRIMARY KEY(`surah`, `ayah`, `isNote`))",
+        )
+    }
+
 /** Every migration, oldest first; [buildAyWaBayanDatabase] registers them all. */
-internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
 internal object DefaultBookmarksCallback : RoomDatabase.Callback() {

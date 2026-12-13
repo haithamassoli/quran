@@ -16,7 +16,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../designsystem/theme` | every native screen below, in the three native themes |
 | `shared/ui/.../designsystem/components` | the screens that use the component (search for its name) |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
-| `shared/ui/.../index`, `bookmarks` | index drawer: both tabs, both lists, edit mode, bookmark dialog |
+| `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../settings` | settings screen, theme dialog, about dialog, and the reader in the theme you chose |
@@ -84,6 +84,9 @@ web strings in `apps/web/messages/ar.json`.
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
     «تحرير» shows delete buttons, an ⓘ per bookmark and «فاصل جديد…»; «تم» ends it.
+  - «المفضلة» and «الملاحظات» list saved ayahs, newest first. «التاريخ» filters by local day of the last
+    change. «الصفحات» lists in mushaf order and filters by page. Tap the dropdown to pick a value or show all.
+    Tap a row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
 - **Bookmark dialog.** From the drawer's edit mode, or from the ayah sheet's «فاصل آخر…» › «فاصل جديد…». A name
   field, six colour dots, «تم» and «إلغاء».
 - **Search.** «البحث» turns the top bar into a back arrow and the field «ابحث أو أدخل رقم صفحة». Results are
@@ -91,7 +94,7 @@ web strings in `apps/web/messages/ar.json`.
   highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج». Back, or a tap on the scrim of an empty
   search, closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
-  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…») and «المكتبة». Placing a
+  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…») and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
   bookmark closes the sheet and tints the ayah.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.

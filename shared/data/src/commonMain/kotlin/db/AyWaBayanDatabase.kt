@@ -10,9 +10,15 @@ import kotlinx.coroutines.IO
 
 internal const val DATABASE_FILE_NAME = "aywabayan.db"
 
-@Database(entities = [BookmarkEntity::class, ReadingSessionEntity::class], version = 4, exportSchema = true)
+@Database(
+    entities = [BookmarkEntity::class, ReadingSessionEntity::class, SavedAyahEntity::class],
+    version = 5,
+    exportSchema = true,
+)
 @ConstructedBy(AyWaBayanDatabaseConstructor::class)
 internal abstract class AyWaBayanDatabase : RoomDatabase() {
+    abstract fun savedAyahDao(): SavedAyahDao
+
     abstract fun bookmarkDao(): BookmarkDao
 
     abstract fun readingSessionDao(): ReadingSessionDao

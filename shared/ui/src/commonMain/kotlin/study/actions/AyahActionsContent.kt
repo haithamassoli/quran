@@ -46,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.study_library
 import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
 import com.haithamassoli.aywabayan.ui.resources.study_share
+import com.haithamassoli.aywabayan.ui.saved.SavedActions
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.rememberStudyText
@@ -109,6 +110,7 @@ internal fun AyahActionsContent(
                 if (bookmarks != null) {
                     GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
                 }
+                SavedActions(state.ayah)
                 GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }
             }
         }

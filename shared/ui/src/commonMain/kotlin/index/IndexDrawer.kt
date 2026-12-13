@@ -27,7 +27,7 @@ import org.koin.dsl.module
 /**
  * Content of the index drawer (الفهرس) in the Ayah style: segmented control السور / الأرباع, juz section
  * headers, surah rows with a circular number badge (filled for the surah of the [currentPage]), quarter rows,
- * and the bottom navigation between the surah index and the bookmarks (الفواصل) with the last places read. Tapping
+ * and the bottom navigation for the index, bookmarks, favorites and notes. Tapping
  * a row calls [onNavigateToPage].
  *
  * The drawer stays composed while it is closed, so that its list already shows the current surah when it opens.
@@ -57,6 +57,12 @@ fun IndexDrawerContent(
             when (tab) {
                 IndexTab.SURAHS -> {
                     IndexTabContent(state, quranFont, onNavigateToPage)
+                }
+
+                IndexTab.FAVORITES, IndexTab.NOTES -> {
+                    androidx.compose.runtime.key(tab) {
+                        SavedList(tab, onNavigateToPage)
+                    }
                 }
 
                 IndexTab.BOOKMARKS -> {
