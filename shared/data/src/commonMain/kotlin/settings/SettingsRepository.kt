@@ -17,10 +17,6 @@ interface SettingsRepository {
 
     val memorization: Flow<MemorizationPreferences>
 
-    suspend fun setMemorization(value: MemorizationPreferences) {
-        updateMemorization { value }
-    }
-
     /** Changes the stored preferences in one transaction, for edits that must not drop a concurrent mark. */
     suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences)
 
@@ -33,6 +29,11 @@ interface SettingsRepository {
     val blackBackground: Flow<Boolean>
 
     suspend fun setBlackBackground(enabled: Boolean)
+
+    /** Continuous scrolling in reading mode. Off keeps the original right-to-left page turns. */
+    val verticalScroll: Flow<Boolean>
+
+    suspend fun setVerticalScroll(enabled: Boolean)
 
     /** Shade alternating topic sections on the page (التفصيل الموضوعي). Default `true`. */
     val topicSections: Flow<Boolean>
@@ -72,4 +73,9 @@ interface SettingsRepository {
         ids: List<String>,
         quranTextOnly: Boolean,
     )
+}
+
+/** Replace the full set after an exercise. Individual setting edits use updateMemorization. */
+suspend fun SettingsRepository.setMemorization(value: MemorizationPreferences) {
+    updateMemorization { value }
 }

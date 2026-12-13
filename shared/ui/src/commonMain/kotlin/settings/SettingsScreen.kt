@@ -35,6 +35,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_version
+import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
+import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
@@ -51,6 +53,7 @@ internal fun SettingsScreen(
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val memorization by viewModel.memorization.collectAsStateWithLifecycle()
@@ -90,6 +93,12 @@ internal fun SettingsScreen(
                 summary = stringResource(Res.string.settings_keep_awake_summary),
                 checked = keepAwake,
                 onCheckedChange = viewModel::setKeepAwake,
+            )
+            SettingsCheckboxRow(
+                title = stringResource(Res.string.settings_vertical_scroll),
+                summary = stringResource(Res.string.settings_vertical_scroll_summary),
+                checked = verticalScroll,
+                onCheckedChange = viewModel::setVerticalScroll,
             )
             SettingsCategoryDivider()
 

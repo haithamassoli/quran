@@ -48,6 +48,9 @@ web strings in `apps/web/messages/ar.json`.
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
   bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
   topics of a page are shaded in turn.
+  Enable «التمرير العمودي» under «الإعدادات» › «الواجهة» for continuous upward swipes across pages. The page at
+  the centre is saved when scrolling stops. Disable it to resume horizontal turns on that page. The preference
+  survives relaunch and applies only to reading, leaving tafsir and memorization gestures unchanged.
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
   the right. The current mode in the middle opens a menu: «وضع القراءة», «وضع التفسير», «وضع الحفظ», the chosen
   one ticked. In tafsir mode the mode shows as its icon only, next to the tafsir title, which still opens the book
