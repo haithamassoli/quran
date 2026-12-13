@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.AssetTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
+import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -40,7 +41,7 @@ internal actual fun platformDataModule(): Module =
             val directory: suspend () -> String = { path }
             directory
         }
-        single<TafsirSource> { AssetTafsirSource(get<Context>().assets) }
+        single<TafsirSource> { WahyTafsirSource(AssetTafsirSource(get<Context>().assets)) }
     }
 
 internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<AyWaBayanDatabase> {

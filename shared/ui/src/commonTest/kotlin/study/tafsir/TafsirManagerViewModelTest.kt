@@ -34,6 +34,7 @@ internal class TafsirManagerViewModelTest : MainDispatcherTest() {
             val expected =
                 mapOf(
                     TafsirOperationException.Reason.SourceUnavailable to TafsirManagerMessage.SourceUnavailable,
+                    TafsirOperationException.Reason.Network to TafsirManagerMessage.Network,
                     TafsirOperationException.Reason.InvalidFile to TafsirManagerMessage.InvalidFile,
                     TafsirOperationException.Reason.Storage to TafsirManagerMessage.DownloadFailed,
                 )

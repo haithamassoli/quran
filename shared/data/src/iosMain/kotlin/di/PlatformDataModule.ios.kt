@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.BUNDLED_TAFSIRS_DIRECTORY
 import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
+import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
@@ -43,11 +44,13 @@ internal actual fun platformDataModule(): Module =
             }
             directory
         }
-        // A development build may bundle the databases (QURAN_TAFSIRS_DIR, see the README); otherwise none exist.
+        // Development builds may supply local copies through QURAN_TAFSIRS_DIR.
         single<TafsirSource> {
-            DirectoryTafsirSource(files = get()) {
-                NSBundle.mainBundle.resourcePath?.let { "$it/$BUNDLED_TAFSIRS_DIRECTORY" }
-            }
+            val bundled =
+                DirectoryTafsirSource(files = get()) {
+                    NSBundle.mainBundle.resourcePath?.let { "$it/$BUNDLED_TAFSIRS_DIRECTORY" }
+                }
+            WahyTafsirSource(bundled)
         }
     }
 

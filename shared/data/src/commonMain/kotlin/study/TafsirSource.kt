@@ -1,11 +1,6 @@
 package com.haithamassoli.aywabayan.data.study
 
-/**
- * Where a downloadable tafsir is installed from. There is no download server yet, so for now the only sources
- * are files bundled into a development build (see "Downloadable tafsirs" in the README); a production build
- * has none, and the books read as unavailable instead of offering a download that cannot work. A network
- * source will implement this interface too.
- */
+/** Supplies a standalone database, either from a bundled file or from a download. */
 internal interface TafsirSource {
     /** Whether this source can provide the database of [slug]. */
     suspend fun has(slug: String): Boolean
@@ -15,7 +10,7 @@ internal interface TafsirSource {
      * `0f..1f`. Cancellable between chunks.
      *
      * @throws TafsirOperationException with [TafsirOperationException.Reason.SourceUnavailable] when the source
-     *   has no such book.
+     *   has no such book, Network on a failed request or InvalidFile on an invalid response.
      * @throws TafsirFileException when reading or writing fails.
      */
     suspend fun copyTo(
