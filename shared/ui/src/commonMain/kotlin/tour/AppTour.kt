@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.tour
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,8 +72,14 @@ internal fun AppTour(
     val page = pager.currentPage
     val last = page == Lesson.entries.lastIndex
 
+    val motion = MaterialTheme.motionScheme
+
     fun move(delta: Int) {
-        if (!pager.isScrollInProgress) scope.launch { pager.animateScrollToPage(page + delta) }
+        if (!pager.isScrollInProgress) {
+            scope.launch {
+                pager.animateScrollToPage(page + delta, animationSpec = motion.defaultSpatialSpec())
+            }
+        }
     }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -94,14 +102,16 @@ internal fun AppTour(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (page > 0) {
-                    TextButton(onClick = { move(-1) }) {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { move(-1) }) {
                         Text(stringResource(Res.string.tour_previous), fontSize = 17.sp)
                     }
                 }
                 val finish = if (replay) Res.string.tour_done else Res.string.tour_start
                 Button(
                     onClick = { if (last) onClose() else move(1) },
-                    modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = ButtonDefaults.MediumContainerHeight),
+                    shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                    contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
                 ) {
                     Text(stringResource(if (last) finish else Res.string.tour_next), fontSize = 18.sp)
                 }
@@ -125,7 +135,9 @@ private fun TourHeader(onClose: () -> Unit) {
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
         )
-        TextButton(onClick = onClose) { Text(stringResource(Res.string.tour_skip), fontSize = 15.sp) }
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = onClose) {
+            Text(stringResource(Res.string.tour_skip), fontSize = 15.sp)
+        }
     }
 }
 
@@ -145,8 +157,7 @@ private fun LessonContent(lesson: Lesson) {
                 heading()
                 liveRegion = LiveRegionMode.Polite
             },
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
             color = colors.text,
             textAlign = TextAlign.Center,
         )
@@ -176,8 +187,10 @@ private fun Progress(page: Int) {
     ) {
         repeat(Lesson.entries.size) { index ->
             val selected = index == page
-            val width by animateDpAsState(if (selected) 24.dp else 7.dp)
-            Spacer(Modifier.size(width, 7.dp).background(if (selected) colors.tint else colors.separator, CircleShape))
+            val motion = MaterialTheme.motionScheme
+            val width by animateDpAsState(if (selected) 24.dp else 7.dp, motion.fastSpatialSpec())
+            val color by animateColorAsState(if (selected) colors.tint else colors.separator, motion.fastEffectsSpec())
+            Spacer(Modifier.size(width, 7.dp).background(color, CircleShape))
         }
     }
 }

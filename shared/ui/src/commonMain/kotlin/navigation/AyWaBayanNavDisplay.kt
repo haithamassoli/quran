@@ -1,5 +1,11 @@
 package com.haithamassoli.aywabayan.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -20,7 +26,18 @@ import com.haithamassoli.aywabayan.ui.tour.AppTour
 internal fun AyWaBayanNavDisplay() {
     val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
 
+    // Keep predictive back under platform control. For ordinary pushes and pops only the new
+    // destination scales, so the printed page underneath stays still.
+    val motion = MaterialTheme.motionScheme
     NavDisplay(
+        transitionSpec = {
+            val enter = scaleIn(motion.defaultSpatialSpec(), initialScale = ENTER_SCALE)
+            (fadeIn(motion.defaultEffectsSpec()) + enter) togetherWith fadeOut(motion.fastEffectsSpec())
+        },
+        popTransitionSpec = {
+            fadeIn(motion.defaultEffectsSpec()) togetherWith
+                (fadeOut(motion.fastEffectsSpec()) + scaleOut(motion.defaultSpatialSpec(), targetScale = ENTER_SCALE))
+        },
         backStack = backStack,
         onBack = { backStack.pop() },
         // Scope saved state and view models to the back stack entry, so they are cleared when it is popped.
@@ -69,3 +86,5 @@ internal fun AyWaBayanNavDisplay() {
 private fun NavBackStack<NavKey>.pop() {
     if (size > 1) removeAt(lastIndex)
 }
+
+private const val ENTER_SCALE = 0.96f

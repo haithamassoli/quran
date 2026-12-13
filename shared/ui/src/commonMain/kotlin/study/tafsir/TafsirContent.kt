@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +28,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
@@ -81,7 +83,7 @@ internal fun TafsirContent(
                 title = {
                     Text(
                         text = stringResource(Res.string.study_tafsir_title, ayah.arabicReference()),
-                        fontSize = 22.sp,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = colors.text,
                     )
                 },
@@ -90,7 +92,7 @@ internal fun TafsirContent(
                 },
                 actions = {
                     CompositionLocalProvider(LocalContentColor provides colors.tint) {
-                        IconButton(onClick = onOpenManager) {
+                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onOpenManager) {
                             Icon(
                                 painter = painterResource(Res.drawable.ic_add),
                                 contentDescription = stringResource(Res.string.study_tafsir_manager_button),
@@ -106,7 +108,7 @@ internal fun TafsirContent(
         when (state) {
             TafsirUiState.Loading -> {
                 Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = colors.tint)
+                    LoadingIndicator(color = colors.tint)
                 }
             }
 
@@ -170,7 +172,7 @@ private fun TafsirBody(
         if (parsing) {
             item(key = "$selected:parsing", contentType = "parsing") {
                 SectionSlice(first = author == null, last = true, gap = author != null) {
-                    CircularProgressIndicator(
+                    LoadingIndicator(
                         color = colors.tint,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
                     )
@@ -247,7 +249,7 @@ private fun IssuesCard(
                     color = colors.secondaryText,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = if (issue.damaged) onOpenManager else onRetry) {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = if (issue.damaged) onOpenManager else onRetry) {
                     val action =
                         if (issue.damaged) Res.string.study_tafsir_issue_manage else Res.string.study_tafsir_issue_retry
                     Text(stringResource(action), color = colors.tint)

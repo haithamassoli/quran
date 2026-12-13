@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -124,7 +125,7 @@ private fun RecentReadingRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onDelete != null) {
-            IconButton(onClick = onDelete) {
+            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_remove_circle),
                     contentDescription = stringResource(Res.string.recent_remove, title),

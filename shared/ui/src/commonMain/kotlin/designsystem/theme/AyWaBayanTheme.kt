@@ -1,7 +1,8 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,6 +10,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -47,15 +49,21 @@ fun AyWaBayanTheme(
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
-    val typography = remember(layoutDirection) { Typography().withContentDirection(layoutDirection) }
+    val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
     CompositionLocalProvider(LocalAyahColors provides ayahColors(dark, blackBackground)) {
-        MaterialTheme(
+        MaterialExpressiveTheme(
+            motionScheme = MotionScheme.expressive(),
             colorScheme = if (dark) DarkColors else LightColors,
             typography = typography,
             content = content,
         )
     }
 }
+
+// The shorter Typography constructor defaults emphasized styles to the regular ones. The font-family
+// overload resolves both sets of Material type tokens, using the platform font for Arabic.
+internal fun expressiveTypography(layoutDirection: LayoutDirection): Typography =
+    Typography(fontFamily = FontFamily.Default).withContentDirection(layoutDirection)
 
 /**
  * [this] typography with every style taking its paragraph direction from its own text, while staying on the side
@@ -72,7 +80,7 @@ fun AyWaBayanTheme(
  * alignment and Android's view gravity do. MaterialTheme provides [Typography.bodyLarge] as `LocalTextStyle`, so
  * plain `Text`s get these defaults too; a text that sets its own style or alignment keeps it.
  */
-internal fun Typography.withContentDirection(layoutDirection: LayoutDirection): Typography {
+private fun Typography.withContentDirection(layoutDirection: LayoutDirection): Typography {
     val paragraph =
         TextStyle(
             textDirection = TextDirection.Content,
@@ -94,5 +102,20 @@ internal fun Typography.withContentDirection(layoutDirection: LayoutDirection): 
         labelLarge = labelLarge.merge(paragraph),
         labelMedium = labelMedium.merge(paragraph),
         labelSmall = labelSmall.merge(paragraph),
+        displayLargeEmphasized = displayLargeEmphasized.merge(paragraph),
+        displayMediumEmphasized = displayMediumEmphasized.merge(paragraph),
+        displaySmallEmphasized = displaySmallEmphasized.merge(paragraph),
+        headlineLargeEmphasized = headlineLargeEmphasized.merge(paragraph),
+        headlineMediumEmphasized = headlineMediumEmphasized.merge(paragraph),
+        headlineSmallEmphasized = headlineSmallEmphasized.merge(paragraph),
+        titleLargeEmphasized = titleLargeEmphasized.merge(paragraph),
+        titleMediumEmphasized = titleMediumEmphasized.merge(paragraph),
+        titleSmallEmphasized = titleSmallEmphasized.merge(paragraph),
+        bodyLargeEmphasized = bodyLargeEmphasized.merge(paragraph),
+        bodyMediumEmphasized = bodyMediumEmphasized.merge(paragraph),
+        bodySmallEmphasized = bodySmallEmphasized.merge(paragraph),
+        labelLargeEmphasized = labelLargeEmphasized.merge(paragraph),
+        labelMediumEmphasized = labelMediumEmphasized.merge(paragraph),
+        labelSmallEmphasized = labelSmallEmphasized.merge(paragraph),
     )
 }

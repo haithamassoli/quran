@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -107,7 +108,11 @@ internal fun TourExample(lesson: Lesson) {
                 color = colors.secondaryGroupedBackground,
                 border = BorderStroke(1.dp, colors.separator),
             ) {
-                Crossfade(active, Modifier.clearAndSetSemantics {}) { shown ->
+                Crossfade(
+                    active,
+                    Modifier.clearAndSetSemantics {},
+                    MaterialTheme.motionScheme.defaultEffectsSpec(),
+                ) { shown ->
                     ExamplePage(lesson, shown, marked)
                 }
             }

@@ -1,26 +1,15 @@
 package com.haithamassoli.aywabayan.ui.index
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_index
@@ -45,46 +34,30 @@ internal enum class IndexTab(
     NOTES(Res.string.saved_notes, Res.drawable.ic_note),
 }
 
-/** Ayah's drawer bottom navigation (MDC `BottomNavigationView`): 56 dp, labelled, accent on the selected tab. */
+/** Keep all four destinations labelled even when the drawer itself is narrow. */
 @Composable
 internal fun IndexBottomBar(
     selected: IndexTab,
     onSelect: (IndexTab) -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.background, shadowElevation = 8.dp) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .height(56.dp)
-                    .selectableGroup(),
-        ) {
-            IndexTab.entries.forEach { tab ->
-                val color =
-                    if (tab == selected) {
-                        AyWaBayanThemeTokens.colors.tint
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    }
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .selectable(selected = tab == selected, onClick = { onSelect(tab) }, role = Role.Tab),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(tab.icon),
-                        contentDescription = null,
-                        tint = color,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Text(text = stringResource(tab.label), color = color, fontSize = 12.sp, maxLines = 1)
-                }
-            }
+    val scheme = MaterialTheme.colorScheme
+    val colors =
+        ShortNavigationBarItemDefaults.colors(
+            selectedIndicatorColor = scheme.primaryContainer,
+            selectedIconColor = scheme.onPrimaryContainer,
+            selectedTextColorTopIconPosition = scheme.primary,
+            unselectedIconColor = scheme.onSurface,
+            unselectedTextColor = scheme.onSurface,
+        )
+    ShortNavigationBar(containerColor = scheme.surfaceContainerHigh) {
+        IndexTab.entries.forEach { tab ->
+            ShortNavigationBarItem(
+                selected = tab == selected,
+                onClick = { onSelect(tab) },
+                icon = { Icon(painterResource(tab.icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                label = { Text(stringResource(tab.label)) },
+                colors = colors,
+            )
         }
     }
 }

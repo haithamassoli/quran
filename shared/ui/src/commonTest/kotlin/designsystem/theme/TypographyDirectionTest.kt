@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 
 class TypographyDirectionTest {
     private val Typography.styles
@@ -27,11 +28,26 @@ class TypographyDirectionTest {
                 labelLarge,
                 labelMedium,
                 labelSmall,
+                displayLargeEmphasized,
+                displayMediumEmphasized,
+                displaySmallEmphasized,
+                headlineLargeEmphasized,
+                headlineMediumEmphasized,
+                headlineSmallEmphasized,
+                titleLargeEmphasized,
+                titleMediumEmphasized,
+                titleSmallEmphasized,
+                bodyLargeEmphasized,
+                bodyMediumEmphasized,
+                bodySmallEmphasized,
+                labelLargeEmphasized,
+                labelMediumEmphasized,
+                labelSmallEmphasized,
             )
 
     @Test
     fun everyStyleTakesItsDirectionFromItsText() {
-        for (style in Typography().withContentDirection(LayoutDirection.Rtl).styles) {
+        for (style in expressiveTypography(LayoutDirection.Rtl).styles) {
             assertEquals(TextDirection.Content, style.textDirection)
         }
     }
@@ -39,17 +55,23 @@ class TypographyDirectionTest {
     // The right edge is where TextAlign.Start put every text while the layout forced right-to-left paragraphs.
     @Test
     fun everyStyleStaysOnTheStartSideOfTheLayout() {
-        for (style in Typography().withContentDirection(LayoutDirection.Rtl).styles) {
+        for (style in expressiveTypography(LayoutDirection.Rtl).styles) {
             assertEquals(TextAlign.Right, style.textAlign)
         }
-        for (style in Typography().withContentDirection(LayoutDirection.Ltr).styles) {
+        for (style in expressiveTypography(LayoutDirection.Ltr).styles) {
             assertEquals(TextAlign.Left, style.textAlign)
         }
     }
 
     @Test
+    fun emphasizedTitlesKeepTheirDistinctWeight() {
+        val typography = expressiveTypography(LayoutDirection.Rtl)
+        assertNotEquals(typography.titleLarge.fontWeight, typography.titleLargeEmphasized.fontWeight)
+    }
+
+    @Test
     fun theMaterialSizesAreKept() {
-        val adjusted = Typography().withContentDirection(LayoutDirection.Rtl)
+        val adjusted = expressiveTypography(LayoutDirection.Rtl)
         assertEquals(Typography().bodyLarge.fontSize, adjusted.bodyLarge.fontSize)
         assertEquals(16.sp, adjusted.bodyLarge.fontSize)
     }

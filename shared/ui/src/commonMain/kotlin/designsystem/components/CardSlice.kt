@@ -5,7 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -49,20 +50,19 @@ internal fun CardSlice(
 }
 
 /** The shape of a card slice: the card's rounded corners on the sides of it that are the card's edges. */
-internal fun cardSliceShape(
+@Composable
+private fun cardSliceShape(
     first: Boolean,
     last: Boolean,
-): Shape =
-    when {
-        first && last -> WholeCard
-        first -> TopSlice
-        last -> BottomSlice
+): Shape {
+    val card = MaterialTheme.shapes.large
+    val square = CornerSize(0.dp)
+    return when {
+        first && last -> card
+        first -> card.copy(bottomStart = square, bottomEnd = square)
+        last -> card.copy(topStart = square, topEnd = square)
         else -> RectangleShape
     }
+}
 
-/** Ayah's cards use Material's default card corner. */
-private val CardCorner = 12.dp
 private val CardPadding = 16.dp
-private val WholeCard = RoundedCornerShape(CardCorner)
-private val TopSlice = RoundedCornerShape(topStart = CardCorner, topEnd = CardCorner)
-private val BottomSlice = RoundedCornerShape(bottomStart = CardCorner, bottomEnd = CardCorner)

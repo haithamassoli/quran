@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -12,8 +10,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,12 +20,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,8 +41,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,15 +64,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/*
- * The reader chrome: overlays that slide in and out over the page without moving it (Ayah's `MainActivity.z`:
- * 250 ms, AccelerateDecelerate, the top bar up and the bottom bar down, both fading).
- */
-
-private val BarEasing = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
-private const val BAR_ANIMATION_MILLIS = 250
-
-/** Height of both bars, without the system bar under them. */
+/** The bars slide over a stationary page. System bar insets are added outside this height. */
 internal val BarHeight = 56.dp
 
 /**
@@ -94,11 +84,12 @@ internal fun ReaderTopBar(
     title: (@Composable () -> Unit)? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
+    val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = slideInVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeIn(barTween()),
-        exit = slideOutVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { -it } + fadeOut(barTween()),
+        enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
+        exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
     ) {
         // Laid out left to right on purpose: the index button stays on the drawer's (right) side.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -109,7 +100,8 @@ internal fun ReaderTopBar(
                         .background(AyWaBayanThemeTokens.colors.quranBars)
                         .consumeTaps()
                         .windowInsetsPadding(WindowInsets.stableStatusBars)
-                        .height(BarHeight),
+                        .height(BarHeight)
+                        .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
@@ -125,10 +117,8 @@ internal fun ReaderTopBar(
 }
 
 /**
- * The bottom bar: a 56 dp row in `quranSecondaryBackground`, extended under the navigation bar, holding the
- * page slider. While the slider is dragged, a card
- * above the bar names the surahs, page and juz it would open, and a light tick is felt each time the thumb
- * crosses into another surah.
+ * The page slider floats clear of the navigation bar. While dragging, a card above the slider names the
+ * surahs, page and juz it would open, and a light tick is felt each time the thumb crosses into another surah.
  *
  * @param currentPage read only here, so that turning a page recomposes the slider and not the whole reader.
  * @param guide the surahs and juz of each page; while `null` (still loading, or unreadable) the card names
@@ -142,24 +132,32 @@ internal fun ReaderBottomBar(
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = slideInVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { 2 * it } + fadeIn(barTween()),
-        exit = slideOutVertically(tween(BAR_ANIMATION_MILLIS, easing = BarEasing)) { 2 * it } + fadeOut(barTween()),
+        enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
+        exit = slideOutVertically(motion.defaultSpatialSpec()) { it } + fadeOut(motion.defaultEffectsSpec()),
     ) {
         var previewPage by remember { mutableStateOf<Int?>(null) }
         val haptics = LocalHapticFeedback.current
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier =
+                Modifier
+                    .windowInsetsPadding(WindowInsets.stableNavigationBars)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             previewPage?.let { PagePreviewCard(it, guide) }
-            Box(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(AyWaBayanThemeTokens.colors.quranSecondaryBackground)
-                        .consumeTaps()
-                        .windowInsetsPadding(WindowInsets.stableNavigationBars)
-                        .height(BarHeight),
+            HorizontalFloatingToolbar(
+                expanded = true,
+                modifier = Modifier.height(BarHeight).consumeTaps(),
+                colors =
+                    FloatingToolbarDefaults.standardFloatingToolbarColors(
+                        toolbarContainerColor = AyWaBayanThemeTokens.colors.quranSecondaryBackground,
+                    ),
+                contentPadding = PaddingValues(horizontal = 24.dp),
+                expandedShadowElevation = 3.dp,
             ) {
                 PageSlider(
                     page = currentPage(),
@@ -171,15 +169,11 @@ internal fun ReaderBottomBar(
                         previewPage = page
                     },
                     onPageSelected = onNavigateToPage,
-                    modifier = Modifier.align(Alignment.Center).padding(horizontal = SliderInset),
                 )
             }
         }
     }
 }
-
-/** Horizontal inset of the slider track, measured on Ayah (about 64 dp on each side). */
-private val SliderInset = 64.dp
 
 /**
  * The slider's preview of [page]: the names of its surahs over «الصفحة ٥٠ · الجزء ٣». A page holding several
@@ -206,31 +200,27 @@ private fun PagePreviewCard(
                 .padding(bottom = 8.dp)
                 .width(264.dp)
                 .heightIn(min = 72.dp)
-                .background(colors.quranSecondaryBackground, RoundedCornerShape(12.dp))
+                .background(colors.quranSecondaryBackground, MaterialTheme.shapes.extraLarge)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         if (surahNames.isEmpty()) {
-            Text(text = pageLine, color = colors.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = pageLine, color = colors.text, style = MaterialTheme.typography.titleMediumEmphasized)
         } else {
             BasicText(
                 text = surahNames.joinToString(SURAH_SEPARATOR),
                 style =
-                    TextStyle(
+                    MaterialTheme.typography.titleMediumEmphasized.copy(
                         color = colors.text,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
-                        // BasicText does not read the theme's text style (see AyWaBayanTheme), so it takes the
-                        // direction of its text here as every other text of the app does.
                         textDirection = TextDirection.Content,
                     ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 18.sp),
             )
-            Text(text = pageLine, color = colors.secondaryText, fontSize = 14.sp)
+            Text(text = pageLine, color = colors.text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -243,17 +233,14 @@ private fun BarButton(
     label: StringResource,
     onClick: () -> Unit,
 ) {
-    // 56 dp wide so the glyph centre sits 28 dp from the screen edge, like Ayah's toolbar items.
     IconButton(
         onClick = onClick,
-        modifier = Modifier.width(BarHeight),
+        shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
     ) {
-        Icon(painterResource(icon), contentDescription = stringResource(label), modifier = Modifier.size(28.dp))
+        Icon(painterResource(icon), contentDescription = stringResource(label), modifier = Modifier.size(24.dp))
     }
 }
 
 /** Keeps taps on a bar from reaching the page below, where a tap toggles the bars. */
 internal fun Modifier.consumeTaps(): Modifier = pointerInput(Unit) { detectTapGestures {} }
-
-private fun <T> barTween() = tween<T>(BAR_ANIMATION_MILLIS, easing = BarEasing)

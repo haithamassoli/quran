@@ -1,38 +1,32 @@
 package com.haithamassoli.aywabayan.ui.search
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,55 +36,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
-import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
-import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
-import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
-import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.search_clear
 import com.haithamassoli.aywabayan.ui.resources.search_failed
 import com.haithamassoli.aywabayan.ui.resources.search_hint
 import com.haithamassoli.aywabayan.ui.resources.search_no_results
-import com.haithamassoli.aywabayan.ui.resources.search_section
-import com.haithamassoli.aywabayan.ui.resources.search_section_ayahs
-import com.haithamassoli.aywabayan.ui.resources.search_section_juz
-import com.haithamassoli.aywabayan.ui.resources.search_section_pages
-import com.haithamassoli.aywabayan.ui.resources.search_section_quarters
-import com.haithamassoli.aywabayan.ui.resources.search_section_surahs
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-/*
- * The reader's search, laid over the whole reader like Ayah's expanded `SearchView` (`menu/main.xml`,
- * `SearchResultsView`): the top bar turns into the search field with a back arrow, and the results fill the rest
- * of the screen. Until something is typed, the page stays visible under the dialog scrim. A row is Ayah's
- * `index_simple_row_item`: a bold title and the page on one line, the Quran text under them in the Hafs font.
- */
-
-private val BarHeight = 56.dp
 
 /**
  * Whether the search in this state hides the whole page under it. Everything but the scrim of [SearchUiState.Idle]
@@ -120,7 +85,9 @@ internal fun ReaderSearch(
 
     // Touches end here: under the search the page would turn, toggle the bars or open a sheet.
     Column(modifier.fillMaxSize().consumeTouches()) {
+        val current = state()
         SearchField(
+            hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
             initialQuery = query,
             onQueryChange = viewModel::onQueryChange,
             onClose = onClose,
@@ -130,13 +97,13 @@ internal fun ReaderSearch(
             },
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (val current = state()) {
+            when (current) {
                 SearchUiState.Idle -> {
                     Scrim(onClose)
                 }
 
                 SearchUiState.Loading -> {
-                    Message { CircularProgressIndicator(color = AyWaBayanThemeTokens.colors.tint) }
+                    Message { LoadingIndicator() }
                 }
 
                 SearchUiState.Failed -> {
@@ -162,6 +129,7 @@ internal fun ReaderSearch(
 @Composable
 private fun SearchField(
     initialQuery: String,
+    hasResults: Boolean,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
@@ -173,84 +141,63 @@ private fun SearchField(
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onQueryChange) }
     LaunchedEffect(focus) { focus.requestFocus() }
 
-    Row(
+    val hint = stringResource(Res.string.search_hint)
+    val motion = MaterialTheme.motionScheme
+    val scheme = MaterialTheme.colorScheme
+    // The reader controls expansion so an empty query can still reveal the page under the scrim.
+    SearchBarDefaults.InputField(
+        textFieldState = field,
+        searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded),
+        onSearch = {
+            keyboard?.hide()
+            onSubmit()
+        },
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(colors.quranBars)
+                .background(colors.groupedBackground)
                 .windowInsetsPadding(WindowInsets.statusBars)
-                .height(BarHeight),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(BarHeight), contentAlignment = Alignment.Center) {
-            BackButton(onClick = onClose, tint = colors.tint)
-        }
-        val hint = stringResource(Res.string.search_hint)
-        BasicTextField(
-            state = field,
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .focusRequester(focus)
-                    .semantics { contentDescription = hint },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            textStyle =
-                TextStyle(
-                    color = colors.text,
-                    fontSize = 18.sp,
-                    // BasicTextField does not read the theme's text style: a surah searched by its Latin name
-                    // gets its own direction (docs/rtl.md), and the text stays at the right edge, by the arrow.
-                    textDirection = TextDirection.Content,
-                    textAlign = TextAlign.Right,
-                ),
-            cursorBrush = SolidColor(colors.tint),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            onKeyboardAction = {
-                keyboard?.hide()
-                onSubmit()
-            },
-            decorator = { input -> FieldDecoration(hint.takeIf { field.text.isEmpty() }, input) },
-        )
-        Box(Modifier.width(BarHeight), contentAlignment = Alignment.Center) {
-            if (field.text.isNotEmpty()) {
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .focusRequester(focus)
+                .semantics {
+                    contentDescription = hint
+                    // The field is always expanded, even before it has suggestions to announce.
+                    if (!hasResults) stateDescription = ""
+                },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        colors =
+            SearchBarDefaults.inputFieldColors(
+                focusedPlaceholderColor = scheme.onSurface.copy(alpha = 0.76f),
+                unfocusedPlaceholderColor = scheme.onSurface.copy(alpha = 0.76f),
+                focusedContainerColor = scheme.surfaceContainerLowest,
+                unfocusedContainerColor = scheme.surfaceContainerLowest,
+            ),
+        // The editable field already announces this label, including after the placeholder disappears.
+        placeholder = { Text(hint, Modifier.clearAndSetSemantics {}, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { BackButton(onClick = onClose, tint = colors.tint) },
+        trailingIcon = {
+            AnimatedVisibility(
+                visible = field.text.isNotEmpty(),
+                enter = scaleIn(motion.fastSpatialSpec()) + fadeIn(motion.fastEffectsSpec()),
+                exit = scaleOut(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
+            ) {
                 ClearButton(onClick = {
                     field.setTextAndPlaceCursorAtEnd("")
                     focus.requestFocus()
                 })
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
 private fun ClearButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
         Icon(
             painter = painterResource(Res.drawable.ic_study_close),
             contentDescription = stringResource(Res.string.search_clear),
-            tint = AyWaBayanThemeTokens.colors.secondaryText,
+            tint = MaterialTheme.colorScheme.onSurface,
         )
-    }
-}
-
-/** The hint under the input while the field is empty; the input is as wide as the field (see [SearchField]). */
-@Composable
-private fun FieldDecoration(
-    hint: String?,
-    input: @Composable () -> Unit,
-) {
-    // The input is as wide as the field, so that its right alignment puts the text by the arrow.
-    Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) {
-        if (hint != null) {
-            Text(
-                text = hint,
-                color = AyWaBayanThemeTokens.colors.searchHint,
-                fontSize = 18.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        input()
     }
 }
 
@@ -281,7 +228,7 @@ private fun Message(content: @Composable () -> Unit) {
 
 @Composable
 private fun MessageText(text: String) {
-    Text(text = text, color = AyWaBayanThemeTokens.colors.tertiaryText, fontSize = 15.sp, textAlign = TextAlign.Center)
+    Text(text = text, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
 }
 
 /** Consumes every touch that reaches it, after its children had theirs. */

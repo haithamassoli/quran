@@ -1,15 +1,23 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,10 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -92,16 +97,32 @@ internal fun ModeTitle(
     select: (ReaderMode) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    val tint = AyWaBayanThemeTokens.colors.tint
+    val tint = MaterialTheme.colorScheme.onPrimaryContainer
+    val rotation by animateFloatAsState(if (open) -DOWN else DOWN, MaterialTheme.motionScheme.fastSpatialSpec())
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TextButton(onClick = { open = true }) {
+            FilledTonalButton(
+                onClick = { open = true },
+                shapes = ButtonDefaults.shapes(),
+                colors =
+                    ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = tint,
+                    ),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
                 if (mode == ReaderMode.TAFSIR) {
                     ModeIcon(mode, tint, stringResource(mode.label))
                 } else {
-                    Text(stringResource(mode.label), color = tint)
+                    Text(
+                        stringResource(mode.label),
+                        modifier = Modifier.weight(1f, fill = false),
+                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
-                Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(DOWN), tint = tint)
+                Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(rotation))
             }
             ModeMenu(open, mode, { open = false }) { choice ->
                 open = false
@@ -120,26 +141,29 @@ private fun ModeMenu(
     select: (ReaderMode) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    DropdownMenu(expanded = open, onDismissRequest = dismiss) {
-        ReaderMode.entries.forEach { mode ->
-            val chosen = mode == selected
-            DropdownMenuItem(
-                text = { Text(stringResource(mode.label)) },
-                onClick = { select(mode) },
-                modifier =
-                    Modifier.semantics {
-                        role = Role.RadioButton
-                        this.selected = chosen
+    DropdownMenuPopup(
+        expanded = open,
+        onDismissRequest = dismiss,
+        modifier = Modifier.verticalScroll(rememberScrollState()),
+    ) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+            ReaderMode.entries.forEachIndexed { index, mode ->
+                val chosen = mode == selected
+                SelectableDropdownMenuItem(
+                    selected = chosen,
+                    onClick = { select(mode) },
+                    text = { Text(stringResource(mode.label)) },
+                    shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),
+                    leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
+                    trailingContent = {
+                        if (chosen) {
+                            Icon(painterResource(Res.drawable.ic_check), null, tint = colors.tint)
+                        } else {
+                            Spacer(Modifier.width(24.dp))
+                        }
                     },
-                leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.secondaryText) },
-                trailingIcon = {
-                    if (chosen) {
-                        Icon(painterResource(Res.drawable.ic_check), null, tint = colors.tint)
-                    } else {
-                        Spacer(Modifier.width(24.dp))
-                    }
-                },
-            )
+                )
+            }
         }
     }
 }

@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +21,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,6 +86,7 @@ internal fun PackGate(
                     ReportFullyDrawnWhen(true)
                     Problem(stringResource(Res.string.pack_failed_title), state.message)
                     Button(
+                        shapes = ButtonDefaults.shapes(),
                         onClick = onRetry,
                         colors =
                             ButtonDefaults.buttonColors(
@@ -109,9 +110,9 @@ private fun Preparing(progress: Float?) {
     val tint = AyWaBayanThemeTokens.colors.tint
     val track = AyWaBayanThemeTokens.colors.sliderTrack
     if (progress == null) {
-        CircularProgressIndicator(color = tint, trackColor = track)
+        ContainedLoadingIndicator()
     } else {
-        CircularProgressIndicator(progress = { progress }, color = tint, trackColor = track)
+        CircularWavyProgressIndicator(progress = { progress }, color = tint, trackColor = track)
     }
     Text(
         text = stringResource(Res.string.pack_preparing),
@@ -122,7 +123,7 @@ private fun Preparing(progress: Float?) {
     if (progress != null) {
         Text(
             text = stringResource(Res.string.pack_progress, (progress * 100).toInt().toArabicIndicDigits()),
-            color = AyWaBayanThemeTokens.colors.secondaryText,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
             fontSize = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
@@ -137,10 +138,14 @@ private fun Problem(
     Text(
         text = title,
         color = AyWaBayanThemeTokens.colors.text,
-        fontSize = 20.sp,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleLargeEmphasized,
         textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() },
     )
-    Text(text = body, color = AyWaBayanThemeTokens.colors.secondaryText, fontSize = 15.sp, textAlign = TextAlign.Center)
+    Text(
+        text = body,
+        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+    )
 }
