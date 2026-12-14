@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -18,10 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,8 +34,11 @@ import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_dial
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 /** The dial may scroll independently of the audio. Padding lets even the first and last station stop at centre. */
 @Composable
@@ -38,8 +46,10 @@ internal fun SurahDial(
     playing: Int,
     select: (Int) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     val list = rememberLazyListState(initialFirstVisibleItemIndex = playing - 1)
     val scope = rememberCoroutineScope()
+    DialDetents(list)
     LaunchedEffect(playing) { list.animateScrollToItem(playing - 1) }
     Column(
         Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -63,6 +73,7 @@ internal fun SurahDial(
                         modifier =
                             Modifier.width(spacing).selectable(current, role = Role.Button) {
                                 if (current) scope.launch { list.animateScrollToItem(playing - 1) }
+                                if (!current) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 select(surah.number)
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -89,6 +100,26 @@ internal fun SurahDial(
             }
         }
     }
+}
+
+/** A light tick for each surah the finger turns past, its fling included. The dial following the audio is silent. */
+@Composable
+private fun DialDetents(list: LazyListState) {
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(list, haptics) {
+        var byHand = false
+        launch { list.interactionSource.interactions.collect { if (it is DragInteraction.Start) byHand = true } }
+        launch { snapshotFlow { list.isScrollInProgress }.collect { if (!it) byHand = false } }
+        snapshotFlow { list.centred() }.distinctUntilChanged().drop(1).collect {
+            if (byHand) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+        }
+    }
+}
+
+/** The station nearest the needle. The content padding puts offset 0 at the first one's start. */
+private fun LazyListState.centred(): Int {
+    val stations = layoutInfo.visibleItemsInfo
+    return stations.minByOrNull { abs(it.offset) }?.index ?: firstVisibleItemIndex
 }
 
 @Composable

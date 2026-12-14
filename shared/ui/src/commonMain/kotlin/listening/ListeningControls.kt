@@ -30,6 +30,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -126,6 +129,7 @@ private fun PlayButton(
             state.failed -> Res.string.pack_retry
             else -> Res.string.listening_play
         }
+    val haptics = LocalHapticFeedback.current
     Box(
         Modifier
             .size(76.dp)
@@ -133,7 +137,10 @@ private fun PlayButton(
             .padding(6.dp)
             .clip(CircleShape)
             .background(Pearl)
-            .clickable(role = Role.Button, onClick = toggle),
+            .clickable(role = Role.Button) {
+                haptics.playbackToggled(state)
+                toggle()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -152,7 +159,14 @@ private fun StepButton(
     enabled: Boolean,
     step: () -> Unit,
 ) {
-    IconButton(onClick = step, enabled = enabled) {
+    val haptics = LocalHapticFeedback.current
+    IconButton(
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            step()
+        },
+        enabled = enabled,
+    ) {
         Icon(
             painterResource(if (previous) Res.drawable.ic_previous_ayah else Res.drawable.ic_next_ayah),
             stringResource(if (previous) Res.string.listening_previous_ayah else Res.string.listening_next_ayah),
@@ -162,12 +176,19 @@ private fun StepButton(
     }
 }
 
+/** Only the reader's own taps and drags are felt. The audio moving on by itself never vibrates. */
+internal fun HapticFeedback.playbackToggled(state: ListeningState) =
+    performHapticFeedback(if (state.playing) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+
+private const val MAX_DETENTS = 24
+
 /** A drag previews the destination; only releasing the slider interrupts the current audio request. */
 @Composable
 private fun AyahSlider(
     key: AyahKey,
     seek: (Int) -> Unit,
 ) {
+    val haptics = LocalHapticFeedback.current
     val count = key.surahInfo.ayahCount
     val slider = remember(key.surah) { SliderState(key.ayah.toFloat(), 0, 1f..count.toFloat()) }
     var dragging by remember(key.surah) { mutableStateOf(false) }
@@ -185,6 +206,11 @@ private fun AyahSlider(
         Slider(
             state = slider,
             onValueChange = { value: Float ->
+                // Al-Baqarah has 286 ayahs under one thumb: feel at most this many steps across the track.
+                val detent = { at: Float -> ((at - 1) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
+                if (detent(value) != detent(slider.value)) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                }
                 dragging = true
                 slider.value = value
             },
