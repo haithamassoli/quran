@@ -80,9 +80,9 @@ internal fun Context.showReminder(event: ReminderEvent) {
             .setWhen(event.atMillis)
             .setContentIntent(remindersLink())
             .setCategory(if (event.playsAsAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
-            // Android 16 bundles notifications without a group and mutes all but the first. The adhan would silence the
-            // Wasilah reminder after it. A group of its own lets each one sound before the system bundles them.
-            .setGroup(if (event.playsAsAlarm) event.title else null)
+            // Android 16 bundles notifications without a group and mutes all but the first: the adhan would silence the
+            // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.
+            .setGroup(event.title)
             .setAutoCancel(true)
             .setTimeoutAfter(TimeUnit.MINUTES.toMillis(15))
             .build()
