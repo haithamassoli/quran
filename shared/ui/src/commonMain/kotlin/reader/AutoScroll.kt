@@ -1,60 +1,76 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_pause
-import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.practice_faster
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
 import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_pause_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_scroll_speed
-import org.jetbrains.compose.resources.painterResource
+import com.haithamassoli.aywabayan.ui.resources.reader_stop_scroll
+import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** At normal speed each full page takes a minute, independent of screen density, rotation and frame rate. */
 internal class AutoScroll(
     private val list: LazyListState,
+    /** Outlives the list, which goes with the vertical layout: the next session keeps the reader's pace. */
+    private val pace: MutableIntState = mutableIntStateOf(NORMAL),
 ) {
     var playing by mutableStateOf(false)
         private set
-    var speed by mutableIntStateOf(NORMAL)
-        private set
+    val speed get() = pace.intValue
 
     val canStart get() = list.canScrollForward
     val canSlow get() = speed > STEP
     val canSpeedUp get() = speed < MAX_SPEED
 
     fun changeSpeed(faster: Boolean) {
-        speed = (speed + if (faster) STEP else -STEP).coerceIn(STEP, MAX_SPEED)
+        pace.intValue = (speed + if (faster) STEP else -STEP).coerceIn(STEP, MAX_SPEED)
     }
 
     fun start() {
         playing = canStart
+    }
+
+    /** A list just created for this session knows how far it can scroll only once it is laid out. */
+    suspend fun startWhenReady() {
+        snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        start()
     }
 
     fun stop() {
@@ -92,15 +108,56 @@ internal class AutoScroll(
         }
     }
 
-    private companion object {
+    companion object {
         // Tenths of normal speed, displayed in half steps from 0.5× through 3×.
         const val NORMAL = 10
-        const val STEP = 5
-        const val MAX_SPEED = 30
-        const val MINUTE_NANOS = 60_000_000_000f
+        private const val STEP = 5
+        private const val MAX_SPEED = 30
+        private const val MINUTE_NANOS = 60_000_000_000f
 
         // Never jump past a line to catch up after a stalled frame.
-        const val MAX_FRAME_NANOS = 100_000_000L
+        private const val MAX_FRAME_NANOS = 100_000_000L
+    }
+}
+
+/**
+ * One automatic scroll, from «تمرير» to ✕. The page scrolls vertically while it lasts, then returns to the reader's
+ * own direction. It comes back paused after the system restores the screen: nothing moves unless it was asked to.
+ */
+@Stable
+internal class ScrollSession(
+    active: MutableState<Boolean>,
+) {
+    var active by active
+        private set
+    private var starting by mutableStateOf(false)
+    private var running: AutoScroll? = null
+
+    fun begin() {
+        active = true
+        starting = true
+    }
+
+    fun end() {
+        active = false
+        starting = false
+        // A reader who always scrolls vertically keeps the list: ending the session must also stop it.
+        running?.stop()
+    }
+
+    /** The controls of the running session, for the foot of the page. */
+    fun controls(scroll: AutoScroll?): (@Composable () -> Unit)? =
+        scroll?.takeIf { active }?.let { { AutoScrollBar(it, ::end) } }
+
+    @Composable
+    fun StartEffect(scroll: AutoScroll?) {
+        LaunchedEffect(scroll, starting) {
+            running = scroll
+            if (scroll != null && starting) {
+                scroll.startWhenReady()
+                starting = false
+            }
+        }
     }
 }
 
@@ -117,35 +174,66 @@ internal fun AutoScrollEffect(
     }
 }
 
+/** Stays at the foot of the page for the whole session, so stopping never takes two taps. */
 @Composable
-internal fun AutoScrollControls(scroll: AutoScroll) {
+internal fun AutoScrollBar(
+    scroll: AutoScroll,
+    close: () -> Unit,
+) {
     val colors = AyWaBayanThemeTokens.colors
     val playing = scroll.playing
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = if (playing) scroll::stop else scroll::start,
+    SessionBar(close, stringResource(Res.string.reader_stop_scroll)) {
+        // Large text scrolls between the two buttons, which always stay in reach.
+        BoxWithConstraints(Modifier.weight(1f)) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()).widthIn(min = maxWidth),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(Res.string.reader_auto_scroll),
+                    color = colors.text,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                )
+                Pace(scroll)
+            }
+        }
+        SessionPlayButton(
+            playing,
+            stringResource(if (playing) Res.string.reader_pause_scroll else Res.string.reader_auto_scroll),
             enabled = playing || scroll.canStart,
-            shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.iconButtonColors(contentColor = colors.tint),
-        ) {
-            Icon(
-                painterResource(if (playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
-                stringResource(if (playing) Res.string.reader_pause_scroll else Res.string.reader_auto_scroll),
-            )
-        }
-        if (playing) {
-            TextButton(onClick = { scroll.changeSpeed(false) }, enabled = scroll.canSlow) {
-                Text(stringResource(Res.string.practice_slower))
-            }
-            Text(
-                stringResource(Res.string.reader_scroll_speed, secondsLabel(scroll.speed)),
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = colors.text,
-                style = MaterialTheme.typography.labelLargeEmphasized,
-            )
-            TextButton(onClick = { scroll.changeSpeed(true) }, enabled = scroll.canSpeedUp) {
-                Text(stringResource(Res.string.practice_faster))
-            }
-        }
+            onClick = if (playing) scroll::stop else scroll::start,
+        )
+    }
+}
+
+@Composable
+private fun Pace(scroll: AutoScroll) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PaceButton(Res.string.practice_slower, scroll.canSlow) { scroll.changeSpeed(false) }
+        Text(
+            stringResource(Res.string.reader_scroll_speed, secondsLabel(scroll.speed)),
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = AyWaBayanThemeTokens.colors.text,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+        )
+        PaceButton(Res.string.practice_faster, scroll.canSpeedUp) { scroll.changeSpeed(true) }
+    }
+}
+
+@Composable
+private fun PaceButton(
+    label: StringResource,
+    enabled: Boolean,
+    change: () -> Unit,
+) {
+    TextButton(
+        onClick = change,
+        enabled = enabled,
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
+        Text(stringResource(label))
     }
 }

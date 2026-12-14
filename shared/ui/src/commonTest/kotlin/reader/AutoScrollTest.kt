@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.mutableIntStateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,6 +22,13 @@ class AutoScrollTest {
         assertEquals(1200f, scroll.distance(1200, 20_000_000) * 3000, 0.001f)
         assertEquals(2400f, scroll.distance(2400, 10_000_000) * 6000, 0.001f)
         assertEquals(scroll.distance(1200, 100_000_000), scroll.distance(1200, 5_000_000_000))
+    }
+
+    @Test
+    fun theNextSessionKeepsThePace() {
+        val pace = mutableIntStateOf(AutoScroll.NORMAL)
+        ReaderPosition(ReadingAnchor(0), vertical = true, pace).autoScroll?.changeSpeed(faster = true)
+        assertEquals(15, ReaderPosition(ReadingAnchor(9), vertical = true, pace).autoScroll?.speed)
     }
 
     @Test

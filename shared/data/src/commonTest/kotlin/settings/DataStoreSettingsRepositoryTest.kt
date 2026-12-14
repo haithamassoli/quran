@@ -32,6 +32,10 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(true, DataStoreSettingsRepository(store).verticalScroll.first())
             repository.setVerticalScroll(false)
             assertEquals(false, DataStoreSettingsRepository(store).verticalScroll.first())
+
+            assertEquals(false, repository.barsIntroduced.first())
+            repository.introduceBars()
+            assertEquals(true, DataStoreSettingsRepository(store).barsIntroduced.first())
         }
 
     @Test

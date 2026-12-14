@@ -48,7 +48,8 @@ progress ring and Arabic percentage show determinate progress.
   then tap the microphone for a sample review. These are optional previews with no saved marks or microphone use.
   «السابق» and Back go to the previous step. «تخطّي الجولة» or «افتح المصحف» dismisses the tour across launches.
   Settings › «جولة في التطبيق» opens a replay immediately. «إنهاء الجولة» or skipping returns to Settings.
-- **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back.
+- **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
+  install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
@@ -59,13 +60,17 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
   bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
   topics of a page are shaded in turn.
-  Enable «التمرير العمودي» under «الإعدادات» › «الواجهة» for continuous upward swipes across pages. The page at
-  the centre is saved when scrolling stops. Disable it to resume horizontal turns on that page. The preference
-  survives relaunch and applies only to reading, leaving tafsir and memorization gestures unchanged.
-  In vertical reading and tajweed, tap ▶ «التمرير التلقائي» beside the page slider. «أبطأ» and «أسرع» change
-  the pace from ٠٫٥× to ٣× (١× is one page per minute). Tap the page to hide or show the bars during playback.
-  Pause with «إيقاف التمرير التلقائي» or drag the page. Opening search, the index, a sheet or another screen
-  stops scrolling, as does reaching the bottom of page 604. Playback never starts on its own.
+  Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
+  continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
+  resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
+  tafsir and memorization gestures unchanged.
+- **Automatic scroll (Android and iOS).** «تمرير» in the bottom bar starts it from either direction in reading and
+  tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
+  foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next
+  session keeps. Pause with «إيقاف التمرير التلقائي» or drag the page. Tap the page to show or hide the bars above
+  the controls. ✕ «إنهاء التمرير التلقائي», Back or another mode ends it, and a horizontal reader returns to
+  horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
+  reaching the bottom of page 604. It never starts or resumes on its own.
 - **Listening.** Tap «وضع القراءة» › «وضع الاستماع». Play the centred ayah, check its glow and the
   transition at the end, and scroll a long ayah such as 2:282. Drag the slider or step between ayahs.
   Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
@@ -83,8 +88,8 @@ progress ring and Arabic percentage show determinate progress.
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
   normal volume control. The system retains the buttons outside the reader and during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
-- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
-  the right. The current mode in the middle opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
+- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, the
+  current mode on the right. It opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
   one ticked and highlighted in the same colours as the mode button. In tafsir mode only the icon appears next
   to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
@@ -155,8 +160,14 @@ progress ring and Arabic percentage show determinate progress.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
-- **Bottom bar.** The floating slider «الانتقال إلى صفحة» fills from page 1 at its right end.
+- **Bottom bar (Android and iOS).** Docked to the foot of the screen: the slider «الانتقال إلى صفحة», which fills
+  from page 1 at its right end beside the page number, over four named buttons from the right: «الفهرس»,
+  «استماع», «تمرير» and «العرض». In the tafsir mode (without «تمرير») and on a phone held sideways it is one row of
+  icons around the slider.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
+- **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), the theme,
+  the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
+  settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. A short navigation bar has four tabs:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current

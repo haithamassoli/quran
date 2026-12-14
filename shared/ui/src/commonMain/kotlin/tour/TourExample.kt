@@ -50,7 +50,6 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.ic_search
@@ -177,7 +176,6 @@ private fun ReaderHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(Res.drawable.ic_reader_index), null, tint = colors.tint)
         TouchTarget(lesson == Lesson.STUDY && !active) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.reader_reading), fontSize = 13.sp, color = colors.text)

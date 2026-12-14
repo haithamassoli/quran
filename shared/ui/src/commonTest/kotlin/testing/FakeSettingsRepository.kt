@@ -62,6 +62,12 @@ internal class FakeSettingsRepository(
         verticalScroll.value = enabled
     }
 
+    override val barsIntroduced = MutableStateFlow(true)
+
+    override suspend fun introduceBars() {
+        barsIntroduced.value = true
+    }
+
     override val topicSections: Flow<Boolean> = topicSectionsState
 
     override suspend fun setTopicSections(enabled: Boolean) {

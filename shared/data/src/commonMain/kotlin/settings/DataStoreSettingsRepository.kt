@@ -172,9 +172,17 @@ private class DataStoreNavigationSettings(
         dataStore.edit { preferences -> preferences[VERTICAL_SCROLL] = enabled }
     }
 
+    override val barsIntroduced: Flow<Boolean> =
+        preferences.map { it[BARS_INTRODUCED] ?: false }.distinctUntilChanged()
+
+    override suspend fun introduceBars() {
+        dataStore.edit { it[BARS_INTRODUCED] = true }
+    }
+
     private companion object {
         val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
         val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
+        val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
     }
 }
 

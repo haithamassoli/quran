@@ -4,6 +4,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,10 +21,11 @@ import kotlinx.coroutines.flow.filterNotNull
 internal class ReaderPosition(
     initial: ReadingAnchor,
     vertical: Boolean,
+    pace: MutableIntState = mutableIntStateOf(AutoScroll.NORMAL),
 ) {
     val pager = PagerState(currentPage = initial.page) { Mushaf.PAGE_COUNT }
     val list = if (vertical) LazyListState(initial.first, initial.offset) else null
-    val autoScroll = list?.let { AutoScroll(it) }
+    val autoScroll = list?.let { AutoScroll(it, pace) }
     var settledPage by mutableIntStateOf(initial.page)
 
     val currentPage by derivedStateOf {
@@ -74,7 +76,8 @@ internal fun rememberReaderPosition(
 ): ReaderPosition {
     val vertical = verticalScroll && !tafsirMode && !practicing
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
-    val position = remember(vertical) { ReaderPosition(anchor, vertical) }
+    val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
+    val position = remember(vertical) { ReaderPosition(anchor, vertical, pace) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
             if (position.moving) return@snapshotFlow null

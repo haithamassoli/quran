@@ -16,6 +16,11 @@ interface ReaderNavigationSettings {
     val verticalScroll: Flow<Boolean>
 
     suspend fun setVerticalScroll(enabled: Boolean)
+
+    /** The reader has hidden the bars with a tap, so they know how to bring them back. */
+    val barsIntroduced: Flow<Boolean>
+
+    suspend fun introduceBars()
 }
 
 /** The reader's preferences, persisted on the device. */
