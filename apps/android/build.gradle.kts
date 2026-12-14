@@ -92,4 +92,8 @@ dependencies {
     // Compiles the baseline profile on install where the store does not (sideloads, local builds).
     implementation(libs.androidx.profileinstaller)
     baselineProfile(projects.apps.benchmark)
+    // AGP's built-in Kotlin support does not select the JUnit variant for local tests.
+    testImplementation(libs.kotlin.test) {
+        capabilities { requireCapability("org.jetbrains.kotlin:kotlin-test-framework-junit") }
+    }
 }

@@ -1,0 +1,110 @@
+package com.haithamassoli.aywabayan.reminders
+
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.edit
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+private const val DELIVER = "deliver"
+private const val PENDING = "pending"
+internal const val UPDATE_WIDGETS = "widgets"
+internal const val INCREMENT = "increment"
+
+// Serialise changes to the pending alarm and the counter, including rapid taps or permission changes.
+// No thread is held while idle. goAsync keeps the process alive until the receiver finishes.
+private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+internal fun reminderWork(block: () -> Unit) {
+    work.launch { block() }
+}
+
+internal fun BroadcastReceiver.receive(block: () -> Unit) {
+    val result = goAsync()
+    reminderWork {
+        try {
+            block()
+        } finally {
+            result.finish()
+        }
+    }
+}
+
+internal class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
+        receive {
+            when (intent.action) {
+                INCREMENT -> {
+                    context.incrementTasbih()
+                }
+
+                UPDATE_WIDGETS -> {
+                    context.refreshWidgets()
+                }
+
+                DELIVER -> {
+                    context.scheduleNext(deliverDue = true)
+                }
+
+                // Rebuild against the new clock on boot, update, time changes and exact-alarm grants.
+                else -> {
+                    context.scheduleNext()
+                    context.refreshWidgets()
+                }
+            }
+        }
+    }
+}
+
+internal fun Context.reminderIntent(action: String): PendingIntent =
+    PendingIntent.getBroadcast(
+        this,
+        0,
+        Intent(this, ReminderReceiver::class.java).setAction(action),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** Schedule only the next instant. Group simultaneous events and skip obsolete alerts after long delays. */
+internal fun Context.scheduleNext(deliverDue: Boolean = false) {
+    val alarms = getSystemService(AlarmManager::class.java)
+    val operation = reminderIntent(DELIVER)
+    val plan =
+        if (Reminders.enabled && getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+            val pending = if (deliverDue) reminderPreferences.getLong(PENDING, 0L) else null
+            planAlarm(System.currentTimeMillis(), pending, Reminders::events)
+        } else {
+            AlarmPlan()
+        }
+    if (plan.next == null) {
+        alarms.cancel(operation)
+    } else {
+        alarms.scheduleNotification(plan.next, operation)
+    }
+    reminderPreferences.edit { putLong(PENDING, plan.next ?: 0L) }
+    plan.due.forEach { showReminder(it) }
+}
+
+private fun AlarmManager.scheduleNotification(
+    at: Long,
+    operation: PendingIntent,
+) {
+    if (exactAllowed()) {
+        try {
+            setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+            return
+        } catch (_: SecurityException) {
+            // Access can change between checking and setting the alarm. Use the same inexact fallback.
+        }
+    }
+    setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+}

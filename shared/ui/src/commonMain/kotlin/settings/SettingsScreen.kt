@@ -27,6 +27,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.reminders_category
+import com.haithamassoli.aywabayan.ui.resources.reminders_summary
+import com.haithamassoli.aywabayan.ui.resources.reminders_title
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
@@ -56,6 +59,7 @@ import org.koin.compose.viewmodel.koinViewModel
 internal fun SettingsScreen(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
+    onOpenReminders: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -66,6 +70,83 @@ internal fun SettingsScreen(
     val memorization by viewModel.memorization.collectAsStateWithLifecycle()
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val version = appVersionName()
+
+    SettingsPage(stringResource(Res.string.settings_title), onBack) {
+        SettingsCategory(stringResource(Res.string.reminders_category))
+        SettingsRow(
+            title = stringResource(Res.string.reminders_title),
+            summary = stringResource(Res.string.reminders_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            onClick = onOpenReminders,
+        )
+
+        SettingsCategory(stringResource(Res.string.settings_category_interface))
+        ThemeSelector(selected = themeMode, onSelect = viewModel::setThemeMode)
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_black_background),
+            summary = stringResource(Res.string.settings_black_background_summary),
+            checked = blackBackground,
+            onCheckedChange = viewModel::setBlackBackground,
+        )
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_keep_awake),
+            summary = stringResource(Res.string.settings_keep_awake_summary),
+            checked = keepAwake,
+            onCheckedChange = viewModel::setKeepAwake,
+        )
+        if (volumeButtonsAvailable()) {
+            val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_volume_buttons),
+                summary = stringResource(Res.string.settings_volume_buttons_summary),
+                checked = enabled,
+                onCheckedChange = viewModel::setVolumeButtons,
+            )
+        }
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_vertical_scroll),
+            summary = stringResource(Res.string.settings_vertical_scroll_summary),
+            checked = verticalScroll,
+            onCheckedChange = viewModel::setVerticalScroll,
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+        )
+
+        SettingsCategory(stringResource(Res.string.settings_category_text))
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_topic_sections),
+            summary = stringResource(Res.string.settings_topic_sections_summary),
+            checked = topicSections,
+            onCheckedChange = viewModel::setTopicSections,
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        )
+
+        MemorizationSettings(memorization, viewModel::updateMemorization)
+
+        SettingsCategory(stringResource(Res.string.settings_category_other))
+        SettingsRow(
+            title = stringResource(Res.string.tour_title),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            onClick = onOpenTour,
+        )
+        SettingsRow(
+            title = stringResource(Res.string.settings_about),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            summary = stringResource(Res.string.settings_version, version),
+            onClick = { showAbout = true },
+        )
+    }
+
+    if (showAbout) {
+        AboutDialog(version = version, onDismiss = { showAbout = false })
+    }
+}
+
+@Composable
+internal fun SettingsPage(
+    title: String,
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
     val colors = AyWaBayanThemeTokens.colors
 
     Scaffold(
@@ -74,7 +155,7 @@ internal fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(Res.string.settings_title),
+                        title,
                         style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                 },
@@ -96,65 +177,8 @@ internal fun SettingsScreen(
                     .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            SettingsCategory(stringResource(Res.string.settings_category_interface))
-            ThemeSelector(selected = themeMode, onSelect = viewModel::setThemeMode)
-            SettingsSwitchRow(
-                title = stringResource(Res.string.settings_black_background),
-                summary = stringResource(Res.string.settings_black_background_summary),
-                checked = blackBackground,
-                onCheckedChange = viewModel::setBlackBackground,
-            )
-            SettingsSwitchRow(
-                title = stringResource(Res.string.settings_keep_awake),
-                summary = stringResource(Res.string.settings_keep_awake_summary),
-                checked = keepAwake,
-                onCheckedChange = viewModel::setKeepAwake,
-            )
-            if (volumeButtonsAvailable()) {
-                val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
-                SettingsSwitchRow(
-                    title = stringResource(Res.string.settings_volume_buttons),
-                    summary = stringResource(Res.string.settings_volume_buttons_summary),
-                    checked = enabled,
-                    onCheckedChange = viewModel::setVolumeButtons,
-                )
-            }
-            SettingsSwitchRow(
-                title = stringResource(Res.string.settings_vertical_scroll),
-                summary = stringResource(Res.string.settings_vertical_scroll_summary),
-                checked = verticalScroll,
-                onCheckedChange = viewModel::setVerticalScroll,
-                shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-            )
-
-            SettingsCategory(stringResource(Res.string.settings_category_text))
-            SettingsSwitchRow(
-                title = stringResource(Res.string.settings_topic_sections),
-                summary = stringResource(Res.string.settings_topic_sections_summary),
-                checked = topicSections,
-                onCheckedChange = viewModel::setTopicSections,
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            )
-
-            MemorizationSettings(memorization, viewModel::updateMemorization)
-
-            SettingsCategory(stringResource(Res.string.settings_category_other))
-            SettingsRow(
-                title = stringResource(Res.string.tour_title),
-                shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-                onClick = onOpenTour,
-            )
-            SettingsRow(
-                title = stringResource(Res.string.settings_about),
-                shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-                summary = stringResource(Res.string.settings_version, version),
-                onClick = { showAbout = true },
-            )
+            content()
         }
-    }
-
-    if (showAbout) {
-        AboutDialog(version = version, onDismiss = { showAbout = false })
     }
 }
 

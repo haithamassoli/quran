@@ -30,19 +30,41 @@ internal fun ConnectedChoices(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ConnectedToggles(
+        labels = labels,
+        isSelected = { it == selectedIndex },
+        onToggle = { if (it != selectedIndex) onSelect(it) },
+        modifier = modifier.selectableGroup(),
+        singleChoice = true,
+    )
+}
+
+/** Independent switches by default. [ConnectedChoices] gives the same buttons radio semantics. */
+@Composable
+internal fun ConnectedToggles(
+    labels: List<String>,
+    isSelected: (Int) -> Boolean,
+    onToggle: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    singleChoice: Boolean = false,
+) {
     Row(
-        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         labels.forEachIndexed { index, label ->
-            val checked = index == selectedIndex
+            val checked = isSelected(index)
             ToggleButton(
                 checked = checked,
-                onCheckedChange = { if (it) onSelect(index) },
+                onCheckedChange = { onToggle(index) },
                 modifier =
                     Modifier.weight(1f).fillMaxHeight().semantics {
-                        role = Role.RadioButton
-                        selected = checked
+                        if (singleChoice) {
+                            role = Role.RadioButton
+                            selected = checked
+                        } else {
+                            role = Role.Checkbox
+                        }
                     },
                 shapes =
                     when (index) {

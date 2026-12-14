@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_preview">تجربة الإشعار</string>
+    <string name="channel_mishary">أذان مشاري العفاسي</string>
+    <string name="channel_qatami">أذان ناصر القطامي</string>
+    <string name="channel_suraihi">أذان السريحي</string>
+    <string name="channel_tone">نغمة التذكير %1$s</string>
+    <string name="channel_default">تذكير بصوت الجهاز</string>
+    <string name="channel_silent">تذكير صامت</string>
+    <string name="channel_morning">أذكار الصباح</string>
+    <string name="channel_evening">أذكار المساء</string>
+    <string name="channel_after">أذكار بعد الصلاة</string>
+    <string name="channel_sleep">أذكار النوم</string>
+    <string name="channel_salawat">الصلاة على النبي</string>
+    <string name="channel_tasbih">التسبيح</string>
+    <string name="channel_istighfar">الاستغفار</string>
+    <string name="channel_dua">دعاء اليوم</string>
+    <string name="channel_wasilah">دعاء الوسيلة</string>
+    <string name="channel_iqama">الإقامة</string>
+    <string name="channel_before">التذكير قبل الأذان</string>
+</resources>

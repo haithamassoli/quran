@@ -2,4 +2,9 @@
 <resources>
     <!-- quranBackground of the dark theme in shared/ui. -->
     <color name="window_background">#19191B</color>
+    <color name="widget_background">#181F1D</color>
+    <color name="widget_foreground">#F1F7F4</color>
+    <color name="widget_secondary">#C2D3CC</color>
+    <color name="widget_accent">#91E0BD</color>
+    <color name="widget_button">#2D453B</color>
 </resources>

@@ -20,6 +20,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
+| `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker and home screen |
 | `shared/ui/.../settings` | settings screen, inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
@@ -48,7 +49,7 @@ progress ring and Arabic percentage show determinate progress.
   «السابق» and Back go to the previous step. «تخطّي الجولة» or «افتح المصحف» dismisses the tour across launches.
   Settings › «جولة في التطبيق» opens a replay immediately. «إنهاء الجولة» or skipping returns to Settings.
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back.
-- **There are no deep links or launch arguments.** The fastest way to a page: tap the page, tap «البحث», type the
+- **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
 - **Tafsir mode is remembered.** If the last session left it on, the app opens in it; tap «وضع التفسير» and choose «وضع القراءة» before checking the mushaf.
@@ -194,6 +195,31 @@ progress ring and Arabic percentage show determinate progress.
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».
+- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer follow
+  the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
+  method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
+  time zone. Compare them with local timetables. No location permission is needed.
+  - «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
+    «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
+    Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.
+  - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
+    returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
+    Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
+    within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - «الأدوات» › «معاينة الأدوات» displays the selected city's timetable, a working tasbih, today's dhikr
+    and today's dua without requiring notification access or a home-screen installation. Change the city and
+    toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
+    Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
+    the tap after 33. On iOS, return to the app to see taps made in the widget.
+  - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
+    on return from system settings. Android shows battery optimization, background restrictions and exact alarm
+    access. iOS shows Background App Refresh. Location and calendar are informational and never requested.
+    «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
+    countdown on iOS (on by default). The next prayer and schedule remain visible either way.
+  - «الأدوات» explains how to add the four home-screen widgets. Verify the next prayer, daily dhikr, daily dua,
+    and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
+    WidgetKit uses a 40-day snapshot. Open the app to refresh it. For iPhone signing, enable the same App Group
+    (`group.$(BUNDLE_ID)`) for the app and Widgets extension. See [audio credits](reminder-audio.md).
 
 ### Themes
 

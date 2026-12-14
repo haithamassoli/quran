@@ -30,6 +30,7 @@ gradlew text eol=lf
 *.woff2 binary
 *.mp3 binary
 *.m4a binary
+*.caf binary
 *.ogg binary
 *.mp4 binary
 *.zip binary
