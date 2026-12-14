@@ -12,6 +12,38 @@ val quranPackDir: File =
         .map { rootDir.resolve(it) }
         .getOrElse(rootDir.resolve("build/quran-pack"))
 
+// Share one staged pack between variants. Never expose the surrounding development workspace as assets.
+abstract class MobilePackTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val script: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val executor: ExecOperations
+
+    @TaskAction
+    fun stage() {
+        val directory = output.get().asFile
+        directory.deleteRecursively()
+        executor.exec {
+            commandLine("python3", script.get().asFile, source.get().asFile, directory.resolve("quran-data"))
+        }
+    }
+}
+
+val mobilePack =
+    tasks.register<MobilePackTask>("stageMobilePack") {
+        source.set(quranPackDir.resolve("quran-data"))
+        script.set(rootDir.resolve("tools/quran-data/mobile_pack.py"))
+    }
+
 // Optional local overrides for Wahy downloads. Supply a folder of <slug>.db files in a development
 // build with `-Paywabayan.tafsirsDir=build/downloadable-tafsirs`.
 val tafsirsDir: File? =
@@ -76,9 +108,9 @@ baselineProfile {
 androidComponents {
     onVariants { variant ->
         if (quranPackDir.resolve("quran-data").isDirectory) {
-            variant.sources.assets?.addStaticSourceDirectory(quranPackDir.absolutePath)
+            variant.sources.assets?.addGeneratedSourceDirectory(mobilePack, MobilePackTask::output)
         }
-        if (bundleTafsirs != null) {
+        if (bundleTafsirs != null && variant.buildType == "debug") {
             variant.sources.assets?.addGeneratedSourceDirectory(bundleTafsirs, BundleTafsirsTask::output)
         }
     }

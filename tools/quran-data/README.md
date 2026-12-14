@@ -16,6 +16,16 @@ two existing apps:
 The Surah app also supplies `Hafs_18.ttf` (KFGQPC HAFS Uthmanic Script v0.18), the font of the Quran text shown
 outside the page images.
 
+## Phone builds
+
+Android and iOS run `mobile_pack.py` with Python 3 and SQLite when a pack is present. The build stages
+a separate copy with only المختصر, compacts the study database and updates its manifest. The web reader
+continues to use the original six books. The five other phone editions come from Wahy on request and
+may differ from the original texts. Existing selections use the same slugs after downloading.
+
+Local downloads alongside the databases are ignored. For offline testing only, Debug builds accept
+`-Paywabayan.tafsirsDir=build/downloadable-tafsirs` or the Xcode setting `QURAN_TAFSIRS_DIR` explicitly.
+
 ## Sharing the pack
 
 Surah and Ayah provided permission to share the data. To prepare a GitHub Release asset, run these
@@ -23,7 +33,7 @@ commands from the repository root after building the pack. Use a fresh archive s
 carry over from an earlier build.
 
 ```sh
-(cd build/quran-pack && zip -qrFS ../quran-pack.zip quran-data -x '*/.*')
+(cd build/quran-pack && zip -qrFS ../quran-pack.zip quran-data -x '*/.*' 'quran-data/downloadable-tafsirs/*')
 unzip -tq build/quran-pack.zip
 ```
 

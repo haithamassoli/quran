@@ -25,6 +25,20 @@ internal class TafsirPickerViewModelTest : MainDispatcherTest() {
     private fun TafsirPickerViewModel.otherIds() = assertNotNull(state.value).others.map { it.id }
 
     @Test
+    fun formerBundledChoicesReturnInSavedOrderAfterDownload() =
+        runTest {
+            val saved = listOf("tabary", "katheer", "baghawy", "saadi", "moyassar")
+            settings.tafsirSelectionState.value = saved
+            val study = FakeStudyRepository(books = TestTafsirBooks.take(1))
+            val picker = TafsirPickerViewModel(TafsirChoiceReader(study, downloaded, settings, logger))
+
+            assertEquals(emptyList(), picker.selectedIds())
+            assertEquals(saved, settings.tafsirSelectionState.value)
+            saved.reversed().forEach { downloaded.setState(it, TafsirDownloadState.Downloaded) }
+            assertEquals(saved, picker.selectedIds())
+        }
+
+    @Test
     fun startsWithAlMukhtasarAndOffersTheOtherBooksAndTheAyahSections() =
         runTest {
             val viewModel = viewModel()
