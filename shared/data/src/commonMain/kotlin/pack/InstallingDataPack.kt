@@ -34,9 +34,10 @@ internal class InstallingDataPack(
     private var run: Deferred<Unit>? = null
 
     override suspend fun ensureInstalled() {
-        if (mutableState.value == DataPackState.Ready) return
         val current =
             runLock.withLock {
+                // An earlier caller may have finished the install while this caller waited for the lock.
+                if (mutableState.value == DataPackState.Ready) return
                 run?.takeIf { it.isActive } ?: scope.async { check() }.also { run = it }
             }
         current.await()
