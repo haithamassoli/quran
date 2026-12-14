@@ -153,7 +153,7 @@ function Results({
           ))}
         </div>
       )}
-      <div className="min-h-0 overflow-y-auto p-2" key={filter}>
+      <div className="settles min-h-0 overflow-y-auto p-2" key={filter}>
         {active
           .filter((key) => filter === "all" || filter === key)
           .map((key) => (

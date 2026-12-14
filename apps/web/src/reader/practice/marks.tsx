@@ -37,7 +37,7 @@ export function MarkPopover({
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed m-0 rounded-full bg-popover text-popover-foreground shadow-lg ring-1 ring-border backdrop:bg-transparent"
+      className="settles fixed m-0 rounded-full bg-popover text-popover-foreground shadow-lg ring-1 ring-border backdrop:bg-transparent"
       style={{
         insetInlineStart: `clamp(8px, calc(100vw - ${box.x + box.width / 2}px - 115px), 100vw - 238px)`,
         top: box.top > 72 ? box.top - 64 : box.bottom + 6,

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface SheetProps {
@@ -9,10 +9,15 @@ interface SheetProps {
   actions?: ReactNode;
   children: ReactNode;
   side?: boolean;
+  /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
+  stays?: boolean;
 }
 
+// The time the leaving sheet needs in reader.css.
+const LEAVE_MS = 180;
+
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
-export function Sheet({ title, onClose, children, actions, side }: SheetProps) {
+export function Sheet({ title, onClose, children, actions, side, stays }: SheetProps) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -20,15 +25,31 @@ export function Sheet({ title, onClose, children, actions, side }: SheetProps) {
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function leave() {
+    if (leaving) return;
+    if (stays) {
+      onClose();
+      return;
+    }
+    setLeaving(true);
+    timer.current = window.setTimeout(() => {
+      setLeaving(false);
+      onClose();
+    }, LEAVE_MS);
+  }
   return createPortal(
     <dialog
       ref={ref}
       className={`reader-sheet ${side ? "drawer" : ""}`}
       aria-label={title}
+      data-leaving={leaving ? "" : undefined}
       onCancel={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        onClose();
+        leave();
       }}
       closedby="any"
       onClose={(e) => {
@@ -38,7 +59,7 @@ export function Sheet({ title, onClose, children, actions, side }: SheetProps) {
       <div className="flex items-center gap-2 px-3 py-2 border-b">
         <h2 className="min-w-0 flex-1 truncate ps-2 font-semibold text-lg">{title}</h2>
         {actions}
-        <button className="icon-btn" aria-label={t("close")} type="button" onClick={onClose}>
+        <button className="icon-btn" aria-label={t("close")} type="button" onClick={leave}>
           <X />
         </button>
       </div>

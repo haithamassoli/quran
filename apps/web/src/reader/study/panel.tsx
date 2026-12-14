@@ -201,7 +201,9 @@ export function Panel(props: PanelProps) {
           </button>
         ))}
       </div>
-      <div key={selected}>{tabs.get(selected)}</div>
+      <div className="settles" key={selected}>
+        {tabs.get(selected)}
+      </div>
     </>
   );
 }

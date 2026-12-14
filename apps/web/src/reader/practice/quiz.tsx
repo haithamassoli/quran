@@ -159,7 +159,7 @@ function Session({
   );
   if (!first)
     return (
-      <div className="space-y-4">
+      <div className="settles space-y-4">
         <h3 className="font-semibold">{t("Training.graded")}</h3>
         <p>
           {t("Training.summary", { done: formatNumber(score), total: formatNumber(order.length) })}
@@ -187,6 +187,8 @@ function Session({
         : kind === "random" || kind === "weak"
           ? "prompt"
           : kind;
+  // The words both verses share stay where they are, and the question «what comes next» shows its verse all along.
+  const still = diff !== undefined || kind === "next";
   function grade(mastered: boolean) {
     const answers = second && kind !== "next" ? [target, second] : [target];
     if (!track(mastered ? "master" : "confirm", ...answers.map((r) => r.key * 1000)))
@@ -210,9 +212,12 @@ function Session({
         (row, j) =>
           row &&
           (j === 0 || diff || reveal) && (
-            <div key={row.key} className="rounded-2xl bg-card p-4">
+            <div key={`${index}-${row.key}`} className="settles rounded-2xl bg-card p-4">
               <p className="text-primary">{reference(catalog, row.key)}</p>
-              <p className="quran-font text-2xl leading-[2]">
+              <p
+                className={`quran-font text-2xl leading-[2] ${still ? "" : "appears"}`}
+                key={still ? "words" : String(reveal)}
+              >
                 {diff
                   ? Array.from(row.text.matchAll(/[^ ]+/g), ({ 0: word, index }, n) => (
                       <span key={index}>
@@ -220,7 +225,7 @@ function Session({
                         {!diff[j]?.[n] ? (
                           word
                         ) : reveal ? (
-                          <mark className="bg-primary/10 text-primary">{word}</mark>
+                          <mark className="appears bg-primary/10 text-primary">{word}</mark>
                         ) : (
                           <span className="inline-block w-8 border-b-2 border-primary" />
                         )}
