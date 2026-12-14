@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { ensureOfflineReader, hasOfflineReader } from "../offline";
 import { Sheet } from "../sheet";
+import { createStore } from "../store";
 import type { Catalog } from "../types";
 import { downloadAudio, removeAudio, savedCount } from "./audio";
 
@@ -14,24 +15,16 @@ interface Transfer {
 }
 
 // Keep the queue outside the player so closing the sheet or returning to reading doesn't cancel it.
-let jobs: Record<string, Transfer> = {};
-const subscribers = new Set<() => void>();
-function subscribe(callback: () => void) {
-  subscribers.add(callback);
-  return () => {
-    subscribers.delete(callback);
-  };
-}
+const jobs = createStore<Record<string, Transfer>>({});
 function update(reader: string, transfer: Transfer) {
-  jobs = { ...jobs, [reader]: transfer };
-  for (const subscriber of subscribers) subscriber();
+  jobs.update({ ...jobs.snapshot(), [reader]: transfer });
 }
 
 async function refresh(reader: string, stage: Transfer["stage"] = "idle") {
-  const before = jobs[reader];
+  const before = jobs.snapshot()[reader];
   try {
     const count = await savedCount(reader);
-    if (jobs[reader] === before) update(reader, { count, stage });
+    if (jobs.snapshot()[reader] === before) update(reader, { count, stage });
   } catch {
     update(reader, { count: 0, stage: "unsupported" });
   }
@@ -40,11 +33,11 @@ async function refresh(reader: string, stage: Transfer["stage"] = "idle") {
 async function save(reader: string, catalog: Catalog) {
   const controller = new AbortController();
   const progress = (count: number) => update(reader, { count, stage: "saving", controller });
-  progress(jobs[reader]?.count ?? 0);
+  progress(jobs.snapshot()[reader]?.count ?? 0);
   try {
     await downloadAudio(reader, catalog, controller, progress);
     controller.signal.throwIfAborted();
-    update(reader, { count: jobs[reader]?.count ?? 0, stage: "preparing" });
+    update(reader, { count: jobs.snapshot()[reader]?.count ?? 0, stage: "preparing" });
     await ensureOfflineReader();
     await refresh(reader);
   } catch (error) {
@@ -78,7 +71,7 @@ export function Downloads({
   const r = useTranslations("Reader");
   const [confirm, setConfirm] = useState(false);
   const [ready, setReady] = useState(false);
-  const job = useSyncExternalStore(subscribe, () => jobs[reader]);
+  const job = useSyncExternalStore(jobs.subscribe, () => jobs.snapshot()[reader]);
   const total = catalog.surahs.reduce((sum, s) => sum + s.count, 0);
   useEffect(() => {
     if (!job) void refresh(reader);
