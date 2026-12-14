@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,8 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_empty
 import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
@@ -56,11 +59,12 @@ internal fun ReportSheet(
     val report = state.report ?: return
     var details by remember(report) { mutableStateOf(false) }
     PracticeSheet(Res.string.recite_review, state::close) {
+        val arriving = Modifier.fadesInOn(details)
         if (details) {
             TextButton(onClick = { details = false }) { Text(stringResource(Res.string.study_back)) }
-            Review(state.practice, report)
+            Box(arriving) { Review(state.practice, report) }
         } else {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(arriving.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Summary(report)
                 val hasNotes = report.notes + report.similar > 0
                 if (!state.recognized) {
@@ -98,7 +102,7 @@ internal fun SavedReports(
         val selected = details
         if (selected != null) {
             TextButton(onClick = { details = null }) { Text(stringResource(Res.string.study_back)) }
-            Review(practice, selected)
+            Box(Modifier.fadesIn()) { Review(practice, selected) }
             return@PracticeSheet
         }
         if (reports.isEmpty()) Text(stringResource(Res.string.tools_no_reports))

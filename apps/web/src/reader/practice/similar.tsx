@@ -108,7 +108,7 @@ export function SimilarSheet({ catalog, page, start, onClose }: Props) {
             second={saved}
             onChange={setSaved}
           />
-          <div className="px-3 pb-4">
+          <div className="settles px-3 pb-4" key={String(saved)}>
             {!saved && (
               <p className="px-3 py-2 text-sm leading-relaxed text-muted-foreground">
                 {t("Similar.hint")}
@@ -220,7 +220,7 @@ function Comparison({ pair, byKey, catalog, reviewing, label, note, onSave }: Co
   const [testing, setTesting] = useState(reviewing || identical);
   const [editing, setEditing] = useState(false);
   return (
-    <div className="space-y-3 p-4 pt-2">
+    <div className="settles space-y-3 p-4 pt-2">
       {identical && <p>{t("identical")}</p>}
       {pair.map((row, i) => {
         const next = byKey.get(row.key + 1);
@@ -234,9 +234,9 @@ function Comparison({ pair, byKey, catalog, reviewing, label, note, onSave }: Co
                   {!diff[i]?.[j] ? (
                     word
                   ) : testing ? (
-                    <span className="mx-0.5 inline-block w-7 border-b-2 border-primary" />
+                    <span className="appears mx-0.5 inline-block w-7 border-b-2 border-primary" />
                   ) : (
-                    <mark className="bg-primary/10 text-primary">{word}</mark>
+                    <mark className="appears bg-primary/10 text-primary">{word}</mark>
                   )}
                 </span>
               ))}
@@ -245,8 +245,8 @@ function Comparison({ pair, byKey, catalog, reviewing, label, note, onSave }: Co
               !testing &&
               (next ? (
                 <>
-                  <p className="text-sm text-primary">{reference(catalog, next.key)}</p>
-                  <p className="quran-font text-2xl leading-[1.9]">{next.text}</p>
+                  <p className="settles text-sm text-primary">{reference(catalog, next.key)}</p>
+                  <p className="settles quran-font text-2xl leading-[1.9]">{next.text}</p>
                 </>
               ) : (
                 <p>{t("end")}</p>
@@ -293,7 +293,7 @@ function Editor({
   const [deleting, setDeleting] = useState(false);
   const cancel = () => (deleting ? setDeleting(false) : onClose());
   return (
-    <Sheet title={label} onClose={cancel}>
+    <Sheet title={label} onClose={cancel} stays={deleting}>
       <div className="space-y-3 p-4">
         {deleting ? (
           <p>{t("Similar.confirm")}</p>

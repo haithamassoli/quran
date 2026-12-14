@@ -2,6 +2,7 @@ import { Bookmark } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
+import { useTurns, WordInk } from "./ink";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
 
 interface Props {
@@ -41,6 +42,9 @@ export function Mushaf({
   const timer = useRef<number>(0);
   const held = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const waits = useTurns(
+    practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
+  );
   const ayahs = new Map(page.ayahs.map((a) => [a.key, a]));
   const quarter = catalog.quarters.find((q) => q.page === page.page);
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
@@ -81,7 +85,7 @@ export function Mushaf({
                         type="button"
                         tabIndex={-1}
                         aria-label={t("bars")}
-                        className="absolute inset-y-0"
+                        className="absolute inset-y-0 transition-colors duration-300"
                         style={{ ...span(rect.left, rect.right), backgroundColor: color }}
                         onClick={onToggle}
                         onContextMenu={(e) => {
@@ -110,9 +114,10 @@ export function Mushaf({
                 };
                 return (
                   <div key={word.key}>
-                    {look && !look.hidden && (
-                      <span
-                        className="ink"
+                    {look && (
+                      <WordInk
+                        shown={!look.hidden}
+                        wait={waits.get(word.key) ?? 0}
                         style={{
                           ...mask,
                           clipPath: `inset(0 ${(1 - right) * 100}% 0 ${left * 100}%)`,
@@ -158,14 +163,16 @@ export function Mushaf({
                     >
                       {look && (
                         <span
-                          className="absolute inset-x-px inset-y-[14%] rounded"
+                          className="absolute inset-x-px inset-y-[14%] rounded transition-colors duration-300"
                           style={{
-                            background: look.highlight,
+                            backgroundColor: look.highlight ?? "transparent",
                             borderBottom: look.mistake
                               ? "2px solid var(--destructive)"
-                              : look.hidden && !look.highlight
-                                ? "1px solid color-mix(in srgb,var(--ink) 24%,transparent)"
-                                : undefined,
+                              : `1px solid ${
+                                  look.hidden && !look.highlight
+                                    ? "color-mix(in srgb,var(--ink) 24%,transparent)"
+                                    : "transparent"
+                                }`,
                           }}
                         />
                       )}

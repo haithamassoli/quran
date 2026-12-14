@@ -166,6 +166,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     navigator.onLine && recall("reader-mode") === "tafsir" ? "tafsir" : "reading",
   );
   const [overlay, open] = useState<Overlay | undefined>(tour ? "tour" : undefined);
+  // The page that was open when the memorization began, until another one is turned to: no page that comes later may
+  // show its words first, not even this one again.
+  const [entered, enter] = useState<number>();
   const preferences = usePreferences();
   const { prefs } = preferences;
   const wide = useWideLandscape();
@@ -185,6 +188,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const close = () => open(undefined);
   function choose(value: Mode) {
     change(value);
+    enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
     if (value === "reading" || value === "tafsir") remember("reader-mode", value);
@@ -203,6 +207,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         if (location.hash !== hash) window.history.replaceState(null, "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
+        enter(undefined);
         select(key);
         if (key) show(false);
       },
@@ -360,6 +365,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onExit={() => choose("reading")}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
+          entering={entered === page.page}
         />
       ) : (
         <div
@@ -409,7 +415,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               ) : spread ? (
                 <Spread {...mushaf} />
               ) : (
-                <Mushaf {...mushaf} />
+                <Mushaf key={page.page} {...mushaf} />
               )}
             </>
           )}
@@ -490,7 +496,7 @@ function PageSlider({
   return (
     <div className="reader-bottom" inert={!visible}>
       {preview && (
-        <div className="absolute bottom-full mb-3 rounded-2xl bg-card border shadow-sm px-5 py-2 text-center inset-x-0 w-fit mx-auto">
+        <div className="settles absolute bottom-full mb-3 rounded-2xl bg-card border shadow-sm px-5 py-2 text-center inset-x-0 w-fit mx-auto">
           <p>{names.join("، ")}</p>
           <p className="text-muted-foreground text-sm">
             {label} ·{" "}

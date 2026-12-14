@@ -45,6 +45,7 @@ import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -80,6 +81,7 @@ internal fun MarkPopover(
         properties = PopupProperties(focusable = true),
     ) {
         Surface(
+            modifier = Modifier.fadesIn(POPOVER_MARGIN),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, AyWaBayanThemeTokens.colors.pillBorder),
@@ -179,7 +181,12 @@ internal fun MarksSheet(
         // A long list takes the rest of the open sheet and scrolls there, a short one only its own height.
         LazyColumn(Modifier.weight(1f, fill = false)) {
             items(marks, key = { it.key }) { marked ->
-                MarkRow(marked, texts[marked.word], remove = { practice.marks.remove(marked.key) }) {
+                MarkRow(
+                    marked,
+                    texts[marked.word],
+                    remove = { practice.marks.remove(marked.key) },
+                    Modifier.animateItem(),
+                ) {
                     close()
                     navigate(marked.page)
                 }
@@ -193,11 +200,12 @@ private fun MarkRow(
     marked: MarkedWord,
     text: String?,
     remove: () -> Unit,
+    modifier: Modifier = Modifier,
     open: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(onClick = open)
             .heightIn(min = 56.dp),

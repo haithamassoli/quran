@@ -32,6 +32,7 @@ export function NoteEditor({
     <Sheet
       title={t(note ? "editNote" : "addNote")}
       onClose={() => (deleting ? setDeleting(false) : onClose())}
+      stays={deleting}
     >
       <form
         className="grid gap-4 p-4"
@@ -126,7 +127,7 @@ export function SavedList({ library, catalog, goTo, notes }: NavigationProps & {
           <option key={key}>{key}</option>
         ))}
       </select>
-      <div className="min-h-0 flex-1 overflow-y-auto p-3" key={`${pages}-${active}`}>
+      <div className="settles min-h-0 flex-1 overflow-y-auto p-3" key={`${pages}-${active}`}>
         {entries
           .filter((row) => !active || group(row) === active)
           .map((row) => (

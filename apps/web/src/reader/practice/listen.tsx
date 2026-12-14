@@ -120,7 +120,13 @@ export function Listen({
         </p>
         <div className="max-h-[38dvh] overflow-y-auto rounded-2xl bg-card p-4">
           <p className="quran-font text-2xl leading-[2]">
-            {words.slice(0, count).join(" ")}
+            {words.slice(0, count).map((word, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the words of an ayah never move, and they repeat
+              <span className="appears" key={`${key}-${i}`}>
+                {i > 0 && " "}
+                {word}
+              </span>
+            ))}
             {count < words.length && " …"}
           </p>
         </div>

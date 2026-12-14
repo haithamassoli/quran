@@ -72,7 +72,7 @@ function IndexLists({ page, catalog, goTo }: NavigationProps) {
     <>
       <Choice labels={[t("surahs"), t("quarters")]} second={quarters} onChange={setQuarters} />
       <div
-        className="min-h-0 flex-1 overflow-y-auto bg-background px-2 pb-2"
+        className="settles min-h-0 flex-1 overflow-y-auto bg-background px-2 pb-2"
         key={focus}
         ref={revealCurrent}
       >

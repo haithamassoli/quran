@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,6 +28,8 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.quiz_again
@@ -59,6 +62,7 @@ internal fun QuestionSheet(
     val kind = deck.request.kind
     val index = deck.order.getOrNull(cursor)
     PracticeSheet(kind.label, close) {
+        val arriving = Modifier.fadesInOn(cursor, 12.dp)
         if (index == null) {
             Text(stringResource(Res.string.quiz_end))
             Text(
@@ -78,7 +82,7 @@ internal fun QuestionSheet(
                 style = MaterialTheme.typography.labelLarge,
             )
             key(cursor) {
-                Question(deck, index, practice, recite) { mastered ->
+                Question(deck, index, practice, recite, arriving) { mastered ->
                     if (mastered) score++
                     cursor++
                 }
@@ -93,6 +97,7 @@ private fun Question(
     index: Int,
     practice: Memorization,
     recite: (Passage) -> Unit,
+    modifier: Modifier = Modifier,
     next: (Boolean) -> Unit,
 ) {
     val kind = deck.request.kind
@@ -105,7 +110,11 @@ private fun Question(
     }
     val answers = if (kind == DrillKind.NEXT) listOfNotNull(second) else listOfNotNull(row, second)
     Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+        // The answer takes its room smoothly, and the buttons under it move aside for it.
+        modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (kind == DrillKind.SIMILAR && second != null) {
@@ -115,7 +124,7 @@ private fun Question(
         } else {
             Prompt(row, revealed, kind)
             if (revealed && second != null) {
-                Prompt(second, true, kind)
+                Prompt(second, true, kind, Modifier.fadesIn(AnswerRise))
             }
         }
         if (revealed) {
@@ -152,6 +161,9 @@ private fun ReciteAnswers(
     }
 }
 
+/** How far an answer travels to its place when the reader asks for it. */
+private val AnswerRise = 8.dp
+
 /** The voice engine accepts one continuous range. Offer separate takes for two distinct locations. */
 internal fun questionPassages(
     kind: DrillKind,
@@ -179,11 +191,12 @@ private fun Prompt(
     row: SearchableAyah,
     revealed: Boolean,
     kind: DrillKind,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(recitationPlace(row.key), style = MaterialTheme.typography.titleMedium)
         if (revealed || kind == DrillKind.NEXT) {
-            AyahCard(row.text, row.key)
+            AyahCard(row.text, row.key, if (kind == DrillKind.NEXT) Modifier else Modifier.fadesIn(AnswerRise))
         } else if ((kind == DrillKind.COMPLETE || kind == DrillKind.BRIDGE) && ' ' in row.text.trim()) {
             Text(
                 row.text.trim().substringBefore(' '),

@@ -68,16 +68,19 @@
 }
 
 /*
- * Deliberately outside any @layer: unlayered rules outrank Tailwind's layered utilities, so this
- * switches off every animation and transition without needing !important.
+ * Switches off every animation and transition. The delays go too, or staggered words would still arrive one by one.
  */
+/* biome-ignore-start lint/complexity/noImportantStyles: the reader's unlayered classes outrank a universal selector. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
-    scroll-behavior: auto;
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
+/* biome-ignore-end lint/complexity/noImportantStyles: the reader's unlayered classes outrank a universal selector. */

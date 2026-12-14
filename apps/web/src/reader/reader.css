@@ -9,6 +9,7 @@
   font-display: block;
 }
 :root {
+  --gentle: cubic-bezier(0.2, 0.7, 0.3, 1);
   --ink: #000;
   --section: #f0e4d6;
   --selection: #e6d3b3;
@@ -112,7 +113,7 @@
   color: var(--foreground);
   box-shadow: 0 1rem 5rem #0002;
   padding-bottom: env(safe-area-inset-bottom);
-  animation: rise 0.22s ease-out;
+  animation: rise 0.28s var(--gentle);
 }
 .reader-sheet[open] {
   display: flex;
@@ -120,6 +121,24 @@
 }
 .reader-sheet::backdrop {
   background: #0005;
+  animation: appear 0.28s ease-out;
+}
+/* The same way back, while sheet.tsx holds the sheet open for it. */
+.reader-sheet[data-leaving] {
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(1rem);
+  transition:
+    opacity 0.18s ease-in,
+    transform 0.18s ease-in;
+}
+.reader-sheet.drawer[data-leaving] {
+  opacity: 1;
+  transform: translateX(100%);
+}
+.reader-sheet[data-leaving]::backdrop {
+  opacity: 0;
+  transition: opacity 0.18s ease-in;
 }
 .reader-sheet.drawer {
   margin: 0;
@@ -128,7 +147,7 @@
   width: min(26rem, 100vw);
   height: 100dvh;
   max-height: 100dvh;
-  animation: enter 0.23s ease-out;
+  animation: enter 0.28s var(--gentle);
 }
 @media (width < 640px) {
   .reader-sheet:not(.drawer) {
@@ -138,9 +157,28 @@
 }
 @keyframes rise {
   from {
-    opacity: 0.5;
+    opacity: 0;
     transform: translateY(1.5rem);
   }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+/* What takes the place of something else in a sheet or a bar: a tab, an answer, the next question. */
+.settles {
+  animation: settle 0.3s var(--gentle);
+}
+/* Text that joins a line must stay on it. */
+.appears {
+  animation: appear 0.4s ease-out;
 }
 @keyframes enter {
   from {
@@ -240,6 +278,29 @@
   mask-repeat: no-repeat;
   background-color: var(--ink);
   z-index: 2;
+}
+/* One word while memorizing: ink.tsx gives it its turn and takes it away once it has faded. */
+.word-ink {
+  transition:
+    opacity 0.36s ease-out var(--wait, 0s),
+    translate 0.36s var(--gentle) var(--wait, 0s),
+    background-color 0.3s;
+}
+.word-ink[data-leaving] {
+  opacity: 0;
+  translate: 0 0.7cqw;
+  transition-duration: 0.26s;
+}
+@starting-style {
+  .word-ink:not([data-still]) {
+    opacity: 0;
+    translate: 0 0.7cqw;
+  }
+}
+@keyframes page {
+  from {
+    opacity: 0.3;
+  }
 }
 .chapter {
   background-image: var(--chapter);
@@ -354,6 +415,7 @@
   background: var(--border);
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 0.18s;
 }
 .settings input[role="switch"]::after {
   content: "";
@@ -382,6 +444,11 @@ body:has(.reader) > footer {
 }
 .practice-stage .word {
   touch-action: none;
+}
+/* A page turned to. It starts half there, so the paper does not seem to blink. */
+.reader-stage > .mushaf,
+.practice-stage:not([data-entering]) > .mushaf {
+  animation: page 0.28s ease-out;
 }
 
 /* Let taps on unprinted areas reach the full-size toggle behind the page. */

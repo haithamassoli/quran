@@ -82,7 +82,8 @@ internal fun RecentReadingsSection(
             RecentReadingRow(
                 reading = reading,
                 onClick = if (editing) null else ({ onNavigateToPage(reading.page) }),
-                onDelete = if (editing) ({ onDelete(reading.id) }) else null,
+                editing = editing,
+                onDelete = { onDelete(reading.id) },
             )
         }
     }
@@ -96,7 +97,8 @@ internal fun RecentReadingsSection(
 private fun RecentReadingRow(
     reading: RecentReading,
     onClick: (() -> Unit)?,
-    onDelete: (() -> Unit)?,
+    editing: Boolean,
+    onDelete: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val title = reading.title()
@@ -124,7 +126,7 @@ private fun RecentReadingRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onDelete != null) {
+        EditControl(editing) {
             IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
                 Icon(
                     painter = painterResource(Res.drawable.ic_remove_circle),

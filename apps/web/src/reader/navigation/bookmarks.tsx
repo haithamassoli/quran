@@ -143,7 +143,7 @@ export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
     .slice(0, 3);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-3">
+    <div className="settles min-h-0 flex-1 overflow-y-auto p-3">
       <div className="flex items-center justify-between ps-3">
         <h3 className="font-semibold">{t("bookmarks")}</h3>
         <button type="button" className="pill text-primary" onClick={() => setEditing(!editing)}>
@@ -158,7 +158,7 @@ export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
             {editing && (
               <button
                 type="button"
-                className="icon-btn shrink-0 text-destructive"
+                className="appears icon-btn shrink-0 text-destructive"
                 aria-label={t("remove", { name })}
                 onClick={() => library.removeSlot(slot)}
               >
@@ -173,7 +173,7 @@ export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
             {editing && (
               <button
                 type="button"
-                className="icon-btn shrink-0 text-primary"
+                className="appears icon-btn shrink-0 text-primary"
                 aria-label={t("rename", { name })}
                 onClick={() => setEditor(slot)}
               >
@@ -203,7 +203,7 @@ export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
             {editing && (
               <button
                 type="button"
-                className="icon-btn shrink-0 text-destructive"
+                className="appears icon-btn shrink-0 text-destructive"
                 aria-label={t("forget", { name: title })}
                 onClick={() => library.forget(row)}
               >

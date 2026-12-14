@@ -36,6 +36,7 @@ import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_note
@@ -153,10 +154,11 @@ private fun SavedRows(
             )
         }
         val visible = remember(groups, active) { groups[active] ?: groups.values.flatten() }
+        val arriving = Modifier.fadesInOn(pages to active)
         androidx.compose.runtime.key(pages, active) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(arriving, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.key.toString() }) { entry ->
-                    SavedRow(entry, zone, { navigate(entry.page) }, { edit(entry) })
+                    SavedRow(entry, zone, { navigate(entry.page) }, { edit(entry) }, Modifier.animateItem())
                 }
             }
         }
@@ -206,6 +208,7 @@ private fun SavedRow(
     zone: TimeZone,
     open: () -> Unit,
     edit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val day =
         entry.updatedAt
@@ -215,7 +218,7 @@ private fun SavedRow(
             .toInt()
     SegmentedListItem(
         onClick = open,
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = modifier.padding(horizontal = 16.dp),
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
         colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         trailingContent = {

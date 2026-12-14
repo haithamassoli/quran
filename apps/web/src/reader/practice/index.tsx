@@ -40,6 +40,8 @@ interface Props {
   onExit: () => void;
   onIndex: () => void;
   onSettings: () => void;
+  /** The reader was just looking at this page: its words take their leave instead of being gone. */
+  entering: boolean;
 }
 
 function StepButton({
@@ -84,13 +86,21 @@ function StepButton({
 }
 
 /** The reader keys this component by page. Only saved progress and preferences survive a page turn. */
-export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: Props) {
+export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, entering }: Props) {
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
   const [tools, setTools] = useState<"tools" | "review">();
   const hints = useRef<(key: number) => boolean>(() => false);
   const { byWord, color, seconds, marks, mark, track } = usePracticeSettings();
-  const [shown, setShown] = useState(new Set<number>());
+  const words = page.words;
+  const [leaveWords] = useState(entering);
+  const [shown, setShown] = useState(() => new Set(leaveWords ? words.map((w) => w.key) : []));
+  // The words have to be painted once before they can fade.
+  useEffect(() => {
+    if (!leaveWords) return;
+    const frame = requestAnimationFrame(() => setShown(new Set()));
+    return () => cancelAnimationFrame(frame);
+  }, [leaveWords]);
   const [peeks, setPeeks] = useState(new Set<number>());
   const timers = useRef(new Map<number, number>());
   const [choice, setChoice] = useState<Choice>();
@@ -101,7 +111,6 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
   const [reciting, setReciting] = useState(false);
   const [current, setCurrent] = useState<number>();
   const [warnings, setWarnings] = useState(new Set<number>());
-  const words = page.words;
 
   useEffect(() => {
     const active = timers.current;
@@ -177,6 +186,7 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
     <>
       <div
         className="practice-stage grid min-h-0 flex-1 touch-none place-items-center select-none"
+        data-entering={leaveWords ? "" : undefined}
         {...(reciting
           ? {
               onClickCapture: (event) => {
@@ -233,10 +243,12 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings }: P
             <>
               <div className="flex flex-1 items-center justify-between gap-1 overflow-x-auto">
                 {playing ? (
-                  <Pace playing />
+                  <div className="settles">
+                    <Pace playing />
+                  </div>
                 ) : (
                   <>
-                    <div className="flex gap-1">
+                    <div className="settles flex gap-1">
                       <StepButton show byWord={byWord} change={change} />
                       <StepButton show={false} byWord={byWord} change={change} />
                     </div>

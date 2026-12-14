@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,7 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -19,12 +25,14 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
@@ -33,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
+import com.haithamassoli.aywabayan.ui.reader.rendering.ayahHighlights
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawFooter
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawHeader
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawImageArea
@@ -40,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
+import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +89,12 @@ internal fun MushafPageView(
     val densityScope = LocalDensity.current
     val density = densityScope.density
     val scope = rememberCoroutineScope()
-    val ink = practice?.let { rememberPracticeInk(it, page?.page?.number) }
+    val ink = rememberPracticeInk(practice, page?.page)
+    val practiceColors = rememberPracticeColors(practice, page?.page)
+    val highlights =
+        rememberFadingColors(page) {
+            ayahHighlights(page, colors, showSections && practice == null, bookmarkColors, selectedAyah)
+        }
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
 
@@ -116,7 +131,8 @@ internal fun MushafPageView(
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
 
-        Box(Modifier.fillMaxSize().then(scroll)) {
+        val place = rememberPagePlace(geometry)
+        Box(Modifier.fillMaxSize().glidesTo(place).then(scroll)) {
             Spacer(
                 Modifier
                     .fillMaxWidth()
@@ -137,10 +153,10 @@ internal fun MushafPageView(
                                     geometry = geometry,
                                     colors = colors,
                                     textTint = tint,
-                                    showSections = showSections && practice == null,
+                                    highlights = highlights,
                                     bookmarkColors = bookmarkColors,
-                                    selectedAyah = selectedAyah,
                                     practice = ink,
+                                    practiceColors = practiceColors,
                                 )
                             }
                             if (texts != null) {
@@ -157,7 +173,7 @@ internal fun MushafPageView(
 
         // The footer stays put while the content scrolls in landscape.
         Spacer(
-            Modifier.fillMaxSize().drawBehind {
+            Modifier.fillMaxSize().glidesTo(place).drawBehind {
                 if (page != null && footerTexts != null) {
                     translate(geometry.headerFooterLeft.toFloat(), geometry.footerTop.toFloat()) {
                         drawFooter(page, footerTexts, ornaments, geometry)
@@ -166,6 +182,36 @@ internal fun MushafPageView(
             },
         )
     }
+}
+
+/** Where a page was last placed, and how far from there it was still drawn. */
+private class PagePlace(
+    val geometry: PageGeometry,
+    val offset: Animatable<Float, AnimationVector1D>,
+) {
+    val gliding by derivedStateOf { offset.value != 0f }
+}
+
+private fun Modifier.glidesTo(place: PagePlace): Modifier =
+    if (place.gliding) graphicsLayer { translationY = place.offset.value } else this
+
+/**
+ * Lets the page glide to its new place when a bar that stays takes room under it or gives it back, as when the
+ * memorization begins. A page that also changes its size, after a rotation, is simply in its new place.
+ */
+@Composable
+private fun rememberPagePlace(geometry: PageGeometry): PagePlace {
+    val last = remember { arrayOfNulls<PagePlace>(1) }
+    val place =
+        remember(geometry) {
+            val from = last[0]?.takeIf { it.geometry.imageWidth == geometry.imageWidth }
+            val distance = from?.let { it.geometry.imageTop - geometry.imageTop + it.offset.value } ?: 0f
+            PagePlace(geometry, Animatable(distance))
+        }
+    SideEffect { last[0] = place }
+    val spec = MaterialTheme.motionScheme.slowEffectsSpec<Float>()
+    LaunchedEffect(place) { place.offset.animateTo(0f, spec) }
+    return place
 }
 
 private suspend fun PointerInputScope.pageGestures(

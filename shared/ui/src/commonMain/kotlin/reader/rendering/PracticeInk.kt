@@ -1,69 +1,210 @@
 package com.haithamassoli.aywabayan.ui.reader.rendering
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.ui.designsystem.FadingColors
+import com.haithamassoli.aywabayan.ui.designsystem.components.markHighlight
+import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Memorization
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
-/** Only visible and fading words need animation state. Opacity changes invalidate the drawing alone. */
+/**
+ * What the page of an exercise shows at this moment. Only visible and fading words need animation state, and their
+ * opacity changes invalidate the drawing alone.
+ */
 internal class PracticeInk(
     val practice: Memorization,
+    visible: Map<WordRef, Boolean>,
 ) {
     val words = mutableStateMapOf<WordRef, WordInk>()
+
+    /** The reader left the exercise and every word is back: the reading page can be drawn again. */
+    var gone by mutableStateOf(false)
+
+    init {
+        visible.forEach { (word, peeked) -> words[word] = WordInk(opacity = 1f, tint = if (peeked) 1f else 0f) }
+    }
 }
 
-internal class WordInk {
-    val opacity = Animatable(0f)
-    var tinted by mutableStateOf(false)
+/** [tint] goes from the page's own ink (0) to the colour of a hint (1). */
+internal class WordInk(
+    opacity: Float,
+    tint: Float,
+) {
+    val opacity = Animatable(opacity)
+    val tint = Animatable(tint)
+}
+
+/** The highlights of the marked words, and the lines under the words that were recited wrong. */
+internal class PracticeColors(
+    val marks: FadingColors<WordRef>,
+    val flags: FadingColors<WordRef>,
+)
+
+/** The exercise the page was last drawn with, or that it was being read. */
+private class InkTrail {
+    var last: PracticeInk? = null
+    var reading = false
 }
 
 /**
- * Keep the last tint through a fade out. If the reader peeks again mid-fade, Animatable reverses from
- * the current opacity and cancels the pending removal. Neighbour pages stay hidden until they are active.
+ * The ink of [practice] on this [page]; null while the page is only read.
+ *
+ * Words come and go one after the other, in the order they are recited, so an ayah seems to be written and a whole
+ * page opens like a breath. Entering the mode hides the words of the page the reader was looking at the same way,
+ * and leaving it brings them back before the reading page takes over again. A page turned to while memorizing starts
+ * hidden in its very first frame, and so do the neighbour pages until they are active.
  */
 @Composable
 internal fun rememberPracticeInk(
-    practice: Memorization,
-    page: Int?,
-): PracticeInk {
-    val ink = remember(practice, page) { PracticeInk(practice) }
-    if (practice.page != page) return ink
-    val appear = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
-    val disappear = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    LaunchedEffect(ink) {
-        var previous = emptySet<WordRef>()
-        snapshotFlow {
-            val current = practice.recitation.current
-            practice.words.filter { it == current || practice.visible(it) }.associateWith {
-                it == current || practice.peeking(it)
+    practice: Memorization?,
+    page: MushafPage?,
+): PracticeInk? {
+    val trail = remember(page) { InkTrail() }
+    val active = practice != null && practice.page == page?.number
+    val ink =
+        remember(trail, practice) {
+            when {
+                practice == null -> trail.last
+                !active -> PracticeInk(practice, emptyMap())
+                trail.reading -> PracticeInk(practice, page.wordRefs().associateWith { false })
+                else -> PracticeInk(practice, Snapshot.withoutReadObservation { practice.visibleWords() })
             }
-        }.collect { visible ->
-            for ((word, tinted) in visible) {
-                val paint = ink.words.getOrPut(word) { WordInk() }
-                paint.tinted = tinted
-                if (word !in previous) {
-                    launch(start = CoroutineStart.UNDISPATCHED) { paint.opacity.animateTo(1f, appear) }
+        }
+    SideEffect {
+        trail.last = ink
+        trail.reading = practice == null
+    }
+    LaunchedEffect(ink, practice) {
+        when {
+            ink == null || page == null -> {}
+
+            practice == null -> {
+                ink.leave(page.wordRefs())
+            }
+
+            active -> {
+                ink.follow(page.wordRefs())
+            }
+        }
+    }
+    return ink?.takeUnless { practice == null && it.gone }
+}
+
+@Composable
+internal fun rememberPracticeColors(
+    practice: Memorization?,
+    page: MushafPage?,
+): PracticeColors {
+    val colors = AyWaBayanThemeTokens.colors
+    val exercise = practice?.takeIf { it.page == page?.number }
+    val marks =
+        rememberFadingColors(page) {
+            buildMap {
+                exercise?.words?.forEach { word ->
+                    exercise.marks.color(word)?.let { put(word, colors.markHighlight(it)) }
                 }
             }
-            for (word in previous - visible.keys) {
-                val paint = ink.words.getValue(word)
+        }
+    val flags =
+        rememberFadingColors(page) {
+            exercise
+                ?.recitation
+                ?.flagged
+                .orEmpty()
+                .associateWith { colors.redText }
+        }
+    // One instance: the page's draw modifier captures it, and a new one would draw the page again.
+    return remember(marks, flags) { PracticeColors(marks, flags) }
+}
+
+private fun MushafPage?.wordRefs(): List<WordRef> =
+    this
+        ?.lines
+        .orEmpty()
+        .flatMap { line -> line.words.map { it.word } }
+
+/** The words to draw, and whether each is only a hint. */
+private fun Memorization.visibleWords(): Map<WordRef, Boolean> {
+    val current = recitation.current
+    return words.filter { it == current || visible(it) }.associateWith { it == current || peeking(it) }
+}
+
+/**
+ * Keep the last tint through a fade out. If the reader peeks again mid-fade, Animatable goes on from the current
+ * opacity and cancels the pending removal.
+ */
+private suspend fun PracticeInk.follow(order: List<WordRef>) =
+    coroutineScope {
+        var previous: Set<WordRef> = words.keys.toSet()
+        snapshotFlow { practice.visibleWords() }.collect { visible ->
+            val arriving = order.filter { it in visible && it !in previous }
+            for ((word, hinted) in visible) {
+                val tint = if (hinted) 1f else 0f
+                val paint = words.getOrPut(word) { WordInk(0f, tint) }
+                if (paint.tint.targetValue != tint) launch { paint.tint.animateTo(tint, tween(RETINT_MILLIS)) }
+            }
+            show(this@coroutineScope, arriving)
+            // The last word leaves first: hiding an ayah takes back the steps that showed it.
+            val leaving = order.filter { it in previous && it !in visible }.asReversed()
+            leaving.forEachIndexed { index, word ->
+                val paint = words[word] ?: return@forEachIndexed
                 launch(start = CoroutineStart.UNDISPATCHED) {
-                    paint.opacity.animateTo(0f, disappear)
-                    ink.words.remove(word)
+                    val wait = staggerMillis(index, leaving.size)
+                    paint.opacity.animateTo(0f, tween(HIDE_MILLIS, wait, FastOutSlowInEasing))
+                    words.remove(word)
                 }
             }
             previous = visible.keys
         }
     }
-    return ink
+
+private fun PracticeInk.show(
+    scope: CoroutineScope,
+    arriving: List<WordRef>,
+) = arriving.forEachIndexed { index, word ->
+    val paint = words.getOrPut(word) { WordInk(0f, 0f) }
+    scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        val wait = staggerMillis(index, arriving.size)
+        paint.opacity.animateTo(1f, tween(SHOW_MILLIS, wait, LinearOutSlowInEasing))
+    }
 }
+
+private suspend fun PracticeInk.leave(order: List<WordRef>) {
+    coroutineScope {
+        words.values.forEach { launch { it.tint.animateTo(0f, tween(RETINT_MILLIS)) } }
+        // Words caught in a fade out go back too.
+        show(this, order.filter { words[it]?.opacity?.value != 1f })
+    }
+    gone = true
+}
+
+/** How long word [index] of [count] waits for its turn. A whole page takes no longer than a long ayah. */
+internal fun staggerMillis(
+    index: Int,
+    count: Int,
+): Int = if (count < 2) 0 else minOf(WORD_MILLIS * index, SWEEP_MILLIS * index / (count - 1))
+
+private const val SHOW_MILLIS = 360
+private const val HIDE_MILLIS = 260
+private const val RETINT_MILLIS = 300
+private const val WORD_MILLIS = 45
+private const val SWEEP_MILLIS = 480

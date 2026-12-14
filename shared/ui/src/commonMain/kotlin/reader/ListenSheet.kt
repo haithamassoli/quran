@@ -40,6 +40,8 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_abdulbasit
@@ -88,8 +90,11 @@ internal fun ListenSheet(
     }
     var session by remember { mutableStateOf<ListenSession?>(null) }
     PracticeSheet(Res.string.listen_title, close) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val player = session
+        val player = session
+        Column(
+            Modifier.fadesInOn(player != null).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (player == null) {
                 ListenSetup(options, { options = it }) {
                     options = it
@@ -222,7 +227,7 @@ private fun ListenText(
         AyahCard(
             listeningPrompt(it, fraction),
             ayah,
-            Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
+            Modifier.fadesIn().heightIn(max = 280.dp).verticalScroll(rememberScrollState()),
         )
     }
 }
