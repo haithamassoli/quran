@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -55,12 +57,13 @@ internal fun ComparisonBody(
     data: PageComparisons,
     reviewing: Boolean,
     note: String?,
+    modifier: Modifier = Modifier,
     save: (String?) -> Unit,
 ) {
     val diff = remember(pair) { comparePassages(pair.first.text, pair.second.text) }
     var testing by remember { mutableStateOf(reviewing || diff.identical) }
     var editing by remember { mutableStateOf(false) }
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (diff.identical) Text(stringResource(Res.string.similar_identical), Modifier.padding(horizontal = 20.dp))
         val continuation = diff.identical && !testing
         VerseCard(pair.first, diff.first, testing, continuation, data)
@@ -93,8 +96,13 @@ internal fun VerseCard(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val hafs = rememberPackFont(PackFont.HAFS)
-    val highlight = SpanStyle(background = colors.tintHighlight, color = colors.tint)
-    val blank = SpanStyle(fontFamily = FontFamily.Default, color = colors.tint)
+    // The words both verses share stay still. What differs fades in, whether that is the words or their blanks.
+    val answers by animateFloatAsState(if (testing) 0f else 1f, MaterialTheme.motionScheme.slowEffectsSpec())
+    val shown = (if (testing) 1f - answers else answers).coerceIn(0f, 1f)
+    val tint = colors.tint.copy(alpha = colors.tint.alpha * shown)
+    val background = colors.tintHighlight.copy(alpha = colors.tintHighlight.alpha * shown)
+    val highlight = SpanStyle(background = background, color = tint)
+    val blank = SpanStyle(fontFamily = FontFamily.Default, color = tint)
     val text =
         buildAnnotatedString {
             words.forEachIndexed { index, word ->
@@ -107,7 +115,11 @@ internal fun VerseCard(
             }
         }
     GroupedCard {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(
+            Modifier
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .animateContentSize(MaterialTheme.motionScheme.defaultEffectsSpec()),
+        ) {
             Text(recitationPlace(row.key), color = colors.tint, style = MaterialTheme.typography.labelLarge)
             Text(text, fontFamily = hafs, fontSize = 23.sp, lineHeight = 42.sp)
             if (continuation) {

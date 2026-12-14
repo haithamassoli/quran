@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
@@ -107,7 +108,7 @@ internal fun ColumnScope.StudyPanelContent(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().fadesInOn(state.segment)) {
             when (state.segment) {
                 StudySegment.WORD -> WordSegment(state.word, playback, actions)
                 StudySegment.AYAH -> AyahSegment(state.ayah, actions)
@@ -170,10 +171,11 @@ internal fun <T> SegmentBody(
                 }
                 // A new scroll position whenever what is shown changes (tab, chip, word, page): a long tafsir must not
                 // open the next text half-way down. [value] holds the content and the choices, so it is the key.
+                val arriving = Modifier.fadesInOn(value)
                 key(value) {
                     Column(
                         modifier =
-                            Modifier
+                            arriving
                                 .fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
                                 .padding(vertical = 16.dp),

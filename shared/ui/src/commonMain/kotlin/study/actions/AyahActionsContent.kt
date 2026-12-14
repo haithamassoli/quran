@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_new
@@ -81,22 +82,18 @@ internal fun AyahActionsContent(
         onShare = onShare,
     )
     Column(
-        modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 16.dp).navigationBarsPadding(),
+        modifier =
+            Modifier
+                .fadesInOn(allBookmarks)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 16.dp)
+                .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val bookmarks = state.bookmarks
         when {
             allBookmarks && bookmarks != null -> {
-                GroupedCard {
-                    bookmarks.forEach { slot ->
-                        BookmarkRow(slot = slot, title = slot.title(), onClick = { onToggleBookmark(slot.id) })
-                    }
-                    BookmarkActionRow(
-                        title = stringResource(Res.string.bookmark_new),
-                        onClick = { creating = true },
-                        icon = Res.drawable.ic_add,
-                    )
-                }
+                GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
                 if (creating) {
                     BookmarkDialog(
                         slot = null,
@@ -128,6 +125,23 @@ internal fun AyahActionsContent(
             }
         }
     }
+}
+
+/** Every bookmark, and «فاصل جديد…» after them. */
+@Composable
+private fun AllBookmarkRows(
+    bookmarks: List<BookmarkSlot>,
+    onToggle: (Long) -> Unit,
+    onNew: () -> Unit,
+) {
+    bookmarks.forEach { slot ->
+        BookmarkRow(slot = slot, title = slot.title(), onClick = { onToggle(slot.id) })
+    }
+    BookmarkActionRow(
+        title = stringResource(Res.string.bookmark_new),
+        onClick = onNew,
+        icon = Res.drawable.ic_add,
+    )
 }
 
 /** The bookmark placed last, ready to move onto this ayah in one tap, and «فاصل آخر…» for the others. */

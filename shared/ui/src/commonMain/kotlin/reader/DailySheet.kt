@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_check
 import com.haithamassoli.aywabayan.ui.resources.daily_edit
@@ -87,17 +88,18 @@ internal fun DailySheet(
         editing = false
     }
     PracticeSheet(Res.string.daily_title, close) {
+        val arriving = Modifier.fadesInOn(editing)
         if (editing || plan == null) {
-            PlanForm(plan, practice.page, today, save) { editing = false }
+            PlanForm(plan, practice.page, today, save, arriving) { editing = false }
         } else {
             val count = practice.weakSpots().size
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(arriving.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { editing = true }) { Text(stringResource(Res.string.daily_edit)) }
                 TextButton(onClick = review, enabled = count > 0) {
                     Text(stringResource(Res.string.daily_weak, count.toArabicIndicDigits()))
                 }
             }
-            Checklist(plan, today, navigate, save)
+            Checklist(plan, today, navigate, save, arriving)
         }
     }
 }
@@ -121,12 +123,13 @@ private fun PlanForm(
     page: Int,
     today: Int,
     save: (DailyPlan) -> Unit,
+    modifier: Modifier = Modifier,
     cancel: () -> Unit,
 ) {
     var draft by remember { mutableStateOf(plan ?: DailyPlan(page, today)) }
     val pageField = rememberTextFieldState(draft.startPage.toArabicIndicDigits())
     val start = practicePageNumber(pageField.text)
-    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.daily_hint), style = MaterialTheme.typography.bodyMedium)
         DialogTextField(
             pageField,
@@ -156,6 +159,7 @@ private fun ColumnScope.Checklist(
     today: Int,
     navigate: (Int) -> Unit,
     save: (DailyPlan) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val pages = dailyPages(plan.startPage, plan.fresh, plan.near, plan.far, (today - plan.startDay).coerceAtLeast(0))
     val groups =
@@ -176,7 +180,7 @@ private fun ColumnScope.Checklist(
                 all.size.toArabicIndicDigits(),
             ),
         )
-        LazyColumn(Modifier.fillMaxWidth()) {
+        LazyColumn(modifier.fillMaxWidth()) {
             groups.forEach { (title, numbers) ->
                 if (numbers.isNotEmpty()) {
                     item { Text(stringResource(title), style = MaterialTheme.typography.titleMedium) }

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -53,7 +54,7 @@ fun IndexDrawerContent(
     val quranFont = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().fadesInOn(tab)) {
             when (tab) {
                 IndexTab.SURAHS -> {
                     IndexTabContent(state, quranFont, onNavigateToPage)

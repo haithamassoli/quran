@@ -32,6 +32,7 @@ import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -153,13 +154,14 @@ private fun ComparisonBrowser(
             )
             TextButton(onClick = { practice.comparison = null }) { Text(stringResource(Res.string.study_close)) }
         }
+        val arriving = Modifier.fadesInOn(listOf(source, position, saved))
         if (current == null) {
             StudyTabRow(
                 listOf(stringResource(Res.string.similar_page), stringResource(Res.string.similar_saved)),
                 if (saved) 1 else 0,
                 { saved = it == 1 },
             )
-            ComparisonList(data, if (saved) savedPairs else null) { ayah, index ->
+            ComparisonList(data, if (saved) savedPairs else null, arriving) { ayah, index ->
                 source = ayah
                 position = index
             }
@@ -170,7 +172,7 @@ private fun ComparisonBrowser(
             } else {
                 if (items.size > 1) ComparisonPager(current, items.size) { position = it }
                 key(pair.id) {
-                    ComparisonBody(pair, data, saved, practice.options.comparisons[pair.id]) { note ->
+                    ComparisonBody(pair, data, saved, practice.options.comparisons[pair.id], arriving) { note ->
                         practice.saveComparison(pair.id, note)
                         if (saved && note == null) position = null
                     }
@@ -184,10 +186,11 @@ private fun ComparisonBrowser(
 private fun ComparisonList(
     data: PageComparisons,
     saved: List<VersePair>?,
+    modifier: Modifier = Modifier,
     open: (AyahKey?, Int) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    LazyColumn(Modifier.fillMaxWidth()) {
+    LazyColumn(modifier.fillMaxWidth()) {
         if (saved == null) {
             item {
                 Text(

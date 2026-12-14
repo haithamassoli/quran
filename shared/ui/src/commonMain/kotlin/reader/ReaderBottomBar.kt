@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -106,7 +107,7 @@ internal fun ReaderBottomBar(
     ) {
         var previewPage by remember { mutableStateOf<Int?>(null) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            previewPage?.let { PagePreviewCard(it, guide) }
+            previewPage?.let { Box(Modifier.fadesIn(8.dp)) { PagePreviewCard(it, guide) } }
             Column(
                 Modifier
                     .fillMaxWidth()

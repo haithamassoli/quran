@@ -36,6 +36,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
@@ -58,7 +59,7 @@ internal fun IndexTabContent(
 
     Column(modifier = Modifier.fillMaxSize()) {
         IndexListSwitch(selected = kind, onSelect = { kind = it })
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().fadesInOn(kind)) {
             when (state) {
                 IndexUiState.Loading -> {
                     CenteredProgress()

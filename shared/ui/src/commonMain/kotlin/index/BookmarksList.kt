@@ -1,7 +1,14 @@
 package com.haithamassoli.aywabayan.ui.index
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -14,6 +21,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
 import com.haithamassoli.aywabayan.ui.bookmarks.title
 import com.haithamassoli.aywabayan.ui.bookmarks.unusedColor
+import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -116,7 +126,7 @@ internal fun BookmarksTabContent(
                                 onEdit = { dialogFor = slot.id },
                             )
                         }
-                        if (editing) {
+                        Unfolding(editing) {
                             BookmarkActionRow(
                                 title = stringResource(Res.string.bookmark_new),
                                 onClick = { dialogFor = NEW_BOOKMARK },
@@ -171,7 +181,7 @@ private fun BookmarkListRow(
         title = slot.title(),
         onClick = if (editing || page == null) null else ({ onNavigateToPage(page) }),
         leading = {
-            if (editing) {
+            EditControl(editing) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_remove_circle),
@@ -183,7 +193,7 @@ private fun BookmarkListRow(
             }
         },
         trailing = {
-            if (editing) {
+            EditControl(editing) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = onEdit) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_info),
@@ -194,6 +204,22 @@ private fun BookmarkListRow(
             }
         },
     )
+}
+
+/** A control that «تحرير» brings into a row: the title moves aside for it, and back. */
+@Composable
+internal fun RowScope.EditControl(
+    editing: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = editing,
+        enter = expandHorizontally(motion.defaultEffectsSpec()) + fadeIn(motion.slowEffectsSpec()),
+        exit = shrinkHorizontally(motion.defaultEffectsSpec()) + fadeOut(motion.fastEffectsSpec()),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) { content() }
+    }
 }
 
 /** [BookmarksTabContent]'s dialog key for «فاصل جديد…»; real ids start at 1. */

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
@@ -120,7 +121,7 @@ internal fun PrayerSettings(
         },
         modifier = Modifier.padding(top = 6.dp),
     )
-    if (settings.prayers.isNotEmpty()) PrayerTiming(settings)
+    Unfolding(settings.prayers.isNotEmpty(), spacing = ListItemDefaults.SegmentedGap) { PrayerTiming(settings) }
     SoundSetting(settings.prayerSound, ReminderKind.ADHAN) { Reminders.save(settings.copy(prayerSound = it)) }
     PrayerOverSilent(settings)
     SettingsCategory(stringResource(Res.string.reminders_calculation))
@@ -244,7 +245,7 @@ internal fun DhikrSettings(settings: ReminderSettings) {
     )
     SoundSetting(settings.reminderSound, ReminderKind.DHIKR) { Reminders.save(settings.copy(reminderSound = it)) }
     DhikrOverSilent(settings)
-    if (settings.reminderSound == "spoken") SettingsNote(Res.string.reminders_spoken_hint)
+    Unfolding(settings.reminderSound == "spoken") { SettingsNote(Res.string.reminders_spoken_hint) }
 }
 
 @Composable
@@ -261,7 +262,7 @@ private fun DailyCount(settings: ReminderSettings) {
     ) {
         Text(stringResource(Res.string.reminders_through_day))
     }
-    if (settings.dailyCount > 0) DailyKinds(settings)
+    Unfolding(settings.dailyCount > 0) { DailyKinds(settings) }
 }
 
 @Composable
