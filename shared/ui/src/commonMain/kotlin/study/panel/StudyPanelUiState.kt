@@ -21,6 +21,17 @@ internal sealed interface Loadable<out T> {
     ) : Loadable<T>
 }
 
+internal fun <T : Any> T?.toLoadable(isPresent: (T) -> Boolean = { true }): Loadable<T> =
+    if (this != null && isPresent(this)) Loadable.Ready(this) else Loadable.Unavailable
+
+/** Keep pending or missing content as it is. A loaded item may still lack the requested word or tab. */
+private inline fun <T, R : Any> Loadable<T>.mapReady(transform: (T) -> R?): Loadable<R> =
+    when (this) {
+        Loadable.Loading -> Loadable.Loading
+        Loadable.Unavailable -> Loadable.Unavailable
+        is Loadable.Ready -> transform(value).toLoadable()
+    }
+
 /** Where the panel is: the word studied (which fixes its ayah and surah) and the page whose benefits it shows. */
 internal data class StudyFocus(
     val word: WordRef,
@@ -101,12 +112,7 @@ internal fun studyPanelUiState(
         focus = focus,
         word = content.ayahWords.wordPart(focus.word, choices),
         ayah = content.ayah.ayahPart(content.ayahWords, choices),
-        page =
-            when (val page = content.page) {
-                Loadable.Loading -> Loadable.Loading
-                Loadable.Unavailable -> Loadable.Unavailable
-                is Loadable.Ready -> Loadable.Ready(PagePart(focus.page, page.value))
-            },
+        page = content.page.mapReady { PagePart(focus.page, it) },
         surah = content.surah.surahPart(choices),
         canGoBack = canStep(choices.segment, focus, content.ayahWords, forward = false),
         canGoForward = canStep(choices.segment, focus, content.ayahWords, forward = true),
@@ -117,24 +123,10 @@ private fun Loadable<List<WordStudy>>.wordPart(
     ref: WordRef,
     choices: StudyPanelChoices,
 ): Loadable<WordPart> =
-    when (this) {
-        Loadable.Loading -> {
-            Loadable.Loading
-        }
-
-        Loadable.Unavailable -> {
-            Loadable.Unavailable
-        }
-
-        is Loadable.Ready -> {
-            val study = value.firstOrNull { it.ref == ref }
-            if (study == null) {
-                Loadable.Unavailable
-            } else {
-                val tabs = study.availableTabs()
-                Loadable.Ready(WordPart(study, value, tabs, pick(choices.wordTab, tabs)))
-            }
-        }
+    mapReady { words ->
+        val study = words.firstOrNull { it.ref == ref } ?: return@mapReady null
+        val tabs = study.availableTabs()
+        WordPart(study, words, tabs, pick(choices.wordTab, tabs))
     }
 
 private fun Loadable<AyahRaw>.ayahPart(
@@ -142,13 +134,12 @@ private fun Loadable<AyahRaw>.ayahPart(
     choices: StudyPanelChoices,
 ): Loadable<AyahPart> {
     // Wait for the words too, so the tab row does not change shape once they arrive.
-    if (this == Loadable.Loading || words == Loadable.Loading) return Loadable.Loading
-    val raw = (this as? Loadable.Ready)?.value ?: return Loadable.Unavailable
-    val ayahContent = AyahContent(raw.study, (words as? Loadable.Ready)?.value.orEmpty(), raw.books, raw.tafsirs)
-    val tabs = ayahContent.availableTabs()
-    if (tabs.isEmpty() && raw.study == null) return Loadable.Unavailable
-    val books = ayahContent.tafsirBooks.filter { ayahContent.tafsirText(it.id) != null }
-    return Loadable.Ready(
+    if (words == Loadable.Loading) return Loadable.Loading
+    return mapReady { raw ->
+        val ayahContent = AyahContent(raw.study, (words as? Loadable.Ready)?.value.orEmpty(), raw.books, raw.tafsirs)
+        val tabs = ayahContent.availableTabs()
+        if (tabs.isEmpty() && raw.study == null) return@mapReady null
+        val books = ayahContent.tafsirBooks.filter { ayahContent.tafsirText(it.id) != null }
         AyahPart(
             ayah = raw.ayah,
             text = raw.study?.textUthmani,
@@ -157,31 +148,14 @@ private fun Loadable<AyahRaw>.ayahPart(
             selected = pick(choices.ayahTab, tabs),
             tafsirBook = books.firstOrNull { it.id == choices.tafsirBook } ?: books.firstOrNull(),
             irabSource = pick(choices.irabSource, ayahContent.irabSources),
-        ),
-    )
+        )
+    }
 }
 
 private fun Loadable<SurahStudy>.surahPart(choices: StudyPanelChoices): Loadable<SurahPart> =
-    when (this) {
-        Loadable.Loading -> {
-            Loadable.Loading
-        }
-
-        Loadable.Unavailable -> {
-            Loadable.Unavailable
-        }
-
-        is Loadable.Ready -> {
-            val tabs = value.availableTabs()
-            Loadable.Ready(
-                SurahPart(
-                    value,
-                    tabs,
-                    pick(choices.surahTab, tabs),
-                    pick(choices.ayahCountBook, value.ayahCountBooks()),
-                ),
-            )
-        }
+    mapReady { study ->
+        val tabs = study.availableTabs()
+        SurahPart(study, tabs, pick(choices.surahTab, tabs), pick(choices.ayahCountBook, study.ayahCountBooks()))
     }
 
 /** Whether the arrows can move in [segment]; they stop at the first and last word, ayah, page and surah. */

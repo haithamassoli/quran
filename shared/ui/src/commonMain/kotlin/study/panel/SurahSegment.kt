@@ -27,7 +27,7 @@ internal fun SurahSegment(
         onSelectTab = { part, index -> actions.selectSurahTab(part.tabs[index]) },
     ) { part ->
         val study = part.study
-        when (part.selected) {
+        when (part.selected ?: return@SegmentBody) {
             SurahTab.NAMES -> {
                 TextCard(study.names.present())
             }
@@ -59,10 +59,6 @@ internal fun SurahSegment(
 
             SurahTab.STATS -> {
                 SurahStatisticsCards(study.statistics)
-            }
-
-            null -> {
-                Unit
             }
         }
     }

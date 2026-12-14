@@ -49,7 +49,7 @@ internal fun AyahSegment(
         onSelectTab = { part, index -> actions.selectAyahTab(part.tabs[index]) },
     ) { part ->
         part.text?.let { AyahCard(it, part.ayah) }
-        when (part.selected) {
+        when (part.selected ?: return@SegmentBody) {
             AyahTab.MUKHTASAR -> {
                 TextCard(part.content.mukhtasar)
             }
@@ -84,10 +84,6 @@ internal fun AyahSegment(
                         ?.nozool
                         .present(),
                 )
-            }
-
-            null -> {
-                Unit
             }
         }
     }

@@ -230,6 +230,3 @@ internal class StudyPanelViewModel(
         player.release()
     }
 }
-
-private fun <T : Any> T?.toLoadable(isPresent: (T) -> Boolean = { true }): Loadable<T> =
-    if (this != null && isPresent(this)) Loadable.Ready(this) else Loadable.Unavailable

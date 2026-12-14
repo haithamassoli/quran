@@ -64,6 +64,20 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun theAyahWaitsForTheWordsBeforeReportingMissingContent() {
+        val raw = AyahRaw(ayah, null, emptyList(), emptyList())
+        val content = StudyPanelContent(StudyFocus(word, page = 594), ayah = Loadable.Ready(raw))
+        val pending = studyPanelUiState(content, StudyPanelChoices())
+        assertEquals(Loadable.Loading, pending.ayah)
+        assertEquals(Loadable.Loading, pending.word)
+        assertEquals(Loadable.Loading, pending.page)
+        assertEquals(Loadable.Loading, pending.surah)
+
+        val missing = studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices())
+        assertEquals(Loadable.Unavailable, missing.ayah)
+    }
+
+    @Test
     fun theAyahOffersOnlyTabsWithContent() =
         runTest {
             val ayahPart = assertIs<Loadable.Ready<AyahPart>>(viewModel().state.value.ayah).value
