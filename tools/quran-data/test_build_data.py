@@ -1,11 +1,13 @@
-"""Unit tests of the pure helpers of build_data.py (no inputs needed).
+"""Unit tests of the helpers of build_data.py (no inputs needed).
 
 python3 -I tools/quran-data/test_build_data.py
 """
 
 import importlib.util
 import os
+import sqlite3
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -155,6 +157,34 @@ class ResearchDirTest(unittest.TestCase):
             research = build_data.default_research_dir()
         # In a linked worktree this is the main checkout, never a folder outside the repository's checkouts.
         self.assertTrue((research / ".git").exists(), research)
+
+
+class DatabaseTest(unittest.TestCase):
+    def test_verification_closes_both_databases_even_on_failure(self):
+        connections = []
+        connect = sqlite3.connect
+
+        def track(*args, **kwargs):
+            db = connect(*args, **kwargs)
+            connections.append(db)
+            return db
+
+        with tempfile.TemporaryDirectory() as tmp:
+            schema = Path(tmp) / "schema.sql"
+            schema.write_text("PRAGMA page_size=4096; CREATE TABLE item(id INTEGER PRIMARY KEY);")
+            path = Path(tmp) / "pack #1.db"
+            db = connect(path)
+            db.executescript(schema.read_text())
+            db.close()
+            with (
+                unittest.mock.patch.object(sqlite3, "connect", track),
+                self.assertRaisesRegex(build_data.CheckFailed, "item has 0 rows"),
+            ):
+                build_data.verify_db(path, schema, {"item": 1}, build_data.Report())
+            self.assertEqual(len(connections), 2)
+            for db in connections:
+                with self.assertRaises(sqlite3.ProgrammingError):
+                    db.execute("SELECT 1")
 
 
 class ChecksTest(unittest.TestCase):

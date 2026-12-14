@@ -42,6 +42,7 @@ import subprocess
 import sys
 import time
 import zipfile
+from contextlib import ExitStack, closing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -309,7 +310,7 @@ def parse_transliterations(surahs_kt: str) -> dict[int, str]:
 class Sources:
     """Read-only access to every input."""
 
-    def __init__(self, args: argparse.Namespace) -> None:
+    def __init__(self, args: argparse.Namespace, stack: ExitStack) -> None:
         for name in (*RESEARCH_INPUTS, "surahs_kt"):
             path = getattr(args, name)
             hint = (
@@ -319,10 +320,11 @@ class Sources:
             )
             check(Path(path).is_file(), f"input not found: --{name.replace('_', '-')} {path}{hint}")
         self.hafs_font = Path(args.hafs_font)
-        self.db = sqlite3.connect(f"file:{Path(args.surah_db).resolve()}?immutable=1", uri=True)
+        uri = Path(args.surah_db).resolve().as_uri()
+        self.db = stack.enter_context(closing(sqlite3.connect(f"{uri}?immutable=1", uri=True)))
         self.realm = json.loads(Path(args.realm_dump).read_text(encoding="utf-8"))
-        self.apk = zipfile.ZipFile(args.ayah_apk)
-        self.split_apk = zipfile.ZipFile(args.ayah_split_apk)
+        self.apk = stack.enter_context(zipfile.ZipFile(args.ayah_apk))
+        self.split_apk = stack.enter_context(zipfile.ZipFile(args.ayah_split_apk))
         self.transliterations = parse_transliterations(Path(args.surahs_kt).read_text(encoding="utf-8"))
 
     def rows(self, sql: str, *params: object) -> list[tuple]:
@@ -892,39 +894,41 @@ def build_page_benefits(src: Sources, report: Report) -> list[tuple]:
 # ----------------------------------------------------------------------------------------------- writing
 
 
-def create_db(path: Path, schema: Path, tables: dict[str, list[tuple]], meta: dict[str, str]) -> None:
-    """Creates a database from its frozen schema file, fills it and compacts it."""
-    db = sqlite3.connect(path)
-    db.executescript(schema.read_text(encoding="utf-8"))
-    db.execute("PRAGMA synchronous = OFF")
-    with db:
-        db.executemany("INSERT INTO meta(key, value) VALUES (?, ?)", sorted(meta.items()))
-        for table, rows in tables.items():
-            placeholders = ",".join("?" * len(rows[0]))
-            db.executemany(f"INSERT INTO {table} VALUES ({placeholders})", rows)
-    db.execute("VACUUM")
-    db.close()
+def write_db(
+    path: Path, schema: Path, tables: Core | Study, meta: dict[str, str], counts: dict[str, int], report: Report
+) -> None:
+    """Write and compact the database, then reopen the finished file for independent verification."""
+    with closing(sqlite3.connect(path)) as db:
+        db.executescript(schema.read_text(encoding="utf-8"))
+        db.execute("PRAGMA synchronous = OFF")
+        with db:
+            db.executemany("INSERT INTO meta(key, value) VALUES (?, ?)", sorted(meta.items()))
+            for table, rows in vars(tables).items():
+                placeholders = ",".join("?" * len(rows[0]))
+                db.executemany(f"INSERT INTO {table} VALUES ({placeholders})", rows)
+        db.execute("VACUUM")
+    verify_db(path, schema, counts, report)
 
 
 def verify_db(path: Path, schema: Path, counts: dict[str, int], report: Report) -> None:
     """The built file must have exactly the frozen schema, the expected counts and no constraint violations."""
-    reference = sqlite3.connect(":memory:")
-    reference.executescript(schema.read_text(encoding="utf-8"))
     master = "SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name"
-    db = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
-    check(db.execute(master).fetchall() == reference.execute(master).fetchall(), f"{path.name}: schema differs")
-    check(db.execute("PRAGMA page_size").fetchone()[0] == SQLITE_PAGE_SIZE, f"{path.name}: page size")
-    check(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", f"{path.name}: integrity check")
-    check(not db.execute("PRAGMA foreign_key_check").fetchall(), f"{path.name}: foreign key violations")
-    for table, expected in counts.items():
-        actual = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-        check(actual == expected, f"{path.name}: {table} has {actual} rows, expected {expected}")
-    for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
-        for _cid, column, _type, not_null, _default, _pk in db.execute(f"PRAGMA table_info({table})"):
-            if not_null:
-                nulls = db.execute(f'SELECT count(*) FROM {table} WHERE "{column}" IS NULL').fetchone()[0]
-                check(nulls == 0, f"{path.name}: {table}.{column} has {nulls} NULLs")
-    db.close()
+    with closing(sqlite3.connect(":memory:")) as reference:
+        reference.executescript(schema.read_text(encoding="utf-8"))
+        expected_schema = reference.execute(master).fetchall()
+    with closing(sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)) as db:
+        check(db.execute(master).fetchall() == expected_schema, f"{path.name}: schema differs")
+        check(db.execute("PRAGMA page_size").fetchone()[0] == SQLITE_PAGE_SIZE, f"{path.name}: page size")
+        check(db.execute("PRAGMA integrity_check").fetchone()[0] == "ok", f"{path.name}: integrity check")
+        check(not db.execute("PRAGMA foreign_key_check").fetchall(), f"{path.name}: foreign key violations")
+        for table, expected in counts.items():
+            actual = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+            check(actual == expected, f"{path.name}: {table} has {actual} rows, expected {expected}")
+        for (table,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+            for _cid, column, _type, not_null, _default, _pk in db.execute(f"PRAGMA table_info({table})"):
+                if not_null:
+                    nulls = db.execute(f'SELECT count(*) FROM {table} WHERE "{column}" IS NULL').fetchone()[0]
+                    check(nulls == 0, f"{path.name}: {table}.{column} has {nulls} NULLs")
     report.ok(path.name, ", ".join(f"{t} {n}" for t, n in counts.items()))
 
 
@@ -971,11 +975,8 @@ def copy_ornaments_and_fonts(src: Sources, out: Path) -> list[str]:
 
 
 def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def write_manifest(out: Path, built_at: str, files: list[str], line_count: int, line_bytes: int) -> None:
@@ -1010,8 +1011,12 @@ def replace_dir(staging: Path, target: Path) -> None:
 def build(args: argparse.Namespace) -> None:
     started = time.monotonic()
     report = Report()
-    src = Sources(args)
-    out_root = Path(args.out).resolve()
+    with ExitStack() as stack:
+        build_pack(Sources(args, stack), Path(args.out).resolve(), report)
+    print(f"built in {time.monotonic() - started:.1f} s")
+
+
+def build_pack(src: Sources, out_root: Path, report: Report) -> None:
     # Hidden names: Android packaging skips dot directories, so a failed build never ends up in the APK.
     staging = out_root / ".quran-data.partial"
     if staging.exists():
@@ -1025,16 +1030,11 @@ def build(args: argparse.Namespace) -> None:
     report.ok("ornaments and fonts", ", ".join(Path(a).name for a in assets))
 
     core = build_core(src, empty_lines, report)
-    core_tables = {name: getattr(core, name) for name in Core.__dataclass_fields__}
-    create_db(
+    write_db(
         staging / "quran-core.db",
         TOOL_DIR / "schema/core.sql",
-        core_tables,
+        core,
         {"schema_version": str(SCHEMA_VERSION), "built_at": built_at, "mushaf": MUSHAF},
-    )
-    verify_db(
-        staging / "quran-core.db",
-        TOOL_DIR / "schema/core.sql",
         {
             "meta": 3,
             "surah": SURAHS,
@@ -1053,21 +1053,16 @@ def build(args: argparse.Namespace) -> None:
     )
 
     study = build_study(src, [(r[1], r[2]) for r in core.ayah], report)
-    study_tables = {name: getattr(study, name) for name in Study.__dataclass_fields__}
-    create_db(
+    write_db(
         staging / "quran-study.db",
         TOOL_DIR / "schema/study.sql",
-        study_tables,
+        study,
         {
             "schema_version": str(SCHEMA_VERSION),
             "built_at": built_at,
             "word_audio_base": WORD_AUDIO_BASE,
             "word_audio_pattern": WORD_AUDIO_PATTERN,
         },
-    )
-    verify_db(
-        staging / "quran-study.db",
-        TOOL_DIR / "schema/study.sql",
         {
             "meta": 4,
             "word_text": len(study.word_text),
@@ -1092,7 +1087,6 @@ def build(args: argparse.Namespace) -> None:
     print(f"  lines/           {line_bytes / 1e6:8.2f} MB in {line_count} files")
     extra = sum((target / a).stat().st_size for a in assets)
     print(f"  ornaments+fonts  {extra / 1e6:8.2f} MB in {len(assets)} files")
-    print(f"built in {time.monotonic() - started:.1f} s")
 
 
 def main_checkout() -> Path | None:
