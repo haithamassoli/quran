@@ -20,7 +20,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
-| `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker and home screen |
+| `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../settings` | settings screen, inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
@@ -254,6 +254,14 @@ progress ring and Arabic percentage show determinate progress.
     toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
     Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
     the tap after 33. On iOS, return to the app to see taps made in the widget.
+  - **iOS, Lock Screen and Dynamic Island:** «الأدوات» › «شاشة القفل والجزيرة التفاعلية» starts Live Activities.
+    «العدّ التنازلي للصلاة القادمة» (off by default, iOS 26) schedules a card with an alert half an hour before each
+    of the next five prayers, or fewer if iOS takes fewer. At the prayer time the card offers «تسبيح بعد الصلاة» and
+    «تمّ» instead of the countdown. «تسبيح بعد الصلاة» (iOS 17) starts the counter at once: ＋ counts 33 of each
+    phrase, then the phrase that completes the hundred. «إنهاء» ends it. The buttons work with the app closed. iOS
+    takes new cards only while the app is open or a button is pressed, so open the app daily. A card swiped away
+    stays away. The section is absent on Android and below iOS 17, and links to the system settings while Live
+    Activities are off.
   - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
     on return from system settings. Android shows battery optimization, background restrictions and exact alarm
     access. iOS shows Background App Refresh. Location and calendar should neither appear nor be requested.
