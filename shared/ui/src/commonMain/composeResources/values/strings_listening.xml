@@ -1,10 +1,16 @@
 <resources>
     <string name="listening_mode">وضع الاستماع</string>
+    <string name="listening_from_here">استمع من هنا</string>
+    <string name="listening_stop">إنهاء التلاوة</string>
+    <string name="listening_return">عُد إلى موضع التلاوة</string>
     <string name="listening_play">تشغيل التلاوة</string>
     <string name="listening_next_surah">السورة التالية</string>
     <string name="listening_previous_surah">السورة السابقة</string>
     <string name="listening_next_ayah">الآية التالية</string>
     <string name="listening_previous_ayah">الآية السابقة</string>
+    <string name="listening_voice">القارئ والسرعة</string>
+    <string name="listening_speed">سرعة التلاوة</string>
+    <string name="listening_speed_value">%1$s×</string>
     <string name="listening_seek">انتقل إلى آية</string>
     <string name="listening_progress">الآية %1$s من %2$s</string>
     <string name="listening_dial">مرّر واضغط على سورة للاستماع</string>

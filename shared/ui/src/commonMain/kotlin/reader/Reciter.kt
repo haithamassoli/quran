@@ -28,6 +28,7 @@ internal sealed interface RecitationEvent {
     /** Only ambiguous positions have alternatives. Never navigate to one until the tracker commits. */
     data class Searching(
         val candidates: List<AyahKey> = emptyList(),
+        val places: List<RecitationLocation> = emptyList(),
     ) : RecitationEvent
 
     /** The best observed word while locked. Numbers are Tilawa's, before mapping to the printed page. */
@@ -74,8 +75,8 @@ internal fun recitationPosition(
     val best = observed.firstOrNull()
     return when {
         state == "ambiguous" -> {
-            val candidates = (hypotheses + observed).mapNotNull { AyahKey.of(it.surah, it.ayah) }.distinct()
-            RecitationEvent.Searching(candidates)
+            val places = hypotheses + observed
+            RecitationEvent.Searching(places.mapNotNull { AyahKey.of(it.surah, it.ayah) }.distinct(), places)
         }
 
         state == "locked" && !held && best != null -> {

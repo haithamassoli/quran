@@ -14,7 +14,7 @@
     <string name="settings_volume_buttons">التحكم بأزرار الصوت</string>
     <string name="settings_volume_buttons_summary">ارفع الصوت للصفحة التالية واخفضه للسابقة. في وضع الحفظ، ارفع الصوت للإظهار واخفضه للإخفاء.</string>
     <string name="settings_vertical_scroll">التمرير العمودي</string>
-    <string name="settings_vertical_scroll_summary">مرّر للأعلى بين الصفحات، أو شغّل التمرير التلقائي واضبط سرعته من الشريط السفلي.</string>
+    <string name="settings_vertical_scroll_summary">مرّر للأعلى بين الصفحات بدل تقليبها.</string>
     <string name="settings_topic_sections">التفصيل الموضوعي</string>
     <string name="settings_topic_sections_summary">تظليل مواضيع الصفحة بالتناوب لتمييز بداية كل موضوع ونهايته.</string>
 

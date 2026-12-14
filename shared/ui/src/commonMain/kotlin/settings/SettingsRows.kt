@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -62,6 +63,26 @@ internal fun SettingsRow(
         supportingContent = summary?.let { { Text(it) } },
         trailingContent = {
             Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.mirroredInRtl())
+        },
+    ) {
+        Text(title)
+    }
+}
+
+/** One choice of a few, all in view. */
+@Composable
+internal fun SettingsChoicesRow(
+    title: String,
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    shapes: ListItemShapes,
+) {
+    SegmentedListItem(
+        shapes = shapes,
+        colors = settingsItemColors(),
+        supportingContent = {
+            ConnectedChoices(labels, selectedIndex, onSelect, Modifier.padding(top = 8.dp))
         },
     ) {
         Text(title)

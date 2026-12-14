@@ -92,11 +92,21 @@ internal class PackImageCache(
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
     private val lock = Mutex()
-    private val pages = LruMap<Int, PageLoad>(pageCapacity)
+    private val pages = LruMap<Int, PageLoad>(maxOf(pageCapacity, SPREAD_CAPACITY))
+    private val singlePages = pageCapacity
+    private val kept = MutableStateFlow(pageCapacity)
     private val ornaments = LruMap<Boolean, Deferred<PageOrnaments>>(capacity = 1)
 
     /** Urgent loads still running; prefetched lines start only while there are none. */
     private val urgentLoads = MutableStateFlow(0)
+
+    /**
+     * Two facing pages are on screen: they and the two pairs composed beside them are six pages, so five would
+     * decode some again at every turn. Only windows that show two pages pay for the room.
+     */
+    fun keepSpreads(on: Boolean) {
+        kept.value = if (on) SPREAD_CAPACITY else singlePages
+    }
 
     /**
      * The line masks of [page] (`1..604`). A [prefetch] decodes after the urgent loads; a later request without
@@ -110,7 +120,10 @@ internal class PackImageCache(
         val load =
             lock.withLock {
                 pages[page]?.also { if (!prefetch) it.makeUrgent() }
-                    ?: PageLoad(page, prefetch).also { pages[page] = it }
+                    ?: PageLoad(page, prefetch).also {
+                        pages[page] = it
+                        pages.trimToSize(kept.value)
+                    }
             }
         return awaitOrForget(load.masks) { pages.remove(page, load) }
     }
@@ -277,6 +290,7 @@ internal class PackImageCache(
 
     private companion object {
         const val PAGE_CAPACITY = 5
+        const val SPREAD_CAPACITY = 8
         const val TRIM_KEEP = 3
     }
 }

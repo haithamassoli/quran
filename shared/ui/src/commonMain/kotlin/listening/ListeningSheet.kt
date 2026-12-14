@@ -5,16 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,14 +25,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.listen_reader
 import com.haithamassoli.aywabayan.ui.resources.listening_aurora
 import com.haithamassoli.aywabayan.ui.resources.listening_background
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
@@ -49,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_end
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_finishing
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_off
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_remaining
+import com.haithamassoli.aywabayan.ui.resources.listening_voice
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
@@ -59,7 +57,7 @@ internal enum class ListeningSheet(
     val title: StringResource,
 ) {
     TIMER(Res.string.listening_timer),
-    RECITER(Res.string.listen_reader),
+    VOICE(Res.string.listening_voice),
     BACKGROUND(Res.string.listening_background),
     DOWNLOADS(Res.string.listening_downloads),
 }
@@ -105,10 +103,9 @@ internal fun ListeningOptions(
                 )
                 TextButton(onClick = dismiss) { Text(stringResource(Res.string.study_close)) }
             }
-            val group = if (sheet == ListeningSheet.DOWNLOADS) Modifier else Modifier.selectableGroup()
             Column(
-                group.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 when (sheet) {
                     ListeningSheet.TIMER -> {
@@ -118,13 +115,12 @@ internal fun ListeningOptions(
                         }
                     }
 
-                    ListeningSheet.RECITER -> {
-                        Reciter.entries.forEach { reciter ->
-                            Option(reciterLabel(reciter.id), reciter == state.reciter, select = {
-                                controller.selectReciter(reciter)
-                                dismiss()
-                            })
-                        }
+                    ListeningSheet.VOICE -> {
+                        SpeedChoices(state.speed, controller::setSpeed)
+                        Options(Reciter.entries, state.reciter, { reciterLabel(it.id) }, {
+                            controller.selectReciter(it)
+                            dismiss()
+                        })
                     }
 
                     ListeningSheet.BACKGROUND -> {
@@ -149,7 +145,7 @@ private fun Timers(
     controller: ListeningController,
     choose: (SleepTimer) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.listening_timer_detail), style = MaterialTheme.typography.bodyMedium)
         if (selected.minutes > 0) {
             val minutes by produceState(controller.remainingMinutes(), selected) {
@@ -168,9 +164,7 @@ private fun Timers(
                 Text(label, color = MaterialTheme.colorScheme.primary)
             }
         }
-        SleepTimer.entries.forEach { timer ->
-            Option(timer.label, selected == timer, select = { choose(timer) })
-        }
+        Options(SleepTimer.entries, selected, { it.label }, choose)
     }
 }
 
@@ -179,40 +173,41 @@ private fun Backgrounds(
     state: ListeningState,
     choose: (ListeningBackground) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.listening_sky_detail), style = MaterialTheme.typography.bodyMedium)
-        ListeningBackground.entries.forEach { background ->
-            Option(background.label, state.background == background, select = { choose(background) }) {
-                ListeningBackdrop(background, state.sky, Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium))
-            }
+        Options(ListeningBackground.entries, state.background, { it.label }, choose) {
+            ListeningBackdrop(it, state.sky, Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium))
         }
     }
 }
 
+/** One choice out of a few, as a list of separate pieces whose chosen one is rounder than the others. */
 @Composable
-private fun Option(
-    label: StringResource,
-    selected: Boolean,
-    select: () -> Unit,
-    thumbnail: @Composable () -> Unit = {},
+private fun <T> Options(
+    entries: List<T>,
+    selected: T,
+    label: (T) -> StringResource,
+    select: (T) -> Unit,
+    thumbnail: (@Composable (T) -> Unit)? = null,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-            .selectable(selected, role = Role.RadioButton, onClick = select)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        thumbnail()
-        Text(
-            stringResource(label),
-            Modifier.weight(1f),
-            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else AyWaBayanThemeTokens.colors.text,
-        )
-        RadioButton(selected, onClick = null)
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        entries.forEachIndexed { index, entry ->
+            SegmentedListItem(
+                selected = entry == selected,
+                onClick = { select(entry) },
+                shapes = ListItemDefaults.segmentedShapes(index, entries.size),
+                leadingContent = thumbnail?.let { { it(entry) } },
+                trailingContent = { RadioButton(entry == selected, onClick = null) },
+                colors =
+                    ListItemDefaults.segmentedColors(
+                        containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+                        contentColor = AyWaBayanThemeTokens.colors.text,
+                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+            ) {
+                Text(stringResource(label(entry)))
+            }
+        }
     }
 }

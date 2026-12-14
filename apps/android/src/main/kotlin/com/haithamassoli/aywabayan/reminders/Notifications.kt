@@ -8,9 +8,11 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.os.Build
+import android.provider.Settings
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import java.util.concurrent.TimeUnit
 
@@ -45,11 +47,19 @@ private val clips =
         "tone_07" to Clip(R.raw.tone_07, R.string.channel_tone),
     )
 
-internal fun Context.previewNotification(sound: String) {
-    showReminder(
-        ReminderEvent(System.currentTimeMillis(), getString(R.string.notification_preview), label(sound), sound),
-    )
+internal fun Context.previewNotification(
+    sound: String,
+    kind: ReminderKind,
+    overSilent: Boolean,
+) {
+    val title = getString(R.string.notification_preview)
+    showReminder(ReminderEvent(System.currentTimeMillis(), title, label(sound), sound, kind, overSilent))
 }
+
+/** The ringer mutes notifications but not alarms. A reminder the reader wants without sound stays a notification. */
+internal val ReminderEvent.playsAsAlarm: Boolean get() = overSilent && sound != "silent"
+
+internal val ReminderEvent.channelId: String get() = (if (playsAsAlarm) "alarm_" else "reminder_") + sound
 
 internal fun Context.showReminder(event: ReminderEvent) {
     val manager = getSystemService(NotificationManager::class.java)
@@ -58,7 +68,7 @@ internal fun Context.showReminder(event: ReminderEvent) {
     ) {
         return
     }
-    val channel = channel(event.sound)
+    val channel = channel(event)
     manager.createNotificationChannel(channel)
     val notification =
         Notification
@@ -69,21 +79,48 @@ internal fun Context.showReminder(event: ReminderEvent) {
             .setStyle(Notification.BigTextStyle().bigText(event.body))
             .setWhen(event.atMillis)
             .setContentIntent(remindersLink())
-            .setCategory(Notification.CATEGORY_REMINDER)
+            .setCategory(if (event.playsAsAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
+            // Android 16 bundles notifications without a group and mutes all but the first: the adhan would silence the
+            // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.
+            .setGroup(event.title)
             .setAutoCancel(true)
             .setTimeoutAfter(TimeUnit.MINUTES.toMillis(15))
             .build()
     manager.notify(event.title, 0, notification)
 }
 
-/** The channel owns its immutable sound. Keep a stable named URI across resource renumbering and app upgrades. */
-private fun Context.channel(sound: String): NotificationChannel {
-    val channel = NotificationChannel("reminder_$sound", label(sound), NotificationManager.IMPORTANCE_HIGH)
-    if (sound == "silent") channel.setSound(null, null)
-    clips[sound]?.let { clip ->
-        val uri = "android.resource://$packageName/raw/${resources.getResourceEntryName(clip.audio)}".toUri()
-        val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
-        channel.setSound(uri, attributes)
+/**
+ * The channel owns its immutable sound and audio usage, so each sound has a second channel for a silenced phone.
+ * Keep a stable named URI across resource renumbering and app upgrades.
+ */
+private fun Context.channel(event: ReminderEvent): NotificationChannel {
+    val sound = event.sound
+    val alarm = event.playsAsAlarm
+    val name = if (alarm) getString(R.string.channel_alarm, label(sound)) else label(sound)
+    val channel = NotificationChannel(event.channelId, name, NotificationManager.IMPORTANCE_HIGH)
+    val uri =
+        clips[sound]?.let { clip ->
+            "android.resource://$packageName/raw/${resources.getResourceEntryName(clip.audio)}".toUri()
+        }
+    when {
+        sound == "silent" -> {
+            channel.setSound(null, null)
+        }
+
+        alarm -> {
+            // A channel without a sound of its own would play the device sound as a notification. Name it here.
+            val attributes =
+                AudioAttributes
+                    .Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            channel.setSound(uri ?: Settings.System.DEFAULT_NOTIFICATION_URI, attributes)
+        }
+
+        uri != null -> {
+            channel.setSound(uri, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build())
+        }
     }
     return channel
 }

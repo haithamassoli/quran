@@ -33,7 +33,7 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
 4. **A container that forces a direction gives the ambient one back to its content.** `MushafPager` and
    `IndexDrawerHost` read `LocalLayoutDirection.current` before forcing RTL and provide it again around the page
    and the drawer content. Do the same when you add such a container.
-5. **The reader's top bar is laid out left to right on purpose** (`ReaderBars.kt`): the index button stays on the
+5. **The reader's top bar is laid out left to right on purpose** (`ReaderBars.kt`): the mode stays on the
    drawer's side, the right. It is not a bug to fix.
 
 ### Text

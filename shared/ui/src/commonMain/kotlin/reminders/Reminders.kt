@@ -24,6 +24,8 @@ data class ReminderSettings(
     val friday: Boolean = false,
     val prayerSound: String = "adhan_mishary",
     val reminderSound: String = "spoken",
+    val prayerOverSilent: Boolean = false,
+    val dhikrOverSilent: Boolean = false,
 ) {
     val enabled: Boolean
         get() = prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday
@@ -32,11 +34,19 @@ data class ReminderSettings(
 interface ReminderHost {
     fun save(json: String)
 
-    fun preview(sound: String)
+    /** Deliver [sound] now the way an event of this [kind] would, including on a silenced phone. */
+    fun preview(
+        sound: String,
+        kind: ReminderKind,
+        overSilent: Boolean,
+    )
 
     fun requestPermission()
 
     fun requestExactAlarms()
+
+    /** Ask for the system alarms the adhan needs on iOS. Answer through [AlarmSwitch.report]. */
+    fun requestAlarmAccess()
 
     fun openBackgroundSettings()
 
@@ -45,11 +55,17 @@ interface ReminderHost {
 
 enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
 
+/** The adhan is the one event iOS can turn into an alarm. Its companions follow the same switch on Android. */
+enum class ReminderKind { ADHAN, AROUND_PRAYER, DHIKR }
+
+/** [overSilent] is the reader's request. How far it goes on a silenced phone depends on the host. */
 data class ReminderEvent(
     val atMillis: Long,
     val title: String,
     val body: String,
     val sound: String,
+    val kind: ReminderKind = ReminderKind.DHIKR,
+    val overSilent: Boolean = false,
 )
 
 data class PrayerTime(
@@ -76,7 +92,12 @@ internal expect val isAppleHost: Boolean
 object Reminders {
     private var host: ReminderHost? = null
     val tasbih = TasbihCounter { host?.incrementTasbih() }
-    private var pendingPreview: String? = null
+    val alarms =
+        AlarmSwitch(
+            request = { host?.requestAlarmAccess() },
+            save = { save(settings.value.copy(prayerOverSilent = it)) },
+        )
+    private var pendingPreview: (() -> Unit)? = null
     internal val cities = locations.mapValues { it.value.name }
     internal val methods = calculationMethods
     internal val settings = MutableStateFlow(ReminderSettings())
@@ -99,7 +120,7 @@ object Reminders {
     ) {
         this.background.value = background
         this.allowed.value = allowed
-        if (allowed) pendingPreview?.let { host?.preview(it) }
+        if (allowed) pendingPreview?.invoke()
         pendingPreview = null
     }
 
@@ -110,12 +131,17 @@ object Reminders {
         if (first && !allowed.value) requestPermission()
     }
 
-    internal fun preview(sound: String) {
-        val clip = if (sound == "spoken") "dhikr_${dailyClips.first { it in settings.value.dailyKinds }}" else sound
+    internal fun preview(kind: ReminderKind) {
+        val value = settings.value
+        val prayer = kind != ReminderKind.DHIKR
+        val sound = if (prayer) value.prayerSound else value.reminderSound
+        val clip = if (sound == "spoken") "dhikr_${dailyClips.first { it in value.dailyKinds }}" else sound
+        val overSilent = if (prayer) value.prayerOverSilent else value.dhikrOverSilent
+        val play = { host?.preview(clip, kind, overSilent) ?: Unit }
         if (allowed.value) {
-            host?.preview(clip)
+            play()
         } else {
-            pendingPreview = clip
+            pendingPreview = play
             requestPermission()
         }
     }

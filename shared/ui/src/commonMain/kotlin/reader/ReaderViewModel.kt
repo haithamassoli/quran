@@ -137,7 +137,7 @@ internal class ReaderViewModel(
         practiceWrites++
         viewModelScope.launch {
             try {
-                attempt("save memorization preferences") { settings.setMemorization(value) }
+                logger.attempt("save memorization preferences") { settings.setMemorization(value) }
             } finally {
                 practiceWrites--
             }
@@ -157,7 +157,7 @@ internal class ReaderViewModel(
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()
-            attempt("follow memorization preferences") {
+            logger.attempt("follow memorization preferences") {
                 settings.memorization.collect { stored ->
                     if (practiceWrites == 0 && stored != practiceOptions) {
                         practiceOptions = stored
@@ -173,9 +173,13 @@ internal class ReaderViewModel(
         }
         viewModelScope.launch { recordPages() }
         // Like Ayah: the bars greet the reader when the first page appears, then get out of the way of the page.
+        // Until the reader has hidden them once, they stay: a second is too short to learn what they offer.
         autoHide =
             viewModelScope.launch {
                 startPage.filterNotNull().first()
+                if (logger.loadOrNull("the bars introduction") { settings.barsIntroduced.first() } == false) {
+                    return@launch
+                }
                 delay(BARS_AUTO_HIDE_DELAY)
                 mutableBarsVisible.value = false
             }
@@ -201,13 +205,22 @@ internal class ReaderViewModel(
         mutablePageMode.value = mode
         autoHide?.cancel()
         mutableBarsVisible.value = true
-        viewModelScope.launch { attempt("save the page mode") { settings.setPageMode(mode) } }
+        viewModelScope.launch { logger.attempt("save the page mode") { settings.setPageMode(mode) } }
     }
 
     fun toggleBars() {
         autoHide?.cancel()
         mutableFoundAyah.value = null
         mutableBarsVisible.value = !mutableBarsVisible.value
+        if (!mutableBarsVisible.value) {
+            viewModelScope.launch { logger.attempt("remember the bars introduction") { settings.introduceBars() } }
+        }
+    }
+
+    /** Clears the page for something that moves or reads it. Its own controls stay. */
+    fun hideBars() {
+        autoHide?.cancel()
+        mutableBarsVisible.value = false
     }
 
     /**
@@ -245,17 +258,9 @@ internal class ReaderViewModel(
             .debounce(LAST_PAGE_SAVE_DELAY)
             .distinctUntilChanged()
             .collect { page ->
-                attempt("save the last page") { settings.setLastPage(page) }
-                attempt("record page $page in the reading history") { sessions.onPage(page) }
+                logger.attempt("save the last page") { settings.setLastPage(page) }
+                logger.attempt("record page $page in the reading history") { sessions.onPage(page) }
             }
-    }
-
-    /** Runs [block], logging a failure: a page that cannot be recorded must not stop the next ones. */
-    private suspend fun attempt(
-        what: String,
-        block: suspend () -> Unit,
-    ) {
-        attemptOrNull(block) { e -> logger.w(e) { "Could not $what" } }
     }
 
     companion object {
@@ -265,4 +270,12 @@ internal class ReaderViewModel(
         /** How long the pager must rest on a page before it is stored as the last read page and in the history. */
         val LAST_PAGE_SAVE_DELAY = 500.milliseconds
     }
+}
+
+/** Runs [block], logging a failure: a page that cannot be recorded must not stop the next ones. */
+private suspend fun Logger.attempt(
+    what: String,
+    block: suspend () -> Unit,
+) {
+    attemptOrNull(block) { e -> w(e) { "Could not $what" } }
 }

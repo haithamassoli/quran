@@ -50,6 +50,9 @@ internal class ListeningController(
     private var loading: Job? = null
     private var prefetch: Job? = null
     private var resumable = false
+
+    /** Follows the printed mushaf: after a surah comes the start of the next one, not where it was last left. */
+    private var continuous = false
     private var generation = 0
 
     init {
@@ -64,6 +67,7 @@ internal class ListeningController(
                     key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
                     reciter = Reciter.entries.find { it.id == saved.reciter } ?: current.reciter,
                     background = theme ?: current.background,
+                    speed = saved.speed.takeIf { it in recitationSpeeds } ?: current.speed,
                 )
         }
     }
@@ -91,17 +95,38 @@ internal class ListeningController(
     }
 
     fun close() {
-        if (!current.ready) return
+        if (!current.active) return
         switch(current.key, start = false)
+        continuous = false
+        current = current.copy(active = false)
         setTimer(SleepTimer.OFF)
     }
 
-    override fun nextSurah() = selectSurah(current.key.surah + 1)
+    override fun nextSurah() = skipTo(current.key.surah + 1)
 
-    override fun previousSurah() = selectSurah(current.key.surah - 1)
+    override fun previousSurah() = skipTo(current.key.surah - 1)
+
+    private fun skipTo(surah: Int) {
+        if (continuous && surah in 1..TOTAL_SURAHS) {
+            switch(AyahKey(surah, 1), start = true)
+        } else {
+            selectSurah(surah)
+        }
+    }
 
     fun selectSurah(number: Int) {
-        if (number in 1..TOTAL_SURAHS) switch(position(number), start = true)
+        if (number !in 1..TOTAL_SURAHS) return
+        continuous = false
+        switch(position(number), start = true)
+    }
+
+    /** Recites from [key] on, wherever this surah was left before. */
+    fun playFrom(key: AyahKey) {
+        if (!current.ready) return
+        // A timer set in the listening mode and left there belongs to no recitation, and its time may be over.
+        if (!current.active || deadline?.hasPassedNow() == true) setTimer(SleepTimer.OFF)
+        continuous = true
+        switch(key, start = true)
     }
 
     fun nextAyah() = selectAyah(current.key.ayah + 1)
@@ -132,6 +157,13 @@ internal class ListeningController(
         save()
     }
 
+    /** From the word being recited on, without starting the ayah again. */
+    fun setSpeed(percent: Int) {
+        current = current.copy(speed = percent)
+        player.speed = percent.toRate()
+        save()
+    }
+
     fun refreshSky() {
         val instant = Clock.System.now()
         val zone = TimeZone.currentSystemDefault()
@@ -152,7 +184,14 @@ internal class ListeningController(
     private fun save() {
         val key = current.key
         positions[key.surah] = key.ayah
-        val saved = ListeningPreferences(key.surah, positions.toMap(), current.reciter.id, current.background.name)
+        val saved =
+            ListeningPreferences(
+                key.surah,
+                positions.toMap(),
+                current.reciter.id,
+                current.background.name,
+                current.speed,
+            )
         scope.launch { attempt { library.save(saved) } }
     }
 
@@ -164,7 +203,8 @@ internal class ListeningController(
         loading?.cancel()
         prefetch?.cancel()
         resumable = false
-        current = current.copy(key = key, playing = start, loading = start, failed = false)
+        val active = start || current.active
+        current = current.copy(active = active, key = key, playing = start, loading = start, failed = false)
         save()
         if (!start) {
             player.stop()
@@ -182,6 +222,7 @@ internal class ListeningController(
                 if (path == null) {
                     fail()
                 } else {
+                    player.speed = current.speed.toRate()
                     player.play(
                         path,
                         onStarted = { if (generation == token) started() },
@@ -195,7 +236,7 @@ internal class ListeningController(
     private fun step() =
         listeningStep(
             current.key,
-            positions[current.key.surah + 1] ?: 1,
+            if (continuous) 1 else positions[current.key.surah + 1] ?: 1,
             current.timer == SleepTimer.END_SURAH,
             deadline?.hasPassedNow() == true,
         )
@@ -226,3 +267,5 @@ internal class ListeningController(
         const val MINUTE = 60
     }
 }
+
+private fun Int.toRate() = toFloat() / NORMAL_SPEED

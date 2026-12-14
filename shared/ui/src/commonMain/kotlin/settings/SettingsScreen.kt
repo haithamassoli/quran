@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
-import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -81,7 +80,11 @@ internal fun SettingsScreen(
         )
 
         SettingsCategory(stringResource(Res.string.settings_category_interface))
-        ThemeSelector(selected = themeMode, onSelect = viewModel::setThemeMode)
+        ThemeSelector(
+            selected = themeMode,
+            onSelect = viewModel::setThemeMode,
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+        )
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_black_background),
             summary = stringResource(Res.string.settings_black_background_summary),
@@ -183,24 +186,18 @@ internal fun SettingsPage(
 }
 
 @Composable
-private fun ThemeSelector(
+internal fun ThemeSelector(
     selected: ThemeMode,
     onSelect: (ThemeMode) -> Unit,
+    shapes: ListItemShapes,
 ) {
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-        colors = settingsItemColors(),
-        supportingContent = {
-            ConnectedChoices(
-                labels = ThemeMode.entries.map { themeLabel(it) },
-                selectedIndex = selected.ordinal,
-                onSelect = { onSelect(ThemeMode.entries[it]) },
-                modifier = Modifier.padding(top = 8.dp),
-            )
-        },
-    ) {
-        Text(stringResource(Res.string.settings_theme))
-    }
+    SettingsChoicesRow(
+        title = stringResource(Res.string.settings_theme),
+        labels = ThemeMode.entries.map { themeLabel(it) },
+        selectedIndex = selected.ordinal,
+        onSelect = { onSelect(ThemeMode.entries[it]) },
+        shapes = shapes,
+    )
 }
 
 @Composable

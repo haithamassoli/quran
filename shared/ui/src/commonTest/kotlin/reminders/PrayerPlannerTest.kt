@@ -126,4 +126,59 @@ class PrayerPlannerTest {
         assertEquals(5, clips.count { it == "dhikr_after" })
         assertTrue(clips.containsAll(listOf("dhikr_morning", "dhikr_evening", "dhikr_sleep")))
     }
+
+    @Test
+    fun settingsSavedBeforeTheSilentSwitchesLoadWithBothOff() {
+        val saved = """{"city":"London","prayers":[0,4],"dua":true,"prayerSound":"tone_01","reminderSound":"silent"}"""
+        val settings = readSettings(saved)
+        assertEquals("London" to setOf(0, 4), settings.city to settings.prayers)
+        assertEquals("tone_01" to "silent", settings.prayerSound to settings.reminderSound)
+        assertTrue(!settings.prayerOverSilent && !settings.dhikrOverSilent)
+        assertTrue(planner(settings).events(midnight, 2).none { it.overSilent })
+        assertTrue(!ReminderSettings(prayerOverSilent = true, dhikrOverSilent = true).enabled)
+    }
+
+    @Test
+    fun eachSilentSwitchOnlyReachesItsOwnReminders() {
+        val all =
+            ReminderSettings(
+                prayers = (0..4).toSet(),
+                beforeMinutes = 10,
+                iqamaMinutes = 20,
+                wasilah = true,
+                morning = true,
+                evening = true,
+                afterPrayer = true,
+                dailyCount = 3,
+                dua = true,
+                night = true,
+                friday = true,
+            )
+        val prayer = setOf("adhan_mishary", "dhikr_before", "dhikr_wasilah", "dhikr_iqama")
+        val adhkar =
+            setOf("morning", "evening", "after", "tasbih", "istighfar", "salawat", "dua", "sleep")
+                .map { "dhikr_$it" }
+                .toSet()
+
+        // A whole week, so the Friday reminder is among them.
+        fun heard(settings: ReminderSettings) =
+            planner(settings)
+                .events(midnight, 7)
+                .filter { it.overSilent }
+                .map { it.sound }
+                .toSet()
+        assertEquals(emptySet(), heard(all))
+        assertEquals(prayer, heard(all.copy(prayerOverSilent = true)))
+        assertEquals(adhkar, heard(all.copy(dhikrOverSilent = true)))
+        assertEquals(prayer + adhkar, heard(all.copy(prayerOverSilent = true, dhikrOverSilent = true)))
+
+        val events = planner(all.copy(prayerOverSilent = true)).events(midnight, 7)
+        val kinds = events.groupBy({ it.kind }, { it.sound }).mapValues { it.value.toSet() }
+        assertEquals(setOf("adhan_mishary"), kinds[ReminderKind.ADHAN])
+        assertEquals(prayer - "adhan_mishary", kinds[ReminderKind.AROUND_PRAYER])
+        assertEquals(adhkar, kinds[ReminderKind.DHIKR])
+        // The switches change how a reminder is heard, never which ones are due.
+        val plain = planner(all).events(midnight, 7)
+        assertEquals(plain, events.map { it.copy(overSilent = false) })
+    }
 }

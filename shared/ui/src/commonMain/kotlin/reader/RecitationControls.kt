@@ -1,9 +1,9 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
-import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -48,7 +47,6 @@ import com.haithamassoli.aywabayan.ui.resources.recite_at
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
 import com.haithamassoli.aywabayan.ui.resources.recite_due
 import com.haithamassoli.aywabayan.ui.resources.recite_finishing
-import com.haithamassoli.aywabayan.ui.resources.recite_free
 import com.haithamassoli.aywabayan.ui.resources.recite_free_intro
 import com.haithamassoli.aywabayan.ui.resources.recite_from
 import com.haithamassoli.aywabayan.ui.resources.recite_intro
@@ -59,7 +57,6 @@ import com.haithamassoli.aywabayan.ui.resources.recite_missing
 import com.haithamassoli.aywabayan.ui.resources.recite_place
 import com.haithamassoli.aywabayan.ui.resources.recite_preparing
 import com.haithamassoli.aywabayan.ui.resources.recite_privacy
-import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.recite_searching
 import com.haithamassoli.aywabayan.ui.resources.recite_similar
 import com.haithamassoli.aywabayan.ui.resources.recite_skipped
@@ -82,6 +79,7 @@ internal fun RecitationDialogs(
     DisposableEffect(state, engine) { onDispose(state::close) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { state.interrupt() }
     when (state.phase) {
+        Phase.INTRO -> RecitationIntro(state::close) { state.start(engine, null) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }
         Phase.FAILED -> FailureDialog(state)
         Phase.REVIEW -> ReportSheet(state, engine)
@@ -89,14 +87,35 @@ internal fun RecitationDialogs(
     }
 }
 
+/** Shown once: what a take does, what it downloads, and that the audio never leaves the device. */
+@Composable
+private fun RecitationIntro(
+    close: () -> Unit,
+    start: () -> Unit,
+) {
+    RecitationDialog(close, start) { Text(stringResource(Res.string.recite_free_intro)) }
+}
+
 @Composable
 private fun ChoosePassage(
     passages: List<Passage>,
     close: () -> Unit,
-    start: (Passage?) -> Unit,
+    start: (Passage) -> Unit,
 ) {
-    var free by remember { mutableStateOf(true) }
-    var selected by remember(passages) { mutableStateOf(passages.firstOrNull()) }
+    var range by remember(passages) { mutableStateOf(passages.firstOrNull()) }
+    val selected = range ?: return
+    RecitationDialog(close, { start(selected) }) {
+        Text(stringResource(Res.string.recite_intro))
+        PassagePicker(passages.first { it.surah == selected.surah }, passages, selected) { range = it }
+    }
+}
+
+@Composable
+private fun RecitationDialog(
+    close: () -> Unit,
+    start: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     AlertDialog(
         textContentColor = MaterialTheme.colorScheme.onSurface,
         onDismissRequest = close,
@@ -105,31 +124,12 @@ private fun ChoosePassage(
         title = { Text(stringResource(Res.string.recite_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (passages.isNotEmpty()) {
-                    ConnectedChoices(
-                        labels =
-                            listOf(
-                                stringResource(Res.string.recite_free),
-                                stringResource(Res.string.recite_range),
-                            ),
-                        selectedIndex = if (free) 0 else 1,
-                        onSelect = { free = it == 0 },
-                    )
-                }
-                Text(stringResource(if (free) Res.string.recite_free_intro else Res.string.recite_intro))
-                AnimatedVisibility(!free) {
-                    selected?.let { range ->
-                        val page = passages.first { it.surah == range.surah }
-                        PassagePicker(page, passages, range) { selected = it }
-                    }
-                }
+                content()
                 Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            Button(shapes = ButtonDefaults.shapes(), onClick = {
-                start(if (free) null else selected)
-            }) { Text(stringResource(Res.string.recite_start)) }
+            Button(shapes = ButtonDefaults.shapes(), onClick = start) { Text(stringResource(Res.string.recite_start)) }
         },
         dismissButton = {
             TextButton(

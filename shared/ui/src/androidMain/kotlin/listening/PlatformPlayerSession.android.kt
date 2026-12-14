@@ -146,9 +146,11 @@ internal class AndroidSession(
         }
     }
 
+    /** @param speed how fast the system moves its progress bar by itself. */
     fun publish(
         state: Int,
         player: MediaPlayer?,
+        speed: Float = 0f,
     ) {
         pending = null
         paused = state == PlaybackState.STATE_PAUSED
@@ -166,7 +168,7 @@ internal class AndroidSession(
                 .setState(
                     state,
                     player?.currentPosition?.toLong() ?: 0L,
-                    if (state == PlaybackState.STATE_PLAYING) 1f else 0f,
+                    speed,
                 ).build(),
         )
         update()

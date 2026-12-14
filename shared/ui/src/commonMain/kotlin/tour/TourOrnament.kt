@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +34,11 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
+import com.haithamassoli.aywabayan.ui.resources.ic_display
+import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import org.jetbrains.compose.resources.painterResource
 
 /** Interlocking squares behind the miniature, with the same book and accent as the tour header. */
@@ -103,12 +109,30 @@ internal fun SampleLines(hidden: Boolean) {
 @Composable
 internal fun PageFooter(bars: Boolean) {
     val colors = AyWaBayanThemeTokens.colors
-    Box(Modifier.height(54.dp), contentAlignment = Alignment.Center) {
-        if (bars) {
-            Spacer(Modifier.size(190.dp, 4.dp).background(colors.sliderTrack, CircleShape))
-            Spacer(Modifier.size(16.dp).background(colors.tint, CircleShape))
-        } else {
+    if (!bars) {
+        Box(Modifier.height(54.dp), contentAlignment = Alignment.Center) {
             Text(1.toArabicIndicDigits(), color = colors.quranHeaderText)
+        }
+        return
+    }
+    Column(Modifier.fillMaxWidth().background(colors.quranBars).padding(vertical = 8.dp)) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Spacer(Modifier.size(190.dp, 4.dp).background(colors.sliderTrack, CircleShape))
+            Spacer(Modifier.size(14.dp).background(colors.tint, CircleShape))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(
+                Res.drawable.ic_reader_index,
+                Res.drawable.ic_headphones,
+                Res.drawable.ic_auto_scroll,
+                Res.drawable.ic_display,
+            ).forEach {
+                val pill = Modifier.weight(1f).background(colors.tintHighlight, CircleShape).padding(vertical = 5.dp)
+                Icon(painterResource(it), null, pill.size(16.dp), tint = colors.tint)
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.media.session.PlaybackState
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
@@ -56,6 +57,15 @@ private class AndroidPlayer(
     private var session: AndroidSession? = null
     private var clip: MediaPlayer? = null
     private var failure: (() -> Unit)? = null
+
+    override var speed = 1f
+        set(value) {
+            field = value
+            // A paused MediaPlayer takes a new speed for an order to play: start() applies it then.
+            val player = clip?.takeIf { it.isPlaying } ?: return
+            applySpeed(player)
+            session?.publish(PlaybackState.STATE_PLAYING, player, speed)
+        }
 
     override fun prepare(
         title: String,
@@ -143,18 +153,32 @@ private class AndroidPlayer(
             val started =
                 try {
                     val granted = ready && audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                    if (granted) player.start()
+                    if (granted) {
+                        player.start()
+                        applySpeed(player)
+                    }
                     granted
                 } catch (_: IllegalStateException) {
                     false
                 }
             if (buffering.isHeld) buffering.release()
             if (started) {
-                session?.publish(PlaybackState.STATE_PLAYING, player)
+                session?.publish(PlaybackState.STATE_PLAYING, player, speed)
                 onStarted()
             } else {
                 failure?.invoke()
             }
+        }
+    }
+
+    private fun applySpeed(player: MediaPlayer) {
+        try {
+            if (player.playbackParams.speed == speed) return
+            player.playbackParams = PlaybackParams().setSpeed(speed).setPitch(1f)
+        } catch (_: IllegalArgumentException) {
+            // An audio output that cannot stretch the sound keeps reciting at the pace it has.
+        } catch (_: IllegalStateException) {
+            // Some of them report it this way.
         }
     }
 

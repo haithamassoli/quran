@@ -12,6 +12,9 @@ internal interface RemoteControls {
 }
 
 internal interface PlatformPlayer {
+    /** 1 is the recorded pace. The pitch never changes, and setting it while paused starts nothing. */
+    var speed: Float
+
     fun prepare(
         title: String,
         artist: String,

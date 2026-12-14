@@ -42,8 +42,10 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_new
 import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
+import com.haithamassoli.aywabayan.ui.resources.listening_from_here
 import com.haithamassoli.aywabayan.ui.resources.study_library
 import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
 import com.haithamassoli.aywabayan.ui.resources.study_share
@@ -68,6 +70,7 @@ internal fun AyahActionsContent(
     onToggleBookmark: (id: Long) -> Unit,
     onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
     onShare: (String) -> Unit,
+    onListen: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
@@ -110,6 +113,15 @@ internal fun AyahActionsContent(
             else -> {
                 if (bookmarks != null) {
                     GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
+                }
+                if (onListen != null) {
+                    GroupedCard {
+                        CardRow(
+                            icon = painterResource(Res.drawable.ic_headphones),
+                            title = stringResource(Res.string.listening_from_here),
+                            onClick = onListen,
+                        )
+                    }
                 }
                 SavedActions(state.ayah)
                 GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }

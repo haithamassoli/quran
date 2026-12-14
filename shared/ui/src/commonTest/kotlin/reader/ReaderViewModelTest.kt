@@ -122,6 +122,21 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun barsStayUntilTheReaderHasHiddenThemOnce() =
+        runTest {
+            settings.barsIntroduced.value = false
+            val viewModel = viewModel()
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 10)
+            assertTrue(viewModel.barsVisible.value)
+            assertFalse(settings.barsIntroduced.value)
+
+            viewModel.toggleBars()
+            assertFalse(viewModel.barsVisible.value)
+            runCurrent()
+            assertTrue(settings.barsIntroduced.value)
+        }
+
+    @Test
     fun followsTheBookmarkColours() =
         runTest {
             val viewModel = viewModel()

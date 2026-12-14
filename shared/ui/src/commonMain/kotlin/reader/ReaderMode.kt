@@ -62,10 +62,17 @@ internal enum class ReaderMode(
     val icon: DrawableResource,
     /** The icon reads like text, from the start: mirrored in the RTL layout. */
     val directional: Boolean = false,
+    /** The view the next launch opens; null for a session, which is never saved. */
+    val saved: PageMode? = null,
 ) {
-    READING(Res.string.reader_reading, Res.drawable.ic_menu_book),
-    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette),
-    TAFSIR(Res.string.study_tafsir_mode_toggle, Res.drawable.ic_reader_tafsir, directional = true),
+    READING(Res.string.reader_reading, Res.drawable.ic_menu_book, saved = PageMode.READING),
+    TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette, saved = PageMode.TAJWEED),
+    TAFSIR(
+        Res.string.study_tafsir_mode_toggle,
+        Res.drawable.ic_reader_tafsir,
+        directional = true,
+        saved = PageMode.TAFSIR,
+    ),
     PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off),
     LISTENING(Res.string.listening_mode, Res.drawable.ic_headphones),
     ;

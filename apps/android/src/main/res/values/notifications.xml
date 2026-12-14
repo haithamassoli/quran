@@ -6,6 +6,8 @@
     <string name="channel_suraihi">أذان السريحي</string>
     <string name="channel_tone">نغمة التذكير %1$s</string>
     <string name="channel_default">تذكير بصوت الجهاز</string>
+    <!-- The same sound at alarm volume. The system lists both channels, so the name must tell them apart. -->
+    <string name="channel_alarm">%1$s (في الوضع الصامت أيضًا)</string>
     <string name="channel_silent">تذكير صامت</string>
     <string name="channel_morning">أذكار الصباح</string>
     <string name="channel_evening">أذكار المساء</string>

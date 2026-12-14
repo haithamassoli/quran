@@ -37,7 +37,7 @@ class ListeningLibraryTest {
                         url.encodeToByteArray()
                     }
                 val library = open()
-                val saved = ListeningPreferences(2, mapOf(1 to 4, 2 to 23), "husary", "INK")
+                val saved = ListeningPreferences(2, mapOf(1 to 4, 2 to 23), "husary", "INK", speed = 150)
                 library.save(saved)
                 library.clip("husary", AyahKey(1, 1))
                 assertFailsWith<IOException> {

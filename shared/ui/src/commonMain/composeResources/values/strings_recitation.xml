@@ -1,8 +1,7 @@
 <resources>
     <string name="recite">التسميع</string>
     <string name="recite_title">التسميع التجريبي</string>
-    <string name="recite_free">من أي موضع</string>
-    <string name="recite_range">مقطع محدّد</string>
+    <string name="recite_range">تسميع مقطع</string>
     <string name="recite_free_intro">ابدأ من أي آية وسنفتح صفحتها ونتابع تلاوتك كلمةً كلمة. إذا تشابهت الآيات، واصل القراءة حتى يتّضح الموضع.</string>
     <string name="recite_similar">مواضع متشابهة · واصل القراءة</string>
     <string name="recite_similar_review">مواضع تشابهت أثناء التلاوة</string>

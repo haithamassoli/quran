@@ -48,7 +48,8 @@ progress ring and Arabic percentage show determinate progress.
   then tap the microphone for a sample review. These are optional previews with no saved marks or microphone use.
   «السابق» and Back go to the previous step. «تخطّي الجولة» or «افتح المصحف» dismisses the tour across launches.
   Settings › «جولة في التطبيق» opens a replay immediately. «إنهاء الجولة» or skipping returns to Settings.
-- **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back.
+- **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
+  install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
@@ -59,31 +60,53 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
   bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
   topics of a page are shaded in turn.
-  Enable «التمرير العمودي» under «الإعدادات» › «الواجهة» for continuous upward swipes across pages. The page at
-  the centre is saved when scrolling stops. Disable it to resume horizontal turns on that page. The preference
-  survives relaunch and applies only to reading, leaving tafsir and memorization gestures unchanged.
-  In vertical reading and tajweed, tap ▶ «التمرير التلقائي» beside the page slider. «أبطأ» and «أسرع» change
-  the pace from ٠٫٥× to ٣× (١× is one page per minute). Tap the page to hide or show the bars during playback.
-  Pause with «إيقاف التمرير التلقائي» or drag the page. Opening search, the index, a sheet or another screen
-  stops scrolling, as does reaching the bottom of page 604. Playback never starts on its own.
+  Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
+  continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
+  resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
+  tafsir and memorization gestures unchanged.
+- **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, reading and tajweed show two
+  pages that meet at the spine, the odd page on the right. A swipe turns the pair. The index, search and the slider
+  still open an exact page, beside its neighbour. Portrait, «عمودية», tafsir and memorization show one page.
+- **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar starts it from either direction in reading and
+  tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
+  foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next
+  session keeps. Pause with «إيقاف التمرير التلقائي» or drag the page. Tap the page to show or hide the bars above
+  the controls. ✕ «إنهاء التمرير التلقائي», Back or another mode ends it, and a horizontal reader returns to
+  horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
+  reaching the bottom of page 604. It never starts or resumes on its own.
 - **Listening.** Tap «وضع القراءة» › «وضع الاستماع». Play the centred ayah, check its glow and the
   transition at the end, and scroll a long ayah such as 2:282. Drag the slider or step between ayahs.
   Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
   its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
-  next one. The end of «الناس» stops playback. Back exits and stops, while locking the screen or going
-  Home keeps playing. System media controls and headphones skip whole surahs.
+  next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
+  buttons, and none when the audio moves on by itself. The end of «الناس» stops playback. Back, locking the screen or going
+  Home keeps playing, and the reader shows the recitation's controls (next item). System media controls and headphones skip whole surahs.
+  - «سرعة التلاوة» shows the pace, and golden when it is not ١×. It opens «القارئ والسرعة», as the reciter's name
+    does: ٠٫٧٥× to ٢×, heard at once from the same word, at the same pitch, and kept for the next ayahs and launches.
+    Change it while paused: nothing starts playing.
+  - In half of a split screen the dial and the reciter's name give way to the ayah; the speed opens both choices.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes.
   - «التلاوات المحفوظة» downloads all 6,236 ayahs of a reciter. Interrupt, resume, test offline, then
     confirm removal. The 100 recent clips are kept separately.
   - «خلفية الاستماع» remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours follow
     approximate prayer times for the time zone's reference city, without requesting device location.
+- **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar recites from the first ayah of the page,
+  and «استمع من هنا» in the ayah sheet from that ayah, on into the following surahs. The recited ayah is highlighted
+  and the page turns with it. One row stays at the foot of the page while the bars hide: ✕ «إنهاء التلاوة», the ayah
+  over its reciter with ⌃ (tap for «وضع الاستماع», the full player, which continues the same recitation), the speed
+  «القارئ والسرعة» (tap to change either), «الآية السابقة», play or pause, and «الآية التالية». A narrow
+  phone or large text drops the ⌃, then «الآية السابقة», so that the ayah's number always shows. Turn to another page: the voice goes on, the
+  page stays, and «عُد إلى موضع التلاوة» returns. In the tafsir mode the ayah is highlighted but pages never turn
+  by themselves. Starting the automatic scroll or a word's audio pauses the recitation, and memorization ends it.
+  Without a network: «تعذّر تشغيل الصوت», and play tries again.
 - **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
-  normal volume control. The system retains the buttons outside the reader and during recitation.
+  normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
+  during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
-- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» on
-  the right. The current mode in the middle opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
+- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, the
+  current mode on the right. It opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
   one ticked and highlighted in the same colours as the mode button. In tafsir mode only the icon appears next
   to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
@@ -104,8 +127,8 @@ progress ring and Arabic percentage show determinate progress.
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
   ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
-  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «مواضع الضعف» (a sheet of marked words in mushaf
-  order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
+  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «تسميع مقطع», «مواضع الضعف» (a sheet of marked words in mushaf
+  order, opening at full height when the list is long: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «قائمة الحفظ» then «أدوات الحفظ».
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
@@ -136,25 +159,33 @@ progress ring and Arabic percentage show determinate progress.
   «حفظ للمراجعة» saves the pair locally with an optional mnemonic. Reopen «للمراجعة» from any page. The
   answer and note start hidden. Edit the note, cancel a removal, then confirm removal. Short taps still
   reveal ayahs and a long press on a word still opens its colours. No microphone or additional pack is needed.
-- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». The default
-  «من أي موضع» follows the voice across the mushaf. «مقطع محدّد» lets you choose the surah on a multi-surah
-  page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
+- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». It follows the voice across the
+  mushaf and starts at once. Only the first time does a dialog explain the download and privacy, until
+  «بدء التسميع» is tapped. «قائمة الحفظ» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
+  page and the first and last ayahs. Starting requests microphone permission and prepares
   [Tilawa](https://github.com/yazinsai/tilawa) v3 Lite. The first download is about 34 MB. The SDK caches its
   model and reference locally. It processes audio on the device with telemetry and recording disabled.
   Listening resets the page in free mode or just the chosen passage. Start reciting on a different page
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
-  When Tilawa offers several possible ayahs the bar lists them under «مواضع متشابهة» until the voice
-  distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
+  When Tilawa offers several possible ayahs and one of them is on this page, its word shows there meanwhile.
+  Otherwise the bar lists them under «مواضع متشابهة» until the voice distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
   omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
   «إنهاء التسميع» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
-  shown with their ayah texts, separately from mistakes. «تسميع جديد» returns to the picker.
+  shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
-- **Bottom bar.** The floating slider «الانتقال إلى صفحة» fills from page 1 at its right end.
+- **Bottom bar (Android and iOS).** Docked to the foot of the screen: the slider «الانتقال إلى صفحة», which fills
+  from page 1 at its right end beside the page number, over a group of four icon buttons from the right: «الفهرس»,
+  «استماع» (the widest, filled until something plays), «التمرير التلقائي» and «العرض». A long press names the
+  button, and a pressed button grows while its neighbours narrow. In the tafsir mode (without «التمرير التلقائي») and
+  on a phone held sideways it is one row of icons around the slider.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
+- **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), the theme,
+  the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
+  settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
 - **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. A short navigation bar has four tabs:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
@@ -175,7 +206,7 @@ progress ring and Arabic percentage show determinate progress.
   number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
-  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…») and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
+  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
   bookmark closes the sheet and tints the ayah.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
@@ -208,6 +239,16 @@ progress ring and Arabic percentage show determinate progress.
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
     within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - Two switches below the sound pickers, both off by default and independent, decide what a silenced phone does.
+    «صوت الأذان» covers the adhan and its before, Wasilah and Iqama reminders. «صوت التذكير» covers the adhkar and
+    duas. «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
+    - **Android:** «التنبيه في الوضع الصامت» moves the reminders to channels that play at alarm volume, named
+      «… (في الوضع الصامت أيضًا)» in system settings. Do Not Disturb may still block them. With the switch off,
+      the silent ringer mutes them.
+    - **iOS, prayer:** «الأذان في الوضع الصامت» makes the adhan alone a system alarm, which repeats until it is
+      stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
+      Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
+    - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
   - «الأدوات» › «معاينة الأدوات» displays the selected city's timetable, a working tasbih, today's dhikr
     and today's dua without requiring notification access or a home-screen installation. Change the city and
     toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
@@ -259,7 +300,7 @@ Use a production server for the offline checks.
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Escape exits practice. The browser stores personal data locally.
 - **Listening.** «وضع القراءة» › «وضع الاستماع» has the same dial, per-surah resume, six voices,
-  sleep timer and four backgrounds as the native app. Exit with Back in the player or Escape. Check
+  sleep timer and four backgrounds as the native app, without a choice of speed. Exit with Back in the player or Escape. Check
   lock-screen controls in a browser supporting Media Session. Downloading a reciter also prepares
   the reader for offline use in production. Test a reload with no connection and check the recent
   clip cache separately from the saved reciter.

@@ -72,11 +72,12 @@ internal fun MacrobenchmarkScope.restartReader() {
 /**
  * Starts the app and waits for the reader, past the pack gate, and for the bars it greets the reader with to hide
  * again a second later (they stay in the tafsir mode): a tap aimed at a bar while they hide would land on the page.
+ * On a fresh install they stay until the first tap on the page, which this gives them.
  */
 internal fun MacrobenchmarkScope.launchReader() {
     startActivityAndWait()
     device.showBars()
-    device.wait(Until.gone(By.desc(INDEX)), AUTO_HIDE_TIMEOUT_MS)
+    if (!device.wait(Until.gone(By.desc(INDEX)), AUTO_HIDE_TIMEOUT_MS)) device.hideBars()
 }
 
 /** Shows the reader's bars, first waiting for the pack gate to let the reader through. */

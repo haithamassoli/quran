@@ -1,20 +1,28 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -28,13 +36,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 
 /**
  * Both reading directions use the same cached drawings and hit targets. Index i is page i + 1.
- * Horizontal turns precompose one neighbour on each side. The list uses a viewport-sized cache window.
+ * Horizontal turns precompose one neighbour on each side, a pair of pages in a wide window. The list uses a viewport-sized cache window.
  *
  * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
  */
@@ -61,6 +70,7 @@ internal fun MushafPager(
     val measurer = remember(textMeasurer) { PageTextMeasurer(textMeasurer) }
     // The page the reader opened on reports the end of startup; read without observing, so turning pages does not
     // recompose the pager.
+    LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val content: @Composable (Int) -> Unit = { index ->
@@ -78,7 +88,7 @@ internal fun MushafPager(
                     bookmarkColors = bookmarkColors,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
-                    isCurrent = { position.currentPage == index },
+                    isCurrent = { position.shows(index) },
                     practice = practice,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
@@ -94,7 +104,9 @@ internal fun MushafPager(
                 userScrollEnabled = practice == null,
                 beyondViewportPageCount = 1,
                 key = { it },
-            ) { content(it) }
+            ) { index ->
+                if (position.spread) FacingPages(onTap) { side -> content(index * 2 + side) } else content(index)
+            }
         } else {
             BoxWithConstraints(modifier.fillMaxSize()) {
                 // Keep the full page in one list item even in landscape. A shorter viewport would give
@@ -112,6 +124,30 @@ internal fun MushafPager(
 }
 
 private const val PAGE_ASPECT_RATIO = 1.85f
+
+/**
+ * An open mushaf: both pages meet at the spine, and the rest of a wide window stays empty at the outer edges, where
+ * a tap still toggles the bars. Laid out right to left, so side 0, the odd page, is on the right.
+ */
+@Composable
+private fun FacingPages(
+    onTap: () -> Unit,
+    page: @Composable (side: Int) -> Unit,
+) {
+    val currentOnTap by rememberUpdatedState(onTap)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } },
+        contentAlignment = Alignment.Center,
+    ) {
+        val width = minOf(maxWidth / 2, maxHeight * SPREAD_PAGE_RATIO)
+        Row(Modifier.fillMaxHeight()) {
+            repeat(2) { side -> Box(Modifier.width(width).fillMaxHeight()) { page(side) } }
+        }
+    }
+}
+
+/** A page is never wider than this share of its height ([PageGeometry.portrait]); more would push the pair apart. */
+private const val SPREAD_PAGE_RATIO = 0.6f
 
 @Composable
 private fun PageContent(

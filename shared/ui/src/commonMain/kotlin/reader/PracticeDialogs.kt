@@ -17,7 +17,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -167,33 +166,22 @@ internal fun MarksSheet(
     val texts by produceState(emptyMap<WordRef, String>(), marks.map { it.word }) {
         value = marks.mapNotNull { marked -> study.textOf(marked.word)?.let { marked.word to it } }.toMap()
     }
-    val colors = AyWaBayanThemeTokens.colors
-    ModalBottomSheet(onDismissRequest = close) {
-        Column(Modifier.padding(bottom = 16.dp)) {
-            Text(
-                stringResource(Res.string.practice_marks),
-                Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-            )
-            TextButton(onClick = {
-                close()
-                review()
-            }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                Text(stringResource(Res.string.tools_review))
-            }
-            if (marks.isEmpty()) {
-                Text(
-                    stringResource(Res.string.practice_no_marks),
-                    Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
-                    color = colors.secondaryText,
-                )
-            }
-            LazyColumn(Modifier.heightIn(max = MARKS_MAX_HEIGHT)) {
-                items(marks, key = { it.key }) { marked ->
-                    MarkRow(marked, texts[marked.word], remove = { practice.marks.remove(marked.key) }) {
-                        close()
-                        navigate(marked.page)
-                    }
+    PracticeSheet(Res.string.practice_marks, close) {
+        TextButton(onClick = {
+            close()
+            review()
+        }) {
+            Text(stringResource(Res.string.tools_review))
+        }
+        if (marks.isEmpty()) {
+            Text(stringResource(Res.string.practice_no_marks), color = AyWaBayanThemeTokens.colors.secondaryText)
+        }
+        // A long list takes the rest of the open sheet and scrolls there, a short one only its own height.
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            items(marks, key = { it.key }) { marked ->
+                MarkRow(marked, texts[marked.word], remove = { practice.marks.remove(marked.key) }) {
+                    close()
+                    navigate(marked.page)
                 }
             }
         }
@@ -212,7 +200,6 @@ private fun MarkRow(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = open)
-            .padding(start = 24.dp, end = 8.dp)
             .heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -278,4 +265,3 @@ internal suspend fun StudyRepository.textOf(word: WordRef): String? =
     }
 
 private val POPOVER_MARGIN = 8.dp
-private val MARKS_MAX_HEIGHT = 420.dp

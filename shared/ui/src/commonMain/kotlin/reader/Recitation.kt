@@ -40,7 +40,7 @@ internal class Recitation(
     private var followRange by mutableStateOf(false)
     val repeatRange get() = selected ?: metrics.range()
 
-    enum class Phase { IDLE, CHOOSING, LOADING, LISTENING, FINISHING, REVIEW, FAILED }
+    enum class Phase { IDLE, INTRO, CHOOSING, LOADING, LISTENING, FINISHING, REVIEW, FAILED }
 
     val passages get() =
         practice.words.groupBy { it.ayah.surah }.map { (surah, group) ->
@@ -93,9 +93,9 @@ internal class Recitation(
         for (span in spans) span.reveal(page)
     }
 
-    fun choose() {
+    fun choose(step: Phase = Phase.CHOOSING) {
         practice.playing = false
-        phase = Phase.CHOOSING
+        phase = step
     }
 
     fun start(
@@ -103,8 +103,11 @@ internal class Recitation(
         passage: Passage?,
         follow: Boolean = false,
     ) {
-        if (phase != Phase.CHOOSING) return
+        if (phase != Phase.CHOOSING && phase != Phase.INTRO) return
         if (!follow && passage != null && practice.words.none(passage::contains)) return
+        if (!practice.options.recitationIntroduced) {
+            practice.configure(practice.options.copy(recitationIntroduced = true))
+        }
         followRange = follow
         selected = passage
         progress = 0f
@@ -170,6 +173,12 @@ internal class Recitation(
                 current = null
                 candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
                 if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
+                val here = event.places.takeIf { selected == null }?.onlyWordIn(practice.words)
+                if (here != null) {
+                    current = here
+                    candidates = emptyList()
+                    practice.reveal(here)
+                }
             }
 
             is Heard -> {
@@ -232,6 +241,23 @@ internal class Recitation(
         }
     }
 }
+
+/** Follow the voice from anywhere at once. Only the first take stops to explain the download and privacy. */
+internal fun Recitation.recite(engine: Reciter) {
+    if (active) return
+    choose(Recitation.Phase.INTRO)
+    if (practice.options.recitationIntroduced) start(engine, null)
+}
+
+/**
+ * Tilawa takes no hint about the page on screen. When a free take fits several places and just one of them is on
+ * this page, show the word there meanwhile. It is no evidence: the review and page turns wait for a lock.
+ */
+private fun List<RecitationLocation>.onlyWordIn(page: List<WordRef>): WordRef? =
+    mapNotNull { printedWord(it.surah, it.ayah, it.word) }
+        .filter { it in page }
+        .distinctBy { it.ayah }
+        .singleOrNull()
 
 private fun WordRef.after(other: WordRef) = ayah > other.ayah || (ayah == other.ayah && word > other.word)
 
