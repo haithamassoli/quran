@@ -7,7 +7,6 @@
     <string name="reader_page_slider">الانتقال إلى صفحة</string>
     <string name="reader_reading">وضع القراءة</string>
     <string name="reader_auto_scroll">التمرير التلقائي</string>
-    <string name="reader_auto_scroll_short">تمرير</string>
     <string name="reader_stop_scroll">إنهاء التمرير التلقائي</string>
     <string name="reader_listen">استماع</string>
     <string name="reader_display">العرض</string>

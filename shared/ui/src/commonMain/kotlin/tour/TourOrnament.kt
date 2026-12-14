@@ -120,13 +120,19 @@ internal fun PageFooter(bars: Boolean) {
             Spacer(Modifier.size(190.dp, 4.dp).background(colors.sliderTrack, CircleShape))
             Spacer(Modifier.size(14.dp).background(colors.tint, CircleShape))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             listOf(
                 Res.drawable.ic_reader_index,
                 Res.drawable.ic_headphones,
                 Res.drawable.ic_auto_scroll,
                 Res.drawable.ic_display,
-            ).forEach { Icon(painterResource(it), null, Modifier.size(20.dp), tint = colors.tint) }
+            ).forEach {
+                val pill = Modifier.weight(1f).background(colors.tintHighlight, CircleShape).padding(vertical = 5.dp)
+                Icon(painterResource(it), null, pill.size(16.dp), tint = colors.tint)
+            }
         }
     }
 }

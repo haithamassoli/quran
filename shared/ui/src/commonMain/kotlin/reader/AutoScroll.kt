@@ -121,8 +121,9 @@ internal class AutoScroll(
 }
 
 /**
- * One automatic scroll, from «تمرير» to ✕. The page scrolls vertically while it lasts, then returns to the reader's
- * own direction. It comes back paused after the system restores the screen: nothing moves unless it was asked to.
+ * One automatic scroll, from «التمرير التلقائي» to ✕. The page scrolls vertically while it lasts, then returns to
+ * the reader's own direction. It comes back paused after the system restores the screen: nothing moves unless it was
+ * asked to.
  */
 @Stable
 internal class ScrollSession(

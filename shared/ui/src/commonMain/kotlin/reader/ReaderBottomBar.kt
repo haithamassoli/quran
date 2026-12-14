@@ -8,7 +8,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,9 +21,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,20 +36,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -56,7 +56,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
-import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll_short
 import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
@@ -68,7 +67,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The bottom bar, docked under the page: the page slider over the named actions, starting from the index on the
+ * The bottom bar, docked under the page: the page slider over the actions, starting from the index on the
  * drawer's side. While dragging, a card above the slider names the surahs, page and juz it would open, and a light
  * tick is felt each time the thumb crosses into another surah.
  *
@@ -111,7 +110,7 @@ internal fun ReaderBottomBar(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .background(AyWaBayanThemeTokens.colors.quranBars)
+                    .background(AyWaBayanThemeTokens.colors.quranBars, BarShape)
                     .consumeTaps()
                     .windowInsetsPadding(WindowInsets.stableNavigationBars),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -133,7 +132,7 @@ internal fun ReaderBottomBar(
                         )
                     }
                     val low = LocalWindowInfo.current.containerDpSize.height < LowWindow
-                    BarControls(compact || low, actions, { previewPage ?: currentPage() }, slider)
+                    BarControls(compact || low, controls != null, actions, { previewPage ?: currentPage() }, slider)
                 }
             }
         }
@@ -149,6 +148,7 @@ private class LastShown {
 @Composable
 private fun BarControls(
     compact: Boolean,
+    running: Boolean,
     actions: ReaderActions,
     shownPage: () -> Int,
     slider: @Composable (Modifier) -> Unit,
@@ -164,7 +164,7 @@ private fun BarControls(
                 slider(Modifier.weight(1f))
                 PageNumber(shownPage())
             }
-            LabelledActions(actions)
+            ReaderActionGroup(actions, running)
         }
     }
 }
@@ -207,50 +207,49 @@ private fun PageNumber(page: Int) {
     )
 }
 
+/**
+ * The actions by their icons alone, which leaves the page the height of a line of names. Listening stands out as the
+ * main one, until a recitation or a scroll brings a play button of its own.
+ */
 @Composable
-private fun LabelledActions(actions: ReaderActions) {
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 4.dp)) {
-        val space = Modifier.weight(1f)
-        LabelledAction(Res.drawable.ic_reader_index, Res.string.reader_open_index, actions.index, space)
-        LabelledAction(Res.drawable.ic_headphones, Res.string.reader_listen, actions.listen, space)
-        actions.scroll?.let {
-            LabelledAction(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll_short, it, space)
-        }
-        LabelledAction(Res.drawable.ic_display, Res.string.reader_display, actions.display, space)
-    }
+private fun ReaderActionGroup(
+    actions: ReaderActions,
+    running: Boolean,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val tonal = IconButtonDefaults.filledIconButtonColors(scheme.primaryContainer, scheme.onPrimaryContainer)
+    val main = IconButtonDefaults.filledIconButtonColors(scheme.primary, scheme.onPrimary)
+    ActionGroup(
+        listOfNotNull(
+            readerAction(Res.drawable.ic_reader_index, Res.string.reader_open_index, tonal, actions.index),
+            readerAction(
+                Res.drawable.ic_headphones,
+                Res.string.reader_listen,
+                if (running) tonal else main,
+                actions.listen,
+                share = MAIN_SHARE,
+            ),
+            actions.scroll?.let {
+                readerAction(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, tonal, it)
+            },
+            readerAction(Res.drawable.ic_display, Res.string.reader_display, tonal, actions.display),
+        ),
+        Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+    )
 }
 
 @Composable
-private fun LabelledAction(
+private fun readerAction(
     icon: DrawableResource,
     label: StringResource,
+    colors: IconButtonColors,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val name = stringResource(label)
-    val colors = AyWaBayanThemeTokens.colors
-    Column(
-        modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(role = Role.Button, onClick = onClick)
-            // One name on the button itself, as on the icon buttons of the top bar.
-            .semantics { contentDescription = name }
-            .heightIn(min = BarHeight)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(24.dp), tint = colors.tint)
-        Text(
-            name,
-            Modifier.padding(top = 2.dp).clearAndSetSemantics {},
-            color = colors.text,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    share: Float = 1f,
+) = GroupAction(stringResource(label), colors, onClick, share = share) {
+    Icon(painterResource(icon), null, Modifier.size(24.dp))
 }
+
+private const val MAIN_SHARE = 1.6f
 
 @Composable
 private fun CompactControls(
@@ -268,6 +267,9 @@ private fun CompactControls(
         BarButton(Res.drawable.ic_display, Res.string.reader_display, actions.display)
     }
 }
+
+/** The page shows behind the corners: the bar is a sheet over it, at the foot of the screen. */
+private val BarShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
 /** On a tablet the controls stay together at the centre instead of spreading to both edges. */
 private val MaxBarWidth = 640.dp
