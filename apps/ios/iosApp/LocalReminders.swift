@@ -15,6 +15,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     private let center = UNUserNotificationCenter.current()
     private var update: Task<Void, Never>?
     private var requesting = false
+    private var requestingAlarms = false
 
     func start() {
         center.delegate = self
@@ -22,7 +23,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             TasbihStore.westernDigits = western.boolValue
             Self.shared.refresh()
         }
-        Reminders.shared.alarms.report(access: .unsupported)
+        Reminders.shared.alarms.report(access: alarmAccess)
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
     }
 
@@ -60,8 +61,20 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         // Exact alarm access is Android-only.
     }
 
+    private var alarmAccess: AlarmAccess {
+        if #available(iOS 26.0, *) { AdhanAlarms.access } else { .unsupported }
+    }
+
     func requestAlarmAccess() {
-        // Every reminder is an ordinary notification here, and silent mode mutes those.
+        guard #available(iOS 26.0, *), !requestingAlarms else { return }
+        // iOS asks once. After a refusal only Settings can allow alarms; the next refresh reports the outcome.
+        guard alarmAccess != .denied else { return openBackgroundSettings() }
+        requestingAlarms = true
+        Task {
+            defer { requestingAlarms = false }
+            let access = await AdhanAlarms.requestAccess()
+            Reminders.shared.alarms.report(access: access)
+        }
     }
 
     func incrementTasbih() {
@@ -71,11 +84,19 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         WidgetCenter.shared.reloadTimelines(ofKind: TasbihStore.kind)
     }
 
-    func preview(sound: String, kind _: ReminderKind, overSilent _: Bool) {
-        let content = ReminderAlert.content(title: "آي وبيان", body: "تجربة الإشعار", sound: sound)
-        let request = UNNotificationRequest(identifier: "reminders.preview", content: content, trigger: nil)
-        center.add(request) { error in
-            if let error { reminderLog.error("Could not preview notification: \(error)") }
+    func preview(sound: String, kind: ReminderKind, overSilent: Bool) {
+        let body = "تجربة الإشعار"
+        let delivery = ReminderDelivery(sound: sound, kind: kind, overSilent: overSilent)
+        Task {
+            if #available(iOS 26.0, *), delivery == .alarm,
+               await AdhanAlarms.preview(title: body, sound: sound) { return }
+            let content = ReminderAlert.content(title: "آي وبيان", body: body, sound: sound, delivery: delivery)
+            let request = UNNotificationRequest(identifier: "reminders.preview", content: content, trigger: nil)
+            do {
+                try await center.add(request)
+            } catch {
+                reminderLog.error("Could not preview notification: \(error)")
+            }
         }
     }
 
@@ -107,6 +128,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             let allowed = status == .authorized || status == .provisional || status == .ephemeral
             let available = UIApplication.shared.backgroundRefreshStatus == .available
             Reminders.shared.permission(allowed: allowed, background: available ? .available : .restricted)
+            Reminders.shared.alarms.report(access: alarmAccess)
             let enabled = allowed && Reminders.shared.enabled
             let plan = await ReminderPlan.make(enabled: enabled)
             guard !Task.isCancelled else { return }
@@ -138,12 +160,19 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         guard !Task.isCancelled else { return }
         let own = pending.filter { $0.identifier.hasPrefix(ReminderAlert.prefix) }
         let upcoming = alerts.prefix(max(0, ReminderPlan.limit - (pending.count - own.count)))
-        let identifiers = Set(upcoming.map(\.identifier))
+        // Settle the alarms first. An adhan that rings gets no notification, and one that cannot ring keeps its own.
+        // Drop the replaced notifications even if this pass was cancelled meanwhile, so no adhan arrives twice.
+        var ringing = Set<String>()
+        if #available(iOS 26.0, *) {
+            ringing = await AdhanAlarms.replace(with: upcoming.filter { $0.delivery == .alarm })
+        }
+        let notified = upcoming.filter { !ringing.contains($0.identifier) }
+        let identifiers = Set(notified.map(\.identifier))
         let stale = own.map(\.identifier).filter { !identifiers.contains($0) }
         if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }
 
         await requestRefill(last: upcoming.last?.date)
-        for alert in upcoming {
+        for alert in notified {
             guard !Task.isCancelled else { return }
             guard alert.date > .now, !own.contains(where: alert.matches) else { continue }
             do {
