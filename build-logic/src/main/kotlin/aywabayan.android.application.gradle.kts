@@ -15,29 +15,12 @@ kotlin {
 }
 
 android {
-    compileSdk {
-        version =
-            release(
-                libs.versions.android.compileSdk
-                    .get()
-                    .toInt(),
-            ) {
-                minorApiLevel =
-                    libs.versions.android.compileSdkMinor
-                        .get()
-                        .toInt()
-            }
-    }
+    val sdk = AndroidSdk(libs)
+    compileSdk(sdk.compile)
 
     defaultConfig {
-        minSdk =
-            libs.versions.android.minSdk
-                .get()
-                .toInt()
-        targetSdk =
-            libs.versions.android.targetSdk
-                .get()
-                .toInt()
+        minSdk = sdk.min
+        targetSdk = sdk.target
     }
 
     buildFeatures {
