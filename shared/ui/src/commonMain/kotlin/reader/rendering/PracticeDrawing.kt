@@ -8,21 +8,23 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordBox
-import com.haithamassoli.aywabayan.ui.designsystem.components.markHighlight
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
-import com.haithamassoli.aywabayan.ui.reader.Memorization
 
 /**
  * Clip each line independently: adjacent line images overlap vertically. A revealed run needs just one draw.
  *
  * Marks are a soft highlight behind the word, like a bookmarked ayah, so they read the same whether the word is
- * hidden or shown. A peeked word is drawn in the tint colour, a hidden one as a faint line.
+ * hidden or shown. A peeked word is drawn in the tint colour, a hidden one as a faint line. A word that is on its way
+ * in settles upwards onto its line, and its faint line fades as it does.
  */
 internal fun DrawScope.drawPractice(
     page: MushafPage,
@@ -31,12 +33,11 @@ internal fun DrawScope.drawPractice(
     tint: ColorFilter,
     colors: AyahColors,
     ink: PracticeInk,
+    highlights: PracticeColors,
 ) {
-    val practice = ink.practice
     val size = IntSize(geometry.imageWidth, geometry.lineHeight)
-    val current = page.number == practice.page
     val peekTint = textTint(colors.quranTint)
-    if (current) drawMarks(page, geometry, colors, practice)
+    drawMarks(page, geometry, ink, highlights)
     for (line in page.lines) {
         val mask = masks[line.number] ?: continue
         val offset = IntOffset(0, geometry.lineTop(line.number))
@@ -46,23 +47,20 @@ internal fun DrawScope.drawPractice(
         } else {
             val baseline = geometry.rowTop(line.number) + geometry.rowPitch * UNDERLINE
             val guide = colors.quranText.copy(alpha = GUIDE_ALPHA)
-            drawWords(words, size.width.toFloat(), ink) { left, right, kind, alpha ->
-                when (kind) {
-                    WordLook.HIDDEN -> {
-                        drawLine(
-                            guide,
-                            Offset(left, baseline),
-                            Offset(right, baseline),
-                            1.dp.toPx(),
-                            StrokeCap.Round,
-                            alpha = alpha,
-                        )
-                    }
-
-                    else -> {
-                        clipRect(left = left, right = right) {
-                            val filter = if (kind == WordLook.PEEKED) peekTint else tint
-                            drawImage(mask, dstOffset = offset, dstSize = size, colorFilter = filter, alpha = alpha)
+            drawWords(words, size.width.toFloat(), ink, marked = { highlights.marks[it] != null }) { run ->
+                if (run.hidden) {
+                    val start = Offset(run.left, baseline)
+                    drawLine(guide, start, Offset(run.right, baseline), 1.dp.toPx(), StrokeCap.Round, alpha = run.alpha)
+                } else {
+                    val filter =
+                        when (run.tint) {
+                            0f -> tint
+                            1f -> peekTint
+                            else -> textTint(lerp(colors.quranText, colors.quranTint, run.tint))
+                        }
+                    translate(top = (1f - run.alpha) * geometry.rowPitch * RISE) {
+                        clipRect(left = run.left, right = run.right) {
+                            drawImage(mask, dstOffset = offset, dstSize = size, colorFilter = filter, alpha = run.alpha)
                         }
                     }
                 }
@@ -74,25 +72,25 @@ internal fun DrawScope.drawPractice(
 private fun DrawScope.drawMarks(
     page: MushafPage,
     geometry: PageGeometry,
-    colors: AyahColors,
-    practice: Memorization,
+    ink: PracticeInk,
+    highlights: PracticeColors,
 ) {
     val width = geometry.imageWidth.toFloat()
     val inset = geometry.rowPitch * MARK_INSET
     val radius = CornerRadius(MARK_RADIUS.dp.toPx())
-    val provisional = practice.recitation.provisional
+    val provisional = ink.practice.recitation.provisional
     val dash = if (provisional.isEmpty()) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 4.dp.toPx()))
     for (line in page.lines) {
         val top = geometry.rowTop(line.number) + inset
         for (box in line.words) {
-            val mark = practice.marks.color(box.word)
-            val flagged = box.word in practice.recitation.flagged
-            if (mark == null && !flagged) continue
+            val mark = highlights.marks[box.word]
+            val flag = highlights.flags[box.word]
+            if (mark == null && flag == null) continue
             val (start, end) = box.inked(width, this)
-            if (flagged) {
+            if (flag != null) {
                 val y = top + geometry.rowPitch - 2 * inset
                 drawLine(
-                    colors.redText,
+                    flag,
                     Offset(start, y),
                     Offset(end, y),
                     2.dp.toPx(),
@@ -102,7 +100,7 @@ private fun DrawScope.drawMarks(
             }
             if (mark != null) {
                 drawRoundRect(
-                    colors.markHighlight(mark),
+                    mark,
                     topLeft = Offset(start, top),
                     size = Size(end - start, geometry.rowPitch - 2 * inset),
                     cornerRadius = radius,
@@ -112,7 +110,14 @@ private fun DrawScope.drawMarks(
     }
 }
 
-private enum class WordLook { REVEALED, PEEKED, HIDDEN }
+/** A stretch of a line drawn in one go: letters in their [tint], or the guide of a [hidden] word. */
+private class WordRun(
+    val left: Float,
+    val right: Float,
+    val alpha: Float = 1f,
+    val tint: Float = 0f,
+    val hidden: Boolean = false,
+)
 
 /** The word's own box, a pixel inside so that neighbouring guides and highlights stay apart. */
 private fun WordBox.inked(
@@ -124,15 +129,16 @@ private fun WordBox.inked(
 }
 
 /**
- * Calls [draw] with the horizontal extent of each run of revealed words, of each peeked word (drawn in its
- * own colour) and of each hidden, unmarked word's guide. The run of revealed words shares the boundaries
- * between tap boxes, so a fully revealed ayah is drawn without seams.
+ * Calls [draw] with each run of revealed words, each word that is tinted or fading, and the guide of each word that is
+ * hidden and not [marked]. The run of revealed words shares the boundaries between tap boxes, so a fully revealed ayah
+ * is drawn without seams.
  */
 private inline fun DrawScope.drawWords(
     words: List<WordBox>,
     width: Float,
     ink: PracticeInk,
-    draw: (Float, Float, WordLook, Float) -> Unit,
+    marked: (WordRef) -> Boolean,
+    draw: (WordRun) -> Unit,
 ) {
     var runRight = -1f
     for ((index, box) in words.withIndex()) {
@@ -140,22 +146,20 @@ private inline fun DrawScope.drawWords(
         val right = words.boundary(index) * width
         val paint = ink.words[box.word]
         val alpha = paint?.opacity?.value?.coerceIn(0f, 1f) ?: 0f
-        val peeked = paint?.tinted == true
-        if (!peeked && alpha == 1f) {
+        val tint = paint?.tint?.value?.coerceIn(0f, 1f) ?: 0f
+        if (tint == 0f && alpha == 1f) {
             if (runRight < 0f) runRight = right
-            if (index == words.lastIndex) draw(left, runRight, WordLook.REVEALED, 1f)
+            if (index == words.lastIndex) draw(WordRun(left, runRight))
             continue
         }
         if (runRight >= 0f) {
-            draw(right, runRight, WordLook.REVEALED, 1f)
+            draw(WordRun(right, runRight))
             runRight = -1f
         }
-        if (alpha > 0f) {
-            draw(left, right, if (peeked) WordLook.PEEKED else WordLook.REVEALED, alpha)
-        }
-        if (alpha < 1f && ink.practice.marks.color(box.word) == null) {
+        if (alpha > 0f) draw(WordRun(left, right, alpha, tint))
+        if (alpha < 1f && !marked(box.word)) {
             val (start, end) = box.inked(width, this)
-            draw(maxOf(left, start), minOf(right, end), WordLook.HIDDEN, 1f - alpha)
+            draw(WordRun(maxOf(left, start), minOf(right, end), 1f - alpha, hidden = true))
         }
     }
 }
@@ -170,6 +174,9 @@ private fun List<WordBox>.boundary(index: Int): Float =
 
 private const val UNDERLINE = 0.83f
 private const val GUIDE_ALPHA = 0.24f
+
+/** Share of a row that a word rises while it fades in: felt more than seen. */
+private const val RISE = 0.07f
 
 /** Share of the row left above and below a mark: the highlight covers the letters, not the whole row. */
 private const val MARK_INSET = 0.14f

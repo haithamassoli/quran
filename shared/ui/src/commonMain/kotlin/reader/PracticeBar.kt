@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -171,7 +172,7 @@ internal fun PracticeBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (practice.recitation.active) {
-            RecitationBar(practice.recitation)
+            Box(Modifier.fadesIn(BarRise)) { RecitationBar(practice.recitation) }
             return@Row
         }
         PracticeActions(practice, { practice.recitation.recite(engine) }, navigate)
@@ -211,10 +212,10 @@ private fun RowScope.PracticeActions(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (practice.playing) {
-            Pace(practice)
+            Box(Modifier.fadesIn(BarRise)) { Pace(practice) }
             BarIcon(Res.drawable.ic_pause, Res.string.practice_pause) { practice.playing = false }
         } else {
-            StepPills(practice)
+            Box(Modifier.fadesIn(BarRise)) { StepPills(practice) }
             IconButton(
                 onClick = recite,
                 shapes = IconButtonDefaults.shapes(),
@@ -382,6 +383,8 @@ private fun TurnPage(
     }
 }
 
+/** How far the controls of the bar travel when they take each other's place. */
+private val BarRise = 6.dp
 private const val PRESSED_SCALE = 0.78f
 private const val MILLIS_PER_TENTH = 100L
 private const val HALF_TURN = 180f

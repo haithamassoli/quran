@@ -12,8 +12,10 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -24,6 +26,8 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
 import com.haithamassoli.aywabayan.ui.pack.packModule
@@ -144,7 +148,8 @@ private fun Reader(
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the last line of the page.
                 val docked = practicing || sessions.docked
-                Box(if (docked) pageUnderSearch.padding(dockedBarPadding()) else pageUnderSearch) {
+                val page = if (docked) pageUnderSearch.padding(dockedBarPadding()) else pageUnderSearch
+                Box(page.fadesInOn(tafsirMode)) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
                 ReaderControls(
@@ -209,7 +214,13 @@ private fun SearchOverPage(
     onOpen: (SearchHit) -> Unit,
 ) {
     if (search == null) return
-    ReaderSearch(viewModel = search.viewModel, state = { search.state.value }, onClose = close, onOpen = onOpen)
+    ReaderSearch(
+        viewModel = search.viewModel,
+        state = { search.state.value },
+        onClose = close,
+        onOpen = onOpen,
+        modifier = Modifier.fadesIn(),
+    )
 }
 
 /** What a long press opened: the study of a word, or the actions on an ayah. */
@@ -327,6 +338,8 @@ private fun BoxScope.ReaderControls(
         modifier = Modifier.align(Alignment.TopCenter),
         title = { ModeTitle(mode, onOpenTafsirPicker, selectMode) { position.autoScroll?.stop() } },
     )
+    // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
+    val swapped = rememberSwapped(practice != null)
     if (practice != null) {
         PracticeBar(
             practice,
@@ -334,7 +347,7 @@ private fun BoxScope.ReaderControls(
             volumeButtons = volumeButtons,
             navigateToPage,
             PracticeExits(actions.index, onOpenSettings, exit = endPractice),
-            Modifier.align(Alignment.BottomCenter),
+            Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
         )
     } else {
         position.autoScroll?.let { AutoScrollEffect(it, obscured) }
@@ -349,10 +362,20 @@ private fun BoxScope.ReaderControls(
             guide = pageGuide,
             actions = actions,
             onNavigateToPage = navigateToPage,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier =
+                Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
             session = session,
         )
     }
+}
+
+/** Whether [practicing] has changed since the reader opened. The bar it opens with is simply there. */
+@Composable
+private fun rememberSwapped(practicing: Boolean): Boolean {
+    val first = remember { practicing }
+    var swapped by remember { mutableStateOf(false) }
+    if (practicing != first) swapped = true
+    return swapped
 }
 
 /** Back leaves what is open over the page first; with nothing open it is the system's. */

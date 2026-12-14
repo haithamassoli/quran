@@ -29,6 +29,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.FadingColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
@@ -189,8 +190,8 @@ internal fun Density.layoutFooterTexts(
  * Draws the image area with its top-left corner at the origin, in Ayah's order: highlight rows, ayah markers,
  * surah title frames, then the line images on top.
  *
- * @param bookmarkColors the bookmarked ayahs of the page: highlighted in the bookmark colour, their marker showing
- *   the bookmark badge instead of the number.
+ * @param highlights the colours behind the ayahs, from [ayahHighlights].
+ * @param bookmarkColors the bookmarked ayahs of the page: their marker shows the bookmark badge instead of the number.
  */
 internal fun DrawScope.drawImageArea(
     page: ReaderPage?,
@@ -201,13 +202,13 @@ internal fun DrawScope.drawImageArea(
     geometry: PageGeometry,
     colors: AyahColors,
     textTint: ColorFilter,
-    showSections: Boolean,
+    highlights: FadingColors<AyahKey>,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
-    selectedAyah: AyahKey?,
-    practice: PracticeInk? = null,
+    practice: PracticeInk?,
+    practiceColors: PracticeColors,
 ) {
     if (page != null) {
-        drawHighlights(page, geometry, colors, showSections, bookmarkColors, selectedAyah)
+        drawHighlights(page, geometry, highlights)
         drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
@@ -217,29 +218,37 @@ internal fun DrawScope.drawImageArea(
         if (practice == null) {
             drawLines(masks, geometry, textTint, tajweed)
         } else if (page != null) {
-            drawPractice(page.page, masks, geometry, textTint, colors, practice)
+            drawPractice(page.page, masks, geometry, textTint, colors, practice, practiceColors)
         }
     }
 }
 
-private fun DrawScope.drawHighlights(
-    page: ReaderPage,
-    geometry: PageGeometry,
+/** Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading. */
+internal fun ayahHighlights(
+    page: ReaderPage?,
     colors: AyahColors,
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     selectedAyah: AyahKey?,
+): Map<AyahKey, Color> =
+    buildMap {
+        for (ayah in page?.page?.ayahs.orEmpty()) {
+            val bookmark = bookmarkColors[ayah.key]
+            when {
+                ayah.key == selectedAyah -> put(ayah.key, colors.quranSelection)
+                bookmark != null -> put(ayah.key, colors.bookmark(bookmark).selection)
+                showSections && ayah.isShadedSection -> put(ayah.key, colors.quranSection)
+            }
+        }
+    }
+
+private fun DrawScope.drawHighlights(
+    page: ReaderPage,
+    geometry: PageGeometry,
+    highlights: FadingColors<AyahKey>,
 ) {
     for (ayah in page.page.ayahs) {
-        // Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading.
-        val bookmark = bookmarkColors[ayah.key]
-        val color =
-            when {
-                ayah.key == selectedAyah -> colors.quranSelection
-                bookmark != null -> colors.bookmark(bookmark).selection
-                showSections && ayah.isShadedSection -> colors.quranSection
-                else -> continue
-            }
+        val color = highlights[ayah.key] ?: continue
         ayah.segments.forEach { drawRect(color, geometry.segmentRect(it)) }
     }
 }
