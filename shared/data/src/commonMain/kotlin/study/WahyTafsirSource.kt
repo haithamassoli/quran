@@ -6,9 +6,7 @@ import androidx.sqlite.execSQL
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpRequestRetry
-import io.ktor.client.plugins.HttpTimeout
+import com.haithamassoli.aywabayan.data.network.downloadClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
@@ -58,16 +56,7 @@ internal class WahyTafsirSource(
     }
 }
 
-private val client by lazy {
-    HttpClient {
-        install(HttpRequestRetry) {
-            retryOnServerErrors(maxRetries = 2)
-            retryOnException(maxRetries = 2, retryOnTimeout = true)
-            exponentialDelay()
-        }
-        install(HttpTimeout) { requestTimeoutMillis = REQUEST_TIMEOUT_MS }
-    }
-}
+private val client by lazy { downloadClient(REQUEST_TIMEOUT_MS) }
 
 private suspend fun fetchSurah(
     source: Int,
