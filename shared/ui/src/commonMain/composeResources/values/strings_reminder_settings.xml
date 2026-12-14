@@ -82,5 +82,12 @@
     <string name="reminders_widgets_android">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان». اسحب الأداة إلى المكان الذي تريده.</string>
     <string name="reminders_dhikr_widget">ذكر اليوم</string>
     <string name="reminders_counter">المسبحة</string>
-    <string name="reminders_counter_hint">اضغط على علامة الجمع في الأداة مع كل تسبيحة.</string>
+    <string name="widgets_gallery">معاينة الأدوات</string>
+    <string name="widgets_subhan">سبحان الله</string>
+    <string name="widgets_increment">إضافة تسبيحة</string>
+    <string name="widgets_round">الجولة %1$s</string>
+    <string name="widgets_progress">%1$s من ٣٣</string>
+    <string name="widgets_countdown">بعد %1$s</string>
+    <string name="widgets_clock">الآن %1$s</string>
+    <string name="widgets_next">%1$s · %2$s %3$s</string>
 </resources>

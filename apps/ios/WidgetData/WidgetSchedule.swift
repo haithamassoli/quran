@@ -31,6 +31,38 @@ struct WidgetDay: Codable, Equatable, Sendable {
     }
 }
 
+/// Separate keys let the app and extension count taps without overwriting one another's progress.
+enum TasbihStore {
+    static let kind = "tasbih"
+    enum Source: String {
+        case app = "tasbih.app"
+        case widget = "tasbih.widget"
+    }
+
+    private static var defaults: UserDefaults {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String,
+              let suite = UserDefaults(suiteName: group) else { return .standard }
+        return suite
+    }
+
+    static func total(from source: Source) -> Int {
+        let store = defaults
+        // Only the extension has access to the counter from before the app shared the widget's progress.
+        let legacy = "tasbih.legacy"
+        if source == .widget, store.object(forKey: legacy) == nil {
+            store.set(UserDefaults.standard.integer(forKey: kind), forKey: legacy)
+        }
+        return store.integer(forKey: legacy) + store.integer(forKey: Source.app.rawValue)
+            + store.integer(forKey: Source.widget.rawValue)
+    }
+
+    @MainActor
+    static func increment(from source: Source) {
+        let store = defaults
+        store.set(store.integer(forKey: source.rawValue) + 1, forKey: source.rawValue)
+    }
+}
+
 enum ReminderRoute {
     static let url = URL(string: "aywabayan://reminders")
 }

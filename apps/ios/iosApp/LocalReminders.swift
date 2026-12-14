@@ -55,6 +55,13 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         // Exact alarm access is Android-only.
     }
 
+    func incrementTasbih() {
+        TasbihStore.increment(from: .app)
+        let count = TasbihStore.total(from: .app)
+        Reminders.shared.tasbih.update(total: Int32(clamping: count))
+        WidgetCenter.shared.reloadTimelines(ofKind: TasbihStore.kind)
+    }
+
     func preview(sound: String) {
         let content = ReminderAlert.content(title: "آي وبيان", body: "تجربة الإشعار", sound: sound)
         let request = UNNotificationRequest(identifier: "reminders.preview", content: content, trigger: nil)
@@ -81,6 +88,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     /// A cancelled request already handed to iOS finishes before the next pass reads the pending list.
     @discardableResult
     func refresh() -> Task<Void, Never> {
+        Reminders.shared.tasbih.update(total: Int32(clamping: TasbihStore.total(from: .app)))
         update?.cancel()
         let task = Task { [update] in
             await update?.value

@@ -39,6 +39,8 @@ interface ReminderHost {
     fun requestExactAlarms()
 
     fun openBackgroundSettings()
+
+    fun incrementTasbih()
 }
 
 enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
@@ -73,6 +75,7 @@ internal expect val isAppleHost: Boolean
  */
 object Reminders {
     private var host: ReminderHost? = null
+    val tasbih = TasbihCounter { host?.incrementTasbih() }
     private var pendingPreview: String? = null
     internal val cities = locations.mapValues { it.value.name }
     internal val methods = calculationMethods

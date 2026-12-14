@@ -206,6 +206,11 @@ progress ring and Arabic percentage show determinate progress.
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
     within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - «الأدوات» › «معاينة الأدوات» displays the selected city's timetable, a working tasbih, today's dhikr
+    and today's dua without requiring notification access or a home-screen installation. Change the city and
+    toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
+    Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
+    the tap after 33. On iOS, return to the app to see taps made in the widget.
   - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
     on return from system settings. Android shows battery optimization, background restrictions and exact alarm
     access. iOS shows Background App Refresh. Location and calendar are informational and never requested.

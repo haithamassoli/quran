@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -38,11 +38,7 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reminders_add_widgets
-import com.haithamassoli.aywabayan.ui.resources.reminders_counter
-import com.haithamassoli.aywabayan.ui.resources.reminders_counter_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
-import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
-import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_ios_refresh
@@ -94,15 +90,17 @@ internal fun RemindersScreen(onBack: () -> Unit) {
     }
 
     SettingsPage(stringResource(Res.string.reminders_title), onBack) {
-        PrayerCard(settings, today, next)
         ConnectedChoices(
             labels = Section.entries.map { stringResource(it.title) },
             selectedIndex = selected,
             onSelect = { selected = it },
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(bottom = 10.dp),
         )
         val section = Section.entries[selected]
-        if (section != Section.WIDGETS && settings.enabled) PermissionStatus()
+        if (section != Section.WIDGETS) {
+            PrayerCard(settings, today, next)
+            if (settings.enabled) PermissionStatus()
+        }
         when (section) {
             Section.PRAYER -> {
                 PrayerSettings(settings, today.prayers)
@@ -113,8 +111,9 @@ internal fun RemindersScreen(onBack: () -> Unit) {
             }
 
             Section.WIDGETS -> {
+                WidgetGallery(settings, today, next)
+                WidgetGuide()
                 WidgetPermissions(settings)
-                WidgetGuide(today)
             }
         }
     }
@@ -142,30 +141,45 @@ private fun PrayerCard(
                         }
                     Text("$name  ${next.time.withArabicIndicDigits()}", style = type.titleLargeEmphasized)
                 }
-                Choice(settings.city, Reminders.cities.keys, { stringResource(Reminders.cities.getValue(it)) }) {
-                    Reminders.save(settings.copy(city = it))
-                }
+                CityChoice(settings)
             }
-            val title = stringResource(Res.string.reminders_today, today.city)
-            FlowRow(
-                Modifier.fillMaxWidth().semantics { contentDescription = title },
-                horizontalArrangement = Arrangement.SpaceEvenly,
+            PrayerTimes(today, next)
+        }
+    }
+}
+
+@Composable
+internal fun CityChoice(settings: ReminderSettings) {
+    Choice(settings.city, Reminders.cities.keys, { stringResource(Reminders.cities.getValue(it)) }) {
+        Reminders.save(settings.copy(city = it))
+    }
+}
+
+@Composable
+internal fun PrayerTimes(
+    today: ReminderDay,
+    next: PrayerTime,
+) {
+    val type = MaterialTheme.typography
+    val scheme = MaterialTheme.colorScheme
+    val title = stringResource(Res.string.reminders_today, today.city)
+    FlowRow(
+        Modifier.fillMaxWidth().semantics { contentDescription = title },
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        for (prayer in today.prayers) {
+            val upcoming = prayer == next
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = if (upcoming) scheme.primaryContainer else Color.Transparent,
+                contentColor = if (upcoming) scheme.onPrimaryContainer else scheme.onSurface,
             ) {
-                for (prayer in today.prayers) {
-                    val upcoming = prayer == next
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = if (upcoming) scheme.primaryContainer else colors.secondaryGroupedBackground,
-                        contentColor = if (upcoming) scheme.onPrimaryContainer else scheme.onSurface,
-                    ) {
-                        Column(
-                            Modifier.padding(6.dp).semantics(mergeDescendants = true) {},
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                        ) {
-                            Text(prayer.name, style = type.labelLarge)
-                            Text(prayer.time.withArabicIndicDigits(), style = type.titleSmallEmphasized)
-                        }
-                    }
+                Column(
+                    Modifier.padding(6.dp).semantics(mergeDescendants = true) {},
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(prayer.name, style = type.labelLarge)
+                    Text(prayer.time.withArabicIndicDigits(), style = type.titleSmallEmphasized)
                 }
             }
         }
@@ -213,23 +227,8 @@ internal fun SettingsNote(label: StringResource) {
 }
 
 @Composable
-private fun WidgetGuide(today: ReminderDay) {
+private fun WidgetGuide() {
     SettingsCategory(stringResource(Res.string.reminders_add_widgets))
     val steps = if (Reminders.isIos) Res.string.reminders_widgets_ios else Res.string.reminders_widgets_android
     Text(stringResource(steps), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-    val examples =
-        listOf(
-            Res.string.reminders_dhikr_widget to today.dhikr,
-            Res.string.reminders_dua to today.dua,
-            Res.string.reminders_counter to stringResource(Res.string.reminders_counter_hint),
-        )
-    examples.forEachIndexed { index, (title, text) ->
-        SegmentedListItem(
-            shapes = ListItemDefaults.segmentedShapes(index, examples.size),
-            colors = settingsItemColors(),
-            supportingContent = { Text(text, style = MaterialTheme.typography.bodyLarge) },
-        ) {
-            Text(stringResource(title), color = MaterialTheme.colorScheme.primary)
-        }
-    }
 }

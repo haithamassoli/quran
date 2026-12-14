@@ -46,7 +46,7 @@ internal class TasbihWidget : AppWidgetProvider() {
 }
 
 private const val COUNT = "tasbih"
-private const val ROUND = 33
+internal val Context.tasbihCount get() = reminderPreferences.getInt(COUNT, 0)
 private val cells = listOf(R.id.fajr, R.id.dhuhr, R.id.asr, R.id.maghrib, R.id.isha)
 
 private inline fun <reified T : AppWidgetProvider> Context.widgetIds(): IntArray =
@@ -103,21 +103,21 @@ private fun Context.quote(text: String): RemoteViews =
     widget(R.layout.widget_quote).apply { setTextViewText(R.id.quote, text) }
 
 internal fun Context.incrementTasbih() {
-    val count = reminderPreferences.getInt(COUNT, 0) + 1
+    val count = tasbihCount + 1
     reminderPreferences.edit { putInt(COUNT, count) }
+    Reminders.tasbih.update(count)
     showTasbih()
 }
 
 private fun Context.showTasbih() {
-    val count = reminderPreferences.getInt(COUNT, 0)
-    // Keep the completed round visible until the next tap.
-    val rounds = (count - 1).coerceAtLeast(0) / ROUND
-    val current = count - rounds * ROUND
+    val ids = widgetIds<TasbihWidget>()
+    if (ids.isEmpty()) return
+    val progress = Reminders.tasbih.progress
     val views =
         widget(R.layout.widget_tasbih).apply {
-            setTextViewText(R.id.tasbih_count, getString(R.string.widget_count, current.toArabicIndicDigits()))
-            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, (rounds + 1).toArabicIndicDigits()))
+            setTextViewText(R.id.tasbih_count, getString(R.string.widget_count, progress.count.toArabicIndicDigits()))
+            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.toArabicIndicDigits()))
             setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
         }
-    AppWidgetManager.getInstance(this).updateAppWidget(widgetIds<TasbihWidget>(), views)
+    AppWidgetManager.getInstance(this).updateAppWidget(ids, views)
 }

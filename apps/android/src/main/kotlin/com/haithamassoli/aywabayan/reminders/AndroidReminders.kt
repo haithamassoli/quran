@@ -50,6 +50,7 @@ internal class AndroidReminders(
     }
 
     fun attach() {
+        Reminders.tasbih.update(app.tasbihCount)
         Reminders.attach(this, app.reminderPreferences.getString(SETTINGS, null).orEmpty())
     }
 
@@ -59,6 +60,10 @@ internal class AndroidReminders(
             app.scheduleNext()
             app.refreshWidgets()
         }
+    }
+
+    override fun incrementTasbih() {
+        reminderWork { app.incrementTasbih() }
     }
 
     override fun preview(sound: String) {

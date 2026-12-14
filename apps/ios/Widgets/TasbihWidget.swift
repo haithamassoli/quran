@@ -2,8 +2,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// This counter belongs only to the widget extension. It survives timeline refreshes, and tapping the button
-/// requires neither a background schedule nor a trip to the main app.
+/// Increment the shared count without opening the app or refreshing the prayer timeline.
 @available(iOSApplicationExtension 17.0, *)
 struct AddTasbih: AppIntent {
     static var title: LocalizedStringResource { "إضافة تسبيحة" }
@@ -11,19 +10,16 @@ struct AddTasbih: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let total = UserDefaults.standard.integer(forKey: TasbihWidget.kind)
-        UserDefaults.standard.set(total + 1, forKey: TasbihWidget.kind)
-        WidgetCenter.shared.reloadTimelines(ofKind: TasbihWidget.kind)
+        TasbihStore.increment(from: .widget)
+        WidgetCenter.shared.reloadTimelines(ofKind: TasbihStore.kind)
         return .result()
     }
 }
 
 @available(iOSApplicationExtension 17.0, *)
 struct TasbihWidget: Widget {
-    nonisolated static let kind = "tasbih"
-
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: TasbihProvider()) { entry in
+        StaticConfiguration(kind: TasbihStore.kind, provider: TasbihProvider()) { entry in
             TasbihCard(total: entry.total).reminderCard()
         }
         .configurationDisplayName("المسبحة")
@@ -44,7 +40,7 @@ private struct TasbihProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(Entry(total: UserDefaults.standard.integer(forKey: TasbihWidget.kind)))
+        completion(Entry(total: TasbihStore.total(from: .widget)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
