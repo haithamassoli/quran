@@ -25,7 +25,7 @@
     <string name="tour_study">تدبّر ما تقرأ</string>
     <string name="tour_study_body">اضغط مطوّلًا على كلمة لتعرف معناها. ولقراءة التفسير مع الآيات، افتح قائمة الأوضاع أعلى الصفحة واختر «وضع التفسير».</string>
     <string name="tour_study_try">المس «وضع القراءة» لعرض الأوضاع</string>
-    <string name="tour_study_result">من هنا تختار التجويد أو التفسير أو الحفظ</string>
+    <string name="tour_study_result">من هنا تختار التجويد أو التفسير أو الحفظ أو الاستماع</string>
 
     <string name="tour_practice">اختبر حفظك</string>
     <string name="tour_practice_body">في «وضع الحفظ»، المس كلمة أو مرّر إصبعك على الكلمات لتظهر ثانيتين. المس الكلمة مرتين لتمييزها، ورقم الآية لتثبيتها أو إخفائها.</string>

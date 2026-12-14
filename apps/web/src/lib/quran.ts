@@ -89,6 +89,8 @@ export function searchSurahNumbers(query: string): number[] {
 
 export {
   dailyPages,
+  listeningSky,
+  listeningStep,
   quizOrder,
   quizSimilar,
   recitationUrl,

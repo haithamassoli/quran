@@ -15,6 +15,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
@@ -54,6 +55,7 @@ internal fun AyWaBayanNavDisplay() {
                         onOpenSettings = { backStack.add(SettingsRoute) },
                         onOpenTafsir = { key -> backStack.add(TafsirRoute(key.surah, key.ayah)) },
                         onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
+                        onOpenListening = { backStack.add(ListeningRoute) },
                     )
                 }
                 entry<TafsirRoute> { route ->
@@ -71,6 +73,9 @@ internal fun AyWaBayanNavDisplay() {
                 }
                 entry<TafsirManagerRoute> {
                     TafsirManagerScreen(onBack = { backStack.pop() })
+                }
+                entry<ListeningRoute> {
+                    ListeningScreen(onBack = { backStack.pop() })
                 }
                 entry<SettingsRoute> {
                     SettingsScreen(onBack = { backStack.pop() }, onOpenTour = { backStack.add(TourRoute) })

@@ -6,6 +6,7 @@ import { offlineCache as cacheName, clearIndex } from "./data";
 import {
   loadAyahSheet,
   loadIndexDrawer,
+  loadListening,
   loadPractice,
   loadSearchSheet,
   loadStudySheet,
@@ -32,7 +33,30 @@ let controller: AbortController | undefined;
 
 // Keep the download alive when the sheet closes. The shell is written last as the completion flag.
 // One response per page avoids making the server handle more than nine thousand tiny image requests.
-async function install() {
+let installation: Promise<void> | undefined;
+function install() {
+  installation ??= installReader().finally(() => {
+    installation = undefined;
+  });
+  return installation;
+}
+
+// A saved recitation must also be reachable on a fresh offline launch. Share the reader's
+// installation and cancellation controls instead of starting a second pack download.
+export async function hasOfflineReader() {
+  return (
+    process.env.NODE_ENV !== "production" ||
+    Boolean(await caches.match("/", { cacheName, ignoreVary: true }))
+  );
+}
+
+export async function ensureOfflineReader() {
+  if (await hasOfflineReader()) return;
+  await install();
+  if (!(await hasOfflineReader())) throw new Error("Missing reader");
+}
+
+async function installReader() {
   const current = new AbortController();
   controller = current;
   const { signal } = current;
@@ -49,6 +73,7 @@ async function install() {
       loadTafsirPicker(),
       loadTafsirPage(),
       loadIndexDrawer(),
+      loadListening(),
       loadSearchSheet(),
       loadAyahSheet(),
     ]);

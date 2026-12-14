@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.ui.index.indexModule
+import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
@@ -14,6 +15,7 @@ import org.koin.dsl.module
 val uiModule: Module =
     module {
         includes(readerModule, indexModule, searchModule, studyModule)
+        single { ListeningController(get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         viewModelOf(::AppViewModel)
         viewModelOf(::SettingsViewModel)

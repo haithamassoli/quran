@@ -1,0 +1,37 @@
+<resources>
+    <string name="listening_mode">وضع الاستماع</string>
+    <string name="listening_play">تشغيل التلاوة</string>
+    <string name="listening_next_surah">السورة التالية</string>
+    <string name="listening_previous_surah">السورة السابقة</string>
+    <string name="listening_next_ayah">الآية التالية</string>
+    <string name="listening_previous_ayah">الآية السابقة</string>
+    <string name="listening_seek">انتقل إلى آية</string>
+    <string name="listening_progress">الآية %1$s من %2$s</string>
+    <string name="listening_dial">مرّر واضغط على سورة للاستماع</string>
+    <string name="listening_unavailable">تعذّر عرض الآية</string>
+    <string name="listening_timer">مؤقّت النوم</string>
+    <string name="listening_timer_detail">عند انتهاء الوقت تكتمل الآية قبل أن تتوقّف التلاوة.</string>
+    <string name="listening_timer_off">بدون مؤقّت</string>
+    <string name="listening_timer_end">نهاية السورة</string>
+    <string name="listening_timer_15">ربع ساعة</string>
+    <string name="listening_timer_30">نصف ساعة</string>
+    <string name="listening_timer_60">ساعة</string>
+    <string name="listening_timer_remaining">الوقت المتبقّي: %1$s د</string>
+    <string name="listening_timer_finishing">ستتوقّف التلاوة عند تمام الآية</string>
+    <string name="listening_background">خلفية الاستماع</string>
+    <string name="listening_sky">السماء</string>
+    <string name="listening_sky_detail">تتغيّر ألوان السماء من الفجر إلى العشاء وفق مواقيت صلاة تقريبية لمنطقتك الزمنية، دون استخدام موقعك.</string>
+    <string name="listening_aurora">الشفق القطبي</string>
+    <string name="listening_dunes">الكثبان</string>
+    <string name="listening_ink">الحبر</string>
+    <string name="listening_downloads">التلاوات المحفوظة</string>
+    <string name="listening_download_hint">يبقى ما سمعته مؤخرًا على جهازك. نزّل تلاوة قارئ كاملة للاستماع دون اتصال. قد يتجاوز حجمها غيغابايت واحدًا، لذا يُفضّل استخدام الواي فاي.</string>
+    <string name="listening_download">تنزيل التلاوة كاملة</string>
+    <string name="listening_download_cancel">إيقاف التنزيل</string>
+    <string name="listening_download_resume">استكمال التنزيل</string>
+    <string name="listening_download_remove">حذف التنزيل</string>
+    <string name="listening_remove_confirm">هل تريد حذف تلاوة %1$s من جهازك؟</string>
+    <string name="listening_download_progress">%1$s من %2$s آية</string>
+    <string name="listening_download_complete">متاحة دون اتصال</string>
+    <string name="listening_download_failed">تعذّر التنزيل. تحقّق من الاتصال والمساحة المتاحة.</string>
+</resources>
