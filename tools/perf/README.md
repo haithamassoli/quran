@@ -95,3 +95,19 @@ default.
 `xcrun swift tools/perf/ios-memory-warning.swift <UDID>` sends a memory warning on its own: what Simulator's
 Debug › Simulate Memory Warning does, through CoreSimulator's private API (`notifyutil -p
 com.apple.system.lowmemory` reaches no app).
+
+## Local reminder planning
+
+Run the optimized Kotlin test on the leased simulator.
+
+```sh
+./gradlew :shared:ui:iosSimulatorArm64ReleaseTest --tests '*ReminderTiming*' --rerun \
+  -Paywabayan.iosTestDevice="$SIMPILOT_UDID"
+grep -ho 'PERF reminders [^<]*' shared/ui/build/test-results/iosSimulatorArm64ReleaseTest/*.xml
+```
+
+The test compares planning 40 days then taking 60 notifications with stopping when 60 are ready.
+It alternates both paths on the same date in Amman with 32 daily reminders, all five prayers,
+Iqama and after-prayer adhkar. It checks that the requests match before reporting 11 samples
+in microseconds after three warmups. The measurement excludes resource loading, OS delivery and
+audio playback. Use a physical phone to measure power consumption.

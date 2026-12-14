@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel">
+    <ImageView style="@style/WidgetMotif" android:contentDescription="@null" />
+    <TextView
+        android:id="@+id/quote"
+        style="@style/WidgetText.Quote"
+        android:text="@string/widget_subhan" />
+</FrameLayout>

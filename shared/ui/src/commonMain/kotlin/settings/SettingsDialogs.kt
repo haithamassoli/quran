@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.about_ayah
 import com.haithamassoli.aywabayan.ui.resources.about_mushaf
+import com.haithamassoli.aywabayan.ui.resources.about_reminder_audio
 import com.haithamassoli.aywabayan.ui.resources.about_surah
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.settings_about
@@ -59,7 +60,12 @@ internal fun AboutDialog(
                     Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.titleMediumEmphasized)
                     Text(stringResource(Res.string.settings_version, version))
                 }
-                listOf(Res.string.about_mushaf, Res.string.about_ayah, Res.string.about_surah).forEach { credit ->
+                listOf(
+                    Res.string.about_mushaf,
+                    Res.string.about_ayah,
+                    Res.string.about_surah,
+                    Res.string.about_reminder_audio,
+                ).forEach { credit ->
                     Text(stringResource(credit))
                 }
             }

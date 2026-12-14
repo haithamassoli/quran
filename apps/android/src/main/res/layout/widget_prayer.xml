@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel">
+    <TextView
+        android:id="@+id/prayer_next"
+        style="@style/WidgetText"
+        android:layout_marginBottom="6dp"
+        android:text="@string/widget_prayer"
+        android:textColor="@color/widget_accent"
+        android:textStyle="bold" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/fajr"
+            android:text="@string/widget_fajr"
+            style="@style/WidgetText.Prayer" />
+        <TextView
+            android:id="@+id/dhuhr"
+            android:text="@string/widget_dhuhr"
+            style="@style/WidgetText.Prayer" />
+        <TextView
+            android:id="@+id/asr"
+            android:text="@string/widget_asr"
+            style="@style/WidgetText.Prayer" />
+        <TextView
+            android:id="@+id/maghrib"
+            android:text="@string/widget_maghrib"
+            style="@style/WidgetText.Prayer" />
+        <TextView
+            android:id="@+id/isha"
+            android:text="@string/widget_isha"
+            style="@style/WidgetText.Prayer" />
+    </LinearLayout>
+</LinearLayout>

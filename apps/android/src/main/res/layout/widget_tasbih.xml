@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel">
+    <TextView
+        style="@style/WidgetText.Label"
+        android:text="@string/widget_subhan" />
+    <TextView
+        android:id="@+id/tasbih_count"
+        style="@style/WidgetText"
+        android:text="@string/widget_tasbih"
+        android:textColor="@color/widget_accent"
+        android:textStyle="bold" />
+    <TextView
+        android:id="@+id/tasbih_round"
+        style="@style/WidgetText.Label" />
+    <TextView
+        android:id="@+id/tasbih_add"
+        style="@style/WidgetText"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/widget_button"
+        android:contentDescription="@string/widget_increment"
+        android:text="@string/widget_plus"
+        android:textColor="@color/widget_accent"
+        android:textSize="24sp" />
+</LinearLayout>

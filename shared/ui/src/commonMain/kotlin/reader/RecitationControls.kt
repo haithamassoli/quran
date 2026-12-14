@@ -3,9 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,14 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenuGroup
-import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -44,12 +36,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
 import com.haithamassoli.aywabayan.ui.resources.recite_added
 import com.haithamassoli.aywabayan.ui.resources.recite_at
@@ -183,47 +175,6 @@ private fun PassagePicker(
     }
 }
 
-@Composable
-internal fun <T> Choice(
-    selected: T,
-    values: Iterable<T>,
-    label: @Composable (T) -> String,
-    change: (T) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        OutlinedButton(
-            shapes = ButtonDefaults.shapes(),
-            onClick = { open = true },
-            contentPadding = PaddingValues(8.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
-        ) {
-            Text(label(selected))
-            Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(DOWN).size(18.dp))
-        }
-        DropdownMenuPopup(
-            expanded = open,
-            onDismissRequest = { open = false },
-            modifier = Modifier.verticalScroll(rememberScrollState()),
-        ) {
-            val options = values.toList()
-            DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
-                options.forEachIndexed { index, value ->
-                    SelectableDropdownMenuItem(
-                        selected = selected == value,
-                        shapes = MenuDefaults.itemShape(index, options.size),
-                        text = { Text(label(value)) },
-                        onClick = {
-                            open = false
-                            change(value)
-                        },
-                    )
-                }
-            }
-        }
-    }
-}
-
 /** Replace the stepping controls while the microphone owns the page. Stop stays reachable during a long take. */
 @Composable
 internal fun RecitationBar(state: Recitation) {
@@ -346,5 +297,4 @@ internal fun warningLabel(kind: String) =
     }
 
 private const val NOTICE_MILLIS = 4000L
-private const val DOWN = 90f
 private const val PERCENT = 100

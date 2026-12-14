@@ -17,6 +17,7 @@ android-targetSdk = "37"
 android-minSdk = "26"
 
 # Libraries
+adhan = "0.0.7"
 androidx-activity = "1.13.0"
 # Macrobenchmark and the baseline profile Gradle plugin (apps/benchmark): they come from one release train.
 androidx-benchmark = "1.5.0"
@@ -47,6 +48,7 @@ tilawa = "2.4.0"
 turbine = "1.2.1"
 
 [libraries]
+adhan = { module = "com.batoulapps.adhan:adhan2", version.ref = "adhan" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-benchmark-macro-junit4 = { module = "androidx.benchmark:benchmark-macro-junit4", version.ref = "androidx-benchmark" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }

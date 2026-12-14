@@ -1,0 +1,119 @@
+package com.haithamassoli.aywabayan.reminders
+
+import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.widget.RemoteViews
+import androidx.core.content.edit
+import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
+import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
+
+internal class PrayerWidget : DailyWidget()
+
+internal class DhikrWidget : DailyWidget()
+
+internal class DuaWidget : DailyWidget()
+
+/** A non-wakeup alarm advances the timetable at the next prayer and rotates both quotes at city midnight. */
+internal abstract class DailyWidget : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        receive { context.refreshWidgets() }
+    }
+
+    override fun onDisabled(context: Context) {
+        receive { context.refreshWidgets() }
+    }
+}
+
+internal class TasbihWidget : AppWidgetProvider() {
+    override fun onUpdate(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetIds: IntArray,
+    ) {
+        receive { context.showTasbih() }
+    }
+}
+
+private const val COUNT = "tasbih"
+private const val ROUND = 33
+private val cells = listOf(R.id.fajr, R.id.dhuhr, R.id.asr, R.id.maghrib, R.id.isha)
+
+private inline fun <reified T : AppWidgetProvider> Context.widgetIds(): IntArray =
+    AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, T::class.java))
+
+private fun Context.widget(layout: Int) =
+    RemoteViews(packageName, layout).apply {
+        setOnClickPendingIntent(R.id.widget_panel, remindersLink())
+    }
+
+internal fun Context.refreshWidgets() {
+    val alarms = getSystemService(AlarmManager::class.java)
+    val update = reminderIntent(UPDATE_WIDGETS)
+    val prayer = widgetIds<PrayerWidget>()
+    val dhikr = widgetIds<DhikrWidget>()
+    val dua = widgetIds<DuaWidget>()
+    if (prayer.isEmpty() && dhikr.isEmpty() && dua.isEmpty()) {
+        alarms.cancel(update)
+        return
+    }
+    val now = System.currentTimeMillis()
+    val (today, tomorrow) = Reminders.days(now, 2)
+    val manager = AppWidgetManager.getInstance(this)
+    var refreshAt = tomorrow.startMillis
+    if (prayer.isNotEmpty()) {
+        val next = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow.prayers.first()
+        manager.updateAppWidget(prayer, timetable(today, next))
+        refreshAt = minOf(refreshAt, next.atMillis)
+    }
+    if (dhikr.isNotEmpty()) manager.updateAppWidget(dhikr, quote(today.dhikr))
+    if (dua.isNotEmpty()) manager.updateAppWidget(dua, quote(today.dua))
+    alarms.set(AlarmManager.RTC, refreshAt, update)
+}
+
+private fun Context.timetable(
+    today: ReminderDay,
+    next: PrayerTime,
+): RemoteViews =
+    widget(R.layout.widget_prayer).apply {
+        setTextViewText(R.id.prayer_next, getString(R.string.widget_next_prayer, today.city, next.name, next.time))
+        today.prayers.forEachIndexed { index, prayer ->
+            val id = cells[index]
+            setTextViewText(id, getString(R.string.widget_entry, prayer.name, prayer.time))
+            // A launcher can reuse the previous view. Clear the former highlight explicitly.
+            setInt(id, "setBackgroundResource", if (prayer == next) R.drawable.widget_button else 0)
+            setTextColor(id, getColor(if (prayer == next) R.color.widget_accent else R.color.widget_foreground))
+        }
+    }
+
+private fun Context.quote(text: String): RemoteViews =
+    widget(R.layout.widget_quote).apply { setTextViewText(R.id.quote, text) }
+
+internal fun Context.incrementTasbih() {
+    val count = reminderPreferences.getInt(COUNT, 0) + 1
+    reminderPreferences.edit { putInt(COUNT, count) }
+    showTasbih()
+}
+
+private fun Context.showTasbih() {
+    val count = reminderPreferences.getInt(COUNT, 0)
+    // Keep the completed round visible until the next tap.
+    val rounds = (count - 1).coerceAtLeast(0) / ROUND
+    val current = count - rounds * ROUND
+    val views =
+        widget(R.layout.widget_tasbih).apply {
+            setTextViewText(R.id.tasbih_count, getString(R.string.widget_count, current.toArabicIndicDigits()))
+            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, (rounds + 1).toArabicIndicDigits()))
+            setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
+        }
+    AppWidgetManager.getInstance(this).updateAppWidget(widgetIds<TasbihWidget>(), views)
+}

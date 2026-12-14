@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher and NotificationManager resolve these before Compose starts. -->
+    <string name="widget_prayer">مواقيت الصلاة</string>
+    <string name="widget_prayer_description">مواعيد الصلوات الخمس والصلاة القادمة</string>
+    <string name="widget_dhikr">الأذكار</string>
+    <string name="widget_dhikr_description">ذكر يتجدّد كل يوم</string>
+    <string name="widget_dua">الأدعية</string>
+    <string name="widget_dua_description">دعاء يتجدّد كل يوم</string>
+    <string name="widget_tasbih">المسبحة</string>
+    <string name="widget_tasbih_description">سبّح من الشاشة الرئيسية في جولات من ٣٣ تسبيحة</string>
+    <string name="widget_increment">إضافة تسبيحة</string>
+    <string name="widget_plus">+</string>
+    <string name="widget_round">الجولة %1$s</string>
+    <string name="widget_count">%1$s من ٣٣</string>
+    <string name="widget_subhan">سبحان الله</string>
+    <string name="widget_next_prayer">%1$s · %2$s %3$s</string>
+    <string name="widget_entry">%1$s\n%2$s</string>
+    <string name="widget_fajr">الفجر</string>
+    <string name="widget_dhuhr">الظهر</string>
+    <string name="widget_asr">العصر</string>
+    <string name="widget_maghrib">المغرب</string>
+    <string name="widget_isha">العشاء</string>
+    <string name="widget_dua_sample">ربِّ اغفر لي وارحمني</string>
+</resources>

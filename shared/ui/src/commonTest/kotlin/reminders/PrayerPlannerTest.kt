@@ -1,0 +1,115 @@
+package com.haithamassoli.aywabayan.ui.reminders
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** Exercise both host and Native without requiring a Compose window, location permission or a Quran pack. */
+class PrayerPlannerTest {
+    private val labels =
+        ReminderText(
+            listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"),
+            listOf("tasbih", "istighfar", "salawat"),
+            listOf("first", "second"),
+        ) { "label %1\$s" }
+
+    private val midnight = millis("2026-12-13T21:00:00Z")
+
+    private fun millis(utc: String) = Instant.parse(utc).toEpochMilliseconds()
+
+    private fun planner(settings: ReminderSettings) = PrayerPlanner(settings, labels)
+
+    @Test
+    fun corruptOrObsoleteSettingsCannotSilentlyScheduleAlerts() {
+        for (json in listOf("{", """{"city":"unknown","dua":true}""", """{"dailyCount":32,"dailyKinds":[]}""")) {
+            assertEquals(ReminderSettings(), readSettings(json))
+        }
+        assertEquals(emptyList(), planner(ReminderSettings()).events(midnight, 7))
+    }
+
+    @Test
+    fun everyCityHasFiveOrderedPrayersInBothSeasons() {
+        for (key in locations.keys) {
+            val city = planner(ReminderSettings(city = key))
+            for (now in listOf(midnight, millis("2026-06-20T12:00:00Z"))) {
+                val (today, tomorrow) = city.days(now, 2)
+                assertEquals(labels.prayers, today.prayers.map { it.name })
+                val times = (today.prayers + tomorrow.prayers).map { it.atMillis }
+                assertTrue(times.zipWithNext().all { (a, b) -> a < b }, key)
+                assertNotEquals(today.dhikr, tomorrow.dhikr)
+                assertNotEquals(today.dua, tomorrow.dua)
+            }
+        }
+    }
+
+    @Test
+    fun ammanCalculationAndAsrSelection() {
+        val today = planner(ReminderSettings()).days(midnight, 1).single()
+        assertEquals(midnight, today.startMillis)
+        val hanafi = planner(ReminderSettings(hanafi = true)).days(midnight, 1).single()
+        assertTrue(hanafi.prayers[2].atMillis > today.prayers[2].atMillis)
+        assertEquals(today.prayers.filterIndexed { i, _ -> i != 2 }, hanafi.prayers.filterIndexed { i, _ -> i != 2 })
+        // Sanity check both twilight boundaries in the city's local clock (UTC+3).
+        assertTrue(today.prayers.first().atMillis in millis("2026-12-14T02:55:00Z")..millis("2026-12-14T03:10:00Z"))
+        assertTrue(today.prayers.last().atMillis in millis("2026-12-14T15:45:00Z")..millis("2026-12-14T16:05:00Z"))
+    }
+
+    @Test
+    fun scheduledAlertsHaveStableOrderAndAreNotReplayed() {
+        val plan = planner(ReminderSettings(prayers = setOf(0), beforeMinutes = 10, wasilah = true, iqamaMinutes = 20))
+        val fajr =
+            plan
+                .days(midnight, 1)
+                .single()
+                .prayers
+                .first()
+                .atMillis
+        val events = plan.events(midnight, 1)
+        assertEquals(listOf(-10L, 0L, 5L, 20L), events.map { (it.atMillis - fajr) / 60_000 })
+        assertEquals(listOf("dhikr_before", "adhan_mishary", "dhikr_wasilah", "dhikr_iqama"), events.map { it.sound })
+        assertEquals("label Fajr", events.first().title)
+        assertEquals(events.takeLast(2), plan.events(fajr, 1))
+    }
+
+    @Test
+    fun localNoonTracksDaylightSavingEvenWhenTheDeviceIsElsewhere() {
+        val london = planner(ReminderSettings(city = "London", dua = true))
+        val events = london.events(millis("2026-03-28T00:00:00Z"), 2)
+        assertEquals(millis("2026-03-28T12:00:00Z"), events.first().atMillis)
+        assertEquals(millis("2026-03-29T11:00:00Z"), events.last().atMillis)
+    }
+
+    @Test
+    fun fixedAlertsRotateOnlyTheChosenClipsInsideTheDaytimeWindow() {
+        val settings = ReminderSettings(dailyCount = 32, dailyKinds = setOf("salawat"))
+        val events = planner(settings).events(midnight, 1)
+        assertEquals(32, events.size)
+        assertTrue(events.all { it.sound == "dhikr_salawat" && it.body == "salawat" })
+        assertTrue(events.first().atMillis >= millis("2026-12-14T05:00:00Z"))
+        assertTrue(events.last().atMillis < millis("2026-12-14T19:00:00Z"))
+        assertEquals(32, events.distinctBy { it.atMillis }.size)
+    }
+
+    @Test
+    fun aBoundedQueueMatchesTheFirstRequestsOfTheFullSchedule() {
+        val busy = ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaMinutes = 30)
+        for (settings in listOf(busy, ReminderSettings(friday = true))) {
+            val plan = planner(settings)
+            val full = plan.events(midnight, 40)
+            assertEquals(full.take(60), plan.events(midnight, 40, limit = 60))
+        }
+    }
+
+    @Test
+    fun weeklyAndPrayerRelativeDhikrWorkWithoutPrayerNotifications() {
+        val once = planner(ReminderSettings(friday = true, reminderSound = "silent")).events(midnight, 7).single()
+        assertEquals(millis("2026-12-18T07:00:00Z"), once.atMillis)
+        assertEquals("silent", once.sound)
+        val plan = planner(ReminderSettings(afterPrayer = true, morning = true, evening = true, night = true))
+        val clips = plan.events(midnight, 1).map { it.sound }
+        assertEquals(5, clips.count { it == "dhikr_after" })
+        assertTrue(clips.containsAll(listOf("dhikr_morning", "dhikr_evening", "dhikr_sleep")))
+    }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="88dp"
+    android:height="88dp"
+    android:viewportWidth="88"
+    android:viewportHeight="88">
+    <!-- Interlaced stars echo the eight-pointed rub' mark. -->
+    <path
+        android:strokeColor="@color/widget_accent"
+        android:strokeAlpha="0.08"
+        android:strokeWidth="3"
+        android:pathData="M44,4L84,44L44,84L4,44Z M16,16H72V72H16Z M44,20L68,44L44,68L20,44Z M27,27H61V61H27Z" />
+</vector>

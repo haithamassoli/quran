@@ -1,0 +1,69 @@
+<resources>
+    <string name="city_amman">عمّان</string>
+    <string name="city_mecca">مكة المكرمة</string>
+    <string name="city_medina">المدينة المنورة</string>
+    <string name="city_riyadh">الرياض</string>
+    <string name="city_jerusalem">القدس</string>
+    <string name="city_cairo">القاهرة</string>
+    <string name="city_dubai">دبي</string>
+    <string name="city_kuwait">الكويت</string>
+    <string name="city_doha">الدوحة</string>
+    <string name="city_baghdad">بغداد</string>
+    <string name="city_beirut">بيروت</string>
+    <string name="city_damascus">دمشق</string>
+    <string name="city_istanbul">إسطنبول</string>
+    <string name="city_london">لندن</string>
+    <string name="city_newyork">نيويورك</string>
+    <string name="city_kualalumpur">كوالالمبور</string>
+    <string name="city_jakarta">جاكرتا</string>
+    <string name="city_karachi">كراتشي</string>
+    <string name="city_casablanca">الدار البيضاء</string>
+    <string name="method_auto">حسب المدينة</string>
+    <string name="method_jordan">الأردن (تقريبي)</string>
+    <string name="method_mwl">رابطة العالم الإسلامي</string>
+    <string name="method_egypt">الهيئة المصرية للمساحة</string>
+    <string name="method_makkah">أم القرى (٩٠ دقيقة للعشاء)</string>
+    <string name="method_karachi">جامعة كراتشي</string>
+    <string name="method_dubai">دبي</string>
+    <string name="method_kuwait">الكويت</string>
+    <string name="method_qatar">قطر</string>
+    <string name="method_turkey">الشؤون الدينية التركية</string>
+    <string name="method_isna">أمريكا الشمالية</string>
+    <string name="method_singapore">سنغافورة</string>
+    <string name="alert_prayer">صلاة %1$s</string>
+    <string name="alert_now">حان وقت صلاة %1$s</string>
+    <string name="alert_before">اقترب وقت صلاة %1$s</string>
+    <string name="alert_iqama">تذكير بإقامة صلاة %1$s</string>
+    <string name="alert_wasilah">اللهم رب هذه الدعوة التامة، والصلاة القائمة، آت محمدًا الوسيلة والفضيلة، وابعثه مقامًا محمودًا الذي وعدته.</string>
+    <string name="alert_morning">اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت، وإليك النشور.</string>
+    <string name="alert_evening">اللهم بك أمسينا وبك أصبحنا، وبك نحيا وبك نموت، وإليك المصير.</string>
+    <string name="alert_after">أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.</string>
+    <string name="alert_sleep">باسمك اللهم أموت وأحيا.</string>
+    <string name="alert_friday">اللهم صلِّ وسلِّم على نبينا محمد.</string>
+    <string-array name="alert_prayers">
+        <item>الفجر</item>
+        <item>الظهر</item>
+        <item>العصر</item>
+        <item>المغرب</item>
+        <item>العشاء</item>
+    </string-array>
+    <string-array name="alert_adhkar">
+        <item>سبحان الله وبحمده، سبحان الله العظيم</item>
+        <item>أستغفر الله وأتوب إليه</item>
+        <item>اللهم صلِّ وسلِّم على نبينا محمد</item>
+        <item>سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر</item>
+        <item>لا حول ولا قوة إلا بالله</item>
+        <item>سبحان الله وبحمده</item>
+        <item>لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير</item>
+    </string-array>
+    <string-array name="alert_duas">
+        <item>رَبِّ زِدْنِي عِلْمًا</item>
+        <item>رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ</item>
+        <item>رَبِّ اغْفِرْ وَارْحَمْ وَأَنْتَ خَيْرُ الرَّاحِمِينَ</item>
+        <item>رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي</item>
+        <item>رَبِّ هَبْ لِي مِنَ الصَّالِحِينَ</item>
+        <item>رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ</item>
+        <item>رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَتَوَفَّنَا مُسْلِمِينَ</item>
+    </string-array>
+    <string name="about_reminder_audio">تسجيلات الأذكار بصوت محمد جمعة لصالح OpenDua، حُوّلت لتعمل في الإشعارات بترخيص CC BY 4.0. https://creativecommons.org/licenses/by/4.0/\nمقاطع الأذان والنغمات من تطبيق جلاسيفاي.</string>
+</resources>

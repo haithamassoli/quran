@@ -14,9 +14,12 @@ enum AppEntryPoint {
 }
 
 struct AyWaBayanApp: App {
+    @Environment(\.scenePhase) private var phase
+
     init() {
         // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
         MainViewControllerKt.doInitKoin(recitation: TilawaReciter())
+        LocalReminders.shared.start()
     }
 
     var body: some Scene {
@@ -25,6 +28,15 @@ struct AyWaBayanApp: App {
                 // The launch screen's colour, the page colour of the mushaf, behind Compose until it draws its first
                 // frame, so a slow start shows the page colour rather than the system background.
                 .background(Color(.launchBackground).ignoresSafeArea())
+                .onOpenURL { url in
+                    if url == ReminderRoute.url { Reminders.shared.open() }
+                }
+        }
+        .onChange(of: phase) { phase in
+            if phase == .active { LocalReminders.shared.refresh() }
+        }
+        .backgroundTask(.appRefresh(LocalReminders.refreshID)) {
+            await LocalReminders.shared.refreshInBackground()
         }
     }
 }

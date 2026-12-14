@@ -7,6 +7,9 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -17,6 +20,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
@@ -26,6 +31,14 @@ import com.haithamassoli.aywabayan.ui.tour.AppTour
 @Composable
 internal fun AyWaBayanNavDisplay() {
     val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
+
+    val openReminders by Reminders.openRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(openReminders) {
+        if (openReminders) {
+            if (backStack.lastOrNull() != RemindersRoute) backStack.add(RemindersRoute)
+            Reminders.consumeOpen()
+        }
+    }
 
     // Keep predictive back under platform control. For ordinary pushes and pops only the new
     // destination scales, so the printed page underneath stays still.
@@ -47,45 +60,54 @@ internal fun AyWaBayanNavDisplay() {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-        entryProvider =
-            entryProvider {
-                entry<ReaderRoute> { route ->
-                    ReaderScreen(
-                        initialPage = route.page,
-                        onOpenSettings = { backStack.add(SettingsRoute) },
-                        onOpenTafsir = { key -> backStack.add(TafsirRoute(key.surah, key.ayah)) },
-                        onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
-                        onOpenListening = { backStack.add(ListeningRoute) },
-                    )
-                }
-                entry<TafsirRoute> { route ->
-                    TafsirScreen(
-                        ayah = AyahKey(route.surah, route.ayah),
-                        onBack = { backStack.pop() },
-                        onOpenManager = { backStack.add(TafsirManagerRoute) },
-                    )
-                }
-                entry<TafsirPickerRoute> {
-                    TafsirPickerScreen(
-                        onBack = { backStack.pop() },
-                        onOpenManager = { backStack.add(TafsirManagerRoute) },
-                    )
-                }
-                entry<TafsirManagerRoute> {
-                    TafsirManagerScreen(onBack = { backStack.pop() })
-                }
-                entry<ListeningRoute> {
-                    ListeningScreen(onBack = { backStack.pop() })
-                }
-                entry<SettingsRoute> {
-                    SettingsScreen(onBack = { backStack.pop() }, onOpenTour = { backStack.add(TourRoute) })
-                }
-                entry<TourRoute> {
-                    AppTour(onClose = { backStack.pop() }, replay = true)
-                }
-            },
+        entryProvider = appEntries(backStack),
     )
 }
+
+private fun appEntries(backStack: NavBackStack<NavKey>) =
+    entryProvider<NavKey> {
+        entry<ReaderRoute> { route ->
+            ReaderScreen(
+                initialPage = route.page,
+                onOpenSettings = { backStack.add(SettingsRoute) },
+                onOpenTafsir = { key -> backStack.add(TafsirRoute(key.surah, key.ayah)) },
+                onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
+                onOpenListening = { backStack.add(ListeningRoute) },
+            )
+        }
+        entry<TafsirRoute> { route ->
+            TafsirScreen(
+                ayah = AyahKey(route.surah, route.ayah),
+                onBack = { backStack.pop() },
+                onOpenManager = { backStack.add(TafsirManagerRoute) },
+            )
+        }
+        entry<TafsirPickerRoute> {
+            TafsirPickerScreen(
+                onBack = { backStack.pop() },
+                onOpenManager = { backStack.add(TafsirManagerRoute) },
+            )
+        }
+        entry<TafsirManagerRoute> {
+            TafsirManagerScreen(onBack = { backStack.pop() })
+        }
+        entry<ListeningRoute> {
+            ListeningScreen(onBack = { backStack.pop() })
+        }
+        entry<SettingsRoute> {
+            SettingsScreen(
+                onBack = { backStack.pop() },
+                onOpenTour = { backStack.add(TourRoute) },
+                onOpenReminders = { backStack.add(RemindersRoute) },
+            )
+        }
+        entry<RemindersRoute> {
+            RemindersScreen(onBack = { backStack.pop() })
+        }
+        entry<TourRoute> {
+            AppTour(onClose = { backStack.pop() }, replay = true)
+        }
+    }
 
 /** Removes the top entry, but never the start destination. */
 private fun NavBackStack<NavKey>.pop() {

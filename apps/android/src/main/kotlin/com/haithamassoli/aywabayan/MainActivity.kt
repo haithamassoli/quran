@@ -1,10 +1,13 @@
 package com.haithamassoli.aywabayan
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.haithamassoli.aywabayan.reminders.ReminderPermissions
+import com.haithamassoli.aywabayan.reminders.openRemindersIfRequested
 import com.haithamassoli.aywabayan.ui.app.App
 import com.haithamassoli.aywabayan.ui.reader.ReaderVolumeButtons
 
@@ -12,6 +15,24 @@ class MainActivity :
     ComponentActivity(),
     ReaderVolumeButtons.Host {
     override val volumeButtons = ReaderVolumeButtons()
+
+    private val permissions = ReminderPermissions(this)
+    private val reminders get() = (application as AyWaBayanApplication).reminders
+
+    override fun onResume() {
+        super.onResume()
+        reminders.resume(permissions)
+    }
+
+    override fun onPause() {
+        reminders.pause(permissions)
+        super.onPause()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.openRemindersIfRequested()
+    }
 
     override fun onKeyDown(
         keyCode: Int,
@@ -27,6 +48,7 @@ class MainActivity :
         // Draw behind the system bars; the shared UI pads its content and styles the bar icons per theme.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) intent.openRemindersIfRequested()
         setContent {
             App()
         }
