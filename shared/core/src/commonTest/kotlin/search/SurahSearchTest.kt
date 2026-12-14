@@ -69,6 +69,14 @@ class SurahSearchTest {
     }
 
     @Test
+    fun spacingIsOptionalInNamesButSignificantInMeanings() {
+        assertEquals(listOf(3), search("سورة آلعمران"))
+        assertEquals(listOf(3), search("surah aliimran"))
+        assertEquals(listOf(3), search("family of imran"))
+        assertEquals(emptyList(), search("familyofimran"))
+    }
+
+    @Test
     fun findsByTransliteratedNameIgnoringCaseAndPunctuation() {
         assertEquals(listOf(2), search("Al-Baqarah"))
         assertEquals(listOf(2), search("al baqarah"))
