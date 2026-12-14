@@ -76,8 +76,30 @@ class ListeningControllerTest {
             assertEquals("husary/2:1", player.path)
             controller.pause()
             assertTrue(controller.state.value.active)
+            // A skip on the lock screen stays in the printed order too, and the end of the session ends that.
+            controller.previousSurah()
+            controller.nextSurah()
+            runCurrent()
+            assertEquals("husary/2:1", player.path)
+            controller.selectAyah(255)
             controller.close()
             assertFalse(controller.state.value.active)
+            controller.previousSurah()
+            controller.nextSurah()
+            runCurrent()
+            assertEquals("husary/2:255", player.path)
+        }
+
+    @Test
+    fun theMushafDropsATimerLeftBehindInTheListeningMode() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.setTimer(SleepTimer.entries.first { it.minutes > 0 })
+            controller.playFrom(AyahKey(2, 1))
+            runCurrent()
+            assertEquals(SleepTimer.OFF, controller.state.value.timer)
+            assertEquals(null, controller.remainingMinutes())
         }
 
     @Test
@@ -121,7 +143,7 @@ class ListeningControllerTest {
         }
 }
 
-private class TestLibrary : ListeningLibrary {
+internal class TestLibrary : ListeningLibrary {
     private var saved = ListeningPreferences()
 
     override suspend fun restore() = saved
@@ -145,7 +167,7 @@ private class TestLibrary : ListeningLibrary {
     ) = "$reciter/$key"
 }
 
-private class TestPlayer : PlatformPlayer {
+internal class TestPlayer : PlatformPlayer {
     var path = ""
     var end: () -> Unit = {}
     var resumes = 0

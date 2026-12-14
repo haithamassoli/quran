@@ -96,13 +96,22 @@ internal class ListeningController(
     fun close() {
         if (!current.active) return
         switch(current.key, start = false)
+        continuous = false
         current = current.copy(active = false)
         setTimer(SleepTimer.OFF)
     }
 
-    override fun nextSurah() = selectSurah(current.key.surah + 1)
+    override fun nextSurah() = skipTo(current.key.surah + 1)
 
-    override fun previousSurah() = selectSurah(current.key.surah - 1)
+    override fun previousSurah() = skipTo(current.key.surah - 1)
+
+    private fun skipTo(surah: Int) {
+        if (continuous && surah in 1..TOTAL_SURAHS) {
+            switch(AyahKey(surah, 1), start = true)
+        } else {
+            selectSurah(surah)
+        }
+    }
 
     fun selectSurah(number: Int) {
         if (number !in 1..TOTAL_SURAHS) return
@@ -113,6 +122,8 @@ internal class ListeningController(
     /** Recites from [key] on, wherever this surah was left before. */
     fun playFrom(key: AyahKey) {
         if (!current.ready) return
+        // A timer set in the listening mode and left there belongs to no recitation, and its time may be over.
+        if (!current.active || deadline?.hasPassedNow() == true) setTimer(SleepTimer.OFF)
         continuous = true
         switch(key, start = true)
     }

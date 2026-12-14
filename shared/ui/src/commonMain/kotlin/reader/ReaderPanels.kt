@@ -69,7 +69,7 @@ internal class ReaderSessions(
         openListening: () -> Unit,
     ): (@Composable () -> Unit)? =
         scroll.controls(autoScroll)
-            ?: listening.controls({ listening.page?.let(navigateToPage) }) { openListeningMode(openListening) }
+            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
 
     fun listen(from: AyahKey) {
         scroll.end()
@@ -78,7 +78,6 @@ internal class ReaderSessions(
 
     fun openListeningMode(open: () -> Unit) {
         scroll.end()
-        listening.leaveToListeningMode()
         open()
     }
 

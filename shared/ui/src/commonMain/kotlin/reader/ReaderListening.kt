@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_return
 import com.haithamassoli.aywabayan.ui.resources.listening_stop
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,7 +57,8 @@ import org.koin.compose.koinInject
 
 /**
  * The recitation over the mushaf. The page turns with it while the reader stays on the page being recited. Turning
- * away never stops it and it never pulls the reader back: the bar offers the way back instead.
+ * away never stops it and it never pulls the reader back: the bar offers the way back instead. Wherever the voice and
+ * the reader meet again, on the page the reader opened or the voice reached, the page follows once more.
  */
 @Stable
 internal class ReaderListening(
@@ -65,14 +67,17 @@ internal class ReaderListening(
     following: MutableState<Boolean>,
 ) {
     val state by state
-    var following by following
-        private set
+    private var following by following
+    private var stepped = false
 
     /** The page of the recited ayah; null until it is looked up. */
     var page by mutableStateOf<Int?>(null)
         private set
 
     val ayah get() = state.key.takeIf { state.active }
+
+    /** The reader is on another page than the voice. */
+    val away get() = page != null && !following
 
     /** The recited ayah, drawn on its page as a selected one. */
     val selection: PageSelection?
@@ -86,17 +91,23 @@ internal class ReaderListening(
         controller.playFrom(from)
     }
 
-    /** A recitation started in the listening mode begins where that mode was left, not on this page. */
-    fun leaveToListeningMode() {
-        if (!state.active) following = false
+    /** The ayah before or after, which turns the page even while the recitation is paused. */
+    fun step(forward: Boolean) {
+        stepped = true
+        if (forward) controller.nextAyah() else controller.previousAyah()
     }
 
     /** The controls of the recitation, for the foot of the page. */
     fun controls(
-        returnToAyah: () -> Unit,
+        navigateToPage: (Int) -> Unit,
         openListening: () -> Unit,
     ): (@Composable () -> Unit)? {
         if (ayah == null) return null
+        val returnToAyah = {
+            following = true
+            page?.let(navigateToPage)
+            Unit
+        }
         return { ListeningBar(this, returnToAyah, openListening) }
     }
 
@@ -104,11 +115,25 @@ internal class ReaderListening(
 
     fun pause() = controller.pause()
 
-    fun locate(page: Int?) {
+    /**
+     * The recited ayah is on [page]. A paused recitation moves by itself only when a sleep timer ends it and goes back
+     * to the start of the surah: the reader stays.
+     *
+     * @param shown whether that page is on screen: beside another one it is not the current page.
+     * @return whether the reader goes along to it.
+     */
+    fun locate(
+        page: Int?,
+        shown: Boolean,
+        follow: Boolean,
+    ): Boolean {
         this.page = page
+        val moves = follow && (state.playing || stepped)
+        stepped = false
+        following = page != null && (shown || (following && moves))
+        return following && follow
     }
 
-    /** @param shows whether a page is on screen: beside another one it is not the current page. */
     fun onPageSettled(shows: (Int) -> Boolean) {
         page?.let { following = shows(it) }
     }
@@ -127,13 +152,21 @@ internal fun rememberReaderListening(
     val following = rememberSaveable { mutableStateOf(false) }
     val listening = remember(controller) { ReaderListening(controller, state, following) }
     val recordJump by rememberUpdatedState(onJump)
-    LaunchedEffect(listening.ayah, position, follow) {
-        val page = listening.ayah?.let { pages.pageOf(it) }
-        listening.locate(page)
-        if (page != null && follow && listening.following) position.follow(page - 1) { recordJump(page) }
+    LaunchedEffect(position, follow) {
+        snapshotFlow { listening.ayah }.collect { ayah ->
+            val page = ayah?.let { pages.pageOf(it) }
+            val shown = page != null && position.shows(page - 1)
+            if (listening.locate(page, shown, follow) && page != null) {
+                // The next ayah waits for the turn to finish. A finger on the page ends the turn, and only the turn.
+                launch { position.follow(page - 1) { recordJump(page) } }.join()
+            }
+        }
     }
     LaunchedEffect(position) {
-        snapshotFlow { position.settledPage }.collect { listening.onPageSettled { page -> position.shows(page - 1) } }
+        // The page a layout opens on is not a turn of the reader.
+        snapshotFlow { position.settledPage }
+            .drop(1)
+            .collect { listening.onPageSettled { page -> position.shows(page - 1) } }
     }
     return listening
 }
@@ -152,12 +185,12 @@ internal fun ListeningBar(
     SessionBar(listening::close, stringResource(Res.string.listening_stop)) {
         RecitedAyah(
             state,
-            away = !listening.following,
+            away = listening.away,
             returnToAyah,
             chooseReciter = { choosing = true },
             Modifier.weight(1f),
         )
-        StepButton(previous = true, state.key.ayah > 1, controller::previousAyah, colors.tint)
+        StepButton(previous = true, state.key.ayah > 1, { listening.step(forward = false) }, colors.tint)
         SessionPlayButton(
             state.playing,
             stringResource(
@@ -173,7 +206,7 @@ internal fun ListeningBar(
             controller.toggle()
         }
         val last = state.key.ayah == state.key.surahInfo.ayahCount
-        StepButton(previous = false, !last, controller::nextAyah, colors.tint)
+        StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
         IconButton(onClick = openListening, shapes = IconButtonDefaults.shapes()) {
             Icon(
                 painterResource(Res.drawable.ic_expand),
