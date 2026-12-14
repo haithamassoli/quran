@@ -108,8 +108,9 @@ internal class ReaderListening(
         this.page = page
     }
 
-    fun onPageSettled(number: Int) {
-        if (page != null) following = number == page
+    /** @param shows whether a page is on screen: beside another one it is not the current page. */
+    fun onPageSettled(shows: (Int) -> Boolean) {
+        page?.let { following = shows(it) }
     }
 }
 
@@ -132,7 +133,7 @@ internal fun rememberReaderListening(
         if (page != null && follow && listening.following) position.follow(page - 1) { recordJump(page) }
     }
     LaunchedEffect(position) {
-        snapshotFlow { position.settledPage }.collect { listening.onPageSettled(it + 1) }
+        snapshotFlow { position.settledPage }.collect { listening.onPageSettled { page -> position.shows(page - 1) } }
     }
     return listening
 }

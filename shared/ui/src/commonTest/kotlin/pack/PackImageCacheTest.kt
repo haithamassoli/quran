@@ -67,6 +67,20 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun facingPagesKeepTheirNeighboursUntilOnePageIsShownAgain() =
+        runTest {
+            val cache = cache(capacity = 2)
+            cache.keepSpreads(true)
+            val page1 = cache.lineMasks(1)
+            for (page in 2..6) cache.lineMasks(page)
+            assertSame(page1, cache.lineMasks(1))
+
+            cache.keepSpreads(false)
+            for (page in 7..8) cache.lineMasks(page)
+            assertNotSame(page1, cache.lineMasks(1))
+        }
+
+    @Test
     fun keepsOnlyTheMostRecentPages() =
         runTest {
             val cache = cache(capacity = 2)

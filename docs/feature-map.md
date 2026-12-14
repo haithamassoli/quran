@@ -64,6 +64,9 @@ progress ring and Arabic percentage show determinate progress.
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
   resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
   tafsir and memorization gestures unchanged.
+- **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, reading and tajweed show two
+  pages that meet at the spine, the odd page on the right. A swipe turns the pair. The index, search and the slider
+  still open an exact page, beside its neighbour. Portrait, «عمودية», tafsir and memorization show one page.
 - **Automatic scroll (Android and iOS).** «تمرير» in the bottom bar starts it from either direction in reading and
   tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
   foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next
