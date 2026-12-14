@@ -76,17 +76,26 @@ progress ring and Arabic percentage show determinate progress.
   Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
   its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
   next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
-  buttons, and none when the audio moves on by itself. The end of «الناس» stops playback. Back exits and stops, while locking the screen or going
-  Home keeps playing. System media controls and headphones skip whole surahs.
+  buttons, and none when the audio moves on by itself. The end of «الناس» stops playback. Back, locking the screen or going
+  Home keeps playing, and the reader shows the recitation's controls (next item). System media controls and headphones skip whole surahs.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes.
   - «التلاوات المحفوظة» downloads all 6,236 ayahs of a reciter. Interrupt, resume, test offline, then
     confirm removal. The 100 recent clips are kept separately.
   - «خلفية الاستماع» remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours follow
     approximate prayer times for the time zone's reference city, without requesting device location.
+- **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar recites from the first ayah of the page,
+  and «استمع من هنا» in the ayah sheet from that ayah, on into the following surahs. The recited ayah is highlighted
+  and the page turns with it. One row stays at the foot of the page while the bars hide: ✕ «إنهاء التلاوة», the ayah
+  over its reciter (tap to change the reciter), «الآية السابقة», play or pause, «الآية التالية», and ⌃ «وضع
+  الاستماع» for the full player, which continues the same recitation. Turn to another page: the voice goes on, the
+  page stays, and «عُد إلى موضع التلاوة» returns. In the tafsir mode the ayah is highlighted but pages never turn
+  by themselves. Starting the automatic scroll or a word's audio pauses the recitation, and memorization ends it.
+  Without a network: «تعذّر تشغيل الصوت», and play tries again.
 - **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
-  normal volume control. The system retains the buttons outside the reader and during recitation.
+  normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
+  during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
 - **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, the
   current mode on the right. It opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
@@ -188,7 +197,7 @@ progress ring and Arabic percentage show determinate progress.
   number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
-  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…») and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
+  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
   bookmark closes the sheet and tints the ayah.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.

@@ -39,9 +39,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsVisibilityEffect
 import com.haithamassoli.aywabayan.ui.reader.reciterLabel
@@ -57,21 +54,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import kotlin.time.Duration.Companion.minutes
 
-/** Leaving the mode closes the media session. Locking or backgrounding the phone leaves the session alone. */
+/** Leaving the mode leaves the recitation alone: the reader takes over its controls, where ✕ ends it. */
 @Composable
 internal fun ListeningScreen(onBack: () -> Unit) {
     val controller = koinInject<ListeningController>()
     val state by controller.state.collectAsStateWithLifecycle()
     var sheet by remember { mutableStateOf<ListeningSheet?>(null) }
-    val close = {
-        controller.close()
-        onBack()
-    }
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = sheet == null,
-        onBackCompleted = close,
-    )
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     if (lifecycle == Lifecycle.State.RESUMED) {
         SystemBarsVisibilityEffect(visible = false)
@@ -94,14 +82,14 @@ internal fun ListeningScreen(onBack: () -> Unit) {
             } else if (maxHeight < 480.dp && maxWidth > 560.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        ListeningHeader(state, close, open)
+                        ListeningHeader(state, onBack, open)
                         ListeningAyahs(state, Modifier.weight(1f))
                     }
                     ListeningControls(state, controller, open, Modifier.weight(1f))
                 }
             } else {
                 Column(Modifier.widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ListeningHeader(state, close, open)
+                    ListeningHeader(state, onBack, open)
                     ListeningAyahs(state, Modifier.weight(1f))
                     ListeningControls(state, controller, open)
                 }

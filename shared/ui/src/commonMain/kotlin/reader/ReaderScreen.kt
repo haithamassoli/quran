@@ -95,6 +95,9 @@ private fun Reader(
     val position =
         rememberReaderPosition(startPage, vertical || scroll.active, tafsirMode, practicing, viewModel::onPageSettled)
     scroll.StartEffect(position.autoScroll)
+    val listening = rememberReaderListening(position, viewModel.pages, follow = !tafsirMode, viewModel::onJump)
+    val sessions = remember(scroll, listening) { ReaderSessions(scroll, listening) }
+    val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -140,9 +143,9 @@ private fun Reader(
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the last line of the page.
-                val docked = practicing || scroll.active
+                val docked = practicing || sessions.docked
                 Box(if (docked) pageUnderSearch.padding(dockedBarPadding()) else pageUnderSearch) {
-                    PagesInMode(position, mode, practice, longPressed, onOpenTafsirPicker)
+                    PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
                 ReaderControls(
                     barsVisible,
@@ -150,17 +153,18 @@ private fun Reader(
                     practice,
                     position,
                     pageGuide,
-                    volumeButtons = viewModel.volumeButtons.collectAsStateWithLifecycle().value,
+                    volumeButtons =
+                        viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.state.playing,
                     obscured = overlays.obscured,
-                    session = scroll.controls(position.autoScroll),
+                    session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
                     actions =
                         ReaderActions(
                             index = { scope.launch { drawerState.open() } },
-                            listen = onOpenListening,
+                            listen = listenFromPage,
                             scroll =
                                 {
                                     viewModel.hideBars()
-                                    scroll.begin()
+                                    sessions.beginScroll()
                                 }.takeUnless { tafsirMode },
                             display = { panels.display = true },
                         ),
@@ -168,31 +172,44 @@ private fun Reader(
                     onOpenSettings,
                     onOpenTafsirPicker,
                     selectMode = { choice ->
-                        scroll.end()
-                        when (val saved = choice.saved) {
-                            null -> if (choice == ReaderMode.PRACTICE) panels.practicing = true else onOpenListening()
-                            else -> viewModel.setPageMode(saved)
+                        when (choice) {
+                            ReaderMode.PRACTICE -> {
+                                sessions.endAll()
+                                panels.practicing = true
+                            }
+
+                            ReaderMode.LISTENING -> {
+                                sessions.openListeningMode(onOpenListening)
+                            }
+
+                            else -> {
+                                scroll.end()
+                                choice.saved?.let(viewModel::setPageMode)
+                            }
                         }
                     },
                     endPractice = { panels.practicing = false },
                     navigateToPage,
                 )
             }
-            if (search != null) {
-                ReaderSearch(
-                    viewModel = search.viewModel,
-                    state = { search.state.value },
-                    onClose = { panels.searching = false },
-                    onOpen = openSearchHit,
-                )
-            }
+            SearchOverPage(search, close = { panels.searching = false }, openSearchHit)
         }
     }
 
     if (panels.display) {
         DisplaySheet(scroll.active, tafsirMode, scroll::end, onDismiss = { panels.display = false })
     }
-    SelectionSheet(longPressed, viewModel::clearSelection, onOpenTafsir)
+    SelectionSheet(longPressed, viewModel::clearSelection, onOpenTafsir, sessions::listen.takeUnless { practicing })
+}
+
+@Composable
+private fun SearchOverPage(
+    search: OpenSearch?,
+    close: () -> Unit,
+    onOpen: (SearchHit) -> Unit,
+) {
+    if (search == null) return
+    ReaderSearch(viewModel = search.viewModel, state = { search.state.value }, onClose = close, onOpen = onOpen)
 }
 
 /** What a long press opened: the study of a word, or the actions on an ayah. */
@@ -201,6 +218,7 @@ private fun SelectionSheet(
     selection: PageSelection?,
     dismiss: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
+    onListen: ((AyahKey) -> Unit)?,
 ) {
     when (val hit = selection?.hit) {
         null -> {}
@@ -217,6 +235,7 @@ private fun SelectionSheet(
                     dismiss()
                     onOpenTafsir(key)
                 },
+                onListen = onListen,
             )
         }
     }

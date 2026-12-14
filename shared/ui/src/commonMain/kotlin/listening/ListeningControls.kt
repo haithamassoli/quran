@@ -154,10 +154,11 @@ private fun PlayButton(
 }
 
 @Composable
-private fun StepButton(
+internal fun StepButton(
     previous: Boolean,
     enabled: Boolean,
     step: () -> Unit,
+    tint: Color = Pearl,
 ) {
     val haptics = LocalHapticFeedback.current
     IconButton(
@@ -171,7 +172,7 @@ private fun StepButton(
             painterResource(if (previous) Res.drawable.ic_previous_ayah else Res.drawable.ic_next_ayah),
             stringResource(if (previous) Res.string.listening_previous_ayah else Res.string.listening_next_ayah),
             modifier = Modifier.size(30.dp).mirroredInRtl(),
-            tint = if (enabled) Pearl else Pearl.copy(alpha = 0.32f),
+            tint = if (enabled) tint else tint.copy(alpha = 0.32f),
         )
     }
 }

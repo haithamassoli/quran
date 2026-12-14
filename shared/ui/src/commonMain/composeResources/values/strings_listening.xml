@@ -1,5 +1,8 @@
 <resources>
     <string name="listening_mode">وضع الاستماع</string>
+    <string name="listening_from_here">استمع من هنا</string>
+    <string name="listening_stop">إنهاء التلاوة</string>
+    <string name="listening_return">عُد إلى موضع التلاوة</string>
     <string name="listening_play">تشغيل التلاوة</string>
     <string name="listening_next_surah">السورة التالية</string>
     <string name="listening_previous_surah">السورة السابقة</string>

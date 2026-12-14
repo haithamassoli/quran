@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import kotlinx.coroutines.flow.filterNotNull
+import kotlin.math.abs
 
 /** Both layouts share a zero-based page index. Only the active layout owns a pixel offset. */
 internal class ReaderPosition(
@@ -44,6 +45,30 @@ internal class ReaderPosition(
     suspend fun turn(forward: Boolean) {
         val target = currentPage + if (forward) 1 else -1
         if (target in 0 until Mushaf.PAGE_COUNT) jump(target)
+    }
+
+    /** Moves along with the recitation: a neighbouring page turns, a farther one is jumped to. */
+    suspend fun follow(
+        index: Int,
+        onJump: () -> Unit,
+    ) {
+        val distance = abs(index - currentPage)
+        when {
+            distance == 0 -> {}
+
+            distance > 1 -> {
+                onJump()
+                jump(index)
+            }
+
+            list != null -> {
+                list.animateScrollToItem(index)
+            }
+
+            else -> {
+                pager.animateScrollToPage(index)
+            }
+        }
     }
 
     suspend fun jump(index: Int) {

@@ -35,6 +35,8 @@ internal data class DownloadState(
 
 internal data class ListeningState(
     val ready: Boolean = false,
+    /** A recitation was started and not closed yet, even while paused: the reader shows its controls. */
+    val active: Boolean = false,
     val key: AyahKey = AyahKey(1, 1),
     val reciter: Reciter = Reciter.HUSARY,
     val playing: Boolean = false,

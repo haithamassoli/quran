@@ -57,6 +57,30 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun theMushafRecitesFromTheAyahOnIntoTheStartOfTheNextSurah() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.close()
+            assertFalse(controller.state.value.active)
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            controller.playFrom(AyahKey(1, 6))
+            runCurrent()
+            assertEquals("husary/1:6", player.path)
+            repeat(2) {
+                player.end()
+                runCurrent()
+            }
+            assertEquals("husary/2:1", player.path)
+            controller.pause()
+            assertTrue(controller.state.value.active)
+            controller.close()
+            assertFalse(controller.state.value.active)
+        }
+
+    @Test
     fun allTimedPresetsWaitForThePlayingVerse() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }

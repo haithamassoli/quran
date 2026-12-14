@@ -30,6 +30,7 @@ internal fun PagesInMode(
     mode: ReaderMode,
     practice: Memorization?,
     longPressed: PageSelection?,
+    recited: PageSelection?,
     onOpenTafsirPicker: () -> Unit,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
@@ -39,8 +40,9 @@ internal fun PagesInMode(
     val haptics = LocalHapticFeedback.current
     val tafsirMode = mode == ReaderMode.TAFSIR
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
-    // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened.
-    val selection = longPressed ?: foundAyah
+    // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened,
+    // else the one being recited.
+    val selection = longPressed ?: foundAyah ?: recited
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     // Only the mushaf page draws these: the tafsir mode would decode about 12 MB of ornaments for nothing.

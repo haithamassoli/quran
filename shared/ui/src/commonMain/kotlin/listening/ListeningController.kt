@@ -50,6 +50,9 @@ internal class ListeningController(
     private var loading: Job? = null
     private var prefetch: Job? = null
     private var resumable = false
+
+    /** Follows the printed mushaf: after a surah comes the start of the next one, not where it was last left. */
+    private var continuous = false
     private var generation = 0
 
     init {
@@ -91,8 +94,9 @@ internal class ListeningController(
     }
 
     fun close() {
-        if (!current.ready) return
+        if (!current.active) return
         switch(current.key, start = false)
+        current = current.copy(active = false)
         setTimer(SleepTimer.OFF)
     }
 
@@ -101,7 +105,16 @@ internal class ListeningController(
     override fun previousSurah() = selectSurah(current.key.surah - 1)
 
     fun selectSurah(number: Int) {
-        if (number in 1..TOTAL_SURAHS) switch(position(number), start = true)
+        if (number !in 1..TOTAL_SURAHS) return
+        continuous = false
+        switch(position(number), start = true)
+    }
+
+    /** Recites from [key] on, wherever this surah was left before. */
+    fun playFrom(key: AyahKey) {
+        if (!current.ready) return
+        continuous = true
+        switch(key, start = true)
     }
 
     fun nextAyah() = selectAyah(current.key.ayah + 1)
@@ -164,7 +177,8 @@ internal class ListeningController(
         loading?.cancel()
         prefetch?.cancel()
         resumable = false
-        current = current.copy(key = key, playing = start, loading = start, failed = false)
+        val active = start || current.active
+        current = current.copy(active = active, key = key, playing = start, loading = start, failed = false)
         save()
         if (!start) {
             player.stop()
@@ -195,7 +209,7 @@ internal class ListeningController(
     private fun step() =
         listeningStep(
             current.key,
-            positions[current.key.surah + 1] ?: 1,
+            if (continuous) 1 else positions[current.key.surah + 1] ?: 1,
             current.timer == SleepTimer.END_SURAH,
             deadline?.hasPassedNow() == true,
         )

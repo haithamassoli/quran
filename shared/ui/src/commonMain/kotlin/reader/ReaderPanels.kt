@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.haithamassoli.aywabayan.core.AyahKey
 
 /**
  * What the bottom bar opens. [scroll] is null where the page cannot scroll by itself: the tafsir mode, whose pages
@@ -51,4 +52,44 @@ internal fun rememberReaderPanels(): ReaderPanels {
     val display = rememberSaveable { mutableStateOf(false) }
     val scrolling = rememberSaveable { mutableStateOf(false) }
     return remember { ReaderPanels(searching, practicing, display, scrolling) }
+}
+
+/** What moves the page by itself, one at a time: the automatic scroll or the recitation. */
+@Stable
+internal class ReaderSessions(
+    private val scroll: ScrollSession,
+    private val listening: ReaderListening,
+) {
+    /** Controls stay at the foot of the page, which must not run under them. */
+    val docked get() = scroll.active || listening.ayah != null
+
+    fun controls(
+        autoScroll: AutoScroll?,
+        navigateToPage: (Int) -> Unit,
+        openListening: () -> Unit,
+    ): (@Composable () -> Unit)? =
+        scroll.controls(autoScroll)
+            ?: listening.controls({ listening.page?.let(navigateToPage) }) { openListeningMode(openListening) }
+
+    fun listen(from: AyahKey) {
+        scroll.end()
+        listening.listen(from)
+    }
+
+    fun openListeningMode(open: () -> Unit) {
+        scroll.end()
+        listening.leaveToListeningMode()
+        open()
+    }
+
+    fun beginScroll() {
+        listening.pause()
+        scroll.begin()
+    }
+
+    /** The memorization tools take the place of the controls, so nothing may keep running behind them. */
+    fun endAll() {
+        scroll.end()
+        listening.close()
+    }
 }
