@@ -79,7 +79,7 @@ internal fun ReportSheet(
                     }
                     TextButton(onClick = {
                         state.close()
-                        state.choose()
+                        state.recite(engine)
                     }) { Text(stringResource(Res.string.recite_retry)) }
                 }
             }

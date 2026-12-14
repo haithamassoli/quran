@@ -70,7 +70,8 @@ progress ring and Arabic percentage show determinate progress.
   transition at the end, and scroll a long ayah such as 2:282. Drag the slider or step between ayahs.
   Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
   its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
-  next one. The end of «الناس» stops playback. Back exits and stops, while locking the screen or going
+  next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
+  buttons, and none when the audio moves on by itself. The end of «الناس» stops playback. Back exits and stops, while locking the screen or going
   Home keeps playing. System media controls and headphones skip whole surahs.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes.
   - «التلاوات المحفوظة» downloads all 6,236 ayahs of a reciter. Interrupt, resume, test offline, then
@@ -104,8 +105,8 @@ progress ring and Arabic percentage show determinate progress.
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
   two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
   ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
-  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «مواضع الضعف» (a sheet of marked words in mushaf
-  order: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
+  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «تسميع مقطع», «مواضع الضعف» (a sheet of marked words in mushaf
+  order, opening at full height when the list is long: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
   «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «قائمة الحفظ» then «أدوات الحفظ».
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
@@ -136,20 +137,21 @@ progress ring and Arabic percentage show determinate progress.
   «حفظ للمراجعة» saves the pair locally with an optional mnemonic. Reopen «للمراجعة» from any page. The
   answer and note start hidden. Edit the note, cancel a removal, then confirm removal. Short taps still
   reveal ayahs and a long press on a word still opens its colours. No microphone or additional pack is needed.
-- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». The default
-  «من أي موضع» follows the voice across the mushaf. «مقطع محدّد» lets you choose the surah on a multi-surah
-  page and the first and last ayahs. «بدء التسميع» requests microphone permission and prepares
+- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». It follows the voice across the
+  mushaf and starts at once. Only the first time does a dialog explain the download and privacy, until
+  «بدء التسميع» is tapped. «قائمة الحفظ» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
+  page and the first and last ayahs. Starting requests microphone permission and prepares
   [Tilawa](https://github.com/yazinsai/tilawa) v3 Lite. The first download is about 34 MB. The SDK caches its
   model and reference locally. It processes audio on the device with telemetry and recording disabled.
   Listening resets the page in free mode or just the chosen passage. Start reciting on a different page
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
-  When Tilawa offers several possible ayahs the bar lists them under «مواضع متشابهة» until the voice
-  distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
+  When Tilawa offers several possible ayahs and one of them is on this page, its word shows there meanwhile.
+  Otherwise the bar lists them under «مواضع متشابهة» until the voice distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
   omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
   «إنهاء التسميع» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
-  shown with their ayah texts, separately from mistakes. «تسميع جديد» returns to the picker.
+  shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.

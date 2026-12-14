@@ -179,15 +179,15 @@ class RecitationTest {
     }
 
     @Test
-    fun ambiguousAndHeldPositionsCannotMoveThePageOrRevealWords() {
+    fun ambiguousAndHeldPositionsCannotMoveThePage() {
         take.choose()
         take.start(engine, null)
         engine.emit(RecitationEvent.Listening)
         val here = RecitationLocation(113, 1, 2)
         val there = RecitationLocation(114, 1, 1)
-        val choices = listOf(there, here, RecitationLocation(115, 1, 1))
-        engine.emit(recitationPosition("ambiguous", false, listOf(here), choices, here))
-        assertEquals(listOf(AyahKey(114, 1), AyahKey(113, 1)), take.candidates)
+        val elsewhere = listOf(there, RecitationLocation(36, 1, 1))
+        engine.emit(recitationPosition("ambiguous", false, emptyList(), elsewhere, null))
+        assertEquals(listOf(AyahKey(114, 1), AyahKey(36, 1)), take.candidates)
         assertNull(take.destination)
         engine.emit(recitationPosition("locked", true, listOf(here), emptyList(), here))
         assertNull(take.destination)
@@ -197,8 +197,45 @@ class RecitationTest {
         assertEquals(listOf(page[4]), page.filter(practice::visible))
         assertTrue(take.candidates.isEmpty())
         assertEquals(2, take.similar.size)
+        assertEquals(1, take.metrics.summary(emptyList(), emptyList()).ayahs)
         take.close()
         assertTrue(take.similar.isEmpty())
+    }
+
+    @Test
+    fun anAmbiguousPlaceOnThisPageIsShownMeanwhileButIsNotEvidence() {
+        take.recite(engine)
+        take.start(engine, null)
+        engine.emit(RecitationEvent.Listening)
+        val here = RecitationLocation(113, 1, 2)
+        val places = listOf(RecitationLocation(114, 1, 1), here, RecitationLocation(115, 1, 1))
+        engine.emit(recitationPosition("ambiguous", false, emptyList(), places, null))
+        assertEquals(page[4], take.current)
+        assertTrue(take.candidates.isEmpty())
+        assertFalse(take.recognized)
+        assertEquals(listOf(AyahKey(114, 1), AyahKey(113, 1)), take.similar)
+        assertEquals(listOf(page[4]), page.filter(practice::visible))
+        val twice = places + RecitationLocation(113, 2, 1)
+        engine.emit(recitationPosition("ambiguous", false, emptyList(), twice, null))
+        assertNull(take.current, "two places on the page are as ambiguous as two pages")
+        assertEquals(listOf(page[4]), page.filter(practice::visible))
+    }
+
+    @Test
+    fun onlyTheFirstTakeStopsForTheIntroduction() {
+        take.recite(engine)
+        assertEquals(Phase.INTRO, take.phase)
+        take.close()
+        take.recite(engine)
+        assertEquals(Phase.INTRO, take.phase, "dismissing it is not reading it")
+        take.start(engine, null)
+        assertEquals(Phase.LOADING, take.phase)
+        take.recite(engine)
+        assertEquals(Phase.LOADING, take.phase)
+        take.close()
+        take.recite(engine)
+        assertEquals(Phase.LOADING, take.phase)
+        assertNull(engine.passage)
     }
 
     @Test

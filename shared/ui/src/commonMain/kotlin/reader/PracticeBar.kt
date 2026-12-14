@@ -84,6 +84,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_show
 import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
 import com.haithamassoli.aywabayan.ui.resources.recite
+import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_title
 import kotlinx.coroutines.delay
@@ -173,7 +174,7 @@ internal fun PracticeBar(
             RecitationBar(practice.recitation)
             return@Row
         }
-        PracticeActions(practice, navigate)
+        PracticeActions(practice, { practice.recitation.recite(engine) }, navigate)
         Box {
             BarIcon(Res.drawable.ic_more_horiz, Res.string.practice_more) { menu = true }
             PracticeMenu(
@@ -182,6 +183,7 @@ internal fun PracticeBar(
                 listOf(
                     Res.string.practice_index to exits.openIndex,
                     Res.string.tools_title to { tool = PracticeTool.MENU },
+                    Res.string.recite_range to { if (practice.words.isNotEmpty()) practice.recitation.choose() },
                     Res.string.similar_title to { practice.compare() },
                     Res.string.practice_marks to { marks = true },
                     Res.string.practice_reset to { practice.setPageVisible(false) },
@@ -199,6 +201,7 @@ internal fun PracticeBar(
 @Composable
 private fun RowScope.PracticeActions(
     practice: Memorization,
+    recite: () -> Unit,
     navigate: (Int) -> Unit,
 ) {
     // Keep the menu pinned and all targets reachable in narrow windows or at large text sizes.
@@ -213,7 +216,7 @@ private fun RowScope.PracticeActions(
         } else {
             StepPills(practice)
             IconButton(
-                onClick = practice.recitation::choose,
+                onClick = recite,
                 shapes = IconButtonDefaults.shapes(),
                 enabled = practice.words.isNotEmpty(),
                 colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.primary),

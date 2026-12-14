@@ -15,6 +15,8 @@ data class MemorizationPreferences(
     val comparisons: Map<String, String> = emptyMap(),
     val review: ReviewBook = ReviewBook(),
     val reports: List<PracticeReport> = emptyList(),
+    /** The reader has read how recitation works, what it downloads and where the audio stays. */
+    val recitationIntroduced: Boolean = false,
 )
 
 @Serializable
