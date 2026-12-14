@@ -37,9 +37,10 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 
 ## Books and recitation
 
-The Android release includes 604 pages and six offline commentaries (Al-Mukhtasar, Al-Muyassar,
-Al-Sa‘di, Al-Baghawi, Ibn Kathir and Al-Tabari). The mobile library can download
-[29 additional books](shared/core/src/commonMain/kotlin/study/DownloadableTafsirs.kt) from Wahy,
+Android 1.0.0 includes 604 pages and six offline commentaries (Al-Mukhtasar, Al-Muyassar,
+Al-Sa‘di, Al-Baghawi, Ibn Kathir and Al-Tabari). Current Android and iOS builds ship with
+Al-Mukhtasar alone. The other five are among the
+[34 books available on demand](shared/core/src/commonMain/kotlin/study/DownloadableTafsirs.kt) from Wahy,
 including works on grammar, vocabulary, recitation and occasions of revelation.
 The [Arabic guide](README.md) lists every title.
 

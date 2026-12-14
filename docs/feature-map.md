@@ -187,7 +187,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
   are dimmed.
-- **Tafsir manager.** «التفاسير الإضافية» lists 29 books. Tap ＋ to download one from Wahy. The circle shows
+- **Tafsir manager.** «التفاسير الإضافية» lists 34 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to download one from Wahy. The circle shows
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally.

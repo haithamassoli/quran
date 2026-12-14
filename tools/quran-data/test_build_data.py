@@ -3,7 +3,9 @@
 python3 -I tools/quran-data/test_build_data.py
 """
 
+import hashlib
 import importlib.util
+import json
 import os
 import sqlite3
 import sys
@@ -17,6 +19,48 @@ _spec = importlib.util.spec_from_file_location("build_data", Path(__file__).with
 build_data = importlib.util.module_from_spec(_spec)
 sys.modules["build_data"] = build_data  # dataclasses look their module up here
 _spec.loader.exec_module(build_data)
+
+
+_mobile = importlib.util.spec_from_file_location("mobile_pack", Path(__file__).with_name("mobile_pack.py"))
+mobile_pack = importlib.util.module_from_spec(_mobile)
+_mobile.loader.exec_module(mobile_pack)
+
+
+class MobilePackTest(unittest.TestCase):
+    def test_only_mukhtasar_is_staged_and_the_original_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            study = source / "quran-study.db"
+            db = sqlite3.connect(study)
+            db.executescript(Path(__file__).with_name("schema").joinpath("study.sql").read_text())
+            db.executescript("""
+                INSERT INTO tafsir_book VALUES (1, 'mokhtasar', '', ''), (2, 'moyassar', '', '');
+                INSERT INTO tafsir VALUES (1001, 1, 'brief'), (1001, 2, 'optional');
+                INSERT INTO word_text VALUES (1, 'preserved');
+            """)
+            db.close()
+            original = study.read_bytes()
+            (source / "downloadable-tafsirs").mkdir()
+            (source / "downloadable-tafsirs/extra.db").touch()
+            files = {study.name: {"sha256": hashlib.sha256(original).hexdigest()}, "quran-core.db": {}}
+            (source / "quran-core.db").touch()
+            (source / "manifest.json").write_text(json.dumps({"files": files}))
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                mobile_pack.stage(source, source / "incomplete")
+            target = source / "phone"
+            with unittest.mock.patch.object(mobile_pack, "AYAHS", 1):
+                mobile_pack.stage(source, target)
+            self.assertEqual(study.read_bytes(), original)
+            self.assertFalse((target / "downloadable-tafsirs").exists())
+            copy = target / study.name
+            entry = json.loads((target / "manifest.json").read_text())["files"][study.name]
+            self.assertEqual(entry["bytes"], copy.stat().st_size)
+            self.assertEqual(entry["sha256"], hashlib.sha256(copy.read_bytes()).hexdigest())
+            db = sqlite3.connect(copy)
+            self.assertEqual(db.execute("SELECT slug FROM tafsir_book").fetchall(), [("mokhtasar",)])
+            self.assertEqual(db.execute("SELECT text FROM tafsir").fetchall(), [("brief",)])
+            self.assertEqual(db.execute("SELECT body FROM word_text").fetchone(), ("preserved",))
+            db.close()
 
 
 class KeysTest(unittest.TestCase):
