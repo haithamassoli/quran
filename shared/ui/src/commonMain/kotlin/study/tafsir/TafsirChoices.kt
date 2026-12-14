@@ -8,8 +8,8 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.toTafsirBook
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -137,17 +137,11 @@ internal class TafsirChoiceReader(
     suspend fun save(
         ids: List<String>,
         quranTextOnly: Boolean,
-    ) = withContext(NonCancellable) {
-        try {
-            settings.setTafsirChoice(ids, quranTextOnly)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (
-            // The settings file throws IOException and others that common code cannot all name; the screen
-            // keeps its copy of the choice, so a failed save only costs it the next launch.
-            @Suppress("TooGenericExceptionCaught") e: Exception,
-        ) {
-            log.w(e) { "Could not save the tafsir selection" }
+    ) {
+        withContext(NonCancellable) {
+            attemptOrNull({ settings.setTafsirChoice(ids, quranTextOnly) }) { e ->
+                log.w(e) { "Could not save the tafsir selection" }
+            }
         }
     }
 }

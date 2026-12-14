@@ -6,7 +6,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.text.font.FontFamily
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.PackFont
-import kotlinx.coroutines.CancellationException
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import org.koin.compose.koinInject
 
 /**
@@ -20,16 +20,7 @@ fun rememberPackFont(font: PackFont): FontFamily? {
     val logger = koinInject<Logger>()
     val family by produceState(initialValue = fonts.loaded(font), font, fonts) {
         if (value == null) {
-            value =
-                try {
-                    fonts.family(font)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // A broken font must not take the screen down; the default font is a usable fallback.
-                    logger.e(e) { "Could not load ${font.fileName}" }
-                    null
-                }
+            value = attemptOrNull({ fonts.family(font) }) { e -> logger.e(e) { "Could not load ${font.fileName}" } }
         }
     }
     return family

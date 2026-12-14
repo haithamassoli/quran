@@ -11,9 +11,9 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -119,13 +119,7 @@ internal class AyahActionsViewModel(
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                log.e(e) { "Could not $what for $ayah" }
-            }
+            attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } }
             onDone()
         }
     }

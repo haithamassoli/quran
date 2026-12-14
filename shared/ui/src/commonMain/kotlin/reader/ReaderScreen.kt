@@ -34,6 +34,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
@@ -50,7 +51,6 @@ import com.haithamassoli.aywabayan.ui.search.coversPage
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -323,13 +323,8 @@ private fun rememberOrnaments(
     val decoded by produceState<Pair<Boolean, PageOrnaments?>?>(null, images, night, enabled) {
         if (!enabled) return@produceState
         val loaded =
-            try {
-                images.ornaments(night)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            attemptOrNull({ images.ornaments(night) }) { e ->
                 logger.e(e) { "Could not decode the page ornaments" }
-                null
             }
         value = night to loaded
     }

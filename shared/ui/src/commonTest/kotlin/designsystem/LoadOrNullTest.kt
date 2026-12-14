@@ -1,0 +1,34 @@
+package com.haithamassoli.aywabayan.ui.designsystem
+
+import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.fail
+
+class LoadOrNullTest {
+    @Test
+    fun onlyFailuresAreReported() =
+        runTest {
+            val failures = mutableListOf<Exception>()
+            val failure = IllegalStateException("missing page")
+
+            assertEquals("page", attemptOrNull({ "page" }) { failures.add(it) })
+            assertNull(attemptOrNull<String>({ throw failure }) { failures.add(it) })
+            assertEquals(listOf<Exception>(failure), failures)
+        }
+
+    @Test
+    fun cancellationStillStopsTheCaller() =
+        runTest {
+            val cancellation = CancellationException("sheet closed")
+            val thrown =
+                assertFailsWith<CancellationException> {
+                    attemptOrNull<Unit>({ throw cancellation }) { fail("Cancellation is not a load failure") }
+                }
+            assertSame(cancellation, thrown)
+        }
+}
