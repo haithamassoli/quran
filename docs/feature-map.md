@@ -31,7 +31,8 @@ web strings in `apps/web/messages/ar.json`.
 ### Material 3 Expressive
 
 Android and iOS share the app palette and Material's expressive motion scheme. Check that the bars slide and
-fade without moving the page, and that reversing a transition midway leaves controls usable. Buttons change
+fade without moving the page, and that reversing a transition midway leaves controls usable. Content that
+arrives in an open sheet or list fades in with a small rise. Buttons change
 shape on press. Connected choices in Settings, the index and the word study sheet show one filled selection
 and follow RTL order. With a keyboard, Tab moves an inset focus ring between interactive Material controls.
 Waiting for content shows a morphing indicator. While installing the pack, the wavy
@@ -121,7 +122,8 @@ progress ring and Arabic percentage show determinate progress.
   Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a
   word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
   the word, hidden or shown. Drag across words to peek until two seconds after lifting your finger.
-  Hints fade in and out. Tap the ayah number to keep its words visible, tap again to hide them. Expiring
+  Words fade in one after the other in reading order and leave from the last word back, also when the mode
+  starts and ends. A page turned to in the mode starts blank, without a fade. Hints fade in and out. Tap the ayah number to keep its words visible, tap again to hide them. Expiring
   hints leave words revealed by the reciter, buttons or a later gesture alone. The page
   stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
   «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
@@ -306,7 +308,8 @@ Use a production server for the offline checks.
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
   drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
-  backgrounding. Escape exits practice. The browser stores personal data locally.
+  backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
+  system they change at once. Escape exits practice. The browser stores personal data locally.
 - **Listening.** «وضع القراءة» › «وضع الاستماع» has the same dial, per-surah resume, six voices,
   sleep timer and four backgrounds as the native app, without a choice of speed. Exit with Back in the player or Escape. Check
   lock-screen controls in a browser supporting Media Session. Downloading a reciter also prepares
