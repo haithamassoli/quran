@@ -18,9 +18,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
 import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
+import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 
 private const val SETTINGS = "settings"
@@ -75,8 +77,12 @@ internal class AndroidReminders(
         reminderWork { app.incrementTasbih() }
     }
 
-    override fun preview(sound: String) {
-        reminderWork { app.previewNotification(sound) }
+    override fun preview(
+        sound: String,
+        kind: ReminderKind,
+        overSilent: Boolean,
+    ) {
+        reminderWork { app.previewNotification(sound, kind, overSilent) }
     }
 
     override fun requestPermission() {
@@ -89,6 +95,11 @@ internal class AndroidReminders(
 
     override fun requestExactAlarms() {
         permissions?.requestExactAlarms()
+    }
+
+    override fun requestAlarmAccess() {
+        // iOS only. A notification channel plays at alarm volume without further access.
+        Reminders.alarms.report(AlarmAccess.ALLOWED)
     }
 }
 

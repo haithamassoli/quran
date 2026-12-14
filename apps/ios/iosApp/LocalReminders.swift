@@ -22,6 +22,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             TasbihStore.westernDigits = western.boolValue
             Self.shared.refresh()
         }
+        Reminders.shared.alarms.report(access: .unsupported)
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
     }
 
@@ -59,6 +60,10 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         // Exact alarm access is Android-only.
     }
 
+    func requestAlarmAccess() {
+        // Every reminder is an ordinary notification here, and silent mode mutes those.
+    }
+
     func incrementTasbih() {
         TasbihStore.increment(from: .app)
         let count = TasbihStore.total(from: .app)
@@ -66,7 +71,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         WidgetCenter.shared.reloadTimelines(ofKind: TasbihStore.kind)
     }
 
-    func preview(sound: String) {
+    func preview(sound: String, kind _: ReminderKind, overSilent _: Bool) {
         let content = ReminderAlert.content(title: "آي وبيان", body: "تجربة الإشعار", sound: sound)
         let request = UNNotificationRequest(identifier: "reminders.preview", content: content, trigger: nil)
         center.add(request) { error in

@@ -67,6 +67,15 @@
     <string name="reminders_friday_hint">كل جمعة الساعة ١٠ صباحًا.</string>
     <string name="reminders_prayer_sound">صوت الأذان</string>
     <string name="reminders_dhikr_sound">صوت التذكير</string>
+    <string name="reminders_over_silent">التنبيه في الوضع الصامت</string>
+    <string name="reminders_prayer_over_silent_android">تُسمع تنبيهات الصلاة بمستوى صوت المنبّه ولو كان الهاتف صامتًا. قد يمنعها وضع «عدم الإزعاج».</string>
+    <string name="reminders_dhikr_over_silent_android">تُسمع الأذكار والأدعية بمستوى صوت المنبّه ولو كان الهاتف صامتًا. قد يمنعها وضع «عدم الإزعاج».</string>
+    <string name="reminders_adhan_over_silent">الأذان في الوضع الصامت</string>
+    <string name="reminders_prayer_over_silent_ios">يُسمع الأذان ولو كان الهاتف صامتًا، ويتكرّر كالمنبّه حتى توقفه. أما التذكير قبل الأذان ودعاء الوسيلة والإقامة فتبقى إشعارات عادية.</string>
+    <string name="reminders_prayer_over_silent_unsupported">يتطلّب iOS ٢٦ أو أحدث. على هذا الجهاز يبقى الأذان إشعارًا عاديًا لا يُسمع في الوضع الصامت.</string>
+    <string name="reminders_prayer_over_silent_denied">لم يُسمح للتطبيق بإنشاء المنبّهات، فالأذان إشعار عادي. اضغط هنا للسماح بها من الإعدادات.</string>
+    <string name="reminders_dhikr_focus">إظهار الأذكار أثناء التركيز</string>
+    <string name="reminders_dhikr_focus_hint">تظهر الإشعارات أثناء نمط التركيز ما لم تمنعها في إعداداته. لكنها تبقى بلا صوت في الوضع الصامت.</string>
     <string name="reminders_preview">تجربة الإشعار</string>
     <string name="reminders_mishary">مشاري العفاسي</string>
     <string name="reminders_qatami">ناصر القطامي</string>

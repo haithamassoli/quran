@@ -13,25 +13,34 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
+import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
+import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
+import com.haithamassoli.aywabayan.ui.resources.reminders_adhan_over_silent
 import com.haithamassoli.aywabayan.ui.resources.reminders_after_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_after_prayer_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_all
@@ -42,6 +51,9 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_before
 import com.haithamassoli.aywabayan.ui.resources.reminders_calculation
 import com.haithamassoli.aywabayan.ui.resources.reminders_daily
 import com.haithamassoli.aywabayan.ui.resources.reminders_default
+import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_focus
+import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_focus_hint
+import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_over_silent_android
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua_hint
@@ -64,6 +76,11 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_morning_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_night
 import com.haithamassoli.aywabayan.ui.resources.reminders_night_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_off
+import com.haithamassoli.aywabayan.ui.resources.reminders_over_silent
+import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_over_silent_android
+import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_over_silent_denied
+import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_over_silent_ios
+import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_over_silent_unsupported
 import com.haithamassoli.aywabayan.ui.resources.reminders_prayer_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_preview
 import com.haithamassoli.aywabayan.ui.resources.reminders_qatami
@@ -108,7 +125,8 @@ internal fun PrayerSettings(
         modifier = Modifier.padding(top = 6.dp),
     )
     if (settings.prayers.isNotEmpty()) PrayerTiming(settings)
-    SoundSetting(settings.prayerSound, prayer = true) { Reminders.save(settings.copy(prayerSound = it)) }
+    SoundSetting(settings.prayerSound, ReminderKind.ADHAN) { Reminders.save(settings.copy(prayerSound = it)) }
+    PrayerOverSilent(settings)
     SettingsCategory(stringResource(Res.string.reminders_calculation))
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
@@ -228,7 +246,9 @@ internal fun DhikrSettings(settings: ReminderSettings) {
         onCheckedChange = { Reminders.save(settings.copy(friday = it)) },
         shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
     )
-    SoundSetting(settings.reminderSound, prayer = false) { Reminders.save(settings.copy(reminderSound = it)) }
+    SoundSetting(settings.reminderSound, ReminderKind.DHIKR) { Reminders.save(settings.copy(reminderSound = it)) }
+    DhikrOverSilent(settings)
+    if (settings.reminderSound == "spoken") SettingsNote(Res.string.reminders_spoken_hint)
 }
 
 @Composable
@@ -306,16 +326,17 @@ private fun soundLabel(sound: String): String =
 @Composable
 private fun SoundSetting(
     selected: String,
-    prayer: Boolean,
+    kind: ReminderKind,
     update: (String) -> Unit,
 ) {
+    val prayer = kind != ReminderKind.DHIKR
     val label = if (prayer) Res.string.reminders_prayer_sound else Res.string.reminders_dhikr_sound
     SettingsCategory(stringResource(label))
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
         colors = settingsItemColors(),
         trailingContent = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = { Reminders.preview(selected) }) {
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = { Reminders.preview(kind) }) {
                 Icon(painterResource(Res.drawable.ic_study_play), null)
                 Text(stringResource(Res.string.reminders_preview), style = MaterialTheme.typography.labelLarge)
             }
@@ -323,5 +344,66 @@ private fun SoundSetting(
     ) {
         Choice(selected, if (prayer) prayerSounds else reminderSounds, { soundLabel(it) }, update)
     }
-    if (selected == "spoken") SettingsNote(Res.string.reminders_spoken_hint)
+}
+
+/** On iOS this needs an alarm, which only the adhan gets. The row says what the phone in hand can do. */
+@Composable
+private fun PrayerOverSilent(settings: ReminderSettings) {
+    val access by Reminders.alarms.access.collectAsStateWithLifecycle()
+    val shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2)
+    if (access == AlarmAccess.UNSUPPORTED) {
+        SegmentedListItem(
+            onClick = {},
+            enabled = false,
+            shapes = shapes,
+            modifier =
+                Modifier.semantics {
+                    role = Role.Switch
+                    toggleableState = ToggleableState.Off
+                },
+            colors = settingsItemColors(),
+            supportingContent = {
+                // The reason has to stay readable while the switch it explains is dimmed.
+                Text(
+                    stringResource(Res.string.reminders_prayer_over_silent_unsupported).displayDigits(),
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
+                )
+            },
+            trailingContent = { Switch(checked = false, onCheckedChange = null, enabled = false) },
+        ) {
+            Text(stringResource(Res.string.reminders_adhan_over_silent))
+        }
+        return
+    }
+    val ios = Reminders.isIos
+    val summary =
+        when {
+            !ios -> Res.string.reminders_prayer_over_silent_android
+            access == AlarmAccess.DENIED -> Res.string.reminders_prayer_over_silent_denied
+            else -> Res.string.reminders_prayer_over_silent_ios
+        }
+    SettingsSwitchRow(
+        title = stringResource(if (ios) Res.string.reminders_adhan_over_silent else Res.string.reminders_over_silent),
+        summary = stringResource(summary),
+        // Access can be withdrawn in system settings after the switch was turned on.
+        checked = settings.prayerOverSilent && access == AlarmAccess.ALLOWED,
+        onCheckedChange = Reminders.alarms::turn,
+        shapes = shapes,
+    )
+}
+
+/** iOS keeps notifications mute in silent mode, so the switch there only promises to pass through Focus. */
+@Composable
+private fun DhikrOverSilent(settings: ReminderSettings) {
+    val ios = Reminders.isIos
+    SettingsSwitchRow(
+        title = stringResource(if (ios) Res.string.reminders_dhikr_focus else Res.string.reminders_over_silent),
+        summary =
+            stringResource(
+                if (ios) Res.string.reminders_dhikr_focus_hint else Res.string.reminders_dhikr_over_silent_android,
+            ),
+        checked = settings.dhikrOverSilent,
+        onCheckedChange = { Reminders.save(settings.copy(dhikrOverSilent = it)) },
+        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+    )
 }

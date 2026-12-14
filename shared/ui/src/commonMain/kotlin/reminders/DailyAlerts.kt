@@ -100,12 +100,19 @@ internal class DailyAlerts(
 ) {
     private fun sound(clip: String) = if (settings.reminderSound == "spoken") "dhikr_$clip" else settings.reminderSound
 
+    private fun dhikr(
+        at: Long,
+        title: StringResource,
+        body: String,
+        clip: String,
+    ) = ReminderEvent(at, text.string(title), body, sound(clip), ReminderKind.DHIKR, settings.dhikrOverSilent)
+
     private fun alert(
         at: Long,
         title: StringResource,
         body: StringResource,
         clip: String,
-    ) = ReminderEvent(at, text.string(title), text.string(body), sound(clip))
+    ) = dhikr(at, title, text.string(body), clip)
 
     fun forDay(day: ReminderDay): List<ReminderEvent> =
         buildList {
@@ -150,36 +157,40 @@ internal class DailyAlerts(
             fun label(resource: StringResource) = text.string(resource).replace("%1\$s", prayer.name)
             val at = prayer.atMillis
             val title = label(Res.string.alert_prayer)
-            add(ReminderEvent(at, title, label(Res.string.alert_now), settings.prayerSound))
+
+            // These reminders use the sound picked for adhkar but belong to the prayer, so its switch decides.
+            fun around(
+                minutes: Int,
+                title: String,
+                body: String,
+                clip: String,
+            ) = ReminderEvent(
+                at + minutes * MINUTE,
+                title,
+                body,
+                sound(clip),
+                ReminderKind.AROUND_PRAYER,
+                settings.prayerOverSilent,
+            )
+            add(
+                ReminderEvent(
+                    at,
+                    title,
+                    label(Res.string.alert_now),
+                    settings.prayerSound,
+                    ReminderKind.ADHAN,
+                    settings.prayerOverSilent,
+                ),
+            )
             if (settings.beforeMinutes > 0) {
-                add(
-                    ReminderEvent(
-                        at - settings.beforeMinutes * MINUTE,
-                        title,
-                        label(Res.string.alert_before),
-                        sound("before"),
-                    ),
-                )
+                add(around(-settings.beforeMinutes, title, label(Res.string.alert_before), "before"))
             }
             if (settings.wasilah) {
-                add(
-                    alert(
-                        at + WASILAH_DELAY * MINUTE,
-                        Res.string.reminders_wasilah,
-                        Res.string.alert_wasilah,
-                        "wasilah",
-                    ),
-                )
+                val wasilah = text.string(Res.string.reminders_wasilah)
+                add(around(WASILAH_DELAY, wasilah, text.string(Res.string.alert_wasilah), "wasilah"))
             }
             if (settings.iqamaMinutes > 0) {
-                add(
-                    ReminderEvent(
-                        at + settings.iqamaMinutes * MINUTE,
-                        title,
-                        label(Res.string.alert_iqama),
-                        sound("iqama"),
-                    ),
-                )
+                add(around(settings.iqamaMinutes, title, label(Res.string.alert_iqama), "iqama"))
             }
         }
 
@@ -193,7 +204,7 @@ internal class DailyAlerts(
                 minute: Int = 0,
             ) = date.atTime(hour, minute).toInstant(zone).toEpochMilliseconds()
             if (settings.dua) {
-                add(ReminderEvent(at(NOON), text.string(Res.string.reminders_dua), day.dua, sound("dua")))
+                add(dhikr(at(NOON), Res.string.reminders_dua, day.dua, "dua"))
             }
             if (settings.night) add(alert(at(BEDTIME), Res.string.reminders_night, Res.string.alert_sleep, "sleep"))
             if (settings.friday && date.dayOfWeek == DayOfWeek.FRIDAY) {
@@ -204,8 +215,7 @@ internal class DailyAlerts(
                 val minute = MORNING_START + ACTIVE_MINUTES * (2 * i + 1) / (2 * settings.dailyCount)
                 val index = clips[(date.toEpochDays() + i).mod(clips.size)]
                 val instant = at(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
-                val title = text.string(Res.string.reminders_dhikr_widget)
-                add(ReminderEvent(instant, title, text.adhkar[index], sound(dailyClips[index])))
+                add(dhikr(instant, Res.string.reminders_dhikr_widget, text.adhkar[index], dailyClips[index]))
             }
         }
 }
