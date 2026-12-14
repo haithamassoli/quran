@@ -18,6 +18,10 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
 
     func start() {
         center.delegate = self
+        ReminderDigits.shared.attach(useWestern: TasbihStore.westernDigits) { western in
+            TasbihStore.westernDigits = western.boolValue
+            Self.shared.refresh()
+        }
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
     }
 

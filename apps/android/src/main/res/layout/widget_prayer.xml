@@ -5,8 +5,8 @@
     <TextClock
         android:id="@+id/city_clock"
         style="@style/WidgetText.Label"
-        android:format12Hour="HH:mm:ss"
-        android:format24Hour="HH:mm:ss"
+        android:format12Hour="h:mm:ss a"
+        android:format24Hour="h:mm:ss a"
         android:visibility="gone" />
     <TextView
         android:id="@+id/prayer_next"

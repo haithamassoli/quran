@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -38,21 +40,20 @@ internal fun widgetClock(
     next: Long,
     zone: TimeZone,
     countdown: Boolean,
+    text: ReminderText = reminderText,
 ): String {
-    val seconds =
-        if (countdown) {
-            ((next - now).coerceAtLeast(0) + SECOND_MILLIS - 1) / SECOND_MILLIS
-        } else {
-            Instant
-                .fromEpochMilliseconds(now)
-                .toLocalDateTime(zone)
-                .time
-                .toSecondOfDay()
-                .toLong()
-        }
+    if (!countdown) {
+        val local = Instant.fromEpochMilliseconds(now).toLocalDateTime(zone).time
+        return local.clockLabel(
+            text.string(Res.string.bookmark_time_am),
+            text.string(Res.string.bookmark_time_pm),
+            showSeconds = true,
+        )
+    }
+    val seconds = ((next - now).coerceAtLeast(0) + SECOND_MILLIS - 1) / SECOND_MILLIS
     val hours = seconds / SECONDS_PER_HOUR
     val minutes = seconds / SECONDS_PER_MINUTE % SECONDS_PER_MINUTE
     return listOf(hours, minutes, seconds % SECONDS_PER_MINUTE)
         .joinToString(":") { it.toString().padStart(2, '0') }
-        .withArabicIndicDigits()
+        .displayDigits()
 }

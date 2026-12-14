@@ -5,7 +5,9 @@ import com.batoulapps.adhan2.Madhab
 import com.batoulapps.adhan2.PrayerAdjustments
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.data.DateComponents
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -20,6 +22,9 @@ internal class PrayerPlanner(
     private val settings: ReminderSettings,
     private val text: ReminderText = reminderText,
 ) {
+    private val western = ReminderDigits.western
+    private val am = text.string(Res.string.bookmark_time_am)
+    private val pm = text.string(Res.string.bookmark_time_pm)
     private val city = locations.getValue(settings.city)
     private val zone = TimeZone.of(city.zone)
     private val method = settings.method.takeUnless { it == "auto" } ?: city.method
@@ -42,13 +47,8 @@ internal class PrayerPlanner(
             date.atStartOfDayIn(zone).toEpochMilliseconds(),
             text.string(city.name),
             prayers.mapIndexed { i, instant ->
-                val local =
-                    instant
-                        .toLocalDateTime(zone)
-                        .time
-                        .toString()
-                        .take(5)
-                PrayerTime(instant.toEpochMilliseconds(), text.prayers[i], local.withArabicIndicDigits())
+                val local = instant.toLocalDateTime(zone).time
+                PrayerTime(instant.toEpochMilliseconds(), text.prayers[i], local.clockLabel(am, pm, western = western))
             },
             text.adhkar[index.mod(text.adhkar.size)],
             text.duas[index.mod(text.duas.size)],

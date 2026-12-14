@@ -195,10 +195,12 @@ progress ring and Arabic percentage show determinate progress.
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».
-- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer follow
-  the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
+- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
+  clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
   method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
   time zone. Compare them with local timetables. No location permission is needed.
+  - «شكل الأرقام» below the tabs selects ١٢٣ (default) or 123 for this section and its widgets only.
+    Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
   - «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
     «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
     Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.
@@ -213,7 +215,7 @@ progress ring and Arabic percentage show determinate progress.
     the tap after 33. On iOS, return to the app to see taps made in the widget.
   - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
     on return from system settings. Android shows battery optimization, background restrictions and exact alarm
-    access. iOS shows Background App Refresh. Location and calendar are informational and never requested.
+    access. iOS shows Background App Refresh. Location and calendar should neither appear nor be requested.
     «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
   - «الأدوات» explains how to add the four home-screen widgets. Verify the next prayer, daily dhikr, daily dua,

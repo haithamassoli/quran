@@ -61,7 +61,7 @@ private struct TasbihCard: View {
             VStack(spacing: 3) {
                 Text("سبحان الله").font(.headline)
                 Text("الجولة \(round)").font(.caption).foregroundStyle(.secondary)
-                Text("\(count) من ٣٣").font(.title3.bold())
+                Text("\(count) من \(33)").font(.title3.bold())
                 ProgressView(value: Double(count), total: 33)
             }
             .lineLimit(1)

@@ -52,7 +52,7 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
    clipped at its start, which is the part the reader needs. Use `maxLines = 1` with `TextOverflow.Clip` and fade
    the end, as `FadingText` (`designsystem/components/FadingText.kt`) does.
 10. **Numbers use Arabic-Indic digits** (`toArabicIndicDigits()` and `withArabicIndicDigits()` of `shared/core`),
-    as the mushaf prints them.
+    as the mushaf prints them. Only «الصلاة والأذكار» and its widgets use the reader’s chosen digits.
 
 ### Icons
 

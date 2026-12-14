@@ -140,7 +140,9 @@ extension View {
             .reminderBackground()
             .widgetURL(ReminderRoute.url)
             .environment(\.layoutDirection, .rightToLeft)
-            .environment(\.locale, Locale(identifier: "ar_JO@numbers=arab"))
+            .environment(
+                \.locale, Locale(identifier: TasbihStore.westernDigits ? "ar_JO@numbers=latn" : "ar_JO@numbers=arab")
+            )
     }
 
     @ViewBuilder

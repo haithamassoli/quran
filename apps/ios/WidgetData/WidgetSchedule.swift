@@ -45,6 +45,11 @@ enum TasbihStore {
         return suite
     }
 
+    static var westernDigits: Bool {
+        get { defaults.bool(forKey: "westernDigits") }
+        set { defaults.set(newValue, forKey: "westernDigits") }
+    }
+
     static func total(from source: Source) -> Int {
         let store = defaults
         // Only the extension has access to the counter from before the app shared the widget's progress.

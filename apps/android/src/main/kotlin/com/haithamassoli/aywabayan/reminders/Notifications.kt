@@ -10,8 +10,8 @@ import android.media.AudioAttributes
 import android.os.Build
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
+import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import java.util.concurrent.TimeUnit
 
 // Explicit references retain the clips when release builds shrink resources.
@@ -90,7 +90,7 @@ private fun Context.channel(sound: String): NotificationChannel {
 
 private fun Context.label(sound: String): String {
     val clip = clips[sound]
-    val tone = sound.substringAfter('_').toIntOrNull()?.toArabicIndicDigits()
+    val tone = sound.substringAfter('_').toIntOrNull()?.displayNumber()
     return when {
         sound == "silent" -> getString(R.string.channel_silent)
         clip == null -> getString(R.string.channel_default)

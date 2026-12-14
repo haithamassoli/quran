@@ -15,17 +15,12 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
 import com.haithamassoli.aywabayan.ui.resources.reminders_access
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_allowed
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_background
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_battery
-import com.haithamassoli.aywabayan.ui.resources.reminders_access_calendar
-import com.haithamassoli.aywabayan.ui.resources.reminders_access_calendar_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_exact
-import com.haithamassoli.aywabayan.ui.resources.reminders_access_location
-import com.haithamassoli.aywabayan.ui.resources.reminders_access_location_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_notifications
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_optimized
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_refresh_off
@@ -57,8 +52,6 @@ internal fun WidgetPermissions(settings: ReminderSettings) {
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
     )
     BackgroundRow()
-    AccessRow(Res.string.reminders_access_location, Res.string.reminders_access_location_hint)
-    AccessRow(Res.string.reminders_access_calendar, Res.string.reminders_access_calendar_hint)
     if (!Reminders.isIos) {
         AccessRow(
             Res.string.reminders_access_exact,
@@ -100,7 +93,7 @@ private fun BackgroundRow() {
 private fun AccessRow(
     title: StringResource,
     summary: StringResource,
-    ready: Boolean? = null,
+    ready: Boolean,
     shapes: ListItemShapes = ListItemDefaults.shapes(),
     onClick: (() -> Unit)? = null,
 ) {
@@ -127,13 +120,13 @@ private fun AccessRow(
     }
 }
 
-// The visible explanation carries the status for screen readers, including when access is unnecessary.
+// The visible explanation carries the status for screen readers.
 @Composable
-private fun AccessIcon(ready: Boolean?) {
+private fun AccessIcon(ready: Boolean) {
     val colors = AyWaBayanThemeTokens.colors
-    when (ready) {
-        true -> Icon(painterResource(Res.drawable.ic_check), null, tint = MaterialTheme.colorScheme.primary)
-        false -> Icon(painterResource(Res.drawable.ic_warning), null, tint = colors.bookmarkOrange.icon)
-        null -> Icon(painterResource(Res.drawable.ic_info), null, tint = colors.secondaryText)
+    if (ready) {
+        Icon(painterResource(Res.drawable.ic_check), null, tint = MaterialTheme.colorScheme.primary)
+    } else {
+        Icon(painterResource(Res.drawable.ic_warning), null, tint = colors.bookmarkOrange.icon)
     }
 }
