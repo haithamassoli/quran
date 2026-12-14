@@ -7,6 +7,8 @@ import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.listening.DiskListeningLibrary
+import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
 import com.haithamassoli.aywabayan.data.pack.BundledPackFiles
@@ -45,6 +47,7 @@ import org.koin.dsl.module
 val dataModule: Module =
     module {
         includes(platformDataModule())
+        single<ListeningLibrary> { DiskListeningLibrary(get(), get(named(AUDIO_STORAGE_DIR))) }
         single<AyWaBayanDatabase> { get<RoomDatabase.Builder<AyWaBayanDatabase>>().buildAyWaBayanDatabase() }
         single { get<AyWaBayanDatabase>().bookmarkDao() }
         single { SavedAyahRepository(get<AyWaBayanDatabase>().savedAyahDao(), get()) }
@@ -87,7 +90,9 @@ val dataModule: Module =
         }
     }
 
-/** Koin qualifier for a `suspend () -> String` returning the directory where downloaded tafsirs are stored. */
+/** Private storage directories resolved lazily to avoid touching the file system at startup. */
+internal const val AUDIO_STORAGE_DIR = "audioStorageDir"
+
 internal const val TAFSIR_STORAGE_DIR = "tafsirStorageDir"
 
 /**

@@ -1,0 +1,218 @@
+package com.haithamassoli.aywabayan.ui.listening
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
+import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.listening_unavailable
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/** Carry the next ayah over from its preview. Never show the old text under a new reference after a seek. */
+@Composable
+internal fun ListeningAyahs(
+    state: ListeningState,
+    modifier: Modifier = Modifier,
+) {
+    val study = koinInject<StudyRepository>()
+    val logger = koinInject<Logger>()
+    val hafs = rememberPackFont(PackFont.HAFS)
+    val current = state.key
+    val verses by produceState<Map<AyahKey, String?>>(emptyMap(), current) {
+        val keys = listOfNotNull(current, current.neighbour(1), current.neighbour(-1))
+        value = value.filterKeys { it in keys }
+        for (key in keys) {
+            if (value[key] == null) {
+                val text = logger.loadOrNull("listening ayah") { study.ayah(key)?.textUthmani?.withoutQuranMarks() }
+                value = value + (key to text)
+            }
+        }
+    }
+    AnimatedContent(
+        targetState = current,
+        modifier = modifier.fillMaxWidth(),
+        transitionSpec = {
+            val direction = if (targetState > initialState) 1 else -1
+            val enter = slideInVertically(tween(ARRIVAL)) { direction * it / TRAVEL } + fadeIn(tween(ARRIVAL))
+            val exit = slideOutVertically(tween(LEAVING)) { -direction * it / TRAVEL } + fadeOut(tween(LEAVING))
+            enter togetherWith exit
+        },
+        contentAlignment = Alignment.Center,
+    ) { key ->
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val text = verses[key]
+            val preview = maxHeight >= 320.dp && text != null && text.length < LONG_AYAH
+            Column(
+                Modifier.fillMaxSize().padding(horizontal = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                if (preview) Neighbour(verses[key.neighbour(-1)], hafs)
+                when {
+                    text != null -> {
+                        LitAyah(
+                            "$text\u00a0${key.ayah.toArabicIndicDigits()}",
+                            hafs,
+                            state.playing && !state.loading && current == key,
+                            Modifier.weight(1f, fill = false),
+                        )
+                    }
+
+                    key !in verses -> {
+                        LoadingIndicator(color = Pearl)
+                    }
+
+                    else -> {
+                        Text(stringResource(Res.string.listening_unavailable), color = Pearl)
+                    }
+                }
+                if (preview) Neighbour(verses[key.neighbour(1)], hafs)
+            }
+        }
+    }
+}
+
+private fun AyahKey.neighbour(delta: Int) = AyahKey.of(surah, ayah + delta)
+
+@Composable
+private fun LitAyah(
+    text: String,
+    hafs: FontFamily?,
+    playing: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val glow by animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
+    val radius = with(LocalDensity.current) { 9.dp.toPx() }
+    val scroll = rememberScrollState()
+    val fontSize =
+        when {
+            text.length >= LONG_AYAH -> 24.sp
+            text.length >= MEDIUM_AYAH -> 29.sp
+            else -> 35.sp
+        }
+    Text(
+        text,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .readingLight(glow, text.length >= MEDIUM_AYAH)
+                .scrollIndicator(scroll)
+                .verticalScroll(scroll)
+                .padding(vertical = 14.dp),
+        style =
+            MaterialTheme.typography.bodyLarge.copy(
+                fontSize = fontSize,
+                fontFamily = hafs,
+                lineHeight = 1.9.em,
+                textAlign = TextAlign.Center,
+                color = if (playing) Color.White else Pearl,
+                shadow = Shadow(color = Gold.copy(alpha = 0.8f * glow), blurRadius = radius),
+            ),
+    )
+}
+
+/** Taller ayahs can cross the sun and bright horizon. Feather a shade behind them, including while paused. */
+private fun Modifier.readingLight(
+    glow: Float,
+    long: Boolean,
+): Modifier =
+    drawBehind {
+        if (long) {
+            val radius = maxOf(size.width, size.height)
+            val shade = DeepInk.copy(alpha = 0.46f)
+            val veil = Brush.radialGradient(listOf(shade, shade, Color.Transparent), radius = radius)
+            drawCircle(veil, radius)
+        }
+        val halo = Gold.copy(alpha = glow * if (long) LONG_HALO else SHORT_HALO)
+        val spread = size.width / 2
+        drawCircle(Brush.radialGradient(listOf(halo, Color.Transparent), radius = spread), spread)
+    }
+
+/** A quiet mark in the margin shows that more of this ayah is below the fold. */
+private fun Modifier.scrollIndicator(scroll: ScrollState): Modifier =
+    drawBehind {
+        if (scroll.maxValue > 0 && scroll.maxValue < Int.MAX_VALUE) {
+            val height = size.height * size.height / (size.height + scroll.maxValue)
+            val top = (size.height - height) * scroll.value / scroll.maxValue
+            val x = -10.dp.toPx()
+            drawLine(Gold, Offset(x, top), Offset(x, top + height), 2.dp.toPx(), StrokeCap.Round)
+        }
+    }
+
+@Composable
+private fun Neighbour(
+    text: String?,
+    hafs: FontFamily?,
+) {
+    // Reserve both slots even at the boundaries, so the first and last ayah stay centred.
+    Box(Modifier.height(56.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        if (text != null) {
+            FadingText(
+                text,
+                color = Pearl.copy(alpha = 0.76f),
+                style =
+                    MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = hafs,
+                        textAlign = TextAlign.Center,
+                        fontSize = 20.sp,
+                        lineHeight = 36.sp,
+                        shadow = Shadow(DeepInk, blurRadius = with(LocalDensity.current) { 3.dp.toPx() }),
+                    ),
+            )
+        }
+    }
+}
+
+private const val LONG_HALO = 0.08f
+private const val SHORT_HALO = 0.17f
+private const val ARRIVAL = 520
+private const val LEAVING = 240
+private const val TRAVEL = 5
+private const val MEDIUM_AYAH = 80
+private const val LONG_AYAH = 160

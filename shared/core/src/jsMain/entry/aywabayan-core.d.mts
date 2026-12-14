@@ -5,6 +5,8 @@ export {
   dailyPages,
   quizOrder,
   quizSimilar,
+  listeningSky,
+  listeningStep,
   recitationUrl,
   reciterIds,
   repeatStep,

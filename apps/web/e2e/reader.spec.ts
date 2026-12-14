@@ -279,11 +279,9 @@ test("daily checklist survives reload and a quiz keeps its answer hidden", async
   await expect(page.getByText("انتهت الجلسة")).toBeVisible();
 });
 
-test("listen repeats the selected recording then offers recitation without opening the mic", async ({
-  page,
-}) => {
+function silentClip(samples: number) {
   // Supply a tiny silent WAV. Exercise the real media element and ended events without external traffic.
-  const clip = Buffer.alloc(844);
+  const clip = Buffer.alloc(44 + samples);
   clip.write("RIFF");
   clip.writeUInt32LE(clip.length - 8, 4);
   clip.write("WAVEfmt ", 8);
@@ -295,8 +293,15 @@ test("listen repeats the selected recording then offers recitation without openi
   clip.writeUInt16LE(1, 32);
   clip.writeUInt16LE(8, 34);
   clip.write("data", 36);
-  clip.writeUInt32LE(800, 40);
+  clip.writeUInt32LE(samples, 40);
   clip.fill(128, 44);
+  return clip;
+}
+
+test("listen repeats the selected recording then offers recitation without opening the mic", async ({
+  page,
+}) => {
+  const clip = silentClip(800);
   const requests: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     requests.push(route.request().url());
@@ -314,4 +319,160 @@ test("listen repeats the selected recording then offers recitation without openi
   expect(requests).toEqual(
     Array(2).fill("https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3"),
   );
+});
+
+async function enterListening(page: Page) {
+  await page.goto("/surah/1");
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+}
+
+test("listening follows the selected reciter and resumes each station at its own ayah", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("**/api/mushaf/catalog", (route) =>
+    route.fulfill({
+      json: {
+        surahs: [
+          { surah: 1, name: "الأولى", page: 1, count: 7 },
+          { surah: 2, name: "الثانية", page: 2, count: 286 },
+        ],
+        juz: [],
+        quarters: [],
+        books: [],
+      },
+    }),
+  );
+  await page.route("**/api/mushaf/lookup", (route) =>
+    route.fulfill({
+      json: [
+        { key: 1001, text: "أولى" },
+        { key: 1007, text: "الأخيرة" },
+        { key: 2001, text: "افتتاح" },
+        { key: 2002, text: "محفوظة" },
+      ],
+    }),
+  );
+  const urls: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    const url = route.request().url();
+    urls.push(url);
+    return route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(url.endsWith("/001007.mp3") ? 1200 : 80000),
+    });
+  });
+  await enterListening(page);
+  const slider = page.getByRole("slider", { name: "انتقل إلى آية" });
+  await slider.press("End");
+  await expect(page.getByText("الأخيرة")).toBeVisible();
+  await button(page, "مؤقّت النوم").click();
+  await button(page, "نهاية السورة").click();
+  await button(page, "تشغيل التلاوة").click();
+  await expect(slider).toHaveValue("1");
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  expect(urls).toHaveLength(1);
+  await page.getByRole("navigation").getByText("الثانية").click();
+  await button(page, "الآية التالية").click();
+  await expect(page.getByText("محفوظة")).toBeVisible();
+  await button(page, "اختيار القارئ").click();
+  await button(page, "مشاري راشد العفاسي").click();
+  await expect.poll(() => urls).toContain("https://everyayah.com/data/Alafasy_128kbps/002002.mp3");
+  await expect(slider).toHaveValue("2");
+  await button(page, "السورة السابقة").click();
+  await slider.press("End");
+  await expect(page.getByRole("heading", { name: "سورة الثانية" })).toBeVisible();
+  await expect(slider).toHaveValue("2");
+  await expect(page.locator('[data-playing="true"]')).toBeVisible();
+  await button(page, "إيقاف مؤقّت").click();
+  await button(page, "خلفية الاستماع").click();
+  await button(page, "الشفق القطبي").click();
+  await enterListening(page);
+  await expect(slider).toHaveValue("2");
+  await expect(page.locator('[data-scene="aurora"]')).toBeVisible();
+  await expect(button(page, "اختيار القارئ")).toContainText("مشاري راشد العفاسي");
+  await page.keyboard.press("Escape");
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+});
+
+test("a saved recording plays offline and can be removed", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/lookup", (route) => route.fulfill({ json: [] }));
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(32000),
+    }),
+  );
+  await enterListening(page);
+  // Simulate an already installed reader. This catalog deliberately has just one recording.
+  await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    await cache.put("/", new Response("installed"));
+  });
+  await button(page, "التنزيلات").click();
+  await button(page, "تنزيل تلاوة محمود خليل الحصري").click();
+  await expect(page.getByText("متاح دون اتصال")).toBeVisible();
+  await button(page, "إغلاق").click();
+  await page.unroute("https://everyayah.com/**");
+  await page.context().setOffline(true);
+  await button(page, "تشغيل التلاوة").click();
+  await expect(page.locator('[data-playing="true"]')).toBeVisible();
+  await button(page, "إيقاف مؤقّت").click();
+  await button(page, "التنزيلات").click();
+  await button(page, "حذف تلاوة محمود خليل الحصري").click();
+  await button(page, "إزالة").click();
+  await expect(button(page, "تنزيل تلاوة محمود خليل الحصري")).toBeVisible();
+});
+
+test("a deadline waits for the end of the ayah and recent clips survive losing the network", async ({
+  page,
+}) => {
+  await reader(page);
+  const start = new Date("2026-03-12T08:00:00Z");
+  await page.clock.setFixedTime(start);
+  await page.route("**/api/mushaf/catalog", (route) =>
+    route.fulfill({
+      json: {
+        surahs: [{ surah: 1, page: 1, name: "نموذج", count: 7 }],
+        juz: [],
+        quarters: [],
+        books: [],
+      },
+    }),
+  );
+  await page.route("**/api/mushaf/lookup", (route) =>
+    route.fulfill({
+      json: [
+        { key: 1001, text: "البداية" },
+        { key: 1002, text: "الثانية" },
+      ],
+    }),
+  );
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(16000),
+    }),
+  );
+  await enterListening(page);
+  await button(page, "مؤقّت النوم").click();
+  await button(page, "ربع ساعة").click();
+  await button(page, "تشغيل التلاوة").click();
+  const playing = page.locator('[data-playing="true"]');
+  await expect(playing).toBeVisible();
+  await page.clock.setFixedTime(new Date(start.getTime() + 16 * 60000));
+  await expect(playing).toBeVisible();
+  await expect(page.getByText("الثانية")).toBeVisible();
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+  await button(page, "الآية السابقة").click();
+  await page.unroute("https://everyayah.com/**");
+  await page.context().setOffline(true);
+  await button(page, "تشغيل التلاوة").click();
+  await expect(playing).toBeVisible();
 });

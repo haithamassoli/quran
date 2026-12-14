@@ -38,11 +38,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
+import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
+import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
@@ -54,7 +56,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The three saved views plus a temporary memorization session. */
+/** The three saved views plus temporary memorization and listening sessions. */
 internal enum class ReaderMode(
     val label: StringResource,
     val icon: DrawableResource,
@@ -65,6 +67,7 @@ internal enum class ReaderMode(
     TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette),
     TAFSIR(Res.string.study_tafsir_mode_toggle, Res.drawable.ic_reader_tafsir, directional = true),
     PRACTICE(Res.string.practice_enter, Res.drawable.ic_visibility_off),
+    LISTENING(Res.string.listening_mode, Res.drawable.ic_headphones),
     ;
 
     companion object {

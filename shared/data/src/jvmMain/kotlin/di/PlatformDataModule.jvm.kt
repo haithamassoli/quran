@@ -18,6 +18,10 @@ import java.io.File
 
 internal actual fun platformDataModule(): Module =
     module {
+        single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
+            val directory: suspend () -> String = { File(appDataDirectory(), "recitations").absolutePath }
+            directory
+        }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { File(appDataDirectory(), SETTINGS_FILE_NAME).absolutePath } }
         // QURAN_PACK_DIR (system property or environment variable) names the pack; otherwise ~/.quran/quran-data.

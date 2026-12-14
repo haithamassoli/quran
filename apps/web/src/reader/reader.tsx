@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
+  Headphones,
   List,
   Search,
   Settings,
@@ -28,6 +29,7 @@ import { readData } from "./data";
 import {
   loadAyahSheet,
   loadIndexDrawer,
+  loadListening,
   loadPractice,
   loadSearchSheet,
   loadStudySheet,
@@ -42,6 +44,7 @@ import { useTafsir } from "./study/choices";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
+const Listening = dynamic(loadListening);
 const Practice = dynamic(loadPractice);
 const StudySheet = dynamic(loadStudySheet);
 const TafsirPicker = dynamic(loadTafsirPicker);
@@ -120,7 +123,12 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   );
 }
 
-const modes = { reading: BookOpen, tafsir: BookOpenText, practice: GraduationCap };
+const modes = {
+  reading: BookOpen,
+  tafsir: BookOpenText,
+  practice: GraduationCap,
+  listening: Headphones,
+};
 type Mode = keyof typeof modes;
 type Overlay =
   | "index"
@@ -179,7 +187,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     change(value);
     show(true);
     close();
-    if (value !== "practice") remember("reader-mode", value);
+    if (value === "reading" || value === "tafsir") remember("reader-mode", value);
   }
   const goTo: GoTo = (n, key) => {
     if (n < 1 || n > 604) return;
@@ -222,9 +230,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       )
         return;
       if (e.key === "Escape") {
-        if (mode === "practice") choose("reading");
+        if (mode === "practice" || mode === "listening") choose("reading");
         else show(true);
       }
+      if (mode === "listening") return;
       if (e.key === "ArrowLeft") goTo(firstPage(pending.current) + step);
       if (e.key === "ArrowRight") goTo(firstPage(pending.current) - step);
       if (mode !== "practice" && e.key === "/") {
@@ -249,6 +258,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     onWord,
     onToggle: toggle,
   };
+  if (mode === "listening") {
+    return <Listening catalog={catalog} page={page} onExit={() => choose("reading")} />;
+  }
   const ModeIcon = modes[mode];
   return (
     <div className={`reader ${prefs.black ? "black-paper" : ""}`}>

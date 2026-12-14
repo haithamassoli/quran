@@ -15,6 +15,7 @@ web strings in `apps/web/messages/ar.json`.
 | --- | --- |
 | `shared/ui/.../designsystem/theme` | every native screen below, in the three native themes |
 | `shared/ui/.../designsystem/components` | the screens that use the component (search for its name) |
+| `shared/ui/.../listening` | listening mode, system playback controls, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
 | `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
@@ -64,6 +65,17 @@ progress ring and Arabic percentage show determinate progress.
   the pace from ٠٫٥× to ٣× (١× is one page per minute). Tap the page to hide or show the bars during playback.
   Pause with «إيقاف التمرير التلقائي» or drag the page. Opening search, the index, a sheet or another screen
   stops scrolling, as does reaching the bottom of page 604. Playback never starts on its own.
+- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». Play the centred ayah, check its glow and the
+  transition at the end, and scroll a long ayah such as 2:282. Drag the slider or step between ayahs.
+  Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
+  its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
+  next one. The end of «الناس» stops playback. Back exits and stops, while locking the screen or going
+  Home keeps playing. System media controls and headphones skip whole surahs.
+  - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes.
+  - «التلاوات المحفوظة» downloads all 6,236 ayahs of a reciter. Interrupt, resume, test offline, then
+    confirm removal. The 100 recent clips are kept separately.
+  - «خلفية الاستماع» remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours follow
+    approximate prayer times for the time zone's reference city, without requesting device location.
 - **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
@@ -218,6 +230,11 @@ Use a production server for the offline checks.
   drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Escape exits practice. The browser stores personal data locally.
+- **Listening.** «وضع القراءة» › «وضع الاستماع» has the same dial, per-surah resume, six voices,
+  sleep timer and four backgrounds as the native app. Exit with Back in the player or Escape. Check
+  lock-screen controls in a browser supporting Media Session. Downloading a reciter also prepares
+  the reader for offline use in production. Test a reload with no connection and check the recent
+  clip cache separately from the saved reciter.
 - **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option
   in dark mode, and «ورقي». Check topic shading, screen wake lock and memorization defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

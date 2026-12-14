@@ -21,6 +21,11 @@ import org.koin.dsl.module
 
 internal actual fun platformDataModule(): Module =
     module {
+        single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
+            val path = get<Context>().noBackupFilesDir.resolve("recitations").absolutePath
+            val directory: suspend () -> String = { path }
+            directory
+        }
         single { TajweedFonts(get<Context>().cacheDir.absolutePath) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder(context = get()) }
         single {

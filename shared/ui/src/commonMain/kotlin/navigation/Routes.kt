@@ -30,6 +30,9 @@ internal data object TafsirManagerRoute : Route
 internal data object TafsirPickerRoute : Route
 
 @Serializable
+internal data object ListeningRoute : Route
+
+@Serializable
 internal data object SettingsRoute : Route
 
 @Serializable
@@ -45,6 +48,7 @@ internal val navSavedStateConfiguration =
                     subclass(TafsirRoute::class, TafsirRoute.serializer())
                     subclass(TafsirManagerRoute::class, TafsirManagerRoute.serializer())
                     subclass(TafsirPickerRoute::class, TafsirPickerRoute.serializer())
+                    subclass(ListeningRoute::class, ListeningRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }

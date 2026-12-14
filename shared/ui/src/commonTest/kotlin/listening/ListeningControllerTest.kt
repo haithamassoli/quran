@@ -1,0 +1,152 @@
+package com.haithamassoli.aywabayan.ui.listening
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
+import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TestTimeSource
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ListeningControllerTest {
+    private val library = TestLibrary()
+    private val player = TestPlayer()
+    private val clock = TestTimeSource()
+
+    @Test
+    fun switchingVoiceIgnoresOldCompletionAndResumesEachSurahIndependently() =
+        runTest {
+            assertEquals(reciterIds(), Reciter.entries.map { it.id })
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            val stale = player.end
+            controller.selectReciter(Reciter.ALAFASY)
+            runCurrent()
+            stale()
+            assertEquals("alafasy/2:255", player.path)
+            controller.previousSurah()
+            runCurrent()
+            controller.selectAyah(7)
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertEquals("alafasy/2:255", player.path)
+            controller.pause()
+            controller.play()
+            assertEquals(1, player.resumes)
+            controller.close()
+            runCurrent()
+            val restored = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            assertFalse(restored.state.value.playing)
+            assertEquals(AyahKey(2, 255), restored.state.value.key)
+            assertEquals(Reciter.ALAFASY, restored.state.value.reciter)
+            restored.previousSurah()
+            runCurrent()
+            assertEquals("alafasy/1:1", player.path)
+        }
+
+    @Test
+    fun allTimedPresetsWaitForThePlayingVerse() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            for (timer in SleepTimer.entries.filter { it.minutes > 0 }) {
+                controller.selectSurah(2)
+                controller.setTimer(timer)
+                runCurrent()
+                clock += (timer.minutes - 1).minutes
+                assertEquals(1, controller.remainingMinutes())
+                player.end()
+                runCurrent()
+                val verse = controller.state.value.key.ayah
+                clock += 2.minutes
+                assertEquals(0, controller.remainingMinutes())
+                assertTrue(controller.state.value.playing)
+                player.end()
+                runCurrent()
+                assertFalse(controller.state.value.playing)
+                assertEquals(verse + 1, controller.state.value.key.ayah)
+                assertEquals(SleepTimer.OFF, controller.state.value.timer)
+            }
+        }
+
+    @Test
+    fun surahTimerResetsAtTheLastAyah() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectAyah(7)
+            controller.setTimer(SleepTimer.END_SURAH)
+            controller.play()
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertFalse(controller.state.value.playing)
+            assertEquals(AyahKey(1, 1), controller.state.value.key)
+        }
+}
+
+private class TestLibrary : ListeningLibrary {
+    private var saved = ListeningPreferences()
+
+    override suspend fun restore() = saved
+
+    override suspend fun save(preferences: ListeningPreferences) {
+        saved = preferences
+    }
+
+    override suspend fun downloaded(reciter: String) = 0
+
+    override suspend fun remove(reciter: String) = Unit
+
+    override suspend fun download(
+        reciter: String,
+        progress: suspend (Int) -> Unit,
+    ) = Unit
+
+    override suspend fun clip(
+        reciter: String,
+        key: AyahKey,
+    ) = "$reciter/$key"
+}
+
+private class TestPlayer : PlatformPlayer {
+    var path = ""
+    var end: () -> Unit = {}
+    var resumes = 0
+
+    override fun prepare(
+        title: String,
+        artist: String,
+    ) = Unit
+
+    override fun play(
+        path: String,
+        onStarted: () -> Unit,
+        onEnded: () -> Unit,
+        onError: () -> Unit,
+    ) {
+        this.path = path
+        end = onEnded
+        onStarted()
+    }
+
+    override fun pause() = Unit
+
+    override fun resume() {
+        resumes++
+    }
+
+    override fun stop() = Unit
+}

@@ -32,6 +32,10 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يستخدم التسميع الميكروفون لمتابعة تلاوتك وتنبيهك إلى أخطاء الحفظ. يُعالَج الصوت على جهازك فقط.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

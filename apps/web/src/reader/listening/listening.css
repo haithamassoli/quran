@@ -1,0 +1,320 @@
+/* The horizon sits below the text. Dark foreground hills hold the controls in every sky. */
+.reader.listening {
+  --pearl: #fff7de;
+  --gold: #ffda93;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  text-align: center;
+  color: var(--pearl);
+  background: linear-gradient(var(--zenith), var(--sky) 48%, var(--horizon) 69%, var(--zenith) 80%);
+}
+.listening :focus-visible {
+  outline-color: var(--gold);
+  outline-offset: -2px;
+}
+.listen-swatch {
+  width: 3.75rem;
+  height: 2.5rem;
+  border-radius: 0.625rem;
+  background: linear-gradient(155deg, var(--zenith), var(--sky) 52%, var(--horizon));
+}
+.listen-landscape,
+.listen-landscape::after,
+.listening::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.listen-landscape::after {
+  content: "";
+  background: linear-gradient(transparent 49%, #06122144 62%, #050e20bb 80%, #03091bdb);
+}
+.listen-hills {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: 47%;
+}
+.listen-sun {
+  position: absolute;
+  inset-inline-start: 16%;
+  top: 60%;
+  translate: 0 -50%;
+  height: clamp(3rem, 9vmin, 6rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff1cb;
+  box-shadow:
+    0 0 2rem #fff1cba1,
+    0 0 6rem 2rem #ffde8c75;
+}
+/* Long passages can extend down to the horizon, especially on a small screen. */
+.listening:has([data-length="medium"], [data-length="long"]) .listen-sun {
+  visibility: hidden;
+}
+.listening:has([data-length="medium"], [data-length="long"]) .listen-landscape::after {
+  z-index: 0;
+  background: linear-gradient(transparent 12%, #06122173 45%, #061221a6 67%, transparent 85%);
+}
+.listening[data-scene="aurora"]::before {
+  content: "";
+  background:
+    radial-gradient(ellipse 55% 105% at 94% -16%, transparent 50%, #52edc842 60%, transparent 74%),
+    radial-gradient(ellipse 54% 90% at 6% -11%, transparent 52%, #42f9ba54 66%, transparent 82%),
+    radial-gradient(ellipse 88% 70% at 83% 3%, transparent 56%, #a398ff38 75%, transparent 90%);
+}
+.listening[data-scene="ink"]::before {
+  content: "";
+  background: radial-gradient(ellipse, transparent, #0009);
+}
+.listening header,
+.listening button,
+.listen-transport,
+.listen-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.listening button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-radius: 99rem;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.listening header {
+  justify-content: space-between;
+  padding: clamp(0.5rem, 2.5vh, 2rem) clamp(0.65rem, 4vw, 4rem);
+}
+.listening :where(header) button {
+  padding-inline: 0.625rem;
+  font-size: 0.94rem;
+}
+.listening :where(header) button:where([aria-pressed="true"]) {
+  color: var(--gold);
+}
+.listening button:where(:enabled:hover) {
+  background-color: #ffffff16;
+}
+.listen-title h1 {
+  font-size: clamp(2.1rem, 5vh, 3.5rem);
+  line-height: 1.6;
+}
+.listen-title button {
+  margin: auto;
+  padding-inline: 0.875rem;
+  color: #ffefd5;
+}
+.listen-verse {
+  min-height: 0;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: max(1.2rem, 6vw);
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff40 transparent;
+  color: #e0e2e8;
+  text-shadow: 0 2px 9px #0a1935a8;
+}
+.listen-verse p {
+  margin: auto;
+  max-width: 65rem;
+  font-size: clamp(2.1rem, min(6.5vh, 7vw), 4.6rem);
+  line-height: 2;
+  text-wrap: balance;
+  padding-block: 0.35em;
+  animation: listen-arrive 0.48s ease-out;
+  transition:
+    color 0.55s,
+    text-shadow 0.55s;
+}
+.listen-verse p[data-length="medium"] {
+  font-size: clamp(1.75rem, min(4.5vh, 5vw), 3rem);
+}
+.listen-verse p[data-length="long"] {
+  font-size: clamp(1.5rem, min(3.5vh, 4vw), 2.1rem);
+}
+.listening[data-playing="true"] .listen-verse p {
+  color: white;
+  text-shadow:
+    0 2px 5px #041634,
+    0 0 0.3em #ffefb8a1,
+    0 0 0.7em #ffe299bd,
+    0 0 1.4em #ffe199a8;
+}
+@keyframes listen-arrive {
+  from {
+    opacity: 0.3;
+    translate: 0 0.4em;
+  }
+}
+.listen-controls {
+  display: grid;
+  justify-items: center;
+  gap: clamp(0.5rem, 2vh, 1.6rem);
+  min-width: 0;
+  padding-block: 1rem clamp(0.75rem, 3vh, 2rem);
+  text-shadow: 0 1px 6px #000;
+  background: linear-gradient(transparent, #04112454 27%, #040d2190);
+}
+.listen-controls [role="alert"] {
+  background-color: #081630a8;
+  padding: 0.35rem 1rem;
+  border-radius: 0.85rem;
+}
+.listen-progress {
+  flex-direction: column;
+  font-size: 0.9rem;
+  gap: 0;
+  width: min(25rem, 76vw);
+  text-shadow:
+    0 1px 4px #000,
+    0 0 12px #06142d;
+}
+.listen-progress input {
+  width: 100%;
+  height: 1.75rem;
+  appearance: none;
+  background: linear-gradient(#ffffff78 0 0) center / 100% 2px no-repeat;
+  accent-color: var(--gold);
+}
+.listen-progress input::-webkit-slider-thumb {
+  appearance: none;
+  height: 0.85rem;
+  width: 0.85rem;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 0.28rem #ffdb932a;
+}
+.listen-transport {
+  gap: clamp(0.5rem, 2.5vw, 1.8rem);
+}
+.listen-transport button svg {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+.listen-transport button.listen-play {
+  width: clamp(3.5rem, 8.5vh, 5rem);
+  aspect-ratio: 1;
+  background: var(--pearl);
+  color: #101929;
+  box-shadow:
+    0 0 0 0.35rem #fff7de1f,
+    0 8px 26px #0414244d;
+}
+.listen-transport button.listen-play:hover {
+  background: var(--gold);
+}
+.listen-dial {
+  --station: clamp(6.35rem, 17vw, 8.25rem);
+  position: relative;
+  width: min(100vw, 57rem);
+  mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent);
+}
+.listen-dial::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% - 1px);
+  top: 0.25rem;
+  width: 2px;
+  height: 1.9rem;
+  background: var(--gold);
+  box-shadow: 0 0 12px 1px #ffc67485;
+  z-index: 1;
+  pointer-events: none;
+}
+.listen-dial nav {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-inline: calc(50% - var(--station) / 2);
+}
+.listen-dial button {
+  position: relative;
+  flex: 0 0 var(--station);
+  flex-direction: column;
+  scroll-snap-align: center;
+  padding-top: 2.3rem;
+  gap: 0;
+  font-size: 1rem;
+  border-radius: 0.5rem;
+  color: #e2e4ec;
+}
+.listen-dial button::before {
+  content: "";
+  position: absolute;
+  inset: 0.6rem 0 auto;
+  height: 1.2rem;
+  background:
+    linear-gradient(currentColor 0 0) center / 1px 100% no-repeat,
+    linear-gradient(90deg, currentColor 1px, transparent 1px) center / 10% 45% repeat-x;
+  opacity: 0.47;
+}
+.listen-dial button span {
+  font-size: 0.8rem;
+  opacity: 0.83;
+}
+.listen-dial button[aria-current="true"] {
+  color: var(--gold);
+  font-weight: 600;
+}
+@media (height < 660px) {
+  .listening header {
+    padding-block: 0.3rem;
+  }
+  .listen-sun {
+    visibility: hidden;
+  }
+  .listen-title h1 {
+    font-size: 1.75rem;
+  }
+  .listen-controls {
+    gap: 0.5rem;
+    padding-block: 0.4rem;
+  }
+  .listen-dial button span {
+    display: none;
+  }
+}
+@media (height < 510px) {
+  .listen-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+  }
+  .listen-title button {
+    margin: 0;
+  }
+  .listen-verse p {
+    font-size: 1.5rem;
+  }
+  .listen-controls {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding-inline: 1rem;
+  }
+  .listen-progress {
+    width: 85%;
+  }
+  .listen-dial {
+    grid-column: 1 / -1;
+    width: min(90vw, 57rem);
+  }
+  .listen-controls [role="alert"] {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listening *,
+  .listening ::before {
+    animation: none;
+    transition: none;
+  }
+}

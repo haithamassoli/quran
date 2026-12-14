@@ -28,6 +28,15 @@ import platform.Foundation.NSUserDomainMask
 
 internal actual fun platformDataModule(): Module =
     module {
+        single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
+            var excluded = false
+            val directory: suspend () -> String = {
+                val path = "${applicationSupportDirectory()}/recitations"
+                if (!excluded) excluded = excludeFromBackup(path)
+                path
+            }
+            directory
+        }
         single { TajweedFonts(NSTemporaryDirectory()) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }

@@ -74,6 +74,7 @@ fun ReaderScreen(
     onOpenSettings: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onOpenTafsirPicker: () -> Unit,
+    onOpenListening: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ReaderViewModel> { parametersOf(initialPage) }
@@ -82,7 +83,7 @@ fun ReaderScreen(
     // The app shows the reader only once the data pack is ready; until the last read page has been read, which
     // takes a moment, the empty page background stands in.
     Box(modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.quranBackground)) {
-        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker) }
+        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker, onOpenListening) }
     }
 }
 
@@ -93,6 +94,7 @@ private fun Reader(
     onOpenSettings: () -> Unit,
     onOpenTafsir: (AyahKey) -> Unit,
     onOpenTafsirPicker: () -> Unit,
+    onOpenListening: () -> Unit,
 ) {
     val images = koinInject<PackImageCache>()
     val logger = koinInject<Logger>()
@@ -207,6 +209,7 @@ private fun Reader(
                     openSearch = { searching = true },
                     onOpenSettings,
                     onOpenTafsirPicker,
+                    onOpenListening,
                     viewModel::setPageMode,
                     togglePractice = { practicing = !practicing },
                     navigateToPage,
@@ -363,6 +366,7 @@ private fun BoxScope.ReaderControls(
     openSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
+    onOpenListening: () -> Unit,
     setPageMode: (PageMode) -> Unit,
     togglePractice: () -> Unit,
     navigateToPage: (Int) -> Unit,
@@ -373,6 +377,7 @@ private fun BoxScope.ReaderControls(
             ReaderMode.TAJWEED -> setPageMode(PageMode.TAJWEED)
             ReaderMode.READING -> setPageMode(PageMode.READING)
             ReaderMode.PRACTICE -> togglePractice()
+            ReaderMode.LISTENING -> onOpenListening()
         }
     }
     ReaderTopBar(
