@@ -121,6 +121,26 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.locator(".mushaf")).toHaveCount(3);
 });
 
+test("retrying a failed search jump keeps the selected ayah", async ({ page }) => {
+  await reader(page);
+  await page.route("**/api/mushaf/search?*", (route) =>
+    route.fulfill({
+      json: {
+        total: 1,
+        ayahs: [{ surah: 1, ayah: 1, key: 1001, page: 50, text: "نتيجة البحث", section: 1 }],
+      },
+    }),
+  );
+  await page.route("**/api/mushaf/page/50", (route) => route.abort(), { times: 1 });
+  await page.goto("/surah/1");
+  await button(page, "البحث").click();
+  await page.getByRole("textbox").fill("١:١");
+  await page.getByText("نتيجة البحث").click();
+  await button(page, "إعادة المحاولة").click();
+  await expect(page.locator("[data-page='50']")).toBeVisible();
+  await expect(page).toHaveURL(/#ayah-1001$/);
+});
+
 test("a missing line fails the whole page until retry succeeds", async ({ page }) => {
   await reader(page);
   await page.route("**/api/mushaf/lines/1/8.png", (route) => route.abort(), { times: 1 });

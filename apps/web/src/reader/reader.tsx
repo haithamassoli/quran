@@ -156,7 +156,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const t = useTranslations("Reader");
   const { catalog } = initial;
   const [page, setPage] = useState(initial.page);
-  const [error, setError] = useState<number>();
+  const [error, setError] = useState<Parameters<GoTo>>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
   const [zoomed, zoom] = useState(
@@ -175,7 +175,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const first = firstPage(page.page);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
-  const pending = useRef(page.page);
+  const pending = useRef<Parameters<GoTo>>([page.page]);
   const touch = useRef({ x: 0, y: 0 });
   const visible = mode !== "reading" || bars;
   const toggle = () => {
@@ -191,12 +191,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   }
   const goTo: GoTo = (n, key) => {
     if (n < 1 || n > 604) return;
-    pending.current = n;
+    // Two searches can address different ayahs on the same page. Only the latest request may finish.
+    const target: Parameters<GoTo> = [n, key];
+    pending.current = target;
     setError(undefined);
     close();
     loadPage(n).then(
       (next) => {
-        if (pending.current !== n) return;
+        if (pending.current !== target) return;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
         if (location.hash !== hash) window.history.replaceState(null, "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
@@ -205,7 +207,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         if (key) show(false);
       },
       () => {
-        if (pending.current === n) setError(n);
+        if (pending.current === target) setError(target);
       },
     );
   };
@@ -234,8 +236,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         else show(true);
       }
       if (mode === "listening") return;
-      if (e.key === "ArrowLeft") goTo(firstPage(pending.current) + step);
-      if (e.key === "ArrowRight") goTo(firstPage(pending.current) - step);
+      if (e.key === "ArrowLeft") goTo(firstPage(pending.current[0]) + step);
+      if (e.key === "ArrowRight") goTo(firstPage(pending.current[0]) - step);
       if (mode !== "practice" && e.key === "/") {
         e.preventDefault();
         open("search");
@@ -348,7 +350,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         </div>
       )}
       {error ? (
-        <Retry retry={() => goTo(error)} />
+        <Retry retry={() => goTo(...error)} />
       ) : mode === "practice" ? (
         <Practice
           key={page.page}
