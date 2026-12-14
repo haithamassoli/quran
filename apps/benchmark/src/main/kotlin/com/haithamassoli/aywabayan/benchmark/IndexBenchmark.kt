@@ -4,7 +4,6 @@ import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.uiautomator.By
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +20,7 @@ class IndexBenchmark {
             packageName = PACKAGE,
             metrics = listOf(FrameTimingMetric()),
             compilationMode = CompilationMode.Full(),
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)
@@ -29,14 +28,10 @@ class IndexBenchmark {
                 device.openIndex()
             },
         ) {
-            // Each list is found by its juz headers («الجزء الأول» ...), which both lists have wherever they are scrolled.
-            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
-            device.find(By.text(QUARTERS)).click()
-            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
+            device.flingIndexLists(FLINGS)
         }
 
     private companion object {
         const val FLINGS = 3
-        const val JUZ_HEADER = "الجزء"
     }
 }

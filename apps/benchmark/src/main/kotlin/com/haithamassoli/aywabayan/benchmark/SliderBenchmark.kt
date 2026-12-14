@@ -23,7 +23,7 @@ class SliderBenchmark {
             packageName = PACKAGE,
             metrics = listOf(FrameTimingMetric()),
             compilationMode = CompilationMode.Full(),
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)

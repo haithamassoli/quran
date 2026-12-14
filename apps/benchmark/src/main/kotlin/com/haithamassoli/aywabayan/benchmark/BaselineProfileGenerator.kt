@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.benchmark
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Rule
@@ -52,14 +51,12 @@ class BaselineProfileGenerator {
 
             // The index drawer: the surah list, then the quarter list.
             device.openIndex()
-            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
-            device.find(By.text(QUARTERS)).click()
-            device.flingList(inside = By.textStartsWith(JUZ_HEADER), times = FLINGS)
+            device.flingIndexLists(FLINGS)
             device.pressBack()
             device.waitForIdle()
 
             // The search: thousands of ayah results with their highlighted Quran text.
-            device.search(SEARCH_QUERY, resultText = AYAHS_SECTION)
+            device.searchAyahs()
             device.flingScreen(times = FLINGS)
             device.pressBack()
             device.waitForIdle()
@@ -95,10 +92,5 @@ class BaselineProfileGenerator {
         /** From the middle of the slider's track towards its right end, where page 1 is. */
         const val SLIDER_FROM = 0.5f
         const val SLIDER_TO = 0.7f
-        const val JUZ_HEADER = "الجزء"
-        const val SEARCH_QUERY = "من"
-
-        /** The header of the ayah results, «الآيات (…)» (strings_search.xml). */
-        const val AYAHS_SECTION = "الآيات"
     }
 }

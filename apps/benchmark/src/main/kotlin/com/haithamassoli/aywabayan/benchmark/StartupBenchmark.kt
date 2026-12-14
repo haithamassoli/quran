@@ -40,7 +40,7 @@ class StartupBenchmark {
             metrics = listOf(StartupTimingMetric(), TraceSectionMetric("decodePage", TraceSectionMetric.Mode.Sum)),
             compilationMode = compilationMode,
             startupMode = StartupMode.COLD,
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 if (!prepared) {
                     // Once: the first launch after an install copies the databases, which is not what is measured,
