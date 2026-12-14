@@ -85,6 +85,10 @@ internal class AndroidReminders(
         reminderWork { app.previewNotification(sound, kind, overSilent) }
     }
 
+    override fun showTasbih(visible: Boolean) {
+        // iOS only. Without a report the settings never offer it here.
+    }
+
     override fun requestPermission() {
         permissions?.request()
     }

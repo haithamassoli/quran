@@ -35,6 +35,8 @@ class OverSilentTest {
         override fun openBackgroundSettings() = Unit
 
         override fun incrementTasbih() = Unit
+
+        override fun showTasbih(visible: Boolean) = Unit
     }
 
     private val host = Host().also { Reminders.attach(it, "") }

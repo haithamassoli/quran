@@ -113,3 +113,30 @@ internal fun SettingsSwitchRow(
         Text(title)
     }
 }
+
+/** A switch this phone cannot offer, with the reason. */
+@Composable
+internal fun UnavailableSwitchRow(
+    title: String,
+    reason: String,
+    shapes: ListItemShapes,
+) {
+    SegmentedListItem(
+        onClick = {},
+        enabled = false,
+        shapes = shapes,
+        modifier =
+            Modifier.semantics {
+                role = Role.Switch
+                toggleableState = ToggleableState.Off
+            },
+        colors = settingsItemColors(),
+        supportingContent = {
+            // The reason has to stay readable while the switch it explains is dimmed.
+            Text(reason, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f))
+        },
+        trailingContent = { Switch(checked = false, onCheckedChange = null, enabled = false) },
+    ) {
+        Text(title)
+    }
+}

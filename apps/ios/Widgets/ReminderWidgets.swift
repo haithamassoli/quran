@@ -9,6 +9,7 @@ struct ReminderWidgets: WidgetBundle {
         DuaWidget()
         if #available(iOSApplicationExtension 17.0, *) {
             TasbihWidget()
+            WorshipActivityWidget()
         }
     }
 }
@@ -139,9 +140,13 @@ extension View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .reminderBackground()
             .widgetURL(ReminderRoute.url)
-            .environment(\.layoutDirection, .rightToLeft)
+            .arabicReminder()
+    }
+
+    func arabicReminder(westernDigits: Bool = TasbihStore.westernDigits) -> some View {
+        environment(\.layoutDirection, .rightToLeft)
             .environment(
-                \.locale, Locale(identifier: TasbihStore.westernDigits ? "ar_JO@numbers=latn" : "ar_JO@numbers=arab")
+                \.locale, Locale(identifier: westernDigits ? "ar_JO@numbers=latn" : "ar_JO@numbers=arab")
             )
     }
 

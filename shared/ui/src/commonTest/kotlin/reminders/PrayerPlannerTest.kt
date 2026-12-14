@@ -181,4 +181,17 @@ class PrayerPlannerTest {
         val plain = planner(all).events(midnight, 7)
         assertEquals(plain, events.map { it.copy(overSilent = false) })
     }
+
+    @Test
+    fun theLockScreenGetsThePrayersAheadAcrossMidnight() {
+        // 16:00 in Amman: Maghrib and Isha are left today.
+        val ahead = planner(ReminderSettings()).upcoming(millis("2026-12-14T13:00:00Z"), 4)
+        assertEquals("label %1\$s", ahead.city)
+        assertEquals(listOf("Maghrib", "Isha", "Fajr", "Dhuhr"), ahead.prayers.map { it.name })
+        // A prayer that has just begun is no longer ahead.
+        val next = planner(ReminderSettings()).upcoming(ahead.prayers.first().atMillis, 1)
+        assertEquals("Isha", next.prayers.single().name)
+        assertEquals(emptyList(), planner(ReminderSettings()).upcoming(midnight, 0).prayers)
+        assertTrue(!readSettings("""{"city":"London"}""").livePrayer)
+    }
 }

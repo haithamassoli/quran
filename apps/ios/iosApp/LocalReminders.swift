@@ -24,6 +24,10 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             Self.shared.refresh()
         }
         Reminders.shared.alarms.report(access: alarmAccess)
+        if #available(iOS 17.0, *) {
+            WorshipActivities.report()
+            WorshipActions.refill = { await Self.shared.refresh().value }
+        }
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
     }
 
@@ -84,6 +88,11 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         WidgetCenter.shared.reloadTimelines(ofKind: TasbihStore.kind)
     }
 
+    func showTasbih(visible: Bool) {
+        guard #available(iOS 17.0, *) else { return }
+        Task { await WorshipActivities.showTasbih(visible) }
+    }
+
     func preview(sound: String, kind: ReminderKind, overSilent: Bool) {
         let body = "تجربة الإشعار"
         let delivery = ReminderDelivery(sound: sound, kind: kind, overSilent: overSilent)
@@ -140,7 +149,11 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
                     reminderLog.error("Could not update widget schedule: \(error)")
                 }
             }
-            await schedule(plan.alerts)
+            var expiry: Date?
+            if #available(iOS 26.0, *) { expiry = await WorshipActivities.replace(with: plan.prayers) }
+            if #available(iOS 17.0, *) { WorshipActivities.report() }
+            guard !Task.isCancelled else { return }
+            await schedule(plan.alerts, expiry: expiry)
         }
         update = task
         return task
@@ -155,7 +168,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         }
     }
 
-    private func schedule(_ alerts: [ReminderAlert]) async {
+    private func schedule(_ alerts: [ReminderAlert], expiry: Date?) async {
         let pending = await center.pendingNotificationRequests()
         guard !Task.isCancelled else { return }
         let own = pending.filter { $0.identifier.hasPrefix(ReminderAlert.prefix) }
@@ -171,7 +184,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         let stale = own.map(\.identifier).filter { !identifiers.contains($0) }
         if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }
 
-        await requestRefill(last: upcoming.last?.date)
+        await requestRefill(last: upcoming.last?.date, expiry: expiry)
         for alert in notified {
             guard !Task.isCancelled else { return }
             guard alert.date > .now, !own.contains(where: alert.matches) else { continue }
@@ -188,13 +201,15 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
     }
 
     // A refresh is best effort. If iOS declines it, the next foreground transition replenishes the queue.
-    private func requestRefill(last: Date?) async {
-        guard let last else {
+    // The same refresh removes the card of a prayer that is over.
+    private func requestRefill(last: Date?, expiry: Date?) async {
+        let refill = last.map { Date(timeIntervalSinceNow: max(6 * 3600, $0.timeIntervalSinceNow / 2)) }
+        guard let next = [refill, expiry].compactMap(\.self).min() else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: Self.refreshID)
             return
         }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshID)
-        request.earliestBeginDate = Date(timeIntervalSinceNow: max(6 * 3600, last.timeIntervalSinceNow / 2))
+        request.earliestBeginDate = next
         do {
             if #available(iOS 27.0, *) {
                 try await BGTaskScheduler.shared.submitTaskRequest(request)

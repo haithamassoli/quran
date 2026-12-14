@@ -6,8 +6,11 @@ import UserNotifications
 /// a change late in the evening, or enabling only Friday reminders, still fills the rolling window.
 struct ReminderPlan: Sendable {
     static let limit = 60
+    /// One card for each prayer until the same time tomorrow. iOS may take fewer: it limits the cards of an app.
+    static let activityLimit = 5
     let alerts: [ReminderAlert]
     let widgetData: Data?
+    let prayers: [LivePrayer]
 
     static func make(enabled: Bool) async -> Self {
         await Task.detached(priority: .utility) {
@@ -27,8 +30,15 @@ struct ReminderPlan: Sendable {
                     delivery: ReminderDelivery(sound: event.sound, kind: event.kind, overSilent: event.overSilent)
                 )
             }
-            return Self(alerts: alerts, widgetData: widgetSnapshot(now: now))
+            return Self(alerts: alerts, widgetData: widgetSnapshot(now: now), prayers: livePrayers(now: now))
         }.value
+    }
+
+    private static func livePrayers(now: Int64) -> [LivePrayer] {
+        let live = Reminders.shared.activities.prayers(nowMillis: now, count: Int32(activityLimit))
+        return live.prayers.map {
+            .init(name: $0.name, time: $0.time, city: live.city, date: Date(milliseconds: $0.atMillis))
+        }
     }
 
     // Re-use the cache across foreground transitions, sound changes and permission dialogs. Only a
