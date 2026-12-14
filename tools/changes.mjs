@@ -10,10 +10,7 @@
 // checked by everything until a rule says otherwise. Plain Node, no dependencies.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
-export const AREAS = ["web", "kotlin", "ios", "tools", "swift", "workflows"];
+import { readFileSync } from "node:fs";
 
 // The CI workflow, and the rules below, can change what any job does.
 const EVERYTHING = [/^\.github\/workflows\/ci\.yml$/, /^tools\/changes\.mjs$/];
@@ -63,6 +60,8 @@ const RULES = {
   // Every workflow, and the actionlint and zizmor configuration.
   workflows: [/^\.github\//],
 };
+
+export const AREAS = Object.keys(RULES);
 
 // Paths no CI job reads, once the rules above have had their say (a JSON file under .vscode is still linted).
 // The public-files and rtl jobs run on every change, so they cover their own scripts. The tools/perf scripts
@@ -128,9 +127,8 @@ export function git(args, cwd, env = process.env) {
 // --no-renames lists both the old and the new path of a moved file.
 const splitNul = (output) => output.split("\0").filter(Boolean);
 
-/** Files changed between two commits. */
-function diffFiles(from, to) {
-  return splitNul(git(["diff", "-z", "--no-renames", "--name-only", from, to]));
+function diffFiles(args, cwd, env) {
+  return splitNul(git(["diff", "-z", "--no-renames", "--name-only", ...args], cwd, env));
 }
 
 /**
@@ -149,8 +147,7 @@ export function localChanges(base, cwd, env = process.env) {
       `Cannot find the merge base of HEAD and ${base}. Fetch it (git fetch origin) or pass --base <ref>.\n${error.message}`,
     );
   }
-  const names = (...args) =>
-    splitNul(git(["diff", "-z", "--no-renames", "--name-only", ...args], cwd, env));
+  const names = (...args) => diffFiles(args, cwd, env);
   const workingTree = names(mergeBase);
   const index = names("--cached", mergeBase);
   const untracked = splitNul(git(["ls-files", "-z", "--others", "--exclude-standard"], cwd, env));
@@ -165,11 +162,11 @@ export function localChanges(base, cwd, env = process.env) {
 // computed every area runs, so a failure here can only cost time, never skip a job.
 function ciChanges() {
   const event = process.env.GITHUB_EVENT_NAME;
-  if (event === "pull_request") return diffFiles("HEAD^1", "HEAD");
+  if (event === "pull_request") return diffFiles(["HEAD^1", "HEAD"]);
   const before = process.env.BEFORE_SHA ?? "";
   if (event === "push" && /^[0-9a-f]{40}$/.test(before) && !/^0+$/.test(before)) {
     git(["fetch", "--no-tags", "--depth=1", "origin", before]);
-    return diffFiles(before, "HEAD");
+    return diffFiles([before, "HEAD"]);
   }
   throw new Error(`no commit to compare with for a ${event || "local"} run`);
 }
@@ -231,11 +228,4 @@ function main(argv) {
   return 2;
 }
 
-// Run as a script, not imported. Compared as real paths: a checkout reached through a symlink (macOS /tmp, some
-// runners) must still run, or CI would get no output and skip every job.
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-) {
-  process.exitCode = main(process.argv.slice(2));
-}
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));
