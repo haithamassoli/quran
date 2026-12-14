@@ -443,10 +443,11 @@ class DefaultDownloadedTafsirRepositoryTest {
             val repository = application.repository()
             files.hold(JALALAYN)
 
-            val download = launch { runCatching { repository.download(JALALAYN) } }
+            val download = launch { repository.download(JALALAYN) }
             files.awaitCopyStarted(JALALAYN)
             application.cancel()
             download.join()
+            assertTrue(download.isCancelled)
 
             assertEquals(TafsirDownloadState.NotDownloaded, repository.stateOf(JALALAYN))
             assertFalse(installed(JALALAYN).exists())

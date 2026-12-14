@@ -32,33 +32,28 @@ fun searchSurahs(query: String): List<SurahInfo> {
 private class SearchEntry(
     val surah: SurahInfo,
 ) {
-    val arabic: String = ArabicNormalizer.normalize(surah.nameArabic)
-    val arabicCompact: String = arabic.withoutSpaces()
-    val name: String = surah.nameTransliterated.foldLatin()
-    val nameCompact: String = name.withoutSpaces()
+    val arabic: String = ArabicNormalizer.normalize(surah.nameArabic).withoutSpaces()
+    val name: String = surah.nameTransliterated.foldLatin().withoutSpaces()
     val meaning: String = surah.nameEnglish.foldLatin()
 }
 
 private val entries: List<SearchEntry> by lazy { Surahs.all.map(::SearchEntry) }
 
 // "سورة" after normalisation.
-private const val SURAH_WORD_ARABIC = "سوره"
+private val SURAH_WORDS_ARABIC = listOf("سوره")
 private val SURAH_WORDS_LATIN = listOf("surah", "sura", "surat")
 
 private fun searchArabic(query: String): List<SurahInfo> {
-    val needle = ArabicNormalizer.normalize(query).withoutLeadingWord(listOf(SURAH_WORD_ARABIC))
+    val needle = ArabicNormalizer.normalize(query).withoutLeadingWord(SURAH_WORDS_ARABIC).withoutSpaces()
     if (needle.isEmpty()) return Surahs.all
-    val compact = needle.withoutSpaces()
-    return entries.filter { needle in it.arabic || compact in it.arabicCompact }.map(SearchEntry::surah)
+    return entries.filter { needle in it.arabic }.map(SearchEntry::surah)
 }
 
 private fun searchLatin(query: String): List<SurahInfo> {
     val needle = query.foldLatin().withoutLeadingWord(SURAH_WORDS_LATIN)
     if (needle.isEmpty()) return Surahs.all
     val compact = needle.withoutSpaces()
-    return entries
-        .filter { needle in it.name || compact in it.nameCompact || needle in it.meaning }
-        .map(SearchEntry::surah)
+    return entries.filter { compact in it.name || needle in it.meaning }.map(SearchEntry::surah)
 }
 
 /** Lower-cases, drops apostrophe-like marks and turns every other non-alphanumeric run into one space. */

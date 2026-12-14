@@ -24,7 +24,7 @@ class SearchBenchmark {
             packageName = PACKAGE,
             metrics = listOf(MemoryUsageMetric(MemoryUsageMetric.Mode.Last)),
             compilationMode = CompilationMode.Full(),
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)
@@ -39,21 +39,17 @@ class SearchBenchmark {
             packageName = PACKAGE,
             metrics = listOf(FrameTimingMetric()),
             compilationMode = CompilationMode.Full(),
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)
-                device.search(QUERY, resultText = AYAHS_SECTION)
+                device.searchAyahs()
             },
         ) {
             device.flingScreen(times = FLINGS)
         }
 
     private companion object {
-        const val QUERY = "من"
-
-        /** The header of the ayah results, «الآيات (…)» (strings_search.xml). */
-        const val AYAHS_SECTION = "الآيات"
         const val FLINGS = 5
     }
 }

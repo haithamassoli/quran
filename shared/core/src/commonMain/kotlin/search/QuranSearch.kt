@@ -91,7 +91,7 @@ class QuranSearch(
     private fun searchNumber(number: Int): QuranSearchResult =
         QuranSearchResult(
             page = number.takeIf(Mushaf::isValidPage),
-            surahs = searchSurahs(number.toString()),
+            surahs = listOfNotNull(Surahs.get(number)),
             juz = number.takeIf { it in 1..JUZ_COUNT },
             hizb = number.takeIf { it in 1..HIZB_COUNT },
         )

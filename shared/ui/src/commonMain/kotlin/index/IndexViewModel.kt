@@ -9,8 +9,8 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkSlot
 import com.haithamassoli.aywabayan.ui.bookmarks.bookmarkSlots
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -217,15 +217,7 @@ internal class IndexViewModel(
     private suspend fun <T> attempt(
         what: String,
         block: suspend () -> T,
-    ): T? =
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.e(e) { "Could not read the $what" }
-            null
-        }
+    ): T? = attemptOrNull(block) { e -> logger.e(e) { "Could not read the $what" } }
 
     companion object {
         /** How many places آخر القراءات lists. */

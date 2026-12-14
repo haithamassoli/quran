@@ -19,23 +19,9 @@ kotlin {
     android {
         // :shared:core -> com.haithamassoli.aywabayan.core
         namespace = "com.haithamassoli.aywabayan." + project.name
-        compileSdk {
-            version =
-                release(
-                    libs.versions.android.compileSdk
-                        .get()
-                        .toInt(),
-                ) {
-                    minorApiLevel =
-                        libs.versions.android.compileSdkMinor
-                            .get()
-                            .toInt()
-                }
-        }
-        minSdk =
-            libs.versions.android.minSdk
-                .get()
-                .toInt()
+        val sdk = AndroidSdk(libs)
+        compileSdk(sdk.compile)
+        minSdk = sdk.min
 
         lint {
             quranDefaults(layout.projectDirectory, rootProject.layout.projectDirectory)

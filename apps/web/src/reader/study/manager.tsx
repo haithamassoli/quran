@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
+import { createStore } from "../store";
 import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
@@ -10,19 +11,12 @@ import { downloadBook, removeBook } from "./downloads";
 
 // A single queue outlives the sheet. Only the manager subscribes to per-chapter progress.
 type Progress = number | "queued" | "downloadFailed" | "deleteFailed";
-let states: Record<number, Progress> = {};
-const subscribers = new Set<() => void>();
-const subscribe = (callback: () => void) => {
-  subscribers.add(callback);
-  return () => {
-    subscribers.delete(callback);
-  };
-};
+const states = createStore<Record<number, Progress>>({});
 function update(book: number, state?: Progress) {
-  states = { ...states };
-  if (state === undefined) delete states[book];
-  else states[book] = state;
-  for (const callback of subscribers) callback();
+  const next = { ...states.snapshot() };
+  if (state === undefined) delete next[book];
+  else next[book] = state;
+  states.update(next);
 }
 
 let queue = Promise.resolve();
@@ -54,11 +48,7 @@ export function Manager({
 }) {
   const t = useTranslations("Study");
   const [confirm, setConfirm] = useState<number>();
-  const progress = useSyncExternalStore(
-    subscribe,
-    () => states,
-    () => states,
-  );
+  const progress = useSyncExternalStore(states.subscribe, states.snapshot, states.snapshot);
   return (
     <Sheet title={t("manager")} onClose={onClose}>
       <div className="divide-y px-4 pb-4">

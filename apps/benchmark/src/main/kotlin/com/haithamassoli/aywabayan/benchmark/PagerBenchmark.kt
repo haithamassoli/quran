@@ -44,7 +44,7 @@ class PagerBenchmark {
                         TraceSectionMetric(section, TraceSectionMetric.Mode.Sum)
                     },
             compilationMode = CompilationMode.Full(),
-            iterations = iterations(default = 10),
+            iterations = benchmarkIterations,
             setupBlock = {
                 restartReader()
                 device.setTafsirMode(on = false)

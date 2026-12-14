@@ -1,10 +1,12 @@
 package com.haithamassoli.aywabayan.data.pack
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -217,6 +219,27 @@ class InstallingDataPackTest {
 
             assertEquals(listOf(PackDatabase.CORE, PackDatabase.STUDY), fake.installs)
             assertEquals(DataPackState.Ready, pack.state.value)
+        }
+
+    @Test
+    fun aCallerQueuedDuringAnImmediateInstallDoesNotRestartIt() =
+        runTest {
+            lateinit var pack: InstallingDataPack
+            val bundled =
+                object : BundledPack {
+                    override suspend fun read(path: String): ByteArray? {
+                        // Queue the second caller while the first still holds the lock and has yet to publish Ready.
+                        if (fake.reads.isEmpty()) launch(start = CoroutineStart.UNDISPATCHED) { pack.ensureInstalled() }
+                        return fake.read(path)
+                    }
+                }
+            pack = InstallingDataPack(bundled, fake, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+
+            pack.ensureInstalled()
+            runCurrent()
+
+            assertEquals(DataPackState.Ready, pack.state.value)
+            assertEquals(listOf(MANIFEST_FILE_NAME), fake.reads)
         }
 
     @Test

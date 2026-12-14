@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import messages from "../../messages/ar.json";
 import {
   adjacentSurahs,
   ayahCount,
   findSurahByParam,
   hasSearchTerm,
   listSurahs,
+  reciterIds,
   searchSurahNumbers,
   surahCount,
 } from "./quran";
@@ -106,4 +108,8 @@ describe("hasSearchTerm", () => {
   it.each(["بقرة", "2", "cow", " ya sin "])("is true for %j", (query) => {
     expect(hasSearchTerm(query)).toBe(true);
   });
+});
+
+it("has an Arabic display name for every reciter in the shared catalog", () => {
+  expect(Object.keys(messages.Training.readers).sort()).toEqual(reciterIds().sort());
 });

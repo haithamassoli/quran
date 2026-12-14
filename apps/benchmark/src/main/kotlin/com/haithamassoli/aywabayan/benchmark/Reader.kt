@@ -21,7 +21,8 @@ internal const val START_PAGE = 300
 
 // The labels, as in shared/ui/src/commonMain/composeResources/values.
 internal const val INDEX = "الفهرس"
-internal const val QUARTERS = "الأرباع"
+private const val QUARTERS = "الأرباع"
+private const val JUZ_HEADER = "الجزء"
 private const val SKIP_TOUR = "تخطّي الجولة"
 private const val SEARCH = "البحث"
 private const val READING_MODE = "وضع القراءة"
@@ -47,18 +48,20 @@ private const val AUTO_HIDE_TIMEOUT_MS = 3_000L
 
 /** The reader saves the page half a second after it settles, and decodes the new page meanwhile. */
 private const val AFTER_JUMP_MS = 1_500L
+private const val DEFAULT_ITERATIONS = 10
 
 /**
- * The measured repetitions of each test: [default], or the `perf.iterations` instrumentation argument, which a
- * quick check of the harness sets low (`-Pandroid.testInstrumentationRunnerArguments.perf.iterations=2`).
+ * Each benchmark runs ten times unless the caller supplies the `perf.iterations` instrumentation argument.
+ * A quick check of the harness sets it low (`-Pandroid.testInstrumentationRunnerArguments.perf.iterations=2`).
  */
-internal fun iterations(default: Int): Int =
-    InstrumentationRegistry
-        .getArguments()
-        .getString("perf.iterations")
-        ?.toIntOrNull()
-        ?.takeIf { it > 0 }
-        ?: default
+internal val benchmarkIterations: Int
+    get() =
+        InstrumentationRegistry
+            .getArguments()
+            .getString("perf.iterations")
+            ?.toIntOrNull()
+            ?.takeIf { it > 0 }
+            ?: DEFAULT_ITERATIONS
 
 /** Starts the app from scratch and waits for the reader, past the pack gate. */
 internal fun MacrobenchmarkScope.restartReader() {
@@ -143,6 +146,9 @@ internal fun UiDevice.goToPage(page: Int) {
     SystemClock.sleep(AFTER_JUMP_MS)
 }
 
+/** A frequent word gives the benchmark and baseline profile the same long list of highlighted ayahs. */
+internal fun UiDevice.searchAyahs() = search("من", resultText = "الآيات")
+
 /** Opens the search and types [query]; returns once its results show. */
 internal fun UiDevice.search(
     query: String,
@@ -165,4 +171,11 @@ internal fun UiDevice.openIndex() {
     find(By.desc(INDEX)).click()
     find(By.text(QUARTERS))
     waitForIdle()
+}
+
+/** Both lists have juz headers wherever they are scrolled. Keep opening the drawer outside measured frames. */
+internal fun UiDevice.flingIndexLists(times: Int) {
+    flingList(inside = By.textStartsWith(JUZ_HEADER), times = times)
+    find(By.text(QUARTERS)).click()
+    flingList(inside = By.textStartsWith(JUZ_HEADER), times = times)
 }

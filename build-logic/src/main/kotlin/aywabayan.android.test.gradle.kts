@@ -17,30 +17,12 @@ kotlin {
 }
 
 android {
-    compileSdk {
-        version =
-            release(
-                libs.versions.android.compileSdk
-                    .get()
-                    .toInt(),
-            ) {
-                minorApiLevel =
-                    libs.versions.android.compileSdkMinor
-                        .get()
-                        .toInt()
-            }
-    }
+    val sdk = AndroidSdk(libs)
+    compileSdk(sdk.compile)
 
     defaultConfig {
-        // Macrobenchmark needs API 23 and the app 26; the app's minimum keeps the two from drifting apart.
-        minSdk =
-            libs.versions.android.minSdk
-                .get()
-                .toInt()
-        targetSdk =
-            libs.versions.android.targetSdk
-                .get()
-                .toInt()
+        minSdk = sdk.min
+        targetSdk = sdk.target
     }
 
     // No `lint {}`: Android Lint has no task for a com.android.test module. CI compiles it instead.

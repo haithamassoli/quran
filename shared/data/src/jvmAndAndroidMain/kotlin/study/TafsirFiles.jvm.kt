@@ -1,3 +1,6 @@
+// The Android baseline profile names this file's platformTafsirFiles entry point.
+@file:JvmName("TafsirFiles_androidKt")
+
 package com.haithamassoli.aywabayan.data.study
 
 import kotlinx.coroutines.currentCoroutineContext

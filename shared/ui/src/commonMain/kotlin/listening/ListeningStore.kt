@@ -2,7 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
-import kotlinx.coroutines.CancellationException
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -74,15 +74,7 @@ internal class ListeningStore(
 }
 
 internal suspend fun <T> attempt(block: suspend () -> T): T? =
-    try {
-        block()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (
-        // Ktor's Darwin and Android engines and native storage report different exception types.
-        @Suppress("TooGenericExceptionCaught") error: Exception,
-    ) {
+    attemptOrNull(block) { error ->
         currentCoroutineContext().ensureActive()
         Logger.w { "Listening operation failed: ${error::class.simpleName}" }
-        null
     }

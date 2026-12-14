@@ -13,7 +13,7 @@ import {
   SkipBack,
   SkipForward,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useMessages, useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { reciterIds } from "@/lib/quran";
@@ -117,14 +117,7 @@ export function Listening({
   const current = catalog.surahs[surah - 1];
   const count = current?.count ?? 1;
   const [preview, seek] = useState<number>();
-  const titles: Record<string, string> = {
-    husary: tr("readers.husary"),
-    minshawi: tr("readers.minshawi"),
-    alafasy: tr("readers.alafasy"),
-    abdulbasit: tr("readers.abdulbasit"),
-    sudais: tr("readers.sudais"),
-    shuraym: tr("readers.shuraym"),
-  };
+  const titles: Record<string, string> = useMessages().Training.readers;
   const name = titles[state.reader] ?? "";
   const title = t("surah", { name: current?.name ?? "" });
   const position = t("position", {

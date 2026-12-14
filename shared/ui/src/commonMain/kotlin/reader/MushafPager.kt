@@ -24,13 +24,13 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
-import kotlinx.coroutines.CancellationException
 
 /**
  * Both reading directions use the same cached drawings and hit targets. Index i is page i + 1.
@@ -139,15 +139,10 @@ private fun PageContent(
         value = pages.load(number)
     }
     val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number), number, images) {
+        // The page on screen decodes before its neighbours.
         value =
-            try {
-                // The page on screen decodes before its neighbours.
-                images.lineMasksInTurn(number, isCurrent)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            attemptOrNull({ images.lineMasksInTurn(number, isCurrent) }) { e ->
                 logger.e(e) { "Could not decode the line images of page $number" }
-                null
             }
     }
     // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone. Any bookmark

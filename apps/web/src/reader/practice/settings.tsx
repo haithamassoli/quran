@@ -85,15 +85,18 @@ function subscribe(notify: () => void) {
 export function usePracticeSettings() {
   const options = useSyncExternalStore(subscribe, snapshot, () => defaults);
   function update(changes: Partial<Preferences>) {
-    preferences = { ...snapshot(), ...changes };
+    const next = { ...snapshot(), ...changes };
+    let saved = true;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(preferences));
+      localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
-      window.dispatchEvent(new Event(storageKey));
-      return false;
+      // Report history drives the Save button. Keep a failed save retryable while other settings work in memory.
+      if (changes.reports) return false;
+      saved = false;
     }
+    preferences = next;
     window.dispatchEvent(new Event(storageKey));
-    return true;
+    return saved;
   }
   function mark(key: number, page: number, color?: Color) {
     const marks = { ...snapshot().marks };

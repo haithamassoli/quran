@@ -18,8 +18,7 @@
 // BLOCKED with --strict, 0 otherwise.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { existsSync, readFileSync } from "node:fs";
 import { classify, git, localChanges } from "./changes.mjs";
 
 const USAGE = readFileSync(new URL(import.meta.url), "utf8")
@@ -121,11 +120,12 @@ function plan(areas, files, options, root) {
     ]);
   }
 
+  const noGradle =
+    areas.web || areas.kotlin || (areas.ios && options.ios) ? gradleMissing(root) : undefined;
   if (areas.web) {
     const noModules = existsSync(`${root}/node_modules`)
       ? undefined
       : "no node_modules, run pnpm install";
-    const noGradle = gradleMissing(root);
     const web = (label, command, needsGradle) => {
       const missing =
         noModules ??
@@ -165,7 +165,7 @@ function plan(areas, files, options, root) {
         "lint",
         "--continue",
       ],
-      gradleMissing(root) ? { missing: gradleMissing(root) } : {},
+      noGradle ? { missing: noGradle } : {},
     );
   }
 
@@ -173,7 +173,7 @@ function plan(areas, files, options, root) {
     let skip = {};
     if (!options.ios) skip = { requested: "--no-ios" };
     else if (!hasXcode()) skip = { missing: "needs macOS with Xcode" };
-    else if (gradleMissing(root)) skip = { missing: gradleMissing(root) };
+    else if (noGradle) skip = { missing: noGradle };
     // On a machine whose simulators are shared, SIMPILOT_UDID names the one leased for this run (`simpilot
     // acquire`): the tests then use it instead of booting a simulator of their own.
     const device = process.env.SIMPILOT_UDID
@@ -291,18 +291,17 @@ function main(argv) {
   // not turn every check on here; once committed, CI treats it as unknown and runs every job. --strict counts
   // it, so that a file meant for the change cannot be left out silently.
   const untracked = new Set(changes.untracked);
-  const stray = options.strict
-    ? []
-    : classify(changes.files).unknown.filter((file) => untracked.has(file));
-  const counted = changes.files.filter((file) => !stray.includes(file));
-  const { areas, unknown } = classify(counted);
+  const all = classify(changes.files);
+  const stray = new Set(options.strict ? [] : all.unknown.filter((file) => untracked.has(file)));
+  const counted = changes.files.filter((file) => !stray.has(file));
+  const { areas, unknown } = stray.size ? classify(counted) : all;
   console.log(`Changes since ${options.base} (${shortBase}):`);
   for (const file of changes.files) console.log(`  ${file}`);
   if (unknown.length > 0)
     console.log(`\nNo rule covers ${unknown.join(", ")}: every area is checked.`);
-  if (stray.length > 0) {
+  if (stray.size > 0) {
     console.log(
-      `\nUntracked and covered by no rule, so not counted: ${stray.join(", ")}. Delete or ignore them, or` +
+      `\nUntracked and covered by no rule, so not counted: ${[...stray].join(", ")}. Delete or ignore them, or` +
         " commit them (or run with --strict), and every area is checked.",
     );
   }
@@ -360,10 +359,4 @@ function main(argv) {
   return exitCode;
 }
 
-// Run as a script, not imported by the tests (compared as real paths, see tools/changes.mjs).
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-) {
-  process.exitCode = main(process.argv.slice(2));
-}
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));

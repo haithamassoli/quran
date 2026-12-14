@@ -43,15 +43,9 @@
     <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IOException</ID>
     <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IllegalArgumentException</ID>
     <ID>SwallowedException:WordAudioPlayer.android.kt:MediaPlayerWordAudioPlayer$e: IllegalStateException</ID>
-    <ID>TooGenericExceptionCaught:AyahActionsViewModel.kt:AyahActionsViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:IndexViewModel.kt:IndexViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:LoadOrNull.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:MushafPager.kt:e: Exception</ID>
     <ID>TooGenericExceptionCaught:PackFontCache.kt:PackFontCache$e: Exception</ID>
     <ID>TooGenericExceptionCaught:PackImageCache.kt:PackImageCache$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:PackResources.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReaderScreen.kt:e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ReaderViewModel.kt:ReaderViewModel$e: Exception</ID>
     <ID>TooManyFunctions:IndexLists.kt:com.haithamassoli.aywabayan.ui.index.IndexLists.kt</ID>
     <ID>TooManyFunctions:PageDrawing.kt:com.haithamassoli.aywabayan.ui.reader.rendering.PageDrawing.kt</ID>
     <ID>TooManyFunctions:StudyPanelViewModel.kt:StudyPanelViewModel : ViewModelStudyPanelActions</ID>

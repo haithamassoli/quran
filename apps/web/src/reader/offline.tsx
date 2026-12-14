@@ -13,22 +13,11 @@ import {
   loadTafsirPage,
   loadTafsirPicker,
 } from "./features";
+import { createStore } from "./store";
 
 const path = "/api/mushaf/";
 type State = "idle" | "installed" | "failed" | number;
-let state: State = "idle";
-const listeners = new Set<() => void>();
-function subscribe(callback: () => void) {
-  listeners.add(callback);
-  return () => {
-    listeners.delete(callback);
-  };
-}
-function update(next: State) {
-  state = next;
-  for (const listener of listeners) listener();
-}
-
+const { subscribe, snapshot, update } = createStore<State>("idle");
 let controller: AbortController | undefined;
 
 // Keep the download alive when the sheet closes. The shell is written last as the completion flag.
@@ -135,11 +124,7 @@ async function remove() {
 
 export function Offline() {
   const t = useTranslations("Reader");
-  const status = useSyncExternalStore(
-    subscribe,
-    () => state,
-    () => "idle" as const,
-  );
+  const status = useSyncExternalStore(subscribe, snapshot, () => "idle" as const);
   const [confirm, setConfirm] = useState(false);
   const supported =
     typeof window !== "undefined" &&
@@ -150,7 +135,7 @@ export function Offline() {
     if (!supported) return;
     caches.match("/", { cacheName, ignoreVary: true }).then(
       (saved) => {
-        if (saved && state === "idle") update("installed");
+        if (saved && snapshot() === "idle") update("installed");
       },
       () => update("failed"),
     );

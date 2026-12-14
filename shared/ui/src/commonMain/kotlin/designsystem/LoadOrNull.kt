@@ -11,12 +11,21 @@ import kotlin.coroutines.cancellation.CancellationException
 internal suspend fun <T> Logger.loadOrNull(
     what: String,
     block: suspend () -> T,
+): T? = attemptOrNull(block) { e -> w(e) { "Could not load $what" } }
+
+/**
+ * A failed read or write can be recoverable, but cancellation must still stop the caller. Each feature
+ * decides what to report in [onFailure], including which details are safe to log.
+ */
+internal suspend fun <T> attemptOrNull(
+    block: suspend () -> T,
+    onFailure: suspend (Exception) -> Unit,
 ): T? =
     try {
         block()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        w(e) { "Could not load $what" }
+        onFailure(e)
         null
     }

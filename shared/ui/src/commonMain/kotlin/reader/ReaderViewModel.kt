@@ -15,10 +15,10 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.setMemorization
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -255,13 +255,7 @@ internal class ReaderViewModel(
         what: String,
         block: suspend () -> Unit,
     ) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            logger.w(e) { "Could not $what" }
-        }
+        attemptOrNull(block) { e -> logger.w(e) { "Could not $what" } }
     }
 
     companion object {

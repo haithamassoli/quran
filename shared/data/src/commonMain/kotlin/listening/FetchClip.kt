@@ -1,9 +1,7 @@
 package com.haithamassoli.aywabayan.data.listening
 
-import io.ktor.client.HttpClient
+import com.haithamassoli.aywabayan.data.network.downloadClient
 import io.ktor.client.call.body
-import io.ktor.client.plugins.HttpRequestRetry
-import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentLength
@@ -11,16 +9,7 @@ import okio.IOException
 
 private const val CLIP_TIMEOUT = 30_000L
 
-private val audioClient by lazy {
-    HttpClient {
-        install(HttpRequestRetry) {
-            retryOnServerErrors(maxRetries = 2)
-            retryOnException(maxRetries = 2, retryOnTimeout = true)
-            exponentialDelay()
-        }
-        install(HttpTimeout) { requestTimeoutMillis = CLIP_TIMEOUT }
-    }
-}
+private val audioClient by lazy { downloadClient(CLIP_TIMEOUT) }
 
 /** Never cache an HTML error page or interrupted transfer as an offline ayah. */
 internal suspend fun fetchClip(url: String): ByteArray {
