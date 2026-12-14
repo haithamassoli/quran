@@ -1,7 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
-import com.haithamassoli.aywabayan.ui.designsystem.clockLabel
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test

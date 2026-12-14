@@ -25,10 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
-import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -187,7 +186,7 @@ private fun BookmarkSubtitle(placed: PlacedBookmark) {
         if (placed.page == null) {
             reference
         } else {
-            stringResource(Res.string.bookmark_location, reference, placed.page.displayNumber())
+            stringResource(Res.string.bookmark_location, reference, placed.page.toArabicIndicDigits())
         }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(text = time, fontSize = 13.sp, color = colors.text, maxLines = 1)
@@ -210,7 +209,7 @@ internal fun rememberTimeText(at: Instant): String {
     }
     val am = stringResource(Res.string.bookmark_time_am)
     val pm = stringResource(Res.string.bookmark_time_pm)
-    return remember(at, now, am, pm, DisplayDigits.western) {
+    return remember(at, now, am, pm) {
         formatPlacedAt(at, now, TimeZone.currentSystemDefault(), am, pm)
     }
 }

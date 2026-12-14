@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -81,8 +81,8 @@ private fun DownloadRow(
             Text(
                 stringResource(
                     Res.string.listening_download_progress,
-                    status.count.displayNumber(),
-                    TOTAL_AYAHS.displayNumber(),
+                    status.count.toArabicIndicDigits(),
+                    TOTAL_AYAHS.toArabicIndicDigits(),
                 ),
                 style = MaterialTheme.typography.labelMedium,
             )

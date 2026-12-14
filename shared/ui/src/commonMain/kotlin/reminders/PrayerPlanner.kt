@@ -5,8 +5,6 @@ import com.batoulapps.adhan2.Madhab
 import com.batoulapps.adhan2.PrayerAdjustments
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.data.DateComponents
-import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
-import com.haithamassoli.aywabayan.ui.designsystem.clockLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
@@ -24,7 +22,7 @@ internal class PrayerPlanner(
     private val settings: ReminderSettings,
     private val text: ReminderText = reminderText,
 ) {
-    private val western = DisplayDigits.western
+    private val western = ReminderDigits.western
     private val am = text.string(Res.string.bookmark_time_am)
     private val pm = text.string(Res.string.bookmark_time_pm)
     private val city = locations.getValue(settings.city)

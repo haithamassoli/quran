@@ -51,8 +51,8 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
 9. **Do not keep an Arabic line on one line with `softWrap = false`.** An unwrapped right-to-left paragraph is
    clipped at its start, which is the part the reader needs. Use `maxLines = 1` with `TextOverflow.Clip` and fade
    the end, as `FadingText` (`designsystem/components/FadingText.kt`) does.
-10. **Interface numbers follow «شكل الأرقام»** through `displayNumber()` and `displayDigits()` in `shared/ui`.
-    The default is ١٢٣. Preserve the original Quran text and the Arabic-Indic glyphs used by Hafs for ayah markers.
+10. **Numbers use Arabic-Indic digits** (`toArabicIndicDigits()` and `withArabicIndicDigits()` of `shared/core`),
+    as the mushaf prints them. Only «الصلاة والأذكار» and its widgets use the reader’s chosen digits.
 
 ### Icons
 

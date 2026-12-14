@@ -1,7 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
-import com.haithamassoli.aywabayan.ui.designsystem.clockLabel
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm

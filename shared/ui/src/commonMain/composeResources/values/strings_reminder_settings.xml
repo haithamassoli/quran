@@ -3,6 +3,9 @@
     <string name="reminders_category">التنبيهات وأدوات الشاشة</string>
     <string name="reminders_title">الصلاة والأذكار</string>
     <string name="reminders_summary">مواقيت الصلاة وتنبيهات الأذكار والأدعية وأدوات الشاشة الرئيسية</string>
+    <string name="reminders_digits">شكل الأرقام</string>
+    <string name="digits_indic">١٢٣</string>
+    <string name="digits_western">123</string>
     <string name="reminders_prayer">الصلاة</string>
     <string name="reminders_dhikr">الأذكار والأدعية</string>
     <string name="reminders_widgets">الأدوات</string>

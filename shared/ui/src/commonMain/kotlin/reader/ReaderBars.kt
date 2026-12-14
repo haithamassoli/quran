@@ -47,7 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -195,9 +195,9 @@ private fun PagePreviewCard(
     val juz = guide?.juzOf(page)
     val pageLine =
         if (juz != null) {
-            stringResource(Res.string.reader_page_and_juz, page.displayNumber(), juz.displayNumber())
+            stringResource(Res.string.reader_page_and_juz, page.toArabicIndicDigits(), juz.toArabicIndicDigits())
         } else {
-            stringResource(Res.string.reader_page_number, page.displayNumber())
+            stringResource(Res.string.reader_page_number, page.toArabicIndicDigits())
         }
     Column(
         modifier =

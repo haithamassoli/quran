@@ -22,9 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_empty
 import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
@@ -128,12 +128,12 @@ private fun Summary(report: PracticeReport) {
         val seconds = report.seconds % MINUTE
         Metric(
             Res.string.report_time,
-            stringResource(Res.string.report_duration, minutes.displayNumber(), seconds.displayNumber()),
+            stringResource(Res.string.report_duration, minutes.toArabicIndicDigits(), seconds.toArabicIndicDigits()),
         )
-        Metric(Res.string.report_ayahs, report.ayahs.displayNumber())
-        Metric(Res.string.report_hints, report.hints.displayNumber())
-        Metric(Res.string.report_notes, report.notes.displayNumber())
-        Metric(Res.string.report_similar, report.similar.displayNumber())
+        Metric(Res.string.report_ayahs, report.ayahs.toArabicIndicDigits())
+        Metric(Res.string.report_hints, report.hints.toArabicIndicDigits())
+        Metric(Res.string.report_notes, report.notes.toArabicIndicDigits())
+        Metric(Res.string.report_similar, report.similar.toArabicIndicDigits())
     }
 }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
@@ -116,7 +115,7 @@ internal fun TajweedKeyButton(onOpen: () -> Unit) {
                         ) {
                             Spacer(Modifier.size(18.dp).background(rule.color(colors.isDark), CircleShape))
                             Text(
-                                stringResource(rule.label).displayDigits(),
+                                stringResource(rule.label),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.text,
                             )

@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -157,7 +157,7 @@ internal fun secondsLabel(tenths: Int): String =
         .toString()
         .removeSuffix(".0")
         .replace('.', ARABIC_DECIMAL_SEPARATOR)
-        .displayDigits()
+        .withArabicIndicDigits()
 
 private const val TENTHS_PER_SECOND = 10.0
 private const val ARABIC_DECIMAL_SEPARATOR = '\u066B'

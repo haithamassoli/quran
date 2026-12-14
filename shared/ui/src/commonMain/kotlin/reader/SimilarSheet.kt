@@ -29,9 +29,9 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -220,7 +220,7 @@ private fun ComparisonPager(
             onClick = { move(current - 1) },
             enabled = current > 0,
         ) { Text(stringResource(Res.string.study_back)) }
-        Text(stringResource(Res.string.similar_count, (current + 1).displayNumber(), size.displayNumber()))
+        Text(stringResource(Res.string.similar_count, (current + 1).toArabicIndicDigits(), size.toArabicIndicDigits()))
         TextButton(onClick = { move(current + 1) }, enabled = current < size - 1) {
             Text(stringResource(Res.string.study_forward))
         }

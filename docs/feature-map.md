@@ -191,9 +191,7 @@ progress ring and Arabic percentage show determinate progress.
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally.
-- **Settings.** «الإعدادات» in the top bar. Under «الواجهة», choose ١٢٣ (default) or 123 in «شكل الأرقام».
-  Check the page number, index and prayer times after relaunch. The printed ayah markers keep their original glyphs.
-  The section also includes «المظهر» («حسب النظام»، «فاتح»، «داكن») and the
+- **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».
@@ -201,6 +199,8 @@ progress ring and Arabic percentage show determinate progress.
   clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
   method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
   time zone. Compare them with local timetables. No location permission is needed.
+  - «شكل الأرقام» below the tabs selects ١٢٣ (default) or 123 for this section and its widgets only.
+    Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
   - «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
     «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
     Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.

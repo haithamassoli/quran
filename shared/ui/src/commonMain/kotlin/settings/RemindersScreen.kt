@@ -28,18 +28,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
+import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.digits_indic
+import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.reminders_add_widgets
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr
+import com.haithamassoli.aywabayan.ui.resources.reminders_digits
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact
 import com.haithamassoli.aywabayan.ui.resources.reminders_exact_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_ios_refresh
@@ -58,6 +61,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
 
+// Give both samples room on narrow phones without crowding the Arabic label.
+private const val DIGIT_CHOICES_WEIGHT = 1.3f
+
 private enum class Section(
     val title: StringResource,
 ) {
@@ -73,7 +79,7 @@ internal fun RemindersScreen(onBack: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf(Section.PRAYER.ordinal) }
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     val days =
-        remember(now, settings.city, settings.method, settings.hanafi, DisplayDigits.western) {
+        remember(now, settings.city, settings.method, settings.hanafi, ReminderDigits.western) {
             Reminders.days(now, 2)
         }
     val today = days.first()
@@ -97,6 +103,7 @@ internal fun RemindersScreen(onBack: () -> Unit) {
             onSelect = { selected = it },
             modifier = Modifier.padding(bottom = 10.dp),
         )
+        ReminderDigitSelector()
         val section = Section.entries[selected]
         if (section != Section.WIDGETS) {
             PrayerCard(settings, today, next)
@@ -117,6 +124,23 @@ internal fun RemindersScreen(onBack: () -> Unit) {
                 WidgetPermissions(settings)
             }
         }
+    }
+}
+
+@Composable
+private fun ReminderDigitSelector() {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(Res.string.reminders_digits), modifier = Modifier.weight(1f))
+        ConnectedChoices(
+            labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
+            selectedIndex = if (ReminderDigits.western) 1 else 0,
+            onSelect = { ReminderDigits.select(it == 1) },
+            modifier = Modifier.weight(DIGIT_CHOICES_WEIGHT),
+        )
     }
 }
 

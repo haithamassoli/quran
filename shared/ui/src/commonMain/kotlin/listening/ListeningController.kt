@@ -4,9 +4,9 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.listening.listeningSky
 import com.haithamassoli.aywabayan.core.listening.listeningStep
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -173,7 +173,7 @@ internal class ListeningController(
         val reciter = current.reciter.id
         loading =
             scope.launch {
-                val title = "${key.surahInfo.nameArabic} · ${key.ayah.displayNumber()}"
+                val title = "${key.surahInfo.nameArabic} · ${key.ayah.toArabicIndicDigits()}"
                 val artist = artistName(reciter)
                 if (token != generation) return@launch
                 player.prepare(title, artist)

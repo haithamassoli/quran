@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_name
@@ -178,8 +178,8 @@ private fun Progress(page: Int) {
     val description =
         stringResource(
             Res.string.tour_progress,
-            (page + 1).displayNumber(),
-            Lesson.entries.size.displayNumber(),
+            (page + 1).toArabicIndicDigits(),
+            Lesson.entries.size.toArabicIndicDigits(),
         )
     Row(
         Modifier.fillMaxWidth().padding(top = 12.dp).semantics { contentDescription = description },

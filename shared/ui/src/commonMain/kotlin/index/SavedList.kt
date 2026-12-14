@@ -31,11 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_note
@@ -195,9 +195,9 @@ private fun groupLabel(
     value: Int,
     pages: Boolean,
 ): String {
-    if (pages) return stringResource(Res.string.reader_page_number, value.displayNumber())
+    if (pages) return stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
     val date = kotlinx.datetime.LocalDate.fromEpochDays(value)
-    return listOf(date.day, date.month.ordinal + 1, date.year).joinToString("\u200F/") { it.displayNumber() }
+    return listOf(date.day, date.month.ordinal + 1, date.year).joinToString("\u200F/") { it.toArabicIndicDigits() }
 }
 
 @Composable

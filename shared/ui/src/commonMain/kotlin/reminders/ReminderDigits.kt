@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.designsystem
+package com.haithamassoli.aywabayan.ui.reminders
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,7 +7,7 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import kotlinx.datetime.LocalTime
 
 /** Native hosts restore this before composing or updating widgets, including on a cold launch. */
-object DisplayDigits {
+object ReminderDigits {
     var western by mutableStateOf(false)
         private set
     private var persist: (Boolean) -> Unit = {}
@@ -29,8 +29,8 @@ object DisplayDigits {
 
 fun Int.displayNumber(): String = toString().displayDigits()
 
-/** Only format interface labels. Never rewrite user input or the Quran text. */
-fun String.displayDigits(western: Boolean = DisplayDigits.western): String {
+/** Format labels only in prayer and remembrance, including their home-screen widgets. */
+fun String.displayDigits(western: Boolean = ReminderDigits.western): String {
     if (!western) return withArabicIndicDigits()
     return buildString(length) {
         for (char in this@displayDigits) append(if (char in '٠'..'٩') '0' + (char - '٠') else char)
@@ -43,7 +43,7 @@ internal fun LocalTime.clockLabel(
     am: String,
     pm: String,
     showSeconds: Boolean = false,
-    western: Boolean = DisplayDigits.western,
+    western: Boolean = ReminderDigits.western,
 ): String {
     val hours = (hour % HALF_DAY_HOURS).let { if (it == 0) HALF_DAY_HOURS else it }
     val minutes = minute.toString().padStart(2, '0')

@@ -30,10 +30,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.dailyPages
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_check
 import com.haithamassoli.aywabayan.ui.resources.daily_edit
@@ -95,7 +94,7 @@ internal fun DailySheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = { editing = true }) { Text(stringResource(Res.string.daily_edit)) }
                 TextButton(onClick = review, enabled = count > 0) {
-                    Text(stringResource(Res.string.daily_weak, count.displayNumber()))
+                    Text(stringResource(Res.string.daily_weak, count.toArabicIndicDigits()))
                 }
             }
             Checklist(plan, today, navigate, save)
@@ -125,7 +124,7 @@ private fun PlanForm(
     cancel: () -> Unit,
 ) {
     var draft by remember { mutableStateOf(plan ?: DailyPlan(page, today)) }
-    val pageField = rememberTextFieldState(draft.startPage.displayNumber())
+    val pageField = rememberTextFieldState(draft.startPage.toArabicIndicDigits())
     val start = practicePageNumber(pageField.text)
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(Res.string.daily_hint), style = MaterialTheme.typography.bodyMedium)
@@ -135,11 +134,7 @@ private fun PlanForm(
             TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         )
-        if (start ==
-            null
-        ) {
-            Text(stringResource(Res.string.daily_invalid).displayDigits(), color = MaterialTheme.colorScheme.error)
-        }
+        if (start == null) Text(stringResource(Res.string.daily_invalid), color = MaterialTheme.colorScheme.error)
         NumberChoice(Res.string.daily_fresh, draft.fresh, 1..MAX_NEW) { draft = draft.copy(fresh = it) }
         NumberChoice(Res.string.daily_near, draft.near, 0..MAX_NEAR) { draft = draft.copy(near = it) }
         NumberChoice(Res.string.daily_far, draft.far, 0..MAX_FAR) { draft = draft.copy(far = it) }
@@ -177,8 +172,8 @@ private fun ColumnScope.Checklist(
         Text(
             stringResource(
                 Res.string.daily_progress,
-                all.count { it in checked }.displayNumber(),
-                all.size.displayNumber(),
+                all.count { it in checked }.toArabicIndicDigits(),
+                all.size.toArabicIndicDigits(),
             ),
         )
         LazyColumn(Modifier.fillMaxWidth()) {
@@ -208,7 +203,7 @@ private fun DailyPage(
     navigate: (Int) -> Unit,
     onCheckedChange: (Boolean) -> Unit,
 ) {
-    val number = page.displayNumber()
+    val number = page.toArabicIndicDigits()
     val label = stringResource(Res.string.daily_check, number)
     Row(
         Modifier.fillMaxWidth(),

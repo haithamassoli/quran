@@ -3,9 +3,6 @@
     <string name="settings_title">الإعدادات</string>
 
     <string name="settings_category_interface">الواجهة</string>
-    <string name="settings_digits">شكل الأرقام</string>
-    <string name="digits_indic">١٢٣</string>
-    <string name="digits_western">123</string>
     <string name="settings_theme">المظهر</string>
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>

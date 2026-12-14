@@ -18,7 +18,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
 
     func start() {
         center.delegate = self
-        DisplayDigits.shared.attach(useWestern: TasbihStore.westernDigits) { western in
+        ReminderDigits.shared.attach(useWestern: TasbihStore.westernDigits) { western in
             TasbihStore.westernDigits = western.boolValue
             Self.shared.refresh()
         }

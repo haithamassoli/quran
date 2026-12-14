@@ -41,8 +41,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.ReaderMode
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -202,9 +202,9 @@ private fun SearchExample() {
     ExamplePanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(painterResource(Res.drawable.ic_search), null, tint = colors.tint)
-            Text(EXAMPLE_PAGE.displayNumber(), color = colors.text)
+            Text(EXAMPLE_PAGE.toArabicIndicDigits(), color = colors.text)
         }
-        Text(stringResource(Res.string.reader_page_number, EXAMPLE_PAGE.displayNumber()), color = colors.tint)
+        Text(stringResource(Res.string.reader_page_number, EXAMPLE_PAGE.toArabicIndicDigits()), color = colors.tint)
     }
 }
 
@@ -223,7 +223,7 @@ private fun BookmarkExample(active: Boolean) {
     } else {
         TouchTarget {
             Text(
-                1.displayNumber(),
+                1.toArabicIndicDigits(),
                 Modifier.border(1.dp, colors.tint, CircleShape).size(26.dp),
                 textAlign = TextAlign.Center,
                 color = colors.tint,

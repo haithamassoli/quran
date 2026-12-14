@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
@@ -108,7 +108,7 @@ internal fun PageFooter(bars: Boolean) {
             Spacer(Modifier.size(190.dp, 4.dp).background(colors.sliderTrack, CircleShape))
             Spacer(Modifier.size(16.dp).background(colors.tint, CircleShape))
         } else {
-            Text(1.displayNumber(), color = colors.quranHeaderText)
+            Text(1.toArabicIndicDigits(), color = colors.quranHeaderText)
         }
     }
 }

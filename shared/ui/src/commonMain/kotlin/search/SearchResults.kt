@@ -43,12 +43,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -165,7 +164,7 @@ private fun SectionHeader(
     count: Int,
 ) {
     Text(
-        text = stringResource(Res.string.search_section, stringResource(label), count.displayNumber()),
+        text = stringResource(Res.string.search_section, stringResource(label), count.toArabicIndicDigits()),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleSmallEmphasized,
         modifier =
@@ -181,7 +180,7 @@ private fun HitRow(
     hit: SearchHit,
     hafs: FontFamily,
 ) {
-    val pageNumber = hit.page.displayNumber()
+    val pageNumber = hit.page.toArabicIndicDigits()
     when (hit) {
         is SearchHit.Page -> {
             HitLayout(
@@ -200,7 +199,7 @@ private fun HitRow(
 
         is SearchHit.Juz -> {
             HitLayout(
-                title = hit.juz.title.displayDigits(),
+                title = hit.juz.title,
                 trailing = pageNumber,
                 quranText = hit.text,
                 hafs = hafs,
@@ -218,7 +217,7 @@ private fun HitRow(
 
         is SearchHit.Quarter -> {
             HitLayout(
-                title = hit.quarter.title.displayDigits(),
+                title = hit.quarter.title,
                 trailing = pageNumber,
                 quranText = hit.quarter.startText,
                 hafs = hafs,

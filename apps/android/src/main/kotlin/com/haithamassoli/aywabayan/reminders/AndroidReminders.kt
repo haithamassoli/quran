@@ -18,8 +18,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.MainActivity
-import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
+import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 
@@ -52,7 +52,7 @@ internal class AndroidReminders(
     }
 
     fun attach() {
-        DisplayDigits.attach(app.reminderPreferences.getBoolean(WESTERN, false)) { western ->
+        ReminderDigits.attach(app.reminderPreferences.getBoolean(WESTERN, false)) { western ->
             app.reminderPreferences.edit { putBoolean(WESTERN, western) }
             reminderWork {
                 app.refreshWidgets()

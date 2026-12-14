@@ -26,10 +26,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
@@ -114,7 +113,7 @@ internal fun Density.layoutPageTexts(
             fontSize = geometry.headerTextSize.toSp(),
             fontWeight = FontWeight.Bold,
         )
-    val juz = measurer.measureLine(page.page.juzTitle.displayDigits(), headerStyle)
+    val juz = measurer.measureLine(page.page.juzTitle, headerStyle)
     val surahs = measurer.measureLine(page.surahNames, headerStyle)
     // Both texts share the baseline that centres the ink of the juz title in the row (QuranImageHeader).
     val top = geometry.headerHeight / 2f - measurer.inkCenterY(juz)
@@ -175,13 +174,13 @@ internal fun Density.layoutFooterTexts(
         // edge rows of a glyph depend on where it lands horizontally, so the centre could move by half a pixel.
         pageNumber =
             place(
-                page.page.number.displayNumber(),
+                page.page.number.toArabicIndicDigits(),
                 PageGeometry.PAGE_NUMBER_SIZE,
                 PageGeometry.PAGE_NUMBER_OFFSET,
             ),
         quarterTitle =
             page.page.startingQuarter?.let {
-                place(it.title.displayDigits(), PageGeometry.QUARTER_TITLE_SIZE, PageGeometry.QUARTER_TITLE_OFFSET)
+                place(it.title, PageGeometry.QUARTER_TITLE_SIZE, PageGeometry.QUARTER_TITLE_OFFSET)
             },
     )
 }

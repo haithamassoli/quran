@@ -9,11 +9,11 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.displayDigits
+import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 
 internal class PrayerWidget : DailyWidget()
 

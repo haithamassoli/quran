@@ -45,7 +45,6 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
-import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -394,7 +393,7 @@ internal fun tafsirModeTitle(choice: TafsirModeChoice): String {
         }
 
         else -> {
-            val more = (sources.size - 1).displayNumber()
+            val more = (sources.size - 1).toArabicIndicDigits()
             stringResource(Res.string.study_tafsir_mode_title_more, sources.first().title(), more)
         }
     }
