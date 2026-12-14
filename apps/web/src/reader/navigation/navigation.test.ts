@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { highlights, recordPage, upsertAyah } from "./library";
-import { pageNumber } from "./search";
-
-describe("page shortcuts", () => {
-  it("accepts the three digit sets independently of the search response", () => {
-    expect(pageNumber(" ٥٠ ")).toBe(50);
-    expect(pageNumber("۶۰۴")).toBe(604);
-    expect(pageNumber("1")).toBe(1);
-    expect(pageNumber("١۲3")).toBe(123);
-  });
-  it("leaves references and non-page numbers in the results view", () => {
-    for (const query of ["", "٠", "605", "02:03", "٢ : ٣", "-4", "4.1", "1e2", "00001"]) {
-      expect(pageNumber(query)).toBeUndefined();
-    }
-  });
-});
 
 describe("reading history", () => {
   it("turns within a session, starts another on a jump and resumes the old one", () => {

@@ -4,33 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { hasSearchTerm, searchSurahNumbers } from "@/lib/quran";
 import { readData } from "../data";
+import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
-import type { Ayah } from "../types";
 import { Entry, QuarterEntry, reference, rowClass, SurahEntry, surahNames } from "./common";
 import type { NavigationProps } from "./library";
 
-function ascii(query: string) {
-  return query.trim().replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 15));
-}
-
-export function pageNumber(query: string) {
-  const value = ascii(query);
-  const page = Number(value);
-  return /^\d{1,4}$/.test(value) && page >= 1 && page <= 604 ? page : undefined;
-}
-
-interface Matches {
-  ayahs: Ayah[];
-  total: number;
-}
-
+type Matches = ReturnType<typeof searchAyahs>;
 type Group = "pages" | "surahs" | "juz" | "ayahs" | "quarters";
 
 export function SearchSheet(props: NavigationProps) {
   const t = useTranslations("Navigation");
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const text = ascii(query);
+  const search = parseSearchQuery(query);
   useEffect(() => {
     input.current?.focus();
   }, []);
@@ -40,8 +26,7 @@ export function SearchSheet(props: NavigationProps) {
         className="mx-3 my-2 flex shrink-0 items-center gap-2 rounded-2xl bg-card px-3 focus-within:ring-2 focus-within:ring-ring"
         onSubmit={(event) => {
           event.preventDefault();
-          const page = pageNumber(query);
-          if (page) props.goTo(page);
+          if (search.page) props.goTo(search.page);
         }}
       >
         <Search className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -76,20 +61,25 @@ export function SearchSheet(props: NavigationProps) {
           </button>
         )}
       </form>
-      {hasSearchTerm(text) && <Results key={text} {...props} text={text} />}
+      {hasSearchTerm(search.text) && (
+        <Results key={search.text} catalog={props.catalog} goTo={props.goTo} {...search} />
+      )}
     </Sheet>
   );
 }
 
 /** The query is the component key, so clearing or replacing it cancels stale requests and resets filters. */
-function Results({ catalog, goTo, text }: NavigationProps & { text: string }) {
+function Results({
+  catalog,
+  goTo,
+  text,
+  page,
+  needsText,
+}: Pick<NavigationProps, "catalog" | "goTo"> & ReturnType<typeof parseSearchQuery>) {
   const t = useTranslations("Navigation");
   const [filter, setFilter] = useState<Group | "all">("all");
   const [matches, setMatches] = useState<Matches>({ ayahs: [], total: 0 });
   const [request, setRequest] = useState({ offset: 0 });
-  const page = pageNumber(text);
-  const needsText =
-    !page && (/\p{Script=Arabic}/u.test(text) || /^\d{1,3}\s*:\s*\d{1,3}$/.test(text));
   const [status, setStatus] = useState<"loading" | "error" | "ready">(
     needsText ? "loading" : "ready",
   );
