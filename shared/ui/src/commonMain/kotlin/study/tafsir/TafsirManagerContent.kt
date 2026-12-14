@@ -46,10 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -327,7 +327,7 @@ private fun ProgressSlot(
 @Composable
 private fun sizeLabel(bytes: Long): String {
     val size = fileSize(bytes)
-    val amount = size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
+    val amount = size.amount.displayDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
     val unit =
         when (size.unit) {
             FileSize.SizeUnit.KB -> Res.string.study_tafsir_manager_size_kb

@@ -35,9 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -123,7 +124,10 @@ private fun ChoosePassage(
                         PassagePicker(page, passages, range) { selected = it }
                     }
                 }
-                Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(Res.string.recite_privacy).displayDigits(),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         },
         confirmButton = {
@@ -160,14 +164,14 @@ private fun PassagePicker(
             Choice(
                 selected.from,
                 page.from..selected.to,
-                { stringResource(Res.string.recite_from, it.toArabicIndicDigits()) },
+                { stringResource(Res.string.recite_from, it.displayNumber()) },
             ) {
                 change(selected.copy(from = it))
             }
             Choice(
                 selected.to,
                 selected.from..page.to,
-                { stringResource(Res.string.recite_to, it.toArabicIndicDigits()) },
+                { stringResource(Res.string.recite_to, it.displayNumber()) },
             ) {
                 change(selected.copy(to = it))
             }
@@ -227,7 +231,7 @@ private fun LiveStatus(
                     stringResource(
                         Res.string.recite_live,
                         recitationPlace(warning.word.ayah),
-                        warning.word.word.toArabicIndicDigits(),
+                        warning.word.word.displayNumber(),
                     ),
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -259,7 +263,7 @@ private fun LiveStatus(
 
 @Composable
 internal fun recitationPlace(key: AyahKey) =
-    stringResource(Res.string.recite_place, key.surahInfo.nameArabic, key.ayah.toArabicIndicDigits())
+    stringResource(Res.string.recite_place, key.surahInfo.nameArabic, key.ayah.displayNumber())
 
 @Composable
 private fun status(state: Recitation): String {
@@ -271,7 +275,7 @@ private fun status(state: Recitation): String {
         }
 
         state.phase == Phase.LOADING && percent in 1 until PERCENT -> {
-            stringResource(Res.string.recite_loading, percent.toArabicIndicDigits())
+            stringResource(Res.string.recite_loading, percent.displayNumber())
         }
 
         state.phase == Phase.LOADING -> {
@@ -283,7 +287,7 @@ private fun status(state: Recitation): String {
         }
 
         else -> {
-            stringResource(Res.string.recite_at, ayah.surahInfo.nameArabic, ayah.ayah.toArabicIndicDigits())
+            stringResource(Res.string.recite_at, ayah.surahInfo.nameArabic, ayah.ayah.displayNumber())
         }
     }
 }

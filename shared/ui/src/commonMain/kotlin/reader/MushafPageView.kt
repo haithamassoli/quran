@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
@@ -94,7 +95,7 @@ internal fun MushafPageView(
                 }
             }
         val texts =
-            remember(page, geometry, colors, numbersFont, densityScope, measurer) {
+            remember(page, geometry, colors, numbersFont, densityScope, measurer, DisplayDigits.western) {
                 page?.let {
                     traceSection("layoutPageTexts") {
                         with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont) }
@@ -106,7 +107,7 @@ internal fun MushafPageView(
                 with(densityScope) { layoutTajweed(page?.page, tajweed, geometry, measurer) }
             }
         val footerTexts =
-            remember(page, geometry, colors, densityScope, measurer) {
+            remember(page, geometry, colors, densityScope, measurer, DisplayDigits.western) {
                 page?.let {
                     traceSection("layoutFooterTexts") {
                         with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors) }

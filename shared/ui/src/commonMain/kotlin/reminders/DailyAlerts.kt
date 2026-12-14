@@ -14,6 +14,8 @@ import com.haithamassoli.aywabayan.ui.resources.alert_prayer
 import com.haithamassoli.aywabayan.ui.resources.alert_prayers
 import com.haithamassoli.aywabayan.ui.resources.alert_sleep
 import com.haithamassoli.aywabayan.ui.resources.alert_wasilah
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
+import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import com.haithamassoli.aywabayan.ui.resources.reminders_after_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
@@ -46,6 +48,8 @@ internal val reminderText by lazy {
     runBlocking {
         val labels =
             listOf(
+                Res.string.bookmark_time_am,
+                Res.string.bookmark_time_pm,
                 Res.string.alert_prayer,
                 Res.string.alert_now,
                 Res.string.alert_before,

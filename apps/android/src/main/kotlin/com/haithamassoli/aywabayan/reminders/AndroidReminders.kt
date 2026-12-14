@@ -18,11 +18,13 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 
 private const val SETTINGS = "settings"
+private const val WESTERN = "westernDigits"
 private const val REQUESTED = "requested"
 private const val OPEN = "com.haithamassoli.aywabayan.OPEN_REMINDERS"
 
@@ -50,6 +52,13 @@ internal class AndroidReminders(
     }
 
     fun attach() {
+        DisplayDigits.attach(app.reminderPreferences.getBoolean(WESTERN, false)) { western ->
+            app.reminderPreferences.edit { putBoolean(WESTERN, western) }
+            reminderWork {
+                app.refreshWidgets()
+                app.showTasbih()
+            }
+        }
         Reminders.tasbih.update(app.tasbihCount)
         Reminders.attach(this, app.reminderPreferences.getString(SETTINGS, null).orEmpty())
     }

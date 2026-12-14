@@ -28,9 +28,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
@@ -72,7 +73,7 @@ internal fun RemindersScreen(onBack: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf(Section.PRAYER.ordinal) }
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     val days =
-        remember(now, settings.city, settings.method, settings.hanafi) {
+        remember(now, settings.city, settings.method, settings.hanafi, DisplayDigits.western) {
             Reminders.days(now, 2)
         }
     val today = days.first()
@@ -139,7 +140,7 @@ private fun PrayerCard(
                         } else {
                             stringResource(Res.string.reminders_tomorrow, next.name)
                         }
-                    Text("$name  ${next.time.withArabicIndicDigits()}", style = type.titleLargeEmphasized)
+                    Text("$name  ${next.time}", style = type.titleLargeEmphasized)
                 }
                 CityChoice(settings)
             }
@@ -179,7 +180,7 @@ internal fun PrayerTimes(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(prayer.name, style = type.labelLarge)
-                    Text(prayer.time.withArabicIndicDigits(), style = type.titleSmallEmphasized)
+                    Text(prayer.time, style = type.titleSmallEmphasized)
                 }
             }
         }
@@ -219,7 +220,7 @@ private fun PermissionStatus() {
 @Composable
 internal fun SettingsNote(label: StringResource) {
     Text(
-        stringResource(label),
+        stringResource(label).displayDigits(),
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
@@ -230,5 +231,5 @@ internal fun SettingsNote(label: StringResource) {
 private fun WidgetGuide() {
     SettingsCategory(stringResource(Res.string.reminders_add_widgets))
     val steps = if (Reminders.isIos) Res.string.reminders_widgets_ios else Res.string.reminders_widgets_android
-    Text(stringResource(steps), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+    Text(stringResource(steps).displayDigits(), Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
 }

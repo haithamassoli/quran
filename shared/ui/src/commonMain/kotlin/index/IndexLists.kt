@@ -31,11 +31,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberBadge
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
@@ -163,7 +164,7 @@ private fun JuzHeader(
 ) {
     Text(
         // The ordinal from the pack: «الجزء الأول».
-        text = juz.title,
+        text = juz.title.displayDigits(),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleSmallEmphasized,
         modifier =
@@ -182,13 +183,13 @@ private fun SurahRow(
 ) {
     val surah = row.surah
     IndexRowLayout(
-        badge = { CurrentAwareBadge(label = surah.number.toArabicIndicDigits(), isCurrent = row.isCurrent) },
+        badge = { CurrentAwareBadge(label = surah.number.displayNumber(), isCurrent = row.isCurrent) },
         title = { RowTitle(surah.nameArabic) },
         subtitle =
             stringResource(
                 Res.string.index_surah_subtitle,
-                surah.startPage.toArabicIndicDigits(),
-                surah.ayahCount.toArabicIndicDigits(),
+                surah.startPage.displayNumber(),
+                surah.ayahCount.displayNumber(),
                 surah.revelationPlace.localizedLabel(),
             ),
         onClick = onClick,
@@ -206,7 +207,7 @@ private fun QuarterRow(
     IndexRowLayout(
         badge = {
             if (quarter.quarterInHizb == 1) {
-                CurrentAwareBadge(label = quarter.hizb.toArabicIndicDigits(), isCurrent = row.isCurrent)
+                CurrentAwareBadge(label = quarter.hizb.displayNumber(), isCurrent = row.isCurrent)
             } else {
                 // ¼, ½ or ¾ of the hizb has passed when this quarter starts.
                 NumberBadge(
@@ -229,8 +230,8 @@ private fun QuarterRow(
             stringResource(
                 Res.string.index_quarter_subtitle,
                 row.surah.nameArabic,
-                quarter.start.ayah.toArabicIndicDigits(),
-                quarter.startPage.toArabicIndicDigits(),
+                quarter.start.ayah.displayNumber(),
+                quarter.startPage.displayNumber(),
             ),
         onClick = onClick,
         endPadding = 4.dp,

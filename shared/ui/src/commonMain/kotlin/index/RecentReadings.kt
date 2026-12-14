@@ -25,9 +25,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
@@ -104,15 +104,15 @@ private fun RecentReadingRow(
         if (reading.startPage == reading.page) {
             stringResource(
                 Res.string.recent_page,
-                reading.page.toArabicIndicDigits(),
-                reading.juz.toArabicIndicDigits(),
+                reading.page.displayNumber(),
+                reading.juz.displayNumber(),
             )
         } else {
             stringResource(
                 Res.string.recent_pages,
-                reading.startPage.toArabicIndicDigits(),
-                reading.page.toArabicIndicDigits(),
-                reading.juz.toArabicIndicDigits(),
+                reading.startPage.displayNumber(),
+                reading.page.displayNumber(),
+                reading.juz.displayNumber(),
             )
         }
     Row(
@@ -175,7 +175,7 @@ private fun RecentReadingRow(
 private fun RecentReading.title(): String {
     val names = surahs.mapNotNull(Surahs::get).map { it.nameArabic }
     return if (names.isEmpty()) {
-        stringResource(Res.string.recent_page_title, page.toArabicIndicDigits())
+        stringResource(Res.string.recent_page_title, page.displayNumber())
     } else {
         names.joinToString("، ")
     }

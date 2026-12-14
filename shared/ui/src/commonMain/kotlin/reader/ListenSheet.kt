@@ -36,10 +36,11 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.practice.reciterIds
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_abdulbasit
@@ -111,8 +112,8 @@ private fun ColumnScope.ListenSetup(
 ) {
     val range = options.passage
     val surah = Surahs.all[range.surah - 1]
-    val first = key(range.surah) { rememberTextFieldState(range.from.toArabicIndicDigits()) }
-    val last = key(range.surah) { rememberTextFieldState(range.to.toArabicIndicDigits()) }
+    val first = key(range.surah) { rememberTextFieldState(range.from.displayNumber()) }
+    val last = key(range.surah) { rememberTextFieldState(range.to.displayNumber()) }
     val from = practiceNumber(first.text, surah.ayahCount) ?: 0
     val to = practiceNumber(last.text, surah.ayahCount) ?: 0
     val valid = from > 0 && to >= from
@@ -128,7 +129,7 @@ private fun ColumnScope.ListenSetup(
     NumberRangeFields(first, Res.string.listen_from, last, Res.string.listen_to)
     if (!valid) {
         Text(
-            stringResource(Res.string.listen_range, surah.ayahCount.toArabicIndicDigits()),
+            stringResource(Res.string.listen_range, surah.ayahCount.displayNumber()).displayDigits(),
             color = MaterialTheme.colorScheme.error,
         )
     }
@@ -168,7 +169,7 @@ private fun ColumnScope.ListenPlayer(
     Text(stringResource(reciterLabel(options.reciter)), style = MaterialTheme.typography.titleMedium)
     if (step == null) {
         Text(stringResource(Res.string.listen_finish))
-        Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(Res.string.recite_privacy).displayDigits(), style = MaterialTheme.typography.bodySmall)
         Button(onClick = { recite(options.passage) }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(Res.string.listen_recite))
         }
@@ -178,10 +179,10 @@ private fun ColumnScope.ListenPlayer(
         Text(
             stringResource(
                 Res.string.listen_progress,
-                step.repetition.toArabicIndicDigits(),
-                options.each.toArabicIndicDigits(),
-                step.round.toArabicIndicDigits(),
-                options.rounds.toArabicIndicDigits(),
+                step.repetition.displayNumber(),
+                options.each.displayNumber(),
+                step.round.displayNumber(),
+                options.rounds.displayNumber(),
             ),
             style = MaterialTheme.typography.bodyMedium,
         )

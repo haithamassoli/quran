@@ -37,8 +37,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
@@ -175,7 +175,7 @@ private fun AyahSlider(
     val label = stringResource(Res.string.listening_seek)
     val position = if (dragging) slider.value.roundToInt() else key.ayah
     val progress =
-        stringResource(Res.string.listening_progress, position.toArabicIndicDigits(), count.toArabicIndicDigits())
+        stringResource(Res.string.listening_progress, position.displayNumber(), count.displayNumber())
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),

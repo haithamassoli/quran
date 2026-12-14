@@ -24,9 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_failed_title
@@ -122,7 +122,7 @@ private fun Preparing(progress: Float?) {
     )
     if (progress != null) {
         Text(
-            text = stringResource(Res.string.pack_progress, (progress * 100).toInt().toArabicIndicDigits()),
+            text = stringResource(Res.string.pack_progress, (progress * 100).toInt().displayNumber()),
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
             fontSize = 14.sp,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

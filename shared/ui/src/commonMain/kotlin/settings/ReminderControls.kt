@@ -23,10 +23,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -114,7 +114,11 @@ internal fun PrayerSettings(
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
         colors = settingsItemColors(),
         supportingContent = {
-            Choice(settings.method, Reminders.methods.keys, { stringResource(Reminders.methods.getValue(it)) }) {
+            Choice(
+                settings.method,
+                Reminders.methods.keys,
+                { stringResource(Reminders.methods.getValue(it)).displayDigits() },
+            ) {
                 Reminders.save(settings.copy(method = it))
             }
         },
@@ -173,7 +177,7 @@ private fun MinuteSetting(
                 if (minutes == 0) {
                     stringResource(Res.string.reminders_off)
                 } else {
-                    stringResource(Res.string.reminders_minutes, minutes.toArabicIndicDigits())
+                    stringResource(Res.string.reminders_minutes, minutes.displayNumber())
                 }
             }, update)
         },
@@ -207,19 +211,19 @@ internal fun DhikrSettings(settings: ReminderSettings) {
     DailyCount(settings)
     SettingsSwitchRow(
         title = stringResource(Res.string.reminders_dua),
-        summary = stringResource(Res.string.reminders_dua_hint),
+        summary = stringResource(Res.string.reminders_dua_hint).displayDigits(),
         checked = settings.dua,
         onCheckedChange = { Reminders.save(settings.copy(dua = it)) },
     )
     SettingsSwitchRow(
         title = stringResource(Res.string.reminders_night),
-        summary = stringResource(Res.string.reminders_night_hint),
+        summary = stringResource(Res.string.reminders_night_hint).displayDigits(),
         checked = settings.night,
         onCheckedChange = { Reminders.save(settings.copy(night = it)) },
     )
     SettingsSwitchRow(
         title = stringResource(Res.string.reminders_friday),
-        summary = stringResource(Res.string.reminders_friday_hint),
+        summary = stringResource(Res.string.reminders_friday_hint).displayDigits(),
         checked = settings.friday,
         onCheckedChange = { Reminders.save(settings.copy(friday = it)) },
         shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
@@ -232,10 +236,10 @@ private fun DailyCount(settings: ReminderSettings) {
     SegmentedListItem(
         shapes = ListItemDefaults.shapes(),
         colors = settingsItemColors(),
-        supportingContent = { Text(stringResource(Res.string.reminders_frequency)) },
+        supportingContent = { Text(stringResource(Res.string.reminders_frequency).displayDigits()) },
         trailingContent = {
             Choice(settings.dailyCount, dailyCounts, {
-                if (it == 0) stringResource(Res.string.reminders_off) else it.toArabicIndicDigits()
+                if (it == 0) stringResource(Res.string.reminders_off) else it.displayNumber()
             }) { Reminders.save(settings.copy(dailyCount = it)) }
         },
     ) {
@@ -293,10 +297,10 @@ private fun soundLabel(sound: String): String =
         "spoken" -> stringResource(Res.string.reminders_spoken)
         "adhan_mishary" -> stringResource(Res.string.reminders_mishary)
         "adhan_qatami" -> stringResource(Res.string.reminders_qatami)
-        "adhan_suraihi" -> stringResource(Res.string.reminders_suraihi)
+        "adhan_suraihi" -> stringResource(Res.string.reminders_suraihi).displayDigits()
         "silent" -> stringResource(Res.string.reminders_silent)
         "default" -> stringResource(Res.string.reminders_default)
-        else -> stringResource(Res.string.reminders_tone, sound.takeLast(1).withArabicIndicDigits())
+        else -> stringResource(Res.string.reminders_tone, sound.takeLast(1).displayDigits())
     }
 
 @Composable

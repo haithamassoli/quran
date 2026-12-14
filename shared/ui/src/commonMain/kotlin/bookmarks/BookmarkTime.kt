@@ -1,14 +1,14 @@
 package com.haithamassoli.aywabayan.ui.bookmarks
 
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.clockLabel
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /**
  * When a bookmark was placed, as the Ayah app writes it in the row subtitle: the time («٣:١٧ م») when it was
- * placed today, the date («١١/٩/٢٠٢٦», day first) otherwise. The digits are Arabic-Indic, and right-to-left marks
+ * placed today, the date («١١/٩/٢٠٢٦», day first) otherwise. Right-to-left marks
  * keep the date in day/month/year order inside right-to-left text.
  */
 internal fun formatPlacedAt(
@@ -20,18 +20,12 @@ internal fun formatPlacedAt(
 ): String {
     val at = placedAt.toLocalDateTime(zone)
     if (at.date == now.toLocalDateTime(zone).date) {
-        val hour = (at.hour % 12).let { if (it == 0) 12 else it }
-        val minute =
-            at.minute
-                .toString()
-                .padStart(2, '0')
-                .withArabicIndicDigits()
-        return "${hour.toArabicIndicDigits()}:$minute ${if (at.hour < 12) amLabel else pmLabel}"
+        return at.time.clockLabel(amLabel, pmLabel)
     }
     val separator = "$RLM/"
-    val day = at.day.toArabicIndicDigits()
-    val month = (at.month.ordinal + 1).toArabicIndicDigits()
-    val year = at.year.toArabicIndicDigits()
+    val day = at.day.displayNumber()
+    val month = (at.month.ordinal + 1).displayNumber()
+    val year = at.year.displayNumber()
     return "$day$separator$month$separator$year"
 }
 

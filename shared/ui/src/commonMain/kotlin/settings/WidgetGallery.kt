@@ -36,7 +36,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
@@ -175,11 +176,11 @@ private fun TasbihPreview() {
                 Text(stringResource(Res.string.widgets_subhan), style = type.titleMediumEmphasized)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        stringResource(Res.string.widgets_round, progress.round.toArabicIndicDigits()),
+                        stringResource(Res.string.widgets_round, progress.round.displayNumber()),
                         style = type.bodyMedium,
                     )
                     Text(
-                        stringResource(Res.string.widgets_progress, progress.count.toArabicIndicDigits()),
+                        stringResource(Res.string.widgets_progress, progress.count.displayNumber()).displayDigits(),
                         style = type.titleSmallEmphasized,
                     )
                 }

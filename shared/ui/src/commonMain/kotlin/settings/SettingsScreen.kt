@@ -22,11 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.DisplayDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.digits_indic
+import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.reminders_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_summary
 import com.haithamassoli.aywabayan.ui.resources.reminders_title
@@ -36,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summar
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_other
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_digits
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
@@ -81,6 +85,7 @@ internal fun SettingsScreen(
         )
 
         SettingsCategory(stringResource(Res.string.settings_category_interface))
+        DigitSelector()
         ThemeSelector(selected = themeMode, onSelect = viewModel::setThemeMode)
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_black_background),
@@ -108,7 +113,7 @@ internal fun SettingsScreen(
             summary = stringResource(Res.string.settings_vertical_scroll_summary),
             checked = verticalScroll,
             onCheckedChange = viewModel::setVerticalScroll,
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
         )
 
         SettingsCategory(stringResource(Res.string.settings_category_text))
@@ -183,12 +188,28 @@ internal fun SettingsPage(
 }
 
 @Composable
+private fun DigitSelector() {
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
+        colors = settingsItemColors(),
+        supportingContent = {
+            ConnectedChoices(
+                labels = listOf(stringResource(Res.string.digits_indic), stringResource(Res.string.digits_western)),
+                selectedIndex = if (DisplayDigits.western) 1 else 0,
+                onSelect = { DisplayDigits.select(it == 1) },
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        },
+    ) { Text(stringResource(Res.string.settings_digits)) }
+}
+
+@Composable
 private fun ThemeSelector(
     selected: ThemeMode,
     onSelect: (ThemeMode) -> Unit,
 ) {
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5),
         colors = settingsItemColors(),
         supportingContent = {
             ConnectedChoices(

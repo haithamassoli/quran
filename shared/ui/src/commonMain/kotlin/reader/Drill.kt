@@ -25,9 +25,10 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.practice.quizOrder
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
@@ -149,14 +150,19 @@ private fun DrillSetup(
     page: Int,
     start: (DrillRequest) -> Unit,
 ) {
-    val first = rememberTextFieldState(page.toArabicIndicDigits())
-    val last = rememberTextFieldState(minOf(page + 1, Mushaf.PAGE_COUNT).toArabicIndicDigits())
+    val first = rememberTextFieldState(page.displayNumber())
+    val last = rememberTextFieldState(minOf(page + 1, Mushaf.PAGE_COUNT).displayNumber())
     val from = practicePageNumber(first.text) ?: 0
     val to = practicePageNumber(last.text) ?: 0
     val valid = from in 1..Mushaf.PAGE_COUNT && to in from..Mushaf.PAGE_COUNT
     Column(Modifier.verticalScroll(rememberScrollState())) {
         NumberRangeFields(first, Res.string.quiz_page_from, last, Res.string.quiz_page_to)
-        if (!valid) Text(stringResource(Res.string.quiz_range_error), color = MaterialTheme.colorScheme.error)
+        if (!valid) {
+            Text(
+                stringResource(Res.string.quiz_range_error).displayDigits(),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         DrillKind.entries.forEach { kind ->
             Text(
                 stringResource(kind.label),

@@ -40,12 +40,12 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.WordStudy
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -225,8 +225,8 @@ private fun MarkRow(
                     Res.string.practice_mark_label,
                     marked.word.ayah.surahInfo.nameArabic,
                     marked.word.ayah.ayah
-                        .toArabicIndicDigits(),
-                    marked.page.toArabicIndicDigits(),
+                        .displayNumber(),
+                    marked.page.displayNumber(),
                 ),
                 color = colors.secondaryText,
                 style = MaterialTheme.typography.bodyMedium,

@@ -25,8 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.practice.quizSimilar
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.quiz_again
@@ -64,16 +65,16 @@ internal fun QuestionSheet(
             Text(
                 stringResource(
                     Res.string.quiz_score,
-                    score.toArabicIndicDigits(),
-                    deck.order.size.toArabicIndicDigits(),
+                    score.displayNumber(),
+                    deck.order.size.displayNumber(),
                 ),
             )
         } else {
             Text(
                 stringResource(
                     Res.string.similar_count,
-                    (cursor + 1).toArabicIndicDigits(),
-                    deck.order.size.toArabicIndicDigits(),
+                    (cursor + 1).displayNumber(),
+                    deck.order.size.displayNumber(),
                 ),
                 style = MaterialTheme.typography.labelLarge,
             )
@@ -131,7 +132,7 @@ private fun Question(
                 Button(onClick = { revealed = true }) { Text(stringResource(Res.string.similar_reveal)) }
                 ReciteAnswers(questionPassages(kind, answers), recite)
             }
-            Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(Res.string.recite_privacy).displayDigits(), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

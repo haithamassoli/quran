@@ -9,7 +9,8 @@ import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -109,14 +110,17 @@ internal fun Context.incrementTasbih() {
     showTasbih()
 }
 
-private fun Context.showTasbih() {
+internal fun Context.showTasbih() {
     val ids = widgetIds<TasbihWidget>()
     if (ids.isEmpty()) return
     val progress = Reminders.tasbih.progress
     val views =
         widget(R.layout.widget_tasbih).apply {
-            setTextViewText(R.id.tasbih_count, getString(R.string.widget_count, progress.count.toArabicIndicDigits()))
-            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.toArabicIndicDigits()))
+            setTextViewText(
+                R.id.tasbih_count,
+                getString(R.string.widget_count, progress.count.displayNumber()).displayDigits(),
+            )
+            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.displayNumber()))
             setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
         }
     AppWidgetManager.getInstance(this).updateAppWidget(ids, views)

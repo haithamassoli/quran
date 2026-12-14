@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -34,7 +34,7 @@ internal fun NumberChoice(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(label), Modifier.weight(1f))
-        Choice(selected, values, { it.toArabicIndicDigits() }, change)
+        Choice(selected, values, { it.displayNumber() }, change)
     }
 }
 

@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
@@ -87,7 +87,7 @@ internal fun Review(
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             when {
-                notes.isNotEmpty() -> Text(stringResource(Res.string.recite_notes, notes.size.toArabicIndicDigits()))
+                notes.isNotEmpty() -> Text(stringResource(Res.string.recite_notes, notes.size.displayNumber()))
                 report.ayahs == 0 -> Text(stringResource(Res.string.recite_empty))
                 else -> Text(stringResource(Res.string.recite_no_notes))
             }
@@ -98,7 +98,7 @@ internal fun Review(
                 stringResource(
                     Res.string.recite_note,
                     recitationPlace(note.word.ayah),
-                    note.word.word.toArabicIndicDigits(),
+                    note.word.word.displayNumber(),
                     stringResource(warningLabel(note.kind)),
                 ),
             )

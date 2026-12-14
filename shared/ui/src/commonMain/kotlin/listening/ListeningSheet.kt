@@ -28,7 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -163,7 +163,7 @@ private fun Timers(
                     if (it == 0) {
                         stringResource(Res.string.listening_timer_finishing)
                     } else {
-                        stringResource(Res.string.listening_timer_remaining, it.toArabicIndicDigits())
+                        stringResource(Res.string.listening_timer_remaining, it.displayNumber())
                     }
                 Text(label, color = MaterialTheme.colorScheme.primary)
             }

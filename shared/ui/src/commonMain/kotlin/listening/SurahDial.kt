@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_dial
 import kotlinx.coroutines.launch
@@ -76,7 +76,7 @@ internal fun SurahDial(
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
-                            surah.number.toArabicIndicDigits(),
+                            surah.number.displayNumber(),
                             color = if (current) Gold else Pearl.copy(alpha = 0.72f),
                             style = MaterialTheme.typography.labelSmall,
                         )
