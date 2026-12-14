@@ -261,7 +261,7 @@ private fun DrawScope.drawMarkers(
         val rect = geometry.markerRect(marker)
         val bookmark = bookmarkColors[marker.ayah]
         val symbol = ornaments?.bookmarkSymbol?.takeIf { bookmark != null }
-        val frame = if (symbol != null) ornaments?.badgeFrame ?: ornaments?.verseMarker else ornaments?.verseMarker
+        val frame = ornaments?.badgeFrame?.takeIf { symbol != null } ?: ornaments?.verseMarker
         frame?.let { drawBitmap(it, rect) }
         if (symbol != null && bookmark != null) {
             drawBitmap(symbol, rect, colorFilter = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn))

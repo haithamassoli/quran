@@ -21,6 +21,7 @@ internal class ComponentMemoryPressure(
                 override fun onConfigurationChanged(newConfig: Configuration) = Unit
 
                 // Older Android versions call this instead of a trim level when memory runs out.
+                @Deprecated("Use onTrimMemory on current Android versions")
                 override fun onLowMemory() = onTrim()
             },
         )
