@@ -87,4 +87,13 @@ export function searchSurahNumbers(query: string): number[] {
   return searchSurahs(query).map((info) => info.number);
 }
 
+export {
+  dailyPages,
+  quizOrder,
+  quizSimilar,
+  recitationUrl,
+  reciterIds,
+  repeatStep,
+  weaknessDue,
+} from "@aywabayan/core";
 export { normalizeArabic, PassageIndex, passageDifferences };

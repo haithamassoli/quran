@@ -84,12 +84,12 @@ internal fun ComparisonBody(
 }
 
 @Composable
-private fun VerseCard(
+internal fun VerseCard(
     row: SearchableAyah,
     words: List<ComparedWord>,
     testing: Boolean,
-    continuation: Boolean,
-    data: PageComparisons,
+    continuation: Boolean = false,
+    data: PageComparisons? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val hafs = rememberPackFont(PackFont.HAFS)
@@ -111,7 +111,7 @@ private fun VerseCard(
             Text(recitationPlace(row.key), color = colors.tint, style = MaterialTheme.typography.labelLarge)
             Text(text, fontFamily = hafs, fontSize = 23.sp, lineHeight = 42.sp)
             if (continuation) {
-                val next = data.following(row.key)
+                val next = data?.following(row.key)
                 if (next == null) {
                     Text(stringResource(Res.string.similar_end))
                 } else {

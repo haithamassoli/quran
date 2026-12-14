@@ -11,11 +11,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -32,29 +34,21 @@ import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
 import com.haithamassoli.aywabayan.ui.resources.recite_note
 import com.haithamassoli.aywabayan.ui.resources.recite_notes
 import com.haithamassoli.aywabayan.ui.resources.recite_retry
-import com.haithamassoli.aywabayan.ui.resources.recite_review
 import com.haithamassoli.aywabayan.ui.resources.recite_similar_review
+import com.haithamassoli.aywabayan.ui.resources.report_confirm
+import com.haithamassoli.aywabayan.ui.resources.report_confirmed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Keep the take's confirmed notes separate from places that sounded alike while acquiring a lock. */
 @Composable
-internal fun ResultDialog(
-    state: Recitation,
-    failed: Boolean,
-) {
-    val title = if (failed) Res.string.recite else Res.string.recite_review
+internal fun FailureDialog(state: Recitation) {
     AlertDialog(
         textContentColor = MaterialTheme.colorScheme.onSurface,
         onDismissRequest = state::close,
-        title = { Text(stringResource(title)) },
+        title = { Text(stringResource(Res.string.recite)) },
         text = {
-            if (failed) {
-                Text(stringResource(failureMessage(state.failure)))
-            } else {
-                Review(state)
-            }
+            Text(stringResource(failureMessage(state.failure)))
         },
         confirmButton = {
             TextButton(
@@ -71,18 +65,30 @@ internal fun ResultDialog(
     )
 }
 
+/** Confirmed voice notes and possible matches are deliberately reviewed separately. */
 @Composable
-private fun Review(state: Recitation) {
+internal fun Review(
+    practice: Memorization,
+    report: PracticeReport,
+) {
     val study = koinInject<StudyRepository>()
-    val notes = state.warnings.values.sortedWith(compareBy({ it.word.ayah }, { it.word.word }))
-    val texts by produceState(emptyMap<WordRef, String>(), state.flagged) {
-        value = state.flagged.mapNotNull { word -> study.textOf(word)?.let { word to it } }.toMap()
+    val notes =
+        remember(report) {
+            report.warnings
+                .mapNotNull { entry ->
+                    val key = AyahKey.parse(entry.ayah) ?: return@mapNotNull null
+                    if (entry.word < 1) return@mapNotNull null
+                    Warning(WordRef(key, entry.word), entry.kind, false)
+                }.sortedWith(compareBy({ it.word.ayah }, { it.word.word }))
+        }
+    val texts by produceState(emptyMap<WordRef, String>(), report) {
+        value = notes.mapNotNull { note -> study.textOf(note.word)?.let { note.word to it } }.toMap()
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
             when {
                 notes.isNotEmpty() -> Text(stringResource(Res.string.recite_notes, notes.size.toArabicIndicDigits()))
-                !state.recognized -> Text(stringResource(Res.string.recite_empty))
+                report.ayahs == 0 -> Text(stringResource(Res.string.recite_empty))
                 else -> Text(stringResource(Res.string.recite_no_notes))
             }
         }
@@ -96,15 +102,19 @@ private fun Review(state: Recitation) {
                     stringResource(warningLabel(note.kind)),
                 ),
             )
+            ConfirmSpot(practice, note.word.toString())
         }
-        if (state.similar.isNotEmpty()) {
+        if (report.ambiguous.isNotEmpty()) {
             item {
                 Text(
                     stringResource(Res.string.recite_similar_review),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            items(state.similar) { SimilarAyah(it, study) }
+            items(report.ambiguous.mapNotNull(AyahKey::parse)) {
+                SimilarAyah(it, study)
+                ConfirmSpot(practice, it.toString())
+            }
         }
     }
 }
@@ -129,3 +139,14 @@ private fun failureMessage(failure: Failure?) =
         Failure.LOAD -> Res.string.recite_load_error
         else -> Res.string.recite_error
     }
+
+@Composable
+private fun ConfirmSpot(
+    practice: Memorization,
+    key: String,
+) {
+    val confirmed = key in practice.options.review.confirmed
+    TextButton(onClick = { practice.confirmSpot(key) }, enabled = !confirmed) {
+        Text(stringResource(if (confirmed) Res.string.report_confirmed else Res.string.report_confirm))
+    }
+}

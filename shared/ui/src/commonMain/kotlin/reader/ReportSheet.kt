@@ -1,0 +1,151 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.settings.PracticeReport
+import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.recite_empty
+import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
+import com.haithamassoli.aywabayan.ui.resources.recite_retry
+import com.haithamassoli.aywabayan.ui.resources.recite_review
+import com.haithamassoli.aywabayan.ui.resources.report_ayahs
+import com.haithamassoli.aywabayan.ui.resources.report_duration
+import com.haithamassoli.aywabayan.ui.resources.report_hints
+import com.haithamassoli.aywabayan.ui.resources.report_notes
+import com.haithamassoli.aywabayan.ui.resources.report_repeat
+import com.haithamassoli.aywabayan.ui.resources.report_review
+import com.haithamassoli.aywabayan.ui.resources.report_save
+import com.haithamassoli.aywabayan.ui.resources.report_saved
+import com.haithamassoli.aywabayan.ui.resources.report_similar
+import com.haithamassoli.aywabayan.ui.resources.report_time
+import com.haithamassoli.aywabayan.ui.resources.study_back
+import com.haithamassoli.aywabayan.ui.resources.tools_no_reports
+import com.haithamassoli.aywabayan.ui.resources.tools_reports
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Instant
+
+/** Review is transient. Only a reader's explicit save adds an entry to the local history. */
+@Composable
+internal fun ReportSheet(
+    state: Recitation,
+    engine: Reciter,
+) {
+    val report = state.report ?: return
+    var details by remember(report) { mutableStateOf(false) }
+    PracticeSheet(Res.string.recite_review, state::close) {
+        if (details) {
+            TextButton(onClick = { details = false }) { Text(stringResource(Res.string.study_back)) }
+            Review(state.practice, report)
+        } else {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Summary(report)
+                val hasNotes = report.notes + report.similar > 0
+                if (!state.recognized) {
+                    Text(stringResource(Res.string.recite_empty))
+                } else if (!hasNotes) {
+                    Text(stringResource(Res.string.recite_no_notes))
+                }
+                if (hasNotes) {
+                    Button(onClick = { details = true }) { Text(stringResource(Res.string.report_review)) }
+                }
+                val saved = report in state.practice.options.reports
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { state.retry(engine) }) { Text(stringResource(Res.string.report_repeat)) }
+                    TextButton(enabled = !saved, onClick = { state.practice.saveResult(report) }) {
+                        Text(stringResource(if (saved) Res.string.report_saved else Res.string.report_save))
+                    }
+                    TextButton(onClick = {
+                        state.close()
+                        state.choose()
+                    }) { Text(stringResource(Res.string.recite_retry)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SavedReports(
+    practice: Memorization,
+    close: () -> Unit,
+) {
+    val reports = practice.options.reports
+    var details by remember { mutableStateOf<PracticeReport?>(null) }
+    PracticeSheet(Res.string.tools_reports, close) {
+        val selected = details
+        if (selected != null) {
+            TextButton(onClick = { details = null }) { Text(stringResource(Res.string.study_back)) }
+            Review(practice, selected)
+            return@PracticeSheet
+        }
+        if (reports.isEmpty()) Text(stringResource(Res.string.tools_no_reports))
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(reports) { report ->
+                Text(
+                    rememberTimeText(Instant.fromEpochMilliseconds(report.timestamp)),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Summary(report)
+                if (report.notes + report.similar > 0) {
+                    TextButton(onClick = { details = report }) { Text(stringResource(Res.string.report_review)) }
+                }
+                HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun Summary(report: PracticeReport) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        report.first?.let(AyahKey::parse)?.let {
+            Text(recitationPlace(it), style = MaterialTheme.typography.titleMedium)
+        }
+        val minutes = report.seconds / MINUTE
+        val seconds = report.seconds % MINUTE
+        Metric(
+            Res.string.report_time,
+            stringResource(Res.string.report_duration, minutes.toArabicIndicDigits(), seconds.toArabicIndicDigits()),
+        )
+        Metric(Res.string.report_ayahs, report.ayahs.toArabicIndicDigits())
+        Metric(Res.string.report_hints, report.hints.toArabicIndicDigits())
+        Metric(Res.string.report_notes, report.notes.toArabicIndicDigits())
+        Metric(Res.string.report_similar, report.similar.toArabicIndicDigits())
+    }
+}
+
+@Composable
+private fun Metric(
+    label: StringResource,
+    number: String,
+) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(stringResource(label), Modifier.weight(1f))
+        Text(number, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+private const val MINUTE = 60

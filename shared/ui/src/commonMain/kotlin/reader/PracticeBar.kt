@@ -85,6 +85,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
 import com.haithamassoli.aywabayan.ui.resources.recite
 import com.haithamassoli.aywabayan.ui.resources.similar_title
+import com.haithamassoli.aywabayan.ui.resources.tools_title
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -150,24 +151,12 @@ internal fun PracticeBar(
     exits: PracticeExits,
     modifier: Modifier = Modifier,
 ) {
-    RecitationDialogs(practice.recitation)
+    val engine = rememberReciter()
+    RecitationDialogs(practice.recitation, engine)
+    var tool by remember { mutableStateOf<PracticeTool?>(null) }
     var menu by remember { mutableStateOf(false) }
     var marks by remember { mutableStateOf(false) }
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val resumed = lifecycle == Lifecycle.State.RESUMED
-    val covered = menu || marks || practice.covered
-    val manual = !paused && !covered && practice.recitation.phase == Recitation.Phase.IDLE
-    if (volumeButtons && manual) {
-        VolumeButtonEffect(practice::step)
-    }
-    LaunchedEffect(practice, practice.playing, resumed, paused, covered) {
-        if (resumed && !paused && !covered) {
-            while (practice.playing) {
-                delay(practice.options.tenths * MILLIS_PER_TENTH)
-                practice.advance()
-            }
-        }
-    }
+    PracticeEffects(practice, paused, menu || marks || tool != null || practice.covered, volumeButtons)
     val colors = AyWaBayanThemeTokens.colors
     Row(
         modifier
@@ -192,6 +181,7 @@ internal fun PracticeBar(
                 close = { menu = false },
                 listOf(
                     Res.string.practice_index to exits.openIndex,
+                    Res.string.tools_title to { tool = PracticeTool.MENU },
                     Res.string.similar_title to { practice.compare() },
                     Res.string.practice_marks to { marks = true },
                     Res.string.practice_reset to { practice.setPageVisible(false) },
@@ -202,7 +192,8 @@ internal fun PracticeBar(
         }
     }
     practice.comparison?.let { SimilarSheet(practice) }
-    if (marks) MarksSheet(practice, navigate) { marks = false }
+    if (marks) MarksSheet(practice, navigate, review = { tool = PracticeTool.REVIEW }) { marks = false }
+    tool?.let { PracticeTools(practice, it, { tool = it }, navigate, engine) }
 }
 
 @Composable
@@ -391,3 +382,26 @@ private fun TurnPage(
 private const val PRESSED_SCALE = 0.78f
 private const val MILLIS_PER_TENTH = 100L
 private const val HALF_TURN = 180f
+
+@Composable
+private fun PracticeEffects(
+    practice: Memorization,
+    paused: Boolean,
+    covered: Boolean,
+    volumeButtons: Boolean,
+) {
+    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val resumed = lifecycle == Lifecycle.State.RESUMED
+    val manual = !paused && !covered && practice.recitation.phase == Recitation.Phase.IDLE
+    if (volumeButtons && manual) {
+        VolumeButtonEffect(practice::step)
+    }
+    LaunchedEffect(practice, practice.playing, resumed, paused, covered) {
+        if (resumed && !paused && !covered) {
+            while (practice.playing) {
+                delay(practice.options.tenths * MILLIS_PER_TENTH)
+                practice.advance()
+            }
+        }
+    }
+}

@@ -3,9 +3,11 @@ import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 
+import { type Action, record, type Training, training } from "./progress";
+
 const colors = ["orange", "blue", "green", "gray"] as const;
 export type Color = (typeof colors)[number];
-type Preferences = {
+type Preferences = Training & {
   color: Color;
   byWord: boolean;
   seconds: number;
@@ -21,6 +23,11 @@ function load(): Preferences {
     const raw = localStorage.getItem(storageKey);
     if (!raw) return defaults;
     const p: Preferences = JSON.parse(raw);
+    const parsed = training.safeParse(p);
+    delete p.items;
+    delete p.reports;
+    delete p.plan;
+    if (parsed.success) Object.assign(p, parsed.data);
     if (
       p.comparisons !== undefined &&
       (!p.comparisons ||
@@ -82,17 +89,25 @@ export function usePracticeSettings() {
     try {
       localStorage.setItem(storageKey, JSON.stringify(preferences));
     } catch {
-      // The in-memory store still serves this tab when storage is disabled.
+      window.dispatchEvent(new Event(storageKey));
+      return false;
     }
     window.dispatchEvent(new Event(storageKey));
+    return true;
   }
   function mark(key: number, page: number, color?: Color) {
     const marks = { ...snapshot().marks };
     if (color) marks[key] = { page, color };
     else delete marks[key];
-    update({ marks });
+    const items = { ...snapshot().items };
+    const id = Math.floor(key / 1000);
+    if (color && items[id]?.mastered) items[id] = { ...items[id], mastered: false };
+    update({ marks, items });
   }
-  return { ...options, update, mark };
+  function track(action: Action, ...keys: number[]) {
+    return update({ items: record(snapshot().items, action, keys) });
+  }
+  return { ...options, update, mark, track };
 }
 
 export function dot(color: Color) {

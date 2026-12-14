@@ -171,10 +171,7 @@ private fun ComparisonBrowser(
                 if (items.size > 1) ComparisonPager(current, items.size) { position = it }
                 key(pair.id) {
                     ComparisonBody(pair, data, saved, practice.options.comparisons[pair.id]) { note ->
-                        val options = practice.options
-                        val notes = options.comparisons
-                        val next = if (note == null) notes - pair.id else notes + (pair.id to note)
-                        practice.configure(options.copy(comparisons = next))
+                        practice.saveComparison(pair.id, note)
                         if (saved && note == null) position = null
                     }
                 }
