@@ -32,16 +32,22 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         Task {
             defer { requesting = false }
             let status = await center.notificationSettings().authorizationStatus
-            if status == .denied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
-                await UIApplication.shared.open(url)
-            } else if status == .notDetermined {
+            if status == .notDetermined {
                 do {
                     _ = try await center.requestAuthorization(options: [.alert, .sound])
                 } catch {
                     reminderLog.error("Could not request notification authorization: \(error)")
                 }
+            } else if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                await UIApplication.shared.open(url)
             }
             refresh()
+        }
+    }
+
+    func openBackgroundSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
         }
     }
 
@@ -82,8 +88,9 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             let status = await center.notificationSettings().authorizationStatus
             guard !Task.isCancelled else { return }
             let allowed = status == .authorized || status == .provisional || status == .ephemeral
-            Reminders.shared.permission(allowed: allowed)
-            let enabled = allowed && Reminders.shared.enabled()
+            let available = UIApplication.shared.backgroundRefreshStatus == .available
+            Reminders.shared.permission(allowed: allowed, background: available ? .available : .restricted)
+            let enabled = allowed && Reminders.shared.enabled
             let plan = await ReminderPlan.make(enabled: enabled)
             guard !Task.isCancelled else { return }
             if let data = plan.widgetData, let file = WidgetDay.file {

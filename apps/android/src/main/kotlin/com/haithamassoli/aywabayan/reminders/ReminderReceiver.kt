@@ -79,7 +79,7 @@ internal fun Context.scheduleNext(deliverDue: Boolean = false) {
     val alarms = getSystemService(AlarmManager::class.java)
     val operation = reminderIntent(DELIVER)
     val plan =
-        if (Reminders.enabled() && getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+        if (Reminders.enabled && getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
             val pending = if (deliverDue) reminderPreferences.getLong(PENDING, 0L) else null
             planAlarm(System.currentTimeMillis(), pending, Reminders::events)
         } else {

@@ -206,6 +206,11 @@ progress ring and Arabic percentage show determinate progress.
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
     within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
+    on return from system settings. Android shows battery optimization, background restrictions and exact alarm
+    access. iOS shows Background App Refresh. Location and calendar are informational and never requested.
+    «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
+    countdown on iOS (on by default). The next prayer and schedule remain visible either way.
   - «الأدوات» explains how to add the four home-screen widgets. Verify the next prayer, daily dhikr, daily dua,
     and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
     WidgetKit uses a 40-day snapshot. Open the app to refresh it. For iPhone signing, enable the same App Group

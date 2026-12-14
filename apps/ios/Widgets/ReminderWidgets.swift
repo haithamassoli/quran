@@ -109,9 +109,11 @@ private struct PrayerCard: View {
             }
             .font(.title3.bold())
             .widgetAccentable()
-            Text(timerInterval: date...max(date, next.date), countsDown: true)
-                .font(.subheadline.monospacedDigit())
-                .multilineTextAlignment(.center)
+            if day.display != .timetable {
+                Text(timerInterval: date...max(date, next.date), countsDown: true)
+                    .font(.subheadline.monospacedDigit())
+                    .multilineTextAlignment(.center)
+            }
             if family != .systemSmall {
                 Divider()
                 HStack(spacing: 2) {

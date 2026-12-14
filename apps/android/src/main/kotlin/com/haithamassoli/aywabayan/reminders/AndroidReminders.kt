@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.reminders
 
 import android.Manifest
+import android.app.ActivityManager
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
@@ -10,12 +11,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 
@@ -66,6 +69,10 @@ internal class AndroidReminders(
         permissions?.request()
     }
 
+    override fun openBackgroundSettings() {
+        permissions?.openBackgroundSettings()
+    }
+
     override fun requestExactAlarms() {
         permissions?.requestExactAlarms()
     }
@@ -79,10 +86,13 @@ internal class ReminderPermissions(
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { refresh() }
 
     fun refresh() {
-        Reminders.permission(activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+        Reminders.permission(
+            activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
+            activity.backgroundAccess(),
+        )
         Reminders.exactAllowed.value = activity.getSystemService(AlarmManager::class.java).exactAllowed()
         // Android drops alarms on force-stop or exact-access revocation. Recover on the next foreground entry.
-        if (Reminders.enabled()) {
+        if (Reminders.enabled) {
             val app = activity.application
             reminderWork { app.scheduleNext(deliverDue = true) }
         }
@@ -100,25 +110,39 @@ internal class ReminderPermissions(
                 return
             }
         }
-        activity.startActivity(
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(
-                Settings.EXTRA_APP_PACKAGE,
-                activity.packageName,
-            ),
-        )
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        openSettings(intent.putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+    }
+
+    fun openBackgroundSettings() {
+        // Show the app's battery controls without requesting exemption from Doze.
+        activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri))
+    }
+
+    private val packageUri get() = "package:${activity.packageName}".toUri()
+
+    private fun openSettings(intent: Intent) {
+        try {
+            activity.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            openBackgroundSettings()
+        }
     }
 
     fun requestExactAlarms() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val uri = "package:${activity.packageName}".toUri()
-            try {
-                activity.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, uri))
-            } catch (_: ActivityNotFoundException) {
-                // Some devices only expose special permissions on the app's detail page.
-                activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
-            }
+            openSettings(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri))
         }
     }
+}
+
+private fun Context.backgroundAccess(): BackgroundAccess {
+    val manager = getSystemService(ActivityManager::class.java)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && manager.isBackgroundRestricted) {
+        return BackgroundAccess.RESTRICTED
+    }
+    val exempt = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+    return if (exempt) BackgroundAccess.AVAILABLE else BackgroundAccess.OPTIMIZED
 }
 
 internal fun AlarmManager.exactAllowed(): Boolean =

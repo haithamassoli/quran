@@ -54,7 +54,8 @@ private extension WidgetDay {
             city: day.city,
             prayers: day.prayers.map { Prayer(name: $0.name, time: $0.time, date: Date(milliseconds: $0.atMillis)) },
             dhikr: day.dhikr,
-            dua: day.dua
+            dua: day.dua,
+            display: day.liveWidget ? .countdown : .timetable
         )
     }
 }

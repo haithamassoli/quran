@@ -9,6 +9,7 @@ data class ReminderSettings(
     val city: String = "Amman",
     val method: String = "auto",
     val hanafi: Boolean = false,
+    val liveWidget: Boolean = isAppleHost,
     val prayers: Set<Int> = emptySet(),
     val beforeMinutes: Int = 0,
     val iqamaMinutes: Int = 0,
@@ -36,7 +37,11 @@ interface ReminderHost {
     fun requestPermission()
 
     fun requestExactAlarms()
+
+    fun openBackgroundSettings()
 }
+
+enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
 
 data class ReminderEvent(
     val atMillis: Long,
@@ -57,6 +62,8 @@ data class ReminderDay(
     val prayers: List<PrayerTime>,
     val dhikr: String,
     val dua: String,
+    val liveWidget: Boolean,
+    val zone: String,
 )
 
 internal expect val isAppleHost: Boolean
@@ -72,6 +79,7 @@ object Reminders {
     internal val settings = MutableStateFlow(ReminderSettings())
     internal val allowed = MutableStateFlow(false)
     internal val openRequested = MutableStateFlow(false)
+    internal val background = MutableStateFlow(BackgroundAccess.OPTIMIZED)
     val exactAllowed = MutableStateFlow(true)
 
     fun attach(
@@ -82,14 +90,18 @@ object Reminders {
         settings.value = if (json.isBlank()) ReminderSettings() else readSettings(json)
     }
 
-    fun permission(allowed: Boolean) {
+    fun permission(
+        allowed: Boolean,
+        background: BackgroundAccess,
+    ) {
+        this.background.value = background
         this.allowed.value = allowed
         if (allowed) pendingPreview?.let { host?.preview(it) }
         pendingPreview = null
     }
 
     internal fun save(value: ReminderSettings) {
-        val first = !enabled() && value.enabled
+        val first = !enabled && value.enabled
         settings.value = value
         host?.save(format.encodeToString(value))
         if (first && !allowed.value) requestPermission()
@@ -113,6 +125,10 @@ object Reminders {
         host?.requestExactAlarms()
     }
 
+    internal fun openBackgroundSettings() {
+        host?.openBackgroundSettings()
+    }
+
     fun open() {
         openRequested.value = true
     }
@@ -123,7 +139,7 @@ object Reminders {
 
     internal val isIos: Boolean = isAppleHost
 
-    fun enabled(): Boolean = settings.value.enabled
+    val enabled: Boolean get() = settings.value.enabled
 
     fun days(
         nowMillis: Long,
@@ -134,8 +150,7 @@ object Reminders {
         nowMillis: Long,
         days: Int,
         limit: Int = Int.MAX_VALUE,
-    ): List<ReminderEvent> =
-        if (enabled()) PrayerPlanner(settings.value).events(nowMillis, days, limit) else emptyList()
+    ): List<ReminderEvent> = if (enabled) PrayerPlanner(settings.value).events(nowMillis, days, limit) else emptyList()
 }
 
 private const val MAX_COUNT = 32

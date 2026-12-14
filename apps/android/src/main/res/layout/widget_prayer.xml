@@ -2,6 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_panel"
     style="@style/WidgetPanel">
+    <TextClock
+        android:id="@+id/city_clock"
+        style="@style/WidgetText.Label"
+        android:format12Hour="HH:mm:ss"
+        android:format24Hour="HH:mm:ss"
+        android:visibility="gone" />
     <TextView
         android:id="@+id/prayer_next"
         style="@style/WidgetText"

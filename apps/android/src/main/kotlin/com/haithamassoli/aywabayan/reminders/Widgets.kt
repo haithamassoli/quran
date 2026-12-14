@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.view.View
 import android.widget.RemoteViews
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
@@ -85,6 +86,9 @@ private fun Context.timetable(
     next: PrayerTime,
 ): RemoteViews =
     widget(R.layout.widget_prayer).apply {
+        // TextClock runs in the launcher while visible. No per-second work in the app.
+        setString(R.id.city_clock, "setTimeZone", today.zone)
+        setViewVisibility(R.id.city_clock, if (today.liveWidget) View.VISIBLE else View.GONE)
         setTextViewText(R.id.prayer_next, getString(R.string.widget_next_prayer, today.city, next.name, next.time))
         today.prayers.forEachIndexed { index, prayer ->
             val id = cells[index]

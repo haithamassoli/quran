@@ -8,11 +8,15 @@ struct WidgetDay: Codable, Equatable, Sendable {
         let date: Date
     }
 
+    enum Display: String, Codable, Sendable { case countdown, timetable }
+
     let start: Date
     let city: String
     let prayers: [Prayer]
     let dhikr: String
     let dua: String
+    // Older snapshots always showed the countdown.
+    let display: Display?
 
     // The app precomputes the boundaries in the chosen city's time zone. Never infer tomorrow by adding 24 hours.
     static var file: URL? {

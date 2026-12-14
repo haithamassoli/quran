@@ -52,6 +52,8 @@ internal class PrayerPlanner(
             },
             text.adhkar[index.mod(text.adhkar.size)],
             text.duas[index.mod(text.duas.size)],
+            settings.liveWidget,
+            city.zone,
         )
     }
 

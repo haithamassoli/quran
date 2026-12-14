@@ -30,6 +30,20 @@ class PrayerPlannerTest {
     }
 
     @Test
+    fun liveDisplayOnlyChangesTheWidgetAndUsesTheSelectedZone() {
+        val previous = readSettings("""{"city":"London","dua":true}""")
+        assertEquals(isAppleHost, previous.liveWidget)
+        val live = readSettings("""{"city":"London","dua":true,"liveWidget":true}""")
+        val still = live.copy(liveWidget = false)
+        val day = planner(live).days(midnight, 1).single()
+        assertTrue(day.liveWidget)
+        assertEquals("Europe/London", day.zone)
+        assertEquals(day.copy(liveWidget = false), planner(still).days(midnight, 1).single())
+        assertEquals(planner(live).events(midnight, 2), planner(still).events(midnight, 2))
+        assertTrue(!ReminderSettings(liveWidget = true).enabled)
+    }
+
+    @Test
     fun everyCityHasFiveOrderedPrayersInBothSeasons() {
         for (key in locations.keys) {
             val city = planner(ReminderSettings(city = key))

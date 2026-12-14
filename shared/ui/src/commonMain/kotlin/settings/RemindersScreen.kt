@@ -104,9 +104,18 @@ internal fun RemindersScreen(onBack: () -> Unit) {
         val section = Section.entries[selected]
         if (section != Section.WIDGETS && settings.enabled) PermissionStatus()
         when (section) {
-            Section.PRAYER -> PrayerSettings(settings, today.prayers)
-            Section.DHIKR -> DhikrSettings(settings)
-            Section.WIDGETS -> WidgetGuide(today)
+            Section.PRAYER -> {
+                PrayerSettings(settings, today.prayers)
+            }
+
+            Section.DHIKR -> {
+                DhikrSettings(settings)
+            }
+
+            Section.WIDGETS -> {
+                WidgetPermissions(settings)
+                WidgetGuide(today)
+            }
         }
     }
 }
