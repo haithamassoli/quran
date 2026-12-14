@@ -1,6 +1,6 @@
 import type { MemorizationPassage } from "@tilawa/core";
 import { Pause, Play } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useMessages, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { recitationUrl, reciterIds, repeatStep } from "@/lib/quran";
@@ -27,14 +27,7 @@ export function Listen({
     () => passages(page.words)[0] ?? { surah: 1, fromAyah: 1, toAyah: 1 },
   );
   const { surah, fromAyah, toAyah } = range;
-  const readers: Record<string, string> = {
-    husary: t("readers.husary"),
-    minshawi: t("readers.minshawi"),
-    alafasy: t("readers.alafasy"),
-    abdulbasit: t("readers.abdulbasit"),
-    sudais: t("readers.sudais"),
-    shuraym: t("readers.shuraym"),
-  };
+  const readers: Record<string, string> = useMessages().Training.readers;
   const [reader, setReader] = useState("husary");
   const [each, setEach] = useState(3);
   const [rounds, setRounds] = useState(1);
