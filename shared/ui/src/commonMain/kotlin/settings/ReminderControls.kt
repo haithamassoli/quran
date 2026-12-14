@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,10 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
@@ -352,27 +348,11 @@ private fun PrayerOverSilent(settings: ReminderSettings) {
     val access by Reminders.alarms.access.collectAsStateWithLifecycle()
     val shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2)
     if (access == AlarmAccess.UNSUPPORTED) {
-        SegmentedListItem(
-            onClick = {},
-            enabled = false,
+        UnavailableSwitchRow(
+            title = stringResource(Res.string.reminders_adhan_over_silent),
+            reason = stringResource(Res.string.reminders_prayer_over_silent_unsupported).displayDigits(),
             shapes = shapes,
-            modifier =
-                Modifier.semantics {
-                    role = Role.Switch
-                    toggleableState = ToggleableState.Off
-                },
-            colors = settingsItemColors(),
-            supportingContent = {
-                // The reason has to stay readable while the switch it explains is dimmed.
-                Text(
-                    stringResource(Res.string.reminders_prayer_over_silent_unsupported).displayDigits(),
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
-                )
-            },
-            trailingContent = { Switch(checked = false, onCheckedChange = null, enabled = false) },
-        ) {
-            Text(stringResource(Res.string.reminders_adhan_over_silent))
-        }
+        )
         return
     }
     val ios = Reminders.isIos
