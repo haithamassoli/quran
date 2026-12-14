@@ -233,6 +233,16 @@ progress ring and Arabic percentage show determinate progress.
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
     within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - Two switches below the sound pickers, both off by default and independent, decide what a silenced phone does.
+    «صوت الأذان» covers the adhan and its before, Wasilah and Iqama reminders. «صوت التذكير» covers the adhkar and
+    duas. «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
+    - **Android:** «التنبيه في الوضع الصامت» moves the reminders to channels that play at alarm volume, named
+      «… (في الوضع الصامت أيضًا)» in system settings. Do Not Disturb may still block them. With the switch off,
+      the silent ringer mutes them.
+    - **iOS, prayer:** «الأذان في الوضع الصامت» makes the adhan alone a system alarm, which repeats until it is
+      stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
+      Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
+    - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
   - «الأدوات» › «معاينة الأدوات» displays the selected city's timetable, a working tasbih, today's dhikr
     and today's dua without requiring notification access or a home-screen installation. Change the city and
     toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
