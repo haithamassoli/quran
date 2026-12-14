@@ -90,6 +90,7 @@ shared/data     mushaf, study,  read-only pack repositories
                 search
                 bookmarks, history, settings
                                 the user's data: Room and DataStore repositories
+                network         HTTP clients for audio and tafsir downloads
                 pack, db, sqlite, di
 shared/ui       app             App, the pack gate, Koin, the iOS entry point
                 navigation      routes and the nav display
@@ -103,6 +104,8 @@ shared/ui       app             App, the pack gate, Koin, the iOS entry point
                                 actions (the ayah long-press sheet), tafsir (the
                                 tafsir sheet, manager, picker and the reader's tafsir mode)
 ```
+
+Android and JVM share the tafsir file implementation in `shared/data/src/jvmAndAndroidMain` and its contract tests in `shared/data/src/jvmAndAndroidTest`. Both targets include these directories through `shared/data/build.gradle.kts`. iOS uses its own file implementation.
 
 Code that several features use belongs in `designsystem`, not in whichever feature needed it first. `bookmarks` is the exception: the reader, the index and the ayah sheet all show and edit bookmarks, so they use its rows, dialog and slot helpers. The root of `study` holds what its three sheets share (the sheet components, the study text parser, `StudySession`) and wires them up (`StudySheets`, `studyModule`); `panel`, `actions` and `tafsir` do not import each other.
 

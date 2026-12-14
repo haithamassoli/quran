@@ -11,6 +11,14 @@ kotlin {
     jvm()
 
     sourceSets {
+        // Both targets use java.nio for tafsir files and run the same filesystem contract tests.
+        configureEach {
+            when (name) {
+                "androidMain", "jvmMain" -> kotlin.srcDir("src/jvmAndAndroidMain/kotlin")
+                "androidHostTest", "jvmTest" -> kotlin.srcDir("src/jvmAndAndroidTest/kotlin")
+            }
+        }
+
         commonMain.dependencies {
             api(projects.shared.core)
             api(libs.kotlinx.coroutines.core)
