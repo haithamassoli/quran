@@ -67,6 +67,7 @@ internal class ListeningController(
                     key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
                     reciter = Reciter.entries.find { it.id == saved.reciter } ?: current.reciter,
                     background = theme ?: current.background,
+                    speed = saved.speed.takeIf { it in recitationSpeeds } ?: current.speed,
                 )
         }
     }
@@ -156,6 +157,13 @@ internal class ListeningController(
         save()
     }
 
+    /** From the word being recited on, without starting the ayah again. */
+    fun setSpeed(percent: Int) {
+        current = current.copy(speed = percent)
+        player.speed = percent.toRate()
+        save()
+    }
+
     fun refreshSky() {
         val instant = Clock.System.now()
         val zone = TimeZone.currentSystemDefault()
@@ -176,7 +184,14 @@ internal class ListeningController(
     private fun save() {
         val key = current.key
         positions[key.surah] = key.ayah
-        val saved = ListeningPreferences(key.surah, positions.toMap(), current.reciter.id, current.background.name)
+        val saved =
+            ListeningPreferences(
+                key.surah,
+                positions.toMap(),
+                current.reciter.id,
+                current.background.name,
+                current.speed,
+            )
         scope.launch { attempt { library.save(saved) } }
     }
 
@@ -207,6 +222,7 @@ internal class ListeningController(
                 if (path == null) {
                     fail()
                 } else {
+                    player.speed = current.speed.toRate()
                     player.play(
                         path,
                         onStarted = { if (generation == token) started() },
@@ -251,3 +267,5 @@ internal class ListeningController(
         const val MINUTE = 60
     }
 }
+
+private fun Int.toRate() = toFloat() / NORMAL_SPEED

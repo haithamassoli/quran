@@ -54,6 +54,15 @@ private class IosPlayer(
     private var artist = ""
     private var paused = false
 
+    override var speed = 1f
+        set(value) {
+            field = value
+            player?.let {
+                it.rate = value
+                publish()
+            }
+        }
+
     override fun prepare(
         title: String,
         artist: String,
@@ -87,6 +96,9 @@ private class IosPlayer(
                 if (error.value != null) return onError()
                 audio
             }
+        // Only before the first play() does the player accept to change its rate at all.
+        clip.enableRate = true
+        clip.rate = speed
         player = clip
         delegate = ClipDelegate(onEnded, onError)
         clip.delegate = delegate
@@ -152,7 +164,7 @@ private class IosPlayer(
                 MPMediaItemPropertyArtist to artist,
                 MPMediaItemPropertyPlaybackDuration to (clip?.duration ?: 0.0),
                 MPNowPlayingInfoPropertyElapsedPlaybackTime to (clip?.currentTime ?: 0.0),
-                MPNowPlayingInfoPropertyPlaybackRate to if (paused || clip == null) 0.0 else 1.0,
+                MPNowPlayingInfoPropertyPlaybackRate to if (paused || clip == null) 0.0 else speed.toDouble(),
             )
     }
 }

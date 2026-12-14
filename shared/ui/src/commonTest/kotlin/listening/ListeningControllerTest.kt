@@ -128,6 +128,43 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun theSpeedHoldsAcrossAyahsAndComesBackWithTheApp() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(1)
+            runCurrent()
+            val path = player.path
+            controller.setSpeed(150)
+            runCurrent()
+            assertEquals(1.5f, player.speed)
+            assertEquals(path, player.path)
+            assertTrue(controller.state.value.playing)
+            player.speed = 1f
+            player.end()
+            runCurrent()
+            assertEquals("husary/1:2", player.path)
+            assertEquals(listOf(1f, 1.5f), player.speeds)
+
+            val next = TestPlayer()
+            val restored = ListeningController(library, this, clock, { next }) { it }
+            runCurrent()
+            assertEquals(150, restored.state.value.speed)
+            restored.play()
+            runCurrent()
+            assertEquals(listOf(1.5f), next.speeds)
+        }
+
+    @Test
+    fun anUnknownSavedSpeedFallsBackToTheRecordedPace() =
+        runTest {
+            library.save(ListeningPreferences(speed = 0))
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            assertEquals(NORMAL_SPEED, controller.state.value.speed)
+        }
+
+    @Test
     fun surahTimerResetsAtTheLastAyah() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }
@@ -171,6 +208,10 @@ internal class TestPlayer : PlatformPlayer {
     var path = ""
     var end: () -> Unit = {}
     var resumes = 0
+    override var speed = 1f
+
+    /** What each clip started at. */
+    val speeds = mutableListOf<Float>()
 
     override fun prepare(
         title: String,
@@ -184,6 +225,7 @@ internal class TestPlayer : PlatformPlayer {
         onError: () -> Unit,
     ) {
         this.path = path
+        speeds += speed
         end = onEnded
         onStarted()
     }

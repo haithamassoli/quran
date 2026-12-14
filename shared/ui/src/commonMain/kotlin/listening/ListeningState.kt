@@ -25,6 +25,11 @@ internal enum class SleepTimer(
     MINUTES_60(60),
 }
 
+/** In percent of the recorded pace. Neither platform keeps the voice clear far outside this range. */
+internal val recitationSpeeds = listOf(75, NORMAL_SPEED, 125, 150, 175, 200)
+
+internal const val NORMAL_SPEED = 100
+
 internal enum class ListeningBackground { SKY, AURORA, DUNES, INK }
 
 internal data class DownloadState(
@@ -42,6 +47,8 @@ internal data class ListeningState(
     val playing: Boolean = false,
     val loading: Boolean = false,
     val failed: Boolean = false,
+    /** One of [recitationSpeeds]. */
+    val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
     val background: ListeningBackground = ListeningBackground.SKY,
     val sky: Float = 0f,

@@ -30,6 +30,8 @@ data class ListeningPreferences(
     val positions: Map<Int, Int> = emptyMap(),
     val reciter: String = "",
     val background: String = "",
+    /** In percent of the recorded pace. */
+    val speed: Int = 100,
 )
 
 interface ListeningLibrary {
