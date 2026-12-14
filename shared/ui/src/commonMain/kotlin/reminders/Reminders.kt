@@ -26,6 +26,7 @@ data class ReminderSettings(
     val reminderSound: String = "spoken",
     val prayerOverSilent: Boolean = false,
     val dhikrOverSilent: Boolean = false,
+    val livePrayer: Boolean = false,
 ) {
     val enabled: Boolean
         get() = prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday
@@ -51,6 +52,9 @@ interface ReminderHost {
     fun openBackgroundSettings()
 
     fun incrementTasbih()
+
+    /** Start or end the counter on the Lock Screen. Answer through [LiveActivities.report]. iOS only. */
+    fun showTasbih(visible: Boolean)
 }
 
 enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
@@ -97,6 +101,7 @@ object Reminders {
             request = { host?.requestAlarmAccess() },
             save = { save(settings.value.copy(prayerOverSilent = it)) },
         )
+    val activities = LiveActivities({ settings.value }) { host?.showTasbih(it) }
     private var pendingPreview: (() -> Unit)? = null
     internal val cities = locations.mapValues { it.value.name }
     internal val methods = calculationMethods

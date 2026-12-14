@@ -120,6 +120,7 @@ internal fun RemindersScreen(onBack: () -> Unit) {
 
             Section.WIDGETS -> {
                 WidgetGallery(settings, today, next)
+                LiveActivitySettings(settings)
                 WidgetGuide()
                 WidgetPermissions(settings)
             }

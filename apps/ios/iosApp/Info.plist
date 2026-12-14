@@ -43,6 +43,8 @@
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>يُنشئ التطبيق منبّهًا عند دخول وقت الصلاة ليُسمع الأذان ولو كان الهاتف صامتًا.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يستخدم التسميع الميكروفون لمتابعة تلاوتك وتنبيهك إلى أخطاء الحفظ. يُعالَج الصوت على جهازك فقط.</string>
 	<key>ReminderAppGroup</key>

@@ -88,6 +88,15 @@
     <string name="reminders_add_widgets">الإضافة إلى الشاشة الرئيسية</string>
     <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تحرير» و«إضافة أداة». ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
     <string name="reminders_widgets_android">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان». اسحب الأداة إلى المكان الذي تريده.</string>
+    <string name="activities_title">شاشة القفل والجزيرة التفاعلية</string>
+    <string name="activities_prayer">العدّ التنازلي للصلاة القادمة</string>
+    <string name="activities_prayer_hint">يظهر مع تنبيه قبل كل صلاة بنصف ساعة. وحين يدخل الوقت يمكنك بدء التسبيح من البطاقة نفسها. افتح التطبيق يوميًا لتجديده.</string>
+    <string name="activities_prayer_unsupported">يتطلّب iOS ٢٦ أو أحدث.</string>
+    <string name="activities_tasbih">تسبيح بعد الصلاة</string>
+    <string name="activities_tasbih_hint">سبّح واحمد وكبّر ٣٣ مرة، ثم أتمّ المئة، من شاشة القفل دون فتح التطبيق.</string>
+    <string name="activities_tasbih_running">البطاقة جاهزة الآن. اقفل الشاشة أو اخرج من التطبيق لتبدأ.</string>
+    <string name="activities_denied">الأنشطة المباشرة متوقفة</string>
+    <string name="activities_denied_hint">اضغط هنا للسماح بها من إعدادات التطبيق.</string>
     <string name="reminders_dhikr_widget">ذكر اليوم</string>
     <string name="reminders_counter">المسبحة</string>
     <string name="widgets_gallery">معاينة الأدوات</string>

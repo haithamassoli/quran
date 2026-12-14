@@ -38,6 +38,20 @@ internal class PrayerPlanner(
         return List(count) { offset -> day(today.plus(offset, DateTimeUnit.DAY)) }
     }
 
+    fun upcoming(
+        nowMillis: Long,
+        count: Int,
+    ): LivePrayers {
+        val today = Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date
+        // Isha of the previous civil day can still be ahead at high latitudes.
+        val prayers =
+            generateSequence(today.plus(-1, DateTimeUnit.DAY)) { it.plus(1, DateTimeUnit.DAY) }
+                .flatMap { day(it).prayers }
+                .filter { it.atMillis > nowMillis }
+                .take(count)
+        return LivePrayers(text.string(city.name), prayers.toList())
+    }
+
     private fun day(date: LocalDate): ReminderDay {
         val parts = DateComponents(date.year, date.month.number, date.day)
         val times = PrayerTimes(city.coordinates, parts, parameters)
