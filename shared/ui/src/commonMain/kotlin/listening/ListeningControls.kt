@@ -1,20 +1,18 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -28,19 +26,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
@@ -56,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_previous_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_progress
 import com.haithamassoli.aywabayan.ui.resources.listening_seek
+import com.haithamassoli.aywabayan.ui.resources.listening_speed
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
@@ -69,6 +69,7 @@ internal fun ListeningControls(
     controller: ListeningController,
     open: (ListeningSheet) -> Unit,
     modifier: Modifier = Modifier,
+    dial: Boolean = true,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (state.failed) {
@@ -81,84 +82,133 @@ internal fun ListeningControls(
             )
         }
         AyahSlider(state.key, controller::selectAyah)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val active = state.timer != SleepTimer.OFF
-            val timer = stringResource(state.timer.label)
-            IconButton(
-                onClick = { open(ListeningSheet.TIMER) },
-                modifier = Modifier.semantics { stateDescription = timer },
-                colors = IconButtonDefaults.iconButtonColors(containerColor = if (active) Gold else Color.Transparent),
-            ) {
-                Icon(
-                    painterResource(Res.drawable.ic_moon),
-                    stringResource(Res.string.listening_timer),
-                    tint = if (active) DeepInk else Pearl,
-                )
-            }
-            StepButton(previous = true, enabled = state.key.ayah > 1, step = controller::previousAyah)
-            PlayButton(state, controller::toggle)
-            StepButton(
-                previous = false,
-                enabled = state.key.ayah < state.key.surahInfo.ayahCount,
-                step = controller::nextAyah,
-            )
-            IconButton(onClick = { open(ListeningSheet.DOWNLOADS) }) {
-                Icon(
-                    painterResource(Res.drawable.ic_download_recitation),
-                    stringResource(Res.string.listening_downloads),
-                    tint = if (state.downloads.values.any { it.active }) Gold else Pearl,
-                )
-            }
-        }
-        SurahDial(state.key.surah, controller::selectSurah)
+        Transport(state, controller)
+        Settings(state, open)
+        if (dial) SurahDial(state.key.surah, controller::selectSurah)
     }
+}
+
+/** The recitation is what this screen is for: its button is the largest, and changes shape while it plays. */
+@Composable
+private fun Transport(
+    state: ListeningState,
+    controller: ListeningController,
+) {
+    val haptics = LocalHapticFeedback.current
+    val step = { previous: Boolean ->
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (previous) controller.previousAyah() else controller.nextAyah()
+    }
+    ActionGroup(
+        listOf(
+            stepAction(previous = true, enabled = state.key.ayah > 1) { step(true) },
+            GroupAction(
+                label =
+                    stringResource(
+                        when {
+                            state.playing -> Res.string.listen_pause
+                            state.failed -> Res.string.pack_retry
+                            else -> Res.string.listening_play
+                        },
+                    ),
+                colors = IconButtonDefaults.filledIconButtonColors(Pearl, DeepInk),
+                onClick = {
+                    haptics.playbackToggled(state)
+                    controller.toggle()
+                },
+                height = PlayHeight,
+                share = PLAY_SHARE,
+                squarer = state.playing,
+            ) {
+                if (state.loading) LoadingIndicator(Modifier.size(64.dp), DeepInk.copy(alpha = 0.22f))
+                Icon(
+                    painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
+                    null,
+                    Modifier.size(40.dp),
+                )
+            },
+            stepAction(previous = false, enabled = state.key.ayah < state.key.surahInfo.ayahCount) { step(false) },
+        ),
+        Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp).padding(top = 4.dp),
+    )
 }
 
 @Composable
-private fun PlayButton(
-    state: ListeningState,
-    toggle: () -> Unit,
+private fun stepAction(
+    previous: Boolean,
+    enabled: Boolean,
+    step: () -> Unit,
+) = GroupAction(
+    stringResource(if (previous) Res.string.listening_previous_ayah else Res.string.listening_next_ayah),
+    sceneColors(),
+    step,
+    height = StepHeight,
+    enabled = enabled,
 ) {
-    val label =
-        when {
-            state.playing -> Res.string.listen_pause
-            state.failed -> Res.string.pack_retry
-            else -> Res.string.listening_play
-        }
-    val haptics = LocalHapticFeedback.current
-    Box(
-        Modifier
-            .size(76.dp)
-            .border(1.dp, Pearl.copy(alpha = 0.44f), CircleShape)
-            .padding(6.dp)
-            .clip(CircleShape)
-            .background(Pearl)
-            .clickable(role = Role.Button) {
-                haptics.playbackToggled(state)
-                toggle()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
-            stringResource(label),
-            modifier = Modifier.size(36.dp),
-            tint = DeepInk,
-        )
-        if (state.loading) CircularProgressIndicator(Modifier.size(58.dp), color = DeepInk, strokeWidth = 2.dp)
-    }
+    Icon(
+        painterResource(if (previous) Res.drawable.ic_previous_ayah else Res.drawable.ic_next_ayah),
+        null,
+        Modifier.size(30.dp).mirroredInRtl(),
+    )
 }
 
+/** What the recitation is set to. A button turns golden while its setting is at work. */
+@Composable
+private fun Settings(
+    state: ListeningState,
+    open: (ListeningSheet) -> Unit,
+) {
+    ActionGroup(
+        listOf(
+            GroupAction(
+                stringResource(Res.string.listening_timer),
+                sceneColors(state.timer != SleepTimer.OFF),
+                { open(ListeningSheet.TIMER) },
+                state = stringResource(state.timer.label),
+            ) { Icon(painterResource(Res.drawable.ic_moon), null) },
+            GroupAction(
+                stringResource(Res.string.listening_speed),
+                sceneColors(state.speed != NORMAL_SPEED),
+                { open(ListeningSheet.VOICE) },
+                state = speedLabel(state.speed),
+            ) { SpeedText(state.speed, 18.sp, limit = 30.dp) },
+            GroupAction(
+                stringResource(Res.string.listening_downloads),
+                sceneColors(state.downloads.values.any { it.active }),
+                { open(ListeningSheet.DOWNLOADS) },
+            ) { Icon(painterResource(Res.drawable.ic_download_recitation), null) },
+        ),
+        Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp, vertical = 8.dp),
+    )
+}
+
+/** Buttons over the scene are panes of its own light, not surfaces of the app's theme. */
+@Composable
+internal fun sceneColors(active: Boolean = false): IconButtonColors =
+    if (active) {
+        IconButtonDefaults.filledIconButtonColors(Gold, DeepInk)
+    } else {
+        IconButtonDefaults.filledIconButtonColors(
+            Pearl.copy(alpha = PANE),
+            Pearl,
+            Pearl.copy(alpha = PANE / 2),
+            Pearl.copy(alpha = 0.32f),
+        )
+    }
+
+private const val PANE = 0.16f
+private const val PLAY_SHARE = 1.7f
+private val PlayHeight = 80.dp
+private val StepHeight = 64.dp
+private val GroupWidth = 420.dp
+
+/** The same step in the small player of the reader. */
 @Composable
 internal fun StepButton(
     previous: Boolean,
     enabled: Boolean,
     step: () -> Unit,
-    tint: Color = Pearl,
+    tint: Color,
 ) {
     val haptics = LocalHapticFeedback.current
     IconButton(
@@ -167,6 +217,7 @@ internal fun StepButton(
             step()
         },
         enabled = enabled,
+        shapes = IconButtonDefaults.shapes(),
     ) {
         Icon(
             painterResource(if (previous) Res.drawable.ic_previous_ayah else Res.drawable.ic_next_ayah),

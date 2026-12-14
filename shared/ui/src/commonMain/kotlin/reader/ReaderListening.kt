@@ -3,8 +3,10 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -23,9 +25,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,17 +44,20 @@ import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningOptions
 import com.haithamassoli.aywabayan.ui.listening.ListeningSheet
 import com.haithamassoli.aywabayan.ui.listening.ListeningState
+import com.haithamassoli.aywabayan.ui.listening.NORMAL_SPEED
+import com.haithamassoli.aywabayan.ui.listening.SpeedText
 import com.haithamassoli.aywabayan.ui.listening.StepButton
 import com.haithamassoli.aywabayan.ui.listening.playbackToggled
+import com.haithamassoli.aywabayan.ui.listening.speedLabel
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_expand
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
-import com.haithamassoli.aywabayan.ui.resources.listen_reader
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_return
 import com.haithamassoli.aywabayan.ui.resources.listening_stop
+import com.haithamassoli.aywabayan.ui.resources.listening_voice
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.flow.drop
@@ -182,15 +193,24 @@ internal fun ListeningBar(
     val colors = AyWaBayanThemeTokens.colors
     val haptics = LocalHapticFeedback.current
     var choosing by rememberSaveable { mutableStateOf(false) }
+    // Where they do not all fit, the number of the ayah is worth more than the ⌃, and then than the step back.
+    val room = LocalWindowInfo.current.containerDpSize.width - AllButtons
+    val needed = LongReference * LocalDensity.current.fontScale
+    val allSteps = room >= needed
+    val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
     SessionBar(listening::close, stringResource(Res.string.listening_stop)) {
         RecitedAyah(
             state,
             away = listening.away,
             returnToAyah,
-            chooseReciter = { choosing = true },
+            openListening,
             Modifier.weight(1f),
+            hint = hint,
         )
-        StepButton(previous = true, state.key.ayah > 1, { listening.step(forward = false) }, colors.tint)
+        SpeedButton(state.speed) { choosing = true }
+        if (allSteps) {
+            StepButton(previous = true, state.key.ayah > 1, { listening.step(forward = false) }, colors.tint)
+        }
         SessionPlayButton(
             state.playing,
             stringResource(
@@ -207,42 +227,83 @@ internal fun ListeningBar(
         }
         val last = state.key.ayah == state.key.surahInfo.ayahCount
         StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
-        IconButton(onClick = openListening, shapes = IconButtonDefaults.shapes()) {
-            Icon(
-                painterResource(Res.drawable.ic_expand),
-                stringResource(Res.string.listening_mode),
-                tint = colors.tint,
-            )
-        }
     }
-    if (choosing) ListeningOptions(ListeningSheet.RECITER, state, controller) { choosing = false }
+    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller) { choosing = false }
 }
 
-/** The ayah over its reciter, which a tap changes. Away from the recited page the tap goes back to it instead. */
+private val AllButtons = 270.dp
+private val StepBack = 50.dp
+private val ExpandHint = 20.dp
+
+/** «آل عمران: ١٢٣» at the normal text size. */
+private val LongReference = 82.dp
+
+/** The pace of the voice. It opens the choice of both, and stands out while the reciter is not heard as recorded. */
+@Composable
+private fun SpeedButton(
+    speed: Int,
+    choose: () -> Unit,
+) {
+    val label = stringResource(Res.string.listening_voice)
+    val pace = speedLabel(speed)
+    val scheme = MaterialTheme.colorScheme
+    val colors =
+        if (speed == NORMAL_SPEED) {
+            IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint)
+        } else {
+            IconButtonDefaults.iconButtonColors(scheme.primaryContainer, scheme.onPrimaryContainer)
+        }
+    IconButton(
+        onClick = choose,
+        modifier =
+            Modifier.semantics {
+                contentDescription = label
+                stateDescription = pace
+            },
+        colors = colors,
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        SpeedText(speed)
+    }
+}
+
+/**
+ * The ayah over its reciter. A tap opens the listening mode, as the small player of any app opens its large one. Away
+ * from the recited page the tap goes back to it instead.
+ */
 @Composable
 private fun RecitedAyah(
     state: ListeningState,
     away: Boolean,
     returnToAyah: () -> Unit,
-    chooseReciter: () -> Unit,
+    openListening: () -> Unit,
     modifier: Modifier = Modifier,
+    hint: Boolean = true,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val action = stringResource(if (away) Res.string.listening_return else Res.string.listen_reader)
+    val action = stringResource(if (away) Res.string.listening_return else Res.string.listening_mode)
     Column(
         modifier
             .fillMaxHeight()
-            .clickable(onClickLabel = action, role = Role.Button, onClick = if (away) returnToAyah else chooseReciter)
+            .clickable(onClickLabel = action, role = Role.Button, onClick = if (away) returnToAyah else openListening)
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(
-            state.key.arabicReference(),
-            color = colors.text,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                state.key.arabicReference(),
+                Modifier.weight(1f, fill = false),
+                color = colors.text,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (hint &&
+                !away
+            ) {
+                Icon(painterResource(Res.drawable.ic_expand), null, Modifier.size(14.dp), tint = colors.tint)
+            }
+        }
         Text(
             when {
                 state.failed -> stringResource(Res.string.study_audio_failed)

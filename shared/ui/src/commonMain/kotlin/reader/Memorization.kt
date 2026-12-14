@@ -152,8 +152,10 @@ internal fun paced(
 }
 
 /** The interval as the reader reads it: `١٫٥`, with the Arabic decimal separator. */
-internal fun secondsLabel(tenths: Int): String =
-    (tenths / TENTHS_PER_SECOND)
+internal fun secondsLabel(tenths: Int): String = decimalLabel(tenths / TENTHS_PER_SECOND)
+
+internal fun decimalLabel(value: Double): String =
+    value
         .toString()
         .removeSuffix(".0")
         .replace('.', ARABIC_DECIMAL_SEPARATOR)
