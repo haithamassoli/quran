@@ -25,10 +25,14 @@ internal class ListeningStore(
 
     init {
         scope.launch {
-            for (reciter in Reciters.all) {
-                val count = attempt { library.downloaded(reciter.id) }
-                if (reciter !in jobs) publish(reciter, DownloadState(count ?: 0, failed = count == null))
-            }
+            // Counted first and published at once: one new state rather than one per reciter, each of which every
+            // reader of the state would see (the reader screen opens with this store).
+            val found =
+                Reciters.all.associateWith { reciter ->
+                    val count = attempt { library.downloaded(reciter.id) }
+                    DownloadState(count ?: 0, failed = count == null)
+                }
+            state.update { it.copy(downloads = it.downloads + (found - jobs.keys)) }
         }
     }
 
