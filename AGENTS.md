@@ -26,8 +26,8 @@ architecture, the repository layout and every command; this file lists what you 
 4. **Do not hide findings.** The detekt and Android Lint baselines (`config/`) hold old findings only. Fix what
    your change adds instead of regenerating a baseline, and explain every `@Suppress`, `biome-ignore`,
    `swiftlint:disable` or `rtl-check: allow` in a comment next to it.
-5. **Next.js here is newer than your training data.** Before writing web code, read
-   [apps/web/AGENTS.md](apps/web/AGENTS.md) and the guide in `node_modules/next/dist/docs/` it points to.
+5. **Next.js here is newer than your training data.** Before you use or change a Next.js API, read its guide in
+   `node_modules/next/dist/docs/`; [apps/web/AGENTS.md](apps/web/AGENTS.md) says which changes that covers.
 6. **Generated code is not committed.** `@aywabayan/core` is built from Kotlin into `shared/core/build`.
 7. **Simulators and emulators may be shared.** Follow the `verify-ios` and `verify-android` skills: never boot,
    erase or delete a simulator or emulator the user did not hand you.

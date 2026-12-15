@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## When to read the Next.js guide
+
+`next dev` writes the block above for every project, so it says "before writing any code". In this app it applies
+to code that uses Next.js itself, the part that changed since your training data: routes and special files
+(`page`, `layout`, `not-found`, `sitemap`, `robots`, `manifest`), metadata and viewport, data fetching, caching
+and rendering options, server and client components, and `next.config.ts`. A change that stays inside JSX markup,
+Tailwind classes, `messages/ar.json` or a module that imports nothing from `next` does not need the guide.
