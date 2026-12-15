@@ -257,6 +257,13 @@ xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debu
 
 `ARCHS=arm64` is there because a generic simulator destination also asks for an x86_64 build, and the shared modules only have the `iosSimulatorArm64` target.
 
+The Debug configuration is a separate app from the App Store one: bundle ID `com.haithamassoli.aywabayan.debug`
+(its widgets and App Group follow), the name «آي وبيان (تطوير)» and the orange icon `AppIcon-Debug`, all set in
+`apps/ios/Configuration/Config.xcconfig`. It keeps its own data and schedules its own reminders: turn them off in
+one copy, or the adhan sounds twice. The first time Xcode signs Debug for a device, automatic signing registers the
+new bundle IDs and App Group in the team. Release keeps the store's bundle ID: a Release build that Xcode installs on
+a phone, as Product › Profile does, replaces the App Store copy, so profile on a simulator or another device.
+
 ## Commands
 
 Web (pnpm, run from the repository root):
