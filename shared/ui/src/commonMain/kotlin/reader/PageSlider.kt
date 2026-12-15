@@ -7,6 +7,7 @@ import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,10 +16,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_page_slider
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -42,6 +46,10 @@ internal fun PageSlider(
     // Follow the pager, except while the reader holds the thumb.
     LaunchedEffect(page) { if (!dragging) state.value = page.toFloat() }
     val description = stringResource(Res.string.reader_page_slider)
+    // «الصفحة ٢٩٣» instead of a percentage: a screen reader names the page the thumb is on.
+    // Read through derivedStateOf: the slider recomposes when the page changes, not on every frame of a drag.
+    val shownPage by remember { derivedStateOf { state.value.roundToInt() } }
+    val shown = stringResource(Res.string.reader_page_number, shownPage.toArabicIndicDigits())
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Slider(
             state = state,
@@ -55,7 +63,11 @@ internal fun PageSlider(
                 dragging = false
                 onPreview(null)
             },
-            modifier = modifier.fillMaxWidth().semantics { contentDescription = description },
+            modifier =
+                modifier.fillMaxWidth().semantics {
+                    contentDescription = description
+                    stateDescription = shown
+                },
             colors = SliderDefaults.colors(inactiveTrackColor = colors.sliderTrack),
         )
     }

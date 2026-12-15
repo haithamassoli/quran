@@ -180,8 +180,8 @@ progress ring and Arabic percentage show determinate progress.
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
 - **Bottom bar (Android and iOS).** A toolbar floating above the foot of the screen, rounded at both ends, with the
-  page showing around it. From the right: the slider «الانتقال إلى صفحة», which fills from page 1 at its right end,
-  the page number, then «التمرير التلقائي» and «العرض» as small icons, and
+  page showing around it. From the right: the slider «الانتقال إلى صفحة», which fills from page 1 at its right end
+  and says «الصفحة ٢٩٣» to a screen reader, the page number, then «التمرير التلقائي» and «العرض» as small icons, and
   «استماع» filled at the left end until something plays. A long press names an icon. In the tafsir mode «التمرير
   التلقائي» is left out. A tap beside the toolbar reaches the page and toggles the bars.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
