@@ -92,7 +92,7 @@ The full-size App Store images, with the header and the search results image, ar
 - **Explore tafsir** — Long-press a verse number and choose «المكتبة» to read its commentary, word meanings and grammar, or switch to tafsir mode to read along with a book of your choice.
 - **Practice from memory** — Hide the text and reveal it one word or verse at a time. Tap a blank for a two-second hint or double-tap to mark a word for later review.
 - **Recitation check** — Recite aloud and the app follows your place and flags words to review. The audio is processed on your device.
-- **Listen** — Six reciters, a sleep timer, calm backgrounds and full downloads for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
+- **Listen** — 57 Hafs reciters with search by name, a sleep timer, calm backgrounds and full downloads for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
 - **Prayer and adhkar** — Prayer times for your city without location access, adhan and adhkar reminders, a tasbih counter and home-screen widgets.
 - **Themes** — Light, dark and black.
 

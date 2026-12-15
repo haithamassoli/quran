@@ -111,8 +111,13 @@ progress ring and Arabic percentage show determinate progress.
   - The reciter card (the letter of the reciter, «القارئ», the name, the speed and a chevron) opens «القارئ
     والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة» as three by two connected buttons,
     ٠٫٧٥× to ٢×, one filled, heard at once from the same word, at the same pitch, and kept for the next ayahs and
-    launches (change it while paused: nothing starts playing); then each reciter with its letter, a radio and
-    «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or «تُبثّ من الإنترنت». «تم» closes it.
+    launches (change it while paused: nothing starts playing); then «ابحث عن قارئ» (a field «اسم القارئ», any
+    part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
+    the 57 reciters, the one chosen when the sheet opened first, each with its letter, a radio and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
+    «تُبثّ من الإنترنت». «تم» closes it. Eleven reciters play one file per ayah; the others play whole-surah
+    files that the app cuts at each ayah's time (Wahy's timings): check that a surah-file reciter such as «ماهر
+    المعيقلي» starts on the chosen ayah, runs into the next ayah without a gap and follows it with the glow, and
+    that speed, previous, next and the slider jump to the exact ayah.
   - «قائمة السور» opens «السور» at the surah being recited: a search field «اسم السورة أو رقمها» (a name with or
     without hamza and tashkeel, or a number in either digits), and 114 rows with the number, the name and
     «مكية · ١١٠ آيات», «توقّفت عند الآية ٢٣» for a surah left midway, or «تُتلى الآن · الآية ١٠» with three
@@ -127,9 +132,11 @@ progress ring and Arabic percentage show determinate progress.
     «مؤقّت النوم، يتبقى ٢٤ دقيقة». Its sheet shows a ring with the minutes or ayahs left, and the choices in two
     columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with the ayahs left, and «بدون مؤقّت» across both.
     Choosing the running timer again starts its time over.
-  - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. It downloads all
-    6,236 ayahs of a reciter. Interrupt, resume, test offline, then confirm removal. The 100 recent clips are kept
-    separately.
+  - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. The same search
+    field as the reciter sheet, then the chosen reciter, those downloaded or downloading, and the rest. A reciter
+    not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». It downloads all 6,236 ayahs of
+    a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
+    test offline, then confirm removal. The 100 recent clips are kept separately.
   - «الخلفية» opens «خلفية الاستماع», which remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours
     follow approximate prayer times for the time zone's reference city, without requesting device location.
 - **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar recites from the first ayah of the page,
@@ -204,8 +211,9 @@ progress ring and Arabic percentage show determinate progress.
     to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
     suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
     to retire it. Reopen after a restart. Coloured marks remain on the page.
-  - «استمع وردّد» streams per-ayah clips from [EveryAyah](https://everyayah.com/data/). Choose one of six
-    readers, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
+  - «استمع وردّد» plays per-ayah clips from [EveryAyah](https://everyayah.com/data/) or the ayah's part of a
+    surah file from [Wahy](https://web.wahy.net/mushaf), downloaded or streamed (the web keeps the six EveryAyah
+    readers). Choose one of the 57 readers, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
     Check pauses for repetition, progressive hiding, pause and resume, network failure and retry.
     Dismissal stops playback. Finishing offers microphone recitation of the same passage.
   - «اختبر حفظك» takes a page range. Try completing a verse, continuing to the next, starting at a
