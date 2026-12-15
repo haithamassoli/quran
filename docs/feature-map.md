@@ -117,22 +117,41 @@ progress ring and Arabic percentage show determinate progress.
   First use of each page downloads its QCF 4 font, including neighbouring pages the pager prepares. A cached
   page works offline. While loading or on failure the ordinary page remains readable. «إعادة المحاولة» retries
   a failed download, and the close button dismisses the message.
-- **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no top bar, no system
-  bars, the same page width and line spacing as reading in portrait when space permits. Only the bottom bar stays.
-  Tap a blank word for a two-second peek, drawn in the tint colour; double-tap to mark or unmark it; hold a
-  word for a colour pill above it (four swatches, and a cross on a marked word). Marks are soft highlights behind
-  the word, hidden or shown. Drag across words to peek until two seconds after lifting your finger.
+- **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no reader top bar, no
+  system bars; the page shrinks to stay clear of the rows above and below it. Tap a blank word for a two-second
+  peek, drawn in the tint colour; double-tap to mark or unmark it in the default colour. Marks are soft highlights
+  behind the word, hidden or shown. Drag across words to peek until two seconds after lifting your finger.
   Words fade in one after the other in reading order and leave from the last word back, also when the mode
   starts and ends. A page turned to in the mode starts blank, without a fade. Hints fade in and out. Tap the ayah number to keep its words visible, tap again to hide them. Expiring
   hints leave words revealed by the reciter, buttons or a later gesture alone. The page
-  stays fixed and the drawer gesture is off. The bar, from the right: the pills ＋ «إظهار الآية التالية» and −
-  «إخفاء آخر آية» (hold either for the whole page; «…الكلمة…» when stepping by word), the «التسميع» microphone, ▶ «الإظهار التلقائي», the
-  two page arrows and ⋯ «قائمة الحفظ». On narrow screens, scroll the controls horizontally while the menu stays pinned.
-  ▶ starts at once. While it plays the pills give way to «أبطأ», the interval
-  («١ ث») and «أسرع», and ▶ becomes ⏸. The menu: «الفهرس», «أدوات الحفظ», «المتشابهات ومعينات الحفظ», «تسميع مقطع», «مواضع الضعف» (a sheet of marked words in mushaf
-  order, opening at full height when the list is long: the word, «سورة … · الآية … · الصفحة …», a cross to remove), «إخفاء الصفحة كاملة», «إعدادات الحفظ» and
-  «إنهاء وضع الحفظ». Back also leaves the mode. Page turns start hidden; marks persist locally.
-- **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «قائمة الحفظ» then «أدوات الحفظ».
+  stays fixed and the drawer gesture is off. Back also leaves the mode. Page turns start hidden; marks persist locally.
+  - **Top row**, from the right: «إنهاء» with ✕ (a tonal pill; a screen reader says «إنهاء وضع الحفظ») leaves the
+    mode; «الكهف · الصفحة ٣٠٠» in the middle over a live caption «ظاهر ٣ من ٨ آيات» (fully revealed ayahs of
+    the page, with Arabic plural forms); «الفهرس» (48 dp) opens the index drawer.
+  - **Step row**: the joined buttons «＋ الآية التالية» and «− أخفِ» («＋ الكلمة التالية» when stepping by
+    word; spoken «إظهار الآية التالية», «أخفِ آخر آية» and the word forms). Holding them shows or hides the whole
+    page; the hold is named «أظهر الصفحة كاملة» / «أخفِ الصفحة كاملة» for screen readers. Beside them the joined
+    toggle «آية» / «كلمة» switches the same setting as «إظهار كلمة كلمة» in the settings. While the automatic
+    reveal runs, the row becomes «أبطأ», «١٫٥ ث» over «بين كل كلمة وأخرى», «أسرع».
+  - **Floating toolbar** (rounded, elevated) beside a large «سمّع» button with a microphone: «الأدوات», the page
+    arrows «الصفحة السابقة» and «الصفحة التالية», and «تلقائي» (its own reveal icon) which becomes «إيقاف» with
+    a pause icon, filled and squarer while the words reveal themselves. On a narrow window or above 1.3× text
+    size the labels give way to icons that a long press and a screen reader name. Labels of the step row
+    shrink instead of wrapping.
+  - **Tools sheet «أدوات الحفظ»** (from «الأدوات», with «إغلاق»): a «ورد اليوم» card with a ring of today's pages
+    («٢/٥») and «أتممت ٢ من ٥ · التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», or «ابدأ خطة · حفظ
+    جديد ومراجعة كل يوم» without a plan; it opens «ورد اليوم». «تدرّب»: «راجع مواضع ضعفي» (tinted, with the
+    number of weak spots), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «مواضع الضعف» (with «١٢ كلمة»;
+    a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
+    الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «هذه الصفحة»:
+    «أظهر الصفحة كاملة», «أخفِ الصفحة كاملة». At the foot «إعدادات الحفظ» and «إنهاء وضع الحفظ».
+  - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
+    «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
+    chosen one filled, outlined and with a squarer dot; tapping it again unmarks), «أظهر الآية», «المتشابهات»
+    (the similar passages of that ayah), and a line «اختصار: المس الكلمة مرّتين لتعليمها باللون البرتقالي.»
+    that becomes «علّمتها. تبقى مخفية وتجدها في «مواضع الضعف».». The page is drawn without a node per word, so
+    marking a word and the card stay gesture-only for screen readers; the tools sheet reaches the rest.
+- **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «قائمة الحفظ» then «أدوات الحفظ»).
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
     to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
     suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
@@ -153,17 +172,17 @@ progress ring and Arabic percentage show determinate progress.
     session and check duration, distinct ayahs, hints, notes and ambiguous locations. Try «إعادة المقطع»,
     «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. An ambiguous
     recognition alone must not count as a mistake. No user audio is saved.
-- **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, or choose
-  «المتشابهات ومعينات الحفظ» in the menu. «آيات الصفحة» offers lexical matches from the pack without revealing
+- **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, choose
+  «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. «آيات الصفحة» offers lexical matches from the pack without revealing
   the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
   masks differences, «أظهر الإجابة» reveals them. Identical texts (e.g. الرحمن ١٣ and ١٦) ask what comes
   next, stopping at the end of the surah. Page through alternatives with «السابق» and «التالي».
   «حفظ للمراجعة» saves the pair locally with an optional mnemonic. Reopen «للمراجعة» from any page. The
   answer and note start hidden. Edit the note, cancel a removal, then confirm removal. Short taps still
   reveal ayahs and a long press on a word still opens its colours. No microphone or additional pack is needed.
-- **Recitation (Android and iOS).** In «وضع الحفظ», tap the microphone «التسميع». It follows the voice across the
+- **Recitation (Android and iOS).** In «وضع الحفظ», tap «سمّع». It follows the voice across the
   mushaf and starts at once. Only the first time does a dialog explain the download and privacy, until
-  «بدء التسميع» is tapped. «قائمة الحفظ» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
+  «بدء التسميع» is tapped. «الأدوات» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
   page and the first and last ayahs. Starting requests microphone permission and prepares
   [Tilawa](https://github.com/yazinsai/tilawa) v3 Lite. The first download is about 34 MB. The SDK caches its
   model and reference locally. It processes audio on the device with telemetry and recording disabled.
@@ -171,9 +190,9 @@ progress ring and Arabic percentage show determinate progress.
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
   When Tilawa offers several possible ayahs and one of them is on this page, its word shows there meanwhile.
-  Otherwise the bar lists them under «مواضع متشابهة» until the voice distinguishes them. A live note names the issue and location. A dashed red underline marks a possible
+  Otherwise the card lists them under «مواضع متشابهة» until the voice distinguishes them. While the take runs, a card replaces the controls: a tile of moving bars («الميكروفون يستمع»; the loading indicator while preparing), the live status, «إلغاء» and «إنهاء التسميع ومراجعته». A live note shows for four seconds in a row with a warning icon, its name and location, and a dashed outline. A dashed red underline marks a possible
   omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
-  «إنهاء التسميع» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
+  «إنهاء التسميع ومراجعته» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
   shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
   Closing the review clears the temporary warnings, leaving
