@@ -254,7 +254,8 @@ progress ring and Arabic percentage show determinate progress.
   the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
   settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. Four tabs with icons sit at its top:
+  in from the right over a dark scrim and closes once a row is chosen. Its button and the «السور» tab share one list
+  icon, bullets on the right. Four tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».

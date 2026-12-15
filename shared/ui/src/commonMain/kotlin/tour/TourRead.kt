@@ -44,7 +44,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
@@ -182,7 +182,7 @@ private fun ReaderTopBar(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(
-                painterResource(Res.drawable.ic_reader_index),
+                painterResource(Res.drawable.ic_index),
                 null,
                 Modifier.padding(10.dp).size(22.dp),
                 tint = colors.tint,

@@ -52,7 +52,7 @@ import com.haithamassoli.aywabayan.ui.reader.SystemBarsVisibilityEffect
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.action_back
 import com.haithamassoli.aywabayan.ui.resources.ic_arrow_back
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.listening_juz
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
@@ -161,7 +161,7 @@ private fun ListeningHeader(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        SceneButton(Res.drawable.ic_reader_index, Res.string.listening_surahs, { open(ListeningSheet.SURAHS) })
+        SceneButton(Res.drawable.ic_index, Res.string.listening_surahs, { open(ListeningSheet.SURAHS) })
     }
 }
 
