@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Grey: neither the store's green, the debug orange nor the beta blue. -->
+    <color name="ic_launcher_background">#56616B</color>
+</resources>

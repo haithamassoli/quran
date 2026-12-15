@@ -5,6 +5,14 @@
 APP_NAME = AyWaBayan
 APP_DISPLAY_NAME = آي وبيان
 BUNDLE_ID = com.haithamassoli.aywabayan
+APP_ICON_NAME = AppIcon
+
+// Debug builds are a separate app, so a developer keeps the App Store copy they read with next to the one Xcode
+// installs, each with its own data. The widgets' ID and the App Group follow BUNDLE_ID. The name and the orange
+// icon tell them apart, as in the Android debug build.
+APP_DISPLAY_NAME[config=Debug] = آي وبيان (تطوير)
+BUNDLE_ID[config=Debug] = com.haithamassoli.aywabayan.debug
+APP_ICON_NAME[config=Debug] = AppIcon-Debug
 MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 16.0

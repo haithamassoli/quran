@@ -1,8 +1,8 @@
 #!/bin/sh
 # Runs the Android Macrobenchmarks (apps/benchmark) on the connected device or emulator and prints a summary of
 # their results. The app is built with the data pack; the run leaves the app installed (connected tests
-# otherwise uninstall it, and the reader's own data with it). Emulator numbers compare two builds on the same
-# emulator; they say nothing about a phone.
+# otherwise uninstall it, and its saved state with it). It is the separate `.perf` app, so a store copy on the same
+# phone is left alone. Emulator numbers compare two builds on the same emulator; they say nothing about a phone.
 #
 #   tools/perf/android-bench.sh <output dir> [test class ...]
 #

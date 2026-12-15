@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Orange instead of the store's green on the launcher icon. Themed (monochrome) icons and the notification
+         icon look the same in every build: there the name tells the debug copy apart. -->
+    <color name="ic_launcher_background">#A6511C</color>
+</resources>

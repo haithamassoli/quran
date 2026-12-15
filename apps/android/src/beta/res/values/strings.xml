@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The beta build installs next to the store and debug copies (applicationIdSuffix); its name tells them
+         apart. -->
+    <string name="app_name" translatable="false">آي وبيان (تجريبي)</string>
+</resources>

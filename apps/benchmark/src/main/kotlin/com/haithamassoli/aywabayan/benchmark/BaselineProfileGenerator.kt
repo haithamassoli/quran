@@ -75,7 +75,7 @@ class BaselineProfileGenerator {
     @After
     fun restoreReader() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $PACKAGE/.MainActivity")
+        device.executeShellCommand("am start -W -n $ACTIVITY")
         device.setTafsirMode(on = false)
         device.goToPage(START_PAGE)
     }

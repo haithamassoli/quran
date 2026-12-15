@@ -50,8 +50,11 @@ Write down the simulator's appearance to put it back at the end: `xcrun simctl u
 xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
   -destination "id=<UDID>" -derivedDataPath build/ios-derived CODE_SIGNING_ALLOWED=NO [QURAN_PACK_DIR=...] build
 xcrun simctl install <UDID> build/ios-derived/Build/Products/Debug-iphonesimulator/AyWaBayan.app
-xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan
+xcrun simctl launch --terminate-running-process <UDID> com.haithamassoli.aywabayan.debug
 ```
+
+Debug is the app `com.haithamassoli.aywabayan.debug`. A simulator may still hold an older Debug install under the
+store ID `com.haithamassoli.aywabayan`, named like the store copy: leave it alone and launch by the `.debug` ID.
 
 Debug links an unoptimised Kotlin framework: it shows whether a change works, not how fast or light it is. A
 memory or timing claim needs the Release build and the fixed scenario of [tools/perf](../../../tools/perf/README.md).
