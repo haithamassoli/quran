@@ -20,6 +20,9 @@ internal class ReaderPages(
     // The pager composes three pages; the rest are the last few it turned away from.
     private val pages = LruMap<Int, ReaderPage>(CAPACITY)
 
+    // The header names of the 114 surahs, built once rather than for every page read.
+    private var surahNames: Map<Int, String>? = null
+
     /**
      * Page [number] if it was loaded lately, without waiting; `null` otherwise. A page that comes back into
      * composition (the mushaf after the tafsir mode, the reader after another screen) starts from it and draws its
@@ -34,7 +37,8 @@ internal class ReaderPages(
         pages[number] ?: logger
             .loadOrNull("page $number") {
                 val page = mushaf.page(number)
-                val names = mushaf.surahs().associate { it.number to it.nameArabic }
+                val names =
+                    surahNames ?: mushaf.surahs().associate { it.number to it.nameArabic }.also { surahNames = it }
                 ReaderPage(page, page.headerSurahs.mapNotNull(names::get).joinToString(" "))
             }?.also { pages[number] = it }
 
