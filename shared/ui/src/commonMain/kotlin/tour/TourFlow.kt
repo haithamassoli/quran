@@ -95,7 +95,8 @@ internal class TourState(
     var forward by mutableStateOf(true)
         private set
 
-    // The order is read from the goals each time: they can only change on the goals step, before any lesson.
+    // The order is read from the goals each time. They change only on the goals step, also when «السابق» comes back
+    // to it after a lesson; that step stands before every lesson, so a new order never moves the reader's place.
     val steps: List<TourStep> get() = tourSteps(goals)
     val step: TourStep get() = steps[index]
     val isFirst: Boolean get() = index == 0
