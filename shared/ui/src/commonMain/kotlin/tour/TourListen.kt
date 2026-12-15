@@ -146,10 +146,13 @@ private fun Transport(
     onPlay: (Boolean) -> Unit,
 ) {
     var progress by remember { mutableFloatStateOf(INITIAL_PROGRESS) }
-    LaunchedEffect(playing) {
+    LaunchedEffect(playing, reduced) {
+        // With reduced motion the bar does not creep: it steps once per ayah, which still shows that it plays.
+        val tick = if (reduced) AYAH_MILLIS else TICK_MILLIS
+        val step = if (reduced) 1f / FATIHA_LENGTH else PROGRESS_STEP
         while (playing && isActive) {
-            delay(TICK_MILLIS)
-            progress = (progress + PROGRESS_STEP).let { if (it > 1f) 0f else it }
+            delay(tick)
+            progress = advancePosition(progress, step)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -374,6 +377,12 @@ private fun MissedWord(ayah: String?) {
     }
 }
 
+/** The fake playing position after one tick, starting over after the end of the surah. */
+internal fun advancePosition(
+    progress: Float,
+    step: Float,
+): Float = (progress + step).let { if (it > 1f) 0f else it }
+
 private const val FATIHA_LENGTH = 7
 private const val MISSED_AYAH = 4
 private const val MISSED_AYAH_WORDS = 3
@@ -382,6 +391,7 @@ private const val ISHA = 5f
 private const val INITIAL_PROGRESS = 0.18f
 private const val PROGRESS_STEP = 0.004f
 private const val TICK_MILLIS = 50L
+private const val AYAH_MILLIS = 2_500L
 private const val TRACK_ALPHA = 0.24f
 private const val CHIP_ALPHA = 0.16f
 private const val GLOW_ALPHA = 0.8f
