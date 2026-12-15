@@ -88,13 +88,16 @@ internal fun ListeningBackdrop(
             ListeningBackground.AURORA -> aurora()
             ListeningBackground.SKY, ListeningBackground.DUNES -> landscape(light)
         }
+        // The controls fill the lower half and their labels sit on the sky itself. At 0.55 the brightest horizon
+        // (noon's, and the aurora's band) and the sun's disc keep Pearl text above 4.5:1.
         drawRect(
             Brush.verticalGradient(
                 0f to Color.Transparent,
                 0.42f to Color.Black.copy(alpha = 0.18f),
-                0.55f to Color.Black.copy(alpha = 0.4f),
-                0.64f to Color.Black.copy(alpha = 0.42f),
-                1f to Color.Black.copy(alpha = 0.18f),
+                0.52f to Color.Black.copy(alpha = 0.55f),
+                0.6f to Color.Black.copy(alpha = 0.55f),
+                0.8f to Color.Black.copy(alpha = 0.55f),
+                1f to Color.Black.copy(alpha = 0.4f),
             ),
         )
     }
