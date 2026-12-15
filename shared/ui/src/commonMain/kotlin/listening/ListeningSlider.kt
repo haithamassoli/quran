@@ -132,8 +132,10 @@ private fun WavyTrack(
             withFrameNanos { phase = (from + (it - start) / WAVE_PERIOD_NANOS) % 1f }
         }
     }
+    // One path for every frame: each frame only rewinds and refills it.
+    val path = remember { Path() }
     Canvas(Modifier.fillMaxWidth().height(TrackHeight)) {
-        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase)
+        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase, path)
     }
 }
 
@@ -141,6 +143,7 @@ private fun DrawScope.drawTrack(
     fraction: Float,
     wave: Float,
     phase: Float,
+    path: Path,
 ) {
     val rtl = layoutDirection == LayoutDirection.Rtl
     val width = size.width
@@ -158,9 +161,14 @@ private fun DrawScope.drawTrack(
     }
     val heard = thumb - gap
     if (heard <= 0) return
+    if (wave == 0f) {
+        drawLine(Gold, Offset(origin, middle), Offset(origin + toward * heard, middle), stroke, StrokeCap.Round)
+        return
+    }
     val length = WaveLength.toPx()
-    val step = 1.dp.toPx()
-    val path = Path()
+    // A twelfth of a wave per segment still reads as a curve at this amplitude.
+    val step = WaveStep.toPx()
+    path.rewind()
     var distance = 0f
     while (true) {
         val y = middle + wave * sin(2 * PI.toFloat() * (distance / length - phase))
@@ -178,4 +186,5 @@ private val TrackThickness = 4.dp
 private val ThumbGap = 6.dp
 private val WaveAmplitude = 3.dp
 private val WaveLength = 24.dp
+private val WaveStep = 2.dp
 private const val WAVE_PERIOD_NANOS = 1_000_000_000f
