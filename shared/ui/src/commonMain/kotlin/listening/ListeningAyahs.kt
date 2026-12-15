@@ -49,6 +49,9 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull

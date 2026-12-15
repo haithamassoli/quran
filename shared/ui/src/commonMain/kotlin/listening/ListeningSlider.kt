@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah

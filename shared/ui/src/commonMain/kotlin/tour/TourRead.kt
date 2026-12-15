@@ -1,40 +1,29 @@
 package com.haithamassoli.aywabayan.ui.tour
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,50 +31,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
-import com.haithamassoli.aywabayan.ui.reader.ReaderMode
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.bookmark_color_blue
-import com.haithamassoli.aywabayan.ui.resources.bookmark_color_green
-import com.haithamassoli.aywabayan.ui.resources.bookmark_color_orange
-import com.haithamassoli.aywabayan.ui.resources.bookmark_color_red
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.search_open
-import com.haithamassoli.aywabayan.ui.resources.tour_marks
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_add
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_body
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_colors
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_hint
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_number
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_bookmark
-import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_modes
 import com.haithamassoli.aywabayan.ui.resources.tour_read
 import com.haithamassoli.aywabayan.ui.resources.tour_read_body
 import com.haithamassoli.aywabayan.ui.resources.tour_read_hint_page
@@ -95,7 +60,6 @@ import com.haithamassoli.aywabayan.ui.resources.tour_read_place
 import com.haithamassoli.aywabayan.ui.resources.tour_read_surah
 import com.haithamassoli.aywabayan.ui.resources.tour_read_task_bars
 import com.haithamassoli.aywabayan.ui.resources.tour_read_task_search
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -124,7 +88,8 @@ private fun ReadCard(complete: (TourTask) -> Unit) {
     var bars by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     val verses = rememberFatiha()
-    PracticeCard(Modifier.height(CARD_HEIGHT)) {
+    // At least as tall as the mockup's card, and taller when large text needs it, so no ayah is cut off.
+    PracticeCard(Modifier.heightIn(min = CARD_HEIGHT)) {
         SamplePage(verses) {
             bars = !bars
             searched = false
@@ -156,7 +121,8 @@ private fun ReadCard(complete: (TourTask) -> Unit) {
             HintBubble(
                 stringResource(if (bars) Res.string.tour_read_hint_search else Res.string.tour_read_hint_page),
                 if (bars) {
-                    Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 10.dp)
+                    // Above the toolbar, clear of the top: under the bar it hid the page search as it opened.
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp)
                 } else {
                     Modifier.align(Alignment.Center)
                 },
@@ -175,7 +141,8 @@ private fun SamplePage(
     val pageLabel = stringResource(Res.string.tour_read_page)
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .heightIn(min = CARD_HEIGHT)
             .clickable(role = Role.Button, onClick = onTap)
             .semantics { contentDescription = pageLabel }
             .padding(start = 22.dp, end = 22.dp, top = 58.dp, bottom = 70.dp),

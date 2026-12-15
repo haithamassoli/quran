@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +15,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
@@ -30,8 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,17 +43,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -68,33 +63,20 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_color_blue
 import com.haithamassoli.aywabayan.ui.resources.bookmark_color_green
 import com.haithamassoli.aywabayan.ui.resources.bookmark_color_orange
 import com.haithamassoli.aywabayan.ui.resources.bookmark_color_red
-import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
-import com.haithamassoli.aywabayan.ui.resources.ic_search
-import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.reader_listen
-import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
-import com.haithamassoli.aywabayan.ui.resources.search_open
 import com.haithamassoli.aywabayan.ui.resources.tour_marks
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_add
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_body
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_bookmarked
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_colors
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_hint
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_modes_closed
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_modes_open
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_number
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_bookmark
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_modes
-import com.haithamassoli.aywabayan.ui.resources.tour_read
-import com.haithamassoli.aywabayan.ui.resources.tour_read_body
-import com.haithamassoli.aywabayan.ui.resources.tour_read_hint_page
-import com.haithamassoli.aywabayan.ui.resources.tour_read_hint_search
-import com.haithamassoli.aywabayan.ui.resources.tour_read_page
-import com.haithamassoli.aywabayan.ui.resources.tour_read_place
-import com.haithamassoli.aywabayan.ui.resources.tour_read_surah
-import com.haithamassoli.aywabayan.ui.resources.tour_read_task_bars
-import com.haithamassoli.aywabayan.ui.resources.tour_read_task_search
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -138,8 +120,9 @@ private fun MarksCard(complete: (TourTask) -> Unit) {
     var modes by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf(false) }
     val verses = rememberFatiha()
-    PracticeCard(Modifier.height(CARD_HEIGHT)) {
-        Column(Modifier.fillMaxSize()) {
+    // At least as tall as the mockup's card, and taller when large text needs it, so no ayah is cut off.
+    PracticeCard(Modifier.heightIn(min = CARD_HEIGHT)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = CARD_HEIGHT)) {
             ModeButton(modes) {
                 modes = !modes
                 picking = false
@@ -215,7 +198,13 @@ private fun BookmarkedAyah(
             } else {
                 SampleLines(1, Modifier.width(150.dp).height(34.dp))
             }
-            AyahNumberButton(ring = color?.let { colors.bookmark(it).icon }, onTap = onTap, onHold = onHold)
+            val colorName = swatches.firstOrNull { it.color == color }?.let { stringResource(it.name) }
+            AyahNumberButton(
+                ring = color?.let { colors.bookmark(it).icon },
+                state = colorName?.let { stringResource(Res.string.tour_marks_bookmarked, it) },
+                onTap = onTap,
+                onHold = onHold,
+            )
         }
         QuranLines(verses, from = BOOKMARKED_AYAH + 1, to = BOOKMARKED_AYAH + 2, Modifier.clearAndSetSemantics {})
     }
@@ -246,10 +235,12 @@ private fun ModeToggle(
     onClick: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    val state = stringResource(if (open) Res.string.tour_marks_modes_open else Res.string.tour_marks_modes_closed)
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.heightIn(min = 48.dp),
+        // The chevron turns, but a screen reader needs the open or closed list in words.
+        modifier = Modifier.heightIn(min = 48.dp).semantics { stateDescription = state },
         colors =
             ButtonDefaults.textButtonColors(
                 containerColor = if (open) colors.tintHighlight else colors.quranBars,
@@ -269,11 +260,12 @@ private fun ModeToggle(
 
 /**
  * The ayah number takes a long press, as on the page. A tap explains that; screen readers get the long press as
- * an action of their own.
+ * an action of their own, and hear the bookmark's colour as the number's [state], since the ring only shows it.
  */
 @Composable
 private fun AyahNumberButton(
     ring: Color?,
+    state: String?,
     onTap: () -> Unit,
     onHold: () -> Unit,
 ) {
@@ -282,7 +274,7 @@ private fun AyahNumberButton(
     val label = stringResource(Res.string.tour_marks_number, BOOKMARKED_AYAH.toArabicIndicDigits())
     Box(
         Modifier
-            .size(48.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(2.dp, ring ?: colors.separator, CircleShape)
@@ -294,6 +286,7 @@ private fun AyahNumberButton(
                 onClick = onTap,
             ).semantics {
                 contentDescription = label
+                if (state != null) stateDescription = state
                 customActions =
                     listOf(
                         CustomAccessibilityAction(add) {
@@ -304,7 +297,7 @@ private fun AyahNumberButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(BOOKMARKED_AYAH.toArabicIndicDigits(), style = quranStyle(18.sp), color = colors.quranTint)
+        AyahMedallion(BOOKMARKED_AYAH, colors.quranTint)
     }
 }
 

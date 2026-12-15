@@ -45,6 +45,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl

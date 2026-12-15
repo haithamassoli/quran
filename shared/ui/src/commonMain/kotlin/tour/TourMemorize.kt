@@ -1,10 +1,6 @@
 package com.haithamassoli.aywabayan.ui.tour
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -19,27 +15,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,9 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -66,58 +51,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.listening.DeepInk
-import com.haithamassoli.aywabayan.ui.listening.Gold
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackdrop
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackground
-import com.haithamassoli.aywabayan.ui.listening.Pearl
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.ic_pause
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
-import com.haithamassoli.aywabayan.ui.resources.ic_study_play
-import com.haithamassoli.aywabayan.ui.resources.tour_listen
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_alafasy
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_body
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_husary
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_mic
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_mic_stop
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_minshawi
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_missed
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_pause
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_play
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_position
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_privacy
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_recite
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_reciter
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_mic
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_play
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_reciter
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_body
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hidden
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hidden_feedback
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hide
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hide_ayah
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_last_hidden
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_mark
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_marked
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_marked_feedback
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_next
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_next_feedback
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_peek
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_peeked
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_show_ayah
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_shown
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_mark
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_peek
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_reveal
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_unmark
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_unmarked_feedback
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -286,7 +237,7 @@ private fun AyahPin(
         stringResource(if (pinned) Res.string.tour_memorize_hide_ayah else Res.string.tour_memorize_show_ayah, digits)
     Box(
         Modifier
-            .size(48.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(if (pinned) colors.tintHighlight else MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(2.dp, if (pinned) colors.tint else colors.separator, CircleShape)
@@ -294,7 +245,7 @@ private fun AyahPin(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(digits, style = quranStyle(18.sp), color = colors.quranTint)
+        AyahMedallion(ayah, colors.quranTint)
     }
 }
 

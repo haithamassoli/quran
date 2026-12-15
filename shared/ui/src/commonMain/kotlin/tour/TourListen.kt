@@ -1,34 +1,22 @@
 package com.haithamassoli.aywabayan.ui.tour
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -51,31 +39,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.NightScene
+import com.haithamassoli.aywabayan.ui.designsystem.NightSky
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.listening.DeepInk
-import com.haithamassoli.aywabayan.ui.listening.Gold
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackdrop
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackground
-import com.haithamassoli.aywabayan.ui.listening.Pearl
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
-import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.tour_listen
 import com.haithamassoli.aywabayan.ui.resources.tour_listen_alafasy
@@ -94,30 +76,8 @@ import com.haithamassoli.aywabayan.ui.resources.tour_listen_reciter
 import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_mic
 import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_play
 import com.haithamassoli.aywabayan.ui.resources.tour_listen_task_reciter
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_body
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hidden
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hidden_feedback
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hide
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_hide_ayah
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_last_hidden
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_mark
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_marked
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_marked_feedback
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_next
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_next_feedback
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_peek
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_peeked
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_show_ayah
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_shown
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_mark
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_peek
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_task_reveal
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_unmark
-import com.haithamassoli.aywabayan.ui.resources.tour_memorize_unmarked_feedback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -164,7 +124,7 @@ private fun PlayerCard(
     var playing by remember { mutableStateOf(false) }
     var reciter by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
-        ListeningBackdrop(ListeningBackground.SKY, ISHA, Modifier.matchParentSize())
+        NightSky(NightScene.SKY, ISHA, Modifier.matchParentSize())
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ReciterChoice(reciter) {
                 if (it != reciter) complete(TourTask.RECITER)
@@ -186,10 +146,13 @@ private fun Transport(
     onPlay: (Boolean) -> Unit,
 ) {
     var progress by remember { mutableFloatStateOf(INITIAL_PROGRESS) }
-    LaunchedEffect(playing) {
+    LaunchedEffect(playing, reduced) {
+        // With reduced motion the bar does not creep: it steps once per ayah, which still shows that it plays.
+        val tick = if (reduced) AYAH_MILLIS else TICK_MILLIS
+        val step = if (reduced) 1f / FATIHA_LENGTH else PROGRESS_STEP
         while (playing && isActive) {
-            delay(TICK_MILLIS)
-            progress = (progress + PROGRESS_STEP).let { if (it > 1f) 0f else it }
+            delay(tick)
+            progress = advancePosition(progress, step)
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -282,11 +245,12 @@ private fun PlayingAyah(
     val radius = 9.dp
     val glow = if (playing) Gold.copy(alpha = GLOW_ALPHA) else Color.Transparent
     if (text == null) {
-        SampleLines(1, Modifier.fillMaxWidth().height(44.dp))
+        // The sky is dark in every theme: the lines take the sky's own text colour, not the page's.
+        SampleLines(1, Modifier.fillMaxWidth().height(44.dp), Pearl)
         return
     }
     Text(
-        "$text ${ayahEnd(PLAYED_AYAH)}",
+        withAyahNumber(text, PLAYED_AYAH),
         Modifier.fillMaxWidth().clearAndSetSemantics {},
         style =
             quranStyle(22.sp).copy(
@@ -413,6 +377,12 @@ private fun MissedWord(ayah: String?) {
     }
 }
 
+/** The fake playing position after one tick, starting over after the end of the surah. */
+internal fun advancePosition(
+    progress: Float,
+    step: Float,
+): Float = (progress + step).let { if (it > 1f) 0f else it }
+
 private const val FATIHA_LENGTH = 7
 private const val MISSED_AYAH = 4
 private const val MISSED_AYAH_WORDS = 3
@@ -421,6 +391,7 @@ private const val ISHA = 5f
 private const val INITIAL_PROGRESS = 0.18f
 private const val PROGRESS_STEP = 0.004f
 private const val TICK_MILLIS = 50L
+private const val AYAH_MILLIS = 2_500L
 private const val TRACK_ALPHA = 0.24f
 private const val CHIP_ALPHA = 0.16f
 private const val GLOW_ALPHA = 0.8f

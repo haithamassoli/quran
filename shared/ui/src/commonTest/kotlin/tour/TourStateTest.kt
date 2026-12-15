@@ -116,9 +116,4 @@ internal class TourStateTest {
         assertEquals(setOf(TourGoal.STUDY), restored?.goals)
         assertEquals(setOf(TourTask.MODES), restored?.done)
     }
-
-    @Test
-    fun ayahEndsUseArabicIndicDigits() {
-        assertEquals("﴿٤﴾", ayahEnd(4))
-    }
 }

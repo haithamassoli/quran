@@ -1,44 +1,22 @@
 package com.haithamassoli.aywabayan.ui.tour
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -54,13 +32,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.tour_task_done
-import com.haithamassoli.aywabayan.ui.resources.tour_task_now
-import com.haithamassoli.aywabayan.ui.resources.tour_tasks
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
@@ -109,7 +80,7 @@ internal fun QuranLines(
     val numbers = from..to
     if (numbers.all { it in verses }) {
         Text(
-            numbers.joinToString(" ") { "${verses.getValue(it)} ${ayahEnd(it)}" },
+            numbers.joinToString(" ") { withAyahNumber(verses.getValue(it), it) },
             modifier.fillMaxWidth(),
             style = style,
         )
@@ -118,16 +89,41 @@ internal fun QuranLines(
     }
 }
 
-/** The number at the end of an ayah, between the ornate brackets the app quotes the Quran with. */
-internal fun ayahEnd(ayah: Int): String = "﴿${ayah.toArabicIndicDigits()}﴾"
+/**
+ * The ayah followed by its number, as the rest of the app writes it: the Hafs font draws a run of Arabic-Indic
+ * digits as the mushaf's medallion, so brackets around it would only add stray marks. The no-break space keeps the
+ * number from wrapping onto a line alone.
+ */
+internal fun withAyahNumber(
+    text: String,
+    ayah: Int,
+): String = "$text\u00A0${ayah.toArabicIndicDigits()}"
+
+/**
+ * The ayah number of a 48dp button. The Hafs font draws the digits as the mushaf's medallion with the digits small
+ * inside it, so the medallion is set large enough to read them; the button grows with it at large font sizes.
+ */
+@Composable
+internal fun AyahMedallion(
+    ayah: Int,
+    color: Color,
+) {
+    Text(
+        ayah.toArabicIndicDigits(),
+        Modifier.padding(4.dp),
+        style = quranStyle(MEDALLION_SIZE).copy(lineHeight = MEDALLION_LINE),
+        color = color,
+    )
+}
 
 /** Abstract word groups stand in for the text when the pack cannot give it. */
 @Composable
 internal fun SampleLines(
     lines: Int,
     modifier: Modifier = Modifier,
+    color: Color = AyWaBayanThemeTokens.colors.quranText,
 ) {
-    val ink = AyWaBayanThemeTokens.colors.quranText.copy(alpha = SAMPLE_ALPHA)
+    val ink = color.copy(alpha = SAMPLE_ALPHA)
     Canvas(modifier.clearAndSetSemantics {}) {
         val space = size.height / (lines + 1)
         val unit = size.width / SAMPLE_UNITS
@@ -146,6 +142,8 @@ internal fun SampleLines(
 }
 
 private const val FATIHA_AYAHS = 7
+private val MEDALLION_SIZE = 30.sp
+private val MEDALLION_LINE = 1.2.em
 private const val SAMPLE_ALPHA = 0.38f
 private const val SAMPLE_UNITS = 32
 private const val SAMPLE_WIDTHS = 5

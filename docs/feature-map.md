@@ -53,11 +53,13 @@ progress ring and Arabic percentage show determinate progress.
      والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
   3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
   4. «الفواصل والأوضاع»: hold the ayah number (or use the screen reader action «أضف فاصلًا») for four bookmark
-     colours that tint the ayah; «وضع القراءة» lists the five modes.
+     colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; «وضع القراءة» lists the five
+     modes.
   5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
      number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
-  6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line, and a microphone preview that
-     shows a skipped word with a dashed red line. No audio plays and the microphone is never opened.
+  6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line (flat, and stepping once per ayah,
+     under reduced motion), and a microphone preview that shows a skipped word with a dashed red line. No audio plays
+     and the microphone is never opened.
   7. «اضبط مصحفك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية سوداء للصفحة» while dark, page
      motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display sheet.
 

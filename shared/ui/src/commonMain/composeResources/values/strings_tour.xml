@@ -50,6 +50,9 @@
     <string name="tour_marks_add">أضف فاصلًا</string>
     <string name="tour_marks_hint">اضغط مطوّلًا على الرقم</string>
     <string name="tour_marks_colors">لون الفاصل</string>
+    <string name="tour_marks_bookmarked">عليها فاصل باللون %1$s</string>
+    <string name="tour_marks_modes_open">القائمة مفتوحة</string>
+    <string name="tour_marks_modes_closed">القائمة مغلقة</string>
     <string name="tour_marks_task_bookmark">اضغط مطوّلًا على رقم الآية واختر لونًا</string>
     <string name="tour_marks_task_modes">افتح قائمة الأوضاع</string>
 
@@ -66,7 +69,7 @@
     <string name="tour_memorize_next">أظهر الآية التالية</string>
     <string name="tour_memorize_hide">أخفِ</string>
     <string name="tour_memorize_peeked">تظهر الكلمة ثانيتين ثم تختفي</string>
-    <string name="tour_memorize_marked_feedback">علّمتها. تجدها في «مواضع الضعف»</string>
+    <string name="tour_memorize_marked_feedback">علّمتها. في وضع الحفظ تُحفظ علاماتك لتراجعها</string>
     <string name="tour_memorize_unmarked_feedback">أُزيلت العلامة</string>
     <string name="tour_memorize_shown">ظهرت الآية كاملة</string>
     <string name="tour_memorize_hidden_feedback">أُخفيت الآية</string>
