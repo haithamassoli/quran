@@ -11,6 +11,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -61,6 +62,8 @@ internal fun SettingsRow(
         shapes = shapes,
         colors = settingsItemColors(),
         supportingContent = summary?.let { { Text(it) } },
+        // Material puts the trailing content at the top once the summary wraps; the chevron belongs to the whole row.
+        verticalAlignment = Alignment.CenterVertically,
         trailingContent = {
             Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.mirroredInRtl())
         },
@@ -108,6 +111,8 @@ internal fun SettingsSwitchRow(
             },
         colors = settingsItemColors(),
         supportingContent = { Text(summary) },
+        // Centred like the chevron of SettingsRow, also when the summary wraps.
+        verticalAlignment = Alignment.CenterVertically,
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
     ) {
         Text(title)
@@ -135,6 +140,7 @@ internal fun UnavailableSwitchRow(
             // The reason has to stay readable while the switch it explains is dimmed.
             Text(reason, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f))
         },
+        verticalAlignment = Alignment.CenterVertically,
         trailingContent = { Switch(checked = false, onCheckedChange = null, enabled = false) },
     ) {
         Text(title)
