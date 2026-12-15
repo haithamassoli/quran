@@ -379,17 +379,13 @@ private fun RowScope.SceneTile(
 
 /** Buttons over the scene are panes of its own light, not surfaces of the app's theme. */
 @Composable
-internal fun sceneColors(active: Boolean = false): IconButtonColors =
-    if (active) {
-        IconButtonDefaults.filledIconButtonColors(Gold, DeepInk)
-    } else {
-        IconButtonDefaults.filledIconButtonColors(
-            Pearl.copy(alpha = PANE),
-            Pearl,
-            Pearl.copy(alpha = PANE / 2),
-            Pearl.copy(alpha = 0.32f),
-        )
-    }
+internal fun sceneColors(): IconButtonColors =
+    IconButtonDefaults.filledIconButtonColors(
+        Pearl.copy(alpha = PANE),
+        Pearl,
+        Pearl.copy(alpha = PANE / 2),
+        Pearl.copy(alpha = 0.32f),
+    )
 
 private const val PANE = 0.16f
 
