@@ -241,6 +241,29 @@ class MemorizationTest {
     }
 
     @Test
+    fun aScreenReaderOpensTheCardOfTheNextHiddenWord() {
+        val practice = session()
+        assertEquals(first, practice.nextHiddenWord())
+        practice.reveal(first)
+        assertEquals(second, practice.nextHiddenWord())
+        practice.setPageVisible(true)
+        assertEquals(null, practice.nextHiddenWord())
+    }
+
+    @Test
+    fun theCaptionSaysNoneSomeOrAllOfTheAyahs() {
+        val practice = session()
+        assertEquals(RevealProgress.NONE, practice.revealProgress)
+        // A partly shown ayah is not counted yet.
+        practice.reveal(first)
+        assertEquals(RevealProgress.NONE, practice.revealProgress)
+        practice.reveal(second)
+        assertEquals(RevealProgress.SOME, practice.revealProgress)
+        practice.reveal(next)
+        assertEquals(RevealProgress.ALL, practice.revealProgress)
+    }
+
+    @Test
     fun showingAnAyahFromTheWordCardNeverHidesIt() {
         val practice = session()
         practice.showAyah(first.ayah)

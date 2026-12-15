@@ -136,6 +136,17 @@ internal class Memorization(
     val revealedAyahs: Set<AyahKey>
         get() = words.groupBy { it.ayah }.filterValues { group -> group.all { it in revealed } }.keys
 
+    /** Which caption the top row shows: none revealed, some of the page's ayahs, or all of them. */
+    val revealProgress: RevealProgress
+        get() {
+            val shown = revealedAyahs.size
+            return when {
+                shown == 0 -> RevealProgress.NONE
+                shown < ayahCount -> RevealProgress.SOME
+                else -> RevealProgress.ALL
+            }
+        }
+
     fun advance() {
         words.firstOrNull { it !in revealed }?.let { revealed.add(it) }
         if (revealed.size == words.size) playing = false
@@ -146,6 +157,14 @@ internal class Memorization(
         configure(options.copy(tenths = paced(options.tenths, slower)))
     }
 }
+
+internal enum class RevealProgress { NONE, SOME, ALL }
+
+/**
+ * The word whose card a screen reader opens from the step row, since it cannot hold a word on the page drawn
+ * without a node per word: the next hidden word, the one the reader is recalling.
+ */
+internal fun Memorization.nextHiddenWord(): WordRef? = words.firstOrNull { !visible(it) }
 
 /** «أظهر الآية» of a word's card: like a tap on the ayah number, but never hides an ayah already shown. */
 internal fun Memorization.showAyah(ayah: AyahKey) {

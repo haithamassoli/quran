@@ -1,21 +1,12 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,29 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.FloatingToolbarDefaults
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,78 +30,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
-import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.ic_auto_reveal
-import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
-import com.haithamassoli.aywabayan.ui.resources.ic_remove
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
-import com.haithamassoli.aywabayan.ui.resources.ic_tools
-import com.haithamassoli.aywabayan.ui.resources.practice_auto
-import com.haithamassoli.aywabayan.ui.resources.practice_auto_short
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
-import com.haithamassoli.aywabayan.ui.resources.practice_faster
 import com.haithamassoli.aywabayan.ui.resources.practice_finish
-import com.haithamassoli.aywabayan.ui.resources.practice_hide
-import com.haithamassoli.aywabayan.ui.resources.practice_hide_page
-import com.haithamassoli.aywabayan.ui.resources.practice_hide_short
-import com.haithamassoli.aywabayan.ui.resources.practice_hide_word
 import com.haithamassoli.aywabayan.ui.resources.practice_index
-import com.haithamassoli.aywabayan.ui.resources.practice_next_ayah
-import com.haithamassoli.aywabayan.ui.resources.practice_next_page
-import com.haithamassoli.aywabayan.ui.resources.practice_next_word
-import com.haithamassoli.aywabayan.ui.resources.practice_pace_caption
 import com.haithamassoli.aywabayan.ui.resources.practice_page
-import com.haithamassoli.aywabayan.ui.resources.practice_pause
-import com.haithamassoli.aywabayan.ui.resources.practice_pause_short
-import com.haithamassoli.aywabayan.ui.resources.practice_previous_page
 import com.haithamassoli.aywabayan.ui.resources.practice_progress
-import com.haithamassoli.aywabayan.ui.resources.practice_recite_short
-import com.haithamassoli.aywabayan.ui.resources.practice_seconds
-import com.haithamassoli.aywabayan.ui.resources.practice_show
-import com.haithamassoli.aywabayan.ui.resources.practice_show_page
-import com.haithamassoli.aywabayan.ui.resources.practice_show_word
-import com.haithamassoli.aywabayan.ui.resources.practice_slower
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none
 import com.haithamassoli.aywabayan.ui.resources.practice_title
-import com.haithamassoli.aywabayan.ui.resources.practice_tools
-import com.haithamassoli.aywabayan.ui.resources.practice_unit_ayah
-import com.haithamassoli.aywabayan.ui.resources.practice_unit_word
 import kotlinx.coroutines.delay
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -175,19 +105,35 @@ internal class PracticeExits(
 )
 
 /**
- * The room the memorization controls take above and below the page, which shrinks to stay clear of them. Fixed
- * heights, not measured ones: the page would otherwise be laid out again whenever the recitation card, taller for a
- * moment while it warns, took the controls' place.
+ * The room the memorization controls take above and below the page, which shrinks to stay clear of them. Computed,
+ * not measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
+ * During a take the bottom keeps room for the card with its warning, so the page changes size only when the take
+ * starts and ends; the top grows with the text size, as its two lines do.
  */
 @Composable
-internal fun practicePadding(): PaddingValues {
+internal fun practicePadding(practice: Memorization): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    val controls = StepRowHeight + PracticeRowGap + ReciteButtonSize
+    val reciting = practice.recitation.active
     return PaddingValues(
-        top = top + PracticeTopHeight,
-        bottom = bottom + StepRowHeight + PracticeRowGap + ReciteButtonSize + FloatingBarMargin + PracticeRowGap,
+        top = top + practiceTopHeight(),
+        bottom =
+            bottom + (if (reciting) maxOf(controls, recitationCardHeight()) else controls) +
+                FloatingBarMargin + PracticeRowGap,
     )
+}
+
+/** The top row's height: 56dp, or its caption's two lines when the text size makes them taller. */
+@Composable
+private fun practiceTopHeight(): Dp {
+    val typography = MaterialTheme.typography
+    val lines =
+        with(LocalDensity.current) {
+            (typography.titleSmallEmphasized.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp())
+        }
+    return maxOf(PracticeTopHeight, lines + PracticeTopPadding * 2)
 }
 
 /**
@@ -205,14 +151,18 @@ internal fun PracticeTopRow(
             .fillMaxWidth()
             .consumeTaps()
             .windowInsetsPadding(WindowInsets.stableStatusBars)
-            .height(PracticeTopHeight)
-            .padding(horizontal = 12.dp),
+            .height(practiceTopHeight())
+            .padding(horizontal = 12.dp, vertical = PracticeTopPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val exitLabel = stringResource(Res.string.practice_exit)
+        // A take owns the microphone and the page until the card under the page cancels or finishes it: leaving
+        // the mode or opening the index here would throw the take away without a word.
+        val free = !practice.recitation.active
         FilledTonalButton(
             onClick = exits.exit,
+            enabled = free,
             shapes = ButtonDefaults.shapes(),
             contentPadding = PaddingValues(start = 12.dp, end = 14.dp),
             // The visible «إنهاء» is the start of what a screen reader says, «إنهاء وضع الحفظ».
@@ -229,6 +179,7 @@ internal fun PracticeTopRow(
         PageCaption(practice, Modifier.weight(1f))
         FilledTonalIconButton(
             onClick = exits.openIndex,
+            enabled = free,
             shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.size(48.dp),
         ) {
@@ -237,7 +188,10 @@ internal fun PracticeTopRow(
     }
 }
 
-/** «الكهف · الصفحة ٣٠٠» over «ظاهر ٣ من ٨ آيات», which a screen reader says again each time it changes. */
+/**
+ * «الكهف · الصفحة ٣٠٠» over «ظاهر ٣ من ٨ آيات», «٨ آيات مخفية» before any is shown or «ظهرت الآيات كلها», which a
+ * screen reader says again each time it changes.
+ */
 @Composable
 private fun PageCaption(
     practice: Memorization,
@@ -265,13 +219,26 @@ private fun PageCaption(
         )
         val total = practice.ayahCount
         if (total > 0) {
+            val count = total.toArabicIndicDigits()
             Text(
-                pluralStringResource(
-                    Res.plurals.practice_progress,
-                    total,
-                    practice.revealedAyahs.size.toArabicIndicDigits(),
-                    total.toArabicIndicDigits(),
-                ),
+                when (practice.revealProgress) {
+                    RevealProgress.NONE -> {
+                        pluralStringResource(Res.plurals.practice_progress_none, total, count)
+                    }
+
+                    RevealProgress.ALL -> {
+                        pluralStringResource(Res.plurals.practice_progress_all, total)
+                    }
+
+                    RevealProgress.SOME -> {
+                        pluralStringResource(
+                            Res.plurals.practice_progress,
+                            total,
+                            practice.revealedAyahs.size.toArabicIndicDigits(),
+                            count,
+                        )
+                    }
+                },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = colors.secondaryText,
                 style = MaterialTheme.typography.bodySmall,
@@ -342,6 +309,7 @@ internal fun PracticeBar(
 /** How far the controls travel when they take each other's place. */
 private val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
+private val PracticeTopPadding = 4.dp
 internal val StepRowHeight = 56.dp
 private val PracticeRowGap = 8.dp
 internal val ReciteButtonSize = 72.dp

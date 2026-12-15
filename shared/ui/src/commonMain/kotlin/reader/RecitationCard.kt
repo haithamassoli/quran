@@ -11,7 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -31,9 +28,7 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,43 +53,21 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
-import com.haithamassoli.aywabayan.ui.resources.recite_added
-import com.haithamassoli.aywabayan.ui.resources.recite_at
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
 import com.haithamassoli.aywabayan.ui.resources.recite_due
-import com.haithamassoli.aywabayan.ui.resources.recite_finishing
-import com.haithamassoli.aywabayan.ui.resources.recite_free_intro
-import com.haithamassoli.aywabayan.ui.resources.recite_from
-import com.haithamassoli.aywabayan.ui.resources.recite_intro
-import com.haithamassoli.aywabayan.ui.resources.recite_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_live
-import com.haithamassoli.aywabayan.ui.resources.recite_loading
 import com.haithamassoli.aywabayan.ui.resources.recite_mic_listening
-import com.haithamassoli.aywabayan.ui.resources.recite_missing
-import com.haithamassoli.aywabayan.ui.resources.recite_place
-import com.haithamassoli.aywabayan.ui.resources.recite_preparing
-import com.haithamassoli.aywabayan.ui.resources.recite_privacy
-import com.haithamassoli.aywabayan.ui.resources.recite_searching
 import com.haithamassoli.aywabayan.ui.resources.recite_similar
-import com.haithamassoli.aywabayan.ui.resources.recite_skipped
-import com.haithamassoli.aywabayan.ui.resources.recite_start
 import com.haithamassoli.aywabayan.ui.resources.recite_stop
-import com.haithamassoli.aywabayan.ui.resources.recite_surah
-import com.haithamassoli.aywabayan.ui.resources.recite_title
-import com.haithamassoli.aywabayan.ui.resources.recite_to
-import com.haithamassoli.aywabayan.ui.resources.recite_wrong
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -124,24 +97,32 @@ internal fun RecitationCard(state: Recitation) {
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(CardGap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MicrophoneTile(listening)
                 LiveStatus(state, Modifier.weight(1f))
             }
             if (listening && showing && warning != null) WarningRow(warning)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = state::close,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) { Text(stringResource(Res.string.recite_cancel), textAlign = TextAlign.Center) }
+                // Once the voice is heard, one tap beside «إنهاء» must not throw the take away: the review it
+                // leads to can still discard it. Before that, cancelling loses nothing.
+                if (!listening) {
+                    FilledTonalButton(
+                        onClick = state::close,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.weight(1f).heightIn(min = ButtonHeight),
+                    ) { Text(stringResource(Res.string.recite_cancel), textAlign = TextAlign.Center) }
+                }
                 Button(
                     onClick = state::stop,
                     enabled = listening,
                     shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-                    modifier = Modifier.weight(2f).heightIn(min = 52.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                        ),
+                    modifier = Modifier.weight(2f).heightIn(min = ButtonHeight),
                 ) {
                     Icon(painterResource(Res.drawable.ic_study_stop), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -154,14 +135,14 @@ internal fun RecitationCard(state: Recitation) {
 
 /**
  * Moving bars while the microphone listens, the loading indicator before. The bars are an indicator, not the
- * level of the voice; Compose plays them slower or not at all when the system scales animations down.
+ * level of the voice; they stand still when the reader asked for less motion.
  */
 @Composable
 private fun MicrophoneTile(listening: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(Res.string.recite_mic_listening)
     Box(
-        Modifier.size(56.dp).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
+        Modifier.size(TileSize).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center,
     ) {
         if (listening) {
@@ -184,12 +165,19 @@ private fun ListeningBars(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition()
-    val phase by transition.animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
-    )
+    // iOS does not scale Compose animations down, so the reduced motion setting is read here on both platforms.
+    val phase =
+        if (rememberReducedMotion()) {
+            RESTING_PHASE
+        } else {
+            val transition = rememberInfiniteTransition()
+            val moving by transition.animateFloat(
+                0f,
+                1f,
+                infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
+            )
+            moving
+        }
     Canvas(modifier) {
         val gap = size.width / (BARS * 2 - 1)
         repeat(BARS) { bar ->
@@ -219,7 +207,7 @@ private fun WarningRow(warning: Warning) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = WarningHeight)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape)
             .drawBehind {
                 drawRoundRect(
@@ -228,7 +216,7 @@ private fun WarningRow(warning: Warning) {
                     style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2))),
                 )
             }.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = WarningPadding),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -281,7 +269,35 @@ private fun LiveStatus(
     }
 }
 
+/**
+ * The card's height with its warning row, from the same sizes the card is laid out with and the line heights of its
+ * text at the reader's text size: the page keeps this much room under it while a take runs ([practicePadding]).
+ */
+@Composable
+internal fun recitationCardHeight(): Dp {
+    val typography = MaterialTheme.typography
+    return with(LocalDensity.current) {
+        val status = typography.titleSmallEmphasized.lineHeight.toDp() * 2
+        val warning = typography.labelLargeEmphasized.lineHeight.toDp() + WarningPadding * 2
+        val button = typography.labelLarge.lineHeight.toDp() + ButtonTextPadding * 2
+        CardPadding * 2 + maxOf(TileSize, status) + CardGap + maxOf(WarningHeight, warning) + CardGap +
+            maxOf(ButtonHeight, button)
+    }
+}
+
+private val CardPadding = 14.dp
+private val CardGap = 12.dp
+private val TileSize = 56.dp
+private val WarningHeight = 48.dp
+private val WarningPadding = 6.dp
+private val ButtonHeight = 52.dp
+
+/** The vertical padding of a Material button around its label. */
+private val ButtonTextPadding = 10.dp
 private const val NOTICE_MILLIS = 4000L
+
+/** Where the bars rest when they stand still: a low, rising wave rather than five equal bars. */
+private const val RESTING_PHASE = 0.3f
 private const val BARS = 5
 private const val BARS_MILLIS = 1000
 private const val BAR_DELAY = 0.15f

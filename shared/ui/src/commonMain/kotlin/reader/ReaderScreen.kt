@@ -148,7 +148,7 @@ private fun Reader(
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
                 val docked = practicing || sessions.docked
-                val page = if (docked) pageUnderSearch.padding(dockedBarPadding(practicing)) else pageUnderSearch
+                val page = if (docked) pageUnderSearch.padding(dockedBarPadding(practice)) else pageUnderSearch
                 Box(page.fadesInOn(tafsirMode)) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
@@ -292,8 +292,8 @@ private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == 
  * memorization has rows above and below the page ([practicePadding]).
  */
 @Composable
-private fun dockedBarPadding(practicing: Boolean): PaddingValues {
-    if (practicing) return practicePadding()
+private fun dockedBarPadding(practice: Memorization?): PaddingValues {
+    if (practice != null) return practicePadding(practice)
     val bottom = with(LocalDensity.current) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
     return PaddingValues(bottom = bottom + sessionBarHeight() + FloatingBarMargin)
 }

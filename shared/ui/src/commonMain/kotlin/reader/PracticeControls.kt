@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,8 +30,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -48,9 +44,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,10 +54,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -76,59 +72,46 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_auto_reveal
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.ic_tools
 import com.haithamassoli.aywabayan.ui.resources.practice_auto
 import com.haithamassoli.aywabayan.ui.resources.practice_auto_short
-import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_faster
-import com.haithamassoli.aywabayan.ui.resources.practice_finish
 import com.haithamassoli.aywabayan.ui.resources.practice_hide
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_page
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_short
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_word
-import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_next_page
 import com.haithamassoli.aywabayan.ui.resources.practice_next_word
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_caption
-import com.haithamassoli.aywabayan.ui.resources.practice_page
 import com.haithamassoli.aywabayan.ui.resources.practice_pause
 import com.haithamassoli.aywabayan.ui.resources.practice_pause_short
 import com.haithamassoli.aywabayan.ui.resources.practice_previous_page
-import com.haithamassoli.aywabayan.ui.resources.practice_progress
 import com.haithamassoli.aywabayan.ui.resources.practice_recite_short
 import com.haithamassoli.aywabayan.ui.resources.practice_seconds
 import com.haithamassoli.aywabayan.ui.resources.practice_show
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
-import com.haithamassoli.aywabayan.ui.resources.practice_title
+import com.haithamassoli.aywabayan.ui.resources.practice_step_unit
 import com.haithamassoli.aywabayan.ui.resources.practice_tools
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_word
-import kotlinx.coroutines.delay
+import com.haithamassoli.aywabayan.ui.resources.practice_word_card_next
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -169,7 +152,10 @@ internal fun StepRow(practice: Memorization) {
     }
 }
 
-/** Keep both click and hold on one target, with the hold named for screen readers. */
+/**
+ * Keep both click and hold on one target, with the hold named for screen readers. The show button also carries
+ * the word card of the next hidden word as a custom action: a screen reader cannot hold a word on the page.
+ */
 @Composable
 private fun StepButton(
     practice: Memorization,
@@ -185,6 +171,8 @@ private fun StepButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec())
     val ink = if (show) scheme.onPrimary else scheme.onPrimaryContainer
+    val cardLabel = stringResource(Res.string.practice_word_card_next)
+    val hidden = if (show) practice.nextHiddenWord() else null
     Row(
         modifier
             .fillMaxHeight()
@@ -202,8 +190,18 @@ private fun StepButton(
                 onLongClickLabel = longLabel,
                 onLongClick = { practice.setPageVisible(show) },
                 onClick = { practice.step(show) },
-            ).semantics { contentDescription = name }
-            .padding(horizontal = 10.dp),
+            ).semantics {
+                contentDescription = name
+                if (hidden != null) {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(cardLabel) {
+                                practice.choosingColor = hidden
+                                true
+                            },
+                        )
+                }
+            }.padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -239,7 +237,10 @@ private fun FittedLabel(
     )
 }
 
-/** آية or كلمة: the same setting as «إظهار كلمة كلمة» in the settings, at hand while stepping. */
+/**
+ * آية or كلمة: the same setting as «إظهار كلمة كلمة» in the settings, at hand while stepping. Each choice is spoken
+ * with the group's name, «خطوة الإظهار: آية», since a bare «آية» does not say what it chooses.
+ */
 @Composable
 private fun StepUnit(practice: Memorization) {
     val byWord = practice.options.byWord
@@ -252,6 +253,8 @@ private fun StepUnit(practice: Memorization) {
     ) {
         listOf(false to Res.string.practice_unit_ayah, true to Res.string.practice_unit_word).forEach { (word, label) ->
             val checked = byWord == word
+            val text = stringResource(label)
+            val name = stringResource(Res.string.practice_step_unit, text)
             ToggleButton(
                 checked = checked,
                 onCheckedChange = { practice.stepByWord(word) },
@@ -259,6 +262,7 @@ private fun StepUnit(practice: Memorization) {
                     Modifier.height(48.dp).widthIn(min = 52.dp).semantics {
                         role = Role.RadioButton
                         selected = checked
+                        contentDescription = name
                     },
                 shapes =
                     if (word) {
@@ -270,12 +274,17 @@ private fun StepUnit(practice: Memorization) {
                     ToggleButtonDefaults.colors(
                         containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        checkedContainerColor = MaterialTheme.colorScheme.inverseSurface,
-                        checkedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 contentPadding = PaddingValues(horizontal = 10.dp),
             ) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 1)
+                Text(
+                    text,
+                    Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -465,8 +474,15 @@ internal fun ReciteButton(
         onClick = { if (enabled) recite() },
         modifier = Modifier.size(ReciteButtonSize).semantics { if (!enabled) disabled() },
         shape = FloatingActionButtonDefaults.mediumShape,
-        containerColor = scheme.primary,
-        contentColor = scheme.onPrimary,
+        // Material's disabled colours, so the button does not invite a tap that does nothing.
+        containerColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
+        contentColor = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
+        elevation =
+            if (enabled) {
+                FloatingActionButtonDefaults.elevation()
+            } else {
+                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+            },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(painterResource(Res.drawable.ic_recite), null, Modifier.size(26.dp))
@@ -490,3 +506,5 @@ private const val MIN_LABEL_SP = 11
 private const val SQUARE_CORNER = 0.3f
 private const val PRESSED_SCALE = 0.78f
 private const val HALF_TURN = 180f
+private const val DISABLED_CONTAINER_ALPHA = 0.12f
+private const val DISABLED_CONTENT_ALPHA = 0.38f
