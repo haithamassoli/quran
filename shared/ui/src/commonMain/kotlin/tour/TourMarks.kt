@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -117,8 +116,9 @@ private fun MarksCard(complete: (TourTask) -> Unit) {
     var modes by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf(false) }
     val verses = rememberFatiha()
-    PracticeCard(Modifier.height(CARD_HEIGHT)) {
-        Column(Modifier.fillMaxSize()) {
+    // At least as tall as the mockup's card, and taller when large text needs it, so no ayah is cut off.
+    PracticeCard(Modifier.heightIn(min = CARD_HEIGHT)) {
+        Column(Modifier.fillMaxWidth().heightIn(min = CARD_HEIGHT)) {
             ModeButton(modes) {
                 modes = !modes
                 picking = false

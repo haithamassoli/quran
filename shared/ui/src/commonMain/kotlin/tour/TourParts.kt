@@ -208,7 +208,7 @@ internal fun PracticePanel(
     }
 }
 
-/** The height of the practice cards with a page and bars over it, as tall as the mockups' cards. */
+/** The least height of the practice cards with a page and bars over it, as tall as the mockups' cards. */
 internal val CARD_HEIGHT = 318.dp
 
 /** Panels open from a little smaller than their size, like the reader's menus. */

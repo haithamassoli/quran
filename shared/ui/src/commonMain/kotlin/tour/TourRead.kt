@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -88,7 +88,8 @@ private fun ReadCard(complete: (TourTask) -> Unit) {
     var bars by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     val verses = rememberFatiha()
-    PracticeCard(Modifier.height(CARD_HEIGHT)) {
+    // At least as tall as the mockup's card, and taller when large text needs it, so no ayah is cut off.
+    PracticeCard(Modifier.heightIn(min = CARD_HEIGHT)) {
         SamplePage(verses) {
             bars = !bars
             searched = false
@@ -139,7 +140,8 @@ private fun SamplePage(
     val pageLabel = stringResource(Res.string.tour_read_page)
     Column(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .heightIn(min = CARD_HEIGHT)
             .clickable(role = Role.Button, onClick = onTap)
             .semantics { contentDescription = pageLabel }
             .padding(start = 22.dp, end = 22.dp, top = 58.dp, bottom = 70.dp),
