@@ -226,4 +226,50 @@ class MemorizationTest {
             val turned = sessions.of(2, listOf(WordRef(AyahKey(1, 3), 1)))
             assertFalse(turned.visible(next))
         }
+
+    @Test
+    fun theCaptionCountsOnlyAyahsRevealedEntirely() {
+        val practice = session()
+        assertEquals(2, practice.ayahCount)
+        assertEquals(0, practice.revealedAyahs.size)
+        practice.reveal(first)
+        assertEquals(0, practice.revealedAyahs.size)
+        practice.reveal(second)
+        assertEquals(1, practice.revealedAyahs.size)
+        practice.setPageVisible(true)
+        assertEquals(2, practice.revealedAyahs.size)
+    }
+
+    @Test
+    fun showingAnAyahFromTheWordCardNeverHidesIt() {
+        val practice = session()
+        practice.showAyah(first.ayah)
+        assertEquals(listOf(first, second), words.filter(practice::visible))
+        practice.showAyah(first.ayah)
+        assertEquals(listOf(first, second), words.filter(practice::visible))
+    }
+
+    @Test
+    fun theStepToggleSavesTheSettingOfTheSettingsScreen() {
+        val practice = session()
+        practice.stepByWord(true)
+        assertTrue(stored.byWord)
+        practice.step(forward = true)
+        assertEquals(listOf(first), words.filter(practice::visible))
+        practice.stepByWord(false)
+        assertFalse(stored.byWord)
+    }
+
+    @Test
+    fun aSwatchMarksTheWordAndTheSelectedOneUnmarksIt() {
+        val practice = session()
+        practice.marks.choose(first, MarkColor.BLUE)
+        assertEquals(MarkColor.BLUE, practice.marks.color(first))
+        practice.marks.choose(first, MarkColor.GREEN)
+        assertEquals(MarkColor.GREEN, practice.marks.color(first))
+        assertEquals(MarkColor.GREEN, stored.marks[first.toString()]?.color)
+        practice.marks.choose(first, MarkColor.GREEN)
+        assertEquals(null, practice.marks.color(first))
+        assertFalse(first.toString() in stored.marks)
+    }
 }

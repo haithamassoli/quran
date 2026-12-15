@@ -131,6 +131,11 @@ internal class Memorization(
         group.forEach(peeks::remove)
     }
 
+    /** The page's ayahs (their words on this page), and those the reader has revealed entirely. */
+    val ayahCount = words.distinctBy { it.ayah }.size
+    val revealedAyahs: Set<AyahKey>
+        get() = words.groupBy { it.ayah }.filterValues { group -> group.all { it in revealed } }.keys
+
     fun advance() {
         words.firstOrNull { it !in revealed }?.let { revealed.add(it) }
         if (revealed.size == words.size) playing = false
@@ -140,6 +145,16 @@ internal class Memorization(
     fun pace(slower: Boolean) {
         configure(options.copy(tenths = paced(options.tenths, slower)))
     }
+}
+
+/** «أظهر الآية» of a word's card: like a tap on the ayah number, but never hides an ayah already shown. */
+internal fun Memorization.showAyah(ayah: AyahKey) {
+    if (ayah !in revealedAyahs && words.any { it.ayah == ayah }) toggle(ayah)
+}
+
+/** The آية/كلمة toggle beside the step buttons: the same saved setting as «إظهار كلمة كلمة». */
+internal fun Memorization.stepByWord(byWord: Boolean) {
+    if (options.byWord != byWord) configure(options.copy(byWord = byWord))
 }
 
 /** The next half second from [tenths]: values saved before the half-second steps snap to the grid. */
