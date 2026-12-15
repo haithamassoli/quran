@@ -4,9 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -34,10 +32,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
@@ -158,11 +157,7 @@ private fun ModeMenu(
     select: (ReaderMode) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val itemColors =
-        MenuDefaults.selectableItemColors(
-            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-            selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+    val itemColors = selectedMenuItemColors()
     DropdownMenuPopup(
         expanded = open,
         onDismissRequest = dismiss,
@@ -178,13 +173,7 @@ private fun ModeMenu(
                     text = { Text(stringResource(mode.label)) },
                     shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),
                     leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
-                    trailingContent = {
-                        if (chosen) {
-                            Icon(painterResource(Res.drawable.ic_check), null, tint = colors.tint)
-                        } else {
-                            Spacer(Modifier.width(24.dp))
-                        }
-                    },
+                    trailingContent = { MenuCheck(chosen) },
                 )
             }
         }

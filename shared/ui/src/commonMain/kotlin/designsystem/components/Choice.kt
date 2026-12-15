@@ -2,16 +2,20 @@ package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SelectableMenuItemColors
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +27,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import org.jetbrains.compose.resources.painterResource
 
@@ -51,12 +56,16 @@ internal fun <T> Choice(
             modifier = Modifier.verticalScroll(rememberScrollState()),
         ) {
             val options = values.toList()
+            val itemColors = selectedMenuItemColors()
             DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
                 options.forEachIndexed { index, value ->
+                    val chosen = selected == value
                     SelectableDropdownMenuItem(
-                        selected = selected == value,
+                        selected = chosen,
+                        colors = itemColors,
                         shapes = MenuDefaults.itemShape(index, options.size),
                         text = { Text(label(value)) },
+                        trailingContent = { MenuCheck(chosen) },
                         onClick = {
                             open = false
                             change(value)
@@ -69,3 +78,25 @@ internal fun <T> Choice(
 }
 
 private const val DOWN = 90f
+
+/**
+ * The chosen item of every dropdown menu: the accent's container and text, as on the reader's mode menu, so a chosen
+ * item looks the same in every menu. Material's default would take the tertiary container, the orange the app keeps
+ * for a highlighted card.
+ */
+@Composable
+internal fun selectedMenuItemColors(): SelectableMenuItemColors =
+    MenuDefaults.selectableItemColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+
+/** The check after the chosen item of a menu; the others keep its width, so their labels line up with it. */
+@Composable
+internal fun MenuCheck(chosen: Boolean) {
+    if (chosen) {
+        Icon(painterResource(Res.drawable.ic_check), null, tint = AyWaBayanThemeTokens.colors.tint)
+    } else {
+        Spacer(Modifier.width(24.dp))
+    }
+}
