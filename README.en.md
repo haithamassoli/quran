@@ -8,7 +8,7 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 
 [Download Android 1.0.0 (APK)](https://github.com/haithamassoli/quran/releases/download/v1.0.0/AyWaBayan-1.0.0-1.apk) · [All releases](https://github.com/haithamassoli/quran/releases) · [Report an issue](https://github.com/haithamassoli/quran/issues)
 
-**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Books and recitation](#books-and-recitation) · [Store artwork](#store-artwork) · [Building from source](#building-from-source) · [Content sources](#content-sources)
+**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Books and recitation](#books-and-recitation) · [Building from source](#building-from-source) · [Content sources](#content-sources)
 
 ## Screenshots
 
@@ -81,6 +81,8 @@ Read the Quran, explore tafsir and review what you’ve memorized on the web, An
 
 </details>
 
+The full-size App Store images, with the header and the search results image, are in the [store folder](docs/store/README.md).
+
 ## Features
 
 - **Read** — All 604 pages offline, turned sideways or scrolled, with two facing pages on wide screens.
@@ -111,12 +113,6 @@ Tap the ayah number to keep it visible or hide it again.
 [Tilawa](https://github.com/yazinsai/tilawa) 2.4.0 with v3 Lite downloads about 34 MB on first use.
 It runs on device with telemetry and recording disabled. Review flagged words and similar ayahs
 at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
-
-## Store artwork
-
-The App Store images above are built from real iPhone and iPad simulator captures. The [store folder](docs/store/README.md) lists every App Store and Google Play image with its size, along with the store copy.
-
-[Icon](docs/store/icon.png) · [Google Play feature graphic](docs/store/feature.jpg) · [Social card](docs/store/social.jpg) · [App Store header](docs/store/app-store/header/5244x2950.jpg) · [Search results image](docs/store/app-store/search/3840x2560.jpg)
 
 ## Building from source
 
