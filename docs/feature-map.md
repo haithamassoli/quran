@@ -117,7 +117,7 @@ progress ring and Arabic percentage show determinate progress.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
     runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة». Its sheet shows a ring with
     the minutes or ayahs left, and the choices in two columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with
-    the ayahs left, and «بدون مؤقّت» across both.
+    the ayahs left, and «بدون مؤقّت» across both. Choosing the running timer again starts its time over.
   - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. It downloads all
     6,236 ayahs of a reciter. Interrupt, resume, test offline, then confirm removal. The 100 recent clips are kept
     separately.

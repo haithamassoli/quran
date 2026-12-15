@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 /**
  * One choice out of a few, as connected buttons in rows of [columns]: the block is round at its outer corners only,
  * and the chosen button is round all over and filled. A last row with fewer entries shares its width between them.
+ * A [reselectable] grid also answers a tap on the chosen entry: a setting that starts something, such as a timer,
+ * starts it again.
  */
 @Composable
 internal fun <T> ChoiceGrid(
@@ -38,6 +40,7 @@ internal fun <T> ChoiceGrid(
     choose: (T) -> Unit,
     modifier: Modifier = Modifier,
     minHeight: Dp = 52.dp,
+    reselectable: Boolean = false,
     content: @Composable (T) -> Unit,
 ) {
     val rows = entries.chunked(columns)
@@ -55,7 +58,7 @@ internal fun <T> ChoiceGrid(
                     val shape = cornersAt(r == 0, r == rows.lastIndex, c == 0, c == row.lastIndex)
                     ToggleButton(
                         checked = checked,
-                        onCheckedChange = { if (!checked) choose(entry) },
+                        onCheckedChange = { if (!checked || reselectable) choose(entry) },
                         modifier =
                             Modifier.weight(1f).fillMaxHeight().heightIn(min = minHeight).semantics {
                                 role = Role.RadioButton

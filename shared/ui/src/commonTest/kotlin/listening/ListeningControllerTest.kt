@@ -180,6 +180,18 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun choosingTheRunningTimerAgainStartsItsTimeOver() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.setTimer(SleepTimer.MINUTES_15)
+            clock += 10.minutes
+            assertEquals(5, controller.remainingMinutes())
+            controller.setTimer(SleepTimer.MINUTES_15)
+            assertEquals(15, controller.remainingMinutes())
+        }
+
+    @Test
     fun theSurahListKnowsWhereEachSurahWasLeftUntilItIsHeardToTheEnd() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }
