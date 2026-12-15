@@ -160,7 +160,7 @@ private fun Reader(
                     position,
                     pageGuide,
                     volumeButtons =
-                        viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.state.playing,
+                        viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.playing,
                     obscured = overlays.obscured,
                     session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
                     actions =
