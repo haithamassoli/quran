@@ -6,7 +6,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,7 +38,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import org.jetbrains.compose.resources.painterResource
 
 /** Interlocking squares behind the miniature, with the same book and accent as the tour header. */
@@ -115,25 +114,29 @@ internal fun PageFooter(bars: Boolean) {
         }
         return
     }
-    Column(Modifier.fillMaxWidth().background(colors.quranBars).padding(vertical = 8.dp)) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Spacer(Modifier.size(190.dp, 4.dp).background(colors.sliderTrack, CircleShape))
+    // The reader's floating toolbar in miniature: the slider, the two small buttons and listening, filled.
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp)
+            .background(colors.quranBars, CircleShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            Spacer(Modifier.fillMaxWidth().height(4.dp).background(colors.sliderTrack, CircleShape))
             Spacer(Modifier.size(14.dp).background(colors.tint, CircleShape))
         }
-        Row(
-            Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            listOf(
-                Res.drawable.ic_reader_index,
-                Res.drawable.ic_headphones,
-                Res.drawable.ic_auto_scroll,
-                Res.drawable.ic_display,
-            ).forEach {
-                val pill = Modifier.weight(1f).background(colors.tintHighlight, CircleShape).padding(vertical = 5.dp)
-                Icon(painterResource(it), null, pill.size(16.dp), tint = colors.tint)
-            }
+        listOf(Res.drawable.ic_auto_scroll, Res.drawable.ic_display).forEach {
+            Icon(painterResource(it), null, Modifier.size(16.dp), tint = colors.text)
         }
+        Icon(
+            painterResource(Res.drawable.ic_headphones),
+            null,
+            Modifier.background(colors.tint, RoundedCornerShape(8.dp)).padding(5.dp).size(16.dp),
+            tint = MaterialTheme.colorScheme.onPrimary,
+        )
     }
 }
 
