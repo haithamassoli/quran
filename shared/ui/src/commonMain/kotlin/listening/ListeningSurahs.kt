@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,7 +86,8 @@ internal fun SurahList(
     LaunchedEffect(query) {
         if (query.isEmpty()) list.scrollToItem((current - 1 - CONTEXT_ROWS).coerceAtLeast(0)) else list.scrollToItem(0)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
+    Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SurahSearch(field)
         LazyColumn(
             state = list,

@@ -111,8 +111,8 @@ progress ring and Arabic percentage show determinate progress.
   - «قائمة السور» opens «السور» at the surah being recited: a search field «اسم السورة أو رقمها» (a name with or
     without hamza and tashkeel, or a number in either digits), and 114 rows with the number, the name and
     «مكية · ١١٠ آيات», «توقّفت عند الآية ٢٣» for a surah left midway, or «تُتلى الآن · الآية ١٠» with three
-    moving bars on the one heard. Typing scrolls the matches back to the top. Tap a row to play it, as on the
-    dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps up
+    moving bars on the one heard. Typing scrolls the matches back to the top, and with the keyboard open the
+    last match can still be scrolled into view above it. Tap a row to play it, as on the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps up
     when the recitation moves on to the next surah while it is open. «إغلاق» closes it.
   - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
