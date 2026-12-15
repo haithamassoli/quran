@@ -1,4 +1,4 @@
-![Ay wa Bayan](docs/store/feature.jpg)
+![Ay wa Bayan](docs/store/app-store/header/3840x1646.jpg)
 
 # Ay wa Bayan · آي وبيان
 
@@ -6,34 +6,95 @@
 
 Read the Quran, explore tafsir and review what you’ve memorized on the web, Android and iOS. The app has an Arabic interface and opens where you left off.
 
-[Download Android 1.0.0 (APK)](https://github.com/haithamassoli/quran/releases/download/v1.0.0/AyWaBayan-1.0.0-1.apk) · [Store artwork and copy](docs/store/README.md) · [Android releases](docs/android-release.md)
+[Download Android 1.0.0 (APK)](https://github.com/haithamassoli/quran/releases/download/v1.0.0/AyWaBayan-1.0.0-1.apk) · [All releases](https://github.com/haithamassoli/quran/releases) · [Report an issue](https://github.com/haithamassoli/quran/issues)
+
+**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Books and recitation](#books-and-recitation) · [Store artwork](#store-artwork) · [Building from source](#building-from-source) · [Content sources](#content-sources)
 
 ## Screenshots
 
+### iPhone
+
 <table>
   <tr>
-    <th colspan="2">Android · Samsung Galaxy S23</th>
-    <th colspan="2">iOS · iPhone simulator</th>
-  </tr>
-  <tr>
-    <td width="25%"><img src="docs/screenshots/android-reader.png" alt="Surah Al-Kahf with the page slider below the text"></td>
-    <td width="25%"><img src="docs/screenshots/android-index.png" alt="Surah index with page numbers and juz boundaries"></td>
-    <td width="25%"><img src="docs/screenshots/ios-modes.png" alt="Menu showing reading, tafsir and memorization modes"></td>
-    <td width="25%"><img src="docs/screenshots/ios-memorization.png" alt="Memorization practice with the first three verses on the page revealed and the rest hidden"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/01-hero.jpg" alt="The mushaf in light, dark and black"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/02-tajweed.jpg" alt="The tajweed mushaf and its colour key"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/03-tafsir.jpg" alt="Tafsir mode and the book picker"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/04-study.jpg" alt="Word meaning and the ayah menu"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/05-marks.jpg" alt="Coloured bookmarks, favorites and notes on the page"></td>
   </tr>
   <tr align="center">
-    <td>Reader</td>
-    <td>Surah index</td>
-    <td>Reading modes</td>
+    <td>Ay wa Bayan</td>
+    <td>Tajweed</td>
+    <td>Tafsir</td>
+    <td>Word study</td>
+    <td>Marks</td>
+  </tr>
+  <tr>
+    <td width="20%"><img src="docs/store/app-store/iphone/06-memorize.jpg" alt="Hidden ayahs and the word review card"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/07-recite.jpg" alt="On-device recitation check and similar ayahs"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/08-listen.jpg" alt="Listening mode and its backgrounds"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/09-search.jpg" alt="Surah index and search results"></td>
+    <td width="20%"><img src="docs/store/app-store/iphone/10-prayer.jpg" alt="Prayer times, tasbih and the dhikr of the day"></td>
+  </tr>
+  <tr align="center">
     <td>Memorization</td>
+    <td>Recitation</td>
+    <td>Listening</td>
+    <td>Search and index</td>
+    <td>Prayer and adhkar</td>
   </tr>
 </table>
 
-## Using the app
+<details>
+<summary>iPad screenshots</summary>
 
-- **Read and search** — Jump to a surah, juz or page, search for a phrase from a verse and bookmark passages to revisit.
-- **Explore tafsir** — Long-press a verse number and choose «المكتبة» to read its commentary, or switch to tafsir mode to read along with a book of your choice.
+<table>
+  <tr>
+    <td width="20%"><img src="docs/store/app-store/ipad/01-hero.jpg" alt="The mushaf on iPad in light, dark and black"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/02-facing.jpg" alt="Two facing pages in landscape, light and dark"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/03-tajweed.jpg" alt="The tajweed mushaf in dark"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/04-tafsir.jpg" alt="Tafsir mode and the book picker"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/05-study.jpg" alt="Word study and the ayah menu"></td>
+  </tr>
+  <tr align="center">
+    <td>Ay wa Bayan</td>
+    <td>Facing pages</td>
+    <td>Tajweed</td>
+    <td>Tafsir</td>
+    <td>Word study</td>
+  </tr>
+  <tr>
+    <td width="20%"><img src="docs/store/app-store/ipad/06-marks.jpg" alt="Bookmarks, favorites and notes with the index"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/07-memorize.jpg" alt="Memorization mode, word marks and similar ayahs"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/08-listen.jpg" alt="Listening mode and the reciter picker"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/09-search.jpg" alt="Searching the Quran"></td>
+    <td width="20%"><img src="docs/store/app-store/ipad/10-prayer.jpg" alt="Prayer times and tasbih"></td>
+  </tr>
+  <tr align="center">
+    <td>Marks</td>
+    <td>Memorization</td>
+    <td>Listening</td>
+    <td>Search</td>
+    <td>Prayer and adhkar</td>
+  </tr>
+</table>
+
+</details>
+
+## Features
+
+- **Read** — All 604 pages offline, turned sideways or scrolled, with two facing pages on wide screens.
+- **Tajweed mushaf** — Tajweed rules coloured on the page itself, with a key to its eight colours. Each page downloads its font the first time it opens, then works offline.
+- **Search and index** — Jump to a surah, juz or page and search for a phrase from a verse.
+- **Marks** — Bookmarks in four colours, favorites and notes on ayahs, all shown on the mushaf page.
+- **Explore tafsir** — Long-press a verse number and choose «المكتبة» to read its commentary, word meanings and grammar, or switch to tafsir mode to read along with a book of your choice.
 - **Practice from memory** — Hide the text and reveal it one word or verse at a time. Tap a blank for a two-second hint or double-tap to mark a word for later review.
+- **Recitation check** — Recite aloud and the app follows your place and flags words to review. The audio is processed on your device.
+- **Listen** — Six reciters, a sleep timer, calm backgrounds and full downloads for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
+- **Prayer and adhkar** — Prayer times for your city without location access, adhan and adhkar reminders, a tasbih counter and home-screen widgets.
+- **Themes** — Light, dark and black.
+
+Some features are on Android and iOS only. The [feature map](docs/feature-map.md) covers every screen on every platform.
 
 ## Books and recitation
 
@@ -51,7 +112,13 @@ Tap the ayah number to keep it visible or hide it again.
 It runs on device with telemetry and recording disabled. Review flagged words and similar ayahs
 at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
 
-## Contributing
+## Store artwork
+
+The App Store images above are built from real iPhone and iPad simulator captures. The [store folder](docs/store/README.md) lists every App Store and Google Play image with its size, along with the store copy.
+
+[Icon](docs/store/icon.png) · [Google Play feature graphic](docs/store/feature.jpg) · [Social card](docs/store/social.jpg) · [App Store header](docs/store/app-store/header/5244x2950.jpg) · [Search results image](docs/store/app-store/search/3840x2560.jpg)
+
+## Building from source
 
 Android and iOS share application logic through Kotlin Multiplatform and a user interface built with Compose Multiplatform.
 
@@ -62,6 +129,10 @@ Both builds require JDK 21 and Android SDK Platform 37. For iOS, you’ll also n
 - **iOS** — Open `apps/ios/iosApp.xcodeproj` in Xcode and run the `iosApp` scheme.
 
 **A fresh checkout builds and launches with a missing data message.** [Download the data pack](https://github.com/haithamassoli/quran/releases/download/data-2026-12-13/quran-pack.zip) and extract it into `build/quran-pack/` before building the app. See the [development guide](DEVELOPMENT.md) for setup, tests and project structure.
+
+## Contributing
+
+Start with the [feature map](docs/feature-map.md) and the [right-to-left guide](docs/rtl.md). When you report a problem with the text or its position, name the surah, the ayah number, the book and the app version. Run `pnpm check:changed` before you open a pull request. The [Android release guide](docs/android-release.md) covers local builds and GitHub Actions.
 
 ## Content sources
 
