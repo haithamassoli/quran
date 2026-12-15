@@ -66,7 +66,7 @@
     <string name="tour_memorize_next">أظهر الآية التالية</string>
     <string name="tour_memorize_hide">أخفِ</string>
     <string name="tour_memorize_peeked">تظهر الكلمة ثانيتين ثم تختفي</string>
-    <string name="tour_memorize_marked_feedback">علّمتها. تجدها في «مواضع الضعف»</string>
+    <string name="tour_memorize_marked_feedback">علّمتها. في وضع الحفظ تُحفظ علاماتك لتراجعها</string>
     <string name="tour_memorize_unmarked_feedback">أُزيلت العلامة</string>
     <string name="tour_memorize_shown">ظهرت الآية كاملة</string>
     <string name="tour_memorize_hidden_feedback">أُخفيت الآية</string>
