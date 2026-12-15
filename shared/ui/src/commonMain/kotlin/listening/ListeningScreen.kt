@@ -45,6 +45,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsVisibilityEffect

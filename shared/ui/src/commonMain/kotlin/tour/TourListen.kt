@@ -49,12 +49,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.NightScene
+import com.haithamassoli.aywabayan.ui.designsystem.NightSky
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.listening.DeepInk
-import com.haithamassoli.aywabayan.ui.listening.Gold
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackdrop
-import com.haithamassoli.aywabayan.ui.listening.ListeningBackground
-import com.haithamassoli.aywabayan.ui.listening.Pearl
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
@@ -124,7 +124,7 @@ private fun PlayerCard(
     var playing by remember { mutableStateOf(false) }
     var reciter by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
-        ListeningBackdrop(ListeningBackground.SKY, ISHA, Modifier.matchParentSize())
+        NightSky(NightScene.SKY, ISHA, Modifier.matchParentSize())
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ReciterChoice(reciter) {
                 if (it != reciter) complete(TourTask.RECITER)
