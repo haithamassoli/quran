@@ -159,30 +159,37 @@ progress ring and Arabic percentage show determinate progress.
   stays fixed and the drawer gesture is off. Back also leaves the mode. Page turns start hidden; marks persist locally.
   - **Top row**, from the right: «إنهاء» with ✕ (a tonal pill; a screen reader says «إنهاء وضع الحفظ») leaves the
     mode; «الكهف · الصفحة ٣٠٠» in the middle over a live caption «ظاهر ٣ من ٨ آيات» (fully revealed ayahs of
-    the page, with Arabic plural forms); «الفهرس» (48 dp) opens the index drawer.
+    the page, with Arabic plural forms), «٨ آيات مخفية» before any is shown and «ظهرت الآيات كلها» once all are;
+    «الفهرس» (48 dp) opens the index drawer. Both buttons are disabled while a recitation take runs. The row grows
+    with the text size and the page moves down with it.
   - **Step row**: the joined buttons «＋ الآية التالية» and «− أخفِ» («＋ الكلمة التالية» when stepping by
     word; spoken «إظهار الآية التالية», «أخفِ آخر آية» and the word forms). Holding them shows or hides the whole
     page; the hold is named «أظهر الصفحة كاملة» / «أخفِ الصفحة كاملة» for screen readers. Beside them the joined
-    toggle «آية» / «كلمة» switches the same setting as «إظهار كلمة كلمة» in the settings. While the automatic
+    toggle «آية» / «كلمة» (spoken «خطوة الإظهار: آية»; the chosen one in the secondary container colour)
+    switches the same setting as «إظهار كلمة كلمة» in the settings. A screen reader finds «خيارات الكلمة المخفية
+    التالية» among the actions of «＋ الآية التالية»: it opens the word card of the next hidden word. While the automatic
     reveal runs, the row becomes «أبطأ», «١٫٥ ث» over «بين كل كلمة وأخرى», «أسرع».
-  - **Floating toolbar** (rounded, elevated) beside a large «سمّع» button with a microphone: «الأدوات», the page
+  - **Floating toolbar** (rounded, elevated) beside a large «سمّع» button with a microphone (dimmed while the
+    page loads): «الأدوات», the page
     arrows «الصفحة السابقة» and «الصفحة التالية», and «تلقائي» (its own reveal icon) which becomes «إيقاف» with
     a pause icon, filled and squarer while the words reveal themselves. On a narrow window or above 1.3× text
     size the labels give way to icons that a long press and a screen reader name. Labels of the step row
     shrink instead of wrapping.
   - **Tools sheet «أدوات الحفظ»** (from «الأدوات», with «إغلاق»): a «ورد اليوم» card with a ring of today's pages
-    («٢/٥») and «أتممت ٢ من ٥ · التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», or «ابدأ خطة · حفظ
-    جديد ومراجعة كل يوم» without a plan; it opens «ورد اليوم». «تدرّب»: «راجع مواضع ضعفي» (tinted, with the
-    number of weak spots), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «مواضع الضعف» (with «١٢ كلمة»;
+    («٢/٥») and «أتممت ٢ من ٥ · التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», «أتممت جدول الحفظ.
+    عدّل الخطة لتبدأ من جديد.» when the plan has no pages left, or «ابدأ خطة · حفظ جديد ومراجعة كل يوم» without a
+    plan; it opens «ورد اليوم». «تدرّب»: «راجع مواضع ضعفي» (tinted, with a badge «١٠ للمراجعة» counting the weak
+    ayahs), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «هذه الصفحة»:
     «أظهر الصفحة كاملة», «أخفِ الصفحة كاملة». At the foot «إعدادات الحفظ» and «إنهاء وضع الحفظ».
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
-    chosen one filled, outlined and with a squarer dot; tapping it again unmarks), «أظهر الآية», «المتشابهات»
-    (the similar passages of that ayah), and a line «اختصار: المس الكلمة مرّتين لتعليمها باللون البرتقالي.»
-    that becomes «علّمتها. تبقى مخفية وتجدها في «مواضع الضعف».». The page is drawn without a node per word, so
-    marking a word and the card stay gesture-only for screen readers; the tools sheet reaches the rest.
+    chosen one filled, outlined and with a squarer dot; tapping it again unmarks, which a screen reader names
+    «إزالة العلامة»), «أظهر الآية», «المتشابهات» (the similar passages of that ayah), and a line «اختصار: المس
+    الكلمة مرّتين لتعليمها باللون البرتقالي.» that becomes «علّمتها للمراجعة. تجدها في «الكلمات المعلَّمة».». The
+    card keeps a margin from the window's edges and scrolls when taller than the window. The page is drawn
+    without a node per word, so screen readers open the card of the next hidden word from the step row.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «قائمة الحفظ» then «أدوات الحفظ»).
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
     to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
@@ -222,7 +229,7 @@ progress ring and Arabic percentage show determinate progress.
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
   When Tilawa offers several possible ayahs and one of them is on this page, its word shows there meanwhile.
-  Otherwise the card lists them under «مواضع متشابهة» until the voice distinguishes them. While the take runs, a card replaces the controls: a tile of moving bars («الميكروفون يستمع»; the loading indicator while preparing), the live status, «إلغاء» and «إنهاء التسميع ومراجعته». A live note shows for four seconds in a row with a warning icon, its name and location, and a dashed outline. A dashed red underline marks a possible
+  Otherwise the card lists them under «مواضع متشابهة» until the voice distinguishes them. While the take runs, a card replaces the controls: a tile of moving bars («الميكروفون يستمع»; the loading indicator while preparing), the live status, «إلغاء» while preparing and «إنهاء التسميع ومراجعته» (the only button once the voice is heard; the bars stand still with reduced motion). A live note shows for four seconds in a row with a warning icon, its name and location, and a dashed outline; the page keeps room for the card and that row while the take runs. A dashed red underline marks a possible
   omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
   «إنهاء التسميع ومراجعته» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
