@@ -76,11 +76,13 @@ internal fun SurahList(
     val field = rememberTextFieldState()
     val query = field.text.toString()
     val surahs = remember(query) { searchSurahs(query) }
-    // Read once: the list is closed by any choice made in it.
-    val remembered = remember { controller.rememberedAyahs() }
     val current = state.key.surah
+    // Any choice made in the list closes it, so only the recitation moving on to another surah changes these:
+    // the surah it finished is no longer left part way.
+    val remembered = remember(current) { controller.rememberedAyahs() }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1 - CONTEXT_ROWS).coerceAtLeast(0))
-    LaunchedEffect(query.isEmpty()) {
+    // Every letter typed changes the matches, and the best ones are at the top.
+    LaunchedEffect(query) {
         if (query.isEmpty()) list.scrollToItem((current - 1 - CONTEXT_ROWS).coerceAtLeast(0)) else list.scrollToItem(0)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
