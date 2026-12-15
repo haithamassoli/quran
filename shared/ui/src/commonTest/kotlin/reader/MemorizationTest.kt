@@ -241,6 +241,16 @@ class MemorizationTest {
     }
 
     @Test
+    fun aScreenReaderOpensTheCardOfTheNextHiddenWord() {
+        val practice = session()
+        assertEquals(first, practice.nextHiddenWord())
+        practice.reveal(first)
+        assertEquals(second, practice.nextHiddenWord())
+        practice.setPageVisible(true)
+        assertEquals(null, practice.nextHiddenWord())
+    }
+
+    @Test
     fun theCaptionSaysNoneSomeOrAllOfTheAyahs() {
         val practice = session()
         assertEquals(RevealProgress.NONE, practice.revealProgress)

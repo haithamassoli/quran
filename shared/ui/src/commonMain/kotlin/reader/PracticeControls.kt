@@ -54,10 +54,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
@@ -106,6 +108,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_step_unit
 import com.haithamassoli.aywabayan.ui.resources.practice_tools
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_word
+import com.haithamassoli.aywabayan.ui.resources.practice_word_card_next
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -149,7 +152,10 @@ internal fun StepRow(practice: Memorization) {
     }
 }
 
-/** Keep both click and hold on one target, with the hold named for screen readers. */
+/**
+ * Keep both click and hold on one target, with the hold named for screen readers. The show button also carries
+ * the word card of the next hidden word as a custom action: a screen reader cannot hold a word on the page.
+ */
 @Composable
 private fun StepButton(
     practice: Memorization,
@@ -165,6 +171,8 @@ private fun StepButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, MaterialTheme.motionScheme.fastSpatialSpec())
     val ink = if (show) scheme.onPrimary else scheme.onPrimaryContainer
+    val cardLabel = stringResource(Res.string.practice_word_card_next)
+    val hidden = if (show) practice.nextHiddenWord() else null
     Row(
         modifier
             .fillMaxHeight()
@@ -182,8 +190,18 @@ private fun StepButton(
                 onLongClickLabel = longLabel,
                 onLongClick = { practice.setPageVisible(show) },
                 onClick = { practice.step(show) },
-            ).semantics { contentDescription = name }
-            .padding(horizontal = 10.dp),
+            ).semantics {
+                contentDescription = name
+                if (hidden != null) {
+                    customActions =
+                        listOf(
+                            CustomAccessibilityAction(cardLabel) {
+                                practice.choosingColor = hidden
+                                true
+                            },
+                        )
+                }
+            }.padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

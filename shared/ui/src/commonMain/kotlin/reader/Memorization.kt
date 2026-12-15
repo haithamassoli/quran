@@ -160,6 +160,12 @@ internal class Memorization(
 
 internal enum class RevealProgress { NONE, SOME, ALL }
 
+/**
+ * The word whose card a screen reader opens from the step row, since it cannot hold a word on the page drawn
+ * without a node per word: the next hidden word, the one the reader is recalling.
+ */
+internal fun Memorization.nextHiddenWord(): WordRef? = words.firstOrNull { !visible(it) }
+
 /** «أظهر الآية» of a word's card: like a tap on the ayah number, but never hides an ayah already shown. */
 internal fun Memorization.showAyah(ayah: AyahKey) {
     if (ayah !in revealedAyahs && words.any { it.ayah == ayah }) toggle(ayah)

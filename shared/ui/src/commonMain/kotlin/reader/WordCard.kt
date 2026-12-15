@@ -77,9 +77,9 @@ import org.koin.compose.koinInject
  * font and where it is, its mark for review, and the ayah or its similar passages. The word stays visible meanwhile
  * ([Memorization.choosingColor]), so the reader sees what they act on.
  *
- * The page is drawn on a canvas, without a node per word, so a screen reader cannot reach a word to open this
- * card: marking a word and these actions stay gesture-only there. The weak spots, the similar passages and the
- * whole page are reachable from the tools sheet.
+ * The page is drawn on a canvas, without a node per word, so a screen reader cannot reach a word to hold it. It
+ * opens the card of the next hidden word instead, the one being recalled, with an action of «＋ الآية التالية»
+ * ([nextHiddenWord]).
  */
 @Composable
 internal fun WordActionsCard(
