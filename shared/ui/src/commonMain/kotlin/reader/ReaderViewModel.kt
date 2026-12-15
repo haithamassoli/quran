@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
@@ -19,6 +20,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import com.haithamassoli.aywabayan.ui.reader.rendering.savedMarks
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -63,6 +66,7 @@ internal class ReaderViewModel(
     private val initialPage: Int?,
     private val mushaf: MushafRepository,
     bookmarks: BookmarkRepository,
+    saved: SavedAyahRepository,
     private val settings: SettingsRepository,
     history: ReadingHistoryRepository,
     private val logger: Logger,
@@ -78,6 +82,17 @@ internal class ReaderViewModel(
     val bookmarkColors: StateFlow<Map<AyahKey, BookmarkColor>> =
         bookmarks.bookmarks
             .map { list -> list.colorByAyah() }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptyMap())
+
+    /**
+     * The favorites and noted ayahs: the page tints them and badges their markers. Held here, started eagerly like
+     * [bookmarkColors], so a page that enters composition draws its marks in its first frame instead of fading
+     * them in once the query returns.
+     */
+    val savedMarks: StateFlow<Map<AyahKey, SavedMark>> =
+        saved
+            .all()
+            .map(::savedMarks)
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptyMap())
 
     /** Shade alternating topic sections. */

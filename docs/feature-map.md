@@ -76,8 +76,10 @@ progress ring and Arabic percentage show determinate progress.
 ### Screens
 
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
-  bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
-  topics of a page are shaded in turn.
+  bars. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
+  wins over both, and a note over a star. With «التفصيل الموضوعي» on (the default), the topics of a page are shaded
+  in turn.
   Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
   resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving

@@ -17,15 +17,36 @@ data class SavedAyah(
     val note: String?,
 )
 
-class SavedAyahRepository internal constructor(
+/** The reader's favorites and notes, persisted on the device. An ayah can have both, each with its own time. */
+interface SavedAyahRepository {
+    /** The notes when [notes], else the favorites, newest first. */
+    fun entries(notes: Boolean): Flow<List<SavedAyah>>
+
+    /** Favorites and notes together, in no order: the reader marks every one of them on its page. */
+    fun all(): Flow<List<SavedAyah>>
+
+    fun forAyah(key: AyahKey): Flow<List<SavedAyah>>
+
+    /** Saves a favorite when [note] is `null`, else the ayah's note, which must not be blank. */
+    suspend fun save(
+        key: AyahKey,
+        note: String?,
+    )
+
+    suspend fun remove(entry: SavedAyah)
+}
+
+internal class RoomSavedAyahRepository(
     private val dao: SavedAyahDao,
     private val mushaf: MushafRepository,
-) {
-    fun entries(notes: Boolean): Flow<List<SavedAyah>> = dao.observeAll(notes).toEntries()
+) : SavedAyahRepository {
+    override fun entries(notes: Boolean): Flow<List<SavedAyah>> = dao.observeAll(notes).toEntries()
 
-    fun forAyah(key: AyahKey): Flow<List<SavedAyah>> = dao.observe(key.surah, key.ayah).toEntries()
+    override fun all(): Flow<List<SavedAyah>> = dao.observeEverything().toEntries()
 
-    suspend fun save(
+    override fun forAyah(key: AyahKey): Flow<List<SavedAyah>> = dao.observe(key.surah, key.ayah).toEntries()
+
+    override suspend fun save(
         key: AyahKey,
         note: String?,
     ) {
@@ -35,7 +56,7 @@ class SavedAyahRepository internal constructor(
         dao.save(SavedAyahEntity(key.surah, key.ayah, note != null, page, now, note?.trim()))
     }
 
-    suspend fun remove(entry: SavedAyah) {
+    override suspend fun remove(entry: SavedAyah) {
         dao.remove(entry.key.surah, entry.key.ayah, entry.note != null)
     }
 }

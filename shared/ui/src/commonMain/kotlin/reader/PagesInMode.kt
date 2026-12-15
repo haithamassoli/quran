@@ -45,6 +45,7 @@ internal fun PagesInMode(
     val selection = longPressed ?: foundAyah ?: recited
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
+    val savedMarks by viewModel.savedMarks.collectAsStateWithLifecycle()
     // Only the mushaf page draws these: the tafsir mode would decode about 12 MB of ornaments for nothing.
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = !tafsirMode, logger)
     val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
@@ -71,6 +72,7 @@ internal fun PagesInMode(
             tajweed = mode == ReaderMode.TAJWEED,
             practice = practice,
             bookmarkColors = bookmarkColors,
+            savedMarks = savedMarks,
             selection = selection,
             onTap = viewModel::toggleBars,
             onLongPress = { target ->

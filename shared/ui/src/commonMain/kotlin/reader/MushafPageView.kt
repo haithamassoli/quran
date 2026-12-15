@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
+import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 import com.haithamassoli.aywabayan.ui.reader.rendering.ayahHighlights
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawFooter
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawHeader
@@ -51,6 +52,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
+import com.haithamassoli.aywabayan.ui.reader.rendering.rememberSavedSymbols
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import kotlinx.coroutines.CoroutineScope
 
@@ -65,6 +67,7 @@ import kotlinx.coroutines.CoroutineScope
  *
  * @param measurer shared by the pages of the pager, so their layouts and ink positions are cached across pages.
  * @param bookmarkColors the bookmarked ayahs of this page and their colours: highlight and marker badge.
+ * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
  */
@@ -78,6 +81,7 @@ internal fun MushafPageView(
     measurer: PageTextMeasurer,
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
     selectedAyah: AyahKey?,
     practice: Memorization?,
     onTap: () -> Unit,
@@ -93,8 +97,9 @@ internal fun MushafPageView(
     val practiceColors = rememberPracticeColors(practice, page?.page)
     val highlights =
         rememberFadingColors(page) {
-            ayahHighlights(page, colors, showSections && practice == null, bookmarkColors, selectedAyah)
+            ayahHighlights(page, colors, showSections && practice == null, bookmarkColors, savedMarks, selectedAyah)
         }
+    val savedSymbols = rememberSavedSymbols()
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
 
@@ -155,6 +160,8 @@ internal fun MushafPageView(
                                     textTint = tint,
                                     highlights = highlights,
                                     bookmarkColors = bookmarkColors,
+                                    savedMarks = savedMarks,
+                                    savedSymbols = savedSymbols,
                                     practice = ink,
                                     practiceColors = practiceColors,
                                 )

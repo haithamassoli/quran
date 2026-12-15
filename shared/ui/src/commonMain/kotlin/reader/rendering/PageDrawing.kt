@@ -192,6 +192,8 @@ internal fun Density.layoutFooterTexts(
  *
  * @param highlights the colours behind the ayahs, from [ayahHighlights].
  * @param bookmarkColors the bookmarked ayahs of the page: their marker shows the bookmark badge instead of the number.
+ * @param savedMarks the favorites and noted ayahs of the page: their marker shows a star or a note instead, unless
+ *   the ayah is also bookmarked.
  */
 internal fun DrawScope.drawImageArea(
     page: ReaderPage?,
@@ -204,12 +206,14 @@ internal fun DrawScope.drawImageArea(
     textTint: ColorFilter,
     highlights: FadingColors<AyahKey>,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
+    savedSymbols: SavedSymbols?,
     practice: PracticeInk?,
     practiceColors: PracticeColors,
 ) {
     if (page != null) {
         drawHighlights(page, geometry, highlights)
-        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors)
+        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
         }
@@ -223,20 +227,26 @@ internal fun DrawScope.drawImageArea(
     }
 }
 
-/** Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading. */
+/**
+ * Ayah's priority (spec 01 §6): selection, then the bookmark colour, then the topic shading. A favorite or a note,
+ * which Ayah does not have, comes after the bookmark: the reader picked the bookmark's colour.
+ */
 internal fun ayahHighlights(
     page: ReaderPage?,
     colors: AyahColors,
     showSections: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
     selectedAyah: AyahKey?,
 ): Map<AyahKey, Color> =
     buildMap {
         for (ayah in page?.page?.ayahs.orEmpty()) {
             val bookmark = bookmarkColors[ayah.key]
+            val saved = savedMarks[ayah.key]
             when {
                 ayah.key == selectedAyah -> put(ayah.key, colors.quranSelection)
                 bookmark != null -> put(ayah.key, colors.bookmark(bookmark).selection)
+                saved != null -> put(ayah.key, colors.saved(saved).selection)
                 showSections && ayah.isShadedSection -> put(ayah.key, colors.quranSection)
             }
         }
@@ -256,7 +266,8 @@ private fun DrawScope.drawHighlights(
 /**
  * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with
  * the bookmark symbol on top, tinted with the bookmark colour (`*_bookmark_verse_marker`, which equals the icon
- * colour), and no number. Without the badge bitmaps (an older pack) a bookmarked ayah's marker draws plainly.
+ * colour), and no number. A favorite or a noted ayah gets the same badge frame with a star or a note symbol.
+ * Without the badge bitmaps (an older pack) such a marker draws plainly.
  */
 private fun DrawScope.drawMarkers(
     page: ReaderPage,
@@ -265,15 +276,21 @@ private fun DrawScope.drawMarkers(
     geometry: PageGeometry,
     colors: AyahColors,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
+    savedSymbols: SavedSymbols?,
 ) {
+    val badgeFrame = ornaments?.badgeFrame
     page.page.markers.forEachIndexed { index, marker ->
         val rect = geometry.markerRect(marker)
         val bookmark = bookmarkColors[marker.ayah]
         val symbol = ornaments?.bookmarkSymbol?.takeIf { bookmark != null }
-        val frame = ornaments?.badgeFrame?.takeIf { symbol != null } ?: ornaments?.verseMarker
+        val saved = savedMarks[marker.ayah]?.takeIf { bookmark == null && badgeFrame != null && savedSymbols != null }
+        val frame = badgeFrame?.takeIf { symbol != null || saved != null } ?: ornaments?.verseMarker
         frame?.let { drawBitmap(it, rect) }
         if (symbol != null && bookmark != null) {
             drawBitmap(symbol, rect, colorFilter = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn))
+        } else if (saved != null && savedSymbols != null) {
+            drawSavedSymbol(savedSymbols.of(saved), rect, colors.saved(saved))
         } else {
             texts?.markerNumbers?.getOrNull(index)?.let { drawText(it.layout, topLeft = it.topLeft) }
         }
