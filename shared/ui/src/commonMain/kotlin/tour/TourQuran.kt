@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
@@ -102,8 +103,9 @@ internal fun withAyahNumber(
 internal fun SampleLines(
     lines: Int,
     modifier: Modifier = Modifier,
+    color: Color = AyWaBayanThemeTokens.colors.quranText,
 ) {
-    val ink = AyWaBayanThemeTokens.colors.quranText.copy(alpha = SAMPLE_ALPHA)
+    val ink = color.copy(alpha = SAMPLE_ALPHA)
     Canvas(modifier.clearAndSetSemantics {}) {
         val space = size.height / (lines + 1)
         val unit = size.width / SAMPLE_UNITS

@@ -242,7 +242,8 @@ private fun PlayingAyah(
     val radius = 9.dp
     val glow = if (playing) Gold.copy(alpha = GLOW_ALPHA) else Color.Transparent
     if (text == null) {
-        SampleLines(1, Modifier.fillMaxWidth().height(44.dp))
+        // The sky is dark in every theme: the lines take the sky's own text colour, not the page's.
+        SampleLines(1, Modifier.fillMaxWidth().height(44.dp), Pearl)
         return
     }
     Text(
