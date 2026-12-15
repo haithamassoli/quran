@@ -34,6 +34,7 @@ internal fun IndexListSwitch(
         modifier =
             modifier
                 .background(AyWaBayanThemeTokens.colors.groupedBackground)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                // The same room under the tabs as the switch of the favorites and notes tabs.
+                .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),
     )
 }
