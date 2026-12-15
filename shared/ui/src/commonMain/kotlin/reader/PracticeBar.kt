@@ -138,8 +138,12 @@ internal fun PracticeTopRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val exitLabel = stringResource(Res.string.practice_exit)
+        // A take owns the microphone and the page until the card under the page cancels or finishes it: leaving
+        // the mode or opening the index here would throw the take away without a word.
+        val free = !practice.recitation.active
         FilledTonalButton(
             onClick = exits.exit,
+            enabled = free,
             shapes = ButtonDefaults.shapes(),
             contentPadding = PaddingValues(start = 12.dp, end = 14.dp),
             // The visible «إنهاء» is the start of what a screen reader says, «إنهاء وضع الحفظ».
@@ -156,6 +160,7 @@ internal fun PracticeTopRow(
         PageCaption(practice, Modifier.weight(1f))
         FilledTonalIconButton(
             onClick = exits.openIndex,
+            enabled = free,
             shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.size(48.dp),
         ) {
