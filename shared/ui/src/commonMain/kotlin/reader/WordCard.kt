@@ -61,6 +61,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_visibility
 import com.haithamassoli.aywabayan.ui.resources.practice_mark_for_review
 import com.haithamassoli.aywabayan.ui.resources.practice_show_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_similar
+import com.haithamassoli.aywabayan.ui.resources.practice_unmark
 import com.haithamassoli.aywabayan.ui.resources.practice_word_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_word_marked
 import com.haithamassoli.aywabayan.ui.resources.practice_word_place
@@ -138,7 +139,11 @@ private fun WordActions(
                 color = colors.text,
                 style = MaterialTheme.typography.labelLargeEmphasized,
             )
-            LabelledMarkSwatches(marked, choose = { practice.marks.choose(word, it) })
+            LabelledMarkSwatches(
+                marked,
+                choose = { practice.marks.choose(word, it) },
+                removeLabel = stringResource(Res.string.practice_unmark),
+            )
         }
         WordButtons(practice, word, close)
         Text(

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.designsystem.components
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -25,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.settings.MarkColor
@@ -134,13 +136,15 @@ internal fun MarkSwatches(
 
 /**
  * The swatches with their names, where there is room for them: the selected one is filled with its highlight,
- * outlined and squarer, so it does not rest on hue either. Wraps onto a second line at large text sizes.
+ * outlined and squarer, so it does not rest on hue either. Wraps onto a second line at large text sizes. When
+ * choosing the selected swatch again removes the mark, [removeLabel] names that action for screen readers.
  */
 @Composable
 internal fun LabelledMarkSwatches(
     selected: MarkColor?,
     choose: (MarkColor) -> Unit,
     modifier: Modifier = Modifier,
+    removeLabel: String? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     FlowRow(
@@ -161,8 +165,16 @@ internal fun LabelledMarkSwatches(
                         if (chosen) 2.dp else 0.dp,
                         if (chosen) colors.markTint(color) else Color.Transparent,
                         CircleShape,
-                    ).selectable(chosen, role = Role.RadioButton) { choose(color) }
-                    .padding(start = 10.dp, end = 12.dp),
+                    ).then(
+                        if (chosen && removeLabel != null) {
+                            // A radio button that is already on does nothing by convention: say what it does here.
+                            Modifier
+                                .clickable(onClickLabel = removeLabel, role = Role.RadioButton) { choose(color) }
+                                .semantics { this.selected = true }
+                        } else {
+                            Modifier.selectable(chosen, role = Role.RadioButton) { choose(color) }
+                        },
+                    ).padding(start = 10.dp, end = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
