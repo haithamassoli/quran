@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,12 +33,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.listening_dial
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
 /** The dial may scroll independently of the audio. Padding lets even the first and last station stop at centre. */
@@ -51,53 +49,46 @@ internal fun SurahDial(
     val scope = rememberCoroutineScope()
     DialDetents(list)
     LaunchedEffect(playing) { list.animateScrollToItem(playing - 1) }
-    Column(
-        Modifier.fillMaxWidth().padding(top = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(Res.string.listening_dial),
-            style = MaterialTheme.typography.labelSmall,
-            color = Pearl.copy(alpha = 0.75f),
-        )
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            val spacing = 90.dp
-            LazyRow(
-                state = list,
-                flingBehavior = rememberSnapFlingBehavior(list),
-                contentPadding = PaddingValues(horizontal = ((maxWidth - spacing) / 2).coerceAtLeast(0.dp)),
-            ) {
-                items(Surahs.all, key = { it.number }) { surah ->
-                    val current = playing == surah.number
-                    Column(
-                        modifier =
-                            Modifier.width(spacing).selectable(current, role = Role.Button) {
-                                if (current) scope.launch { list.animateScrollToItem(playing - 1) }
-                                if (!current) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                select(surah.number)
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Ticks(current)
-                        Text(
-                            surah.nameArabic,
-                            color = if (current) Gold else Pearl,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-                        Text(
-                            surah.number.toArabicIndicDigits(),
-                            color = if (current) Gold else Pearl.copy(alpha = 0.72f),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+        val spacing = 90.dp
+        // One choice out of the 114: a screen reader hears each station as an option, and which one plays.
+        LazyRow(
+            state = list,
+            modifier = Modifier.selectableGroup(),
+            flingBehavior = rememberSnapFlingBehavior(list),
+            contentPadding = PaddingValues(horizontal = ((maxWidth - spacing) / 2).coerceAtLeast(0.dp)),
+        ) {
+            items(Surahs.all, key = { it.number }) { surah ->
+                val current = playing == surah.number
+                Column(
+                    modifier =
+                        Modifier.width(spacing).selectable(current, role = Role.RadioButton) {
+                            if (current) scope.launch { list.animateScrollToItem(playing - 1) }
+                            if (!current) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            select(surah.number)
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Ticks(current)
+                    Text(
+                        surah.nameArabic,
+                        color = if (current) Gold else Pearl,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        // Bolder as well as golden: the colour is not the only sign of the surah that plays.
+                        style = with(MaterialTheme.typography) { if (current) titleSmallEmphasized else titleSmall },
+                    )
+                    Text(
+                        surah.number.toArabicIndicDigits(),
+                        color = if (current) Gold else Pearl.copy(alpha = 0.72f),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
             }
-            Canvas(Modifier.fillMaxWidth().height(26.dp)) {
-                drawLine(Gold, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx(), StrokeCap.Round)
-                drawCircle(Gold, 3.dp.toPx(), Offset(center.x, 0f))
-            }
+        }
+        Canvas(Modifier.fillMaxWidth().height(26.dp)) {
+            drawLine(Gold, Offset(center.x, 0f), Offset(center.x, size.height), 2.dp.toPx(), StrokeCap.Round)
+            drawCircle(Gold, 3.dp.toPx(), Offset(center.x, 0f))
         }
     }
 }

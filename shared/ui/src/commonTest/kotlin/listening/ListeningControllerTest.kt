@@ -178,6 +178,24 @@ class ListeningControllerTest {
             assertFalse(controller.state.value.playing)
             assertEquals(AyahKey(1, 1), controller.state.value.key)
         }
+
+    @Test
+    fun theSurahListKnowsWhereEachSurahWasLeftUntilItIsHeardToTheEnd() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            controller.selectSurah(1)
+            controller.selectAyah(7)
+            runCurrent()
+            assertEquals(255, controller.rememberedAyahs()[2])
+            assertEquals(7, controller.rememberedAyahs()[1])
+            player.end()
+            runCurrent()
+            assertEquals(null, controller.rememberedAyahs()[1])
+            assertEquals(255, controller.rememberedAyahs()[2])
+        }
 }
 
 internal class TestLibrary : ListeningLibrary {

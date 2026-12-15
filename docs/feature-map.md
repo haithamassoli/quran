@@ -90,22 +90,39 @@ progress ring and Arabic percentage show determinate progress.
   the controls. ✕ «إنهاء التمرير التلقائي», Back or another mode ends it, and a horizontal reader returns to
   horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
   reaching the bottom of page 604. It never starts or resumes on its own.
-- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». Play the centred ayah, check its glow and the
-  transition at the end, and scroll a long ayah such as 2:282. Drag the slider or step between ayahs.
-  Scroll the surah dial without changing the audio, then tap a name to play it. Each surah remembers
-  its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
-  next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
-  buttons, and none when the audio moves on by itself. The end of «الناس» stops playback. Back, locking the screen or going
-  Home keeps playing, and the reader shows the recitation's controls (next item). System media controls and headphones skip whole surahs.
-  - «سرعة التلاوة» shows the pace, and golden when it is not ١×. It opens «القارئ والسرعة», as the reciter's name
-    does: ٠٫٧٥× to ٢×, heard at once from the same word, at the same pitch, and kept for the next ayahs and launches.
-    Change it while paused: nothing starts playing.
-  - In half of a split screen the dial and the reciter's name give way to the ayah; the speed opens both choices.
-  - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes.
-  - «التلاوات المحفوظة» downloads all 6,236 ayahs of a reciter. Interrupt, resume, test offline, then
-    confirm removal. The 100 recent clips are kept separately.
-  - «خلفية الاستماع» remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours follow
-    approximate prayer times for the time zone's reference city, without requesting device location.
+- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah «سورة الكهف» over
+  «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah; the reciter card; the ayah
+  slider with «الآية ١٠» and «من ١١٠» under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
+  «الخلفية»; the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
+  long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
+  voice is heard the heard part of the slider waves; paused, it lies flat. Drag the slider or step between ayahs.
+  Scroll the surah dial without changing the audio, then tap a name to play it; a screen reader hears each surah
+  on it as an option and which one is selected. Each surah remembers its own ayah. Changing the reciter keeps
+  that ayah. After a surah, continue with the same voice in the next one. On a real phone, feel a light tick for
+  each surah on the dial, along the ayah slider and on the buttons, and none when the audio moves on by itself.
+  The end of «الناس» stops playback. Back, locking the screen or going Home keeps playing, and the reader shows the
+  recitation's controls (next item). System media controls and headphones skip whole surahs. Labels on the sky
+  stay readable over the bright horizon of «السماء» at noon and of «الشفق القطبي».
+  - The reciter card (the letter of the reciter, «القارئ», the name, the speed and a chevron) opens «القارئ
+    والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة» as three by two connected buttons,
+    ٠٫٧٥× to ٢×, one filled, heard at once from the same word, at the same pitch, and kept for the next ayahs and
+    launches (change it while paused: nothing starts playing); then each reciter with its letter, a radio and
+    «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or «تُبثّ من الإنترنت». «تم» closes it.
+  - «قائمة السور» opens «السور» at the surah being recited: a search field «اسم السورة أو رقمها» (a name with or
+    without hamza and tashkeel, or a number in either digits), and 114 rows with the number, the name and
+    «مكية · ١١٠ آيات», «توقّفت عند الآية ٢٣» for a surah left midway, or «تُتلى الآن · الآية ١٠» with three
+    moving bars on the one heard. Tap a row to play it, as on the dial. «إغلاق» closes it.
+  - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
+    controls, without the dial; the controls scroll when they do not fit.
+  - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
+    runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة». Its sheet shows a ring with
+    the minutes or ayahs left, and the choices in two columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with
+    the ayahs left, and «بدون مؤقّت» across both.
+  - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. It downloads all
+    6,236 ayahs of a reciter. Interrupt, resume, test offline, then confirm removal. The 100 recent clips are kept
+    separately.
+  - «الخلفية» opens «خلفية الاستماع», which remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours
+    follow approximate prayer times for the time zone's reference city, without requesting device location.
 - **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar recites from the first ayah of the page,
   and «استمع من هنا» in the ayah sheet from that ayah, on into the following surahs. The recited ayah is highlighted
   and the page turns with it. One row stays at the foot of the page while the bars hide: ✕ «إنهاء التلاوة», the ayah
