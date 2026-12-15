@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
 import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import java.util.concurrent.TimeUnit
+import com.haithamassoli.aywabayan.ui.R as UiR
 
 // Explicit references retain the clips when release builds shrink resources.
 private class Clip(
@@ -73,7 +74,7 @@ internal fun Context.showReminder(event: ReminderEvent) {
     val notification =
         Notification
             .Builder(this, channel.id)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(UiR.drawable.ic_notification)
             .setContentTitle(event.title)
             .setContentText(event.body)
             .setStyle(Notification.BigTextStyle().bigText(event.body))

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An open book, drawn inside the 66dp safe zone of the 108dp adaptive icon canvas. -->
+<!-- «آي» in Thmanyah Serif Display Black, its madda and dots gold. Drawn where the 100-unit tile of
+     docs/store/icon.svg falls on the 72dp visible part of the 108dp adaptive icon canvas, inside the 66dp safe zone.
+     The themed (monochrome) icon reuses it: the launcher tints both paths alike. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,8 +9,8 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFF8E7"
-        android:pathData="M52,42C46,37 38,35.5 30,37L30,70C38,68.5 46,70 52,75Z" />
+        android:pathData="M59.94 48.27C60.36 47.02 60.85 45.31 60.85 43.83C60.85 41.4 59.37 40.34 57.21 40.34C52.39 40.34 46.43 45.54 46.43 51.8C46.43 54.76 47.76 56.58 50.91 57.26L58.69 58.93C55.23 60.38 48.93 61.67 44.64 61.67C40.51 61.67 36.98 60.11 36.98 55.1C36.98 53.47 37.51 51.12 38.08 48.99H37.32C35.95 52.75 35.35 56.5 35.35 59.12C35.35 66.07 39.63 68.84 44.83 68.84C49.2 68.84 54.89 66.87 58.08 64.44L59.52 58.02C59.94 56.16 59.29 53.24 54.85 52.22L47.04 50.43L47.23 50.2C48.06 49.26 52.05 46.52 55.42 46.52C56.75 46.52 58.23 46.94 59.41 48.27ZM69.01 36.28H68.25L64.8 40.53L66.09 63.45H66.85L68.86 57.23C69.31 55.78 69.54 54.3 69.54 52.79V45.65L71.06 43.87Z" />
     <path
-        android:fillColor="#FFF8E7"
-        android:pathData="M56,42C62,37 70,35.5 78,37L78,70C70,68.5 62,70 56,75Z" />
+        android:fillColor="#E2C27A"
+        android:pathData="M50.79 75.29C50.83 75.25 50.83 74.76 50.79 74.72L47.6 71.53L44.76 74.38L41.91 71.53L38.69 74.76V75.25L41.91 78.48L44.76 75.63L47.6 78.48ZM61.91 33.51 62.33 33.92 64.23 33.01C65.37 33.01 67.45 34.64 68.97 34.64C70.76 34.64 71.59 33.16 72.65 29.86L72.12 29.52C71.36 30.89 70.68 31.72 69.69 31.72C68.29 31.72 66.7 30.01 65.25 30.01C64.68 30.01 64.15 30.28 63.66 31Z" />
 </vector>

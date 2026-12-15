@@ -14,6 +14,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import com.haithamassoli.aywabayan.ui.R
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listening_next_surah
@@ -216,7 +217,8 @@ internal class AndroidSession(
         val builder =
             Notification
                 .Builder(context, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_media_play)
+                // The app's mark, as on the reminders: the play/pause state is in the actions below.
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(artist)
                 .setContentIntent(media.controller.sessionActivity)
