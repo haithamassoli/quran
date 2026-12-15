@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,8 +69,11 @@ import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.tour_marks
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_add
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_body
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_bookmarked
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_colors
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_hint
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_modes_closed
+import com.haithamassoli.aywabayan.ui.resources.tour_marks_modes_open
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_number
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_bookmark
 import com.haithamassoli.aywabayan.ui.resources.tour_marks_task_modes
@@ -194,7 +198,13 @@ private fun BookmarkedAyah(
             } else {
                 SampleLines(1, Modifier.width(150.dp).height(34.dp))
             }
-            AyahNumberButton(ring = color?.let { colors.bookmark(it).icon }, onTap = onTap, onHold = onHold)
+            val colorName = swatches.firstOrNull { it.color == color }?.let { stringResource(it.name) }
+            AyahNumberButton(
+                ring = color?.let { colors.bookmark(it).icon },
+                state = colorName?.let { stringResource(Res.string.tour_marks_bookmarked, it) },
+                onTap = onTap,
+                onHold = onHold,
+            )
         }
         QuranLines(verses, from = BOOKMARKED_AYAH + 1, to = BOOKMARKED_AYAH + 2, Modifier.clearAndSetSemantics {})
     }
@@ -225,10 +235,12 @@ private fun ModeToggle(
     onClick: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
+    val state = stringResource(if (open) Res.string.tour_marks_modes_open else Res.string.tour_marks_modes_closed)
     TextButton(
         onClick = onClick,
         shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.heightIn(min = 48.dp),
+        // The chevron turns, but a screen reader needs the open or closed list in words.
+        modifier = Modifier.heightIn(min = 48.dp).semantics { stateDescription = state },
         colors =
             ButtonDefaults.textButtonColors(
                 containerColor = if (open) colors.tintHighlight else colors.quranBars,
@@ -248,11 +260,12 @@ private fun ModeToggle(
 
 /**
  * The ayah number takes a long press, as on the page. A tap explains that; screen readers get the long press as
- * an action of their own.
+ * an action of their own, and hear the bookmark's colour as the number's [state], since the ring only shows it.
  */
 @Composable
 private fun AyahNumberButton(
     ring: Color?,
+    state: String?,
     onTap: () -> Unit,
     onHold: () -> Unit,
 ) {
@@ -273,6 +286,7 @@ private fun AyahNumberButton(
                 onClick = onTap,
             ).semantics {
                 contentDescription = label
+                if (state != null) stateDescription = state
                 customActions =
                     listOf(
                         CustomAccessibilityAction(add) {
