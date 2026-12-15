@@ -29,6 +29,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.resources.ic_star
+import com.haithamassoli.aywabayan.ui.resources.ic_star_outline
 import com.haithamassoli.aywabayan.ui.resources.saved_add_note
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import com.haithamassoli.aywabayan.ui.resources.saved_confirm_delete
@@ -105,7 +106,8 @@ internal fun SavedActions(key: AyahKey) {
     var editing by rememberSaveable(key) { mutableStateOf(false) }
     GroupedCard {
         CardRow(
-            icon = painterResource(Res.drawable.ic_star),
+            // Filled while the ayah is a favorite, like its marker on the page; outlined while the row would add it.
+            icon = painterResource(if (star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star),
             title = stringResource(if (star == null) Res.string.saved_star else Res.string.saved_unstar),
             onClick = { if (star == null) edits.save(key, null) else edits.remove(star) },
         )

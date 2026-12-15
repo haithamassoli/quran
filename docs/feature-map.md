@@ -274,8 +274,8 @@ progress ring and Arabic percentage show determinate progress.
   number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
-  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
-  bookmark closes the sheet and tints the ayah.
+  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah; the star is outlined
+  until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
