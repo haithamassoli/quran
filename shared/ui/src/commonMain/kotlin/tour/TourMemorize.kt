@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -236,7 +237,7 @@ private fun AyahPin(
         stringResource(if (pinned) Res.string.tour_memorize_hide_ayah else Res.string.tour_memorize_show_ayah, digits)
     Box(
         Modifier
-            .size(48.dp)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(if (pinned) colors.tintHighlight else MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(2.dp, if (pinned) colors.tint else colors.separator, CircleShape)
@@ -244,7 +245,7 @@ private fun AyahPin(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Text(digits, style = quranStyle(18.sp), color = colors.quranTint)
+        AyahMedallion(ayah, colors.quranTint)
     }
 }
 
