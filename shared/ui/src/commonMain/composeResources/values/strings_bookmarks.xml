@@ -33,7 +33,6 @@
     <string name="bookmark_dialog_cancel">إلغاء</string>
 
     <!-- Bookmarks tab of the index -->
-    <string name="bookmarks_title">الفواصل</string>
     <string name="bookmarks_edit">تحرير</string>
     <string name="bookmarks_done">تم</string>
     <string name="bookmarks_empty">اضغط مطولًا على آية ثم اختر فاصلًا ليظهر هنا.</string>

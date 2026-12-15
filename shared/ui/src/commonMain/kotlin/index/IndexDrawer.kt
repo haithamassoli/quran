@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,8 +29,7 @@ import org.koin.dsl.module
 /**
  * Content of the index drawer (الفهرس) with connected buttons for السور / الأرباع, juz section
  * headers, surah rows with a circular number badge (filled for the surah of the [currentPage]), quarter rows,
- * and the bottom navigation for the index, bookmarks, favorites and notes. Tapping
- * a row calls [onNavigateToPage].
+ * and tabs at the top for the index, bookmarks, favorites and notes. Tapping a row calls [onNavigateToPage].
  *
  * The drawer stays composed while it is closed, so that its list already shows the current surah when it opens.
  * [currentPage] is therefore read in an effect, never in composition: turning a page reaches the view model
@@ -54,7 +54,15 @@ fun IndexDrawerContent(
     val quranFont = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer)) {
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().fadesInOn(tab)) {
+        IndexTabs(selected = tab, onSelect = { tab = it })
+        Box(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .fadesInOn(tab),
+        ) {
             when (tab) {
                 IndexTab.SURAHS -> {
                     IndexTabContent(state, quranFont, onNavigateToPage)
@@ -77,7 +85,6 @@ fun IndexDrawerContent(
                 }
             }
         }
-        IndexBottomBar(selected = tab, onSelect = { tab = it })
     }
 }
 
