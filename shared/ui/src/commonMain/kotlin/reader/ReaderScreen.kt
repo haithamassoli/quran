@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
+import com.haithamassoli.aywabayan.ui.pack.MemoryPressure
 import com.haithamassoli.aywabayan.ui.pack.packModule
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
@@ -159,7 +160,7 @@ private fun Reader(
                     position,
                     pageGuide,
                     volumeButtons =
-                        viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.state.playing,
+                        viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.playing,
                     obscured = overlays.obscured,
                     session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
                     actions =
@@ -302,7 +303,8 @@ private fun dockedBarPadding(practice: Memorization?): PaddingValues {
 val readerModule: Module =
     module {
         includes(packModule)
-        single { TajweedPages(get()) }
+        // Observed once, with the pages' creation, as PackImageCache is.
+        single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),

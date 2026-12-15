@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -139,7 +140,9 @@ private fun WavyTrack(
     }
     // One path for every frame: each frame only rewinds and refills it.
     val path = remember { Path() }
-    Canvas(Modifier.fillMaxWidth().height(TrackHeight)) {
+    // Its own layer: the phase changes every frame, and without one each frame redrew the whole screen it is
+    // drawn into, the sky behind it included, instead of the track alone.
+    Canvas(Modifier.fillMaxWidth().height(TrackHeight).graphicsLayer()) {
         drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase, path)
     }
 }

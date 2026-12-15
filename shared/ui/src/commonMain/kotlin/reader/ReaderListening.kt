@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,7 +86,11 @@ internal class ReaderListening(
     var page by mutableStateOf<Int?>(null)
         private set
 
-    val ayah get() = state.key.takeIf { state.active }
+    // The reader screen reads these two, not the whole state: a reciter's download, the sky or the speed change it
+    // too, and would recompose the screen with each ayah downloaded.
+    val ayah by derivedStateOf { this.state.key.takeIf { this.state.active } }
+
+    val playing by derivedStateOf { this.state.playing }
 
     /** The reader is on another page than the voice. */
     val away get() = page != null && !following
@@ -139,7 +144,7 @@ internal class ReaderListening(
         follow: Boolean,
     ): Boolean {
         this.page = page
-        val moves = follow && (state.playing || stepped)
+        val moves = follow && (playing || stepped)
         stepped = false
         following = page != null && (shown || (following && moves))
         return following && follow

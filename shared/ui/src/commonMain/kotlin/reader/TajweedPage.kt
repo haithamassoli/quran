@@ -25,9 +25,11 @@ import androidx.compose.ui.zIndex
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.pack.hintNativeMemoryReleased
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
@@ -79,10 +81,26 @@ internal class TajweedLayout(
     }
 }
 
+/**
+ * The coloured pages of the tajweed mushaf, and the last few of them kept at hand.
+ *
+ * Loading a page reads and verifies its font, recolours it for the theme and registers it with the platform (on
+ * Android through a file). The pager keeps three pages composed, so a page turned back to after two others would
+ * pay all of that again, and show the pack's plain art under a progress bar meanwhile; the kept pages spare it.
+ * [load] is called from composition and resumes on the main thread, which alone touches the kept pages.
+ */
 internal class TajweedPages(
     private val fonts: TajweedFonts,
 ) {
     private var index: List<String>? = null
+    private val pages = LruMap<Key, TajweedPage>(CAPACITY)
+
+    /** Page [number] as [load] gave it lately for the same theme, without waiting; `null` otherwise. */
+    fun cached(
+        number: Int,
+        night: Boolean,
+        ink: Color,
+    ): TajweedPage? = pages[Key(number, night, ink)]
 
     suspend fun load(
         page: MushafPage,
@@ -90,6 +108,8 @@ internal class TajweedPages(
         ink: Color,
     ): TajweedPage {
         val number = page.number
+        val key = Key(number, night, ink)
+        pages[key]?.let { return it }
         val rows =
             index ?: Res
                 .readBytes("files/tajweed.txt")
@@ -107,7 +127,26 @@ internal class TajweedPages(
         return withContext(Dispatchers.Default) {
             bytes.applyTajweedPalette(layout.palette, night, ink)
             TajweedPage(tajweedFont("qcf4-$number-$night", bytes), lines)
-        }
+        }.also { pages[key] = it }
+    }
+
+    /** Lets go of the kept pages when the system wants memory back; the pages on screen keep their own. */
+    fun trim() {
+        pages.trimToSize(0)
+        // As PackImageCache does: on iOS the fonts' native memory goes back only once the collector has run.
+        hintNativeMemoryReleased()
+    }
+
+    /** The palette depends on the theme's darkness and its ink, so both are part of a kept page's identity. */
+    private data class Key(
+        val page: Int,
+        val night: Boolean,
+        val ink: Color,
+    )
+
+    private companion object {
+        // As many as ReaderPages keeps: the three composed pages and the last few the reader turned away from.
+        const val CAPACITY = 8
     }
 }
 
@@ -126,7 +165,10 @@ internal fun BoxScope.rememberTajweedPage(
     var retry by remember(number) { mutableIntStateOf(0) }
     // produceState keeps the old value while reloading. A different page must never inherit those glyphs.
     return key(number, colors.isDark, retry) {
-        val loaded by produceState<TajweedLoad?>(null) {
+        // A kept page draws its colours in its first frame, without the progress bar.
+        val kept = remember { pages.cached(number, colors.isDark, colors.quranText)?.let(::TajweedLoad) }
+        val loaded by produceState(kept) {
+            if (value != null) return@produceState
             value =
                 TajweedLoad(
                     logger.loadOrNull("tajweed page $number") { pages.load(mushaf, colors.isDark, colors.quranText) },
