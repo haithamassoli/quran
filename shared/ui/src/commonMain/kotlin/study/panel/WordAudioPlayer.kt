@@ -27,6 +27,16 @@ internal interface WordAudioPlayer {
     /** Plays [url], or stops when [url] is already loading or playing. */
     fun toggle(url: String)
 
+    /**
+     * Plays [source], a local path or an HTTPS address, from [start] to [end] in milliseconds, or to its end when
+     * [end] is null: one ayah of a surah file.
+     */
+    fun play(
+        source: String,
+        start: Long,
+        end: Long?,
+    )
+
     /** Stops playback and frees the native player. The instance must not be used afterwards. */
     fun release()
 }

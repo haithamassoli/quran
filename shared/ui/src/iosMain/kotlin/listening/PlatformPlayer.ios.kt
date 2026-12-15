@@ -1,14 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import kotlinx.cinterop.BetaInteropApi
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.ObjCObjectVar
-import kotlinx.cinterop.alloc
-import kotlinx.cinterop.memScoped
-import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
-import platform.AVFAudio.AVAudioPlayer
-import platform.AVFAudio.AVAudioPlayerDelegateProtocol
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
@@ -19,10 +12,33 @@ import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.setActive
-import platform.Foundation.NSError
+import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
+import platform.AVFoundation.AVPlayer
+import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
+import platform.AVFoundation.AVPlayerItemStatusFailed
+import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
+import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.AVURLAssetPreferPreciseDurationAndTimingKey
+import platform.AVFoundation.audioTimePitchAlgorithm
+import platform.AVFoundation.currentItem
+import platform.AVFoundation.currentTime
+import platform.AVFoundation.duration
+import platform.AVFoundation.pause
+import platform.AVFoundation.playImmediatelyAtRate
+import platform.AVFoundation.rate
+import platform.AVFoundation.seekToTime
+import platform.AVFoundation.timeControlStatus
+import platform.CoreMedia.CMTimeGetSeconds
+import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSRunLoop
+import platform.Foundation.NSRunLoopCommonModes
+import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyPlaybackDuration
@@ -35,21 +51,24 @@ import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskInvalid
-import platform.darwin.NSObject
 import platform.darwin.NSObjectProtocol
 
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer = IosPlayer(remote)
 
-/** One audio session across ayahs. Only the local file and its delegate change at each boundary. */
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+/**
+ * One audio session across ayahs; only the item changes at each boundary. AVPlayer plays a file on the device and a
+ * surah streamed from the network alike. Each item is a [Stretch], which follows it with a timer.
+ */
+@OptIn(ExperimentalForeignApi::class)
 private class IosPlayer(
     private val remote: RemoteControls,
 ) : PlatformPlayer {
     private val session = AVAudioSession.sharedInstance()
-    private var player: AVAudioPlayer? = null
-    private var delegate: ClipDelegate? = null
+    private var stretch: Stretch? = null
     private var controls: SystemControls? = null
-    private var loading = UIBackgroundTaskInvalid
+
+    // iOS may suspend us between two ayahs while fetching a cache miss with the screen locked.
+    private val loading = BackgroundTask { remote.pause() }
     private var title = ""
     private var artist = ""
     private var paused = false
@@ -57,10 +76,9 @@ private class IosPlayer(
     override var speed = 1f
         set(value) {
             field = value
-            player?.let {
-                it.rate = value
-                publish()
-            }
+            val current = stretch ?: return
+            if (current.stage == Stage.PLAYING && !paused) current.audio.rate = value
+            publish()
         }
 
     override fun prepare(
@@ -72,48 +90,64 @@ private class IosPlayer(
         this.artist = artist
         paused = false
         if (controls == null) controls = SystemControls(remote) { paused }
-        // iOS may suspend us between two ayahs while fetching a cache miss with the screen locked.
-        loading =
-            UIApplication.sharedApplication.beginBackgroundTaskWithExpirationHandler {
-                endLoading()
-                remote.pause()
-            }
+        loading.begin()
         publish()
     }
 
     override fun play(
-        path: String,
+        clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
         onError: () -> Unit,
     ) {
-        // initWithContentsOfURL:error: can return nil if the file was removed or is corrupt.
-        val clip =
-            memScoped {
-                val error = alloc<ObjCObjectVar<NSError?>>()
-                error.value = null
-                val audio = AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = error.ptr)
-                if (error.value != null) return onError()
-                audio
-            }
-        // Only before the first play() does the player accept to change its rate at all.
-        clip.enableRate = true
-        clip.rate = speed
-        player = clip
-        delegate = ClipDelegate(onEnded, onError)
-        clip.delegate = delegate
-        if (startClip()) onStarted() else onError()
+        // Keeps the background task prepare() began: it ends once the new stretch is heard.
+        stretch?.close()
+        stretch = null
+        val local = clip.source.startsWith("/")
+        val url = if (local) NSURL.fileURLWithPath(clip.source) else NSURL.URLWithString(clip.source)
+        if (url == null) return onError()
+        // Exact timing makes AVFoundation read a whole MP3 first: cheap on the device, a long wait over the network.
+        // Without it a stream seeks by its bitrate, which is exact here: every surah file is constant bitrate.
+        val asset =
+            AVURLAsset.URLAssetWithURL(
+                url,
+                mapOf<Any?, Any?>(AVURLAssetPreferPreciseDurationAndTimingKey to local),
+            )
+        val item = AVPlayerItem(asset = asset)
+        item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
+        stretch = Stretch(AVPlayer(playerItem = item), item, clip, Callbacks(onStarted, onEnded, onError))
+    }
+
+    override fun continueTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val current = stretch
+        if (current == null || !clip.follows(current.clip)) return false
+        current.clip = clip.copy(start = current.clip.end!!)
+        current.callbacks = current.callbacks.copy(onEnded = onEnded)
+        current.continued = true
+        this.title = title
+        publish()
+        return true
     }
 
     override fun pause() {
-        player?.pause()
+        stretch?.audio?.pause()
         paused = true
-        endLoading()
+        loading.end()
         publish()
     }
 
     override fun resume() {
-        if (!startClip()) delegate?.onError?.invoke()
+        val current = stretch
+        if (current == null || current.stage != Stage.PLAYING) {
+            // Still loading: the stretch starts by itself once it can.
+            paused = false
+        } else if (!startPlayback(current.audio)) {
+            fail()
+        }
     }
 
     override fun stop() {
@@ -125,69 +159,205 @@ private class IosPlayer(
         session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
 
-    private fun startClip(): Boolean {
-        val started =
+    private fun startPlayback(audio: AVPlayer): Boolean {
+        val ready =
             (
                 session.category == AVAudioSessionCategoryPlayback ||
                     session.setCategory(AVAudioSessionCategoryPlayback, error = null)
             ) &&
-                session.setActive(true, error = null) &&
-                player?.play() == true
-        endLoading()
-        if (started) {
+                session.setActive(true, error = null)
+        if (ready) {
+            audio.playImmediatelyAtRate(speed)
             paused = false
             publish()
         }
-        return started
+        return ready
     }
 
-    private fun endLoading() {
-        if (loading != UIBackgroundTaskInvalid) {
-            UIApplication.sharedApplication.endBackgroundTask(loading)
-            loading = UIBackgroundTaskInvalid
-        }
+    private fun fail() {
+        val error = stretch?.callbacks?.onError
+        releaseClip()
+        error?.invoke()
     }
 
     private fun releaseClip() {
-        endLoading()
-        player?.delegate = null
-        player?.stop()
-        player = null
-        delegate = null
+        loading.end()
+        stretch?.close()
+        stretch = null
     }
 
     private fun publish() {
-        val clip = player
+        val current = stretch
+        val audio = current?.audio
+        val duration =
+            audio
+                ?.currentItem
+                ?.duration
+                ?.let { CMTimeGetSeconds(it) }
+                ?.takeIf { it.isFinite() } ?: 0.0
+        val elapsed = audio?.currentTime()?.let { CMTimeGetSeconds(it) }?.takeIf { it.isFinite() } ?: 0.0
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo =
             mapOf<Any?, Any>(
                 MPMediaItemPropertyTitle to title,
                 MPMediaItemPropertyArtist to artist,
-                MPMediaItemPropertyPlaybackDuration to (clip?.duration ?: 0.0),
-                MPNowPlayingInfoPropertyElapsedPlaybackTime to (clip?.currentTime ?: 0.0),
-                MPNowPlayingInfoPropertyPlaybackRate to if (paused || clip == null) 0.0 else speed.toDouble(),
+                MPMediaItemPropertyPlaybackDuration to duration,
+                MPNowPlayingInfoPropertyElapsedPlaybackTime to elapsed,
+                MPNowPlayingInfoPropertyPlaybackRate to
+                    if (paused || current?.stage != Stage.PLAYING) 0.0 else speed.toDouble(),
             )
     }
-}
 
-private class ClipDelegate(
-    private val onEnded: () -> Unit,
-    val onError: () -> Unit,
-) : NSObject(),
-    AVAudioPlayerDelegateProtocol {
-    override fun audioPlayerDidFinishPlaying(
-        player: AVAudioPlayer,
-        successfully: Boolean,
+    /**
+     * One item and the stretch of it to hear. A timer on the main run loop follows it, as there is no key-value
+     * observing here: it starts the stretch once the item can seek, reports it started once the voice is heard, and
+     * reports its end once the position reaches it, since AVPlayer has no stop point that can move while it plays.
+     */
+    private inner class Stretch(
+        val audio: AVPlayer,
+        private val item: AVPlayerItem,
+        var clip: RecitationClip,
+        var callbacks: Callbacks,
     ) {
-        if (player.delegate === this) {
-            if (successfully) onEnded() else onError()
+        var stage = Stage.LOADING
+            private set
+        var continued = false
+        private var ticks = 0
+        private val observers = mutableListOf<NSObjectProtocol>()
+        private val ticker = NSTimer.timerWithTimeInterval(TICK_SECONDS, repeats = true) { _ -> tick() }
+
+        init {
+            val center = NSNotificationCenter.defaultCenter
+            observers +=
+                center.addObserverForName(AVPlayerItemDidPlayToEndTimeNotification, item, NSOperationQueue.mainQueue) {
+                    if (stretch === this@Stretch) reachEnd()
+                }
+            observers +=
+                center.addObserverForName(
+                    AVPlayerItemFailedToPlayToEndTimeNotification,
+                    item,
+                    NSOperationQueue.mainQueue,
+                ) {
+                    if (stretch === this@Stretch) fail()
+                }
+            // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
+            NSRunLoop.mainRunLoop.addTimer(ticker, NSRunLoopCommonModes)
+        }
+
+        fun close() {
+            ticker.invalidate()
+            val center = NSNotificationCenter.defaultCenter
+            observers.forEach { center.removeObserver(it) }
+            observers.clear()
+            audio.pause()
+        }
+
+        private fun tick() {
+            if (stretch !== this) return
+            if (item.status == AVPlayerItemStatusFailed) return fail()
+            when (stage) {
+                Stage.LOADING -> load()
+                Stage.SEEKING -> if (++ticks > LOADING_TIMEOUT_TICKS) fail()
+                Stage.STARTING -> starting()
+                Stage.PLAYING -> follow()
+            }
+        }
+
+        /** Seeks to the stretch once the item can, unless paused meanwhile. */
+        private fun load() {
+            if (++ticks > LOADING_TIMEOUT_TICKS) return fail()
+            if (item.status != AVPlayerItemStatusReadyToPlay || paused) return
+            stage = Stage.SEEKING
+            if (clip.start <= 0) {
+                begin()
+            } else {
+                audio.seekToTime(CMTimeMake(clip.start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
+                    if (stretch === this@Stretch) {
+                        if (done) begin() else fail()
+                    }
+                }
+            }
+        }
+
+        private fun begin() {
+            stage = Stage.STARTING
+            if (paused) {
+                // Paused while it loaded: it waits, ready, for resume().
+                stage = Stage.PLAYING
+            } else if (!startPlayback(audio)) {
+                fail()
+            }
+        }
+
+        private fun starting() {
+            if (audio.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
+                stage = Stage.PLAYING
+                ticks = 0
+                loading.end()
+                publish()
+                callbacks.onStarted()
+            } else if (++ticks > LOADING_TIMEOUT_TICKS) {
+                fail()
+            }
+        }
+
+        private fun follow() {
+            // A stream that stopped arriving waits to play for ever, with no notification: give up as the
+            // loading stages do. A paused player has a rate of zero and is not waiting.
+            val waiting = audio.rate != 0f && audio.timeControlStatus != AVPlayerTimeControlStatusPlaying
+            ticks = if (waiting) ticks + 1 else 0
+            val end = clip.end
+            if (ticks > LOADING_TIMEOUT_TICKS) {
+                fail()
+            } else if (end != null && CMTimeGetSeconds(audio.currentTime()) * MILLIS >= end) {
+                reachEnd()
+            }
+        }
+
+        /** Pauses at the end of the stretch unless the callback carried the voice on into the next one. */
+        private fun reachEnd() {
+            continued = false
+            callbacks.onEnded()
+            if (stretch === this && !continued) audio.pause()
         }
     }
 
-    override fun audioPlayerDecodeErrorDidOccur(
-        player: AVAudioPlayer,
-        error: NSError?,
-    ) {
-        if (player.delegate === this) onError()
+    private enum class Stage { LOADING, SEEKING, STARTING, PLAYING }
+
+    private data class Callbacks(
+        val onStarted: () -> Unit,
+        val onEnded: () -> Unit,
+        val onError: () -> Unit,
+    )
+
+    private companion object {
+        const val TICK_SECONDS = 0.03
+        const val MILLIS = 1000
+
+        /** 30 s: a surah streamed on a slow connection, then the seek into it, or a stream that stalls. */
+        const val LOADING_TIMEOUT_TICKS = 1000
+    }
+}
+
+/** Lets the next ayah load with the screen locked; when iOS ends it first, the recitation pauses. */
+private class BackgroundTask(
+    private val onExpired: () -> Unit,
+) {
+    private var id = UIBackgroundTaskInvalid
+
+    fun begin() {
+        end()
+        id =
+            UIApplication.sharedApplication.beginBackgroundTaskWithExpirationHandler {
+                end()
+                onExpired()
+            }
+    }
+
+    fun end() {
+        if (id != UIBackgroundTaskInvalid) {
+            UIApplication.sharedApplication.endBackgroundTask(id)
+            id = UIBackgroundTaskInvalid
+        }
     }
 }
 

@@ -1,7 +1,8 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import com.haithamassoli.aywabayan.core.practice.recitationUrl
-import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.ui.listening.SURAH_RECITER
+import com.haithamassoli.aywabayan.ui.listening.TestLibrary
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.testing.FakeWordAudioPlayer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,9 +21,17 @@ import kotlin.test.assertTrue
 class ListenSessionTest {
     private val options = ListenOptions(Passage(2, 1, 2), each = 2, rounds = 2, gap = 2)
 
+    private val library = TestLibrary()
+
     @Test
-    fun everyReaderHasAnArabicLabel() {
-        assertEquals(reciterIds().size, reciterIds().map(::reciterLabel).distinct().size)
+    fun everyReaderHasItsOwnName() {
+        assertEquals(
+            Reciters.all.size,
+            Reciters.all
+                .map { reciterName(it.id) }
+                .distinct()
+                .size,
+        )
     }
 
     @Test
@@ -39,7 +48,7 @@ class ListenSessionTest {
             val session = ListenSession(options)
             val clips = mutableListOf<FakeWordAudioPlayer>()
             launch {
-                session.play { FakeWordAudioPlayer().also(clips::add) }
+                session.play({ FakeWordAudioPlayer().also(clips::add) }, library::stream)
             }
             runCurrent()
             assertTrue(session.waiting)
@@ -51,7 +60,7 @@ class ListenSessionTest {
             assertFalse(session.waiting)
             assertNull(session.step)
             assertTrue(clips.all { it.released })
-            val expected = listOf(1, 1, 2, 2, 1, 1, 2, 2).map { recitationUrl(options.reciter, 2, it) }
+            val expected = listOf(1, 1, 2, 2, 1, 1, 2, 2).map { "${options.reciter}/2:$it" }
             assertEquals(expected, clips.flatMap { it.toggled })
         }
 
@@ -61,7 +70,7 @@ class ListenSessionTest {
             val session = ListenSession(options)
             val clip = FakeWordAudioPlayer()
             clip.state.value = PlaybackState.LOADING
-            val active = launch { session.play { clip } }
+            val active = launch { session.play({ clip }, library::stream) }
             runCurrent()
             assertTrue(session.loading)
             clip.state.value = PlaybackState.PLAYING
@@ -80,14 +89,34 @@ class ListenSessionTest {
                 val session = ListenSession(options)
                 val clip = FakeWordAudioPlayer()
                 clip.state.value = state
-                session.play { clip }
+                session.play({ clip }, library::stream)
                 assertTrue(session.failed && session.paused)
                 assertTrue(clip.released)
                 assertEquals(1, session.step?.repetition)
                 session.paused = false
-                session.play(::FakeWordAudioPlayer)
+                session.play(::FakeWordAudioPlayer, library::stream)
                 assertNull(session.step)
                 assertFalse(session.failed)
             }
+        }
+
+    @Test
+    fun aReciterWithAFilePerSurahPlaysEachAyahAsItsStretch() =
+        runTest {
+            val session = ListenSession(options.copy(reciter = SURAH_RECITER, each = 1, rounds = 1, gap = 0))
+            val clips = mutableListOf<FakeWordAudioPlayer>()
+            session.play({ FakeWordAudioPlayer().also(clips::add) }, library::stream)
+            assertNull(session.step)
+            assertEquals(listOf(1_000L to 2_000L, 2_000L to 3_000L), clips.flatMap { it.stretches })
+        }
+
+    @Test
+    fun anAyahThatCannotBeFoundStopsWithoutSkippingIt() =
+        runTest {
+            val session = ListenSession(options)
+            session.play(::FakeWordAudioPlayer) { _, _ -> error("Offline") }
+            assertTrue(session.failed && session.paused)
+            assertFalse(session.loading)
+            assertEquals(1, session.step?.repetition)
         }
 }

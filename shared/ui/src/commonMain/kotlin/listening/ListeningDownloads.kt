@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,11 +19,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_download
 import com.haithamassoli.aywabayan.ui.resources.listening_download_cancel
@@ -32,6 +37,11 @@ import com.haithamassoli.aywabayan.ui.resources.listening_download_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_download_progress
 import com.haithamassoli.aywabayan.ui.resources.listening_download_remove
 import com.haithamassoli.aywabayan.ui.resources.listening_download_resume
+import com.haithamassoli.aywabayan.ui.resources.listening_download_size_gb
+import com.haithamassoli.aywabayan.ui.resources.listening_download_size_mb
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter_none
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_confirm
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import org.jetbrains.compose.resources.stringResource
@@ -42,9 +52,24 @@ internal fun ListeningDownloads(
     state: ListeningState,
     controller: ListeningController,
 ) {
+    val field = rememberTextFieldState()
+    val query = field.text.toString()
+    // Fixed while the sheet is open: a row must not jump away from the finger that started its download.
+    val order = remember(query) { downloadOrder(searchReciters(query), state.reciter, state.downloads) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-        val order = remember(state.reciter) { Reciter.entries.sortedBy { it != state.reciter } }
+        ListeningSearch(
+            field,
+            stringResource(Res.string.listening_reciter_search),
+            stringResource(Res.string.listening_reciter_search_hint),
+        )
+        if (order.isEmpty()) {
+            Text(
+                stringResource(Res.string.listening_reciter_none),
+                Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+            )
+        }
         order.forEach { reciter ->
             DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller)
         }
@@ -57,7 +82,7 @@ private fun DownloadRow(
     status: DownloadState,
     controller: ListeningController,
 ) {
-    val name = stringResource(reciterLabel(reciter.id))
+    val name = reciter.name
     val complete = status.count == TOTAL_AYAHS
     var deleting by remember { mutableStateOf(false) }
     Column(
@@ -73,6 +98,15 @@ private fun DownloadRow(
         }
         if (complete) {
             Text(stringResource(Res.string.listening_download_complete), style = MaterialTheme.typography.bodyMedium)
+        } else if (!status.active && status.count == 0) {
+            val size = recitationSize(reciter.downloadBytes)
+            val unit =
+                if (size.gigabytes) Res.string.listening_download_size_gb else Res.string.listening_download_size_mb
+            Text(
+                stringResource(unit, size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)),
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         } else if (status.active || status.count > 0) {
             LinearProgressIndicator(
                 progress = { status.count.toFloat() / TOTAL_AYAHS },
@@ -134,3 +168,5 @@ private fun DownloadActions(
         }
     }
 }
+
+private const val ARABIC_DECIMAL_SEPARATOR = '٫'

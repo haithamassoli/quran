@@ -8,13 +8,15 @@ import com.haithamassoli.aywabayan.core.practice.dailyPages as plan
 import com.haithamassoli.aywabayan.core.practice.quizOrder as order
 import com.haithamassoli.aywabayan.core.practice.quizSimilar as partner
 import com.haithamassoli.aywabayan.core.practice.recitationUrl as recording
-import com.haithamassoli.aywabayan.core.practice.reciterIds as ids
 import com.haithamassoli.aywabayan.core.practice.repeatStep as step
 import com.haithamassoli.aywabayan.core.practice.weaknessDue as due
 
-/** Stable keys in picker order. */
+/**
+ * Stable keys in picker order. The web player has one file per ayah and names these six in its messages; the rest of
+ * [com.haithamassoli.aywabayan.core.practice.Reciters] is for the mobile apps for now.
+ */
 @JsExport
-fun reciterIds(): Array<String> = ids().toTypedArray()
+fun reciterIds(): Array<String> = arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym")
 
 /** HTTPS audio for one valid ayah. */
 @JsExport

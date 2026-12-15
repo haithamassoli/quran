@@ -35,8 +35,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
@@ -44,16 +45,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.listen_abdulbasit
-import com.haithamassoli.aywabayan.ui.resources.listen_alafasy
 import com.haithamassoli.aywabayan.ui.resources.listen_each
 import com.haithamassoli.aywabayan.ui.resources.listen_edit
 import com.haithamassoli.aywabayan.ui.resources.listen_finish
 import com.haithamassoli.aywabayan.ui.resources.listen_from
 import com.haithamassoli.aywabayan.ui.resources.listen_gap
 import com.haithamassoli.aywabayan.ui.resources.listen_hide
-import com.haithamassoli.aywabayan.ui.resources.listen_husary
-import com.haithamassoli.aywabayan.ui.resources.listen_minshawi
 import com.haithamassoli.aywabayan.ui.resources.listen_network
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listen_progress
@@ -62,9 +59,7 @@ import com.haithamassoli.aywabayan.ui.resources.listen_reader
 import com.haithamassoli.aywabayan.ui.resources.listen_recite
 import com.haithamassoli.aywabayan.ui.resources.listen_resume
 import com.haithamassoli.aywabayan.ui.resources.listen_rounds
-import com.haithamassoli.aywabayan.ui.resources.listen_shuraym
 import com.haithamassoli.aywabayan.ui.resources.listen_start
-import com.haithamassoli.aywabayan.ui.resources.listen_sudais
 import com.haithamassoli.aywabayan.ui.resources.listen_title
 import com.haithamassoli.aywabayan.ui.resources.listen_to
 import com.haithamassoli.aywabayan.ui.resources.listen_wait
@@ -74,7 +69,6 @@ import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
@@ -123,7 +117,7 @@ private fun ColumnScope.ListenSetup(
     val valid = from > 0 && to >= from
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(Res.string.listen_reader), Modifier.weight(1f))
-        Choice(options.reciter, reciterIds(), { stringResource(reciterLabel(it)) }) {
+        Choice(options.reciter, Reciters.all.map { it.id }, { reciterName(it) }) {
             change(options.copy(reciter = it))
         }
     }
@@ -163,14 +157,15 @@ private fun ColumnScope.ListenPlayer(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { session.paused = true }
     // A stopped activity may not recompose until it becomes visible again. Release the clip on stop itself.
     val owner = LocalLifecycleOwner.current
+    val library = koinInject<ListeningLibrary>()
     LaunchedEffect(session, session.paused, owner) {
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (!session.paused) session.play(::createWordAudioPlayer)
+            if (!session.paused) session.play(::createWordAudioPlayer, library::stream)
         }
     }
     val options = session.options
     val step = session.step
-    Text(stringResource(reciterLabel(options.reciter)), style = MaterialTheme.typography.titleMedium)
+    Text(reciterName(options.reciter), style = MaterialTheme.typography.titleMedium)
     if (step == null) {
         Text(stringResource(Res.string.listen_finish))
         Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
@@ -232,16 +227,7 @@ private fun ListenText(
     }
 }
 
-internal fun reciterLabel(id: String): StringResource =
-    when (id) {
-        "husary" -> Res.string.listen_husary
-        "minshawi" -> Res.string.listen_minshawi
-        "alafasy" -> Res.string.listen_alafasy
-        "abdulbasit" -> Res.string.listen_abdulbasit
-        "sudais" -> Res.string.listen_sudais
-        "shuraym" -> Res.string.listen_shuraym
-        else -> error("Missing reciter label for $id")
-    }
+internal fun reciterName(id: String): String = Reciters.require(id).name
 
 private const val FIRST_LESSON = 5
 private const val MAX_REPEAT = 10

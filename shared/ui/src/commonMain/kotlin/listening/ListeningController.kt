@@ -4,10 +4,12 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.listening.listeningSky
 import com.haithamassoli.aywabayan.core.listening.listeningStep
+import com.haithamassoli.aywabayan.core.practice.Reciter
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
-import com.haithamassoli.aywabayan.ui.reader.reciterLabel
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.getString
 import kotlin.math.ceil
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -34,7 +35,7 @@ internal class ListeningController(
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
     private val timeSource: TimeSource = TimeSource.Monotonic,
     createPlayer: (RemoteControls) -> PlatformPlayer = ::createPlatformPlayer,
-    private val artistName: suspend (String) -> String = { getString(reciterLabel(it)) },
+    private val artistName: suspend (String) -> String = { Reciters.require(it).name },
 ) : RemoteControls {
     private val player by lazy { createPlayer(this) }
     private val mutable = MutableStateFlow(ListeningState())
@@ -49,6 +50,16 @@ internal class ListeningController(
     private var deadline: TimeMark? = null
     private var loading: Job? = null
     private var prefetch: Job? = null
+
+    /**
+     * The ayahs after the one being heard, once known: a surah file goes on into them without stopping. More than one
+     * when the next ayahs have no time of their own and share the stretch being heard: the one after them is needed
+     * by the time that stretch ends.
+     */
+    private var upcoming: List<Pair<AyahKey, RecitationClip>> = emptyList()
+
+    /** The stretch the player is on. */
+    private var heard: RecitationClip? = null
     private var resumable = false
 
     /** Follows the printed mushaf: after a surah comes the start of the next one, not where it was last left. */
@@ -65,7 +76,7 @@ internal class ListeningController(
                 current.copy(
                     ready = true,
                     key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
-                    reciter = Reciter.entries.find { it.id == saved.reciter } ?: current.reciter,
+                    reciter = Reciters.find(saved.reciter) ?: current.reciter,
                     background = theme ?: current.background,
                     speed = saved.speed.takeIf { it in recitationSpeeds } ?: current.speed,
                 )
@@ -213,6 +224,8 @@ internal class ListeningController(
         val token = ++generation
         loading?.cancel()
         prefetch?.cancel()
+        upcoming = emptyList()
+        heard = null
         resumable = false
         val active = start || current.active
         current = current.copy(active = active, key = key, playing = start, loading = start, failed = false)
@@ -224,30 +237,32 @@ internal class ListeningController(
         val reciter = current.reciter.id
         loading =
             scope.launch {
-                val title = "${key.surahInfo.nameArabic} · ${key.ayah.toArabicIndicDigits()}"
                 val artist = artistName(reciter)
                 if (token != generation) return@launch
-                player.prepare(title, artist)
-                val path = attempt { library.clip(reciter, key) }
+                player.prepare(title(key), artist)
+                val clip = attempt { library.clip(reciter, key) }
                 if (token != generation) return@launch
-                if (path == null) {
+                if (clip == null) {
                     fail()
                 } else {
                     player.speed = current.speed.toRate()
+                    heard = clip
                     player.play(
-                        path,
+                        clip,
                         onStarted = { if (generation == token) started() },
-                        onEnded = { if (generation == token) ended() },
+                        onEnded = { if (generation == token) ended(token) },
                         onError = { if (generation == token) fail() },
                     )
                 }
             }
     }
 
-    private fun step() =
+    private fun step() = step(current.key)
+
+    private fun step(key: AyahKey) =
         listeningStep(
-            current.key,
-            if (continuous) 1 else positions[current.key.surah + 1] ?: 1,
+            key,
+            if (continuous) 1 else positions[key.surah + 1] ?: 1,
             current.timer == SleepTimer.END_SURAH,
             deadline?.hasPassedNow() == true,
         )
@@ -255,18 +270,60 @@ internal class ListeningController(
     private fun started() {
         resumable = true
         current = current.copy(loading = false)
-        val next = step()
-        val reciter = current.reciter.id
-        if (!next.stop) prefetch = scope.launch { attempt { library.clip(reciter, next.key) } }
+        fetchUpcoming()
     }
 
-    private fun ended() {
+    private fun fetchUpcoming() {
+        val reciter = current.reciter.id
+        val token = generation
+        val from = current.key
+        val shared = heard
+        prefetch?.cancel()
+        upcoming = emptyList()
+        prefetch =
+            scope.launch {
+                val found = mutableListOf<Pair<AyahKey, RecitationClip>>()
+                var key = from
+                var sharing = true
+                while (sharing && found.size <= MAX_SHARED) {
+                    val next = step(key)
+                    val clip = if (next.stop) null else attempt { library.clip(reciter, next.key) }
+                    if (clip != null) found += next.key to clip
+                    sharing = clip != null && clip == shared
+                    key = next.key
+                }
+                if (token == generation) upcoming = found
+            }
+    }
+
+    private fun ended(token: Int) {
         val next = step()
         val key = current.key
         if (key.ayah == key.surahInfo.ayahCount) positions.remove(key.surah)
         if (next.stop) setTimer(SleepTimer.OFF)
-        switch(next.key, !next.stop)
+        val clip = upcoming.firstOrNull()?.takeIf { it.first == next.key }?.second
+        if (!next.stop && clip != null && clip == heard) {
+            // An ayah with no time of its own in the surah file was just heard within the one before it.
+            current = current.copy(key = next.key)
+            upcoming = upcoming.drop(1)
+            save()
+            return ended(token)
+        }
+        val continued =
+            !next.stop &&
+                clip != null &&
+                player.continueTo(clip, title(next.key)) { if (generation == token) ended(token) }
+        if (continued) {
+            heard = clip
+            current = current.copy(key = next.key)
+            save()
+            fetchUpcoming()
+        } else {
+            switch(next.key, !next.stop)
+        }
     }
+
+    private fun title(key: AyahKey) = "${key.surahInfo.nameArabic} · ${key.ayah.toArabicIndicDigits()}"
 
     private fun fail() {
         resumable = false
@@ -276,6 +333,9 @@ internal class ListeningController(
 
     private companion object {
         const val MINUTE = 60
+
+        /** Ayahs in a row without a time of their own that a surah's timing may have (see parseTiming). */
+        const val MAX_SHARED = 3
     }
 }
 

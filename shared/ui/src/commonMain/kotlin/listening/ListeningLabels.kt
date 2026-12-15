@@ -92,7 +92,8 @@ internal fun juzOf(
  * The name is the one the app shows, so the tile always matches it.
  */
 internal fun reciterInitial(name: String): String {
-    val family = name.trim().substringAfterLast(' ')
+    // «محمود خليل الحصري (مجوّد)» is still «ح»: the recording's note is not part of the name.
+    val family = name.substringBefore('(').trim().substringAfterLast(' ')
     return family.removePrefix(ARTICLE).ifEmpty { family }.take(1)
 }
 

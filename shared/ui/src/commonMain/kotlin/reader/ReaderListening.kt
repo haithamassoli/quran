@@ -308,7 +308,7 @@ private fun RecitedAyah(
             when {
                 state.failed -> stringResource(Res.string.study_audio_failed)
                 away -> action
-                else -> stringResource(reciterLabel(state.reciter.id))
+                else -> state.reciter.name
             },
             // The secondary colour of the dark themes is too faint for a name worth reading.
             color = if (away || state.failed) colors.tint else colors.text.copy(alpha = 0.76f),

@@ -3,9 +3,11 @@ package com.haithamassoli.aywabayan.ui.listening
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ListeningLabelsTest {
     @Test
@@ -15,6 +17,59 @@ class ListeningLabelsTest {
         assertEquals("ع", reciterInitial("مشاري راشد العفاسي"))
         assertEquals("ش", reciterInitial("سعود الشريم"))
         assertEquals("ا", reciterInitial("ال"))
+        assertEquals("ح", reciterInitial("محمود خليل الحصري (مجوّد)"))
+    }
+
+    @Test
+    fun everyReciterTileHasALetterOfTheName() {
+        for (reciter in Reciters.all) {
+            val initial = reciterInitial(reciter.name)
+            assertTrue(initial.single().isLetter() && initial in reciter.name, reciter.name)
+        }
+    }
+
+    @Test
+    fun aReciterIsFoundByAnyPartOfTheNameHoweverHamzaIsWritten() {
+        assertEquals(Reciters.all, searchReciters("  "))
+        assertEquals(listOf("ahmed-al-ajamy"), searchReciters("احمد العجمي").map { it.id })
+        assertEquals(listOf("muhammad-ayyoub"), searchReciters("ايوب").map { it.id })
+        assertEquals(
+            setOf("husary", "husary-muallim", "husary-iza3a", "husary-mujawwad"),
+            searchReciters("الحصري").map { it.id }.toSet(),
+        )
+        assertEquals(emptyList(), searchReciters("لا أحد"))
+    }
+
+    @Test
+    fun theVoiceChosenWhenTheListOpensLeadsIt() {
+        val far = Reciters.all.last()
+        val order = reciterOrder(Reciters.all, far)
+        assertEquals(far, order.first())
+        assertEquals(Reciters.all - far, order.drop(1))
+        assertEquals(Reciters.all.take(2), reciterOrder(Reciters.all.take(2), far))
+    }
+
+    @Test
+    fun aRecitationSizeIsRoughOnPurpose() {
+        assertEquals(RecitationSize("600", gigabytes = false), recitationSize(629_145_600))
+        assertEquals(RecitationSize("1.6", gigabytes = true), recitationSize(1_752_422_682))
+        assertEquals(RecitationSize("2", gigabytes = true), recitationSize(2L * 1024 * 1024 * 1024))
+        assertEquals(RecitationSize("1", gigabytes = false), recitationSize(10))
+    }
+
+    @Test
+    fun downloadsOnTheDeviceComeFirstThenTheChosenVoice() {
+        val (a, b, c, d) = Reciters.all
+        val order =
+            downloadOrder(
+                listOf(a, b, c, d),
+                chosen = c,
+                mapOf(
+                    d to DownloadState(count = 3),
+                    b to DownloadState(active = true),
+                ),
+            )
+        assertEquals(listOf(b, d, c, a), order)
     }
 
     @Test

@@ -1,17 +1,8 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
-
-internal enum class Reciter(
-    val id: String,
-) {
-    HUSARY("husary"),
-    MINSHAWI("minshawi"),
-    ALAFASY("alafasy"),
-    ABDULBASIT("abdulbasit"),
-    SUDAIS("sudais"),
-    SHURAYM("shuraym"),
-}
+import com.haithamassoli.aywabayan.core.practice.Reciter
+import com.haithamassoli.aywabayan.core.practice.Reciters
 
 // Each preset is named after exactly the number of minutes it represents.
 @Suppress("MagicNumber")
@@ -43,7 +34,7 @@ internal data class ListeningState(
     /** A recitation was started and not closed yet, even while paused: the reader shows its controls. */
     val active: Boolean = false,
     val key: AyahKey = AyahKey(1, 1),
-    val reciter: Reciter = Reciter.HUSARY,
+    val reciter: Reciter = Reciters.all.first(),
     val playing: Boolean = false,
     val loading: Boolean = false,
     val failed: Boolean = false,

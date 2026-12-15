@@ -1,9 +1,11 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.core.practice.RecitationAudio
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -23,14 +25,13 @@ class ListeningControllerTest {
     @Test
     fun switchingVoiceIgnoresOldCompletionAndResumesEachSurahIndependently() =
         runTest {
-            assertEquals(reciterIds(), Reciter.entries.map { it.id })
             val controller = ListeningController(library, this, clock, { player }) { it }
             runCurrent()
             controller.selectSurah(2)
             controller.selectAyah(255)
             runCurrent()
             val stale = player.end
-            controller.selectReciter(Reciter.ALAFASY)
+            controller.selectReciter(Reciters.require("alafasy"))
             runCurrent()
             stale()
             assertEquals("alafasy/2:255", player.path)
@@ -50,7 +51,7 @@ class ListeningControllerTest {
             runCurrent()
             assertFalse(restored.state.value.playing)
             assertEquals(AyahKey(2, 255), restored.state.value.key)
-            assertEquals(Reciter.ALAFASY, restored.state.value.reciter)
+            assertEquals(Reciters.require("alafasy"), restored.state.value.reciter)
             restored.previousSurah()
             runCurrent()
             assertEquals("alafasy/1:1", player.path)
@@ -234,10 +235,84 @@ class ListeningControllerTest {
             assertEquals(null, controller.rememberedAyahs()[1])
             assertEquals(255, controller.rememberedAyahs()[2])
         }
+
+    @Test
+    fun aSurahFileRunsOnFromAyahToAyahWithoutStartingAgain() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectReciter(Reciters.require(SURAH_RECITER))
+            controller.selectSurah(1)
+            runCurrent()
+            assertEquals("$SURAH_RECITER/1", player.path)
+            assertEquals(1, player.speeds.size)
+            repeat(5) {
+                player.end()
+                runCurrent()
+            }
+            // One file from the start, and the highlight moved with the voice.
+            assertEquals(1, player.speeds.size)
+            assertEquals(5, player.continued)
+            assertEquals(AyahKey(1, 6), controller.state.value.key)
+            assertEquals(RecitationClip("$SURAH_RECITER/1", 6_000L, 7_000L), player.stretch)
+            // Another surah is another file.
+            controller.nextSurah()
+            runCurrent()
+            assertEquals("$SURAH_RECITER/2", player.path)
+            assertEquals(2, player.speeds.size)
+        }
+
+    @Test
+    fun anAyahWithoutATimeOfItsOwnIsHeardWithTheOneBefore() =
+        runTest {
+            library.missing += AyahKey(1, 3)
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectReciter(Reciters.require(SURAH_RECITER))
+            controller.selectSurah(1)
+            runCurrent()
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(1, 2), controller.state.value.key)
+            // Ayah 2's stretch held ayah 3: the voice goes on with ayah 4, not back to the start of ayah 2.
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(1, 4), controller.state.value.key)
+            assertEquals(RecitationClip("$SURAH_RECITER/1", 4_000L, 5_000L), player.stretch)
+            // Without loading the file again.
+            assertEquals(2, player.continued)
+        }
+
+    @Test
+    fun aStoppingTimerDoesNotCarryTheVoiceIntoTheNextAyah() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectReciter(Reciters.require(SURAH_RECITER))
+            controller.selectSurah(1)
+            controller.selectAyah(6)
+            runCurrent()
+            controller.setTimer(SleepTimer.END_SURAH)
+            player.end()
+            runCurrent()
+            assertEquals(1, player.continued)
+            player.end()
+            runCurrent()
+            assertFalse(controller.state.value.playing)
+            assertEquals(1, player.continued)
+        }
 }
 
+/** A reciter with one file per surah: its tests use the fake timings of [TestLibrary]. */
+internal val SURAH_RECITER = Reciters.all.first { it.audio is RecitationAudio.PerSurah }.id
+
+/**
+ * An ayah of a per-ayah reciter is the file «reciter/surah:ayah». One of a per-surah reciter is the second
+ * [AyahKey.ayah] of the file «reciter/surah», and an ayah in [missing] shares the stretch of the one before it.
+ */
 internal class TestLibrary : ListeningLibrary {
     private var saved = ListeningPreferences()
+    val missing = mutableSetOf<AyahKey>()
 
     override suspend fun restore() = saved
 
@@ -257,13 +332,38 @@ internal class TestLibrary : ListeningLibrary {
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ) = "$reciter/$key"
+    ) = stream(reciter, key)
+
+    override suspend fun stream(
+        reciter: String,
+        key: AyahKey,
+    ): RecitationClip =
+        when {
+            Reciters.require(reciter).audio is RecitationAudio.PerAyah -> {
+                RecitationClip("$reciter/$key")
+            }
+
+            key in missing -> {
+                stream(reciter, AyahKey(key.surah, key.ayah - 1))
+            }
+
+            else -> {
+                val next = generateSequence(key.ayah + 1) { it + 1 }.first { AyahKey.of(key.surah, it) !in missing }
+                RecitationClip("$reciter/${key.surah}", key.ayah * SECOND, next * SECOND)
+            }
+        }
+
+    private companion object {
+        const val SECOND = 1_000L
+    }
 }
 
 internal class TestPlayer : PlatformPlayer {
     var path = ""
     var end: () -> Unit = {}
     var resumes = 0
+    var continued = 0
+    var stretch: RecitationClip? = null
     override var speed = 1f
 
     /** What each clip started at. */
@@ -275,15 +375,29 @@ internal class TestPlayer : PlatformPlayer {
     ) = Unit
 
     override fun play(
-        path: String,
+        clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
         onError: () -> Unit,
     ) {
-        this.path = path
+        path = clip.source
+        stretch = clip
         speeds += speed
         end = onEnded
         onStarted()
+    }
+
+    override fun continueTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val previous = stretch
+        if (previous == null || !clip.follows(previous)) return false
+        stretch = clip
+        end = onEnded
+        continued++
+        return true
     }
 
     override fun pause() = Unit
