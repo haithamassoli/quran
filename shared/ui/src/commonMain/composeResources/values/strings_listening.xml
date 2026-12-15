@@ -13,7 +13,6 @@
     <string name="listening_speed_value">%1$s×</string>
     <string name="listening_seek">انتقل إلى آية</string>
     <string name="listening_progress">الآية %1$s من %2$s</string>
-    <string name="listening_dial">مرّر واضغط على سورة للاستماع</string>
     <string name="listening_unavailable">تعذّر عرض الآية</string>
     <string name="listening_timer">مؤقّت النوم</string>
     <string name="listening_timer_detail">عند انتهاء الوقت تكتمل الآية قبل أن تتوقّف التلاوة.</string>
@@ -40,4 +39,48 @@
     <string name="listening_download_progress">%1$s من %2$s آية</string>
     <string name="listening_download_complete">متاحة دون اتصال</string>
     <string name="listening_download_failed">تعذّر التنزيل. تحقّق من الاتصال والمساحة المتاحة.</string>
+    <string name="listening_surahs">قائمة السور</string>
+    <string name="listening_surahs_title">السور</string>
+    <string name="listening_surah_search">ابحث عن سورة</string>
+    <string name="listening_surah_search_hint">اسم السورة أو رقمها</string>
+    <string name="listening_surah_none">لا توجد سورة بهذا الاسم أو الرقم</string>
+    <string name="listening_search_clear">مسح البحث</string>
+    <string name="listening_juz">الجزء %1$s</string>
+    <!-- How many ayahs, with the noun Arabic puts after each count: «آية واحدة»، «آيتان»، «١٠ آيات»، «١١٠ آيات»، «٢٨٦ آية». -->
+    <string name="listening_ayahs_one">آية واحدة</string>
+    <string name="listening_ayahs_two">آيتان</string>
+    <string name="listening_ayahs_few">%1$s آيات</string>
+    <string name="listening_ayahs_many">%1$s آية</string>
+    <string name="listening_left_none">هذه آخر آية</string>
+    <string name="listening_left_one">آية واحدة متبقية</string>
+    <string name="listening_left_two">آيتان متبقيتان</string>
+    <string name="listening_left_few">%1$s آيات متبقية</string>
+    <string name="listening_left_many">%1$s آية متبقية</string>
+    <string name="listening_now">تُتلى الآن · الآية %1$s</string>
+    <string name="listening_stopped_at">توقّفت عند الآية %1$s</string>
+    <string name="listening_ayah">الآية %1$s</string>
+    <string name="listening_of">من %1$s</string>
+    <string name="listening_reciter">القارئ</string>
+    <!-- The reciter card is one button; the screen reader says by itself how to activate it. -->
+    <string name="listening_reciter_card">القارئ %1$s، السرعة %2$s</string>
+    <string name="listening_speed_hint">تُسمع فورًا بالطبقة نفسها</string>
+    <string name="listening_streaming">تُبثّ من الإنترنت</string>
+    <string name="listening_download_percent">تنزيل %1$s٪</string>
+    <string name="listening_done">تم</string>
+    <string name="listening_timer_running">مؤقّت · %1$s د</string>
+    <string name="listening_timer_surah">مؤقّت · نهاية السورة</string>
+    <string name="listening_timer_ending">مؤقّت · ينتهي</string>
+    <!-- The timer tile read out in full: «د» would be said as a letter. -->
+    <string name="listening_timer_left_one">مؤقّت النوم، يتبقى دقيقة واحدة</string>
+    <string name="listening_timer_left_two">مؤقّت النوم، يتبقى دقيقتان</string>
+    <string name="listening_timer_left_few">مؤقّت النوم، يتبقى %1$s دقائق</string>
+    <string name="listening_timer_left_many">مؤقّت النوم، يتبقى %1$s دقيقة</string>
+    <string name="listening_timer_surah_spoken">مؤقّت النوم، حتى نهاية السورة</string>
+    <string name="listening_timer_ending_spoken">مؤقّت النوم، ينتهي عند تمام الآية</string>
+    <string name="listening_timer_minutes">%1$s دقيقة</string>
+    <string name="listening_timer_minutes_short">%1$s د</string>
+    <string name="listening_timer_continues">تستمر التلاوة</string>
+    <string name="listening_timer_end_detail">تتوقّف عند نهاية السورة</string>
+    <string name="listening_downloads_short">التنزيلات</string>
+    <string name="listening_background_short">الخلفية</string>
 </resources>

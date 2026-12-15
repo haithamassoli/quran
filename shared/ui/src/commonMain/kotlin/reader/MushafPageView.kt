@@ -169,7 +169,7 @@ internal fun MushafPageView(
             )
         }
 
-        MarkPopover(page?.page, geometry, practice)
+        WordActionsCard(page?.page, geometry, practice)
 
         // The footer stays put while the content scrolls in landscape.
         Spacer(

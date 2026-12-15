@@ -28,4 +28,21 @@ class DailyPlanTest {
             assertTrue(restarted.completed(12).isEmpty())
         }
     }
+
+    @Test
+    fun theToolsSheetSumsUpTodaysChecklistAndNamesTheFirstPageLeft() {
+        val first = DailyPlan(startPage = 10, startDay = 100, fresh = 2, near = 0, far = 0)
+        assertEquals(DailyProgress(0, 2, DailyItem(DailyPart.FRESH, 10)), first.progress(100))
+        val ticked = first.copy(checkedDay = 100, checked = setOf(10))
+        assertEquals(DailyProgress(1, 2, DailyItem(DailyPart.FRESH, 11)), ticked.progress(100))
+        // Ticks belong to their day: the next day starts the count again.
+        assertEquals(0, ticked.progress(101).done)
+        val done = first.copy(checkedDay = 100, checked = setOf(10, 11))
+        assertEquals(DailyProgress(2, 2, null), done.progress(100))
+        // A day later the new lesson comes first, then the review of yesterday's pages.
+        val reviewing = DailyPlan(startPage = 10, startDay = 100, fresh = 2, near = 2, far = 0)
+        val tomorrow = reviewing.progress(101)
+        assertEquals(4, tomorrow.total)
+        assertEquals(DailyItem(DailyPart.FRESH, 12), tomorrow.next)
+    }
 }

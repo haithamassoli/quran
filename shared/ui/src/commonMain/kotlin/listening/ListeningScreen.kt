@@ -1,12 +1,12 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -26,11 +26,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,16 +41,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsVisibilityEffect
-import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.action_back
 import com.haithamassoli.aywabayan.ui.resources.ic_arrow_back
-import com.haithamassoli.aywabayan.ui.resources.ic_headphones
-import com.haithamassoli.aywabayan.ui.resources.ic_palette
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.listening_background
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.listening_juz
+import com.haithamassoli.aywabayan.ui.resources.listening_surahs
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.DrawableResource
@@ -85,17 +91,27 @@ internal fun ListeningScreen(onBack: () -> Unit) {
             if (!state.ready) {
                 LoadingIndicator(color = Pearl)
             } else if (low && maxWidth > 560.dp) {
+                // A phone on its side: the ayah beside the controls, which scroll when the screen is shorter still.
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                         ListeningHeader(state, onBack, open)
                         ListeningAyahs(state, Modifier.weight(1f))
                     }
-                    ListeningControls(state, controller, open, Modifier.weight(1f))
+                    ListeningControls(
+                        state,
+                        controller,
+                        open,
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        dial = false,
+                    )
                 }
             } else {
-                // Half of a split screen keeps the height for the ayah. The speed opens the choice of the reciter too.
-                Column(Modifier.widthIn(max = 640.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    ListeningHeader(state, onBack, open, reciter = !low)
+                // Half of a split screen keeps the height for the ayah: the dial gives way, the surah list stays.
+                Column(
+                    Modifier.widthIn(max = 640.dp).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    ListeningHeader(state, onBack, open)
                     ListeningAyahs(state, Modifier.weight(1f))
                     ListeningControls(state, controller, open, dial = !low)
                 }
@@ -110,56 +126,54 @@ private fun ListeningHeader(
     state: ListeningState,
     close: () -> Unit,
     open: (ListeningSheet) -> Unit,
-    reciter: Boolean = true,
 ) {
+    val info = state.key.surahInfo
     // Over the ayah, whose shade reaches beyond it.
-    Column(Modifier.zIndex(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SceneButton(Res.drawable.ic_arrow_back, Res.string.action_back, close, directional = true)
+    Row(
+        Modifier.zIndex(1f).fillMaxWidth().padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SceneButton(Res.drawable.ic_arrow_back, Res.string.action_back, close, directional = true)
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                stringResource(Res.string.recite_surah, state.key.surahInfo.nameArabic),
-                Modifier.weight(1f),
+                stringResource(Res.string.recite_surah, info.nameArabic),
+                Modifier.semantics { heading() },
                 color = Pearl,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            SceneButton(
-                Res.drawable.ic_palette,
-                Res.string.listening_background,
-                { open(ListeningSheet.BACKGROUND) },
+            val juz = juzOf(state.key, rememberJuzs())
+            val details =
+                listOfNotNull(
+                    juz?.let { stringResource(Res.string.listening_juz, it.toArabicIndicDigits()) },
+                    stringResource(info.revelationLabel),
+                    ayahCount(info.ayahCount),
+                )
+            Text(
+                details.joinToString(" · "),
+                color = Pearl.copy(alpha = SUBTITLE),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        if (reciter) ReciterButton(state.reciter) { open(ListeningSheet.VOICE) }
+        SceneButton(Res.drawable.ic_reader_index, Res.string.listening_surahs, { open(ListeningSheet.SURAHS) })
     }
 }
 
+/** Empty without a pack: the subtitle then leaves the juz out. */
 @Composable
-private fun ReciterButton(
-    reciter: Reciter,
-    choose: () -> Unit,
-) {
-    Button(
-        onClick = choose,
-        shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        colors = ButtonDefaults.buttonColors(sceneColors().containerColor, Pearl),
-    ) {
-        Icon(painterResource(Res.drawable.ic_headphones), null, Modifier.size(18.dp), tint = Gold)
-        Text(
-            stringResource(reciterLabel(reciter.id)),
-            Modifier.weight(1f, fill = false).padding(horizontal = 8.dp),
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(18.dp).rotate(DOWN))
+private fun rememberJuzs(): List<JuzEntry> {
+    val mushaf = koinInject<MushafRepository>()
+    val logger = koinInject<Logger>()
+    val juzs by produceState(emptyList<JuzEntry>(), mushaf) {
+        value = logger.loadOrNull("the juz table for listening") { mushaf.juzs() }.orEmpty()
     }
+    return juzs
 }
 
 @Composable
@@ -169,9 +183,17 @@ private fun SceneButton(
     onClick: () -> Unit,
     directional: Boolean = false,
 ) {
-    FilledIconButton(onClick, shapes = IconButtonDefaults.shapes(), colors = sceneColors()) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = Modifier.size(SceneButtonSize),
+        shapes = IconButtonDefaults.shapes(),
+        colors = sceneColors(),
+    ) {
         Icon(painterResource(icon), stringResource(label), if (directional) Modifier.mirroredInRtl() else Modifier)
     }
 }
 
-private const val DOWN = 90f
+private val SceneButtonSize = 48.dp
+
+/** Still above 4.5:1 on the lightest zenith of the skies behind the header. */
+private const val SUBTITLE = 0.88f

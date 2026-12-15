@@ -1,40 +1,28 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
@@ -44,8 +32,6 @@ import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
-import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
-import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -59,58 +45,6 @@ import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-/**
- * The colours of a mark, in a pill just above the long-pressed word (below it near the top of the screen). The
- * word stays visible meanwhile ([Memorization.choosingColor]), so the reader sees what they are marking.
- */
-@Composable
-internal fun MarkPopover(
-    page: MushafPage?,
-    geometry: PageGeometry,
-    practice: Memorization?,
-) {
-    val word = practice?.choosingColor ?: return
-    val anchor = page?.takeIf { it.number == practice.page }?.wordRect(word, geometry) ?: return
-    val margin = with(LocalDensity.current) { POPOVER_MARGIN.roundToPx() }
-    val provider = remember(anchor, margin) { NextToWord(anchor, margin) }
-    val marked = practice.marks.color(word)
-    Popup(
-        popupPositionProvider = provider,
-        onDismissRequest = { practice.choosingColor = null },
-        properties = PopupProperties(focusable = true),
-    ) {
-        Surface(
-            modifier = Modifier.fadesIn(POPOVER_MARGIN),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, AyWaBayanThemeTokens.colors.pillBorder),
-            shadowElevation = 6.dp,
-        ) {
-            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                MarkSwatches(marked, choose = { color ->
-                    practice.marks.set(word, color)
-                    practice.choosingColor = null
-                })
-                if (marked != null) {
-                    IconButton(
-                        onClick = {
-                            practice.marks.remove(word.toString())
-                            practice.choosingColor = null
-                        },
-                        shapes = IconButtonDefaults.shapes(),
-                    ) {
-                        Icon(
-                            painterResource(Res.drawable.ic_study_close),
-                            stringResource(Res.string.practice_unmark),
-                            tint = AyWaBayanThemeTokens.colors.secondaryText,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 /** The word's box on the page, in the page's own pixels. */
 internal fun MushafPage.wordRect(
@@ -128,25 +62,6 @@ internal fun MushafPage.wordRect(
         )
     }
     return null
-}
-
-/** Centred over [word] (relative to the page the popup is placed in), kept inside the window. */
-private class NextToWord(
-    private val word: IntRect,
-    private val margin: Int,
-) : PopupPositionProvider {
-    override fun calculatePosition(
-        anchorBounds: IntRect,
-        windowSize: IntSize,
-        layoutDirection: LayoutDirection,
-        popupContentSize: IntSize,
-    ): IntOffset {
-        val target = word.translate(anchorBounds.topLeft)
-        val widest = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
-        val x = (target.center.x - popupContentSize.width / 2).coerceIn(margin, widest)
-        val above = target.top - popupContentSize.height - margin
-        return IntOffset(x, if (above >= margin) above else target.bottom + margin)
-    }
 }
 
 /**
@@ -271,5 +186,3 @@ internal suspend fun StudyRepository.textOf(word: WordRef): String? =
         // The list still names the surah, ayah and page; the word itself is only a convenience.
         null
     }
-
-private val POPOVER_MARGIN = 8.dp

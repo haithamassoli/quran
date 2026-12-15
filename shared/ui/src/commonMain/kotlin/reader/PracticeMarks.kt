@@ -31,6 +31,14 @@ internal class PracticeMarks(
         if (colors.containsKey(word)) remove(word.toString()) else set(word, read().defaultColor)
     }
 
+    /** A swatch of the word's card: marks the word in [color], or unmarks it when it already has that colour. */
+    fun choose(
+        word: WordRef,
+        color: MarkColor,
+    ) {
+        if (colors[word] == color) remove(word.toString()) else set(word, color)
+    }
+
     fun set(
         word: WordRef,
         color: MarkColor,

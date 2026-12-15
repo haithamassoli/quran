@@ -1,68 +1,90 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
+import com.haithamassoli.aywabayan.ui.designsystem.Gold
+import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
 import com.haithamassoli.aywabayan.ui.resources.ic_next_ayah
+import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
+import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
-import com.haithamassoli.aywabayan.ui.resources.listening_downloads
+import com.haithamassoli.aywabayan.ui.resources.listening_background_short
+import com.haithamassoli.aywabayan.ui.resources.listening_download_percent
+import com.haithamassoli.aywabayan.ui.resources.listening_downloads_short
 import com.haithamassoli.aywabayan.ui.resources.listening_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_previous_ayah
-import com.haithamassoli.aywabayan.ui.resources.listening_progress
-import com.haithamassoli.aywabayan.ui.resources.listening_seek
-import com.haithamassoli.aywabayan.ui.resources.listening_speed
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter
+import com.haithamassoli.aywabayan.ui.resources.listening_reciter_card
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_running
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah_spoken
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 
+/** From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. */
 @Composable
 internal fun ListeningControls(
     state: ListeningState,
@@ -71,7 +93,11 @@ internal fun ListeningControls(
     modifier: Modifier = Modifier,
     dial: Boolean = true,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier.padding(top = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         if (state.failed) {
             Text(
                 stringResource(Res.string.study_audio_failed),
@@ -81,10 +107,65 @@ internal fun ListeningControls(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        AyahSlider(state.key, controller::selectAyah)
+        ReciterCard(state) { open(ListeningSheet.VOICE) }
+        AyahSlider(state.key, state.playing && !state.loading, controller::selectAyah)
         Transport(state, controller)
-        Settings(state, open)
+        SceneActions(state, controller, open)
         if (dial) SurahDial(state.key.surah, controller::selectSurah)
+    }
+}
+
+/** Who recites and how fast, as one button: both choices are in the sheet it opens. */
+@Composable
+private fun ReciterCard(
+    state: ListeningState,
+    choose: () -> Unit,
+) {
+    val name = stringResource(reciterLabel(state.reciter.id))
+    val speed = speedLabel(state.speed)
+    val description = stringResource(Res.string.listening_reciter_card, name, speed)
+    Button(
+        onClick = choose,
+        shapes = ButtonDefaults.shapes(),
+        modifier =
+            Modifier
+                .widthIn(max = GroupWidth)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .heightIn(min = CardHeight)
+                .semantics { contentDescription = description },
+        colors = ButtonDefaults.buttonColors(DeepInk.copy(alpha = CARD), Pearl),
+        border = BorderStroke(1.dp, Pearl.copy(alpha = CARD_EDGE)),
+        contentPadding = PaddingValues(start = 6.dp, top = 6.dp, end = 10.dp, bottom = 6.dp),
+    ) {
+        // The button says all of it in one sentence; its pieces would be read one by one otherwise.
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(48.dp).background(Gold, RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(reciterInitial(name), color = DeepInk, style = MaterialTheme.typography.titleLargeEmphasized)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    stringResource(Res.string.listening_reciter),
+                    color = Pearl.copy(alpha = SECONDARY),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            SpeedPill(speed, golden = state.speed != NORMAL_SPEED, pane = Pearl.copy(alpha = PANE))
+            Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(20.dp).rotate(DOWN))
+        }
     }
 }
 
@@ -129,7 +210,7 @@ private fun Transport(
             },
             stepAction(previous = false, enabled = state.key.ayah < state.key.surahInfo.ayahCount) { step(false) },
         ),
-        Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp).padding(top = 4.dp),
+        Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp),
     )
 }
 
@@ -152,55 +233,178 @@ private fun stepAction(
     )
 }
 
-/** What the recitation is set to. A button turns golden while its setting is at work. */
+/**
+ * What the recitation is set to, each named under its icon. A button turns golden while its setting is at work, and
+ * its words change with it, so the colour is never the only sign.
+ */
 @Composable
-private fun Settings(
+private fun SceneActions(
     state: ListeningState,
+    controller: ListeningController,
     open: (ListeningSheet) -> Unit,
 ) {
-    ActionGroup(
-        listOf(
-            GroupAction(
-                stringResource(Res.string.listening_timer),
-                sceneColors(state.timer != SleepTimer.OFF),
-                { open(ListeningSheet.TIMER) },
-                state = stringResource(state.timer.label),
-            ) { Icon(painterResource(Res.drawable.ic_moon), null) },
-            GroupAction(
-                stringResource(Res.string.listening_speed),
-                sceneColors(state.speed != NORMAL_SPEED),
-                { open(ListeningSheet.VOICE) },
-                state = speedLabel(state.speed),
-            ) { SpeedText(state.speed, 18.sp, limit = 30.dp) },
-            GroupAction(
-                stringResource(Res.string.listening_downloads),
-                sceneColors(state.downloads.values.any { it.active }),
-                { open(ListeningSheet.DOWNLOADS) },
-            ) { Icon(painterResource(Res.drawable.ic_download_recitation), null) },
-        ),
-        Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp, vertical = 8.dp),
-    )
+    val downloading =
+        state.downloads.values
+            .firstOrNull { it.active }
+            ?.source() as? VoiceSource.Downloading
+    Row(
+        Modifier
+            .widthIn(max = GroupWidth)
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val timer = timerLabels(state, controller)
+        SceneTile(
+            Res.drawable.ic_moon,
+            timer.shown,
+            active = state.timer != SleepTimer.OFF,
+            description = timer.spoken,
+        ) { open(ListeningSheet.TIMER) }
+        SceneTile(
+            Res.drawable.ic_download_recitation,
+            if (downloading == null) {
+                stringResource(Res.string.listening_downloads_short)
+            } else {
+                stringResource(Res.string.listening_download_percent, downloading.percent.toArabicIndicDigits())
+            },
+            active = downloading != null,
+        ) { open(ListeningSheet.DOWNLOADS) }
+        SceneTile(
+            Res.drawable.ic_palette,
+            stringResource(Res.string.listening_background_short),
+            active = false,
+        ) { open(ListeningSheet.BACKGROUND) }
+    }
+}
+
+/** What the timer tile shows, short enough for the tile, and what a screen reader says in full words. */
+private class TimerLabels(
+    val shown: String,
+    val spoken: String,
+)
+
+/**
+ * «مؤقّت النوم», or how long the running one has left: «مؤقّت · ٢٤ د», read out as «مؤقّت النوم، يتبقى ٢٤ دقيقة»
+ * since a screen reader would say the abbreviation as a letter.
+ */
+@Composable
+private fun timerLabels(
+    state: ListeningState,
+    controller: ListeningController,
+): TimerLabels {
+    val minutes = rememberRemainingMinutes(controller, state.timer)
+    return when {
+        state.timer == SleepTimer.OFF -> {
+            stringResource(Res.string.listening_timer).let { TimerLabels(it, it) }
+        }
+
+        state.timer == SleepTimer.END_SURAH -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_surah),
+                stringResource(Res.string.listening_timer_surah_spoken),
+            )
+        }
+
+        minutes == null || minutes == 0 -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_ending),
+                stringResource(Res.string.listening_timer_ending_spoken),
+            )
+        }
+
+        else -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_running, minutes.toArabicIndicDigits()),
+                minutesLeft(minutes),
+            )
+        }
+    }
+}
+
+/** The minutes the timer has left, counted again every second while one with minutes is set. */
+@Composable
+internal fun rememberRemainingMinutes(
+    controller: ListeningController,
+    timer: SleepTimer,
+): Int? {
+    val minutes by produceState(controller.remainingMinutes(), timer) {
+        value = controller.remainingMinutes()
+        while (timer.minutes > 0) {
+            delay(1.seconds)
+            value = controller.remainingMinutes()
+        }
+    }
+    return minutes.takeIf { timer.minutes > 0 }
+}
+
+@Composable
+private fun RowScope.SceneTile(
+    icon: DrawableResource,
+    label: String,
+    active: Boolean,
+    description: String = label,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        shapes = ButtonShapes(RoundedCornerShape(20.dp), RoundedCornerShape(12.dp)),
+        modifier =
+            Modifier.weight(1f).fillMaxHeight().heightIn(min = TileHeight).semantics {
+                contentDescription = description
+            },
+        colors =
+            if (active) {
+                ButtonDefaults.buttonColors(Gold, DeepInk)
+            } else {
+                ButtonDefaults.buttonColors(Pearl.copy(alpha = PANE), Pearl)
+            },
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+    ) {
+        // The button says it in full words; the label would be read after them otherwise.
+        Column(
+            Modifier.clearAndSetSemantics {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(22.dp))
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 /** Buttons over the scene are panes of its own light, not surfaces of the app's theme. */
 @Composable
-internal fun sceneColors(active: Boolean = false): IconButtonColors =
-    if (active) {
-        IconButtonDefaults.filledIconButtonColors(Gold, DeepInk)
-    } else {
-        IconButtonDefaults.filledIconButtonColors(
-            Pearl.copy(alpha = PANE),
-            Pearl,
-            Pearl.copy(alpha = PANE / 2),
-            Pearl.copy(alpha = 0.32f),
-        )
-    }
+internal fun sceneColors(): IconButtonColors =
+    IconButtonDefaults.filledIconButtonColors(
+        Pearl.copy(alpha = PANE),
+        Pearl,
+        Pearl.copy(alpha = PANE / 2),
+        Pearl.copy(alpha = 0.32f),
+    )
 
 private const val PANE = 0.16f
+
+/** The card is a darker pane than the buttons: it can sit on the sun and the bright horizon. */
+private const val CARD = 0.55f
+private const val CARD_EDGE = 0.18f
+private const val SECONDARY = 0.88f
 private const val PLAY_SHARE = 1.7f
-private val PlayHeight = 80.dp
-private val StepHeight = 64.dp
-private val GroupWidth = 420.dp
+private const val DOWN = 90f
+private val PlayHeight = 88.dp
+private val StepHeight = 72.dp
+private val CardHeight = 60.dp
+private val TileHeight = 64.dp
+
+/** The controls keep to a phone's width on a tablet. */
+internal val GroupWidth = 420.dp
 
 /** The same step in the small player of the reader. */
 @Composable
@@ -231,56 +435,3 @@ internal fun StepButton(
 /** Only the reader's own taps and drags are felt. The audio moving on by itself never vibrates. */
 internal fun HapticFeedback.playbackToggled(state: ListeningState) =
     performHapticFeedback(if (state.playing) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
-
-private const val MAX_DETENTS = 24
-
-/** A drag previews the destination; only releasing the slider interrupts the current audio request. */
-@Composable
-private fun AyahSlider(
-    key: AyahKey,
-    seek: (Int) -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val count = key.surahInfo.ayahCount
-    val slider = remember(key.surah) { SliderState(key.ayah.toFloat(), 0, 1f..count.toFloat()) }
-    var dragging by remember(key.surah) { mutableStateOf(false) }
-    LaunchedEffect(key) { if (!dragging) slider.value = key.ayah.toFloat() }
-    val label = stringResource(Res.string.listening_seek)
-    val position = if (dragging) slider.value.roundToInt() else key.ayah
-    val progress =
-        stringResource(Res.string.listening_progress, position.toArabicIndicDigits(), count.toArabicIndicDigits())
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(progress, style = MaterialTheme.typography.labelMedium, color = Pearl, maxLines = 1)
-        Slider(
-            state = slider,
-            onValueChange = { value: Float ->
-                // Al-Baqarah has 286 ayahs under one thumb: feel at most this many steps across the track.
-                val detent = { at: Float -> ((at - 1) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
-                if (detent(value) != detent(slider.value)) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                }
-                dragging = true
-                slider.value = value
-            },
-            onValueChangeFinished = {
-                if (dragging) seek(slider.value.roundToInt())
-                dragging = false
-            },
-            modifier =
-                Modifier.weight(1f).semantics {
-                    contentDescription = label
-                    stateDescription = progress
-                },
-            colors =
-                SliderDefaults.colors(
-                    thumbColor = Pearl,
-                    activeTrackColor = Gold,
-                    inactiveTrackColor = Color.White.copy(alpha = 0.22f),
-                ),
-        )
-    }
-}

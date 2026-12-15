@@ -113,7 +113,7 @@ private fun Reader(
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
-    // Memorization is full screen: only its own bar stays, the top bar and the system bars give the page room.
+    // Memorization is full screen: only its own rows stay, the top bar and the system bars give the page room.
     SystemBarsVisibilityEffect(visible = (barsVisible && !practicing) || panels.searching)
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
@@ -146,9 +146,9 @@ private fun Reader(
     ) {
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
-                // Controls that stay on screen must not cover the last line of the page.
+                // Controls that stay on screen must not cover the first or last line of the page.
                 val docked = practicing || sessions.docked
-                val page = if (docked) pageUnderSearch.padding(dockedBarPadding()) else pageUnderSearch
+                val page = if (docked) pageUnderSearch.padding(dockedBarPadding(practice)) else pageUnderSearch
                 Box(page.fadesInOn(tafsirMode)) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
@@ -287,11 +287,13 @@ private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
 private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
- * Room under the page for a bar that never hides: the memorization tools or the controls of a running session. The
- * top is free: the page sits where it sits while reading, and only shrinks if the bar would cover it.
+ * Room under the page for a bar that never hides: the controls of a running session. The
+ * top is free: the page sits where it sits while reading, and only shrinks if the bar would cover it. The
+ * memorization has rows above and below the page ([practicePadding]).
  */
 @Composable
-private fun dockedBarPadding(): PaddingValues {
+private fun dockedBarPadding(practice: Memorization?): PaddingValues {
+    if (practice != null) return practicePadding(practice)
     val bottom = with(LocalDensity.current) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
     return PaddingValues(bottom = bottom + sessionBarHeight() + FloatingBarMargin)
 }
@@ -342,12 +344,18 @@ private fun BoxScope.ReaderControls(
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)
     if (practice != null) {
+        val exits = PracticeExits(actions.index, onOpenSettings, exit = endPractice)
+        PracticeTopRow(
+            practice,
+            exits,
+            Modifier.align(Alignment.TopCenter).then(if (swapped) Modifier.fadesIn() else Modifier),
+        )
         PracticeBar(
             practice,
             paused = obscured || position.moving,
             volumeButtons = volumeButtons,
             navigateToPage,
-            PracticeExits(actions.index, onOpenSettings, exit = endPractice),
+            exits,
             Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
         )
     } else {
