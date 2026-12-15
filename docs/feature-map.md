@@ -43,12 +43,27 @@ progress ring and Arabic percentage show determinate progress.
 - **Launch** shows the pack gate until the data pack is ready, then «جولة في التطبيق» once, then the
   reader on the last page read (page 1 on a fresh install). A build without a pack stops at
   «لا تتضمن هذه النسخة بيانات المصحف».
-- **App tour.** On first launch with this version, even after the former memorization tips. Swipe right or tap
-  «التالي» through six examples. Tap the page to show the bars, the magnifier for a page search, hold the ayah
-  number for bookmarks, tap «وضع القراءة» for the modes, tap a blank for a two-second peek or twice for a mark,
-  then tap the microphone for a sample review. These are optional previews with no saved marks or microphone use.
-  «السابق» and Back go to the previous step. «تخطّي الجولة» or «افتح المصحف» dismisses the tour across launches.
-  Settings › «جولة في التطبيق» opens a replay immediately. «إنهاء الجولة» or skipping returns to Settings.
+- **App tour.** On first launch with this version, even after the former memorization tips. Seven steps under a
+  segmented progress bar (the current segment is wider) and «الخطوة N من ٧ · …». There is no skip: the first launch
+  ends only with «افتح المصحف» on the last step. «السابق» (top, from step 2) and Back go to the previous step; Back
+  on the welcome does nothing on first launch. The steps:
+  1. «أهلًا بك في آي وبيان»: a turning cookie shape (still under reduced motion), «لنبدأ», and «التجارب هنا للمعاينة
+     فقط: لا تُحفظ ولا تستخدم الميكروفون.»
+  2. «ماذا تريد من المصحف؟»: four cards, any number selectable (القراءة اليومية، الحفظ والتسميع، الاستماع، التدبّر
+     والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
+  3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
+  4. «الفواصل والأوضاع»: hold the ayah number (or use the screen reader action «أضف فاصلًا») for four bookmark
+     colours that tint the ayah; «وضع القراءة» lists the five modes.
+  5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
+     number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
+  6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line, and a microphone preview that
+     shows a skipped word with a dashed red line. No audio plays and the microphone is never opened.
+  7. «اضبط مصحفك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية سوداء للصفحة» while dark, page
+     motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display sheet.
+
+  Lessons 3 to 6 tick a task list as the reader tries them; «التالي» never waits for it. Their Quran text is Al-Fatiha
+  from the pack in the Hafs font, or abstract lines without it. Settings › «جولة في التطبيق» replays the tour; its
+  first step has a back button and Back returns to Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
