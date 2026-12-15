@@ -95,11 +95,12 @@ progress ring and Arabic percentage show determinate progress.
   slider with «الآية ١٠» and «من ١١٠» under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
   «الخلفية»; the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
   long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
-  voice is heard the heard part of the slider waves; paused, it lies flat. Drag the slider or step between ayahs.
-  Scroll the surah dial without changing the audio, then tap a name to play it; a screen reader hears each surah
-  on it as an option and which one is selected. Each surah remembers its own ayah. Changing the reciter keeps
-  that ayah. After a surah, continue with the same voice in the next one. On a real phone, feel a light tick for
-  each surah on the dial, along the ayah slider and on the buttons, and none when the audio moves on by itself.
+  voice is heard the heard part of the slider waves; paused, or with reduced motion set in the system, it lies
+  flat. Drag the slider or step between ayahs. Scroll the surah dial without changing the audio, then tap a name
+  to play it; a screen reader hears each surah on it as an option and which one is selected. Each surah
+  remembers its own ayah. Changing the reciter keeps that ayah. After a surah, continue with the same voice in the
+  next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
+  buttons, and none when the audio moves on by itself.
   The end of «الناس» stops playback. Back, locking the screen or going Home keeps playing, and the reader shows the
   recitation's controls (next item). System media controls and headphones skip whole surahs. Labels on the sky
   stay readable over the bright horizon of «السماء» at noon and of «الشفق القطبي».
@@ -111,13 +112,17 @@ progress ring and Arabic percentage show determinate progress.
   - «قائمة السور» opens «السور» at the surah being recited: a search field «اسم السورة أو رقمها» (a name with or
     without hamza and tashkeel, or a number in either digits), and 114 rows with the number, the name and
     «مكية · ١١٠ آيات», «توقّفت عند الآية ٢٣» for a surah left midway, or «تُتلى الآن · الآية ١٠» with three
-    moving bars on the one heard. Tap a row to play it, as on the dial. «إغلاق» closes it.
+    moving bars on the one heard (still under reduced motion). Typing scrolls the matches back to the top, and
+    with the keyboard open the last match can still be scrolled into view above it. Tap a row to play it, as on
+    the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps
+    up when the recitation moves on to the next surah while it is open. «إغلاق» closes it.
   - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
-    runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة». Its sheet shows a ring with
-    the minutes or ayahs left, and the choices in two columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with
-    the ayahs left, and «بدون مؤقّت» across both.
+    runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة»; a screen reader hears
+    «مؤقّت النوم، يتبقى ٢٤ دقيقة». Its sheet shows a ring with the minutes or ayahs left, and the choices in two
+    columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with the ayahs left, and «بدون مؤقّت» across both.
+    Choosing the running timer again starts its time over.
   - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. It downloads all
     6,236 ayahs of a reciter. Interrupt, resume, test offline, then confirm removal. The 100 recent clips are kept
     separately.

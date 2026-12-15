@@ -124,7 +124,7 @@ internal fun ListeningOptions(
             if (sheet == ListeningSheet.SURAHS) {
                 // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
                 SurahList(state, controller) {
-                    controller.selectSurah(it)
+                    controller.chooseSurah(it)
                     dismiss()
                 }
             } else {
@@ -201,7 +201,15 @@ private fun Timers(
         } else {
             TimerStatus(state, controller, left)
         }
-        ChoiceGrid(timerOrder, state.timer, columns = 2, choose = choose, minHeight = 72.dp) { timer ->
+        // Choosing the running timer again starts its time over.
+        ChoiceGrid(
+            timerOrder,
+            state.timer,
+            columns = 2,
+            choose = choose,
+            minHeight = 72.dp,
+            reselectable = true,
+        ) { timer ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     stringResource(timer.label),

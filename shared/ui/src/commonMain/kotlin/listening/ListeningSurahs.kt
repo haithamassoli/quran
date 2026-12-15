@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -49,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.search.searchSurahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_search
@@ -76,14 +78,17 @@ internal fun SurahList(
     val field = rememberTextFieldState()
     val query = field.text.toString()
     val surahs = remember(query) { searchSurahs(query) }
-    // Read once: the list is closed by any choice made in it.
-    val remembered = remember { controller.rememberedAyahs() }
     val current = state.key.surah
+    // Any choice made in the list closes it, so only the recitation moving on to another surah changes these:
+    // the surah it finished is no longer left part way.
+    val remembered = remember(current) { controller.rememberedAyahs() }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (current - 1 - CONTEXT_ROWS).coerceAtLeast(0))
-    LaunchedEffect(query.isEmpty()) {
+    // Every letter typed changes the matches, and the best ones are at the top.
+    LaunchedEffect(query) {
         if (query.isEmpty()) list.scrollToItem((current - 1 - CONTEXT_ROWS).coerceAtLeast(0)) else list.scrollToItem(0)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
+    Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SurahSearch(field)
         LazyColumn(
             state = list,
@@ -203,27 +208,34 @@ private fun SurahRow(
     }
 }
 
-/** Three bars that rise and fall while the voice is heard. The row's words already say it. */
+/**
+ * Three bars that rise and fall while the voice is heard; with reduced motion they stand still at uneven heights.
+ * The row's words already say it.
+ */
 @Composable
 private fun Equalizer(color: Color) {
-    val motion = rememberInfiniteTransition()
-    val bars =
-        List(BARS) { bar ->
-            motion.animateFloat(
-                initialValue = LOW,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        tween(BEAT_MILLIS),
-                        RepeatMode.Reverse,
-                        StartOffset(bar * BEAT_MILLIS / BARS),
-                    ),
-            )
+    val bars: List<() -> Float> =
+        if (rememberReducedMotion()) {
+            Resting.map { level -> { level } }
+        } else {
+            val motion = rememberInfiniteTransition()
+            List(BARS) { bar ->
+                motion.animateFloat(
+                    initialValue = LOW,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            tween(BEAT_MILLIS),
+                            RepeatMode.Reverse,
+                            StartOffset(bar * BEAT_MILLIS / BARS),
+                        ),
+                )
+            }.map { level -> { level.value } }
         }
     Canvas(Modifier.size(18.dp).clearAndSetSemantics {}) {
         val width = size.width / (BARS * 2 - 1)
         bars.forEachIndexed { bar, level ->
-            val height = size.height * level.value
+            val height = size.height * level()
             drawRoundRect(
                 color,
                 Offset(bar * width * 2, size.height - height),
@@ -239,4 +251,5 @@ private const val CONTEXT_ROWS = 2
 private const val BARS = 3
 private const val BEAT_MILLIS = 450
 private const val LOW = 0.35f
+private val Resting = listOf(0.6f, 1f, 0.8f)
 private const val HINT = 0.76f

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_of
@@ -112,28 +113,32 @@ internal fun AyahSlider(
 
 /**
  * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
- * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase.
+ * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase. With
+ * reduced motion the heard part lies flat, as it does while paused.
  */
 @Composable
 private fun WavyTrack(
     state: SliderState,
     waving: Boolean,
 ) {
+    val moving = waving && !rememberReducedMotion()
     val amplitude by animateDpAsState(
-        if (waving) WaveAmplitude else 0.dp,
+        if (moving) WaveAmplitude else 0.dp,
         MaterialTheme.motionScheme.slowEffectsSpec(),
     )
     var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(waving) {
-        if (!waving) return@LaunchedEffect
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
         val from = phase
         val start = withFrameNanos { it }
         while (true) {
             withFrameNanos { phase = (from + (it - start) / WAVE_PERIOD_NANOS) % 1f }
         }
     }
+    // One path for every frame: each frame only rewinds and refills it.
+    val path = remember { Path() }
     Canvas(Modifier.fillMaxWidth().height(TrackHeight)) {
-        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase)
+        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase, path)
     }
 }
 
@@ -141,6 +146,7 @@ private fun DrawScope.drawTrack(
     fraction: Float,
     wave: Float,
     phase: Float,
+    path: Path,
 ) {
     val rtl = layoutDirection == LayoutDirection.Rtl
     val width = size.width
@@ -158,9 +164,14 @@ private fun DrawScope.drawTrack(
     }
     val heard = thumb - gap
     if (heard <= 0) return
+    if (wave == 0f) {
+        drawLine(Gold, Offset(origin, middle), Offset(origin + toward * heard, middle), stroke, StrokeCap.Round)
+        return
+    }
     val length = WaveLength.toPx()
-    val step = 1.dp.toPx()
-    val path = Path()
+    // A twelfth of a wave per segment still reads as a curve at this amplitude.
+    val step = WaveStep.toPx()
+    path.rewind()
     var distance = 0f
     while (true) {
         val y = middle + wave * sin(2 * PI.toFloat() * (distance / length - phase))
@@ -178,4 +189,5 @@ private val TrackThickness = 4.dp
 private val ThumbGap = 6.dp
 private val WaveAmplitude = 3.dp
 private val WaveLength = 24.dp
+private val WaveStep = 2.dp
 private const val WAVE_PERIOD_NANOS = 1_000_000_000f

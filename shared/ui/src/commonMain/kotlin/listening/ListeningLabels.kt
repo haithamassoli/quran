@@ -17,6 +17,11 @@ import com.haithamassoli.aywabayan.ui.resources.listening_left_many
 import com.haithamassoli.aywabayan.ui.resources.listening_left_none
 import com.haithamassoli.aywabayan.ui.resources.listening_left_one
 import com.haithamassoli.aywabayan.ui.resources.listening_left_two
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_few
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_many
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_one
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_two
 import com.haithamassoli.aywabayan.ui.resources.revelation_madinah
 import com.haithamassoli.aywabayan.ui.resources.revelation_makkah
 import org.jetbrains.compose.resources.StringResource
@@ -50,6 +55,10 @@ internal fun ayahCount(n: Int): String = countLabel(n, ayahsWords)
 @Composable
 internal fun ayahsLeft(n: Int): String = countLabel(n, leftWords)
 
+/** The running sleep timer in full words: «مؤقّت النوم، يتبقى ٢٤ دقيقة», «… يتبقى دقيقتان». */
+@Composable
+internal fun minutesLeft(n: Int): String = countLabel(n, minutesWords)
+
 @Composable
 private fun countLabel(
     n: Int,
@@ -73,6 +82,16 @@ private val leftWords =
         ArabicCount.TWO to Res.string.listening_left_two,
         ArabicCount.FEW to Res.string.listening_left_few,
         ArabicCount.MANY to Res.string.listening_left_many,
+    )
+
+private val minutesWords =
+    mapOf(
+        // The timer says it is ending instead once no minute is left; the form only completes the table.
+        ArabicCount.NONE to Res.string.listening_timer_ending_spoken,
+        ArabicCount.ONE to Res.string.listening_timer_left_one,
+        ArabicCount.TWO to Res.string.listening_timer_left_two,
+        ArabicCount.FEW to Res.string.listening_timer_left_few,
+        ArabicCount.MANY to Res.string.listening_timer_left_many,
     )
 
 internal val SurahInfo.revelationLabel: StringResource
