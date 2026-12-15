@@ -53,8 +53,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -95,7 +97,7 @@ internal fun RecitationCard(state: Recitation) {
         shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(CardPadding), verticalArrangement = Arrangement.spacedBy(CardGap)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MicrophoneTile(listening)
                 LiveStatus(state, Modifier.weight(1f))
@@ -132,7 +134,7 @@ private fun MicrophoneTile(listening: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(Res.string.recite_mic_listening)
     Box(
-        Modifier.size(56.dp).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
+        Modifier.size(TileSize).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center,
     ) {
         if (listening) {
@@ -190,7 +192,7 @@ private fun WarningRow(warning: Warning) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = WarningHeight)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape)
             .drawBehind {
                 drawRoundRect(
@@ -199,7 +201,7 @@ private fun WarningRow(warning: Warning) {
                     style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2))),
                 )
             }.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = WarningPadding),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -252,7 +254,35 @@ private fun LiveStatus(
     }
 }
 
+/**
+ * The card's height with its warning row, from the same sizes the card is laid out with and the line heights of its
+ * text at the reader's text size: the page keeps this much room under it while a take runs ([practicePadding]).
+ */
+@Composable
+internal fun recitationCardHeight(): Dp {
+    val typography = MaterialTheme.typography
+    return with(LocalDensity.current) {
+        val status = typography.titleSmallEmphasized.lineHeight.toDp() * 2
+        val warning = typography.labelLargeEmphasized.lineHeight.toDp() + WarningPadding * 2
+        val button = typography.labelLarge.lineHeight.toDp() + ButtonTextPadding * 2
+        CardPadding * 2 + maxOf(TileSize, status) + CardGap + maxOf(WarningHeight, warning) + CardGap +
+            maxOf(ButtonHeight, button)
+    }
+}
+
+private val CardPadding = 14.dp
+private val CardGap = 12.dp
+private val TileSize = 56.dp
+private val WarningHeight = 48.dp
+private val WarningPadding = 6.dp
+private val ButtonHeight = 52.dp
+
+/** The vertical padding of a Material button around its label. */
+private val ButtonTextPadding = 10.dp
 private const val NOTICE_MILLIS = 4000L
+
+/** Where the bars rest when they stand still: a low, rising wave rather than five equal bars. */
+private const val RESTING_PHASE = 0.3f
 private const val BARS = 5
 private const val BARS_MILLIS = 1000
 private const val BAR_DELAY = 0.15f

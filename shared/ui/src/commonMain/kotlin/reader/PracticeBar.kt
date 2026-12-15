@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -102,19 +103,35 @@ internal class PracticeExits(
 )
 
 /**
- * The room the memorization controls take above and below the page, which shrinks to stay clear of them. Fixed
- * heights, not measured ones: the page would otherwise be laid out again whenever the recitation card, taller for a
- * moment while it warns, took the controls' place.
+ * The room the memorization controls take above and below the page, which shrinks to stay clear of them. Computed,
+ * not measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
+ * During a take the bottom keeps room for the card with its warning, so the page changes size only when the take
+ * starts and ends; the top grows with the text size, as its two lines do.
  */
 @Composable
-internal fun practicePadding(): PaddingValues {
+internal fun practicePadding(practice: Memorization): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    val controls = StepRowHeight + PracticeRowGap + ReciteButtonSize
+    val reciting = practice.recitation.active
     return PaddingValues(
-        top = top + PracticeTopHeight,
-        bottom = bottom + StepRowHeight + PracticeRowGap + ReciteButtonSize + FloatingBarMargin + PracticeRowGap,
+        top = top + practiceTopHeight(),
+        bottom =
+            bottom + (if (reciting) maxOf(controls, recitationCardHeight()) else controls) +
+                FloatingBarMargin + PracticeRowGap,
     )
+}
+
+/** The top row's height: 56dp, or its caption's two lines when the text size makes them taller. */
+@Composable
+private fun practiceTopHeight(): Dp {
+    val typography = MaterialTheme.typography
+    val lines =
+        with(LocalDensity.current) {
+            (typography.titleSmallEmphasized.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp())
+        }
+    return maxOf(PracticeTopHeight, lines + PracticeTopPadding * 2)
 }
 
 /**
@@ -132,8 +149,8 @@ internal fun PracticeTopRow(
             .fillMaxWidth()
             .consumeTaps()
             .windowInsetsPadding(WindowInsets.stableStatusBars)
-            .height(PracticeTopHeight)
-            .padding(horizontal = 12.dp),
+            .height(practiceTopHeight())
+            .padding(horizontal = 12.dp, vertical = PracticeTopPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -274,6 +291,7 @@ internal fun PracticeBar(
 /** How far the controls travel when they take each other's place. */
 private val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
+private val PracticeTopPadding = 4.dp
 internal val StepRowHeight = 56.dp
 private val PracticeRowGap = 8.dp
 internal val ReciteButtonSize = 72.dp
