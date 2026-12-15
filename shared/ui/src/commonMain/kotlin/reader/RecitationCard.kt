@@ -104,17 +104,25 @@ internal fun RecitationCard(state: Recitation) {
             }
             if (listening && showing && warning != null) WarningRow(warning)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(
-                    onClick = state::close,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                ) { Text(stringResource(Res.string.recite_cancel), textAlign = TextAlign.Center) }
+                // Once the voice is heard, one tap beside «إنهاء» must not throw the take away: the review it
+                // leads to can still discard it. Before that, cancelling loses nothing.
+                if (!listening) {
+                    FilledTonalButton(
+                        onClick = state::close,
+                        shapes = ButtonDefaults.shapes(),
+                        modifier = Modifier.weight(1f).heightIn(min = ButtonHeight),
+                    ) { Text(stringResource(Res.string.recite_cancel), textAlign = TextAlign.Center) }
+                }
                 Button(
                     onClick = state::stop,
                     enabled = listening,
                     shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
-                    modifier = Modifier.weight(2f).heightIn(min = 52.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = scheme.primary,
+                            contentColor = scheme.onPrimary,
+                        ),
+                    modifier = Modifier.weight(2f).heightIn(min = ButtonHeight),
                 ) {
                     Icon(painterResource(Res.drawable.ic_study_stop), null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
