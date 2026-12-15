@@ -78,15 +78,27 @@ private class AndroidPlayer(
             override fun run() {
                 val player = clip
                 val end = stretch?.end
-                val position =
+                // The pace the player reports, not [speed]: an audio output that cannot stretch the sound keeps
+                // its own, and a look planned for a slower one would come after the end.
+                val (position, pace) =
                     try {
-                        player?.currentPosition
+                        player?.let { it.currentPosition to it.playbackParams.speed }
                     } catch (_: IllegalStateException) {
                         null
-                    }
-                if (player == null || end == null || position == null) return
-                if (position >= end) reachEnd(player) else main.postDelayed(this, WATCH_MILLIS)
+                    } ?: return
+                if (player == null || end == null) return
+                if (position >= end) reachEnd(player) else main.postDelayed(this, nextLook(end - position, pace))
             }
+
+            /**
+             * When to look at the position again, [left] milliseconds of audio before the end at [pace]: most of
+             * the way there in one sleep, then every [WATCH_MILLIS] as the end nears. Looking every [WATCH_MILLIS]
+             * throughout woke the main thread 25 times a second for as long as a surah played, screen off included.
+             */
+            private fun nextLook(
+                left: Long,
+                pace: Float,
+            ): Long = ((left / pace).toLong() - WATCH_MILLIS).coerceIn(WATCH_MILLIS, LOOK_MILLIS)
         }
 
     override var speed = 1f
@@ -96,6 +108,8 @@ private class AndroidPlayer(
             val player = clip?.takeIf { it.isPlaying } ?: return
             applySpeed(player)
             session?.publish(PlaybackState.STATE_PLAYING, player, speed)
+            // A faster pace reaches the end sooner than the look already planned.
+            watchEnd()
         }
 
     override fun prepare(
@@ -269,6 +283,9 @@ private class AndroidPlayer(
 
         /** Up to this much of the next ayah may be heard before the voice stops; it is mostly the pause between. */
         const val WATCH_MILLIS = 40L
+
+        /** The longest sleep between two looks, which bounds how late a pace or position the plan missed is seen. */
+        const val LOOK_MILLIS = 1_000L
     }
 }
 
