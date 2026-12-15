@@ -371,7 +371,7 @@ Use a production server for the offline checks.
   «وضع التفسير» remembers the chosen books and their order. Choose Quran text alone or several
   books. The manager can download, retry and remove 29 more books from Wahy.
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
-  drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» as the native app. The
+  drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» (the native app now calls this list «الكلمات المعلَّمة») as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
   system they change at once. Escape exits practice. The browser stores personal data locally.
