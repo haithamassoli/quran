@@ -121,7 +121,8 @@ private fun ReadCard(complete: (TourTask) -> Unit) {
             HintBubble(
                 stringResource(if (bars) Res.string.tour_read_hint_search else Res.string.tour_read_hint_page),
                 if (bars) {
-                    Modifier.align(Alignment.TopEnd).padding(top = 60.dp, end = 10.dp)
+                    // Above the toolbar, clear of the top: under the bar it hid the page search as it opened.
+                    Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp)
                 } else {
                     Modifier.align(Alignment.Center)
                 },
