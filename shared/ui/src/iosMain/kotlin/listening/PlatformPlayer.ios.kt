@@ -33,6 +33,7 @@ import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
+import platform.Foundation.NSDate
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
@@ -40,6 +41,8 @@ import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
+import platform.Foundation.dateWithTimeIntervalSinceNow
+import platform.Foundation.distantFuture
 import platform.MediaPlayer.MPMediaItemPropertyArtist
 import platform.MediaPlayer.MPMediaItemPropertyPlaybackDuration
 import platform.MediaPlayer.MPMediaItemPropertyTitle
@@ -78,6 +81,8 @@ private class IosPlayer(
             field = value
             val current = stretch ?: return
             if (current.stage == Stage.PLAYING && !paused) current.audio.rate = value
+            // A faster pace reaches the end sooner than the tick already planned.
+            current.wake()
             publish()
         }
 
@@ -169,6 +174,7 @@ private class IosPlayer(
         if (ready) {
             audio.playImmediatelyAtRate(speed)
             paused = false
+            stretch?.wake()
             publish()
         }
         return ready
@@ -211,6 +217,10 @@ private class IosPlayer(
      * One item and the stretch of it to hear. A timer on the main run loop follows it, as there is no key-value
      * observing here: it starts the stretch once the item can seek, reports it started once the voice is heard, and
      * reports its end once the position reaches it, since AVPlayer has no stop point that can move while it plays.
+     *
+     * The timer ticks every [TICK_SECONDS] while the stretch loads, starts or stalls, and as its end nears. In
+     * between it sleeps ([rest]): ticking throughout woke the main thread 33 times a second for as long as a
+     * recitation was open, paused under the reader or playing with the screen locked.
      */
     private inner class Stretch(
         val audio: AVPlayer,
@@ -241,6 +251,14 @@ private class IosPlayer(
                 }
             // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
             NSRunLoop.mainRunLoop.addTimer(ticker, NSRunLoopCommonModes)
+        }
+
+        /**
+         * Ticks now, ending a rest: the voice resumed, or its pace changed and the rest planned for the old pace is
+         * too long.
+         */
+        fun wake() {
+            ticker.fireDate = NSDate()
         }
 
         fun close() {
@@ -306,10 +324,34 @@ private class IosPlayer(
             val waiting = audio.rate != 0f && audio.timeControlStatus != AVPlayerTimeControlStatusPlaying
             ticks = if (waiting) ticks + 1 else 0
             val end = clip.end
+            val position = CMTimeGetSeconds(audio.currentTime()) * MILLIS
             if (ticks > LOADING_TIMEOUT_TICKS) {
                 fail()
-            } else if (end != null && CMTimeGetSeconds(audio.currentTime()) * MILLIS >= end) {
+            } else if (end != null && position >= end) {
                 reachEnd()
+            } else if (!waiting) {
+                rest(end?.let { (it - position) / MILLIS })
+            }
+        }
+
+        /**
+         * Sleeps until the next tick worth taking. Paused by the reader: until [wake]. Otherwise most of the way to
+         * the end, [left] seconds of audio away, or [REST_SECONDS] while there is no end to watch for (the item's own
+         * end arrives as a notification) or the system holds the voice: then only a stall needs noticing, and one
+         * that starts during a rest is counted from the tick that sees it.
+         */
+        private fun rest(left: Double?) {
+            val rate = audio.rate
+            val seconds =
+                when {
+                    paused && rate == 0f -> null
+                    left == null || rate == 0f -> REST_SECONDS
+                    else -> (left / rate - TICK_SECONDS).coerceAtMost(REST_SECONDS)
+                }
+            if (seconds == null) {
+                ticker.fireDate = NSDate.distantFuture
+            } else if (seconds > TICK_SECONDS) {
+                ticker.fireDate = NSDate.dateWithTimeIntervalSinceNow(seconds)
             }
         }
 
@@ -331,6 +373,9 @@ private class IosPlayer(
 
     private companion object {
         const val TICK_SECONDS = 0.03
+
+        /** The longest rest, which bounds how late a pace or position the plan missed is seen. */
+        const val REST_SECONDS = 1.0
         const val MILLIS = 1000
 
         /** 30 s: a surah streamed on a slow connection, then the seek into it, or a stream that stalls. */
