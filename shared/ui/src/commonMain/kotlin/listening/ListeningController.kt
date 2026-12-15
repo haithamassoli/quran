@@ -152,6 +152,9 @@ internal class ListeningController(
     fun remainingMinutes(): Int? =
         deadline?.let { ceil(-it.elapsedNow().toDouble(DurationUnit.MINUTES)).toInt().coerceAtLeast(0) }
 
+    /** The ayah each surah would start from, for the surah list. Surahs heard to the end are not in it. */
+    fun rememberedAyahs(): Map<Int, Int> = positions.toMap()
+
     fun setBackground(background: ListeningBackground) {
         current = current.copy(background = background)
         save()
