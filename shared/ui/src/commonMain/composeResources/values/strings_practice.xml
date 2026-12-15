@@ -26,7 +26,7 @@
     <string name="practice_pace_longer">زيادة المدة</string>
     <string name="practice_pace_shorter">تقليل المدة</string>
     <string name="practice_by_word">إظهار كلمة كلمة</string>
-    <string name="practice_by_word_summary">يُظهر زرا «＋ الكلمة التالية» و«− أخفِ» كلمة واحدة بدل آية كاملة.</string>
+    <string name="practice_by_word_summary">يجعل «＋ الكلمة التالية» و«− أخفِ» يُظهران ويُخفيان كلمة واحدة بدل آية كاملة. وهو اختيار «آية / كلمة» نفسه بجانبهما.</string>
     <!-- The top row of the mode -->
     <string name="practice_finish">إنهاء</string>
     <string name="practice_title">%1$s · الصفحة %2$s</string>
