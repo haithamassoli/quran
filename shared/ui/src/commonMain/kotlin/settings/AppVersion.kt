@@ -3,7 +3,7 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.runtime.Composable
 
 /**
- * The user-facing version of the installed app ("0.1.0"), shown under «عن التطبيق». It comes from the platform
+ * The user-facing version of the installed app ("1.0.0"), shown under «عن التطبيق». It comes from the platform
  * package (Android `versionName`, iOS `CFBundleShortVersionString`), so it always matches what the store shows.
  */
 @Composable
