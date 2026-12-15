@@ -69,8 +69,10 @@ import com.haithamassoli.aywabayan.ui.resources.listening_reciter
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_card
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_running
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah
+import com.haithamassoli.aywabayan.ui.resources.listening_timer_surah_spoken
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.study_audio_failed
 import kotlinx.coroutines.delay
@@ -250,10 +252,12 @@ private fun SceneActions(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val timer = timerLabels(state, controller)
         SceneTile(
             Res.drawable.ic_moon,
-            timerLabel(state, controller),
+            timer.shown,
             active = state.timer != SleepTimer.OFF,
+            description = timer.spoken,
         ) { open(ListeningSheet.TIMER) }
         SceneTile(
             Res.drawable.ic_download_recitation,
@@ -272,18 +276,47 @@ private fun SceneActions(
     }
 }
 
-/** «مؤقّت النوم», or how long the running one has left: «مؤقّت · ٢٤ د». */
+/** What the timer tile shows, short enough for the tile, and what a screen reader says in full words. */
+private class TimerLabels(
+    val shown: String,
+    val spoken: String,
+)
+
+/**
+ * «مؤقّت النوم», or how long the running one has left: «مؤقّت · ٢٤ د», read out as «مؤقّت النوم، يتبقى ٢٤ دقيقة»
+ * since a screen reader would say the abbreviation as a letter.
+ */
 @Composable
-private fun timerLabel(
+private fun timerLabels(
     state: ListeningState,
     controller: ListeningController,
-): String {
+): TimerLabels {
     val minutes = rememberRemainingMinutes(controller, state.timer)
     return when {
-        state.timer == SleepTimer.OFF -> stringResource(Res.string.listening_timer)
-        state.timer == SleepTimer.END_SURAH -> stringResource(Res.string.listening_timer_surah)
-        minutes == null || minutes == 0 -> stringResource(Res.string.listening_timer_ending)
-        else -> stringResource(Res.string.listening_timer_running, minutes.toArabicIndicDigits())
+        state.timer == SleepTimer.OFF -> {
+            stringResource(Res.string.listening_timer).let { TimerLabels(it, it) }
+        }
+
+        state.timer == SleepTimer.END_SURAH -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_surah),
+                stringResource(Res.string.listening_timer_surah_spoken),
+            )
+        }
+
+        minutes == null || minutes == 0 -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_ending),
+                stringResource(Res.string.listening_timer_ending_spoken),
+            )
+        }
+
+        else -> {
+            TimerLabels(
+                stringResource(Res.string.listening_timer_running, minutes.toArabicIndicDigits()),
+                minutesLeft(minutes),
+            )
+        }
     }
 }
 
@@ -308,12 +341,16 @@ private fun RowScope.SceneTile(
     icon: DrawableResource,
     label: String,
     active: Boolean,
+    description: String = label,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
         shapes = ButtonShapes(RoundedCornerShape(20.dp), RoundedCornerShape(12.dp)),
-        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = TileHeight),
+        modifier =
+            Modifier.weight(1f).fillMaxHeight().heightIn(min = TileHeight).semantics {
+                contentDescription = description
+            },
         colors =
             if (active) {
                 ButtonDefaults.buttonColors(Gold, DeepInk)
@@ -322,7 +359,12 @@ private fun RowScope.SceneTile(
             },
         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // The button says it in full words; the label would be read after them otherwise.
+        Column(
+            Modifier.clearAndSetSemantics {},
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Icon(painterResource(icon), null, Modifier.size(22.dp))
             Text(
                 label,
