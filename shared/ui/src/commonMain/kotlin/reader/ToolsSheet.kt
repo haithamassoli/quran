@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -24,13 +23,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -42,9 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -65,7 +58,6 @@ import com.haithamassoli.aywabayan.ui.resources.listen_title
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_done
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_page
@@ -79,7 +71,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_train
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots
 import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.similar_title
-import com.haithamassoli.aywabayan.ui.resources.study_close
 import com.haithamassoli.aywabayan.ui.resources.tools_quiz
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_review
