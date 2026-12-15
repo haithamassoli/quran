@@ -102,6 +102,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_show
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_show_word
 import com.haithamassoli.aywabayan.ui.resources.practice_slower
+import com.haithamassoli.aywabayan.ui.resources.practice_step_unit
 import com.haithamassoli.aywabayan.ui.resources.practice_tools
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_unit_word
@@ -218,7 +219,10 @@ private fun FittedLabel(
     )
 }
 
-/** آية or كلمة: the same setting as «إظهار كلمة كلمة» in the settings, at hand while stepping. */
+/**
+ * آية or كلمة: the same setting as «إظهار كلمة كلمة» in the settings, at hand while stepping. Each choice is spoken
+ * with the group's name, «خطوة الإظهار: آية», since a bare «آية» does not say what it chooses.
+ */
 @Composable
 private fun StepUnit(practice: Memorization) {
     val byWord = practice.options.byWord
@@ -231,6 +235,8 @@ private fun StepUnit(practice: Memorization) {
     ) {
         listOf(false to Res.string.practice_unit_ayah, true to Res.string.practice_unit_word).forEach { (word, label) ->
             val checked = byWord == word
+            val text = stringResource(label)
+            val name = stringResource(Res.string.practice_step_unit, text)
             ToggleButton(
                 checked = checked,
                 onCheckedChange = { practice.stepByWord(word) },
@@ -238,6 +244,7 @@ private fun StepUnit(practice: Memorization) {
                     Modifier.height(48.dp).widthIn(min = 52.dp).semantics {
                         role = Role.RadioButton
                         selected = checked
+                        contentDescription = name
                     },
                 shapes =
                     if (word) {
@@ -249,12 +256,17 @@ private fun StepUnit(practice: Memorization) {
                     ToggleButtonDefaults.colors(
                         containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        checkedContainerColor = MaterialTheme.colorScheme.inverseSurface,
-                        checkedContentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     ),
                 contentPadding = PaddingValues(horizontal = 10.dp),
             ) {
-                Text(stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized, maxLines = 1)
+                Text(
+                    text,
+                    Modifier.clearAndSetSemantics {},
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                    maxLines = 1,
+                )
             }
         }
     }

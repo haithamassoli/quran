@@ -47,6 +47,7 @@
     <string name="practice_hide_page">أخفِ الصفحة كاملة</string>
     <string name="practice_unit_ayah">آية</string>
     <string name="practice_unit_word">كلمة</string>
+    <string name="practice_step_unit">خطوة الإظهار: %1$s</string>
     <string name="practice_pace_caption">بين كل كلمة وأخرى</string>
     <!-- The floating toolbar -->
     <string name="practice_tools">الأدوات</string>
