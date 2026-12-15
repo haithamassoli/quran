@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -27,7 +29,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -87,16 +88,17 @@ internal fun WordActionsCard(
 ) {
     val word = practice?.choosingColor ?: return
     val anchor = page?.takeIf { it.number == practice.page }?.wordRect(word, geometry) ?: return
-    val margin = with(LocalDensity.current) { POPOVER_MARGIN.roundToPx() }
-    val provider = remember(anchor, margin) { NextToWord(anchor, margin) }
+    val provider = remember(anchor) { NextToWord(anchor) }
     val close = { practice.choosingColor = null }
     Popup(
         popupPositionProvider = provider,
         onDismissRequest = close,
         properties = PopupProperties(focusable = true),
     ) {
+        // The padding is the card's margin from the word and the window's edges: the popup is placed by its outer
+        // size, which the window bounds, so the card can never touch an edge.
         Surface(
-            modifier = Modifier.fadesIn(POPOVER_MARGIN).padding(horizontal = 8.dp).widthIn(max = CardMaxWidth),
+            modifier = Modifier.fadesIn(POPOVER_MARGIN).padding(POPOVER_MARGIN).widthIn(max = CardMaxWidth),
             shape = RoundedCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(1.dp, AyWaBayanThemeTokens.colors.pillBorder),
@@ -123,7 +125,11 @@ private fun WordActions(
             word.ayah.ayah.toArabicIndicDigits(),
             word.word.toArabicIndicDigits(),
         )
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // Landscape or a large text size can make the card taller than the window: it scrolls instead of being cut.
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         WordHeader(text, place, close)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
@@ -210,10 +216,12 @@ private fun WordButtons(
     }
 }
 
-/** Centred over [word] (relative to the page the popup is placed in), kept inside the window. */
-private class NextToWord(
+/**
+ * Centred over [word] (relative to the page the popup is placed in), kept inside the window. The popup's own
+ * padding keeps the card clear of the word and of the edges.
+ */
+internal class NextToWord(
     private val word: IntRect,
-    private val margin: Int,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -222,12 +230,12 @@ private class NextToWord(
         popupContentSize: IntSize,
     ): IntOffset {
         val target = word.translate(anchorBounds.topLeft)
-        val widest = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
-        val x = (target.center.x - popupContentSize.width / 2).coerceIn(margin, widest)
-        val above = target.top - popupContentSize.height - margin
+        val widest = (windowSize.width - popupContentSize.width).coerceAtLeast(0)
+        val x = (target.center.x - popupContentSize.width / 2).coerceIn(0, widest)
+        val above = target.top - popupContentSize.height
         // A card taller than the room on either side of a word in the middle stays on screen, over the page.
-        val lowest = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
-        val y = if (above >= margin) above else (target.bottom + margin).coerceAtMost(lowest)
+        val lowest = (windowSize.height - popupContentSize.height).coerceAtLeast(0)
+        val y = if (above >= 0) above else target.bottom.coerceAtMost(lowest)
         return IntOffset(x, y)
     }
 }
