@@ -89,7 +89,11 @@ internal fun SurahList(
     }
     // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
     Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SurahSearch(field)
+        ListeningSearch(
+            field,
+            stringResource(Res.string.listening_surah_search),
+            stringResource(Res.string.listening_surah_search_hint),
+        )
         LazyColumn(
             state = list,
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -123,9 +127,13 @@ internal fun SurahList(
     }
 }
 
+/** A search field for a long list of the listening mode: surahs or reciters. */
 @Composable
-private fun SurahSearch(field: TextFieldState) {
-    val label = stringResource(Res.string.listening_surah_search)
+internal fun ListeningSearch(
+    field: TextFieldState,
+    label: String,
+    hint: String,
+) {
     val scheme = MaterialTheme.colorScheme
     SearchBarDefaults.InputField(
         textFieldState = field,
@@ -143,7 +151,7 @@ private fun SurahSearch(field: TextFieldState) {
         // The field announces its label, also once the placeholder has gone.
         placeholder = {
             Text(
-                stringResource(Res.string.listening_surah_search_hint),
+                hint,
                 Modifier.clearAndSetSemantics {},
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

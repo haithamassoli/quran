@@ -180,6 +180,10 @@ For development, a bundled database takes precedence over the network for that b
 
 Both sources write a temporary file. Installation checks SQLite integrity (`quick_check`), the read schema and the book's slug before renaming it into place. Tests use synthetic responses and databases and need no network or book files.
 
+#### Reciters
+
+Android and iOS offer 57 Hafs reciters, listed in `shared/core/.../practice/Reciters.kt`; the web keeps the first six. Eleven play one [EveryAyah](https://everyayah.com/data/) file per ayah. The others play the whole-surah files of the [Wahy catalog](https://web.wahy.net/api/catalog), cut at each ayah by the timings the app requests from `web.wahy.net/api/verse-timing/<id>/<surah>` (or `api/timing/<id>/<surah>` for quran.com recordings) and keeps under `recitations/timing/`. A reciter was left out when its files or timings did not cover all 114 surahs and 6,236 ayahs; up to three ayahs of a surah without a time of their own are heard with the ayah before them. Append new reciters, keep the ids: they are saved as the reader's choice and name the download folders. Sizes are measured from the files and shown before a download.
+
 ### Android
 
 ```sh

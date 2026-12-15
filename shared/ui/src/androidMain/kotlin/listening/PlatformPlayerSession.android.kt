@@ -123,6 +123,16 @@ internal class AndroidSession(
         if (service == null) requestService()
     }
 
+    /** The voice went on into the next ayah of the same file: only the title changes. */
+    fun retitle(
+        title: String,
+        player: MediaPlayer,
+        speed: Float,
+    ) {
+        this.title = title
+        publish(PlaybackState.STATE_PLAYING, player, speed)
+    }
+
     fun attach(service: ListeningService) {
         starting = false
         this.service = service

@@ -38,6 +38,8 @@
     <string name="listening_remove_confirm">هل تريد حذف تلاوة %1$s من جهازك؟</string>
     <string name="listening_download_progress">%1$s من %2$s آية</string>
     <string name="listening_download_complete">متاحة دون اتصال</string>
+    <string name="listening_download_size_gb">نحو %1$s غيغابايت</string>
+    <string name="listening_download_size_mb">نحو %1$s ميغابايت</string>
     <string name="listening_download_failed">تعذّر التنزيل. تحقّق من الاتصال والمساحة المتاحة.</string>
     <string name="listening_surahs">قائمة السور</string>
     <string name="listening_surahs_title">السور</string>
@@ -61,6 +63,9 @@
     <string name="listening_ayah">الآية %1$s</string>
     <string name="listening_of">من %1$s</string>
     <string name="listening_reciter">القارئ</string>
+    <string name="listening_reciter_search">ابحث عن قارئ</string>
+    <string name="listening_reciter_search_hint">اسم القارئ</string>
+    <string name="listening_reciter_none">لا يوجد قارئ بهذا الاسم.</string>
     <!-- The reciter card is one button; the screen reader says by itself how to activate it. -->
     <string name="listening_reciter_card">القارئ %1$s، السرعة %2$s</string>
     <string name="listening_speed_hint">تُسمع فورًا بالطبقة نفسها</string>

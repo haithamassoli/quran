@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.practice.Reciter
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +25,7 @@ internal class ListeningStore(
 
     init {
         scope.launch {
-            for (reciter in Reciter.entries) {
+            for (reciter in Reciters.all) {
                 val count = attempt { library.downloaded(reciter.id) }
                 if (reciter !in jobs) publish(reciter, DownloadState(count ?: 0, failed = count == null))
             }

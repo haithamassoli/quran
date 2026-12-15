@@ -51,7 +51,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
@@ -121,7 +120,7 @@ private fun ReciterCard(
     state: ListeningState,
     choose: () -> Unit,
 ) {
-    val name = stringResource(reciterLabel(state.reciter.id))
+    val name = state.reciter.name
     val speed = speedLabel(state.speed)
     val description = stringResource(Res.string.listening_reciter_card, name, speed)
     Button(

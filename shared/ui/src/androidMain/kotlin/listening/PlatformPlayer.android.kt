@@ -10,15 +10,23 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.media.session.PlaybackState
+import android.net.wifi.WifiManager
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
 import org.koin.core.context.GlobalContext
 import java.io.IOException
 
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer =
     AndroidPlayer(GlobalContext.get().get<Context>().applicationContext, remote)
 
-/** The application owns the player. Recreating the activity must not cut a verse or replace the system session. */
+/**
+ * The application owns the player. Recreating the activity must not cut a verse or replace the system session.
+ * An ayah of a surah file is a stretch of it: the player seeks to its start and watches the position for its end,
+ * since MediaPlayer has no stop point of its own.
+ */
 private class AndroidPlayer(
     private val context: Context,
     private val remote: RemoteControls,
@@ -54,9 +62,32 @@ private class AndroidPlayer(
             .getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "AyWaBayan:buffering")
             .apply { setReferenceCounted(false) }
+
+    private val streaming = StreamingLock(context)
+    private val main = Handler(Looper.getMainLooper())
     private var session: AndroidSession? = null
     private var clip: MediaPlayer? = null
     private var failure: (() -> Unit)? = null
+
+    /** The stretch being heard, and what to call at its end. */
+    private var stretch: RecitationClip? = null
+    private var ended: (() -> Unit)? = null
+    private var continued = false
+    private val watch =
+        object : Runnable {
+            override fun run() {
+                val player = clip
+                val end = stretch?.end
+                val position =
+                    try {
+                        player?.currentPosition
+                    } catch (_: IllegalStateException) {
+                        null
+                    }
+                if (player == null || end == null || position == null) return
+                if (position >= end) reachEnd(player) else main.postDelayed(this, WATCH_MILLIS)
+            }
+        }
 
     override var speed = 1f
         set(value) {
@@ -72,9 +103,7 @@ private class AndroidPlayer(
         artist: String,
     ) {
         buffering.acquire(BUFFER_TIMEOUT_MILLIS)
-        clip?.release()
-        clip = null
-        failure = null
+        release()
         if (session == null) {
             ContextCompat.registerReceiver(
                 context,
@@ -88,28 +117,36 @@ private class AndroidPlayer(
     }
 
     override fun play(
-        path: String,
+        clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
         onError: () -> Unit,
     ) {
         failure = onError
+        stretch = clip
+        ended = onEnded
         val player = MediaPlayer()
-        clip = player
+        this.clip = player
+        streaming.hold(clip.source)
         player.setAudioAttributes(attributes)
         player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         player.setOnErrorListener { source, _, _ ->
-            if (source === clip) onError()
+            if (source === this.clip) onError()
             true
         }
         player.setOnCompletionListener {
-            if (it === clip) onEnded()
+            if (it === this.clip) reachEnd(it)
+        }
+        player.setOnSeekCompleteListener {
+            if (it === this.clip && !it.isPlaying) start(it, onStarted)
         }
         player.setOnPreparedListener {
-            if (it === clip) start(it, onStarted)
+            if (it !== this.clip) return@setOnPreparedListener
+            // SEEK_CLOSEST lands on the ayah itself rather than on the sync frame before it.
+            if (clip.start > 0) it.seekTo(clip.start, MediaPlayer.SEEK_CLOSEST) else start(it, onStarted)
         }
         try {
-            player.setDataSource(path)
+            player.setDataSource(clip.source)
             player.prepareAsync()
         } catch (_: IOException) {
             onError()
@@ -120,10 +157,27 @@ private class AndroidPlayer(
         }
     }
 
+    override fun continueTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean {
+        val player = this.clip
+        val previous = stretch
+        if (player == null || previous == null || !clip.follows(previous)) return false
+        stretch = clip.copy(start = previous.end!!)
+        ended = onEnded
+        continued = true
+        session?.retitle(title, player, speed)
+        return true
+    }
+
     override fun pause() {
+        main.removeCallbacks(watch)
         val player = clip
         if (player?.isPlaying == true) player.pause()
         if (buffering.isHeld) buffering.release()
+        streaming.release()
         audio.abandonAudioFocusRequest(focus)
         session?.publish(PlaybackState.STATE_PAUSED, player)
     }
@@ -134,9 +188,7 @@ private class AndroidPlayer(
 
     override fun stop() {
         if (buffering.isHeld) buffering.release()
-        clip?.release()
-        clip = null
-        failure = null
+        release()
         audio.abandonAudioFocusRequest(focus)
         if (session != null) context.unregisterReceiver(headphones)
         session?.close()
@@ -154,6 +206,7 @@ private class AndroidPlayer(
                 try {
                     val granted = ready && audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
                     if (granted) {
+                        stretch?.let { streaming.hold(it.source) }
                         player.start()
                         applySpeed(player)
                     }
@@ -164,11 +217,40 @@ private class AndroidPlayer(
             if (buffering.isHeld) buffering.release()
             if (started) {
                 session?.publish(PlaybackState.STATE_PLAYING, player, speed)
+                watchEnd()
                 onStarted()
             } else {
                 failure?.invoke()
             }
         }
+    }
+
+    private fun watchEnd() {
+        main.removeCallbacks(watch)
+        if (stretch?.end != null) main.post(watch)
+    }
+
+    /** Pauses at the end of the stretch unless the callback carried the voice on into the next one. */
+    private fun reachEnd(player: MediaPlayer) {
+        main.removeCallbacks(watch)
+        continued = false
+        ended?.invoke()
+        if (player !== clip) return
+        if (continued) {
+            watchEnd()
+        } else if (player.isPlaying) {
+            player.pause()
+        }
+    }
+
+    private fun release() {
+        main.removeCallbacks(watch)
+        clip?.release()
+        clip = null
+        failure = null
+        stretch = null
+        ended = null
+        streaming.release()
     }
 
     private fun applySpeed(player: MediaPlayer) {
@@ -184,5 +266,31 @@ private class AndroidPlayer(
 
     private companion object {
         const val BUFFER_TIMEOUT_MILLIS = 100_000L
+
+        /** Up to this much of the next ayah may be heard before the voice stops; it is mostly the pause between. */
+        const val WATCH_MILLIS = 40L
+    }
+}
+
+/**
+ * A streamed surah needs the Wi-Fi radio awake while the screen is off, which a wake lock does not keep: held only
+ * while a stream loads or plays. Android 14 deprecated the mode and ignores it, as it keeps the radio of a
+ * foreground media service awake by itself; earlier versions, down to our minSdk 26, still need it.
+ */
+private class StreamingLock(
+    context: Context,
+) {
+    private val lock =
+        context
+            .getSystemService(WifiManager::class.java)
+            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "AyWaBayan:streaming")
+            .apply { setReferenceCounted(false) }
+
+    fun hold(source: String) {
+        if (source.startsWith("https://")) lock.acquire() else release()
+    }
+
+    fun release() {
+        if (lock.isHeld) lock.release()
     }
 }

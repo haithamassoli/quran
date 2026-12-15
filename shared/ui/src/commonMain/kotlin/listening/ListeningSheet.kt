@@ -35,20 +35,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.reader.reciterLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_aurora
 import com.haithamassoli.aywabayan.ui.resources.listening_background
 import com.haithamassoli.aywabayan.ui.resources.listening_done
-import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
-import com.haithamassoli.aywabayan.ui.resources.listening_download_percent
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
 import com.haithamassoli.aywabayan.ui.resources.listening_dunes
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter
 import com.haithamassoli.aywabayan.ui.resources.listening_sky
 import com.haithamassoli.aywabayan.ui.resources.listening_sky_detail
-import com.haithamassoli.aywabayan.ui.resources.listening_streaming
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs_title
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_15
@@ -283,62 +278,6 @@ private fun TimerStatus(
                 color = colors.secondaryText,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
-    }
-}
-
-/** Each voice with where it comes from: the device, a download under way, or the network. */
-@Composable
-private fun Reciters(
-    state: ListeningState,
-    choose: (Reciter) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(Res.string.listening_reciter),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleSmallEmphasized,
-        )
-        Column(
-            Modifier.selectableGroup(),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-        ) {
-            Reciter.entries.forEachIndexed { index, reciter ->
-                val selected = reciter == state.reciter
-                val name = stringResource(reciterLabel(reciter.id))
-                val source = (state.downloads[reciter] ?: DownloadState()).source()
-                SegmentedListItem(
-                    selected = selected,
-                    onClick = { choose(reciter) },
-                    shapes = ListItemDefaults.segmentedShapes(index, Reciter.entries.size),
-                    leadingContent = { InitialTile(reciterInitial(name), selected) },
-                    trailingContent = { RadioButton(selected, onClick = null) },
-                    supportingContent = {
-                        Text(
-                            when (source) {
-                                VoiceSource.Offline -> {
-                                    stringResource(Res.string.listening_download_complete)
-                                }
-
-                                is VoiceSource.Downloading -> {
-                                    stringResource(
-                                        Res.string.listening_download_percent,
-                                        source.percent.toArabicIndicDigits(),
-                                    )
-                                }
-
-                                VoiceSource.Streaming -> {
-                                    stringResource(Res.string.listening_streaming)
-                                }
-                            },
-                            color = if (source == VoiceSource.Offline) noteAccent(selected) else noteColor(selected),
-                        )
-                    },
-                    colors = optionColors(),
-                ) {
-                    Text(name, style = MaterialTheme.typography.titleMediumEmphasized)
-                }
-            }
         }
     }
 }

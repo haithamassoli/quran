@@ -11,10 +11,14 @@ import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemDidPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemFailedToPlayToEndTimeNotification
 import platform.AVFoundation.AVPlayerItemStatusFailed
+import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
 import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
+import platform.AVFoundation.forwardPlaybackEndTime
 import platform.AVFoundation.pause
 import platform.AVFoundation.play
+import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
+import platform.CoreMedia.CMTimeMake
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSRunLoop
@@ -31,6 +35,7 @@ internal actual fun createWordAudioPlayer(): WordAudioPlayer = AvWordAudioPlayer
  * the item's status turns to failed or loading takes too long. That is how a clip that never starts (offline, a
  * missing file, a stalled network) is noticed; a periodic time observer would not do, as it follows the item's
  * clock, which never moves then. The end of a clip, or a failure while it plays, arrives as an item notification.
+ * A stretch of a longer file waits for the item to be ready, seeks to its start and ends at the item's end time.
  */
 @OptIn(ExperimentalForeignApi::class)
 private class AvWordAudioPlayer : WordAudioPlayer {
@@ -48,7 +53,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
             tearDown()
             mutableState.value = PlaybackState.IDLE
         } else {
-            play(url)
+            play(url, 0, null)
         }
     }
 
@@ -57,10 +62,14 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         mutableState.value = PlaybackState.IDLE
     }
 
-    private fun play(url: String) {
+    override fun play(
+        source: String,
+        start: Long,
+        end: Long?,
+    ) {
         tearDown()
-        currentUrl = url
-        val nsUrl = NSURL.URLWithString(url)
+        currentUrl = source
+        val nsUrl = if (source.startsWith("/")) NSURL.fileURLWithPath(source) else NSURL.URLWithString(source)
         if (nsUrl == null) {
             mutableState.value = PlaybackState.FAILED
             return
@@ -69,6 +78,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
 
         val item = AVPlayerItem(uRL = nsUrl)
+        if (end != null) item.forwardPlaybackEndTime = CMTimeMake(end, MILLIS)
         val player = AVPlayer(playerItem = item)
         this.player = player
         mutableState.value = PlaybackState.LOADING
@@ -85,10 +95,19 @@ private class AvWordAudioPlayer : WordAudioPlayer {
                 mutableState.value = PlaybackState.FAILED
             }
         var polls = 0
+        var seeking = start > 0
         val timer =
             NSTimer.timerWithTimeInterval(POLL_SECONDS, repeats = true) { _ ->
                 polls++
                 when {
+                    // A seek with a completion is only accepted once the item is ready.
+                    seeking && item.status == AVPlayerItemStatusReadyToPlay -> {
+                        seeking = false
+                        player.seekToTime(CMTimeMake(start, MILLIS), CMTimeMake(0, 1), CMTimeMake(0, 1)) { done ->
+                            if (done && this.player === player) player.play()
+                        }
+                    }
+
                     // A stalled network keeps the player waiting with no error; give up as MediaPlayer would.
                     item.status == AVPlayerItemStatusFailed || polls > LOADING_TIMEOUT_POLLS -> {
                         tearDown()
@@ -106,7 +125,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
         // The common modes keep the timer firing while UIKit tracks a touch, where the default mode pauses it.
         NSRunLoop.mainRunLoop.addTimer(timer, NSRunLoopCommonModes)
         pollTimer = timer
-        player.play()
+        if (!seeking) player.play()
     }
 
     private fun tearDown() {
@@ -121,6 +140,7 @@ private class AvWordAudioPlayer : WordAudioPlayer {
 
     private companion object {
         const val POLL_SECONDS = 0.1
+        const val MILLIS = 1000
 
         /** 15 s of loading: far more than a one-second clip needs on a working connection. */
         const val LOADING_TIMEOUT_POLLS = 150

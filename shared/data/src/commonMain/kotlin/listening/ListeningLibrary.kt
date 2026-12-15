@@ -6,8 +6,12 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.practice.AyahSpan
+import com.haithamassoli.aywabayan.core.practice.RecitationAudio
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.recitationUrl
-import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.core.practice.surahUrl
+import com.haithamassoli.aywabayan.core.practice.timingUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
@@ -34,39 +38,66 @@ data class ListeningPreferences(
     val speed: Int = 100,
 )
 
+/**
+ * A stretch of one recording: [source] is a local path or an HTTPS address, played from [start] to [end] in
+ * milliseconds, or to the end of the file when [end] is null.
+ */
+data class RecitationClip(
+    val source: String,
+    val start: Long = 0,
+    val end: Long? = null,
+)
+
 interface ListeningLibrary {
     suspend fun restore(): ListeningPreferences
 
     suspend fun save(preferences: ListeningPreferences)
 
+    /** How many ayahs of this reciter play without a connection. */
     suspend fun downloaded(reciter: String): Int
 
     suspend fun remove(reciter: String)
 
+    /** [progress] counts ayahs, the same for a reciter with a file per ayah and one with a file per surah. */
     suspend fun download(
         reciter: String,
         progress: suspend (Int) -> Unit,
     )
 
+    /**
+     * The ayah, ready to start at once: a file per ayah is fetched to the device first, and a surah file is streamed
+     * unless it was downloaded.
+     */
     suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ): String
+    ): RecitationClip
+
+    /** The ayah without fetching its audio: from the device when it is there, from the network otherwise. */
+    suspend fun stream(
+        reciter: String,
+        key: AyahKey,
+    ): RecitationClip
 }
 
 /**
  * Persistent downloads are isolated from the bounded recent list. A partial download consists of ordinary
- * playable ayahs, so resuming after a restart only needs a directory listing, never a second progress database.
+ * playable ayahs or surahs, so resuming after a restart only needs a directory listing, never a second progress
+ * database. Each kind of recording keeps its own files: [AyahRecitations] one per ayah, [SurahRecitations] one per
+ * surah with its timings.
  */
 internal class DiskListeningLibrary(
     private val settings: DataStore<Preferences>,
     private val directory: suspend () -> String,
-    private val fetch: suspend (String) -> ByteArray = ::fetchClip,
+    fetch: suspend (String) -> ByteArray = ::fetchClip,
+    fetchTiming: suspend (String) -> String = ::fetchText,
+    fetchSurah: suspend (String, Path) -> Unit = ::fetchFile,
 ) : ListeningLibrary {
-    private val files = FileSystem.SYSTEM
     private val disk = Mutex()
+    private val root = suspend { directory().toPath() }
+    private val ayahs = AyahRecitations(disk, root, fetch)
+    private val surahs = SurahRecitations(disk, root, fetchTiming, fetchSurah)
     private val preferenceKey = stringPreferencesKey("listening")
-    private val recent = linkedSetOf<Path>()
 
     override suspend fun restore(): ListeningPreferences =
         try {
@@ -84,120 +115,69 @@ internal class DiskListeningLibrary(
 
     override suspend fun downloaded(reciter: String): Int =
         withContext(Dispatchers.IO) {
-            disk.withLock { recordings(reciter).size }
+            when (Reciters.require(reciter).audio) {
+                is RecitationAudio.PerAyah -> ayahs.downloaded(reciter)
+                is RecitationAudio.PerSurah -> surahs.downloaded(reciter)
+            }
         }
 
+    /** The timings stay: they are small, and streaming the surahs again needs them. */
     override suspend fun remove(reciter: String) =
         withContext(Dispatchers.IO) {
-            disk.withLock { files.deleteRecursively(folder(reciter)) }
+            disk.withLock { FileSystem.SYSTEM.deleteRecursively(root() / Reciters.require(reciter).id) }
         }
 
     override suspend fun download(
         reciter: String,
         progress: suspend (Int) -> Unit,
     ) = withContext(Dispatchers.IO) {
-        val saved = disk.withLock { recordings(reciter) }
-        var count = saved.size
-        progress(count)
-        for (surah in Surahs.all) {
-            for (ayah in 1..surah.ayahCount) {
-                currentCoroutineContext().ensureActive()
-                val key = AyahKey(surah.number, ayah)
-                if (filename(key) !in saved) {
-                    clip(reciter, key, pin = true)
-                    progress(++count)
-                }
-            }
+        when (val audio = Reciters.require(reciter).audio) {
+            is RecitationAudio.PerAyah -> ayahs.download(reciter, progress)
+            is RecitationAudio.PerSurah -> surahs.download(reciter, audio, progress)
         }
     }
 
-    /** Fetch outside the disk lock so a full download never blocks playback on a slow connection. */
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ) = clip(reciter, key, pin = false)
+    ) = withContext(Dispatchers.IO) {
+        when (val audio = Reciters.require(reciter).audio) {
+            is RecitationAudio.PerAyah -> RecitationClip(ayahs.clip(reciter, key, pin = false))
+            is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)
+        }
+    }
 
-    private suspend fun clip(
+    override suspend fun stream(
         reciter: String,
         key: AyahKey,
-        pin: Boolean,
-    ): String =
+    ): RecitationClip =
         withContext(Dispatchers.IO) {
-            val target = folder(reciter) / filename(key)
-            val cached = target.parent!!.parent!! / "recent" / "$reciter-${filename(key)}"
-            val existing =
-                disk.withLock {
-                    when {
-                        files.exists(target) -> {
-                            target
-                        }
-
-                        !files.exists(cached) -> {
-                            null
-                        }
-
-                        pin -> {
-                            // Keep the path stable for a player that may still be opening it.
-                            write(target, files.read(cached) { readByteArray() })
-                            target
-                        }
-
-                        else -> {
-                            cached.also { remember(it) }
-                        }
-                    }
-                }
-            if (existing != null) return@withContext existing.toString()
-            val audio = fetch(recitationUrl(reciter, key.surah, key.ayah))
-            currentCoroutineContext().ensureActive()
-            disk.withLock {
-                val path = if (pin) target else cached
-                if (!files.exists(path)) write(path, audio)
-                if (!pin) remember(path)
-                path.toString()
+            when (val audio = Reciters.require(reciter).audio) {
+                is RecitationAudio.PerAyah -> ayahs.stream(reciter, key)
+                is RecitationAudio.PerSurah -> surahs.clip(reciter, audio, key)
             }
         }
+}
 
-    private fun remember(path: Path) {
-        if (recent.isEmpty()) {
-            recent += files.list(path.parent!!).sortedBy { files.metadata(it).lastModifiedAtMillis }
-        }
-        recent.remove(path)
-        recent.add(path)
-        while (recent.size > RECENT_LIMIT) {
-            val oldest = recent.first()
-            files.delete(oldest)
-            recent.remove(oldest)
-        }
-    }
-
-    private fun write(
-        path: Path,
-        audio: ByteArray,
-    ) {
-        files.createDirectories(path.parent!!)
-        val temp = path.parent!! / "incoming.tmp"
-        try {
-            files.write(temp) { write(audio) }
-            files.atomicMove(temp, path)
-        } finally {
-            files.delete(temp)
-        }
-    }
-
-    private suspend fun recordings(reciter: String): Set<String> =
-        files.listOrNull(folder(reciter)).orEmpty().mapNotNullTo(mutableSetOf()) {
-            it.name.takeIf { name -> name.endsWith(".mp3") }
-        }
-
-    private suspend fun folder(reciter: String): Path {
-        require(reciter in reciterIds())
-        return directory().toPath() / reciter
-    }
-
-    private companion object {
-        const val RECENT_LIMIT = 100
+/** Writes through a temporary file, so a reader never finds half of one. */
+internal fun FileSystem.writeAtomically(
+    path: Path,
+    bytes: ByteArray,
+) {
+    createDirectories(path.parent!!)
+    val temp = path.parent!! / "incoming.tmp"
+    try {
+        write(temp) { write(bytes) }
+        atomicMove(temp, path)
+    } finally {
+        delete(temp)
     }
 }
 
-private fun filename(key: AyahKey) = "${key.surah}-${key.ayah}.mp3"
+/** A damaged copy on disk is fetched again rather than failing the ayah. */
+internal inline fun <T> runCatchingIo(block: () -> T): T? =
+    try {
+        block()
+    } catch (_: IOException) {
+        null
+    }

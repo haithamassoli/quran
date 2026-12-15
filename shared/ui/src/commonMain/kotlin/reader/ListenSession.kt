@@ -4,9 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.haithamassoli.aywabayan.core.practice.recitationUrl
-import com.haithamassoli.aywabayan.core.practice.reciterIds
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.repeatStep
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import com.haithamassoli.aywabayan.ui.listening.attempt
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import kotlinx.coroutines.delay
@@ -17,7 +19,7 @@ import kotlin.time.Duration.Companion.seconds
 
 internal data class ListenOptions(
     val passage: Passage,
-    val reciter: String = reciterIds().first(),
+    val reciter: String = Reciters.all.first().id,
     val each: Int = 3,
     val rounds: Int = 1,
     val gap: Int = 2,
@@ -25,8 +27,9 @@ internal data class ListenOptions(
 )
 
 /**
- * One streaming clip per step. The effect running play() owns that player, including cancellation on pause,
- * background or dismissal. An interrupted clip resumes at its start so we never skip an unheard ayah.
+ * One clip per step: an ayah's own file, or its stretch of the surah's file. The effect running play() owns that
+ * player, including cancellation on pause, background or dismissal. An interrupted clip resumes at its start so we
+ * never skip an unheard ayah.
  */
 internal class ListenSession(
     val options: ListenOptions,
@@ -41,12 +44,22 @@ internal class ListenSession(
     var loading by mutableStateOf(false)
         private set
 
-    suspend fun play(create: () -> WordAudioPlayer) {
+    suspend fun play(
+        create: () -> WordAudioPlayer,
+        resolve: suspend (String, AyahKey) -> RecitationClip,
+    ) {
         failed = false
         while (!paused) {
             val current = step ?: return
-            val url = recitationUrl(options.reciter, options.passage.surah, current.ayah)
-            if (!stream(create(), url)) {
+            loading = true
+            // Cancelled while the timings load (a pause, the app in the background): loading must not outlive it.
+            val clip =
+                try {
+                    attempt { resolve(options.reciter, AyahKey(options.passage.surah, current.ayah)) }
+                } finally {
+                    loading = false
+                }
+            if (clip == null || !stream(create(), clip)) {
                 failed = true
                 paused = true
                 break
@@ -63,11 +76,11 @@ internal class ListenSession(
 
     private suspend fun stream(
         player: WordAudioPlayer,
-        url: String,
+        clip: RecitationClip,
     ): Boolean {
         loading = true
         try {
-            player.toggle(url)
+            player.play(clip.source, clip.start, clip.end)
             // A terminal callback may arrive before a collector sees PLAYING on a very short ayah.
             val result =
                 withTimeoutOrNull(LOAD_TIMEOUT) { player.state.first { it != PlaybackState.LOADING } }

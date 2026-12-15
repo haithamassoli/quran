@@ -8,11 +8,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 internal class FakeWordAudioPlayer : WordAudioPlayer {
     override val state = MutableStateFlow(PlaybackState.IDLE)
     val toggled = mutableListOf<String>()
+
+    /** Where each stretch played from [play] starts and ends. */
+    val stretches = mutableListOf<Pair<Long, Long?>>()
     var released = false
         private set
 
     override fun toggle(url: String) {
         toggled += url
+    }
+
+    override fun play(
+        source: String,
+        start: Long,
+        end: Long?,
+    ) {
+        toggled += source
+        stretches += start to end
     }
 
     override fun release() {

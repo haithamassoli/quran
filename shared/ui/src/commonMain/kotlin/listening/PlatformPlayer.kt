@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import com.haithamassoli.aywabayan.data.listening.RecitationClip
+
 /** System commands and the in-app buttons share one playback cursor. All callbacks run on main. */
 internal interface RemoteControls {
     fun play()
@@ -20,18 +22,40 @@ internal interface PlatformPlayer {
         artist: String,
     )
 
+    /**
+     * Plays [clip] from its start. At its end the player calls [onEnded] and pauses, unless [onEnded] carried the
+     * voice on with [continueTo].
+     */
     fun play(
-        path: String,
+        clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
         onError: () -> Unit,
     )
+
+    /**
+     * Call from an [onEnded]: when [clip] starts where the one just heard ends, in the same file, the voice goes on
+     * into it with no gap and this returns true. Otherwise nothing changes and the caller plays [clip] itself.
+     */
+    fun continueTo(
+        clip: RecitationClip,
+        title: String,
+        onEnded: () -> Unit,
+    ): Boolean
 
     fun pause()
 
     fun resume()
 
     fun stop()
+}
+
+/** How far apart two stretches of one file may be and still be heard as one: Quran.com leaves short gaps. */
+internal const val CONTINUOUS_MILLIS = 1_000L
+
+internal fun RecitationClip.follows(previous: RecitationClip): Boolean {
+    val end = previous.end ?: return false
+    return source == previous.source && start in end - CONTINUOUS_MILLIS..end + CONTINUOUS_MILLIS
 }
 
 internal expect fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer

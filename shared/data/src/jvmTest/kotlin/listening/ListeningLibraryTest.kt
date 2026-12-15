@@ -1,7 +1,13 @@
 package com.haithamassoli.aywabayan.data.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.core.practice.RecitationAudio
+import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.core.practice.SurahTiming
+import com.haithamassoli.aywabayan.core.practice.surahUrl
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -32,10 +38,10 @@ class ListeningLibraryTest {
                 var online = true
 
                 fun open() =
-                    DiskListeningLibrary(settings, { root.path }) { url ->
+                    DiskListeningLibrary(settings, { root.path }, fetch = { url ->
                         check(online && fetched.add(url))
                         url.encodeToByteArray()
-                    }
+                    })
                 val library = open()
                 val saved = ListeningPreferences(2, mapOf(1 to 4, 2 to 23), "husary", "INK", speed = 150)
                 library.save(saved)
@@ -50,7 +56,7 @@ class ListeningLibraryTest {
                 assertEquals(TOTAL_AYAHS, fetched.size)
                 assertEquals(TOTAL_AYAHS, restarted.downloaded("husary"))
                 online = false
-                val path = restarted.clip("husary", AyahKey(114, 6))
+                val path = restarted.clip("husary", AyahKey(114, 6)).source
                 assertTrue(File(path).readText().endsWith("114006.mp3"))
                 restarted.remove("husary")
                 assertEquals(0, restarted.downloaded("husary"))
@@ -65,10 +71,10 @@ class ListeningLibraryTest {
             val root = createTempDirectory().toFile()
             try {
                 val settings = createSettingsDataStore { File(root, "listening.preferences_pb").path }
-                val library = DiskListeningLibrary(settings, { root.path }) { it.encodeToByteArray() }
-                val first = library.clip("husary", AyahKey(2, 1))
+                val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+                val first = library.clip("husary", AyahKey(2, 1)).source
                 for (ayah in 2..100) library.clip("husary", AyahKey(2, ayah))
-                val other = library.clip("alafasy", AyahKey(2, 1))
+                val other = library.clip("alafasy", AyahKey(2, 1)).source
                 assertFalse(File(first).exists())
                 assertTrue(File(other).readText().contains("Alafasy"))
                 assertEquals(100, File(root, "recent").list()?.size)
@@ -77,4 +83,130 @@ class ListeningLibraryTest {
                 root.deleteRecursively()
             }
         }
+
+    @Test
+    fun aSurahFileIsStreamedWithTheStretchOfTheAyahUntilItIsDownloaded() =
+        runTest {
+            val root = createTempDirectory().toFile()
+            try {
+                val settings = createSettingsDataStore { File(root, "listening.preferences_pb").path }
+                val timings = mutableListOf<String>()
+                val surahs = mutableListOf<String>()
+                var online = true
+
+                fun open() =
+                    DiskListeningLibrary(
+                        settings,
+                        { root.path },
+                        fetch = { error("No file per ayah: $it") },
+                        fetchTiming = { url ->
+                            check(online)
+                            timings += url
+                            wahyTiming(Surahs.all[url.substringAfterLast('/').toInt() - 1].ayahCount)
+                        },
+                        fetchSurah = { url, target ->
+                            check(online)
+                            surahs += url
+                            if (surahs.size == 3) throw IOException("Disconnected")
+                            target.toFile().apply { parentFile.mkdirs() }.writeText(url)
+                        },
+                    )
+                val library = open()
+                val reciter = Reciters.all.first { it.audio is RecitationAudio.PerSurah }
+                val audio = reciter.audio as RecitationAudio.PerSurah
+
+                val streamed = library.clip(reciter.id, AyahKey(2, 3))
+                assertEquals(RecitationClip(surahUrl(audio, 2), 3_000, 4_000), streamed)
+                library.clip(reciter.id, AyahKey(2, 4))
+                assertEquals(1, timings.size, "One surah's timings serve all its ayahs")
+
+                assertFailsWith<IOException> { library.download(reciter.id) {} }
+                val restarted = open()
+                assertEquals(7 + 286, restarted.downloaded(reciter.id))
+                var progress = 0
+                restarted.download(reciter.id) { progress = it }
+                assertEquals(TOTAL_AYAHS, progress)
+                assertEquals(TOTAL_SURAHS + 1, surahs.size)
+                assertEquals(TOTAL_SURAHS, timings.size, "Timings already on the device are not fetched again")
+
+                online = false
+                val offline = restarted.stream(reciter.id, AyahKey(114, 6))
+                assertEquals(6_000L to null, offline.start to offline.end)
+                assertTrue(File(offline.source).readText().endsWith("114.mp3"))
+                restarted.remove(reciter.id)
+                assertEquals(0, restarted.downloaded(reciter.id))
+                // The timings stay: streaming needs them too.
+                online = true
+                assertTrue(restarted.stream(reciter.id, AyahKey(114, 6)).source.startsWith("https://"))
+                assertEquals(TOTAL_SURAHS, timings.size)
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+
+    @Test
+    fun anAyahOfAPerAyahReciterIsStreamedUnlessItIsOnTheDevice() =
+        runTest {
+            val root = createTempDirectory().toFile()
+            try {
+                val settings = createSettingsDataStore { File(root, "listening.preferences_pb").path }
+                val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+                assertEquals(
+                    "https://everyayah.com/data/Husary_128kbps/002001.mp3",
+                    library.stream("husary", AyahKey(2, 1)).source,
+                )
+                library.clip("husary", AyahKey(2, 1))
+                assertTrue(File(library.stream("husary", AyahKey(2, 1)).source).exists())
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+
+    @Test
+    fun timingsBecomeOneStretchPerAyah() {
+        val wahy = """{"ayas":[[1,10700],[2,16838],[3,22604]],"start":5000,"end":null}"""
+        assertEquals(
+            listOf(5_000L to 16_838L, 16_838L to 22_604L, 22_604L to null),
+            parseTiming(SurahTiming.Wahy(85), wahy, 3).map { it.start to it.end },
+        )
+        val quranCom = """{"url":"x","ayas":[[1,0,4370,1,[[1,0,1040]]],[2,4370,9680,5,[]]]}"""
+        assertEquals(
+            listOf(0L to 4_370L, 4_370L to 9_680L),
+            parseTiming(SurahTiming.QuranCom(2), quranCom, 2).map { it.start to it.end },
+        )
+    }
+
+    @Test
+    fun anAyahMissingFromTheTimingsIsHeardWithTheOneBefore() {
+        val text = """{"ayas":[[1,0],[2,100],[4,300]],"start":null,"end":500}"""
+        val spans = parseTiming(SurahTiming.Wahy(17), text, 5).map { it.start to it.end }
+        assertEquals(listOf(0L to 100L, 100L to 300L, 100L to 300L, 300L to 500L, 300L to 500L), spans)
+        // Quran.com's last timed ayah ends where its own words end, before the skipped one: run to the file's end.
+        val quranCom = """{"url":"x","ayas":[[1,0,4370,1,[]],[2,4370,9680,5,[]]]}"""
+        assertEquals(
+            listOf(0L to 4_370L, 4_370L to null, 4_370L to null),
+            parseTiming(SurahTiming.QuranCom(2), quranCom, 3).map { it.start to it.end },
+        )
+    }
+
+    @Test
+    fun timingsOfAnotherSurahOrOutOfOrderAreRefused() {
+        val refused =
+            listOf(
+                """<html>""",
+                """{"ayas":[[2,0],[3,100]]}""",
+                """{"ayas":[[1,0],[1,100]]}""",
+                """{"ayas":[[1,0],[2,100],[3,50]]}""",
+                """{"ayas":[[1,0],[2,100],[9,200]]}""",
+                """{"ayas":[[1,0]]}""",
+                """{"ayas":[[1,"a"]]}""",
+            )
+        for (text in refused) {
+            assertFailsWith<okio.IOException>(text) { parseTiming(SurahTiming.Wahy(17), text, 8) }
+        }
+    }
 }
+
+/** Wahy's own alignment of a surah where each ayah lasts a second. */
+private fun wahyTiming(ayahs: Int) =
+    (1..ayahs).joinToString(",", """{"ayas":[""", """],"start":null,"end":null}""") { "[$it,${it * 1000}]" }

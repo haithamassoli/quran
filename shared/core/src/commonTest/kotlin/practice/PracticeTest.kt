@@ -9,17 +9,6 @@ import kotlin.test.assertTrue
 
 class PracticeTest {
     @Test
-    fun recordingsOnlyUseKnownDirectoriesAndRealVerses() {
-        assertEquals(6, reciterIds().distinct().size)
-        for (id in reciterIds()) {
-            assertTrue(recitationUrl(id, 2, 5).endsWith("/002005.mp3"))
-            assertTrue(recitationUrl(id, 114, 6).endsWith("/114006.mp3"))
-        }
-        assertFailsWith<IllegalArgumentException> { recitationUrl("husary", 114, 7) }
-        assertFailsWith<NoSuchElementException> { recitationUrl("../", 2, 5) }
-    }
-
-    @Test
     fun fadingTracksEachVerseAcrossRounds() {
         val items = (0..8).mapNotNull { repeatStep(4, 5, 2, 2, it) }
         assertEquals(listOf(4, 4, 5, 5, 4, 4, 5, 5), items.map { it.ayah })
