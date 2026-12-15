@@ -12,6 +12,9 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
  * The colour system follows the Ayah app (com.ayah 7.8.2, res/values/colors.xml and values-night/colors.xml).
  * Material roles are mapped by function, not by Material's tonal rules; mushaf-specific colours live in
  * [AyahColors]. Mapping notes: ayahapp-re/specs/02-chrome-ui.md §1.
+ *
+ * Secondary text departs from Ayah on purpose: its brown (#8C6B46) read at 4.1:1 on the bars and its translucent grey
+ * at 2.6:1 in the dark theme, under WCAG's 4.5:1. #765632 and #9AA0AA pass on every background the app draws them on.
  */
 
 /** Ayah-specific colours that have no Material role. Read them through [AyWaBayanThemeTokens.colors]. */
@@ -83,7 +86,7 @@ internal val LightAyahColors =
         text = Color(0xFF40280D),
         textLegacy = Color(0xFF4D3322),
         main = Color(0xFF000000),
-        secondaryText = Color(0xFF8C6B46),
+        secondaryText = Color(0xFF765632),
         tertiaryText = Color(0xFFBEA88F),
         searchHint = Color(0xFFB3ADA6),
         redText = Color(0xFFB02125),
@@ -123,7 +126,7 @@ internal val DarkAyahColors =
         text = Color(0xFFD7DAE0),
         textLegacy = Color(0xFFD7DAE0),
         main = Color(0xFFFFFFFF),
-        secondaryText = Color(0x9B8A8F99),
+        secondaryText = Color(0xFF9AA0AA),
         tertiaryText = Color(0xFF5A5E66),
         searchHint = Color(0xFF646973),
         redText = Color(0xFFFF7376),
@@ -176,7 +179,7 @@ internal val LightColors: ColorScheme =
         surface = Color(0xFFFEF9F1),
         onSurface = Color(0xFF40280D),
         surfaceVariant = Color(0xFFE0D5C8),
-        onSurfaceVariant = Color(0xFF8C6B46),
+        onSurfaceVariant = Color(0xFF765632),
         surfaceTint = Color.Transparent,
         surfaceBright = Color(0xFFFFF9F2),
         surfaceDim = Color(0xFFE4D8CA),
@@ -214,7 +217,7 @@ internal val DarkColors: ColorScheme =
         surface = Color(0xFF1B1B1D),
         onSurface = Color(0xFFD7DAE0),
         surfaceVariant = Color(0xFF39393C),
-        onSurfaceVariant = Color(0x9B8A8F99),
+        onSurfaceVariant = Color(0xFF9AA0AA),
         surfaceTint = Color.Transparent,
         surfaceBright = Color(0xFF19191B),
         surfaceDim = Color(0xFF3A3A3D),
