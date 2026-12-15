@@ -303,9 +303,10 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق». A row's chevron or switch stays
-  centred on it when its summary wraps. Every dropdown (city, calculation method, adhan sound, reading mode) marks
-  the chosen item the same way: the accent's light container and a check.
+  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق», which shows the app icon «آي»
+  beside the name and version. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
+  (city, calculation method, adhan sound, reading mode) marks the chosen item the same way: the accent's light
+  container and a check.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
   clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
   method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
