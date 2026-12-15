@@ -58,11 +58,10 @@
     <string name="practice_train">تدرّب</string>
     <string name="practice_revise">راجع</string>
     <string name="practice_this_page">هذه الصفحة</string>
-    <string name="practice_daily_done">أتممت %1$s من %2$s</string>
     <string name="practice_daily_next">أتممت %1$s من %2$s · التالي: %3$s، الصفحة %4$s</string>
     <string name="practice_daily_complete">أتممت ورد اليوم كله</string>
-    <string name="practice_daily_begin">ابدأ خطة</string>
-    <string name="practice_daily_begin_hint">حفظ جديد ومراجعة كل يوم</string>
+    <string name="practice_daily_begin">ابدأ خطة · حفظ جديد ومراجعة كل يوم</string>
+    <string name="practice_weak_badge">%1$s للمراجعة</string>
     <plurals name="practice_marked_words">
         <item quantity="zero">لا كلمات</item>
         <item quantity="one">كلمة واحدة</item>

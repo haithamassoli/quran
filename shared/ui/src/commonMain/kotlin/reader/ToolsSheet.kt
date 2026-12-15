@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.daily_empty
 import com.haithamassoli.aywabayan.ui.resources.daily_far
 import com.haithamassoli.aywabayan.ui.resources.daily_fresh
 import com.haithamassoli.aywabayan.ui.resources.daily_near
@@ -56,7 +57,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_similar
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.listen_title
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin_hint
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
@@ -302,9 +302,12 @@ private fun dailyLine(progress: DailyProgress?): String {
     val next = progress?.next
     return when {
         progress == null -> {
-            "${stringResource(
-                Res.string.practice_daily_begin,
-            )} · ${stringResource(Res.string.practice_daily_begin_hint)}"
+            stringResource(Res.string.practice_daily_begin)
+        }
+
+        // A plan whose schedule has run out has nothing for today: say what the plan's sheet says.
+        progress.total == 0 -> {
+            stringResource(Res.string.daily_empty)
         }
 
         next == null -> {
