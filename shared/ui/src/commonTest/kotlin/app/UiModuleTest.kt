@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
+import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
@@ -17,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPackFiles
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
@@ -38,6 +40,7 @@ internal class UiModuleTest : MainDispatcherTest() {
                 module {
                     single<BookmarkRepository> { FakeBookmarkRepository() }
                     single<ReadingHistoryRepository> { FakeReadingHistoryRepository() }
+                    single<SavedAyahRepository> { FakeSavedAyahRepository() }
                     single<SettingsRepository> { FakeSettingsRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
                     single<SearchRepository> { FakeSearchRepository() }

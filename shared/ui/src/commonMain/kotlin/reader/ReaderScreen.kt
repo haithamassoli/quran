@@ -308,6 +308,7 @@ val readerModule: Module =
                 initialPage = params.getOrNull<Int>(),
                 mushaf = get(),
                 bookmarks = get(),
+                saved = get(),
                 settings = get(),
                 history = get(),
                 logger = get(),

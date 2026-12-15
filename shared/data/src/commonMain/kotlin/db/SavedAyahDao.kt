@@ -22,6 +22,9 @@ internal interface SavedAyahDao {
     @Query("SELECT * FROM saved_ayahs WHERE isNote = :notes ORDER BY updatedAt DESC, surah, ayah")
     fun observeAll(notes: Boolean): Flow<List<SavedAyahEntity>>
 
+    @Query("SELECT * FROM saved_ayahs")
+    fun observeEverything(): Flow<List<SavedAyahEntity>>
+
     @Query("SELECT * FROM saved_ayahs WHERE surah = :surah AND ayah = :ayah")
     fun observe(
         surah: Int,

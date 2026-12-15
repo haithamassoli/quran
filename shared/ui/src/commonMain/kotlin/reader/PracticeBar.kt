@@ -48,7 +48,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_finish
@@ -193,7 +193,7 @@ internal fun PracticeTopRow(
             shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.size(48.dp),
         ) {
-            Icon(painterResource(Res.drawable.ic_reader_index), stringResource(Res.string.practice_index))
+            Icon(painterResource(Res.drawable.ic_index), stringResource(Res.string.practice_index))
         }
     }
 }

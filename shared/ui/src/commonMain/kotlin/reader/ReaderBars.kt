@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
+import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
@@ -86,7 +86,7 @@ internal fun ReaderTopBar(
                     // The title is text: it gets the app's direction back from the left-to-right row.
                     CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
                 }
-                BarButton(Res.drawable.ic_reader_index, Res.string.reader_open_index, onOpenIndex)
+                BarButton(Res.drawable.ic_index, Res.string.reader_open_index, onOpenIndex)
             }
         }
     }

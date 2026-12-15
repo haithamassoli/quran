@@ -76,8 +76,10 @@ progress ring and Arabic percentage show determinate progress.
 ### Screens
 
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
-  bars. Bookmarked ayahs are tinted in their bookmark's colour; with «التفصيل الموضوعي» on (the default), the
-  topics of a page are shaded in turn.
+  bars. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
+  wins over both, and a note over a star. With «التفصيل الموضوعي» on (the default), the topics of a page are shaded
+  in turn.
   Choose «عمودية» under «العرض» › «حركة الصفحات» («التمرير العمودي» in the settings is the same choice) for
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
   resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
@@ -254,7 +256,8 @@ progress ring and Arabic percentage show determinate progress.
   the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
   settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. Four tabs with icons sit at its top:
+  in from the right over a dark scrim and closes once a row is chosen. Its button and the «السور» tab share one list
+  icon, bullets on the right. Four tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
@@ -273,8 +276,8 @@ progress ring and Arabic percentage show determinate progress.
   number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
-  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah. Placing a
-  bookmark closes the sheet and tints the ayah.
+  («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah; the star is outlined
+  until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
@@ -292,7 +295,9 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق».
+  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق». A row's chevron or switch stays
+  centred on it when its summary wraps. Every dropdown (city, calculation method, adhan sound, reading mode) marks
+  the chosen item the same way: the accent's light container and a check.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
   clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
   method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s

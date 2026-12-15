@@ -68,6 +68,13 @@ data class AyahColors(
     val bookmarkBlue: BookmarkSwatch,
     val bookmarkOrange: BookmarkSwatch,
     val bookmarkPurple: BookmarkSwatch,
+    /**
+     * A favorite ayah: its star on the marker and its background. Its own swatch, not one of the six bookmark colours;
+     * a bookmark of a close colour still differs by the symbol on its marker.
+     */
+    val favorite: BookmarkSwatch,
+    /** An ayah with a note: the note symbol on its marker and its background. */
+    val note: BookmarkSwatch,
     /** Whether these are the dark-theme colours (pick `*_night` ornaments). */
     val isDark: Boolean,
 )
@@ -116,6 +123,8 @@ internal val LightAyahColors =
         bookmarkBlue = BookmarkSwatch(Color(0xFF0085CC), Color(0xFFD5EAF5)),
         bookmarkOrange = BookmarkSwatch(Color(0xFFDB6913), Color(0xFFFFE1BF)),
         bookmarkPurple = BookmarkSwatch(Color(0xFF942297), Color(0xFFF7DFEE)),
+        favorite = BookmarkSwatch(Color(0xFFE08A00), Color(0xFFFBEACB)),
+        note = BookmarkSwatch(Color(0xFF1F7A8C), Color(0xFFDCEDEF)),
         isDark = false,
     )
 
@@ -156,6 +165,8 @@ internal val DarkAyahColors =
         bookmarkBlue = BookmarkSwatch(Color(0xFF09A8FF), Color(0xFF213845)),
         bookmarkOrange = BookmarkSwatch(Color(0xFFF7821B), Color(0xFF423220)),
         bookmarkPurple = BookmarkSwatch(Color(0xFFA550A6), Color(0xFF422E3E)),
+        favorite = BookmarkSwatch(Color(0xFFFFB547), Color(0xFF3F3522)),
+        note = BookmarkSwatch(Color(0xFF4FC3D1), Color(0xFF1F3A3E)),
         isDark = true,
     )
 
@@ -174,6 +185,9 @@ internal val LightColors: ColorScheme =
         onSecondaryContainer = Color(0xFF40280D),
         tertiary = Color(0xFFCF6A2B),
         onTertiary = Color(0xFFFFFFFF),
+        // Left to Material, these were its baseline pink, which menus and the weak-spots card picked up.
+        tertiaryContainer = Color(0xFFFFE1BF),
+        onTertiaryContainer = Color(0xFF6E3A0C),
         background = Color(0xFFFEF9F1),
         onBackground = Color(0xFF40280D),
         surface = Color(0xFFFEF9F1),
@@ -212,6 +226,8 @@ internal val DarkColors: ColorScheme =
         onSecondaryContainer = Color(0xFFD7DAE0),
         tertiary = Color(0xFFF4A271),
         onTertiary = Color(0xFF000000),
+        tertiaryContainer = Color(0xFF423220),
+        onTertiaryContainer = Color(0xFFF4A271),
         background = Color(0xFF1B1B1D),
         onBackground = Color(0xFFD7DAE0),
         surface = Color(0xFF1B1B1D),

@@ -1,11 +1,15 @@
-<!-- Material Icons "format_list_bulleted", the closest match of Ayah's ic_tabbar_index. -->
+<!--
+  The list that opens the index, wherever it appears (drawer tab, reader and memorization bars, listening screen,
+  tour): rounded bars with their bullets on the right, where an Arabic list starts. Drawn that way instead of
+  autoMirrored because the reader's top bar is laid out left to right on purpose (docs/rtl.md, rule 5), and the icon
+  must read the same there as in the drawer.
+-->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:autoMirrored="true"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
         android:fillColor="#000000"
-        android:pathData="M4,10.5c-0.83,0 -1.5,0.67 -1.5,1.5s0.67,1.5 1.5,1.5 1.5,-0.67 1.5,-1.5 -0.67,-1.5 -1.5,-1.5zM4,4.5c-0.83,0 -1.5,0.67 -1.5,1.5S3.17,7.5 4,7.5 5.5,6.83 5.5,6 4.83,4.5 4,4.5zM4,16.5c-0.83,0 -1.5,0.68 -1.5,1.5s0.68,1.5 1.5,1.5 1.5,-0.68 1.5,-1.5 -0.67,-1.5 -1.5,-1.5zM7,19h14v-2H7v2zM7,13h14v-2H7v2zM7,5v2h14V5H7z" />
+        android:pathData="M18.5,6a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M18.5,12a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M18.5,18a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M4,5h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M4,11h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M4,17h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z" />
 </vector>

@@ -2,14 +2,17 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.RED_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeReaderMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +26,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReaderViewModelTest : MainDispatcherTest() {
@@ -31,8 +35,10 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     private val settings = FakeSettingsRepository()
     private val history = FakeReadingHistoryRepository()
 
+    private val saved = FakeSavedAyahRepository()
+
     private fun viewModel(initialPage: Int? = null) =
-        ReaderViewModel(initialPage, mushaf, bookmarks, settings, history, logger)
+        ReaderViewModel(initialPage, mushaf, bookmarks, saved, settings, history, logger)
 
     @Test
     fun opensTheRequestedPage() =
@@ -157,6 +163,29 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             // Recolouring a placed bookmark recolours its ayah.
             bookmarks.edit(GREEN_ID, null, BookmarkColor.PURPLE)
             assertEquals(mapOf(AyahKey(2, 64) to BookmarkColor.PURPLE), viewModel.bookmarkColors.value)
+        }
+
+    @Test
+    fun followsTheSavedAyahs() =
+        runTest {
+            val viewModel = viewModel()
+            assertEquals(emptyMap(), viewModel.savedMarks.value)
+
+            val time = Instant.fromEpochMilliseconds(0)
+            saved.entries.value =
+                listOf(
+                    SavedAyah(AyahKey(18, 36), page = 298, updatedAt = time, note = null),
+                    SavedAyah(AyahKey(18, 38), page = 298, updatedAt = time, note = null),
+                    SavedAyah(AyahKey(18, 36), page = 298, updatedAt = time, note = "تدبر"),
+                )
+            // An ayah that is both a favorite and noted shows its note.
+            assertEquals(
+                mapOf(AyahKey(18, 36) to SavedMark.NOTE, AyahKey(18, 38) to SavedMark.FAVORITE),
+                viewModel.savedMarks.value,
+            )
+
+            saved.entries.value = emptyList()
+            assertEquals(emptyMap(), viewModel.savedMarks.value)
         }
 
     @Test

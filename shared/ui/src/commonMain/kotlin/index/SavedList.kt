@@ -130,7 +130,8 @@ private fun SavedRows(
             labels = listOf(stringResource(Res.string.saved_date), stringResource(Res.string.saved_page)),
             selectedIndex = if (pages) 1 else 0,
             onSelect = { pages = it == 1 },
-            modifier = Modifier.padding(horizontal = 16.dp),
+            // Room under the tabs, as the السور tab leaves above its own switch (IndexListSwitch).
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp),
         )
         TextButton(
             onClick = { choosing = true },

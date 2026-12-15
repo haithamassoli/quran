@@ -40,12 +40,14 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
+import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 
 /**
  * Both reading directions use the same cached drawings and hit targets. Index i is page i + 1.
  * Horizontal turns precompose one neighbour on each side, a pair of pages in a wide window. The list uses a viewport-sized cache window.
  *
  * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
+ * @param savedMarks the favorites and noted ayahs of the whole mushaf; each page picks its own.
  */
 @Composable
 internal fun MushafPager(
@@ -57,6 +59,7 @@ internal fun MushafPager(
     showSections: Boolean,
     tajweed: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
     selection: PageSelection?,
     practice: Memorization?,
     onTap: () -> Unit,
@@ -86,6 +89,7 @@ internal fun MushafPager(
                     showSections = showSections,
                     tajweed = tajweed,
                     bookmarkColors = bookmarkColors,
+                    savedMarks = savedMarks,
                     selectedAyah = selection?.takeIf { it.page == number }?.hit?.ayah,
                     reportsFirstDraw = number == firstPage,
                     isCurrent = { position.shows(index) },
@@ -160,6 +164,7 @@ private fun PageContent(
     showSections: Boolean,
     tajweed: Boolean,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
+    savedMarks: Map<AyahKey, SavedMark>,
     selectedAyah: AyahKey?,
     reportsFirstDraw: Boolean,
     isCurrent: () -> Boolean,
@@ -181,19 +186,13 @@ private fun PageContent(
                 logger.e(e) { "Could not decode the line images of page $number" }
             }
     }
-    // Only this page's bookmarks, so moving a bookmark elsewhere leaves this page's drawing alone. Any bookmark
-    // change builds a new map; `remember` compares its key by equality, so while this page's bookmarks stay the
+    // Only this page's bookmarks and saved ayahs, so a change elsewhere leaves this page's drawing alone. Any
+    // change builds a new map; `remember` compares its key by equality, so while this page's entries stay the
     // same the earlier map is kept, and MushafPageView, which compares the map by instance, skips.
-    val bookmarksOnPage =
-        remember(page, bookmarkColors) {
-            page
-                ?.page
-                ?.ayahs
-                ?.mapNotNull { ayah -> bookmarkColors[ayah.key]?.let { ayah.key to it } }
-                ?.toMap()
-                .orEmpty()
-        }
+    val bookmarksOnPage = remember(page, bookmarkColors) { bookmarkColors.onPage(page) }
     val bookmarksHere = remember(bookmarksOnPage) { bookmarksOnPage }
+    val savedOnPage = remember(page, savedMarks) { savedMarks.onPage(page) }
+    val savedHere = remember(savedOnPage) { savedOnPage }
     if (reportsFirstDraw) {
         // Fully drawn once the page has its text, line images, ornaments and marker numbers.
         ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
@@ -209,6 +208,7 @@ private fun PageContent(
             measurer = measurer,
             showSections = showSections,
             bookmarkColors = bookmarksHere,
+            savedMarks = savedHere,
             selectedAyah = selectedAyah,
             practice = practice,
             onTap = onTap,
@@ -216,6 +216,19 @@ private fun PageContent(
         )
     }
 }
+
+/** The entries of this map that belong to the ayahs of [page]; empty while the page loads. */
+private fun <V> Map<AyahKey, V>.onPage(page: ReaderPage?): Map<AyahKey, V> =
+    if (isEmpty()) {
+        emptyMap()
+    } else {
+        page
+            ?.page
+            ?.ayahs
+            ?.mapNotNull { ayah -> get(ayah.key)?.let { ayah.key to it } }
+            ?.toMap()
+            .orEmpty()
+    }
 
 /**
  * Layouts kept by the shared text measurer. The markers of the whole mushaf use 286 distinct number glyphs (about
