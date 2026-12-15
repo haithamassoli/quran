@@ -12,7 +12,7 @@
     <string name="practice_next_page">الصفحة التالية</string>
     <string name="practice_previous_page">الصفحة السابقة</string>
     <string name="practice_index">الفهرس</string>
-    <string name="practice_marks">مواضع الضعف</string>
+    <string name="practice_marks">الكلمات المعلَّمة</string>
     <string name="practice_settings">إعدادات الحفظ</string>
     <string name="practice_exit">إنهاء وضع الحفظ</string>
     <string name="practice_unmark">إزالة العلامة</string>
@@ -84,7 +84,8 @@
     <string name="practice_show_ayah">أظهر الآية</string>
     <string name="practice_similar">المتشابهات</string>
     <string name="practice_word_hint">اختصار: المس الكلمة مرّتين لتعليمها باللون %1$s.</string>
-    <string name="practice_word_marked">علّمتها. تبقى مخفية وتجدها في «مواضع الضعف».</string>
+    <string name="practice_word_card_next">خيارات الكلمة المخفية التالية</string>
+    <string name="practice_word_marked">علّمتها للمراجعة. تجدها في «الكلمات المعلَّمة».</string>
     <string name="practice_color_orange">برتقالي</string>
     <string name="practice_color_blue">أزرق</string>
     <string name="practice_color_green">أخضر</string>

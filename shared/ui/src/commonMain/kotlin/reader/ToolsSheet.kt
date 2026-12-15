@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,6 +67,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_settings
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_this_page
 import com.haithamassoli.aywabayan.ui.resources.practice_train
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_badge
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots
 import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.similar_title
@@ -344,7 +344,8 @@ private fun SectionTitle(title: StringResource) {
 
 /**
  * A training tool, as a card with its icon over its name. The weak-spot review is tinted and carries how many
- * places wait, which a screen reader says after the name.
+ * ayahs wait, «١٠ للمراجعة», so the count is not taken for the marked words of «راجع»; a screen reader says it
+ * after the name.
  */
 @Composable
 private fun RowScope.TrainCard(
@@ -367,30 +368,33 @@ private fun RowScope.TrainCard(
                 count?.let { stateDescription = it }
             },
     ) {
-        Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // The badge shares the icon's row, so a longer label or a larger text size never lays it over the icon.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     painterResource(icon),
                     null,
                     Modifier.size(24.dp),
                     tint = if (tinted) scheme.tertiary else scheme.primary,
                 )
-                Text(stringResource(label), style = MaterialTheme.typography.titleSmallEmphasized)
+                Spacer(Modifier.weight(1f))
+                if (badge != null && badge > 0) {
+                    Text(
+                        stringResource(Res.string.practice_weak_badge, badge.toArabicIndicDigits()),
+                        Modifier
+                            .clearAndSetSemantics {}
+                            .background(scheme.tertiary, CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                        color = scheme.onTertiary,
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            if (badge != null && badge > 0) {
-                Text(
-                    badge.toArabicIndicDigits(),
-                    Modifier
-                        .align(Alignment.TopEnd)
-                        .clearAndSetSemantics {}
-                        .background(scheme.tertiary, CircleShape)
-                        .widthIn(min = 28.dp)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                    color = scheme.onTertiary,
-                    style = MaterialTheme.typography.labelLargeEmphasized,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            Text(stringResource(label), style = MaterialTheme.typography.titleSmallEmphasized)
         }
     }
 }
