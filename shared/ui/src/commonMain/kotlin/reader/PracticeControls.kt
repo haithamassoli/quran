@@ -444,8 +444,15 @@ internal fun ReciteButton(
         onClick = { if (enabled) recite() },
         modifier = Modifier.size(ReciteButtonSize).semantics { if (!enabled) disabled() },
         shape = FloatingActionButtonDefaults.mediumShape,
-        containerColor = scheme.primary,
-        contentColor = scheme.onPrimary,
+        // Material's disabled colours, so the button does not invite a tap that does nothing.
+        containerColor = if (enabled) scheme.primary else scheme.onSurface.copy(alpha = DISABLED_CONTAINER_ALPHA),
+        contentColor = if (enabled) scheme.onPrimary else scheme.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
+        elevation =
+            if (enabled) {
+                FloatingActionButtonDefaults.elevation()
+            } else {
+                FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp)
+            },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(painterResource(Res.drawable.ic_recite), null, Modifier.size(26.dp))
@@ -469,3 +476,5 @@ private const val MIN_LABEL_SP = 11
 private const val SQUARE_CORNER = 0.3f
 private const val PRESSED_SCALE = 0.78f
 private const val HALF_TURN = 180f
+private const val DISABLED_CONTAINER_ALPHA = 0.12f
+private const val DISABLED_CONTENT_ALPHA = 0.38f
