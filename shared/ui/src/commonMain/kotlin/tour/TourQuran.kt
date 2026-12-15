@@ -78,7 +78,7 @@ internal fun QuranLines(
     val numbers = from..to
     if (numbers.all { it in verses }) {
         Text(
-            numbers.joinToString(" ") { "${verses.getValue(it)} ${ayahEnd(it)}" },
+            numbers.joinToString(" ") { withAyahNumber(verses.getValue(it), it) },
             modifier.fillMaxWidth(),
             style = style,
         )
@@ -87,8 +87,15 @@ internal fun QuranLines(
     }
 }
 
-/** The number at the end of an ayah, between the ornate brackets the app quotes the Quran with. */
-internal fun ayahEnd(ayah: Int): String = "﴿${ayah.toArabicIndicDigits()}﴾"
+/**
+ * The ayah followed by its number, as the rest of the app writes it: the Hafs font draws a run of Arabic-Indic
+ * digits as the mushaf's medallion, so brackets around it would only add stray marks. The no-break space keeps the
+ * number from wrapping onto a line alone.
+ */
+internal fun withAyahNumber(
+    text: String,
+    ayah: Int,
+): String = "$text\u00A0${ayah.toArabicIndicDigits()}"
 
 /** Abstract word groups stand in for the text when the pack cannot give it. */
 @Composable

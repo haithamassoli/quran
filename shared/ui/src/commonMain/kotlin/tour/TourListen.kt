@@ -246,7 +246,7 @@ private fun PlayingAyah(
         return
     }
     Text(
-        "$text ${ayahEnd(PLAYED_AYAH)}",
+        withAyahNumber(text, PLAYED_AYAH),
         Modifier.fillMaxWidth().clearAndSetSemantics {},
         style =
             quranStyle(22.sp).copy(
