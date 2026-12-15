@@ -19,7 +19,8 @@
     <string name="recite_loading">تنزيل ملفات التسميع %1$s٪</string>
     <string name="recite_listening">أستمع إليك… ابدأ القراءة</string>
     <string name="recite_at">%1$s · الآية %2$s</string>
-    <string name="recite_stop">إنهاء التسميع</string>
+    <string name="recite_stop">إنهاء التسميع ومراجعته</string>
+    <string name="recite_mic_listening">الميكروفون يستمع</string>
     <string name="recite_finishing">جارٍ مراجعة التلاوة…</string>
     <string name="recite_denied">للتسميع، اسمح للتطبيق باستخدام الميكروفون في إعدادات الجهاز.</string>
     <string name="recite_mic_error">تعذّر تشغيل الميكروفون. تأكّد من أنه متاح ثم حاول مجددًا.</string>

@@ -1,10 +1,9 @@
 <resources>
     <string name="practice_enter">وضع الحفظ</string>
-    <string name="practice_more">قائمة الحفظ</string>
     <string name="practice_show">إظهار الآية التالية</string>
-    <string name="practice_hide">إخفاء آخر آية</string>
+    <string name="practice_hide">أخفِ آخر آية</string>
     <string name="practice_show_word">إظهار الكلمة التالية</string>
-    <string name="practice_hide_word">إخفاء آخر كلمة</string>
+    <string name="practice_hide_word">أخفِ آخر كلمة</string>
     <string name="practice_auto">الإظهار التلقائي</string>
     <string name="practice_pause">إيقاف الإظهار التلقائي</string>
     <string name="practice_slower">أبطأ</string>
@@ -14,7 +13,6 @@
     <string name="practice_previous_page">الصفحة السابقة</string>
     <string name="practice_index">الفهرس</string>
     <string name="practice_marks">مواضع الضعف</string>
-    <string name="practice_reset">إخفاء الصفحة كاملة</string>
     <string name="practice_settings">إعدادات الحفظ</string>
     <string name="practice_exit">إنهاء وضع الحفظ</string>
     <string name="practice_unmark">إزالة العلامة</string>
@@ -28,5 +26,67 @@
     <string name="practice_pace_longer">زيادة المدة</string>
     <string name="practice_pace_shorter">تقليل المدة</string>
     <string name="practice_by_word">إظهار كلمة كلمة</string>
-    <string name="practice_by_word_summary">يُظهر زرا ＋ و− كلمة واحدة بدل آية كاملة.</string>
+    <string name="practice_by_word_summary">يُظهر زرا «＋ الكلمة التالية» و«− أخفِ» كلمة واحدة بدل آية كاملة.</string>
+    <!-- The top row of the mode -->
+    <string name="practice_finish">إنهاء</string>
+    <string name="practice_title">%1$s · الصفحة %2$s</string>
+    <string name="practice_page">الصفحة %1$s</string>
+    <plurals name="practice_progress">
+        <item quantity="zero">ظاهر %1$s من %2$s آية</item>
+        <item quantity="one">ظاهر %1$s من آية واحدة</item>
+        <item quantity="two">ظاهر %1$s من آيتين</item>
+        <item quantity="few">ظاهر %1$s من %2$s آيات</item>
+        <item quantity="many">ظاهر %1$s من %2$s آية</item>
+        <item quantity="other">ظاهر %1$s من %2$s آية</item>
+    </plurals>
+    <!-- The stepping row -->
+    <string name="practice_next_ayah">الآية التالية</string>
+    <string name="practice_next_word">الكلمة التالية</string>
+    <string name="practice_hide_short">أخفِ</string>
+    <string name="practice_show_page">أظهر الصفحة كاملة</string>
+    <string name="practice_hide_page">أخفِ الصفحة كاملة</string>
+    <string name="practice_unit_ayah">آية</string>
+    <string name="practice_unit_word">كلمة</string>
+    <string name="practice_pace_caption">بين كل كلمة وأخرى</string>
+    <!-- The floating toolbar -->
+    <string name="practice_tools">الأدوات</string>
+    <string name="practice_auto_short">تلقائي</string>
+    <string name="practice_pause_short">إيقاف</string>
+    <string name="practice_recite_short">سمّع</string>
+    <!-- The tools sheet -->
+    <string name="practice_train">تدرّب</string>
+    <string name="practice_revise">راجع</string>
+    <string name="practice_this_page">هذه الصفحة</string>
+    <string name="practice_daily_done">أتممت %1$s من %2$s</string>
+    <string name="practice_daily_next">أتممت %1$s من %2$s · التالي: %3$s، الصفحة %4$s</string>
+    <string name="practice_daily_complete">أتممت ورد اليوم كله</string>
+    <string name="practice_daily_begin">ابدأ خطة</string>
+    <string name="practice_daily_begin_hint">حفظ جديد ومراجعة كل يوم</string>
+    <plurals name="practice_marked_words">
+        <item quantity="zero">لا كلمات</item>
+        <item quantity="one">كلمة واحدة</item>
+        <item quantity="two">كلمتان</item>
+        <item quantity="few">%1$s كلمات</item>
+        <item quantity="many">%1$s كلمة</item>
+        <item quantity="other">%1$s كلمة</item>
+    </plurals>
+    <plurals name="practice_weak_spots">
+        <item quantity="zero">لا مواضع للمراجعة</item>
+        <item quantity="one">موضع واحد للمراجعة</item>
+        <item quantity="two">موضعان للمراجعة</item>
+        <item quantity="few">%1$s مواضع للمراجعة</item>
+        <item quantity="many">%1$s موضعًا للمراجعة</item>
+        <item quantity="other">%1$s موضع للمراجعة</item>
+    </plurals>
+    <!-- The card of a long-pressed word -->
+    <string name="practice_word_place">الآية %1$s · الكلمة %2$s</string>
+    <string name="practice_mark_for_review">علّمها للمراجعة</string>
+    <string name="practice_show_ayah">أظهر الآية</string>
+    <string name="practice_similar">المتشابهات</string>
+    <string name="practice_word_hint">اختصار: المس الكلمة مرّتين لتعليمها باللون %1$s.</string>
+    <string name="practice_word_marked">علّمتها. تبقى مخفية وتجدها في «مواضع الضعف».</string>
+    <string name="practice_color_orange">برتقالي</string>
+    <string name="practice_color_blue">أزرق</string>
+    <string name="practice_color_green">أخضر</string>
+    <string name="practice_color_gray">رمادي</string>
 </resources>

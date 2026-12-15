@@ -1,21 +1,35 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,9 +41,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -42,6 +69,7 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
+import com.haithamassoli.aywabayan.ui.resources.ic_warning
 import com.haithamassoli.aywabayan.ui.resources.recite_added
 import com.haithamassoli.aywabayan.ui.resources.recite_at
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
@@ -53,6 +81,7 @@ import com.haithamassoli.aywabayan.ui.resources.recite_intro
 import com.haithamassoli.aywabayan.ui.resources.recite_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_live
 import com.haithamassoli.aywabayan.ui.resources.recite_loading
+import com.haithamassoli.aywabayan.ui.resources.recite_mic_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_missing
 import com.haithamassoli.aywabayan.ui.resources.recite_place
 import com.haithamassoli.aywabayan.ui.resources.recite_preparing
@@ -69,6 +98,8 @@ import com.haithamassoli.aywabayan.ui.resources.recite_wrong
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.sin
 
 /** A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start. */
 @Composable
@@ -175,94 +206,12 @@ private fun PassagePicker(
     }
 }
 
-/** Replace the stepping controls while the microphone owns the page. Stop stays reachable during a long take. */
-@Composable
-internal fun RecitationBar(state: Recitation) {
-    val colors = AyWaBayanThemeTokens.colors
-    val listening = state.phase == Phase.LISTENING
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        if (listening) {
-            Icon(painterResource(Res.drawable.ic_recite), null, Modifier.padding(8.dp), tint = colors.redText)
-        } else {
-            LoadingIndicator(Modifier.padding(8.dp).size(20.dp))
-        }
-        LiveStatus(state, Modifier.weight(1f))
-        if (listening) {
-            Button(shapes = ButtonDefaults.shapes(), onClick = state::stop) {
-                Icon(painterResource(Res.drawable.ic_study_stop), null)
-                Text(stringResource(Res.string.recite_stop))
-            }
-        } else {
-            TextButton(
-                shapes = ButtonDefaults.shapes(),
-                onClick = state::close,
-            ) { Text(stringResource(Res.string.recite_cancel)) }
-        }
-    }
-}
-
-/** The stop button stays put, including when there are more candidates than fit across the bar. */
-@Composable
-private fun LiveStatus(
-    state: Recitation,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    val listening = state.phase == Phase.LISTENING
-    val latest = state.latest
-    val warning = state.warnings[latest]
-    var showing by remember(latest, warning) { mutableStateOf(warning != null) }
-    LaunchedEffect(latest, warning) {
-        if (showing) {
-            delay(NOTICE_MILLIS)
-            showing = false
-        }
-    }
-    Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        when {
-            listening && showing && warning != null -> {
-                val label = if (warning.provisional) Res.string.recite_due else warningLabel(warning.kind)
-                Text(stringResource(label), color = colors.redText, style = MaterialTheme.typography.labelLarge)
-                Text(
-                    stringResource(
-                        Res.string.recite_live,
-                        recitationPlace(warning.word.ayah),
-                        warning.word.word.toArabicIndicDigits(),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-
-            listening && state.candidates.isNotEmpty() -> {
-                Text(stringResource(Res.string.recite_similar), style = MaterialTheme.typography.labelMedium)
-                val places = state.candidates.map { recitationPlace(it) }
-                Text(
-                    places.joinToString("  ·  "),
-                    Modifier.horizontalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.tint,
-                )
-            }
-
-            else -> {
-                Text(
-                    status(state),
-                    color = colors.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 internal fun recitationPlace(key: AyahKey) =
     stringResource(Res.string.recite_place, key.surahInfo.nameArabic, key.ayah.toArabicIndicDigits())
 
 @Composable
-private fun status(state: Recitation): String {
+internal fun status(state: Recitation): String {
     val percent = (state.progress * PERCENT).toInt()
     val ayah = state.current?.ayah
     return when {
@@ -296,5 +245,4 @@ internal fun warningLabel(kind: String) =
         else -> Res.string.recite_wrong
     }
 
-private const val NOTICE_MILLIS = 4000L
 private const val PERCENT = 100

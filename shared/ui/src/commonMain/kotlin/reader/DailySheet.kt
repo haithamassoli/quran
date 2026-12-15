@@ -60,7 +60,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 
 /** The schedule follows local calendar days, including on nights when the clock moves forward or back. */
-private fun localDay() =
+internal fun localDay() =
     Clock.System
         .now()
         .toLocalDateTime(TimeZone.currentSystemDefault())

@@ -1,0 +1,289 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_recite
+import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
+import com.haithamassoli.aywabayan.ui.resources.ic_warning
+import com.haithamassoli.aywabayan.ui.resources.recite_added
+import com.haithamassoli.aywabayan.ui.resources.recite_at
+import com.haithamassoli.aywabayan.ui.resources.recite_cancel
+import com.haithamassoli.aywabayan.ui.resources.recite_due
+import com.haithamassoli.aywabayan.ui.resources.recite_finishing
+import com.haithamassoli.aywabayan.ui.resources.recite_free_intro
+import com.haithamassoli.aywabayan.ui.resources.recite_from
+import com.haithamassoli.aywabayan.ui.resources.recite_intro
+import com.haithamassoli.aywabayan.ui.resources.recite_listening
+import com.haithamassoli.aywabayan.ui.resources.recite_live
+import com.haithamassoli.aywabayan.ui.resources.recite_loading
+import com.haithamassoli.aywabayan.ui.resources.recite_mic_listening
+import com.haithamassoli.aywabayan.ui.resources.recite_missing
+import com.haithamassoli.aywabayan.ui.resources.recite_place
+import com.haithamassoli.aywabayan.ui.resources.recite_preparing
+import com.haithamassoli.aywabayan.ui.resources.recite_privacy
+import com.haithamassoli.aywabayan.ui.resources.recite_searching
+import com.haithamassoli.aywabayan.ui.resources.recite_similar
+import com.haithamassoli.aywabayan.ui.resources.recite_skipped
+import com.haithamassoli.aywabayan.ui.resources.recite_start
+import com.haithamassoli.aywabayan.ui.resources.recite_stop
+import com.haithamassoli.aywabayan.ui.resources.recite_surah
+import com.haithamassoli.aywabayan.ui.resources.recite_title
+import com.haithamassoli.aywabayan.ui.resources.recite_to
+import com.haithamassoli.aywabayan.ui.resources.recite_wrong
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.sin
+
+/**
+ * Takes the place of the memorization controls while the microphone owns the page: what the take is doing, a note
+ * on the last word for a few seconds, and the way out at any moment, cancelled or finished and reviewed.
+ */
+@Composable
+internal fun RecitationCard(state: Recitation) {
+    val scheme = MaterialTheme.colorScheme
+    val listening = state.phase == Phase.LISTENING
+    val latest = state.latest
+    val warning = state.warnings[latest]
+    var showing by remember(latest, warning) { mutableStateOf(warning != null) }
+    LaunchedEffect(latest, warning) {
+        if (showing) {
+            delay(NOTICE_MILLIS)
+            showing = false
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(32.dp),
+        color = AyWaBayanThemeTokens.colors.quranBars,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MicrophoneTile(listening)
+                LiveStatus(state, Modifier.weight(1f))
+            }
+            if (listening && showing && warning != null) WarningRow(warning)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = state::close,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                ) { Text(stringResource(Res.string.recite_cancel), textAlign = TextAlign.Center) }
+                Button(
+                    onClick = state::stop,
+                    enabled = listening,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError),
+                    modifier = Modifier.weight(2f).heightIn(min = 52.dp),
+                ) {
+                    Icon(painterResource(Res.drawable.ic_study_stop), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(Res.string.recite_stop), textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Moving bars while the microphone listens, the loading indicator before. The bars are an indicator, not the
+ * level of the voice; Compose plays them slower or not at all when the system scales animations down.
+ */
+@Composable
+private fun MicrophoneTile(listening: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val name = stringResource(Res.string.recite_mic_listening)
+    Box(
+        Modifier.size(56.dp).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (listening) {
+            ListeningBars(
+                scheme.onErrorContainer,
+                Modifier.size(28.dp).semantics {
+                    contentDescription = name
+                    role = Role.Image
+                },
+            )
+        } else {
+            // The status beside it says what is being prepared.
+            LoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics {}, color = scheme.onErrorContainer)
+        }
+    }
+}
+
+@Composable
+private fun ListeningBars(
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition()
+    val phase by transition.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
+    )
+    Canvas(modifier) {
+        val gap = size.width / (BARS * 2 - 1)
+        repeat(BARS) { bar ->
+            val wave = sin((phase - bar * BAR_DELAY) * 2 * PI).toFloat()
+            val height = size.height * (MIN_BAR + (1 - MIN_BAR) * (wave + 1) / 2)
+            val x = bar * gap * 2 + gap / 2
+            drawLine(
+                color,
+                Offset(x, (size.height - height) / 2),
+                Offset(x, (size.height + height) / 2),
+                strokeWidth = gap,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+/** A live note: icon, words and a dashed outline, so neither colour nor the underline on the page is alone. */
+@Composable
+private fun WarningRow(warning: Warning) {
+    val colors = AyWaBayanThemeTokens.colors
+    val label = if (warning.provisional) Res.string.recite_due else warningLabel(warning.kind)
+    val shape = RoundedCornerShape(16.dp)
+    val dash = with(LocalDensity.current) { DashLength.toPx() }
+    val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
+    val corner = with(LocalDensity.current) { 16.dp.toPx() }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest, shape)
+            .drawBehind {
+                drawRoundRect(
+                    colors.redText,
+                    cornerRadius = CornerRadius(corner),
+                    style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash / 2))),
+                )
+            }.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(20.dp), tint = colors.redText)
+        Text(
+            stringResource(label),
+            Modifier.weight(1f),
+            color = colors.redText,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+        )
+        Text(
+            stringResource(
+                Res.string.recite_live,
+                recitationPlace(warning.word.ayah),
+                warning.word.word.toArabicIndicDigits(),
+            ),
+            color = colors.secondaryText,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/** Where the take is, or the places it cannot tell apart yet. */
+@Composable
+private fun LiveStatus(
+    state: Recitation,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    val listening = state.phase == Phase.LISTENING
+    Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (listening && state.candidates.isNotEmpty()) {
+            Text(stringResource(Res.string.recite_similar), style = MaterialTheme.typography.labelLarge)
+            val places = state.candidates.map { recitationPlace(it) }
+            Text(
+                places.joinToString("  ·  "),
+                Modifier.horizontalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.tint,
+            )
+        } else {
+            Text(
+                status(state),
+                color = colors.text,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private const val NOTICE_MILLIS = 4000L
+private const val BARS = 5
+private const val BARS_MILLIS = 1000
+private const val BAR_DELAY = 0.15f
+private const val MIN_BAR = 0.3f
+private val DashLength = 6.dp
