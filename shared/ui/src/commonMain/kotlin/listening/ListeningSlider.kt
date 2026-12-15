@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_of
@@ -112,20 +113,22 @@ internal fun AyahSlider(
 
 /**
  * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
- * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase.
+ * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase. With
+ * reduced motion the heard part lies flat, as it does while paused.
  */
 @Composable
 private fun WavyTrack(
     state: SliderState,
     waving: Boolean,
 ) {
+    val moving = waving && !rememberReducedMotion()
     val amplitude by animateDpAsState(
-        if (waving) WaveAmplitude else 0.dp,
+        if (moving) WaveAmplitude else 0.dp,
         MaterialTheme.motionScheme.slowEffectsSpec(),
     )
     var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(waving) {
-        if (!waving) return@LaunchedEffect
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
         val from = phase
         val start = withFrameNanos { it }
         while (true) {

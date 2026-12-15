@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.search.searchSurahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_search
@@ -207,27 +208,34 @@ private fun SurahRow(
     }
 }
 
-/** Three bars that rise and fall while the voice is heard. The row's words already say it. */
+/**
+ * Three bars that rise and fall while the voice is heard; with reduced motion they stand still at uneven heights.
+ * The row's words already say it.
+ */
 @Composable
 private fun Equalizer(color: Color) {
-    val motion = rememberInfiniteTransition()
-    val bars =
-        List(BARS) { bar ->
-            motion.animateFloat(
-                initialValue = LOW,
-                targetValue = 1f,
-                animationSpec =
-                    infiniteRepeatable(
-                        tween(BEAT_MILLIS),
-                        RepeatMode.Reverse,
-                        StartOffset(bar * BEAT_MILLIS / BARS),
-                    ),
-            )
+    val bars: List<() -> Float> =
+        if (rememberReducedMotion()) {
+            Resting.map { level -> { level } }
+        } else {
+            val motion = rememberInfiniteTransition()
+            List(BARS) { bar ->
+                motion.animateFloat(
+                    initialValue = LOW,
+                    targetValue = 1f,
+                    animationSpec =
+                        infiniteRepeatable(
+                            tween(BEAT_MILLIS),
+                            RepeatMode.Reverse,
+                            StartOffset(bar * BEAT_MILLIS / BARS),
+                        ),
+                )
+            }.map { level -> { level.value } }
         }
     Canvas(Modifier.size(18.dp).clearAndSetSemantics {}) {
         val width = size.width / (BARS * 2 - 1)
         bars.forEachIndexed { bar, level ->
-            val height = size.height * level.value
+            val height = size.height * level()
             drawRoundRect(
                 color,
                 Offset(bar * width * 2, size.height - height),
@@ -243,4 +251,5 @@ private const val CONTEXT_ROWS = 2
 private const val BARS = 3
 private const val BEAT_MILLIS = 450
 private const val LOW = 0.35f
+private val Resting = listOf(0.6f, 1f, 0.8f)
 private const val HINT = 0.76f
