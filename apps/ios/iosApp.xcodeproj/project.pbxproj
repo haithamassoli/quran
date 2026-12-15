@@ -50,7 +50,7 @@
 			);
 			target = A1B2C3D40000000000000010 /* iosApp */;
 		};
-		A1B2C3D40000000000000056 /* Exceptions for "Widgets" folder */ = {
+		A1B2C3D40000000000000056 /* Exceptions for "Widgets" folder in "Widgets" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -71,7 +71,7 @@
 		A1B2C3D40000000000000057 /* Widgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				A1B2C3D40000000000000056 /* Exceptions for "Widgets" folder */,
+				A1B2C3D40000000000000056 /* Exceptions for "Widgets" folder in "Widgets" target */,
 			);
 			path = Widgets;
 			sourceTree = "<group>";
@@ -144,6 +144,7 @@
 				A1B2C3D40000000000000013 /* Resources */,
 				A1B2C3D40000000000000054 /* Embed App Extensions */,
 				A1B2C3D40000000000000015 /* Bundle Quran data pack */,
+				A1B2C3D40000000000000016 /* Fix onnxruntime bundle */,
 			);
 			buildRules = (
 			);
@@ -276,6 +277,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "set -e\n# When the offline data pack has been\n# built, copy it into the bundle as quran-data/, where BundleDirectoryPack reads it; without it the app\n# reports the pack as missing. QURAN_PACK_DIR (environment or build setting) names the quran-data folder\n# or the folder that holds it; the default is build/quran-pack of this checkout, as for Android.\nPACK=\"${QURAN_PACK_DIR:-$SRCROOT/../../build/quran-pack}\"\nif [ ! -f \"$PACK/manifest.json\" ] && [ -f \"$PACK/quran-data/manifest.json\" ]; then\n  PACK=\"$PACK/quran-data\"\nfi\nDEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/quran-data\"\nif [ -f \"$PACK/manifest.json\" ]; then\n  rm -rf \"$DEST\"\n  python3 \"$SRCROOT/../../tools/quran-data/mobile_pack.py\" \"$PACK\" \"$DEST\"\nelse\n  echo \"warning: No data pack at $PACK. Build it with tools/quran-data/build_data.py (see tools/quran-data/README.md); the app will report the pack as missing.\"\n  rm -rf \"$DEST\"\nfi\n# Optional local overrides for Wahy downloads. For development, QURAN_TAFSIRS_DIR (environment or build\n# setting; relative paths start at the repository root) names a folder of <slug>.db files, e.g. the tafsir\n# builder's build/downloadable-tafsirs, to bundle as downloadable-tafsirs/, which the app installs them from.\nTAFSIRS_DEST=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/downloadable-tafsirs\"\nif [ \"$CONFIGURATION\" = Debug ] && [ -n \"${QURAN_TAFSIRS_DIR:-}\" ] && [ -f \"$PACK/manifest.json\" ]; then\n  case \"$QURAN_TAFSIRS_DIR\" in /*) TAFSIRS=\"$QURAN_TAFSIRS_DIR\" ;; *) TAFSIRS=\"$SRCROOT/../../$QURAN_TAFSIRS_DIR\" ;; esac\n  mkdir -p \"$TAFSIRS_DEST\"\n  rsync -a --delete --include '*.db' --exclude '*' \"$TAFSIRS/\" \"$TAFSIRS_DEST/\"\nelse\n  rm -rf \"$TAFSIRS_DEST\"\nfi\n";
+		};
+		A1B2C3D40000000000000016 /* Fix onnxruntime bundle */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Fix onnxruntime bundle";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\n\"$SRCROOT/scripts/fix-onnxruntime-framework.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
