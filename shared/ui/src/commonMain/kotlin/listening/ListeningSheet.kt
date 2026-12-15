@@ -124,7 +124,7 @@ internal fun ListeningOptions(
             if (sheet == ListeningSheet.SURAHS) {
                 // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
                 SurahList(state, controller) {
-                    controller.selectSurah(it)
+                    controller.chooseSurah(it)
                     dismiss()
                 }
             } else {

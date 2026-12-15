@@ -192,6 +192,32 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun theSurahListLeavesTheSurahBeingRecitedAsItIs() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.selectAyah(5)
+            runCurrent()
+            val clips = player.speeds.size
+            controller.chooseSurah(2)
+            runCurrent()
+            assertEquals(clips, player.speeds.size)
+            assertEquals(AyahKey(2, 5), controller.state.value.key)
+            assertTrue(controller.state.value.playing)
+            // Paused, the same row plays it again from where it stopped.
+            controller.pause()
+            controller.chooseSurah(2)
+            runCurrent()
+            assertEquals(clips + 1, player.speeds.size)
+            assertEquals("husary/2:5", player.path)
+            assertTrue(controller.state.value.playing)
+            controller.chooseSurah(3)
+            runCurrent()
+            assertEquals("husary/3:1", player.path)
+        }
+
+    @Test
     fun theSurahListKnowsWhereEachSurahWasLeftUntilItIsHeardToTheEnd() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }

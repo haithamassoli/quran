@@ -120,6 +120,14 @@ internal class ListeningController(
         switch(position(number), start = true)
     }
 
+    /**
+     * A row of the surah list. Any surah starts where it was left, except the one being recited: its voice goes on
+     * as it is instead of starting the ayah over.
+     */
+    fun chooseSurah(number: Int) {
+        if (number != current.key.surah || !current.playing) selectSurah(number)
+    }
+
     /** Recites from [key] on, wherever this surah was left before. */
     fun playFrom(key: AyahKey) {
         if (!current.ready) return
