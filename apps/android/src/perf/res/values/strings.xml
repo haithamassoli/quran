@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- benchmarkRelease and nonMinifiedRelease, which the benchmarks install next to the store copy. -->
+    <string name="app_name" translatable="false">آي وبيان (قياس)</string>
+</resources>

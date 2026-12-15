@@ -4,6 +4,8 @@ Run `python3 tools/release_android.py` from the checkout on the signing Mac with
 `ANDROID_HOME` and the [offline pack](../tools/quran-data/README.md) in `build/quran-pack`.
 Set `versionName` and a strictly increasing `versionCode` in [Gradle](../apps/android/build.gradle.kts)
 before each new release. Run `pnpm check:changed` first. The script never uploads anything.
+To try the release code on your own phone first, next to the store copy, run `./gradlew :apps:android:installBeta`
+(the `beta` build type: R8 and the baseline profile, signed with the debug key; see DEVELOPMENT.md).
 
 The script stages only manifest entries and page images, excluding optional local tafsir downloads.
 Normal Gradle builds still work without a pack. Keep the release keys off CI and outside the checkout.

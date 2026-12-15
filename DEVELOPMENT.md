@@ -193,6 +193,21 @@ Android and iOS offer 57 Hafs reciters, listed in `shared/core/.../practice/Reci
 
 Or open the repository root in Android Studio and run the Android app from there.
 
+#### Build types next to the store copy
+
+Only release carries the store's application ID. The other build types install as separate apps, each with its own
+data, name and icon colour, so a developer keeps the copy from Google Play or GitHub on the same phone. Their
+reminders are scheduled separately too: turn them off in a development copy, or the adhan sounds twice.
+
+| Build type | Application ID | Name under the icon | Icon | For |
+| --- | --- | --- | --- | --- |
+| `release` | `com.haithamassoli.aywabayan` | آي وبيان | green | Google Play and GitHub ([Android release](docs/android-release.md)) |
+| `debug` | `com.haithamassoli.aywabayan.debug` | آي وبيان (تطوير) | orange | Development: `installDebug` |
+| `beta` | `com.haithamassoli.aywabayan.beta` | آي وبيان (تجريبي) | blue | Release code (R8, baseline profile, not debuggable) signed with the debug key: `installBeta` before a release |
+| `benchmarkRelease`, `nonMinifiedRelease` | `com.haithamassoli.aywabayan.perf` | آي وبيان (قياس) | grey | The benchmarks and the baseline profile generator (below) |
+
+The names and colours are resources in `apps/android/src/debug/res`, `src/beta/res` and `src/perf/res`.
+
 #### Measuring performance
 
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
@@ -222,7 +237,7 @@ The app ships a baseline profile, `apps/android/src/release/generated/baselinePr
 only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it
 by running cold start, page turning, the slider, the index, the search and the tafsir mode on the
 `nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and commit the
-result; it needs the pack and leaves the app in the mushaf mode on page 300:
+result (the beta build uses the same files). It needs the pack and leaves the app in the mushaf mode on page 300:
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \

@@ -14,7 +14,12 @@ import androidx.test.uiautomator.Until
 // shared/ui's string resources, and screen coordinates for the page itself. The layout is right to left: page 1
 // is at the right, and the next page is a swipe from left to right.
 
-internal const val PACKAGE = "com.haithamassoli.aywabayan"
+// The `benchmarkRelease` and `nonMinifiedRelease` builds have their own ID (apps/android/build.gradle.kts), so that
+// they install next to the store copy.
+internal const val PACKAGE = "com.haithamassoli.aywabayan.perf"
+
+// The activity keeps the class name of the code, not the build's ID: `$PACKAGE/.MainActivity` would not resolve.
+internal const val ACTIVITY = "$PACKAGE/com.haithamassoli.aywabayan.MainActivity"
 
 /** The page the jank tests start on: in the middle of the mushaf, with full pages on both sides. */
 internal const val START_PAGE = 300

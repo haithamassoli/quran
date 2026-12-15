@@ -40,15 +40,20 @@ If you will change the app's own theme, also note what Settings shows for «ال
 الداكن».
 
 ```sh
-adb shell cmd locale get-app-locales com.haithamassoli.aywabayan   # e.g. "... are [ar]", or [] for the default
+adb shell cmd locale get-app-locales com.haithamassoli.aywabayan.debug   # e.g. "... are [ar]", or [] for the default
 adb shell cmd uimode night                                          # "Night mode: no", "yes" or "auto"
 ```
 
 ## 4. Build, install, launch
 
+The debug build is the app `com.haithamassoli.aywabayan.debug`, next to the store copy if the device has one; leave
+that one alone. Its activity keeps the class name `com.haithamassoli.aywabayan.MainActivity`, so write it in full:
+`<app id>/.MainActivity` would look for the class under the `.debug` ID.
+
 ```sh
 ./gradlew :apps:android:installDebug [-Paywabayan.packDir=...]
-adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restarts it if it was running
+# -S restarts it if it was running
+adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.MainActivity
 ```
 
 ## 5. Check the change
@@ -59,8 +64,8 @@ adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity   # -S restar
   then restart the app: it sets its language back to Arabic as it starts.
 
   ```sh
-  adb shell cmd locale set-app-locales com.haithamassoli.aywabayan --locales en
-  adb shell am start -S -n com.haithamassoli.aywabayan/.MainActivity
+  adb shell cmd locale set-app-locales com.haithamassoli.aywabayan.debug --locales en
+  adb shell am start -S -n com.haithamassoli.aywabayan.debug/com.haithamassoli.aywabayan.MainActivity
   ```
 
 - Read [docs/rtl.md](../../../docs/rtl.md) and check what it lists: the layout stays right to left,

@@ -87,26 +87,69 @@ android {
         versionName = "1.1.0"
     }
 
+    // Only release keeps the store's application ID. Every other build gets an ID suffix, so it installs next to
+    // the Play or GitHub copy with its own data instead of failing on the signature (or making the developer
+    // uninstall the copy they read with). Each also has its own name and icon colour in src/<build type>/res.
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        // Release code (R8, no debugger, the baseline profile) under its own ID: what readers will run, to try
+        // before a release. Signed with the local debug key, so it never reaches a store.
+        create("beta") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            signingConfig = signingConfigs.getByName("debug")
+            // apps/benchmark has no beta, so the baseline profile plugin takes release's generator for it.
+            matchingFallbacks += "release"
+        }
+    }
+
+    // Beta runs the release code, so it ships release's baseline profile rather than a copy of its own.
+    sourceSets.getByName("beta").baselineProfiles.directories += "src/release/generated/baselineProfiles"
+
     androidResources {
         // The app is in Arabic only; drop the other locales libraries ship.
         localeFilters += listOf("ar")
     }
 }
 
-// The baseline profile (src/release/generated/baselineProfiles) lists the classes and methods that startup, page
-// turning, the index, the search and the tafsir mode run, so that they are compiled ahead of time when the app is
-// installed instead of interpreted at first. apps/benchmark generates it (README, "Measuring performance"). The
-// plugin adds two build types made from release, both signed with the local debug key and never published:
-// `nonMinifiedRelease`, which the generator drives, and `benchmarkRelease` (profileable rather than debuggable),
-// which the benchmarks measure.
+// The baseline profile (src/release/generated/baselineProfiles, which beta uses too) lists the classes and
+// methods that startup, page turning, the index, the search and the tafsir mode run, so that they are compiled ahead
+// of time when the app is installed instead of interpreted at first. apps/benchmark generates it (README, "Measuring
+// performance"). The plugin adds two build types made from release, both signed with the local debug key and never
+// published: `nonMinifiedRelease`, which the generator drives, and `benchmarkRelease` (profileable rather than
+// debuggable), which the benchmarks measure.
 baselineProfile {
     // Generating needs a device and the data pack: only on request, never as part of a build.
     automaticGenerationDuringBuild = false
     saveInSrc = true
 }
 
+// The ID of the two build types above, which the plugin makes from release without the suffixes. Without one
+// they would replace the store copy on the developer's phone; apps/benchmark drives the app by this ID. Not
+// `.benchmark`: that is the ID of the benchmark APK itself (its namespace).
+val benchmarkApplicationId = "com.haithamassoli.aywabayan.perf"
+
+// generateBaselineProfile would also save the profile in src/beta: a second copy of several megabytes, which the
+// source set above makes unnecessary.
+tasks.configureEach {
+    if (name == "copyBetaBaselineProfileIntoSrc") enabled = false
+}
+
 androidComponents {
+    // The plugin also derives a benchmark and a non-minified build type from beta; the benchmarks and the profile
+    // generator use the release ones only.
+    beforeVariants(selector().withBuildType("benchmarkBeta")) { it.enable = false }
+    beforeVariants(selector().withBuildType("nonMinifiedBeta")) { it.enable = false }
     onVariants { variant ->
+        if (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease") {
+            variant.applicationId.set(benchmarkApplicationId)
+            // Their name and icon colour: the plugin makes these build types, so they have no source set of ours.
+            variant.sources.res?.addStaticSourceDirectory("src/perf/res")
+        }
         if (quranPackDir.resolve("quran-data").isDirectory) {
             variant.sources.assets?.addGeneratedSourceDirectory(mobilePack, MobilePackTask::output)
         }

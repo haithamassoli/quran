@@ -44,7 +44,7 @@ class TafsirBenchmark {
     @After
     fun turnTafsirModeOff() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $PACKAGE/.MainActivity")
+        device.executeShellCommand("am start -W -n $ACTIVITY")
         device.setTafsirMode(on = false)
     }
 

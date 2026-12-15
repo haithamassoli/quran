@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The debug build installs next to the store copy (applicationIdSuffix); its name tells them apart. -->
+    <string name="app_name" translatable="false">آي وبيان (تطوير)</string>
+</resources>
