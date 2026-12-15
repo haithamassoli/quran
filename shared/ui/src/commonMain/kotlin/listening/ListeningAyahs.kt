@@ -28,11 +28,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
@@ -76,7 +80,7 @@ internal fun ListeningAyahs(
     }
     AnimatedContent(
         targetState = current,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().withinStage(),
         transitionSpec = {
             val direction = if (targetState > initialState) 1 else -1
             val enter = slideInVertically(tween(ARRIVAL)) { direction * it / TRAVEL } + fadeIn(tween(ARRIVAL))
@@ -174,6 +178,26 @@ private fun Modifier.readingLight(
         drawCircle(Brush.radialGradient(listOf(halo, Color.Transparent), radius = spread), spread)
     }
 
+/**
+ * The stage ends where the header and the controls begin: an ayah sliding in or out, its halo and the shade behind a
+ * long one fade out at its edges instead of drawing over the buttons.
+ */
+private fun Modifier.withinStage(): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithContent {
+            drawContent()
+            val edge = (StageEdge.toPx() / size.height).coerceAtMost(EDGE_LIMIT)
+            drawRect(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    edge to Color.Black,
+                    1 - edge to Color.Black,
+                    1f to Color.Transparent,
+                ),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+
 /** A quiet mark in the margin shows that more of this ayah is below the fold. */
 private fun Modifier.scrollIndicator(scroll: ScrollState): Modifier =
     drawBehind {
@@ -209,6 +233,10 @@ private fun Neighbour(
     }
 }
 
+private val StageEdge = 12.dp
+
+/** A very short stage keeps at least half of its height clear. */
+private const val EDGE_LIMIT = 0.25f
 private const val LONG_HALO = 0.08f
 private const val SHORT_HALO = 0.17f
 private const val ARRIVAL = 520

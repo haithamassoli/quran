@@ -1,0 +1,181 @@
+package com.haithamassoli.aywabayan.ui.listening
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.listening_ayah
+import com.haithamassoli.aywabayan.ui.resources.listening_of
+import com.haithamassoli.aywabayan.ui.resources.listening_progress
+import com.haithamassoli.aywabayan.ui.resources.listening_seek
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private const val MAX_DETENTS = 24
+
+/**
+ * A drag previews the destination; only releasing the slider interrupts the current audio request. The part already
+ * heard waves while the voice is heard, as Material's wavy progress does, and lies flat while paused.
+ */
+@Composable
+internal fun AyahSlider(
+    key: AyahKey,
+    playing: Boolean,
+    seek: (Int) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val count = key.surahInfo.ayahCount
+    val slider = remember(key.surah) { SliderState(key.ayah.toFloat(), 0, 1f..count.toFloat()) }
+    var dragging by remember(key.surah) { mutableStateOf(false) }
+    LaunchedEffect(key) { if (!dragging) slider.value = key.ayah.toFloat() }
+    val label = stringResource(Res.string.listening_seek)
+    val position = if (dragging) slider.value.roundToInt() else key.ayah
+    val progress =
+        stringResource(Res.string.listening_progress, position.toArabicIndicDigits(), count.toArabicIndicDigits())
+    Column(Modifier.widthIn(max = GroupWidth).fillMaxWidth().padding(horizontal = 24.dp)) {
+        Slider(
+            state = slider,
+            onValueChange = { value: Float ->
+                // Al-Baqarah has 286 ayahs under one thumb: feel at most this many steps across the track.
+                val detent = { at: Float -> ((at - 1) / count * MAX_DETENTS.coerceAtMost(count)).toInt() }
+                if (detent(value) != detent(slider.value)) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                }
+                dragging = true
+                slider.value = value
+            },
+            onValueChangeFinished = {
+                if (dragging) seek(slider.value.roundToInt())
+                dragging = false
+            },
+            modifier =
+                Modifier.fillMaxWidth().semantics {
+                    contentDescription = label
+                    stateDescription = progress
+                },
+            colors = SliderDefaults.colors(thumbColor = Pearl),
+            track = { WavyTrack(it, waving = playing && !dragging) },
+        )
+        // The slider says both numbers already.
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            val style = MaterialTheme.typography.labelLargeEmphasized
+            Text(
+                stringResource(Res.string.listening_ayah, position.toArabicIndicDigits()),
+                color = Pearl,
+                style = style,
+            )
+            Text(stringResource(Res.string.listening_of, count.toArabicIndicDigits()), color = Pearl, style = style)
+        }
+    }
+}
+
+/**
+ * The track spans the centre of the thumb at either end, as the slider lays it out; it is drawn from the start side,
+ * the right in this layout. The wave travels towards the thumb, and only its drawing reads the moving phase.
+ */
+@Composable
+private fun WavyTrack(
+    state: SliderState,
+    waving: Boolean,
+) {
+    val amplitude by animateDpAsState(
+        if (waving) WaveAmplitude else 0.dp,
+        MaterialTheme.motionScheme.slowEffectsSpec(),
+    )
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(waving) {
+        if (!waving) return@LaunchedEffect
+        val from = phase
+        val start = withFrameNanos { it }
+        while (true) {
+            withFrameNanos { phase = (from + (it - start) / WAVE_PERIOD_NANOS) % 1f }
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().height(TrackHeight)) {
+        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase)
+    }
+}
+
+private fun DrawScope.drawTrack(
+    fraction: Float,
+    wave: Float,
+    phase: Float,
+) {
+    val rtl = layoutDirection == LayoutDirection.Rtl
+    val width = size.width
+    val middle = size.height / 2
+    val stroke = TrackThickness.toPx()
+    val gap = ThumbGap.toPx()
+    // Measured from the start side: the right in this layout.
+    val thumb = width * fraction
+    val toward = if (rtl) -1f else 1f
+    val origin = if (rtl) width else 0f
+    val rest = width - thumb - gap
+    if (rest > 0) {
+        val from = origin + toward * (thumb + gap)
+        drawLine(Unheard, Offset(from, middle), Offset(from + toward * rest, middle), stroke, StrokeCap.Round)
+    }
+    val heard = thumb - gap
+    if (heard <= 0) return
+    val length = WaveLength.toPx()
+    val step = 1.dp.toPx()
+    val path = Path()
+    var distance = 0f
+    while (true) {
+        val y = middle + wave * sin(2 * PI.toFloat() * (distance / length - phase))
+        val x = origin + toward * distance
+        if (distance == 0f) path.moveTo(x, y) else path.lineTo(x, y)
+        if (distance >= heard) break
+        distance = (distance + step).coerceAtMost(heard)
+    }
+    drawPath(path, Gold, style = Stroke(stroke, cap = StrokeCap.Round))
+}
+
+private val Unheard = Color.White.copy(alpha = 0.24f)
+private val TrackHeight = 16.dp
+private val TrackThickness = 4.dp
+private val ThumbGap = 6.dp
+private val WaveAmplitude = 3.dp
+private val WaveLength = 24.dp
+private const val WAVE_PERIOD_NANOS = 1_000_000_000f
