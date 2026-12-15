@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectableGroup
@@ -87,8 +86,7 @@ internal fun SavedList(
     val entries by remember(repository, notes) { repository.entries(notes) }.collectAsStateWithLifecycle(null)
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
-    Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground).statusBarsPadding()) {
-        DrawerTitle(stringResource(tab.label))
+    Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         if (edits.failed && editing == null) IndexMessage(stringResource(Res.string.saved_error))
         val loaded = entries
         when {

@@ -13,7 +13,7 @@
     <string name="tour_read_result">هنا التنقّل والاستماع والتمرير التلقائي</string>
 
     <string name="tour_find">انتقل إلى ما تريد</string>
-    <string name="tour_find_body">اختر سورة أو ربعًا من الفهرس أسفل الصفحة. وفي البحث أعلاها، اكتب كلمات من آية أو أدخل رقم صفحة.</string>
+    <string name="tour_find_body">اختر سورة أو ربعًا من الفهرس أعلى الصفحة. وفي البحث، اكتب كلمات من آية أو أدخل رقم صفحة.</string>
     <string name="tour_find_try">المس العدسة لتجربة البحث</string>
     <string name="tour_find_result">هكذا تظهر نتيجة البحث برقم الصفحة</string>
 

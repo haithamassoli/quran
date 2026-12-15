@@ -133,7 +133,7 @@ private const val ROUND_CORNER = 0.5f
 
 /** An icon alone has to be able to say its name. */
 @Composable
-private fun LabelledOnLongPress(
+internal fun LabelledOnLongPress(
     label: String,
     content: @Composable () -> Unit,
 ) {

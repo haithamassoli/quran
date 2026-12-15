@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +50,6 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_remove
 import com.haithamassoli.aywabayan.ui.resources.bookmarks_done
 import com.haithamassoli.aywabayan.ui.resources.bookmarks_edit
 import com.haithamassoli.aywabayan.ui.resources.bookmarks_empty
-import com.haithamassoli.aywabayan.ui.resources.bookmarks_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
@@ -89,10 +87,8 @@ internal fun BookmarksTabContent(
             Modifier
                 .fillMaxSize()
                 .background(colors.groupedBackground)
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding(),
+                .verticalScroll(rememberScrollState()),
     ) {
-        DrawerTitle(stringResource(Res.string.bookmarks_title))
         when {
             state == IndexUiState.Failed -> {
                 IndexMessage(stringResource(Res.string.index_load_failed))

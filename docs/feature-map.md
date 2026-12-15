@@ -106,10 +106,10 @@ progress ring and Arabic percentage show determinate progress.
   normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
   during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
-- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, the
-  current mode on the right. It opens a menu: «وضع القراءة», «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen
-  one ticked and highlighted in the same colours as the mode button. In tafsir mode only the icon appears next
-  to the tafsir title, which still opens the book picker.
+- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
+  the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «وضع القراءة»,
+  «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen one ticked and highlighted in the same colours as the mode
+  button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
   Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its eight swatches match the page in light,
@@ -179,17 +179,17 @@ progress ring and Arabic percentage show determinate progress.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
-- **Bottom bar (Android and iOS).** Docked to the foot of the screen: the slider «الانتقال إلى صفحة», which fills
-  from page 1 at its right end beside the page number, over a group of four icon buttons from the right: «الفهرس»,
-  «استماع» (the widest, filled until something plays), «التمرير التلقائي» and «العرض». A long press names the
-  button, and a pressed button grows while its neighbours narrow. In the tafsir mode (without «التمرير التلقائي») and
-  on a phone held sideways it is one row of icons around the slider.
+- **Bottom bar (Android and iOS).** A toolbar floating above the foot of the screen, rounded at both ends, with the
+  page showing around it. From the right: the slider «الانتقال إلى صفحة», which fills from page 1 at its right end
+  and says «الصفحة ٢٩٣» to a screen reader, the page number, then «التمرير التلقائي» and «العرض» as small icons, and
+  «استماع» filled at the left end until something plays. A long press names an icon. In the tafsir mode «التمرير
+  التلقائي» is left out. A tap beside the toolbar reaches the page and toggles the bars.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), the theme,
   the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
   settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
-- **Index drawer.** «الفهرس», or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. A short navigation bar has four tabs:
+- **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
+  in from the right over a dark scrim and closes once a row is chosen. Four tabs with icons sit at its top:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».

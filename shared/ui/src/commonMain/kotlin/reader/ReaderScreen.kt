@@ -293,7 +293,7 @@ private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == 
 @Composable
 private fun dockedBarPadding(): PaddingValues {
     val bottom = with(LocalDensity.current) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return PaddingValues(bottom = bottom + sessionBarHeight())
+    return PaddingValues(bottom = bottom + sessionBarHeight() + FloatingBarMargin)
 }
 
 /** Koin bindings of the reader feature. */
@@ -333,6 +333,7 @@ private fun BoxScope.ReaderControls(
 ) {
     ReaderTopBar(
         visible = barsVisible && practice == null,
+        onOpenIndex = actions.index,
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
@@ -357,7 +358,6 @@ private fun BoxScope.ReaderControls(
         }
         ReaderBottomBar(
             visible = barsVisible,
-            compact = mode == ReaderMode.TAFSIR,
             currentPage = { position.currentPage + 1 },
             guide = pageGuide,
             actions = actions,

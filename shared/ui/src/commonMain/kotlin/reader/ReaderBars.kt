@@ -29,8 +29,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_reader_index
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
+import com.haithamassoli.aywabayan.ui.resources.reader_open_index
 import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.search_open
 import org.jetbrains.compose.resources.DrawableResource
@@ -43,14 +45,15 @@ internal val BarHeight = 56.dp
 
 /**
  * The top bar: [quranBars][com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors.quranBars] behind the status
- * bar and a 56 dp row with the mode on the right, and settings then search from the left. Everything used while
- * reading is in the [ReaderBottomBar], under the thumb.
+ * bar and a 56 dp row with the index at the right edge, on the side its drawer comes from, the mode beside it, and
+ * settings then search from the left. What is used while reading is in the [ReaderBottomBar], under the thumb.
  *
  * @param title the mode on the right; in the tafsir mode also the chosen tafsirs.
  */
 @Composable
 internal fun ReaderTopBar(
     visible: Boolean,
+    onOpenIndex: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,7 +67,7 @@ internal fun ReaderTopBar(
         enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
         exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
     ) {
-        // Laid out left to right on purpose: the mode stays on the drawer's (right) side.
+        // Laid out left to right on purpose: the index and the mode stay on the drawer's (right) side.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier =
@@ -83,6 +86,7 @@ internal fun ReaderTopBar(
                     // The title is text: it gets the app's direction back from the left-to-right row.
                     CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
                 }
+                BarButton(Res.drawable.ic_reader_index, Res.string.reader_open_index, onOpenIndex)
             }
         }
     }
