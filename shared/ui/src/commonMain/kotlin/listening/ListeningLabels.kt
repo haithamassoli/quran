@@ -7,6 +7,8 @@ import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_ayahs_few
 import com.haithamassoli.aywabayan.ui.resources.listening_ayahs_many
@@ -25,27 +27,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_two
 import com.haithamassoli.aywabayan.ui.resources.revelation_madinah
 import com.haithamassoli.aywabayan.ui.resources.revelation_makkah
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-
-/**
- * The form of the noun after a count, as Arabic writes it: one and two have words of their own, three to ten
- * take the plural («آيات») and the rest the singular («آية»). Only the last two digits count, so 110 is «١١٠ آيات»
- * and 111 is «١١١ آية».
- *
- * Kept here rather than in `<plurals>`: Compose resources choose the plural by the device locale, and a phone set
- * to English would get the English rule under Arabic text.
- */
-internal enum class ArabicCount { NONE, ONE, TWO, FEW, MANY }
-
-@Suppress("MagicNumber") // The ranges are the grammar's own.
-internal fun arabicCount(n: Int): ArabicCount =
-    when {
-        n == 0 -> ArabicCount.NONE
-        n == 1 -> ArabicCount.ONE
-        n == 2 -> ArabicCount.TWO
-        n % 100 in 3..10 -> ArabicCount.FEW
-        else -> ArabicCount.MANY
-    }
 
 /** «١١٠ آيات», «٧ آيات», «٢٨٦ آية». */
 @Composable
@@ -62,36 +43,35 @@ internal fun minutesLeft(n: Int): String = countLabel(n, minutesWords)
 @Composable
 private fun countLabel(
     n: Int,
-    words: Map<ArabicCount, StringResource>,
-): String = stringResource(words.getValue(arabicCount(n)), n.toArabicIndicDigits())
+    forms: CountForms,
+): String = countString(n, forms, n.toArabicIndicDigits())
 
 private val ayahsWords =
-    mapOf(
+    CountForms(
         // No surah has none; the form only completes the table.
-        ArabicCount.NONE to Res.string.listening_ayahs_many,
-        ArabicCount.ONE to Res.string.listening_ayahs_one,
-        ArabicCount.TWO to Res.string.listening_ayahs_two,
-        ArabicCount.FEW to Res.string.listening_ayahs_few,
-        ArabicCount.MANY to Res.string.listening_ayahs_many,
+        one = Res.string.listening_ayahs_one,
+        two = Res.string.listening_ayahs_two,
+        few = Res.string.listening_ayahs_few,
+        many = Res.string.listening_ayahs_many,
     )
 
 private val leftWords =
-    mapOf(
-        ArabicCount.NONE to Res.string.listening_left_none,
-        ArabicCount.ONE to Res.string.listening_left_one,
-        ArabicCount.TWO to Res.string.listening_left_two,
-        ArabicCount.FEW to Res.string.listening_left_few,
-        ArabicCount.MANY to Res.string.listening_left_many,
+    CountForms(
+        one = Res.string.listening_left_one,
+        two = Res.string.listening_left_two,
+        few = Res.string.listening_left_few,
+        many = Res.string.listening_left_many,
+        none = Res.string.listening_left_none,
     )
 
 private val minutesWords =
-    mapOf(
+    CountForms(
         // The timer says it is ending instead once no minute is left; the form only completes the table.
-        ArabicCount.NONE to Res.string.listening_timer_ending_spoken,
-        ArabicCount.ONE to Res.string.listening_timer_left_one,
-        ArabicCount.TWO to Res.string.listening_timer_left_two,
-        ArabicCount.FEW to Res.string.listening_timer_left_few,
-        ArabicCount.MANY to Res.string.listening_timer_left_many,
+        one = Res.string.listening_timer_left_one,
+        two = Res.string.listening_timer_left_two,
+        few = Res.string.listening_timer_left_few,
+        many = Res.string.listening_timer_left_many,
+        none = Res.string.listening_timer_ending_spoken,
     )
 
 internal val SurahInfo.revelationLabel: StringResource

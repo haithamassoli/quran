@@ -37,8 +37,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_empty
@@ -60,7 +62,11 @@ import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_page
-import com.haithamassoli.aywabayan.ui.resources.practice_marked_words
+import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_few
+import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_many
+import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_none
+import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_one
+import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_two
 import com.haithamassoli.aywabayan.ui.resources.practice_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_revise
 import com.haithamassoli.aywabayan.ui.resources.practice_settings
@@ -68,7 +74,12 @@ import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_this_page
 import com.haithamassoli.aywabayan.ui.resources.practice_train
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_badge
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_few
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_many
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_none
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_one
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_other
+import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_two
 import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_quiz
@@ -78,7 +89,6 @@ import com.haithamassoli.aywabayan.ui.resources.tools_title
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -177,11 +187,7 @@ private fun ReviseSection(
                 },
             ) {
                 Text(
-                    pluralStringResource(
-                        Res.plurals.practice_marked_words,
-                        options.marks.size,
-                        options.marks.size.toArabicIndicDigits(),
-                    ),
+                    countString(options.marks.size, MarkedWordsForms, options.marks.size.toArabicIndicDigits()),
                     color = AyWaBayanThemeTokens.colors.secondaryText,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -357,7 +363,7 @@ private fun RowScope.TrainCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val tinted = badge != null
-    val count = badge?.let { pluralStringResource(Res.plurals.practice_weak_spots, it, it.toArabicIndicDigits()) }
+    val count = badge?.let { countString(it, WeakSpotsForms, it.toArabicIndicDigits()) }
     Surface(
         onClick = onClick,
         shape = shape,
@@ -450,3 +456,22 @@ private const val TRACK_ALPHA = 0.28f
 private val FirstRowShape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 6.dp)
 private val MiddleRowShape = RoundedCornerShape(6.dp)
 private val LastRowShape = RoundedCornerShape(6.dp, 6.dp, 18.dp, 18.dp)
+
+private val MarkedWordsForms =
+    CountForms(
+        one = Res.string.practice_marked_words_one,
+        two = Res.string.practice_marked_words_two,
+        few = Res.string.practice_marked_words_few,
+        many = Res.string.practice_marked_words_many,
+        none = Res.string.practice_marked_words_none,
+    )
+
+private val WeakSpotsForms =
+    CountForms(
+        one = Res.string.practice_weak_spots_one,
+        two = Res.string.practice_weak_spots_two,
+        few = Res.string.practice_weak_spots_few,
+        many = Res.string.practice_weak_spots_many,
+        other = Res.string.practice_weak_spots_other,
+        none = Res.string.practice_weak_spots_none,
+    )

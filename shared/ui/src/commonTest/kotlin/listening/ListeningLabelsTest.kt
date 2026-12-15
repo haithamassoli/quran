@@ -9,22 +9,6 @@ import kotlin.test.assertNull
 
 class ListeningLabelsTest {
     @Test
-    fun theNounAfterACountFollowsItsLastTwoDigits() {
-        assertEquals(ArabicCount.NONE, arabicCount(0))
-        assertEquals(ArabicCount.ONE, arabicCount(1))
-        assertEquals(ArabicCount.TWO, arabicCount(2))
-        assertEquals(ArabicCount.FEW, arabicCount(7))
-        assertEquals(ArabicCount.FEW, arabicCount(10))
-        assertEquals(ArabicCount.MANY, arabicCount(11))
-        assertEquals(ArabicCount.MANY, arabicCount(98))
-        assertEquals(ArabicCount.MANY, arabicCount(100))
-        // Al-Kahf: «١١٠ آيات», Al-Isra: «١١١ آية».
-        assertEquals(ArabicCount.FEW, arabicCount(110))
-        assertEquals(ArabicCount.MANY, arabicCount(111))
-        assertEquals(ArabicCount.MANY, arabicCount(286))
-    }
-
-    @Test
     fun aReciterTileShowsTheFirstLetterOfTheFamilyName() {
         assertEquals("ح", reciterInitial("محمود خليل الحصري"))
         assertEquals("م", reciterInitial("محمد صدّيق المنشاوي"))

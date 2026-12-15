@@ -43,6 +43,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -52,13 +54,21 @@ import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_finish
 import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
-import com.haithamassoli.aywabayan.ui.resources.practice_progress
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_all
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_none
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_few
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_many
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_one
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_two
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_few
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_many
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_few
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_many
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_one
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_two
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_one
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_two
 import com.haithamassoli.aywabayan.ui.resources.practice_title
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Never wait for page metadata to enter the mode: even the loading state hides all the words. */
@@ -223,20 +233,15 @@ private fun PageCaption(
             Text(
                 when (practice.revealProgress) {
                     RevealProgress.NONE -> {
-                        pluralStringResource(Res.plurals.practice_progress_none, total, count)
+                        countString(total, ProgressNoneForms, count)
                     }
 
                     RevealProgress.ALL -> {
-                        pluralStringResource(Res.plurals.practice_progress_all, total)
+                        countString(total, ProgressAllForms)
                     }
 
                     RevealProgress.SOME -> {
-                        pluralStringResource(
-                            Res.plurals.practice_progress,
-                            total,
-                            practice.revealedAyahs.size.toArabicIndicDigits(),
-                            count,
-                        )
+                        countString(total, ProgressForms, practice.revealedAyahs.size.toArabicIndicDigits(), count)
                     }
                 },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -338,3 +343,27 @@ private fun PracticeEffects(
         }
     }
 }
+
+private val ProgressForms =
+    CountForms(
+        one = Res.string.practice_progress_one,
+        two = Res.string.practice_progress_two,
+        few = Res.string.practice_progress_few,
+        many = Res.string.practice_progress_many,
+    )
+
+private val ProgressNoneForms =
+    CountForms(
+        one = Res.string.practice_progress_none_one,
+        two = Res.string.practice_progress_none_two,
+        few = Res.string.practice_progress_none_few,
+        many = Res.string.practice_progress_none_many,
+    )
+
+private val ProgressAllForms =
+    CountForms(
+        one = Res.string.practice_progress_all_one,
+        two = Res.string.practice_progress_all_two,
+        few = Res.string.practice_progress_all_few,
+        many = Res.string.practice_progress_all_many,
+    )
