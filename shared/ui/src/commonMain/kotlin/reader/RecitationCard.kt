@@ -135,7 +135,7 @@ internal fun RecitationCard(state: Recitation) {
 
 /**
  * Moving bars while the microphone listens, the loading indicator before. The bars are an indicator, not the
- * level of the voice; Compose plays them slower or not at all when the system scales animations down.
+ * level of the voice; they stand still when the reader asked for less motion.
  */
 @Composable
 private fun MicrophoneTile(listening: Boolean) {
@@ -165,12 +165,19 @@ private fun ListeningBars(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition()
-    val phase by transition.animateFloat(
-        0f,
-        1f,
-        infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
-    )
+    // iOS does not scale Compose animations down, so the reduced motion setting is read here on both platforms.
+    val phase =
+        if (rememberReducedMotion()) {
+            RESTING_PHASE
+        } else {
+            val transition = rememberInfiniteTransition()
+            val moving by transition.animateFloat(
+                0f,
+                1f,
+                infiniteRepeatable(tween(BARS_MILLIS, easing = LinearEasing)),
+            )
+            moving
+        }
     Canvas(modifier) {
         val gap = size.width / (BARS * 2 - 1)
         repeat(BARS) { bar ->
