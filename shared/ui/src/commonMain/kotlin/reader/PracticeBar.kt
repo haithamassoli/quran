@@ -53,6 +53,8 @@ import com.haithamassoli.aywabayan.ui.resources.practice_finish
 import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
 import com.haithamassoli.aywabayan.ui.resources.practice_progress
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_all
+import com.haithamassoli.aywabayan.ui.resources.practice_progress_none
 import com.haithamassoli.aywabayan.ui.resources.practice_title
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
@@ -186,7 +188,10 @@ internal fun PracticeTopRow(
     }
 }
 
-/** «الكهف · الصفحة ٣٠٠» over «ظاهر ٣ من ٨ آيات», which a screen reader says again each time it changes. */
+/**
+ * «الكهف · الصفحة ٣٠٠» over «ظاهر ٣ من ٨ آيات», «٨ آيات مخفية» before any is shown or «ظهرت الآيات كلها», which a
+ * screen reader says again each time it changes.
+ */
 @Composable
 private fun PageCaption(
     practice: Memorization,
@@ -214,13 +219,26 @@ private fun PageCaption(
         )
         val total = practice.ayahCount
         if (total > 0) {
+            val count = total.toArabicIndicDigits()
             Text(
-                pluralStringResource(
-                    Res.plurals.practice_progress,
-                    total,
-                    practice.revealedAyahs.size.toArabicIndicDigits(),
-                    total.toArabicIndicDigits(),
-                ),
+                when (practice.revealProgress) {
+                    RevealProgress.NONE -> {
+                        pluralStringResource(Res.plurals.practice_progress_none, total, count)
+                    }
+
+                    RevealProgress.ALL -> {
+                        pluralStringResource(Res.plurals.practice_progress_all, total)
+                    }
+
+                    RevealProgress.SOME -> {
+                        pluralStringResource(
+                            Res.plurals.practice_progress,
+                            total,
+                            practice.revealedAyahs.size.toArabicIndicDigits(),
+                            count,
+                        )
+                    }
+                },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = colors.secondaryText,
                 style = MaterialTheme.typography.bodySmall,

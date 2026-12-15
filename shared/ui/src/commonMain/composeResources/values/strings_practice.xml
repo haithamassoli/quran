@@ -39,6 +39,23 @@
         <item quantity="many">ظاهر %1$s من %2$s آية</item>
         <item quantity="other">ظاهر %1$s من %2$s آية</item>
     </plurals>
+    <!-- Nothing revealed yet: a lone «٠» reads like the «·» separator, so the caption counts what is hidden. -->
+    <plurals name="practice_progress_none">
+        <item quantity="zero">%1$s آية مخفية</item>
+        <item quantity="one">الآية مخفية</item>
+        <item quantity="two">الآيتان مخفيتان</item>
+        <item quantity="few">%1$s آيات مخفية</item>
+        <item quantity="many">%1$s آية مخفية</item>
+        <item quantity="other">%1$s آية مخفية</item>
+    </plurals>
+    <plurals name="practice_progress_all">
+        <item quantity="zero">ظهرت الآيات كلها</item>
+        <item quantity="one">ظهرت الآية</item>
+        <item quantity="two">ظهرت الآيتان</item>
+        <item quantity="few">ظهرت الآيات كلها</item>
+        <item quantity="many">ظهرت الآيات كلها</item>
+        <item quantity="other">ظهرت الآيات كلها</item>
+    </plurals>
     <!-- The stepping row -->
     <string name="practice_next_ayah">الآية التالية</string>
     <string name="practice_next_word">الكلمة التالية</string>
