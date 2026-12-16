@@ -57,38 +57,48 @@ internal fun AboutDialog(
         },
         containerColor = colors.groupedBackground,
         textContentColor = MaterialTheme.colorScheme.onSurface,
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // The app icon, beside its name: decorative, so screen readers read the name alone.
-                    Image(
-                        painter = painterResource(Res.drawable.app_logo),
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                    )
-                    Column {
-                        Text(
-                            stringResource(Res.string.app_name),
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                        )
-                        Text(stringResource(Res.string.settings_version, version))
-                    }
-                }
-                listOf(
-                    Res.string.about_mushaf,
-                    Res.string.about_ayah,
-                    Res.string.about_surah,
-                    Res.string.about_reminder_audio,
-                ).forEach { credit ->
-                    Text(stringResource(credit))
-                }
-            }
-        },
+        text = { AboutContent(version, Modifier.verticalScroll(rememberScrollState())) },
     )
+}
+
+/**
+ * What «عن التطبيق» says: in [AboutDialog] on a single list, and in the left pane when Settings has two
+ * (`SettingsListDetail.kt`), where a dialog over half an empty window would hide the list it came from.
+ */
+@Composable
+internal fun AboutContent(
+    version: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The app icon, beside its name: decorative, so screen readers read the name alone.
+            Image(
+                painter = painterResource(Res.drawable.app_logo),
+                contentDescription = null,
+                modifier = Modifier.size(56.dp),
+            )
+            Column {
+                Text(
+                    stringResource(Res.string.app_name),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                Text(stringResource(Res.string.settings_version, version))
+            }
+        }
+        listOf(
+            Res.string.about_mushaf,
+            Res.string.about_ayah,
+            Res.string.about_surah,
+            Res.string.about_reminder_audio,
+        ).forEach { credit ->
+            Text(stringResource(credit))
+        }
+    }
 }

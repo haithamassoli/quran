@@ -18,7 +18,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word_summary
-import com.haithamassoli.aywabayan.ui.resources.practice_category
 import com.haithamassoli.aywabayan.ui.resources.practice_default_color
 import com.haithamassoli.aywabayan.ui.resources.practice_pace
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_longer
@@ -31,14 +30,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * «الحفظ»: what the reader sets once for the memorization mode. The mode itself keeps only what is used during an
- * exercise (the marks, hiding the page again), so its bar stays short.
+ * exercise (the marks, hiding the page again), so its bar stays short. The rows only: the single list puts its
+ * category above them, the left pane of a wide Settings its own heading.
  */
 @Composable
 internal fun MemorizationSettings(
     options: MemorizationPreferences,
     update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
 ) {
-    SettingsCategory(stringResource(Res.string.practice_category))
     // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
     SegmentedListItem(
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
