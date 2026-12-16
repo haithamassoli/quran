@@ -32,7 +32,8 @@ internal fun BroadcastReceiver.receive(block: () -> Unit) {
         try {
             block()
         } finally {
-            result.finish()
+            // A reminder for a silenced phone plays its clip in this process. Stay alive until it ends.
+            AlarmSound.whenQuiet(result::finish)
         }
     }
 }
