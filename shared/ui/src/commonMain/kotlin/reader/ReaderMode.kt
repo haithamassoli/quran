@@ -11,7 +11,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -42,11 +44,13 @@ import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import kotlinx.coroutines.flow.StateFlow
@@ -100,14 +104,21 @@ internal fun ReaderAwake(setting: StateFlow<Boolean>) {
  * The title of the top bar: the current mode, which opens a short menu of the modes right under it. In the
  * tafsir mode the names of the chosen tafsirs already say where the reader is, so the mode shrinks to its icon and
  * leaves them the room.
+ *
+ * @param vertical whether the top bar stands in the [VerticalBar], a column one button wide: [VerticalModeTitle].
  */
 @Composable
 internal fun ModeTitle(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
+    vertical: Boolean,
     onOpenMenu: () -> Unit,
 ) {
+    if (vertical) {
+        VerticalModeTitle(mode, openTafsirs, select, onOpenMenu)
+        return
+    }
     var open by remember { mutableStateOf(false) }
     val tint = MaterialTheme.colorScheme.onPrimaryContainer
     val rotation by animateFloatAsState(if (open) -DOWN else DOWN, MaterialTheme.motionScheme.fastSpatialSpec())
@@ -146,6 +157,45 @@ internal fun ModeTitle(
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * The mode in a column one button wide: its icon on the tonal button the mode has in the top bar, named for a screen
+ * reader, and under it the tajweed key or, in the tafsir mode, the choice of tafsirs, whose names have no room here.
+ */
+@Composable
+private fun VerticalModeTitle(
+    mode: ReaderMode,
+    openTafsirs: () -> Unit,
+    select: (ReaderMode) -> Unit,
+    onOpenMenu: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val tint = MaterialTheme.colorScheme.onPrimaryContainer
+    Box {
+        FilledTonalIconButton(
+            onClick = {
+                onOpenMenu()
+                open = true
+            },
+            shapes = IconButtonDefaults.shapes(),
+            colors =
+                IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = tint,
+                ),
+        ) {
+            ModeIcon(mode, tint, stringResource(mode.label))
+        }
+        ModeMenu(open, mode, { open = false }) { choice ->
+            open = false
+            if (choice != mode) select(choice)
+        }
+    }
+    if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
+    if (mode == ReaderMode.TAFSIR) {
+        BarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, openTafsirs)
     }
 }
 

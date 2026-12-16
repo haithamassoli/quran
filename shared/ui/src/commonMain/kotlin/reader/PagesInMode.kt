@@ -86,9 +86,9 @@ internal fun PagesInMode(
 }
 
 /**
- * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar, the
- * bottom bar and the navigation bar, and a gap so the last card does not touch the bar. At the sides, the page's
- * room for a notch, a Dynamic Island or a sensor housing ([pageSides]).
+ * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar (none where
+ * it stands in the [VerticalBar]), the bottom bar and the navigation bar, and a gap so the last card does not touch
+ * the bar. At the sides, the page's room for a notch, a Dynamic Island or a sensor housing ([pageSides]).
  */
 @Composable
 private fun readerContentPadding(): PaddingValues {
@@ -99,7 +99,7 @@ private fun readerContentPadding(): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues.Absolute(
         left = sides.calculateLeftPadding(direction),
-        top = top + BarHeight,
+        top = top + topBarHeight,
         right = sides.calculateRightPadding(direction),
         bottom = bottom + BarHeight + 16.dp,
     )

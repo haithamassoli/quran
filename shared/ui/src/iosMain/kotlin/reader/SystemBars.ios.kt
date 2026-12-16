@@ -42,9 +42,11 @@ import com.haithamassoli.aywabayan.ui.designsystem.safeSides
  *
  * @param onVisibilityChange called on the main thread with `false` when the reader goes full screen and `true`
  *   when it comes back or leaves the composition, only when the visibility changes.
+ * @param verticalBar where the shell reports the iPhone Duo's vertical bar ([systemVerticalBar]).
  */
 internal class SystemBarsHost(
     private val onVisibilityChange: (Boolean) -> Unit,
+    val verticalBar: VerticalBarHost,
 ) {
     private var visible by mutableStateOf(true)
     private var holding by mutableStateOf(false)
@@ -166,6 +168,9 @@ internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets
         val insets = WindowInsets.navigationBars
         return LocalSystemBarsHost.current?.heldNavigationBars?.let(insets::union) ?: insets
     }
+
+internal actual val systemVerticalBar: VerticalBar?
+    @Composable get() = LocalSystemBarsHost.current?.verticalBar?.bar
 
 internal actual val WindowInsets.Companion.screenSides: WindowInsets
     @Composable get() {

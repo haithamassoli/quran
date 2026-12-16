@@ -59,3 +59,7 @@ internal actual fun KeepScreenAwake() {
         onDispose { view.keepScreenOn = previous }
     }
 }
+
+/** Android keeps every bar horizontal. */
+internal actual val systemVerticalBar: VerticalBar?
+    @Composable get() = null

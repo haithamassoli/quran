@@ -351,7 +351,9 @@ private fun BoxScope.ReaderControls(
         onOpenSearch = openSearch,
         onOpenSettings = onOpenSettings,
         modifier = Modifier.align(Alignment.TopCenter),
-        title = { ModeTitle(mode, onOpenTafsirPicker, selectMode) { position.autoScroll?.stop() } },
+        title = { vertical ->
+            ModeTitle(mode, onOpenTafsirPicker, selectMode, vertical) { position.autoScroll?.stop() }
+        },
     )
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)

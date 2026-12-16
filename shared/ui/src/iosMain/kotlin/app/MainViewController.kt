@@ -5,21 +5,26 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.window.ComposeUIViewController
 import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
+import com.haithamassoli.aywabayan.ui.reader.VerticalBarHost
 import org.koin.dsl.module
 import platform.UIKit.UIViewController
 
 /**
  * The view controller the SwiftUI app embeds; Swift sees it as
- * `MainViewControllerKt.MainViewController(onSystemBarsVisibilityChange:)`.
+ * `MainViewControllerKt.MainViewController(onSystemBarsVisibilityChange:verticalBar:)`.
  *
  * @param onSystemBarsVisibilityChange called with `false` when the reader goes full screen and `true` when it
  *   comes back. Only the root view controller hides the status bar and the home indicator, and that is SwiftUI's,
  *   so the app applies the visibility there (`.statusBarHidden`, `.persistentSystemOverlays`).
+ * @param verticalBar where the iPhone Duo puts the app's bars, which the app measures and reports there.
  */
 @Suppress("ktlint:standard:function-naming")
-fun MainViewController(onSystemBarsVisibilityChange: (Boolean) -> Unit): UIViewController {
+fun MainViewController(
+    onSystemBarsVisibilityChange: (Boolean) -> Unit,
+    verticalBar: VerticalBarHost,
+): UIViewController {
     trackFlingsOnScreen()
-    val systemBars = SystemBarsHost(onSystemBarsVisibilityChange)
+    val systemBars = SystemBarsHost(onSystemBarsVisibilityChange, verticalBar)
     return ComposeUIViewController { systemBars.Provide { App() } }
 }
 
