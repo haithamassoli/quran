@@ -86,14 +86,16 @@ internal fun PagesInMode(
 
 /**
  * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar, the
- * bottom bar and the navigation bar, and a gap so the last card does not touch the bar.
+ * bottom bar and the navigation bar, and a gap so the last card does not touch the bar. At the sides, room for a
+ * notch or a Dynamic Island in landscape ([cutoutSide]).
  */
 @Composable
 private fun readerContentPadding(): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return PaddingValues(top = top + BarHeight, bottom = bottom + BarHeight + 16.dp)
+    val side = cutoutSide
+    return PaddingValues(start = side, top = top + BarHeight, end = side, bottom = bottom + BarHeight + 16.dp)
 }
 
 /**
