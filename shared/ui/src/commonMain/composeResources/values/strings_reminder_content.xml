@@ -65,5 +65,5 @@
         <item>رَبَّنَا تَقَبَّلْ مِنَّا إِنَّكَ أَنْتَ السَّمِيعُ الْعَلِيمُ</item>
         <item>رَبَّنَا أَفْرِغْ عَلَيْنَا صَبْرًا وَتَوَفَّنَا مُسْلِمِينَ</item>
     </string-array>
-    <string name="about_reminder_audio">تسجيلات الأذكار بصوت محمد جمعة لصالح OpenDua، حُوّلت لتعمل في الإشعارات بترخيص CC BY 4.0. https://creativecommons.org/licenses/by/4.0/\nمقاطع الأذان والنغمات من تطبيق جلاسيفاي.</string>
+    <string name="about_reminder_audio">تسجيلا دعاء اليوم ودعاء الوسيلة بصوت محمد جمعة لصالح OpenDua، حُوّلا ليعملا في الإشعارات بترخيص CC BY 4.0. https://creativecommons.org/licenses/by/4.0/\nمقاطع الأذان والنغمات والأذكار المسموعة من تطبيق جلاسيفاي.</string>
 </resources>

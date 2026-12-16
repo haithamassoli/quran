@@ -139,8 +139,12 @@ object Reminders {
     internal fun preview(kind: ReminderKind) {
         val value = settings.value
         val prayer = kind != ReminderKind.DHIKR
-        val sound = if (prayer) value.prayerSound else value.reminderSound
-        val clip = if (sound == "spoken") "dhikr_${dailyClips.first { it in value.dailyKinds }}" else sound
+        val clip =
+            when {
+                prayer -> adhanSound(value.prayerSound, value.prayers.minOrNull() ?: 0)
+                value.reminderSound == "spoken" -> spokenClip(dailyClips.first { it in value.dailyKinds })
+                else -> value.reminderSound
+            }
         val overSilent = if (prayer) value.prayerOverSilent else value.dhikrOverSilent
         val play = { host?.preview(clip, kind, overSilent) ?: Unit }
         if (allowed.value) {

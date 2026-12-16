@@ -81,6 +81,27 @@ internal val reminderText by lazy {
 
 internal val dailyClips = listOf("tasbih", "istighfar", "salawat")
 
+/** The frequent adhkar were recorded in several takes. Rotating them keeps 32 alerts a day from sounding alike. */
+private val clipTakes = mapOf("salawat" to 8, "tasbih" to 3, "istighfar" to 2)
+
+/** The first take keeps the clip's plain name, so channels created before the other takes keep working. */
+internal fun spokenClip(
+    clip: String,
+    occurrence: Long = 0,
+): String {
+    val take = occurrence.mod(clipTakes[clip] ?: 1)
+    return if (take == 0) "dhikr_$clip" else "dhikr_${clip}_${take + 1}"
+}
+
+/** The prayer sound that names each prayer instead of an adhan. */
+internal const val BY_PRAYER = "by_prayer"
+private val prayerClips = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
+
+internal fun adhanSound(
+    sound: String,
+    prayer: Int,
+) = if (sound == BY_PRAYER) "prayer_${prayerClips[prayer]}" else sound
+
 private const val AFTER_PRAYER_DELAY = 30
 private const val ADHKAR_DELAY = 15
 private const val WASILAH_DELAY = 5
@@ -98,14 +119,25 @@ internal class DailyAlerts(
     private val zone: TimeZone,
     private val text: ReminderText,
 ) {
-    private fun sound(clip: String) = if (settings.reminderSound == "spoken") "dhikr_$clip" else settings.reminderSound
+    private fun sound(
+        clip: String,
+        occurrence: Long = 0,
+    ) = if (settings.reminderSound == "spoken") spokenClip(clip, occurrence) else settings.reminderSound
 
     private fun dhikr(
         at: Long,
         title: StringResource,
         body: String,
         clip: String,
-    ) = ReminderEvent(at, text.string(title), body, sound(clip), ReminderKind.DHIKR, settings.dhikrOverSilent)
+        occurrence: Long = 0,
+    ) = ReminderEvent(
+        at,
+        text.string(title),
+        body,
+        sound(clip, occurrence),
+        ReminderKind.DHIKR,
+        settings.dhikrOverSilent,
+    )
 
     private fun alert(
         at: Long,
@@ -117,7 +149,7 @@ internal class DailyAlerts(
     fun forDay(day: ReminderDay): List<ReminderEvent> =
         buildList {
             day.prayers.forEachIndexed { index, prayer ->
-                if (index in settings.prayers) addAll(prayerAlerts(prayer))
+                if (index in settings.prayers) addAll(prayerAlerts(index, prayer))
                 if (settings.afterPrayer) {
                     add(
                         alert(
@@ -152,7 +184,10 @@ internal class DailyAlerts(
             addAll(fixedAlerts(day))
         }
 
-    private fun prayerAlerts(prayer: PrayerTime): List<ReminderEvent> =
+    private fun prayerAlerts(
+        index: Int,
+        prayer: PrayerTime,
+    ): List<ReminderEvent> =
         buildList {
             fun label(resource: StringResource) = text.string(resource).replace("%1\$s", prayer.name)
             val at = prayer.atMillis
@@ -177,7 +212,7 @@ internal class DailyAlerts(
                     at,
                     title,
                     label(Res.string.alert_now),
-                    settings.prayerSound,
+                    adhanSound(settings.prayerSound, index),
                     ReminderKind.ADHAN,
                     settings.prayerOverSilent,
                 ),
@@ -208,14 +243,18 @@ internal class DailyAlerts(
             }
             if (settings.night) add(alert(at(BEDTIME), Res.string.reminders_night, Res.string.alert_sleep, "sleep"))
             if (settings.friday && date.dayOfWeek == DayOfWeek.FRIDAY) {
-                add(alert(at(FRIDAY_HOUR), Res.string.reminders_friday, Res.string.alert_friday, "salawat"))
+                add(alert(at(FRIDAY_HOUR), Res.string.reminders_friday, Res.string.alert_friday, "friday"))
             }
             val clips = dailyClips.indices.filter { dailyClips[it] in settings.dailyKinds }
             repeat(settings.dailyCount) { i ->
                 val minute = MORNING_START + ACTIVE_MINUTES * (2 * i + 1) / (2 * settings.dailyCount)
-                val index = clips[(date.toEpochDays() + i).mod(clips.size)]
+                val slot = date.toEpochDays() + i
+                val index = clips[slot.mod(clips.size)]
+                // Count this kind's turns rather than slots, so each kind steps through all of its takes.
+                val occurrence = slot.floorDiv(clips.size)
                 val instant = at(minute / MINUTES_PER_HOUR, minute % MINUTES_PER_HOUR)
-                add(dhikr(instant, Res.string.reminders_dhikr_widget, text.adhkar[index], dailyClips[index]))
+                val body = text.adhkar[index]
+                add(dhikr(instant, Res.string.reminders_dhikr_widget, body, dailyClips[index], occurrence))
             }
         }
 }

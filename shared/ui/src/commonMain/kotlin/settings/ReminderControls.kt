@@ -29,6 +29,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
+import com.haithamassoli.aywabayan.ui.reminders.BY_PRAYER
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -45,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_all_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_at_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_battery
 import com.haithamassoli.aywabayan.ui.resources.reminders_before
+import com.haithamassoli.aywabayan.ui.resources.reminders_by_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_calculation
 import com.haithamassoli.aywabayan.ui.resources.reminders_daily
 import com.haithamassoli.aywabayan.ui.resources.reminders_default
@@ -305,13 +307,15 @@ private fun DailyKinds(settings: ReminderSettings) {
 }
 
 private val tones = (1..7).map { "tone_0$it" } + listOf("default", "silent")
-private val prayerSounds = listOf("adhan_mishary", "adhan_qatami", "adhan_suraihi") + tones
-private val reminderSounds = listOf("spoken") + prayerSounds
+private val adhans = listOf("adhan_mishary", "adhan_qatami", "adhan_suraihi")
+private val prayerSounds = listOf(BY_PRAYER) + adhans + tones
+private val reminderSounds = listOf("spoken") + adhans + tones
 
 @Composable
 private fun soundLabel(sound: String): String =
     when (sound) {
         "spoken" -> stringResource(Res.string.reminders_spoken)
+        BY_PRAYER -> stringResource(Res.string.reminders_by_prayer)
         "adhan_mishary" -> stringResource(Res.string.reminders_mishary)
         "adhan_qatami" -> stringResource(Res.string.reminders_qatami)
         "adhan_suraihi" -> stringResource(Res.string.reminders_suraihi).displayDigits()
