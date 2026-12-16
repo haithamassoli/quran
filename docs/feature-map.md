@@ -372,16 +372,17 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق» and «عن التطبيق», which shows the app icon «آي»
-  beside the name and version. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
+  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
+  the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
+  middle of an iPad) with one message holding the web, App Store and Google Play links. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (city, calculation method, adhan sound, reading mode) marks the chosen item the same way: the accent's light
   container and a check.
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «جولة في التطبيق»، «عن التطبيق». The chosen row is filled with the accent and its rows show in the left pane
-  under its name («الواجهة» at first); «الصلاة والأذكار» and «جولة في التطبيق» keep a chevron and open their
-  screens, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
+  «جولة في التطبيق»، «شارك التطبيق»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
+  the left pane under its name («الواجهة» at first); «الصلاة والأذكار» and «جولة في التطبيق» keep a chevron and
+  open their screens, «شارك التطبيق» keeps one and opens the share sheet without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
   screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
@@ -478,6 +479,9 @@ Use a production server for the offline checks.
   lock-screen controls in a browser supporting Media Session. Downloading a reciter also prepares
   the reader for offline use in production. Test a reload with no connection and check the recent
   clip cache separately from the saved reciter.
+- **Sharing the app.** «الإعدادات» › «أخرى» › «شارك التطبيق» opens the browser's share sheet with the site, App
+  Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
+  التطبيق»; if copying fails too, the message is shown to copy by hand.
 - **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option
   in dark mode, and «ورقي». Check topic shading, screen wake lock and memorization defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

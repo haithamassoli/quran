@@ -21,6 +21,9 @@
     <string name="settings_category_other">أخرى</string>
     <string name="settings_about">عن التطبيق</string>
     <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_share_app">شارك التطبيق</string>
+    <string name="settings_share_app_summary">أرسل رابط آي وبيان على الويب وآيفون وأندرويد.</string>
+    <string name="share_app_text">آي وبيان: لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إليه.\n\nعلى الويب: %1$s\nعلى آيفون وآيباد: %2$s\nعلى أندرويد: %3$s</string>
 
     <string name="settings_dialog_close">إغلاق</string>
 

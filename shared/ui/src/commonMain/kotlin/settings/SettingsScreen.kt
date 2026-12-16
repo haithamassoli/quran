@@ -48,6 +48,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_category_other
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_share_app
+import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
 import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
@@ -82,9 +84,10 @@ internal fun SettingsScreen(
     var chosen by rememberSaveable { mutableStateOf(SettingsSection.DEFAULT.name) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val panes = settingsPanes(LocalWindowShape.current)
+    val shareApp = rememberAppSharer()
 
     if (panes == null) {
-        SettingsList(onBack, onOpenTour, onOpenReminders, onOpenAbout = { showAbout = true })
+        SettingsList(onBack, onOpenTour, onOpenReminders, onShareApp = shareApp, onOpenAbout = { showAbout = true })
     } else {
         SettingsListDetail(
             panes = panes,
@@ -93,6 +96,7 @@ internal fun SettingsScreen(
                 when (section) {
                     SettingsSection.REMINDERS -> onOpenReminders()
                     SettingsSection.TOUR -> onOpenTour()
+                    SettingsSection.SHARE -> shareApp()
                     else -> chosen = section.name
                 }
             },
@@ -112,6 +116,7 @@ private fun SettingsList(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
     onOpenReminders: () -> Unit,
+    onShareApp: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     SettingsPage(stringResource(Res.string.settings_title), onBack, maxContentWidth = SINGLE_LIST_MAX_WIDTH) {
@@ -135,12 +140,18 @@ private fun SettingsList(
         SettingsCategory(stringResource(Res.string.settings_category_other))
         SettingsRow(
             title = stringResource(Res.string.tour_title),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
             onClick = onOpenTour,
         )
         SettingsRow(
+            title = stringResource(Res.string.settings_share_app),
+            summary = stringResource(Res.string.settings_share_app_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+            onClick = onShareApp,
+        )
+        SettingsRow(
             title = stringResource(Res.string.settings_about),
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
             summary = stringResource(Res.string.settings_version, appVersionName()),
             onClick = onOpenAbout,
         )

@@ -1,0 +1,29 @@
+package com.haithamassoli.aywabayan.ui.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.share_app_text
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * Where Ay wa Bayan can be had, for «شارك التطبيق». All three go in every message, whatever device shares it: the
+ * person it reaches may read on another one.
+ *
+ * The App Store link names no storefront (the one the app was first published from is Jordan's), so Apple opens
+ * the store of whoever taps it. The web app keeps the same links in `apps/web/src/lib/site.ts`.
+ */
+internal object AppLinks {
+    const val WEB = "https://quran.assoli.site"
+    const val APP_STORE = "https://apps.apple.com/app/id6846642919"
+    const val GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.haithamassoli.aywabayan"
+}
+
+/** Returns what «شارك التطبيق» does: the system share sheet with the three links. */
+@Composable
+internal fun rememberAppSharer(): () -> Unit {
+    val share = rememberTextSharer()
+    val text = stringResource(Res.string.share_app_text, AppLinks.WEB, AppLinks.APP_STORE, AppLinks.GOOGLE_PLAY)
+    return remember(share, text) { { share(text) } }
+}
