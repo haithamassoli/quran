@@ -93,7 +93,9 @@ internal class Recitation(
         for (span in spans) span.reveal(page)
     }
 
+    /** Opens the intro or the passage picker. Never over a running take: closing the picker would throw it away. */
     fun choose(step: Phase = Phase.CHOOSING) {
+        if (active) return
         practice.playing = false
         phase = step
     }

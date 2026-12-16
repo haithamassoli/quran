@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -225,12 +226,15 @@ private fun PanelTools(
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
     val today = remember { localDay() }
+    // A take owns the microphone and the page until its card cancels or finishes it, as under the page of a phone,
+    // where the toolbar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
+    val free = !practice.recitation.active
     Column(
-        modifier.verticalScroll(rememberScrollState()),
+        modifier.verticalScroll(rememberScrollState()).alpha(if (free) 1f else BUSY_TOOLS_ALPHA),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        DailyCard(options.dailyPlan?.progress(today)) { sheets.tool = PracticeTool.DAILY }
-        TrainSection(weak, { sheets.tool = it }, practice::reciteRange)
+        DailyCard(options.dailyPlan?.progress(today), enabled = free) { sheets.tool = PracticeTool.DAILY }
+        TrainSection(weak, { sheets.tool = it }, practice::reciteRange, enabled = free)
     }
 }
 
@@ -348,3 +352,6 @@ private val HideButtonHeight = 64.dp
 
 /** The rail's two buttons, its padding and the gap between them, for [railBand]. */
 private val StepRailHeight = ShowButtonHeight + HideButtonHeight + StepRailPadding * 3
+
+/** Today's plan and the training cards while a take runs: there, but not to be touched, as a disabled button is. */
+private const val BUSY_TOOLS_ALPHA = 0.38f

@@ -142,6 +142,7 @@ internal fun TrainSection(
     weak: Int,
     select: (PracticeTool) -> Unit,
     reciteRange: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(Res.string.practice_train)
@@ -151,11 +152,13 @@ internal fun TrainSection(
                 Res.string.tools_review,
                 RoundedCornerShape(22.dp, 22.dp, 22.dp, 8.dp),
                 badge = weak,
+                enabled = enabled,
             ) { select(PracticeTool.REVIEW) }
             TrainCard(
                 Res.drawable.ic_check,
                 Res.string.tools_quiz,
                 RoundedCornerShape(22.dp, 22.dp, 8.dp, 22.dp),
+                enabled = enabled,
             ) { select(PracticeTool.QUIZ) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,11 +166,13 @@ internal fun TrainSection(
                 Res.drawable.ic_headphones,
                 Res.string.listen_title,
                 RoundedCornerShape(22.dp, 8.dp, 22.dp, 22.dp),
+                enabled = enabled,
             ) { select(PracticeTool.LISTEN) }
             TrainCard(
                 Res.drawable.ic_recite,
                 Res.string.recite_range,
                 RoundedCornerShape(8.dp, 22.dp, 22.dp, 22.dp),
+                enabled = enabled,
                 onClick = reciteRange,
             )
         }
@@ -266,11 +271,13 @@ private fun FootButtons(
 @Composable
 internal fun DailyCard(
     progress: DailyProgress?,
+    enabled: Boolean = true,
     open: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = open,
+        enabled = enabled,
         shape = RoundedCornerShape(24.dp),
         color = scheme.primary,
         contentColor = scheme.onPrimary,
@@ -366,6 +373,7 @@ private fun RowScope.TrainCard(
     label: StringResource,
     shape: Shape,
     badge: Int? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -373,6 +381,7 @@ private fun RowScope.TrainCard(
     val count = badge?.let { countString(it, WeakSpotsForms, it.toArabicIndicDigits()) }
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = shape,
         color = if (tinted) scheme.tertiaryContainer else scheme.surfaceContainerLowest,
         contentColor = if (tinted) scheme.onTertiaryContainer else scheme.onSurface,

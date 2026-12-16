@@ -44,6 +44,16 @@ class RecitationTest {
     }
 
     @Test
+    fun aRunningTakeIsNotReplacedByThePassagePicker() {
+        take.choose()
+        take.start(engine, passage)
+        engine.emit(RecitationEvent.Listening)
+        take.choose()
+        assertEquals(Phase.LISTENING, take.phase)
+        assertEquals(passage, take.repeatRange)
+    }
+
+    @Test
     fun lateStartAndSkippedWordsStayHiddenUntilHeard() {
         take.choose()
         take.start(engine, Passage(113, 1, 2))
