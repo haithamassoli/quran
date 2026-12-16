@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
@@ -82,7 +83,7 @@ internal fun MushafPager(
     LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        val content: @Composable (Int) -> Unit = { index ->
+        val content: @Composable (Int, FacingSide?) -> Unit = { index, facing ->
             val number = index + 1
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 PageContent(
@@ -103,6 +104,7 @@ internal fun MushafPager(
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
                     logger = logger,
+                    facing = facing,
                 )
             }
         }
@@ -115,23 +117,35 @@ internal fun MushafPager(
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->
-                if (position.spread) {
-                    FacingPages(margin, onTap) { side -> content(index * 2 + side) }
-                } else {
-                    SideMargins(margin, onTap) { content(index) }
+                when {
+                    !position.spread -> SideMargins(margin, onTap) { content(index, null) }
+                    fitsSpread(LocalWindowShape.current) -> FacingPages(margin, onTap) { content(index * 2 + it, null) }
+                    else -> CompactFacingPages(margin) { side, facing -> content(index * 2 + side, facing) }
                 }
             }
         } else {
-            BoxWithConstraints(modifier.fillMaxSize()) {
-                // Keep the full page in one list item even in landscape. A shorter viewport would give
-                // each page its own vertical scroll and trap the gesture inside that page.
-                val pageHeight = maxOf(maxHeight, maxWidth * PAGE_ASPECT_RATIO)
-                val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
-                LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
-                    items(Mushaf.PAGE_COUNT) { index ->
-                        SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { content(index) }
-                    }
-                }
+            PageList(list, margin, onTap, modifier) { content(it, null) }
+        }
+    }
+}
+
+/** The pages one under the other («التمرير العمودي», and while the pages scroll by themselves). */
+@Composable
+private fun PageList(
+    list: LazyListState,
+    margin: Dp,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    page: @Composable (index: Int) -> Unit,
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // Keep the full page in one list item even in landscape. A shorter viewport would give
+        // each page its own vertical scroll and trap the gesture inside that page.
+        val pageHeight = maxOf(maxHeight, maxWidth * PAGE_ASPECT_RATIO)
+        val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
+        LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
+            items(Mushaf.PAGE_COUNT) { index ->
+                SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { page(index) }
             }
         }
     }
@@ -188,6 +202,27 @@ private fun FacingPages(
     }
 }
 
+/**
+ * Two facing pages on a phone on its side ([fitsCompactSpread]): each fills its half of the window, its lines against
+ * the spine and its header and footer in the margin outside them ([FacingSide]), so a tap or a swipe anywhere on the
+ * half reaches the page. Side 0, the odd page, is on the right.
+ */
+@Composable
+private fun CompactFacingPages(
+    margin: Dp,
+    page: @Composable (side: Int, facing: FacingSide) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
+        val half = maxWidth / 2
+        val sides =
+            remember(margin) { listOf(true, false).map { isRight -> FacingSide(isRight, CompactSpreadGutter, margin) } }
+        sides.forEachIndexed { side, facing ->
+            val x = if (facing.isRight) half else 0.dp
+            Box(Modifier.absoluteOffset(x = x).width(half).fillMaxHeight()) { page(side, facing) }
+        }
+    }
+}
+
 @Composable
 private fun PageContent(
     number: Int,
@@ -207,6 +242,7 @@ private fun PageContent(
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     logger: Logger,
+    facing: FacingSide?,
 ) {
     // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
     // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
@@ -248,6 +284,7 @@ private fun PageContent(
             practice = practice,
             onTap = onTap,
             onLongPress = onLongPress,
+            facing = facing,
         )
     }
 }

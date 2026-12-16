@@ -39,6 +39,13 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setVerticalScroll(enabled) }
     }
 
+    /** «صفحتان في الوضع الأفقي»: facing pages on a phone on its side too. */
+    val compactSpread = settingsRepository.compactSpread.asState(false)
+
+    fun setCompactSpread(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setCompactSpread(enabled) }
+    }
+
     val keepAwake = settingsRepository.keepAwake.asState(true)
 
     fun setKeepAwake(enabled: Boolean) {

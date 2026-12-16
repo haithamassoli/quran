@@ -34,7 +34,7 @@ internal fun Density.layoutTajweed(
     val style =
         TextStyle(
             fontFamily = tajweed.font,
-            fontSize = (geometry.headerFooterWidth / 16.25f).toSp(),
+            fontSize = (geometry.lineTextWidth / 16.25f).toSp(),
             textDirection = TextDirection.Content,
         )
     return page.lines.map { line ->

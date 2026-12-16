@@ -21,6 +21,9 @@ import kotlin.math.roundToInt
  * image area are in *content* coordinates; the content scrolls in landscape ([scrolls]) while the footer stays
  * fixed at [footerTop] of the viewport. In portrait content and viewport coincide.
  *
+ * A facing page of a phone on its side ([facing]) has no rows above and below the image area: the 15 lines fill the
+ * height, and the header and footer stand in the outer margin beside them ([labelsBeside]), as in a printed mushaf.
+ *
  * Inside the image area, coordinates are relative to its top-left corner and 1-based line numbers are used,
  * like the data. Two pitches exist on purpose: the line images are placed with the fractional [linePitch],
  * the accessories (markers, highlight rows, frames) and the hit test with the integer [rowPitch], exactly like
@@ -43,9 +46,28 @@ internal data class PageGeometry(
     val contentHeight: Int,
     /** The content is taller than the viewport and scrolls vertically (landscape). */
     val scrolls: Boolean,
+    val imageLeft: Int = (viewportWidth - imageWidth) / 2,
+    val headerFooterLeft: Int = (viewportWidth - headerFooterWidth) / 2,
+    /**
+     * The header and the footer are a column in the margin beside the image area, not rows above and below it: the
+     * juz and the surah names one under the other at [headerTop], the footer at [footerTop], each [headerHeight]
+     * high and against the page's side of the column ([labelsOnRight]).
+     */
+    val labelsBeside: Boolean = false,
 ) {
-    val imageLeft: Int get() = (viewportWidth - imageWidth) / 2
-    val headerFooterLeft: Int get() = (viewportWidth - headerFooterWidth) / 2
+    /**
+     * The side of the header and footer rows their texts and the footer frame hold to. In a row above and below the
+     * page it is the page's outer edge, the right one of a right-hand page. In a column beside a facing page it is the
+     * side of the page itself, the left one of a right-hand page: the labels stay with their page, far from the
+     * window's edge and its cutout.
+     */
+    fun labelsOnRight(isRightPage: Boolean): Boolean = isRightPage != labelsBeside
+
+    /**
+     * How wide the text of a full line runs, inset from the line image like the header row above a page. The tajweed
+     * glyphs are sized from it; a page whose header stands beside it ([labelsBeside]) keeps the same measure.
+     */
+    val lineTextWidth: Int get() = headerFooterWidth(imageWidth)
 
     /** Height of a line image: the 1440×232 source scaled to the image width. */
     val lineHeight: Int get() = imageWidth * LINE_HEIGHT / LINE_WIDTH
@@ -123,7 +145,7 @@ internal data class PageGeometry(
     ): Rect {
         val height = footerFrameHeight
         val width = sourceWidth * height / sourceHeight
-        val left = if (isRightPage) headerFooterWidth - width else 0f
+        val left = if (labelsOnRight(isRightPage)) headerFooterWidth - width else 0f
         val top = headerHeight / 2f - height / 2f
         return Rect(left, top, left + width, top + height)
     }
@@ -137,7 +159,7 @@ internal data class PageGeometry(
         isRightPage: Boolean,
     ): Float {
         val distance = offset * footerFrameHeight / FOOTER_UNIT
-        return if (isRightPage) headerFooterWidth - distance else distance
+        return if (labelsOnRight(isRightPage)) headerFooterWidth - distance else distance
     }
 
     companion object {
@@ -237,6 +259,65 @@ internal data class PageGeometry(
                 scrolls = true,
             )
         }
+
+        /**
+         * One of two facing pages on a phone on its side, in a viewport that runs from the window's edge to the spine
+         * ([isRightPage]: the right half). The image area is sized as in [portrait] for the whole height and stands
+         * [gutter] px from the spine; the header and the footer move to the margin between it and the window's edge,
+         * kept [outerMargin] px from that edge (a notch or a Dynamic Island). The page narrows when the margin would
+         * hold less than [MIN_LABEL_SHARE] of its width.
+         */
+        fun facing(
+            width: Int,
+            height: Int,
+            isRightPage: Boolean,
+            gutter: Int,
+            outerMargin: Int,
+        ): PageGeometry {
+            val pad = (height * FACING_PAD).toInt()
+            val available = height - 2 * pad
+            val natural = floor(available * 0.625f).toInt()
+            val room = floor((width - gutter - outerMargin) / (1 + MIN_LABEL_SHARE + LABEL_GAP)).toInt()
+            val imageWidth = minOf(natural, room).coerceAtLeast(0)
+            val imageHeight = minOf(available, round(imageWidth / 0.54347825f).toInt())
+            val imageTop = (height - imageHeight) / 2
+            val imageLeft = if (isRightPage) gutter else width - gutter - imageWidth
+            val labelGap = (imageWidth * LABEL_GAP).toInt()
+            val labelsWidth = (width - gutter - imageWidth - labelGap - outerMargin).coerceAtLeast(0)
+            // The widest footer, a quarter's frame, must fit the column; the labels shrink with it on a narrow one.
+            val headerHeight = minOf((imageWidth * LABEL_ROW).toInt(), (labelsWidth / WIDEST_FOOTER).toInt())
+            return PageGeometry(
+                viewportWidth = width,
+                viewportHeight = height,
+                imageWidth = imageWidth,
+                imageHeight = imageHeight,
+                headerHeight = headerHeight,
+                headerFooterWidth = labelsWidth,
+                headerTop = imageTop,
+                imageTop = imageTop,
+                footerTop = imageTop + imageHeight - headerHeight,
+                contentHeight = height,
+                scrolls = false,
+                imageLeft = imageLeft,
+                headerFooterLeft = if (isRightPage) imageLeft + imageWidth + labelGap else outerMargin,
+                labelsBeside = true,
+            )
+        }
+
+        /** The share of a facing page's width its margin keeps at least for the header and footer. */
+        const val MIN_LABEL_SHARE = 0.35f
+
+        /** A label row beside a facing page, as a share of the page's width: about twice the row above a page. */
+        private const val LABEL_ROW = 0.09f
+
+        /** Between a facing page and its labels, as a share of the page's width. */
+        private const val LABEL_GAP = 0.05f
+
+        /** Above and below the lines of a facing page, as a share of the height: the lines nearly fill it. */
+        private const val FACING_PAD = 0.015f
+
+        /** The quarter's footer frame (1983 × 342) is at most this many label rows wide ([footerFrameHeight]). */
+        private const val WIDEST_FOOTER = 1983f / 342f
 
         private fun headerFooterWidth(imageWidth: Int): Int = imageWidth - 2 * (imageWidth * 0.027f).toInt()
     }

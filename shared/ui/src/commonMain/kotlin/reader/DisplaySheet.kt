@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
@@ -49,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.resources.text_size
 import com.haithamassoli.aywabayan.ui.resources.text_size_value
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
+import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
@@ -108,19 +110,31 @@ private fun DisplayRows(
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
-    val count = if (tafsir) TAFSIR_ROWS else ROWS
+    // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
+    val compactSpread = !tafsir && offersCompactSpread(LocalWindowShape.current)
+    val count =
+        when {
+            tafsir -> TAFSIR_ROWS
+            compactSpread -> ROWS + 1
+            else -> ROWS
+        }
     if (textPages == null) {
-        DirectionRow(vertical || scrolling) { choice ->
+        DirectionRow(vertical || scrolling, count) { choice ->
             endScroll()
             viewModel.setVerticalScroll(choice)
         }
     } else {
         TextSizeRow(quranText = textPages == ReaderMode.TEXT)
     }
+    // Kept apart from the direction: two pages wait while the pages scroll, and come back with the turns.
+    if (compactSpread) {
+        val checked by viewModel.compactSpread.collectAsStateWithLifecycle()
+        CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.shapes())
+    }
     ThemeSelector(
         selected = themeMode,
         onSelect = viewModel::setThemeMode,
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = count),
+        shapes = ListItemDefaults.segmentedShapes(index = if (compactSpread) 2 else 1, count = count),
     )
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_black_background),
@@ -199,6 +213,7 @@ private fun TextSizeStep(
 @Composable
 private fun DirectionRow(
     vertical: Boolean,
+    count: Int,
     onChange: (Boolean) -> Unit,
 ) {
     SettingsChoicesRow(
@@ -210,7 +225,7 @@ private fun DirectionRow(
             ),
         selectedIndex = if (vertical) 1 else 0,
         onSelect = { onChange(it == 1) },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = ROWS),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
     )
 }
 

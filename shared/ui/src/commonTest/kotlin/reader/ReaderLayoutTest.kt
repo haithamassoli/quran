@@ -135,6 +135,36 @@ class ReaderLayoutTest {
     }
 
     @Test
+    fun aPhoneOnItsSideMayShowTwoCompactPages() {
+        val galaxyS23 = window(780, 360)
+        val iPhone11 = window(896, 414)
+        val iPhoneSe = window(667, 375)
+        listOf(phoneSideways, galaxyS23, iPhone11, iPhoneSe).forEach {
+            assertTrue(fitsCompactSpread(it), "$it")
+            assertFalse(fitsSpread(it), "$it")
+        }
+    }
+
+    @Test
+    fun windowsWithTheirOwnRulesNeverShowCompactPages() {
+        // Two full pages by themselves.
+        listOf(tablet, duoOpen, duoBook, pixelFold).forEach { assertFalse(fitsCompactSpread(it), "$it") }
+        // Upright, folded along its width, or too close to a square for labels beside two pages.
+        listOf(phone, tabletUpright, cover, duoTabletop, duoSidewaysFlat, window(800, 600)).forEach {
+            assertFalse(fitsCompactSpread(it), "$it")
+        }
+    }
+
+    @Test
+    fun onlyAPhoneOffersTwoCompactPages() {
+        // Settings is often opened upright: the phone turned on its side is what counts.
+        assertTrue(offersCompactSpread(phone))
+        assertTrue(offersCompactSpread(phoneSideways))
+        assertTrue(offersCompactSpread(window(360, 780)))
+        listOf(tablet, tabletUpright, pixelFold, duoOpen, cover).forEach { assertFalse(offersCompactSpread(it), "$it") }
+    }
+
+    @Test
     fun facingPagesMeetAtTheFoldWithAGutter() {
         val seam = spreadSeam(duoOpen)!!
         val spread = spreadLayout(951.dp, 669.dp, seam, margin = 0.dp, railRoom = railRoom(0.dp))

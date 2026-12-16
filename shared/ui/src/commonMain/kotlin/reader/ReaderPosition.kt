@@ -113,6 +113,7 @@ internal fun rememberReaderPosition(
     startPage: Int,
     verticalScroll: Boolean,
     textPages: Boolean,
+    compactSpread: Boolean,
     practicing: Boolean,
     onSettle: (Int) -> Unit,
 ): ReaderPosition {
@@ -120,8 +121,11 @@ internal fun rememberReaderPosition(
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
     val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
     // Read from the window's shape, so folding, unfolding or turning the device opens the same exact page in the new
-    // layout: the position is made again from the anchor, the last page that settled.
-    val spread = fitsSpread(LocalWindowShape.current) && !vertical && !textPages && !practicing
+    // layout: the position is made again from the anchor, the last page that settled. So does turning on two pages
+    // on a phone on its side ([compactSpread]).
+    val shape = LocalWindowShape.current
+    val facing = fitsSpread(shape) || (compactSpread && fitsCompactSpread(shape))
+    val spread = facing && !vertical && !textPages && !practicing
     val position = remember(vertical, spread) { ReaderPosition(anchor, vertical, pace, spread) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {

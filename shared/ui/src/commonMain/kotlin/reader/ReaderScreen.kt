@@ -94,9 +94,17 @@ private fun Reader(
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
+    val compactSpread by viewModel.compactSpread.collectAsStateWithLifecycle()
     val scroll = panels.scroll
     val position =
-        rememberReaderPosition(startPage, vertical || scroll.active, textPages, practicing, viewModel::onPageSettled)
+        rememberReaderPosition(
+            startPage,
+            vertical || scroll.active,
+            textPages,
+            compactSpread,
+            practicing,
+            viewModel::onPageSettled,
+        )
     scroll.StartEffect(position.autoScroll)
     val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
     val sessions = remember(scroll, listening) { ReaderSessions(scroll, listening) }
