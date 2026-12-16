@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
@@ -77,7 +78,17 @@ internal fun Context.previewNotification(
 /** The ringer mutes notifications but not alarms. A reminder the reader wants without sound stays a notification. */
 internal val ReminderEvent.playsAsAlarm: Boolean get() = overSilent && sound != "silent"
 
-internal val ReminderEvent.channelId: String get() = (if (playsAsAlarm) "alarm_" else "reminder_") + sound
+/**
+ * A reminder for a silenced phone goes to a channel without sound, and [AlarmSound] plays its clip. Android never
+ * changes the sound of a channel that exists, so these channels need ids of their own.
+ */
+internal val ReminderEvent.channelId: String get() = (if (playsAsAlarm) SILENCED else "reminder_") + sound
+
+private const val SILENCED = "silenced_"
+
+/** Earlier versions named the alarm sound in the channel, which Samsung's One UI mutes in silent and vibrate mode. */
+private const val LEGACY_ALARM = "alarm_"
+private var legacyRemoved = false
 
 internal fun Context.showReminder(event: ReminderEvent) {
     val manager = getSystemService(NotificationManager::class.java)
@@ -86,6 +97,7 @@ internal fun Context.showReminder(event: ReminderEvent) {
     ) {
         return
     }
+    removeLegacyChannels(manager)
     val channel = channel(event)
     manager.createNotificationChannel(channel)
     val notification =
@@ -102,38 +114,48 @@ internal fun Context.showReminder(event: ReminderEvent) {
             // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.
             .setGroup(event.title)
             .setAutoCancel(true)
+            // The sound service posts it again when the clip ends. That must not alert a second time.
+            .setOnlyAlertOnce(event.playsAsAlarm)
             .setTimeoutAfter(TimeUnit.MINUTES.toMillis(15))
             .build()
-    manager.notify(event.title, 0, notification)
+    // The reader can lower or block the channel in system settings. Play only where the channel may still make a sound.
+    val importance = manager.getNotificationChannel(channel.id)?.importance ?: NotificationManager.IMPORTANCE_NONE
+    if (!event.playsAsAlarm || importance < NotificationManager.IMPORTANCE_DEFAULT) {
+        manager.notify(event.title, 0, notification)
+        return
+    }
+    val sound = soundUri(event.sound) ?: Settings.System.DEFAULT_NOTIFICATION_URI
+    if (!showWithSound(event.title.hashCode(), notification, sound)) {
+        // Without the service Android 17 mutes the clip in the background. Earlier versions still play it.
+        manager.notify(event.title, 0, notification)
+        AlarmSound.play(this, sound)
+    }
 }
 
-/**
- * The channel owns its immutable sound and audio usage, so each sound has a second channel for a silenced phone.
- * Keep a stable named URI across resource renumbering and app upgrades.
- */
+/** System settings would keep listing them, unused. Runs once a process, on the reminder queue. */
+private fun removeLegacyChannels(manager: NotificationManager) {
+    if (legacyRemoved) return
+    legacyRemoved = true
+    manager.notificationChannels
+        .filter { it.id.startsWith(LEGACY_ALARM) }
+        .forEach { manager.deleteNotificationChannel(it.id) }
+}
+
+// Keep a stable named URI across resource renumbering and app upgrades.
+private fun Context.soundUri(sound: String): Uri? =
+    clips[sound]?.let { "android.resource://$packageName/raw/${resources.getResourceEntryName(it.audio)}".toUri() }
+
+/** The channel owns its immutable sound and audio usage, so a reminder for a silenced phone has a second channel. */
 private fun Context.channel(event: ReminderEvent): NotificationChannel {
     val sound = event.sound
     val alarm = event.playsAsAlarm
     val name = if (alarm) getString(R.string.channel_alarm, label(sound)) else label(sound)
     val channel = NotificationChannel(event.channelId, name, NotificationManager.IMPORTANCE_HIGH)
-    val uri =
-        clips[sound]?.let { clip ->
-            "android.resource://$packageName/raw/${resources.getResourceEntryName(clip.audio)}".toUri()
-        }
+    val uri = soundUri(sound)
     when {
-        sound == "silent" -> {
+        // The app plays the clip of a silenced phone's reminder itself. A sound here would play it twice.
+        sound == "silent" || alarm -> {
             channel.setSound(null, null)
-        }
-
-        alarm -> {
-            // A channel without a sound of its own would play the device sound as a notification. Name it here.
-            val attributes =
-                AudioAttributes
-                    .Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build()
-            channel.setSound(uri ?: Settings.System.DEFAULT_NOTIFICATION_URI, attributes)
         }
 
         uri != null -> {

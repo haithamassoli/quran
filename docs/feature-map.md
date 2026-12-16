@@ -381,9 +381,12 @@ progress ring and Arabic percentage show determinate progress.
   - Two switches below the sound pickers, both off by default and independent, decide what a silenced phone does.
     «صوت الأذان» covers the adhan and its before, Wasilah and Iqama reminders. «صوت التذكير» covers the adhkar and
     duas. «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
-    - **Android:** «التنبيه في الوضع الصامت» moves the reminders to channels that play at alarm volume, named
-      «… (في الوضع الصامت أيضًا)» in system settings. Do Not Disturb may still block them. With the switch off,
-      the silent ringer mutes them.
+    - **Android:** «التنبيه في الوضع الصامت» moves the reminders to silent channels, named
+      «… (في الوضع الصامت أيضًا)» in system settings, and the app plays their clip itself at alarm volume, from a
+      short foreground service. Samsung's One UI mutes a channel's own alarm sound in silent and vibrate mode,
+      and Android 17 mutes an app in the background without a foreground service. Starting that service from
+      the background needs «السماح بالمنبّهات الدقيقة»; without it the reminder arrives late and, on Android 17,
+      mute. Do Not Disturb may still block them. With the switch off, the silent ringer mutes them.
     - **iOS, prayer:** «الأذان في الوضع الصامت» makes the adhan alone a system alarm, which repeats until it is
       stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
       Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.

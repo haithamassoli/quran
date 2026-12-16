@@ -21,7 +21,7 @@ class ReminderChannelTest {
     @Test
     fun onlyAnAudibleReminderMovesToTheAlarmChannel() {
         for (sound in listOf("adhan_mishary", "dhikr_dua", "tone_01", "default")) {
-            assertEquals("alarm_$sound", channel(sound, overSilent = true))
+            assertEquals("silenced_$sound", channel(sound, overSilent = true))
         }
         assertEquals("reminder_silent", channel("silent", overSilent = true))
     }
