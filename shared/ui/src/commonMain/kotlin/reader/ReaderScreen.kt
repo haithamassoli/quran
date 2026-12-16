@@ -325,7 +325,7 @@ private fun pagePadding(
  * Room around the page for a bar that never hides: the controls of a running session below it, and the status bar
  * above it. The page is centred in the height it gets, so once the bar takes the bottom its top would climb to the
  * edge of the screen, under the notch or the Dynamic Island and the rounded corners. The tafsir list keeps its own
- * room under the top bar ([readerContentPadding]). The memorization has rows above and below the page
+ * room for the bars ([TafsirMode]). The memorization has rows above and below the page
  * ([practicePadding]).
  */
 @Composable

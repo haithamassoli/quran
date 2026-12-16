@@ -1,12 +1,10 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -18,7 +16,6 @@ import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
-import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
@@ -46,22 +43,17 @@ internal fun PagesInMode(
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val savedMarks by viewModel.savedMarks.collectAsStateWithLifecycle()
-    // Only the mushaf page draws these: the tafsir mode would decode about 12 MB of ornaments for nothing.
-    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = !tafsirMode, logger)
-    val numbersFont = if (tafsirMode) null else rememberPackFont(PackFont.QURAN_NUMBERS)
-    if (tafsirMode) {
-        TafsirReading(
-            pagerState = position.pager,
-            selectedAyah = selection?.hit?.ayah,
-            foundAyah = foundAyah?.hit?.ayah,
-            contentPadding = readerContentPadding(),
-            onLongPressAyah = { page, ayah ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.select(PageSelection(page, PageHit.Ayah(ayah)))
-            },
-            onOpenPicker = onOpenTafsirPicker,
-        )
-    } else {
+    // Where the window is wide enough, the tafsir mode shows the page beside its tafsir.
+    val besidePage = if (tafsirMode) tafsirBesidePage() else null
+    val pageShown = !tafsirMode || besidePage != null
+    // Only the mushaf page draws these: the tafsir alone would decode about 12 MB of ornaments for nothing.
+    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = pageShown, logger)
+    val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
+    val longPress: (PageSelection) -> Unit = { target ->
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.select(target)
+    }
+    val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
             position = position,
             pages = viewModel.pages,
@@ -74,28 +66,29 @@ internal fun PagesInMode(
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
             selection = selection,
-            onTap = viewModel::toggleBars,
-            onLongPress = { target ->
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                viewModel.select(target)
-            },
+            // The tafsir mode keeps its bars: a tap on its page has nothing to show or hide.
+            onTap = { if (!tafsirMode) viewModel.toggleBars() },
+            onLongPress = onLongPress,
             logger = logger,
+            modifier = modifier,
+            // Beside the tafsir the page stands in a pane already clear of the window's edges.
+            margin = if (tafsirMode) 0.dp else cutoutSide,
         )
     }
-}
-
-/**
- * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar, the
- * bottom bar and the navigation bar, and a gap so the last card does not touch the bar. At the sides, room for a
- * notch or a Dynamic Island in landscape ([cutoutSide]).
- */
-@Composable
-private fun readerContentPadding(): PaddingValues {
-    val density = LocalDensity.current
-    val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
-    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    val side = cutoutSide
-    return PaddingValues(start = side, top = top + BarHeight, end = side, bottom = bottom + BarHeight + 16.dp)
+    if (tafsirMode) {
+        TafsirMode(
+            position = position,
+            beside = besidePage,
+            selectedAyah = selection?.hit?.ayah,
+            foundAyah = foundAyah?.hit?.ayah,
+            onLongPressAyah = { page, ayah -> longPress(PageSelection(page, PageHit.Ayah(ayah))) },
+            onLongPressPage = longPress,
+            onOpenPicker = onOpenTafsirPicker,
+            page = mushaf,
+        )
+    } else {
+        mushaf(Modifier, longPress)
+    }
 }
 
 /**

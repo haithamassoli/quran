@@ -52,6 +52,7 @@ import kotlin.math.abs
  *
  * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
  * @param savedMarks the favorites and noted ayahs of the whole mushaf; each page picks its own.
+ * @param margin kept from the left and the right edge of each page ([cutoutSide] for a pager across the window).
  */
 @Composable
 internal fun MushafPager(
@@ -70,6 +71,7 @@ internal fun MushafPager(
     onLongPress: (PageSelection) -> Unit,
     logger: Logger,
     modifier: Modifier = Modifier,
+    margin: Dp = cutoutSide,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
@@ -79,7 +81,6 @@ internal fun MushafPager(
     // recompose the pager.
     LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
-    val margin = cutoutSide
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val content: @Composable (Int) -> Unit = { index ->
             val number = index + 1
