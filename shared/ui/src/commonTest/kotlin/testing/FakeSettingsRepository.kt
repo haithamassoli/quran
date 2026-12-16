@@ -40,7 +40,7 @@ internal class FakeSettingsRepository(
 
     private val state = MutableStateFlow(initial)
     val blackBackgroundState = MutableStateFlow(false)
-    val topicSectionsState = MutableStateFlow(true)
+    val topicSectionsState = MutableStateFlow(false)
     val lastPageState = MutableStateFlow<Int?>(null)
 
     val stored: ThemeMode get() = state.value

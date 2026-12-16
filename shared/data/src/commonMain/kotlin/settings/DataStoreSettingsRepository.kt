@@ -90,7 +90,7 @@ internal class DataStoreSettingsRepository(
     }
 
     override val topicSections: Flow<Boolean> =
-        preferences.map { it[TOPIC_SECTIONS] ?: true }.distinctUntilChanged()
+        preferences.map { it[TOPIC_SECTIONS] ?: false }.distinctUntilChanged()
 
     override suspend fun setTopicSections(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[TOPIC_SECTIONS] = enabled }

@@ -97,7 +97,7 @@ internal class ReaderViewModel(
 
     /** Shade alternating topic sections. */
     val topicSections: StateFlow<Boolean> =
-        settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
+        settings.topicSections.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
     val volumeButtons = settings.volumeButtons.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 

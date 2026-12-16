@@ -214,9 +214,9 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     fun followsTheTopicSectionsSetting() =
         runTest {
             val viewModel = viewModel()
-            assertTrue(viewModel.topicSections.value)
-            settings.topicSectionsState.value = false
             assertFalse(viewModel.topicSections.value)
+            settings.topicSectionsState.value = true
+            assertTrue(viewModel.topicSections.value)
         }
 
     @Test

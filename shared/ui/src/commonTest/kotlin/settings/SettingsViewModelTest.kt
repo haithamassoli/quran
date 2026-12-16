@@ -61,20 +61,20 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
         runTest {
             val repository = FakeSettingsRepository()
             repository.blackBackgroundState.value = true
-            repository.topicSectionsState.value = false
+            repository.topicSectionsState.value = true
             val viewModel = SettingsViewModel(repository, logger)
 
             viewModel.blackBackground.test { assertTrue(expectMostRecentItem()) }
-            viewModel.topicSections.test { assertFalse(expectMostRecentItem()) }
+            viewModel.topicSections.test { assertTrue(expectMostRecentItem()) }
         }
 
     @Test
-    fun blackBackgroundIsOffAndTopicSectionsOnByDefault() =
+    fun blackBackgroundAndTopicSectionsAreOffByDefault() =
         runTest {
             val viewModel = SettingsViewModel(FakeSettingsRepository(), logger)
 
             viewModel.blackBackground.test { assertFalse(expectMostRecentItem()) }
-            viewModel.topicSections.test { assertTrue(expectMostRecentItem()) }
+            viewModel.topicSections.test { assertFalse(expectMostRecentItem()) }
         }
 
     @Test
@@ -118,11 +118,11 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
             val viewModel = SettingsViewModel(repository, logger)
 
             viewModel.topicSections.test {
-                assertTrue(expectMostRecentItem())
+                assertFalse(expectMostRecentItem())
 
-                viewModel.setTopicSections(false)
-                assertFalse(awaitItem())
-                assertFalse(repository.topicSectionsState.value)
+                viewModel.setTopicSections(true)
+                assertTrue(awaitItem())
+                assertTrue(repository.topicSectionsState.value)
             }
         }
 

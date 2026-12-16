@@ -81,7 +81,7 @@ interface SettingsRepository :
 
     suspend fun setBlackBackground(enabled: Boolean)
 
-    /** Shade alternating topic sections on the page (التفصيل الموضوعي). Default `true`. */
+    /** Shade alternating topic sections on the page (التفصيل الموضوعي). Default `false`. */
     val topicSections: Flow<Boolean>
 
     suspend fun setTopicSections(enabled: Boolean)
