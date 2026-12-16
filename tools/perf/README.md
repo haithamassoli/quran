@@ -51,9 +51,9 @@ bytes=5011200 mib=4.78 config=Alpha8`.
 ## Memory of a reading session (Release app)
 
 `ios-scenario.sh` builds the app in Release into `build/ios-derived-release` (with the Release Kotlin framework),
-installs it, launches it cold and drives a fixed scenario with `agent-device`: tafsir mode off, page 300 through
-search, 20 fast swipes to the next pages, 10 s idle. `ios-footprint.sh` samples the app's physical footprint
-every second meanwhile.
+installs it, launches it cold and drives a fixed scenario with `agent-device`: back to the reading mode, page 300
+through search, 20 fast swipes to the next pages, 10 s idle. `ios-footprint.sh` samples the app's physical
+footprint every second meanwhile.
 
 ```sh
 QURAN_PACK_DIR=<main checkout>/build/quran-pack/quran-data sh tools/perf/ios-scenario.sh <UDID> <out dir>

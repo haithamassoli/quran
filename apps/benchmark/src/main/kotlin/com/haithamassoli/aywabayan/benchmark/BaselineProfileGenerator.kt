@@ -67,6 +67,10 @@ class BaselineProfileGenerator {
             device.swipeToNextPages(1)
             device.waitForIdle()
             device.flingScreen(times = FLINGS)
+            // The text mushaf, and a pinch that sets the size of its text larger and back.
+            device.setMode(TEXT_MODE)
+            device.flingScreen(times = FLINGS)
+            device.pinchText()
             device.setTafsirMode(on = false)
             device.goToPage(START_PAGE)
         }

@@ -148,13 +148,17 @@ with_bars 'role=button label="البحث"' || {
   echo "error: the reader did not show (see $log)" >&2
   exit 1
 }
-# The mode button (only an icon in tafsir mode) opens a menu with one row per mode.
-if run wait 'role=button label="وضع التفسير"' 500; then
-  echo "turning tafsir mode off" >&2
-  run press 'role=button label="وضع التفسير"'
-  run wait 'label="وضع القراءة"' 3000
-  run press 'label="وضع القراءة"'
-fi
+# The mode button (only an icon in tafsir mode) opens a menu with one row per mode. The pages of text, the tafsir
+# mode and the text mushaf, are left for the mushaf pages this scenario measures.
+for mode in "وضع التفسير" "المصحف النصي"; do
+  if run wait "role=button label=\"$mode\"" 500; then
+    echo "leaving $mode" >&2
+    run press "role=button label=\"$mode\""
+    run wait 'label="وضع القراءة"' 3000
+    run press 'label="وضع القراءة"'
+    break
+  fi
+done
 mark launched
 
 # 2. The start page through search.

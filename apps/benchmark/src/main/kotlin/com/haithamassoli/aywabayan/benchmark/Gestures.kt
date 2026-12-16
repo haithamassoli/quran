@@ -66,6 +66,19 @@ internal fun UiDevice.flingScreen(times: Int) {
     waitForIdle()
 }
 
+/** Pinches the text of the page larger, then smaller by the same span: about two sizes each way. */
+internal fun UiDevice.pinchText(times: Int = 1) {
+    val page = find(By.scrollable(true))
+    // Away from the screen edges, where a swipe is the system's back gesture.
+    page.setGestureMargin(displayWidth / GESTURE_MARGIN_DIVISOR)
+    repeat(times) {
+        page.pinchOpen(PINCH_PERCENT, PINCH_SPEED)
+        waitForIdle()
+        page.pinchClose(PINCH_PERCENT, PINCH_SPEED)
+        waitForIdle()
+    }
+}
+
 internal fun UiDevice.find(
     selector: BySelector,
     timeout: Long = FIND_TIMEOUT_MS,
@@ -88,5 +101,11 @@ private const val GESTURE_MARGIN_DIVISOR = 10
 
 /** Pixels per second; UiAutomator's default fling is slower than a reader's. */
 private const val FLING_SPEED = 10_000
+
+/** Fingers that travel 60% of the list's span. */
+private const val PINCH_PERCENT = 0.6f
+
+/** Pixels per second: a reader's unhurried pinch. */
+private const val PINCH_SPEED = 1_500
 
 private const val FIND_TIMEOUT_MS = 5_000L

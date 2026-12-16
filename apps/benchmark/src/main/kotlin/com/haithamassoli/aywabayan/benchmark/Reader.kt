@@ -28,11 +28,13 @@ internal const val START_PAGE = 300
 internal const val INDEX = "الفهرس"
 private const val QUARTERS = "الأرباع"
 private const val JUZ_HEADER = "الجزء"
-private const val SKIP_TOUR = "تخطّي الجولة"
+
+// The tour a fresh install opens on has no skip: its button begins it, moves on and opens the mushaf at the end.
+private val TOUR_BUTTONS = listOf("لنبدأ", "التالي", "افتح المصحف")
 private const val SEARCH = "البحث"
-private const val READING_MODE = "وضع القراءة"
-private const val TAJWEED_MODE = "المصحف المجوّد"
-private const val TAFSIR_MODE = "وضع التفسير"
+internal const val READING_MODE = "وضع القراءة"
+internal const val TAFSIR_MODE = "وضع التفسير"
+internal const val TEXT_MODE = "المصحف النصي"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"
 private const val PACK_PREPARING = "جارٍ تجهيز المصحف…"
 private const val PACK_MISSING = "لا تتضمن هذه النسخة بيانات المصحف"
@@ -40,7 +42,7 @@ private const val PACK_FAILED = "تعذّر تجهيز المصحف"
 
 /** The first launch after an install copies the pack's databases, which takes a few seconds on an emulator. */
 private const val LAUNCH_TIMEOUT_MS = 60_000L
-private const val UI_TIMEOUT_MS = 5_000L
+internal const val UI_TIMEOUT_MS = 5_000L
 
 /** The bars toggle with an animation; a check right after a tap would still see the old state. */
 private const val BARS_TIMEOUT_MS = 1_500L
@@ -94,20 +96,26 @@ internal fun UiDevice.showBars() {
         }
         check(!hasObject(By.text(PACK_FAILED))) { "The app could not install its data pack" }
         if (hasObject(By.desc(INDEX))) return
-        if (hasObject(By.text(PACK_PREPARING))) {
-            wait(Until.gone(By.text(PACK_PREPARING)), LAUNCH_TIMEOUT_MS)
-            continue
-        }
-        if (hasObject(By.text(SKIP_TOUR))) {
-            find(By.text(SKIP_TOUR)).click()
-        } else {
-            // A tap on the page toggles the bars. On the empty background before the reader opens it does nothing.
-            tapCentre()
-        }
-        if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
-            // The bars slide in: a click before they stop would miss its button.
-            SystemClock.sleep(BARS_ANIMATION_MS)
-            return
+        when {
+            hasObject(By.text(PACK_PREPARING)) -> {
+                wait(Until.gone(By.text(PACK_PREPARING)), LAUNCH_TIMEOUT_MS)
+            }
+
+            TOUR_BUTTONS.firstNotNullOfOrNull { findObject(By.text(it)) }?.also { it.click() } != null -> {
+                // The next step of the tour slides in.
+                SystemClock.sleep(BARS_ANIMATION_MS)
+            }
+
+            else -> {
+                // A tap on the page toggles the bars. On the empty background before the reader opens it does
+                // nothing.
+                tapCentre()
+                if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
+                    // The bars slide in: a click before they stop would miss its button.
+                    SystemClock.sleep(BARS_ANIMATION_MS)
+                    return
+                }
+            }
         }
     }
     error("The reader did not show its bars within $LAUNCH_TIMEOUT_MS ms")
@@ -119,26 +127,6 @@ internal fun UiDevice.hideBars() {
         tapCentre()
         wait(Until.gone(By.desc(INDEX)), BARS_TIMEOUT_MS)
     }
-}
-
-/** The top bar names the reading mode in words; in the tafsir mode it shows only the mode's icon. */
-private fun modeTitle(mode: String): BySelector = if (mode == TAFSIR_MODE) By.desc(mode) else By.text(mode)
-
-/** Turns the tafsir mode on or off. The app remembers it between launches, so every test sets the one it needs. */
-internal fun UiDevice.setTafsirMode(on: Boolean) {
-    showBars()
-    val target = if (on) TAFSIR_MODE else READING_MODE
-    if (hasObject(modeTitle(target))) return
-    val current =
-        when {
-            hasObject(modeTitle(TAJWEED_MODE)) -> TAJWEED_MODE
-            on -> READING_MODE
-            else -> TAFSIR_MODE
-        }
-    find(modeTitle(current)).click()
-    // The menu names every mode in words.
-    find(By.text(target)).click()
-    check(wait(Until.gone(modeTitle(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
 }
 
 /** Opens [page] the fastest way the app has: the search, with a page number and the keyboard's search key. */
