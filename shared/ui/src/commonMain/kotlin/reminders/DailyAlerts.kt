@@ -16,12 +16,14 @@ import com.haithamassoli.aywabayan.ui.resources.alert_sleep
 import com.haithamassoli.aywabayan.ui.resources.alert_wasilah
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
+import com.haithamassoli.aywabayan.ui.resources.prayer_jumuah
 import com.haithamassoli.aywabayan.ui.resources.reminders_after_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_widget
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening
 import com.haithamassoli.aywabayan.ui.resources.reminders_friday
 import com.haithamassoli.aywabayan.ui.resources.reminders_morning
+import com.haithamassoli.aywabayan.ui.resources.reminders_my_location
 import com.haithamassoli.aywabayan.ui.resources.reminders_night
 import com.haithamassoli.aywabayan.ui.resources.reminders_wasilah
 import kotlinx.coroutines.runBlocking
@@ -68,7 +70,9 @@ internal val reminderText by lazy {
                 Res.string.reminders_night,
                 Res.string.reminders_friday,
                 Res.string.reminders_dhikr_widget,
-            ) + locations.values.map { it.name }
+                Res.string.reminders_my_location,
+                Res.string.prayer_jumuah,
+            )
         val strings = labels.associateWith { getString(it) }
         ReminderText(
             getStringArray(Res.array.alert_prayers),
@@ -224,8 +228,9 @@ internal class DailyAlerts(
                 val wasilah = text.string(Res.string.reminders_wasilah)
                 add(around(WASILAH_DELAY, wasilah, text.string(Res.string.alert_wasilah), "wasilah"))
             }
-            if (settings.iqamaMinutes > 0) {
-                add(around(settings.iqamaMinutes, title, label(Res.string.alert_iqama), "iqama"))
+            val iqama = settings.iqama[index]
+            if (settings.iqamaAlert && iqama > 0) {
+                add(around(iqama, title, label(Res.string.alert_iqama), "iqama"))
             }
         }
 

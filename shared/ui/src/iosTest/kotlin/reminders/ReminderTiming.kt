@@ -11,7 +11,7 @@ class ReminderTiming {
     fun comparePlanningWindows() {
         val labels = ReminderText(List(5) { "prayer" }, List(3) { "dhikr" }, listOf("dua")) { "title" }
         val settings =
-            ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaMinutes = 30)
+            ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaAlert = true)
         val planner = PrayerPlanner(settings, labels)
         val start = Instant.parse("2026-12-14T07:00:00Z").toEpochMilliseconds()
         val expected = planner.events(start, 40).take(60)

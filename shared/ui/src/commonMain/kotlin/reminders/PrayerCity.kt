@@ -2,83 +2,168 @@ package com.haithamassoli.aywabayan.ui.reminders
 
 import com.batoulapps.adhan2.Coordinates
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.city_amman
-import com.haithamassoli.aywabayan.ui.resources.city_baghdad
-import com.haithamassoli.aywabayan.ui.resources.city_beirut
-import com.haithamassoli.aywabayan.ui.resources.city_cairo
-import com.haithamassoli.aywabayan.ui.resources.city_casablanca
-import com.haithamassoli.aywabayan.ui.resources.city_damascus
-import com.haithamassoli.aywabayan.ui.resources.city_doha
-import com.haithamassoli.aywabayan.ui.resources.city_dubai
-import com.haithamassoli.aywabayan.ui.resources.city_istanbul
-import com.haithamassoli.aywabayan.ui.resources.city_jakarta
-import com.haithamassoli.aywabayan.ui.resources.city_jerusalem
-import com.haithamassoli.aywabayan.ui.resources.city_karachi
-import com.haithamassoli.aywabayan.ui.resources.city_kualalumpur
-import com.haithamassoli.aywabayan.ui.resources.city_kuwait
-import com.haithamassoli.aywabayan.ui.resources.city_london
-import com.haithamassoli.aywabayan.ui.resources.city_mecca
-import com.haithamassoli.aywabayan.ui.resources.city_medina
-import com.haithamassoli.aywabayan.ui.resources.city_newyork
-import com.haithamassoli.aywabayan.ui.resources.city_riyadh
-import com.haithamassoli.aywabayan.ui.resources.method_auto
-import com.haithamassoli.aywabayan.ui.resources.method_dubai
-import com.haithamassoli.aywabayan.ui.resources.method_egypt
-import com.haithamassoli.aywabayan.ui.resources.method_isna
-import com.haithamassoli.aywabayan.ui.resources.method_jordan
-import com.haithamassoli.aywabayan.ui.resources.method_karachi
-import com.haithamassoli.aywabayan.ui.resources.method_kuwait
-import com.haithamassoli.aywabayan.ui.resources.method_makkah
-import com.haithamassoli.aywabayan.ui.resources.method_mwl
-import com.haithamassoli.aywabayan.ui.resources.method_qatar
-import com.haithamassoli.aywabayan.ui.resources.method_singapore
-import com.haithamassoli.aywabayan.ui.resources.method_turkey
-import org.jetbrains.compose.resources.StringResource
+import kotlinx.coroutines.runBlocking
+import kotlin.math.PI
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 
-/** A city is an explicit choice. The same zone drives prayer times, widget rollover and fixed local alerts. */
+/**
+ * A city of `files/prayer_cities.tsv`, which `tools/prayer-cities/build.py` makes from GeoNames. Its [id] is what the
+ * settings store, so a city keeps its id when the file is rebuilt. The same zone drives prayer times, widget rollover
+ * and fixed local alerts.
+ */
 internal data class PrayerCity(
-    val name: StringResource,
+    val id: String,
+    val name: String,
+    val country: String,
+    val countryCode: String,
     val coordinates: Coordinates,
     val zone: String,
-    val method: String,
-)
+    /** Its names in Latin script: the spelling of cities.txt, GeoNames' and the id («Mecca Makkah»). */
+    val latin: String,
+) {
+    /** The method its country's authority publishes, or the closest one this app knows. */
+    val method: String get() = countryMethods[countryCode] ?: "mwl"
 
-internal val locations =
+    /** The name, folded the way [searchKey] folds a query. */
+    val nameKey: String by lazy { searchKey(name) }
+
+    /** The name, its country and its Latin names, folded the same way. */
+    val searchText: String by lazy { searchKey("$name $country $latin") }
+}
+
+private const val COLUMNS = 8
+
+// Native receivers and widgets need the cities without a Compose window, like the reminder text: read the bundled
+// file once, on first use, before any loop that plans days.
+internal val locations: Map<String, PrayerCity> by lazy {
+    runBlocking { Res.readBytes("files/prayer_cities.tsv") }
+        .decodeToString()
+        .lineSequence()
+        .filter { it.isNotBlank() && !it.startsWith("#") }
+        .map { line ->
+            val cells = line.split('\t')
+            require(cells.size == COLUMNS) { "Malformed city: $line" }
+            PrayerCity(
+                id = cells[0],
+                name = cells[1],
+                country = cells[2],
+                countryCode = cells[3],
+                coordinates = Coordinates(cells[4].toDouble(), cells[5].toDouble()),
+                zone = cells[6],
+                latin = cells[7],
+            )
+        }.associateBy { it.id }
+}
+
+/** The list a reader picks from, in Arabic alphabetical order. */
+internal val sortedCities: List<PrayerCity> by lazy { locations.values.sortedBy { it.nameKey } }
+
+private val countryMethods =
     mapOf(
-        "Amman" to PrayerCity(Res.string.city_amman, Coordinates(31.95, 35.93), "Asia/Amman", "jordan"),
-        "Mecca" to PrayerCity(Res.string.city_mecca, Coordinates(21.42, 39.83), "Asia/Riyadh", "makkah"),
-        "Medina" to PrayerCity(Res.string.city_medina, Coordinates(24.47, 39.61), "Asia/Riyadh", "makkah"),
-        "Riyadh" to PrayerCity(Res.string.city_riyadh, Coordinates(24.71, 46.68), "Asia/Riyadh", "makkah"),
-        "Jerusalem" to PrayerCity(Res.string.city_jerusalem, Coordinates(31.78, 35.23), "Asia/Jerusalem", "mwl"),
-        "Cairo" to PrayerCity(Res.string.city_cairo, Coordinates(30.04, 31.24), "Africa/Cairo", "egypt"),
-        "Dubai" to PrayerCity(Res.string.city_dubai, Coordinates(25.20, 55.27), "Asia/Dubai", "dubai"),
-        "Kuwait" to PrayerCity(Res.string.city_kuwait, Coordinates(29.38, 47.98), "Asia/Kuwait", "kuwait"),
-        "Doha" to PrayerCity(Res.string.city_doha, Coordinates(25.29, 51.53), "Asia/Qatar", "qatar"),
-        "Baghdad" to PrayerCity(Res.string.city_baghdad, Coordinates(33.31, 44.37), "Asia/Baghdad", "mwl"),
-        "Beirut" to PrayerCity(Res.string.city_beirut, Coordinates(33.89, 35.50), "Asia/Beirut", "mwl"),
-        "Damascus" to PrayerCity(Res.string.city_damascus, Coordinates(33.51, 36.29), "Asia/Damascus", "mwl"),
-        "Istanbul" to PrayerCity(Res.string.city_istanbul, Coordinates(41.01, 28.98), "Europe/Istanbul", "turkey"),
-        "London" to PrayerCity(Res.string.city_london, Coordinates(51.51, -0.13), "Europe/London", "mwl"),
-        "NewYork" to PrayerCity(Res.string.city_newyork, Coordinates(40.71, -74.01), "America/New_York", "isna"),
-        "KualaLumpur" to
-            PrayerCity(Res.string.city_kualalumpur, Coordinates(3.14, 101.69), "Asia/Kuala_Lumpur", "singapore"),
-        "Jakarta" to PrayerCity(Res.string.city_jakarta, Coordinates(-6.21, 106.85), "Asia/Jakarta", "singapore"),
-        "Karachi" to PrayerCity(Res.string.city_karachi, Coordinates(24.86, 67.01), "Asia/Karachi", "karachi"),
-        "Casablanca" to PrayerCity(Res.string.city_casablanca, Coordinates(33.57, -7.59), "Africa/Casablanca", "mwl"),
+        "JO" to "jordan",
+        "SA" to "makkah",
+        "YE" to "makkah",
+        "AE" to "dubai",
+        "OM" to "dubai",
+        "BH" to "dubai",
+        "KW" to "kuwait",
+        "QA" to "qatar",
+        "EG" to "egypt",
+        "SD" to "egypt",
+        "SS" to "egypt",
+        "LY" to "egypt",
+        "TN" to "tunisia",
+        "DZ" to "algeria",
+        "MA" to "morocco",
+        "EH" to "morocco",
+        "TR" to "turkey",
+        "IR" to "tehran",
+        "PK" to "karachi",
+        "IN" to "karachi",
+        "BD" to "karachi",
+        "AF" to "karachi",
+        "LK" to "karachi",
+        "MY" to "singapore",
+        "ID" to "singapore",
+        "SG" to "singapore",
+        "BN" to "singapore",
+        "US" to "isna",
+        "CA" to "isna",
+        "FR" to "uoif",
+        "RU" to "russia",
     )
 
-internal val calculationMethods =
-    mapOf(
-        "auto" to Res.string.method_auto,
-        "jordan" to Res.string.method_jordan,
-        "mwl" to Res.string.method_mwl,
-        "egypt" to Res.string.method_egypt,
-        "makkah" to Res.string.method_makkah,
-        "karachi" to Res.string.method_karachi,
-        "dubai" to Res.string.method_dubai,
-        "kuwait" to Res.string.method_kuwait,
-        "qatar" to Res.string.method_qatar,
-        "turkey" to Res.string.method_turkey,
-        "isna" to Res.string.method_isna,
-        "singapore" to Res.string.method_singapore,
-    )
+private const val EARTH_KM = 6371.0
+private const val HALF_CIRCLE = 180.0
+
+/** Great-circle distance: enough to name the city a phone is in, not to navigate. */
+internal fun Coordinates.kilometresTo(other: Coordinates): Double {
+    fun rad(degrees: Double) = degrees * PI / HALF_CIRCLE
+    val dLat = rad(other.latitude - latitude)
+    val dLon = rad(other.longitude - longitude)
+    val a = sin(dLat / 2).pow(2) + cos(rad(latitude)) * cos(rad(other.latitude)) * sin(dLon / 2).pow(2)
+    return 2 * EARTH_KM * asin(sqrt(a))
+}
+
+// A city this far from the phone in its own time zone still tells the country better than a nearer one across a
+// border; farther than that, the phone's zone may just not have been changed after a flight.
+private const val SAME_ZONE_KM = 500.0
+
+/**
+ * The city that tells where the phone is. A zone is set per country, so the nearest city in the phone's own [zone]
+ * keeps a town at a border in its country: Kehl, by Strasbourg, gets a German city and the German method.
+ */
+internal fun nearestCity(
+    coordinates: Coordinates,
+    zone: String? = null,
+): PrayerCity {
+    val nearest = locations.values.minBy { it.coordinates.kilometresTo(coordinates) }
+    val local =
+        locations.values
+            .filter { it.zone == zone }
+            .minByOrNull { it.coordinates.kilometresTo(coordinates) }
+            ?.takeIf { it.coordinates.kilometresTo(coordinates) <= SAME_ZONE_KM }
+    return local ?: nearest
+}
+
+/**
+ * Fold the spellings a reader may type for the same name: hamza on alif, taa marbuta, alif maqsura, tatweel and
+ * diacritics, and Latin case.
+ */
+internal fun searchKey(text: String): String =
+    buildString(text.length) {
+        for (char in text.lowercase()) {
+            when (char) {
+                'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+                'ة' -> append('ه')
+                'ى' -> append('ي')
+                'ؤ' -> append('و')
+                'ئ' -> append('ي')
+                'ـ' -> Unit
+                in '\u064B'..'\u0652' -> Unit
+                else -> append(char)
+            }
+        }
+    }
+
+/**
+ * Cities whose name, country or English name hold every word of [query]. Names that start with the query come
+ * first, then names that hold it, then the cities of a matching country: «عمان» is Amman before the cities of Oman.
+ */
+internal fun searchCities(query: String): List<PrayerCity> {
+    val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
+    if (words.isEmpty()) return sortedCities
+    return sortedCities
+        .filter { city -> words.all { it in city.searchText } }
+        .sortedBy { city ->
+            when {
+                city.nameKey.startsWith(words.first()) -> 0
+                words.any { it in city.nameKey } -> 1
+                else -> 2
+            }
+        }
+}

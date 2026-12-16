@@ -33,7 +33,11 @@ struct AyWaBayanApp: App {
                 }
         }
         .onChange(of: phase) { phase in
-            if phase == .active { LocalReminders.shared.refresh() }
+            if phase == .active {
+                LocalReminders.shared.refresh()
+                // A phone that travelled since the last fix gets the times of where it is now.
+                Reminders.shared.location.refresh(nowMillis: Int64(Date.now.timeIntervalSince1970 * 1000))
+            }
         }
         .backgroundTask(.appRefresh(LocalReminders.refreshID)) {
             await LocalReminders.shared.refreshInBackground()

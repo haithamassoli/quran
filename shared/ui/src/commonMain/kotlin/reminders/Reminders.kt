@@ -3,16 +3,35 @@ package com.haithamassoli.aywabayan.ui.reminders
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
+/**
+ * What the reader chose. [adjustments] and [iqama] hold one value per prayer, Fajr to Isha: minutes added to the
+ * calculated time, and minutes from the adhan to the iqama.
+ */
 @Serializable
 data class ReminderSettings(
     val city: String = "Amman",
-    val method: String = "auto",
+    val device: DevicePlace? = null,
+    val method: String = AUTO_METHOD,
+    val customFajr: Double = DEFAULT_FAJR_ANGLE,
+    val customIsha: Double = DEFAULT_ISHA_ANGLE,
     val hanafi: Boolean = false,
+    val adjustments: List<Int> = NO_ADJUSTMENTS,
+    val iqama: List<Int> = DEFAULT_IQAMA,
+    val showIqama: Boolean = false,
+    val iqamaCountdown: Boolean = false,
+    val showElapsed: Boolean = true,
+    val elapsedMinutes: Int = DEFAULT_ELAPSED,
+    val jumuah: Boolean = true,
+    val seconds: Boolean = false,
     val liveWidget: Boolean = isAppleHost,
     val prayers: Set<Int> = emptySet(),
     val beforeMinutes: Int = 0,
-    val iqamaMinutes: Int = 0,
+    val iqamaAlert: Boolean = false,
     val wasilah: Boolean = false,
     val morning: Boolean = false,
     val evening: Boolean = false,
@@ -76,6 +95,8 @@ data class PrayerTime(
     val atMillis: Long,
     val name: String,
     val time: String,
+    val iqamaAtMillis: Long = atMillis,
+    val iqamaTime: String = time,
 )
 
 data class ReminderDay(
@@ -102,9 +123,8 @@ object Reminders {
             save = { save(settings.value.copy(prayerOverSilent = it)) },
         )
     val activities = LiveActivities({ settings.value }) { host?.showTasbih(it) }
+    val location = DeviceLocator({ settings.value }, ::save)
     private var pendingPreview: (() -> Unit)? = null
-    internal val cities = locations.mapValues { it.value.name }
-    internal val methods = calculationMethods
     internal val settings = MutableStateFlow(ReminderSettings())
     internal val allowed = MutableStateFlow(false)
     internal val openRequested = MutableStateFlow(false)
@@ -194,17 +214,47 @@ object Reminders {
 private const val MAX_COUNT = 32
 private const val MAX_OFFSET = 30
 private const val ISHA_INDEX = 4
+private const val PRAYER_COUNT = 5
+private const val DEFAULT_FAJR_ANGLE = 18.0
+private const val DEFAULT_ISHA_ANGLE = 17.0
+private const val DEFAULT_ELAPSED = 30
+
+/** Minutes a calculated time may be moved either way. */
+internal const val MAX_ADJUSTMENT = 30
+
+/** Minutes from the adhan to the iqama. */
+internal const val MAX_IQAMA = 60
+internal val NO_ADJUSTMENTS = List(PRAYER_COUNT) { 0 }
+
+// Common mosque practice: a longer wait at Fajr, a short one at Maghrib.
+internal val DEFAULT_IQAMA = listOf(20, 15, 15, 5, 15)
+internal val elapsedChoices = listOf(10, 15, 20, 30, 45, 60)
 private val format = Json { ignoreUnknownKeys = true }
 
 internal fun readSettings(json: String): ReminderSettings =
     try {
-        val saved = format.decodeFromString<ReminderSettings>(json)
-        require(saved.city in locations && saved.method in calculationMethods)
+        val saved = format.decodeFromString<ReminderSettings>(json).migrated(format.parseToJsonElement(json).jsonObject)
+        require(saved.city in locations || (saved.city == DEVICE_CITY && saved.device?.valid() == true))
+        require(
+            saved.method in methodKeys && saved.customFajr in MIN_ANGLE..MAX_ANGLE &&
+                saved.customIsha in MIN_ANGLE..MAX_ANGLE,
+        )
         require(saved.prayers.all { it in 0..ISHA_INDEX } && saved.dailyCount in 0..MAX_COUNT)
         require(saved.dailyKinds.isNotEmpty() && dailyClips.containsAll(saved.dailyKinds))
-        require(saved.beforeMinutes in 0..MAX_OFFSET && saved.iqamaMinutes in 0..MAX_OFFSET)
+        require(saved.beforeMinutes in 0..MAX_OFFSET && saved.elapsedMinutes in elapsedChoices)
+        require(
+            saved.adjustments.size == PRAYER_COUNT && saved.adjustments.all { it in -MAX_ADJUSTMENT..MAX_ADJUSTMENT },
+        )
+        require(saved.iqama.size == PRAYER_COUNT && saved.iqama.all { it in 0..MAX_IQAMA })
         saved
     } catch (_: IllegalArgumentException) {
         // A corrupt preference must not schedule alerts for a different city.
         ReminderSettings()
     }
+
+/** Before each prayer had its own iqama, one number of minutes (0 for off) served all five and the reminder. */
+private fun ReminderSettings.migrated(saved: JsonObject): ReminderSettings {
+    val minutes = saved["iqamaMinutes"]?.jsonPrimitive?.int
+    val earlier = "iqama" !in saved && minutes != null && minutes in 1..MAX_OFFSET
+    return if (earlier) copy(iqama = List(PRAYER_COUNT) { minutes }, iqamaAlert = true) else this
+}
