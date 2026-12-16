@@ -2,7 +2,11 @@ package com.haithamassoli.aywabayan.ui.app
 
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
+import com.haithamassoli.aywabayan.ui.designsystem.Fold
+import com.haithamassoli.aywabayan.ui.designsystem.IosFold
 import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import org.koin.dsl.module
@@ -50,4 +54,29 @@ private fun trackFlingsOnScreen() {
  */
 fun initKoin(recitation: RecitationHost) {
     initKoin { modules(module { single { recitation } }) }
+}
+
+/**
+ * Tells the shared UI where iPhone Duo's inner screen folds, in points from the top-left corner of the app's root
+ * view, which Compose fills edge to edge. Swift sees it as
+ * `MainViewControllerKt.reportFold(left:top:width:height:halfOpen:)` and calls it from the root view's layout pass
+ * with the screen's division region (`UIView.reservedRegions(kind: .division)`); a region is reported while the
+ * screen lies flat too, inactive, so the spine of a spread can follow it.
+ *
+ * @param halfOpen the region is active: the screen is bent, not flat.
+ */
+fun reportFold(
+    left: Double,
+    top: Double,
+    width: Double,
+    height: Double,
+    halfOpen: Boolean,
+) {
+    val bounds = DpRect(left.dp, top.dp, (left + width).dp, (top + height).dp)
+    IosFold.report(Fold(bounds, vertical = height > width, halfOpen = halfOpen))
+}
+
+/** Tells the shared UI the window does not cross a fold: the cover screen, or a device that does not fold. */
+fun reportNoFold() {
+    IosFold.report(null)
 }

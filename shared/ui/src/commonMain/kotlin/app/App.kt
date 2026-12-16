@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.ProvideWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
@@ -39,16 +40,18 @@ fun App() {
     SystemAppearanceEffect(themeMode = themeMode, isDark = themeMode.isDark(isSystemInDarkTheme()))
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
-            Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
-                if (storedThemeMode != null) {
-                    StartupPrewarmEffect(packState)
-                    PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                        val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
-                        when (completed) {
-                            null -> Unit
-                            false -> AppTour(onClose = viewModel::completeTour)
-                            true -> AyWaBayanNavDisplay()
+        ProvideWindowShape {
+            AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
+                Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
+                    if (storedThemeMode != null) {
+                        StartupPrewarmEffect(packState)
+                        PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
+                            val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
+                            when (completed) {
+                                null -> Unit
+                                false -> AppTour(onClose = viewModel::completeTour)
+                                true -> AyWaBayanNavDisplay()
+                            }
                         }
                     }
                 }

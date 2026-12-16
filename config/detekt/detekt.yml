@@ -15,3 +15,10 @@ style:
     # ktlint (Spotless) already enforces the 120 columns, and it knows which
     # lines to leave alone (KDoc links, imports, raw strings).
     active: false
+
+Compose:
+  CompositionLocalAllowlist:
+    # The window's size and fold reach every screen: the reader's bars, the panes of the listening mode, the
+    # index and the settings. Passing them down as parameters would thread one value through every screen, and
+    # the platform measures it once at the root (designsystem/WindowShape.kt).
+    allowedCompositionLocals: LocalWindowShape
