@@ -32,7 +32,7 @@ internal enum class ReaderChrome {
     val rails: Boolean get() = this == RAILS || this == COVER_RAILS
 }
 
-/** Memorization keeps its own rows in every window; this is what the rest of the reader shows. */
+/** What the reader shows outside memorization, which lays out its own controls ([practiceLayout]). */
 internal fun readerChrome(shape: WindowShape): ReaderChrome =
     when {
         shape.tabletop -> ReaderChrome.TABLETOP

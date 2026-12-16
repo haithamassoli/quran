@@ -52,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -93,11 +94,13 @@ import com.haithamassoli.aywabayan.ui.resources.practice_hide_short
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_word
 import com.haithamassoli.aywabayan.ui.resources.practice_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.practice_next_page
+import com.haithamassoli.aywabayan.ui.resources.practice_next_short
 import com.haithamassoli.aywabayan.ui.resources.practice_next_word
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_caption
 import com.haithamassoli.aywabayan.ui.resources.practice_pause
 import com.haithamassoli.aywabayan.ui.resources.practice_pause_short
 import com.haithamassoli.aywabayan.ui.resources.practice_previous_page
+import com.haithamassoli.aywabayan.ui.resources.practice_previous_short
 import com.haithamassoli.aywabayan.ui.resources.practice_recite_short
 import com.haithamassoli.aywabayan.ui.resources.practice_seconds
 import com.haithamassoli.aywabayan.ui.resources.practice_show
@@ -137,15 +140,15 @@ internal fun StepRow(practice: Memorization) {
                 practice,
                 show = true,
                 label = if (byWord) Res.string.practice_next_word else Res.string.practice_next_ayah,
-                description = if (byWord) Res.string.practice_show_word else Res.string.practice_show,
-                Modifier.weight(SHOW_SHARE),
+                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                Modifier.weight(SHOW_SHARE).fillMaxHeight(),
             )
             StepButton(
                 practice,
                 show = false,
                 label = Res.string.practice_hide_short,
-                description = if (byWord) Res.string.practice_hide_word else Res.string.practice_hide,
-                Modifier.weight(1f),
+                shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                Modifier.weight(1f).fillMaxHeight(),
             )
         }
         StepUnit(practice)
@@ -155,16 +158,31 @@ internal fun StepRow(practice: Memorization) {
 /**
  * Keep both click and hold on one target, with the hold named for screen readers. The show button also carries
  * the word card of the next hidden word as a custom action: a screen reader cannot hold a word on the page.
+ *
+ * @param label what the button shows; it is spoken as what it shows or hides, «إظهار الآية التالية», which
+ *   contains the visible label for voice control.
+ * @param vertical the icon over the label, in the narrow rail beside the page of two panes ([StepRail]); otherwise
+ *   beside it, in the step row.
  */
 @Composable
-private fun StepButton(
+internal fun StepButton(
     practice: Memorization,
     show: Boolean,
     label: StringResource,
-    description: StringResource,
+    shape: Shape,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
-    val name = stringResource(description)
+    val byWord = practice.options.byWord
+    val name =
+        stringResource(
+            when {
+                show && byWord -> Res.string.practice_show_word
+                show -> Res.string.practice_show
+                byWord -> Res.string.practice_hide_word
+                else -> Res.string.practice_hide
+            },
+        )
     val longLabel = stringResource(if (show) Res.string.practice_show_page else Res.string.practice_hide_page)
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -173,16 +191,10 @@ private fun StepButton(
     val ink = if (show) scheme.onPrimary else scheme.onPrimaryContainer
     val cardLabel = stringResource(Res.string.practice_word_card_next)
     val hidden = if (show) practice.nextHiddenWord() else null
-    Row(
+    val target =
         modifier
-            .fillMaxHeight()
-            .clip(
-                if (show) {
-                    ButtonGroupDefaults.connectedLeadingButtonShape
-                } else {
-                    ButtonGroupDefaults.connectedTrailingButtonShape
-                },
-            ).background(if (show) scheme.primary else scheme.primaryContainer)
+            .clip(shape)
+            .background(if (show) scheme.primary else scheme.primaryContainer)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(),
@@ -201,21 +213,50 @@ private fun StepButton(
                             },
                         )
                 }
-            }.padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+            }
+    StepButtonContent(show, stringResource(label), ink, { scale }, vertical, target)
+}
+
+/** ＋ or − beside the label, or over it in the rail; the sign shrinks while pressed. */
+@Composable
+private fun StepButtonContent(
+    show: Boolean,
+    label: String,
+    ink: Color,
+    scale: () -> Float,
+    vertical: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val icon: @Composable () -> Unit = {
         Icon(
             painterResource(if (show) Res.drawable.ic_add else Res.drawable.ic_remove),
             null,
-            Modifier.size(20.dp).graphicsLayer {
-                scaleX = scale
-                scaleY = scale
+            Modifier.size(if (vertical) 24.dp else 20.dp).graphicsLayer {
+                scaleX = scale()
+                scaleY = scale()
             },
             tint = ink,
         )
-        Spacer(Modifier.width(6.dp))
-        FittedLabel(stringResource(label), ink)
+    }
+    if (vertical) {
+        Column(
+            modifier.padding(horizontal = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            icon()
+            FittedLabel(label, ink)
+        }
+    } else {
+        Row(
+            modifier.padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            Spacer(Modifier.width(6.dp))
+            FittedLabel(label, ink)
+        }
     }
 }
 
@@ -242,7 +283,7 @@ private fun FittedLabel(
  * with the group's name, «خطوة الإظهار: آية», since a bare «آية» does not say what it chooses.
  */
 @Composable
-private fun StepUnit(practice: Memorization) {
+internal fun StepUnit(practice: Memorization) {
     val byWord = practice.options.byWord
     Row(
         Modifier
@@ -347,6 +388,9 @@ internal fun PaceRow(practice: Memorization) {
  * The floating toolbar: «الأدوات», the page arrows and the automatic reveal. Each item shows its name under its icon;
  * on a narrow window or at a large text size the names give way to icons that say them on a long press and to a
  * screen reader, so nothing is cut off.
+ *
+ * @param labelledArrows the page arrows show «السابقة» and «التالية» under them too, as in the panel of two panes,
+ *   which has the room; under the page of a phone they stay icons.
  */
 @Composable
 internal fun PracticeToolbar(
@@ -354,6 +398,7 @@ internal fun PracticeToolbar(
     openTools: () -> Unit,
     navigate: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    labelledArrows: Boolean = false,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     BoxWithConstraints(modifier) {
@@ -371,8 +416,11 @@ internal fun PracticeToolbar(
             ToolbarItem(Res.drawable.ic_tools, Res.string.practice_tools, Res.string.practice_tools, compact) {
                 openTools()
             }
-            TurnPage(next = false, enabled = practice.page > 1) { navigate(practice.page - 1) }
-            TurnPage(next = true, enabled = practice.page < Mushaf.PAGE_COUNT) { navigate(practice.page + 1) }
+            val labelled = labelledArrows && !compact
+            TurnPage(next = false, enabled = practice.page > 1, labelled) { navigate(practice.page - 1) }
+            TurnPage(next = true, enabled = practice.page < Mushaf.PAGE_COUNT, labelled) {
+                navigate(practice.page + 1)
+            }
             val playing = practice.playing
             ToolbarItem(
                 if (playing) Res.drawable.ic_pause else Res.drawable.ic_auto_reveal,
@@ -393,6 +441,8 @@ private fun RowScope.ToolbarItem(
     description: StringResource,
     compact: Boolean,
     active: Boolean = false,
+    enabled: Boolean = true,
+    turn: Float? = null,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -402,11 +452,17 @@ private fun RowScope.ToolbarItem(
         MaterialTheme.motionScheme.fastSpatialSpec(),
     )
     val container = if (active) scheme.primary else Color.Transparent
-    val content = if (active) scheme.onPrimary else AyWaBayanThemeTokens.colors.text
+    val content =
+        when {
+            active -> scheme.onPrimary
+            enabled -> AyWaBayanThemeTokens.colors.text
+            else -> AyWaBayanThemeTokens.colors.tertiaryText
+        }
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
         LabelledOnLongPress(name) {
             Surface(
                 onClick = onClick,
+                enabled = enabled,
                 shape = RoundedCornerShape(corner),
                 color = container,
                 contentColor = content,
@@ -421,7 +477,9 @@ private fun RowScope.ToolbarItem(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(painterResource(icon), null, Modifier.size(22.dp))
+                    // An arrow points ahead in the reading direction: mirrored in RTL, then turned.
+                    val arrow = turn?.let { Modifier.mirroredInRtl().rotate(it) } ?: Modifier
+                    Icon(painterResource(icon), null, arrow.size(22.dp))
                     if (!compact) {
                         Text(
                             stringResource(label),
@@ -440,9 +498,25 @@ private fun RowScope.ToolbarItem(
 private fun RowScope.TurnPage(
     next: Boolean,
     enabled: Boolean,
+    labelled: Boolean,
     click: () -> Unit,
 ) {
-    val name = stringResource(if (next) Res.string.practice_next_page else Res.string.practice_previous_page)
+    val description = if (next) Res.string.practice_next_page else Res.string.practice_previous_page
+    val turn = if (next) 0f else HALF_TURN
+    if (labelled) {
+        val label = if (next) Res.string.practice_next_short else Res.string.practice_previous_short
+        ToolbarItem(
+            Res.drawable.ic_study_chevron,
+            label,
+            description,
+            compact = false,
+            enabled = enabled,
+            turn = turn,
+            onClick = click,
+        )
+        return
+    }
+    val name = stringResource(description)
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
         LabelledOnLongPress(name) {
             IconButton(
@@ -454,7 +528,7 @@ private fun RowScope.TurnPage(
                 Icon(
                     painterResource(Res.drawable.ic_study_chevron),
                     name,
-                    Modifier.mirroredInRtl().rotate(if (next) 0f else HALF_TURN),
+                    Modifier.mirroredInRtl().rotate(turn),
                     tint = if (enabled) AyWaBayanThemeTokens.colors.text else AyWaBayanThemeTokens.colors.tertiaryText,
                 )
             }

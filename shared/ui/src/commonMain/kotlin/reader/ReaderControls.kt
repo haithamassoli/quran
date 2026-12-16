@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * The bars around the page, for the shape of the window ([readerChrome]): a phone held upright keeps the top bar and
  * the toolbar at its foot; a wide or a short window has rails at its sides ([ReaderRails]) and only the row of a
  * running session at its foot ([SessionRow]); the tabletop pose has the toolbar, with the items of the top bar, below
- * the fold. Memorization keeps its own rows in every window.
+ * the fold. Memorization has its own controls, laid out for the window too ([PracticeChrome]).
  *
  * Every layout shares the same state: what the bars open, the page they show and the session they control come from
  * the reader, so folding, unfolding or turning the device only moves them.
@@ -71,7 +71,7 @@ internal fun BoxScope.ReaderControls(
     val swapped = rememberSwapped(practice != null)
     if (practice != null) {
         val exits = PracticeExits(actions.index, onOpenSettings, exit = endPractice)
-        PracticeRows(practice, exits, swapped, paused = obscured || position.moving, volumeButtons, navigateToPage)
+        PracticeChrome(practice, exits, swapped, paused = obscured || position.moving, volumeButtons, navigateToPage)
     } else {
         position.autoScroll?.let { AutoScrollEffect(it, obscured) }
         if (volumeButtons && !obscured) {
@@ -93,31 +93,6 @@ internal fun BoxScope.ReaderControls(
             if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier,
         )
     }
-}
-
-/** The memorization's rows above and below the page, in place of the bars. */
-@Composable
-private fun BoxScope.PracticeRows(
-    practice: Memorization,
-    exits: PracticeExits,
-    swapped: Boolean,
-    paused: Boolean,
-    volumeButtons: Boolean,
-    navigateToPage: (Int) -> Unit,
-) {
-    PracticeTopRow(
-        practice,
-        exits,
-        Modifier.align(Alignment.TopCenter).then(if (swapped) Modifier.fadesIn() else Modifier),
-    )
-    PracticeBar(
-        practice,
-        paused = paused,
-        volumeButtons = volumeButtons,
-        navigateToPage,
-        exits,
-        Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
-    )
 }
 
 /**

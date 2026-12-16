@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
@@ -53,6 +54,7 @@ internal fun PagesInMode(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.select(target)
     }
+    val inPane = tafsirMode || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
             position = position,
@@ -71,8 +73,8 @@ internal fun PagesInMode(
             onLongPress = onLongPress,
             logger = logger,
             modifier = modifier,
-            // Beside the tafsir the page stands in a pane already clear of the window's edges.
-            margin = if (tafsirMode) 0.dp else cutoutSide,
+            // Beside the tafsir or the memorization panel the page stands in a pane already clear of the window's edges.
+            margin = if (inPane) 0.dp else cutoutSide,
         )
     }
     if (tafsirMode) {

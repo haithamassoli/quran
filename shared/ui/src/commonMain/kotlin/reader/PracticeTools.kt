@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
@@ -18,9 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
@@ -33,9 +37,12 @@ internal fun PracticeSheet(
     close: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val place = practiceSheetPlace()
     ModalBottomSheet(
         onDismissRequest = close,
+        modifier = place.modifier,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        sheetMaxWidth = place.maxWidth,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp),
@@ -52,6 +59,29 @@ internal fun PracticeSheet(
             content()
         }
     }
+}
+
+/** A sheet's width and the shift that moves it from the middle of the window to the middle of its pane. */
+internal class SheetPlace(
+    val modifier: Modifier,
+    val maxWidth: Dp,
+)
+
+/**
+ * Where the memorization's sheets open: over the panel on two panes ([PracticeLayout.Panes]), as wide as it, so that
+ * a sheet neither crosses the fold nor covers the page; elsewhere as every bottom sheet does, centred at the foot of
+ * the window. Every sheet of the mode opens from its controls, so the window's shape is enough to know.
+ */
+@Composable
+internal fun practiceSheetPlace(): SheetPlace {
+    val shape = LocalWindowShape.current
+    val panes =
+        practiceLayout(shape) as? PracticeLayout.Panes ?: return SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth)
+    val pane = panes.panel(railEdges().left)
+    val window = shape.size.width
+    // A bottom sheet is centred in the window; the shift counts from the left edge, whatever the layout direction.
+    val shift = (pane.start + pane.endInclusive) / 2 - window / 2
+    return SheetPlace(Modifier.absoluteOffset(x = shift), pane.endInclusive - pane.start)
 }
 
 /** [MENU] is the tools sheet itself, which opens the others. */
@@ -73,6 +103,7 @@ internal fun PracticeTools(
     navigate: (Int) -> Unit,
     engine: Reciter,
     actions: ToolActions,
+    besidePanel: Boolean = false,
 ) {
     val close = { select(null) }
     val recite: (Passage) -> Unit = { passage ->
@@ -81,7 +112,7 @@ internal fun PracticeTools(
     }
     when (tool) {
         PracticeTool.MENU -> {
-            ToolsSheet(practice, close, select, actions)
+            ToolsSheet(practice, close, select, actions, besidePanel)
         }
 
         PracticeTool.REVIEW, PracticeTool.QUIZ -> {

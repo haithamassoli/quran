@@ -117,9 +117,12 @@ internal fun SimilarSheet(practice: Memorization) {
             }
         failed = value == null
     }
+    val place = practiceSheetPlace()
     ModalBottomSheet(
         onDismissRequest = { practice.comparison = null },
+        modifier = place.modifier,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        sheetMaxWidth = place.maxWidth,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
     ) {

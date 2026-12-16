@@ -367,7 +367,7 @@ private class HeldSession {
  * or a Dynamic Island in landscape and a navigation bar turned to the side; the top and the bottom the status and
  * navigation bars, kept while they hide so the rails do not jump as they slide.
  */
-private class RailEdges(
+internal class RailEdges(
     val left: Dp,
     val right: Dp,
     val top: Dp,
@@ -375,7 +375,7 @@ private class RailEdges(
 )
 
 @Composable
-private fun railEdges(): RailEdges {
+internal fun railEdges(): RailEdges {
     val sides = WindowInsets.displayCutout.union(WindowInsets.stableNavigationBars)
     val top = WindowInsets.stableStatusBars
     val bottom = WindowInsets.stableNavigationBars

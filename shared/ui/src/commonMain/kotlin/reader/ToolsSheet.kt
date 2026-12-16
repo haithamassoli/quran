@@ -98,6 +98,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Every tool of the mode in one sheet: today's plan first, then what trains the memory, what reviews it, what acts
  * on this page, and the settings and the exit at the foot.
+ *
+ * @param besidePanel the panel of two panes already shows today's plan and the training tools ([PracticePanel]);
+ *   the sheet keeps the rest.
  */
 @Composable
 internal fun ToolsSheet(
@@ -105,6 +108,7 @@ internal fun ToolsSheet(
     close: () -> Unit,
     select: (PracticeTool) -> Unit,
     actions: ToolActions,
+    besidePanel: Boolean = false,
 ) {
     // Each entry leaves the sheet for what it opens, as the menu it replaces did.
     val then: (() -> Unit) -> () -> Unit = { action ->
@@ -121,8 +125,10 @@ internal fun ToolsSheet(
             Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
-            TrainSection(weak, select, then(actions.reciteRange))
+            if (!besidePanel) {
+                DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
+                TrainSection(weak, select, then(actions.reciteRange))
+            }
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
             PageSection(practice, then)
             FootButtons(then(actions.settings), then(actions.exit))
@@ -130,8 +136,9 @@ internal fun ToolsSheet(
     }
 }
 
+/** «تدرّب»: four cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
 @Composable
-private fun TrainSection(
+internal fun TrainSection(
     weak: Int,
     select: (PracticeTool) -> Unit,
     reciteRange: () -> Unit,
@@ -257,7 +264,7 @@ private fun FootButtons(
 
 /** Today's plan: a ring of the pages done and the next one, or an invitation to start a plan. */
 @Composable
-private fun DailyCard(
+internal fun DailyCard(
     progress: DailyProgress?,
     open: () -> Unit,
 ) {
