@@ -70,6 +70,13 @@ swipes and screenshots.
 
 ## 5. Check the change
 
+- **iPhone Duo.** A change to the bars, the page, the safe area or a sheet also needs the foldable, whose cover
+  screen has the status bar at the right edge. The pool has no Duo and iOS 27.2 refuses one (its runtime lists
+  `iPhone19,4` as unsupported): it needs the iOS 27.3 runtime (`xcodebuild -downloadPlatform iOS`) and a simulator
+  the user agrees to create. `agent-device fold open|closed` moves the app between the inner and the cover screen;
+  look at both. Do not power a screen off with `simctl io … screenConfig`: the cover screen then captures black
+  until the simulator restarts.
+
 - Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
   harness' screenshot tool.
 - The app must be in Arabic, system text included (the text selection menu), whatever the language of the
