@@ -95,7 +95,7 @@ fun IndexDrawerContent(
             if (atSide) {
                 Column(Modifier.fillMaxHeight()) {
                     Spacer(Modifier.height(railTop(shape)))
-                    IndexTabRail(selected = tab, onSelect = { tab = it }, modifier = Modifier.weight(1f))
+                    IndexTabRail(tab, { tab = it }, railSides(shape), Modifier.weight(1f))
                 }
             }
         }

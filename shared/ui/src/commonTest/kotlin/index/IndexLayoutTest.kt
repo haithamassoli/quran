@@ -46,6 +46,13 @@ class IndexLayoutTest {
     }
 
     @Test
+    fun underAFoldTheRailDoesNotPadForTheStatusBarAgain() {
+        val turned = window(669, 951, Fold(DpRect(0.dp, 470.dp, 669.dp, 481.dp), vertical = false, halfOpen = true))
+        assertEquals(WindowInsetsSides.Right + WindowInsetsSides.Bottom, railSides(turned))
+        assertEquals(WindowInsetsSides.Right + WindowInsetsSides.Vertical, railSides(window(790, 820)))
+    }
+
+    @Test
     fun onTwoPanesTheListsDoNotPadForABarAtTheLeftEdge() {
         assertEquals(WindowInsetsSides.Bottom, listSides(window(874, 402)))
         assertEquals(WindowInsetsSides.Bottom + WindowInsetsSides.Left, listSides(window(466, 678)))

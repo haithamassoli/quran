@@ -107,13 +107,14 @@ internal fun IndexTabs(
  * the height it is given and scrolls when large text makes it taller; [IndexDrawerContent] keeps it off a horizontal
  * fold ([railTop]).
  *
- * It pads itself for the status, navigation and cutout insets of its side and of the top and bottom: on a phone on
- * its side the notch or the navigation bar can stand at the right edge.
+ * It pads itself for the status, navigation and cutout insets of [sides] ([railSides]): on a phone on its side the
+ * notch or the navigation bar can stand at the right edge.
  */
 @Composable
 internal fun IndexTabRail(
     selected: IndexTab,
     onSelect: (IndexTab) -> Unit,
+    sides: WindowInsetsSides,
     modifier: Modifier = Modifier,
 ) {
     val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
@@ -122,7 +123,7 @@ internal fun IndexTabRail(
             modifier
                 .fillMaxHeight()
                 .background(AyWaBayanThemeTokens.colors.groupedBackground)
-                .windowInsetsPadding(insets.only(WindowInsetsSides.Right + WindowInsetsSides.Vertical))
+                .windowInsetsPadding(insets.only(sides))
                 .padding(horizontal = RailPadding),
         contentAlignment = Alignment.Center,
     ) {
@@ -175,6 +176,18 @@ internal fun railTop(shape: WindowShape): Dp =
         ?.takeIf { !it.vertical }
         ?.bounds
         ?.bottom ?: 0.dp
+
+/**
+ * The insets the rail pads for: its right side and the bottom, and the top only while it starts at the top of the
+ * drawer. Under a fold ([railTop]) the status bar is far above it, and padding for it again would push the tabs down
+ * the lower half.
+ */
+internal fun railSides(shape: WindowShape): WindowInsetsSides =
+    if (railTop(shape) > 0.dp) {
+        WindowInsetsSides.Right + WindowInsetsSides.Bottom
+    } else {
+        WindowInsetsSides.Right + WindowInsetsSides.Vertical
+    }
 
 /**
  * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» is wider than a quarter of the drawer in
