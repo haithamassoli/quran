@@ -21,7 +21,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
-| `shared/ui/.../settings` | settings screen, inline theme selector, about dialog, and the reader in the theme you chose |
+| `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes |
@@ -84,10 +84,27 @@ progress ring and Arabic percentage show determinate progress.
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
   resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
   tafsir and memorization gestures unchanged.
-- **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, reading and tajweed show two
-  pages that meet at the spine, the odd page on the right. A swipe turns the pair. The index, search and the slider
-  still open an exact page, beside its neighbour. Portrait, «عمودية», tafsir and memorization show one page.
-- **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar starts it from either direction in reading and
+- **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, or on an open folding phone
+  whose halves each hold a page at least 300 dp wide (iPhone Duo open, flat or half-open like a book; Pixel Fold
+  open), reading and tajweed show two pages that meet at the spine, the odd page on the right. On a folding phone
+  they meet at the fold, with a small gutter on each side so no line runs over the crease. A swipe turns the pair.
+  The index, search and the slider still open an exact page, beside its neighbour. Showing or hiding the bars does
+  not move the pages. Folding, unfolding or turning the device keeps the page, the mode and the recitation.
+  Portrait, «عمودية» and memorization show one page; tafsir shows one page beside its tafsir.
+- **Side rails (Android and iOS).** In a window at least 600 dp wide, or a short one such as a folding phone's cover
+  screen or a phone on its side, the top bar and the bottom toolbar become two floating rails that slide in from the
+  left and right edges, their lower ends at about three quarters of the height (centred in a phone on its side).
+  Right rail, top to bottom: «الإعدادات», «البحث», the mode (its icon; the same menu; in tajweed the palette and in
+  tafsir «اختيار التفاسير» follow it), and «الفهرس», filled. Left rail: the page number, a vertical page slider with
+  page 1 at the top (preview card beside the rail, a tick at each surah), then «التمرير التلقائي», «العرض» and
+  «استماع», filled. An upright cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
+  rounded corners, and keeps the status bar hidden while they show: settings, search, mode, display and auto scroll
+  above; page, slider, index and listen below. A running recitation or automatic scroll keeps one row at the foot,
+  between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
+- **Tabletop (Android and iOS).** A folding phone half-open on a horizontal fold (iPhone Duo held sideways and bent
+  like a laptop) shows the page above the fold and the toolbar centred below it, with «الإعدادات», «البحث», the
+  mode and «الفهرس» in a row above the slider row.
+- **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar (the left rail in a wide window) starts it from either direction in reading and
   tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
   foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next
   session keeps. Pause with «إيقاف التمرير التلقائي» or drag the page. Tap the page to show or hide the bars above
@@ -127,6 +144,15 @@ progress ring and Arabic percentage show determinate progress.
     up when the recitation moves on to the next surah while it is open. «إغلاق» closes it.
   - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
+  - **Folding phones and tablets (Android and iOS).** Open flat or half open like a book (iPhone Duo, Pixel Fold),
+    or a tablet on its side: the ayah fills the left of the fold, and the right holds, from the top, «رجوع», the
+    surah and «قائمة السور», the reciter card, the slider, larger previous, play and next buttons, «مؤقّت النوم»,
+    «التنزيلات» and «الخلفية», and the dial when the height allows; that column scrolls when it does not fit.
+    Nothing touches the fold. The reciter, surah, timer, download and background choices open in the right half in
+    place of the controls, not across the fold; «تم», «إغلاق» or Back returns to the controls. Bent like a laptop
+    on a table (iPhone Duo held sideways), or across any horizontal fold: the surah and the ayah above the fold,
+    the controls below it, with the dial if it fits. Folding, unfolding or turning the phone keeps the recitation,
+    the ayah and an open sheet.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
     runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة»; a screen reader hears
     «مؤقّت النوم، يتبقى ٢٤ دقيقة». Its sheet shows a ring with the minutes or ayahs left, and the choices in two
@@ -139,7 +165,7 @@ progress ring and Arabic percentage show determinate progress.
     test offline, then confirm removal. The 100 recent clips are kept separately.
   - «الخلفية» opens «خلفية الاستماع», which remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours
     follow approximate prayer times for the time zone's reference city, without requesting device location.
-- **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar recites from the first ayah of the page,
+- **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar (the left rail in a wide window) recites from the first ayah of the page,
   and «استمع من هنا» in the ayah sheet from that ayah, on into the following surahs. The recited ayah is highlighted
   and the page turns with it. One row stays at the foot of the page while the bars hide: ✕ «إنهاء التلاوة», the ayah
   over its reciter with ⌃ (tap for «وضع الاستماع», the full player, which continues the same recitation), the speed
@@ -154,7 +180,8 @@ progress ring and Arabic percentage show determinate progress.
   normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
   during recitation.
   iOS keeps its system volume controls ([App Review Guidelines 2.5.9](https://developer.apple.com/app-store/review/guidelines/#software-requirements)).
-- **Top bar.** Laid out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
+- **Top bar.** On a phone held upright; wide windows have side rails, the tabletop pose a row in the toolbar. Laid
+  out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «وضع القراءة»,
   «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen one ticked and highlighted in the same colours as the mode
   button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
@@ -206,6 +233,15 @@ progress ring and Arabic percentage show determinate progress.
     الكلمة مرّتين لتعليمها باللون البرتقالي.» that becomes «علّمتها للمراجعة. تجدها في «الكلمات المعلَّمة».». The
     card keeps a margin from the window's edges and scrolls when taller than the window. The page is drawn
     without a node per word, so screen readers open the card of the next hidden word from the step row.
+  - **Two panes and tabletop.** On an open folding phone or a tablet on its side, the page is in the right half and
+    a panel in the left half, neither crossing the fold: the top row, the «ورد اليوم» card, «تدرّب» (the four
+    cards), «خطوة الإظهار» with «آية» / «كلمة» (the pace row while «تلقائي» runs), and the toolbar («الأدوات»,
+    «السابقة», «التالية», «تلقائي») beside «سمّع»; a take's card replaces the last two. ＋ «التالية» over − «أخفِ»
+    stand in a rail at the right edge beside the page (same spoken names and hold as the step row) and slide away
+    during «تلقائي» or a take. «الأدوات» then omits «ورد اليوم» and «تدرّب», and the mode's sheets open over
+    the panel's half. Bent like a laptop (tabletop), the page is above the fold and the top row, step row,
+    toolbar and «سمّع» below it. A phone held upright or on its side and the cover screen keep the rows.
+    Folding, unfolding or turning keeps the page, the revealed words, a take and the open sheet.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «قائمة الحفظ» then «أدوات الحفظ»).
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
     to disappear between taps. Also try a manual mark, a repeated ayah, a saved comparison and a
@@ -264,7 +300,11 @@ progress ring and Arabic percentage show determinate progress.
   the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
   settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. Its button and the «السور» tab share one list
+  in from the right over a dark scrim and closes once a row is chosen. On a wide or short window (an open folding
+  phone, its cover screen, a phone on its side, a tablet) the four tabs are a rail at the right edge, icon over
+  label, the selected one filled; under a horizontal fold the rail sits below it. On two panes the drawer fills the
+  right half up to the fold, over a light scrim: the page stays readable beside it, and a tap on it closes the
+  drawer. Its button and the «السور» tab share one list
   icon, bullets on the right. Four tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
@@ -282,7 +322,9 @@ progress ring and Arabic percentage show determinate progress.
   horizontal filter row, choose a group to see only its matches, or choose «الكل» to restore the full list.
   A new result set starts at the top with all groups visible. The keyboard's search key still opens a typed page
   number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
-  Back or a tap on the empty search backdrop («إغلاق البحث») closes it.
+  Back or a tap on the empty search backdrop («إغلاق البحث») closes it. On two panes (an open folding phone, a
+  tablet or a phone on its side) the search fills the right half only; the page stays in sight on the left under a
+  light scrim, and a tap there closes the search.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
   («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah; the star is outlined
   until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
@@ -292,7 +334,11 @@ progress ring and Arabic percentage show determinate progress.
   and «+» («المزيد من التفاسير») to the tafsir manager.
 - **Tafsir mode.** Choose «وضع التفسير» in the mode menu. The same pager, but each page is a scrolling list: each ayah
   followed by the chosen tafsirs. Quran quotations in the cards are green in light mode and teal in dark and
-  black modes. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير».
+  black modes. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير». On an open folding
+  phone or a tablet held sideways (where reading shows facing pages), the mushaf page stays in the right half and
+  its tafsir in the left half, neither crossing the fold. Turning either one turns the other. A long press on the
+  page selects the ayah, and the tafsir scrolls to it and highlights it. With side rails, and in the tabletop pose,
+  the list no longer leaves an empty band for a top bar.
 - **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
   handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
   are dimmed.
@@ -307,6 +353,14 @@ progress ring and Arabic percentage show determinate progress.
   beside the name and version. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (city, calculation method, adhan sound, reading mode) marks the chosen item the same way: the accent's light
   container and a check.
+- **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
+  or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
+  button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
+  «جولة في التطبيق»، «عن التطبيق». The chosen row is filled with the accent and its rows show in the left pane
+  under its name («الواجهة» at first); «الصلاة والأذكار» and «جولة في التطبيق» keep a chevron and open their
+  screens, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
+  the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
+  screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
   clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
   method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
