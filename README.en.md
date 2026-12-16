@@ -94,7 +94,7 @@ The full-size App Store images, with the header and the search results image, ar
 - **Practice from memory** — Hide the text and reveal it one word or verse at a time. Tap a blank for a two-second hint or double-tap to mark a word for later review.
 - **Recitation check** — Recite aloud and the app follows your place and flags words to review. The audio is processed on your device.
 - **Listen** — 57 Hafs reciters with search by name, a sleep timer, calm backgrounds and full downloads for offline listening, or listen inside the mushaf as the recited ayah is highlighted.
-- **Prayer and adhkar** — Prayer times for your city without location access, adhan and adhkar reminders, a tasbih counter and home-screen widgets.
+- **Prayer and adhkar** — Prayer times for your city or your device's location, with the main calculation methods, adjustments and iqama times, adhan and adhkar reminders, a tasbih counter and home-screen widgets.
 - **Themes** — Light, dark and black.
 
 Some features are on Android and iOS only. The [feature map](docs/feature-map.md) covers every screen on every platform.
@@ -133,6 +133,6 @@ Start with the [feature map](docs/feature-map.md) and the [right-to-left guide](
 
 ## Content sources
 
-The app uses [data from Surah and Ayah](tools/quran-data/README.md) with permission from their owners.
+The app uses [data from Surah and Ayah](tools/quran-data/README.md) with permission from their owners. The coordinates and time zones of the prayer-time cities come from GeoNames under CC BY 4.0 ([city list](tools/prayer-cities/build.py)).
 
 A code license has yet to be selected. Content, fonts and models retain their respective rights.
