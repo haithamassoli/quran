@@ -69,8 +69,12 @@ internal fun TafsirMode(
         return
     }
     val tafsirPager = rememberPagerInStep(position.pager)
-    // The ayah the tafsir scrolls to: the one a search opened, until an ayah is long-pressed on the page.
-    var scrollTo by remember(foundAyah) { mutableStateOf(foundAyah) }
+    // The ayah the tafsir scrolls to: the one long-pressed on the page, else the one a search opened. Selecting an
+    // ayah clears the search's, so the press is kept apart from it rather than in state keyed on it; a new search
+    // takes the scroll back.
+    var pressed by remember { mutableStateOf<AyahKey?>(null) }
+    LaunchedEffect(foundAyah) { if (foundAyah != null) pressed = null }
+    val scrollTo = pressed ?: foundAyah
     val room = listRoom()
     // Placed from the window's left edge, where [tafsirBesidePage] counts; each keeps the app's direction inside.
     Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
@@ -88,7 +92,7 @@ internal fun TafsirMode(
                     .fillMaxHeight(),
         )
         page(Modifier.absoluteOffset(x = beside.pageLeft).width(beside.pageWidth).fillMaxHeight()) { target ->
-            scrollTo = target.hit.ayah
+            pressed = target.hit.ayah
             onLongPressPage(target)
         }
     }
