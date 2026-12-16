@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +81,9 @@ import org.jetbrains.compose.resources.stringResource
  *   the page only.
  * @param session the controls of what runs over the page, such as the automatic scroll. They stay when the rest of
  *   the bar hides, so what they started can always be stopped.
+ * @param header the items of the top bar, above the toolbar's own, in a window that has no top bar: the tabletop
+ *   pose, where the toolbar stands centred in the lower half ([ReaderChrome.TABLETOP]). The preview card then floats
+ *   above the toolbar without taking room, so the toolbar does not move up while the slider is dragged.
  */
 @Composable
 internal fun ReaderBottomBar(
@@ -90,6 +94,7 @@ internal fun ReaderBottomBar(
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
     session: (@Composable () -> Unit)? = null,
+    header: (@Composable () -> Unit)? = null,
 ) {
     val motion = MaterialTheme.motionScheme
     val showing = visible || session != null
@@ -115,7 +120,10 @@ internal fun ReaderBottomBar(
                 .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = FloatingBarMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            previewPage?.let { Box(Modifier.fadesIn(8.dp)) { PagePreviewCard(it, guide) } }
+            previewPage?.let {
+                val room = if (header == null) Modifier else Modifier.withoutHeight()
+                Box(room.fadesIn(8.dp)) { PagePreviewCard(it, guide, Modifier.padding(bottom = 8.dp)) }
+            }
             Column(
                 Modifier
                     .widthIn(max = MaxBarWidth)
@@ -124,13 +132,10 @@ internal fun ReaderBottomBar(
                     .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
                     .consumeTaps(),
             ) {
+                header?.let { items -> Unfolding(unfolded) { Box(Modifier.padding(horizontal = 4.dp)) { items() } } }
                 // Inset from the rounded ends, so that a session's first button is not cut by the corner.
                 controls?.let { Box(Modifier.padding(horizontal = 4.dp)) { it() } }
-                AnimatedVisibility(
-                    visible = unfolded,
-                    enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
-                    exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.defaultEffectsSpec()),
-                ) {
+                Unfolding(unfolded) {
                     val slider: @Composable (Modifier) -> Unit = { space ->
                         SurahTickSlider(
                             currentPage(),
@@ -147,6 +152,27 @@ internal fun ReaderBottomBar(
         }
     }
 }
+
+/** What the toolbar shows besides a session's controls, folding away while only they stay. */
+@Composable
+private fun Unfolding(
+    visible: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        enter = expandVertically(motion.defaultSpatialSpec()) + fadeIn(motion.defaultEffectsSpec()),
+        exit = shrinkVertically(motion.defaultSpatialSpec()) + fadeOut(motion.defaultEffectsSpec()),
+    ) { content() }
+}
+
+/** Drawn above its place without taking any height, so what comes after it stays where it is. */
+private fun Modifier.withoutHeight(): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, 0) { placeable.place(0, -placeable.height) }
+    }
 
 /** A bar that slides away keeps what it showed: nothing folds, opens or disappears under the finger. */
 private class LastShown {
@@ -182,14 +208,16 @@ private fun ToolbarRow(
     }
 }
 
+/** The page slider, with a light tick each time the thumb crosses into another surah. */
 @Composable
-private fun SurahTickSlider(
+internal fun SurahTickSlider(
     page: Int,
     guide: PageGuide?,
     preview: () -> Int?,
     onPreview: (Int?) -> Unit,
     onNavigateToPage: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     PageSlider(
@@ -204,15 +232,19 @@ private fun SurahTickSlider(
         },
         onPageSelected = onNavigateToPage,
         modifier = modifier,
+        vertical = vertical,
     )
 }
 
 /** The slider already says its page to a screen reader. */
 @Composable
-private fun PageNumber(page: Int) {
+internal fun PageNumber(
+    page: Int,
+    modifier: Modifier = Modifier,
+) {
     Text(
         page.toArabicIndicDigits(),
-        Modifier.widthIn(min = 36.dp).clearAndSetSemantics {},
+        modifier.widthIn(min = 36.dp).clearAndSetSemantics {},
         color = AyWaBayanThemeTokens.colors.text,
         style = MaterialTheme.typography.titleMediumEmphasized,
         textAlign = TextAlign.Center,
@@ -220,19 +252,24 @@ private fun PageNumber(page: Int) {
     )
 }
 
-/** An icon alone, in the text colour: the toolbar leaves the colour to its main action. */
+/**
+ * An icon alone, in the text colour: the toolbar leaves the colour to its main action. The rails also give the
+ * buttons of the top bar the [tint] they have there.
+ */
 @Composable
-private fun ToolbarButton(
+internal fun ToolbarButton(
     icon: DrawableResource,
     label: StringResource,
     onClick: () -> Unit,
+    tint: Boolean = false,
 ) {
     val name = stringResource(label)
+    val colors = AyWaBayanThemeTokens.colors
     LabelledOnLongPress(name) {
         IconButton(
             onClick = onClick,
             shapes = IconButtonDefaults.shapes(),
-            colors = IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.text),
+            colors = IconButtonDefaults.iconButtonColors(contentColor = if (tint) colors.tint else colors.text),
         ) {
             Icon(painterResource(icon), contentDescription = name, modifier = Modifier.size(24.dp))
         }
@@ -244,12 +281,26 @@ private fun ToolbarButton(
  * brings a play button of its own.
  */
 @Composable
-private fun ListenButton(
+internal fun ListenButton(
+    running: Boolean,
+    onClick: () -> Unit,
+) {
+    MainActionButton(Res.drawable.ic_headphones, Res.string.reader_listen, running, onClick)
+}
+
+/**
+ * The action a bar or a rail is used for most: filled in the primary colours and squarer than the icons beside it,
+ * and in the lighter container colours while [running] something of its own.
+ */
+@Composable
+internal fun MainActionButton(
+    icon: DrawableResource,
+    label: StringResource,
     running: Boolean,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val name = stringResource(Res.string.reader_listen)
+    val name = stringResource(label)
     val presses = remember { MutableInteractionSource() }
     val colors =
         if (running) {
@@ -266,7 +317,7 @@ private fun ListenButton(
             interactionSource = presses,
         ) {
             Icon(
-                painterResource(Res.drawable.ic_headphones),
+                painterResource(icon),
                 contentDescription = name,
                 modifier = Modifier.size(24.dp),
             )
@@ -278,13 +329,13 @@ private fun ListenButton(
 internal val FloatingBarMargin = 12.dp
 
 /** Round at both ends while it is one row; a session's row above it keeps the same corners. */
-private val ToolbarShape = RoundedCornerShape(32.dp)
+internal val ToolbarShape = RoundedCornerShape(32.dp)
 private val ToolbarHeight = 64.dp
-private val ToolbarElevation = 6.dp
+internal val ToolbarElevation = 6.dp
 private val ListenSize = 48.dp
 
 /** On a tablet the controls stay together at the centre instead of spreading to both edges. */
-private val MaxBarWidth = 640.dp
+internal val MaxBarWidth = 640.dp
 
 /**
  * The slider's preview of [page]: the names of its surahs over «الصفحة ٥٠ · الجزء ٣». A page holding several
@@ -292,9 +343,10 @@ private val MaxBarWidth = 640.dp
  * the page alone, as before the guide existed.
  */
 @Composable
-private fun PagePreviewCard(
+internal fun PagePreviewCard(
     page: Int,
     guide: PageGuide?,
+    modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val surahNames = guide?.surahsOn(page).orEmpty().map { it.nameArabic }
@@ -307,8 +359,7 @@ private fun PagePreviewCard(
         }
     Column(
         modifier =
-            Modifier
-                .padding(bottom = 8.dp)
+            modifier
                 .width(264.dp)
                 .heightIn(min = 72.dp)
                 .background(colors.quranSecondaryBackground, MaterialTheme.shapes.extraLarge)
