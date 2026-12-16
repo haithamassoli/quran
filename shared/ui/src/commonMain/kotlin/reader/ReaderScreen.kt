@@ -24,6 +24,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -107,7 +108,8 @@ private fun Reader(
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
-    val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
+    val windowShape = LocalWindowShape.current
+    val pageUnderSearch = remember(search, windowShape) { Modifier.fillMaxSize().hiddenUnder(search, windowShape) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
     // The search shows the status bar even when the bars had hidden themselves just before it opened.
@@ -269,13 +271,16 @@ private fun openSearch(open: Boolean): OpenSearch? {
 }
 
 /**
- * Skips drawing the page while [search] covers it: results, a message or the progress fill the screen with opaque
- * backgrounds ([coversPage]). Under a scrolling result list the page was otherwise drawn again on every frame, and
+ * Skips drawing the page while [search] covers it: on one pane, results, a message or the progress fill the screen
+ * with opaque backgrounds ([coversPage]). On two panes the search keeps to the right one and the page is always
+ * drawn beside it. Under a scrolling result list the page was otherwise drawn again on every frame, and
  * its texts held places in the GPU's glyph cache that the Quran text of the results needed. The state is read while
  * drawing, so the page shows again in the very frame the search shows its scrim or closes.
  */
-private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
-    drawWithContent { if (search?.state?.value?.coversPage != true) drawContent() }
+private fun Modifier.hiddenUnder(
+    search: OpenSearch?,
+    shape: WindowShape,
+): Modifier = drawWithContent { if (search?.state?.value?.coversPage(shape) != true) drawContent() }
 
 /**
  * Takes the page and the bars out of the accessibility tree while [search] is open, so TalkBack and VoiceOver

@@ -79,11 +79,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun SearchUiState.coversPage(shape: WindowShape): Boolean =
     searchPaneWidth(shape) == null && this != SearchUiState.Idle
 
-/** The answer of [coversPage] for one pane, kept for the reader until it passes the window's shape. */
-@Deprecated("The search covers the page on one pane only", ReplaceWith("coversPage(shape)"))
-internal val SearchUiState.coversPage: Boolean
-    get() = this != SearchUiState.Idle
-
 /**
  * How wide the search is when it keeps to the right pane of a window of two panes: from the right edge to the
  * spine, or to the right side of the hinge when the fold is a band, so that nothing of it lies on the fold. `null`
