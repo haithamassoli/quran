@@ -53,7 +53,7 @@ progress ring and Arabic percentage show determinate progress.
      والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
   3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
   4. «الفواصل والأوضاع»: hold the ayah number (or use the screen reader action «أضف فاصلًا») for four bookmark
-     colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; «وضع القراءة» lists the five
+     colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; «وضع القراءة» lists the six
      modes.
   5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
      number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
@@ -71,7 +71,9 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
-- **Tafsir mode is remembered.** If the last session left it on, the app opens in it; tap «وضع التفسير» and choose «وضع القراءة» before checking the mushaf.
+- **Tafsir mode and the text mushaf are remembered.** If the last session left one on, the app opens in it; tap the
+  mode («وضع التفسير» or «المصحف النصي») and choose «وضع القراءة» before checking the mushaf. A tafsir mode saved
+  with the former «نص القرآن» choice of the tafsir picker opens as «المصحف النصي».
 
 ### Screens
 
@@ -183,7 +185,8 @@ progress ring and Arabic percentage show determinate progress.
 - **Top bar.** On a phone held upright; wide windows have side rails, the tabletop pose a row in the toolbar. Laid
   out left to right on purpose (docs/rtl.md): «الإعدادات» and «البحث» on the left, «الفهرس» at
   the right edge, on the drawer's side, and the current mode beside it. The mode opens a menu: «وضع القراءة»,
-  «المصحف المجوّد», «وضع التفسير», «وضع الحفظ», the chosen one ticked and highlighted in the same colours as the mode
+  «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه» under it), «وضع التفسير», «وضع الحفظ», «وضع
+  الاستماع», the chosen one ticked and highlighted in the same colours as the mode
   button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
@@ -298,7 +301,9 @@ progress ring and Arabic percentage show determinate progress.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), the theme,
   the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
-  settings. The tafsir mode omits the direction and the topic sections, which do not reach its lists.
+  settings. The tafsir mode and the text mushaf omit the direction and the topic sections, which do not reach their lists, and
+  start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step the size the pinch sets (٨٠٪ to ٢٥٠٪, shown
+  under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. On a wide or short window (an open folding
   phone, its cover screen, a phone on its side, a tablet) the four tabs are a rail at the right edge, icon over
@@ -340,16 +345,26 @@ progress ring and Arabic percentage show determinate progress.
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager.
+- **Text mushaf (Android and iOS).** Choose «المصحف النصي» in the mode menu. The tafsir mode's pager with the ayahs
+  alone in the Hafs font, larger, each ending in its medallion, under «سورة …» where a surah starts. The bars stay;
+  automatic scroll is not offered and the recitation highlights its ayah without turning pages, as in tafsir mode.
+  Spread two fingers to make the text larger, pinch them to make it smaller: the text is drawn larger or smaller at
+  once and wraps again at each step (a light tick on Android), the line under the fingers stays there, and the size
+  is kept for the next launch. Two fingers never turn the page or scroll. A screen reader finds «تكبير النص» and
+  «تصغير النص» among the actions of each ayah. On first entry a card «تلميح» with two moving fingertips settles
+  under the top bar: «باعد بين إصبعيك لتكبير النص، وقرّبهما لتصغيره.» and ✕ «إغلاق التلميح». It leaves when closed
+  or after the first pinch and never comes back. On an open folding phone or a tablet on its side, the mushaf page
+  stays in the right half and the text in the left, as in tafsir mode.
 - **Tafsir mode.** Choose «وضع التفسير» in the mode menu. The same pager, but each page is a scrolling list: each ayah
   followed by the chosen tafsirs. Quran quotations in the cards are green in light mode and teal in dark and
   black modes. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير». On an open folding
   phone or a tablet held sideways (where reading shows facing pages), the mushaf page stays in the right half and
   its tafsir in the left half, neither crossing the fold. Turning either one turns the other. A long press on the
   page selects the ayah, and the tafsir scrolls to it and highlights it. With side rails, and in the tabletop pose,
-  the list no longer leaves an empty band for a top bar.
-- **Tafsir picker.** The title button of tafsir mode. «نص القرآن» first, then «التفاسير المختارة» (checkboxes, drag
-  handles) and «تفاسير أخرى», and «تحميل المزيد من التفاسير» at the end. With «نص القرآن» ticked the other rows
-  are dimmed.
+  the list no longer leaves an empty band for a top bar. A pinch sizes the ayahs and the tafsirs together, as in the
+  text mushaf but with a size of its own, and the mode shows the same tip once.
+- **Tafsir picker.** The title button of tafsir mode. «التفاسير المختارة» (checkboxes, drag handles) and «تفاسير
+  أخرى», and «تحميل المزيد من التفاسير» at the end. The Quran text alone is the text mushaf now, not a row here.
 - **Tafsir manager.** «التفاسير الإضافية» lists 34 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to download one from Wahy. The circle shows
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
