@@ -16,6 +16,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
@@ -27,8 +29,6 @@ import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
-import com.haithamassoli.aywabayan.ui.settings.SettingsChoicesRow
-import com.haithamassoli.aywabayan.ui.settings.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader

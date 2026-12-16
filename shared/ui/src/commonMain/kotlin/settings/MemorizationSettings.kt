@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.reader.paced
 import com.haithamassoli.aywabayan.ui.reader.secondsLabel
 import com.haithamassoli.aywabayan.ui.resources.Res

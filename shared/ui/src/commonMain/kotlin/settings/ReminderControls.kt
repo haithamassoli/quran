@@ -28,6 +28,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.UnavailableSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
 import com.haithamassoli.aywabayan.ui.reminders.BY_PRAYER
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
