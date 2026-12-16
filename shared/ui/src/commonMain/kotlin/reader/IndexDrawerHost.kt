@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -18,7 +17,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
 /**
  * Ayah's index drawer container: it slides in from the right edge because it belongs to the right-to-left mushaf,
- * is `min(screen width − 32 dp, 500 dp)` wide, flat, on a 60 % black scrim.
+ * is `min(screen width − 32 dp, 500 dp)` wide, flat, on a 60 % black scrim. Its edge towards the page keeps Material's
+ * large rounded corners (Ayah's drawer is square) in line with the soft shapes of the rest of the app.
  *
  * The sheet adds no window insets: [drawerContent] pads itself for the status and navigation bars.
  *
@@ -47,7 +47,6 @@ internal fun IndexDrawerHost(
                     ModalDrawerSheet(
                         drawerState = drawerState,
                         modifier = Modifier.width(drawerWidth),
-                        drawerShape = RectangleShape,
                         drawerContainerColor = colors.groupedBackground,
                         drawerTonalElevation = 0.dp,
                         // The index content pads itself so that its top band and bottom bar run behind the bars.
