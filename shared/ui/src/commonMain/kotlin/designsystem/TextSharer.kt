@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.study.share
+package com.haithamassoli.aywabayan.ui.designsystem
 
 import androidx.compose.runtime.Composable
 
