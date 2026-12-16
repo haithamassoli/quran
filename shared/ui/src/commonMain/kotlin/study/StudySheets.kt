@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
@@ -42,7 +43,6 @@ import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
 import com.haithamassoli.aywabayan.ui.study.share.AyahShareViewModel
-import com.haithamassoli.aywabayan.ui.study.share.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent

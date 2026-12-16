@@ -8,12 +8,14 @@ import {
   Mic,
   Search,
   Settings2,
+  Share2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
+import { APP_LINKS } from "@/lib/site";
 import { Offline } from "./offline";
 import { PracticeSettings } from "./practice/settings";
 import { Sheet } from "./sheet";
@@ -143,17 +145,23 @@ export function SettingsSheet({
             <h3>{t("Reader.other")}</h3>
             <section>
               <Offline />
-              {(["tour", "about"] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className="w-full flex items-center justify-between min-h-14"
-                  onClick={() => setPanel(key)}
-                >
-                  {t(`Reader.${key}`)}
-                  <ChevronLeft size={18} />
-                </button>
-              ))}
+              <button
+                type="button"
+                className="w-full flex items-center justify-between min-h-14"
+                onClick={() => setPanel("tour")}
+              >
+                {t("Reader.tour")}
+                <ChevronLeft size={18} />
+              </button>
+              <ShareApp />
+              <button
+                type="button"
+                className="w-full flex items-center justify-between min-h-14"
+                onClick={() => setPanel("about")}
+              >
+                {t("Reader.about")}
+                <ChevronLeft size={18} />
+              </button>
             </section>
           </>
         )}
@@ -169,6 +177,52 @@ export function SettingsSheet({
         </Sheet>
       )}
     </Sheet>
+  );
+}
+
+/**
+ * «شارك التطبيق»: the site and both stores in one message, whatever device shares it, since the person it reaches
+ * may read on another one. Browsers without the Web Share API copy the message instead; when neither works, the
+ * message is shown to copy by hand.
+ */
+function ShareApp() {
+  const t = useTranslations("Reader");
+  const [status, setStatus] = useState<"shareAppCopied" | "shareAppError">();
+  const text = t("shareAppText", APP_LINKS);
+
+  async function share() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setStatus("shareAppCopied");
+      }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError"))
+        setStatus("shareAppError");
+    }
+  }
+
+  return (
+    <div>
+      <button
+        type="button"
+        className="w-full flex items-center justify-between min-h-14"
+        onClick={share}
+      >
+        {t("shareApp")}
+        <Share2 size={18} aria-hidden="true" />
+      </button>
+      {status && (
+        <div role="status" className="rounded-xl bg-muted p-3 mb-3 text-sm">
+          {t(status)}
+          {status === "shareAppError" && (
+            <p className="mt-2 wrap-anywhere whitespace-pre-line select-all">{text}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

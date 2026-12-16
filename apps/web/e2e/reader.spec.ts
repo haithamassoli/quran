@@ -121,6 +121,30 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.locator(".mushaf")).toHaveCount(3);
 });
 
+test("sharing the app sends the site and both store links in one message", async ({ page }) => {
+  // Record what the page hands the system share sheet, which a test cannot open.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      value: async (data: ShareData) => {
+        (window as unknown as { shared: ShareData }).shared = data;
+      },
+    });
+  });
+  await reader(page);
+  await page.goto("/#page-1");
+  await button(page, "الإعدادات").click();
+  await button(page, "شارك التطبيق").click();
+  const text = await page.waitForFunction(
+    () => (window as unknown as { shared?: ShareData }).shared?.text,
+  );
+  const shared = await text.jsonValue();
+  expect(shared).toContain("https://apps.apple.com/app/id6846642919");
+  expect(shared).toContain(
+    "https://play.google.com/store/apps/details?id=com.haithamassoli.aywabayan",
+  );
+  expect(shared).toContain("على الويب: https://quran.assoli.site");
+});
+
 test("retrying a failed search jump keeps the selected ayah", async ({ page }) => {
   await reader(page);
   await page.route("**/api/mushaf/search?*", (route) =>

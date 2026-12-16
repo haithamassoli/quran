@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.study.share
+package com.haithamassoli.aywabayan.ui.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -16,9 +16,9 @@ internal actual fun rememberTextSharer(): (text: String) -> Unit {
     return remember(viewController) {
         { text ->
             val activity = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
-            // On iPad the share sheet is a popover and needs an anchor, or UIKit throws. The share row lives in a
-            // Compose sheet UIKit cannot see, so the popover sits arrowless in the middle of the screen rather than
-            // pointing at the view's top-left corner.
+            // On iPad the share sheet is a popover and needs an anchor, or UIKit throws. The button that shares (the
+            // ayah sheet's share row, the Settings row) is Compose, which UIKit cannot see, so the popover sits
+            // arrowless in the middle of the screen rather than pointing at the view's top-left corner.
             activity.popoverPresentationController?.let { popover ->
                 val view = viewController.view
                 popover.sourceView = view

@@ -47,12 +47,14 @@ import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
+import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.practice_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_title
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.tour_title
 import org.jetbrains.compose.resources.DrawableResource
@@ -261,8 +263,8 @@ private fun SectionRows(section: SettingsSection) {
             }
         }
 
-        // Never chosen: they open their own screens (SettingsSection.restore).
-        SettingsSection.REMINDERS, SettingsSection.TOUR -> {
+        // Never chosen: they open their own screens, or the share sheet (SettingsSection.restore).
+        SettingsSection.REMINDERS, SettingsSection.TOUR, SettingsSection.SHARE -> {
             Unit
         }
     }
@@ -276,6 +278,7 @@ private val SettingsSection.title: StringResource
             SettingsSection.TEXT -> Res.string.settings_category_text
             SettingsSection.MEMORIZATION -> Res.string.practice_category
             SettingsSection.TOUR -> Res.string.tour_title
+            SettingsSection.SHARE -> Res.string.settings_share_app
             SettingsSection.ABOUT -> Res.string.settings_about
         }
 
@@ -293,6 +296,9 @@ private val SettingsSection.icon: DrawableResource
 
             // A play symbol, like media controls never mirrored: the tour plays, it does not point anywhere.
             SettingsSection.TOUR -> Res.drawable.ic_study_play
+
+            // The share symbol of the ayah sheet: sharing the app is the same gesture.
+            SettingsSection.SHARE -> Res.drawable.ic_study_share
 
             SettingsSection.ABOUT -> Res.drawable.ic_info
         }
