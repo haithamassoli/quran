@@ -5,6 +5,41 @@
     <string name="study_library">المكتبة</string>
     <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
 
+    <!-- Sharing ayahs -->
+    <string name="share_as">مشاركة كـ</string>
+    <string name="share_format_image">صورة</string>
+    <string name="share_format_text">نص</string>
+    <string name="share_range">الآيات</string>
+    <string name="share_from">من</string>
+    <string name="share_to">إلى</string>
+    <string name="share_previous_ayah">الآية السابقة</string>
+    <string name="share_next_ayah">الآية التالية</string>
+    <string name="share_image">الصورة</string>
+    <string name="share_theme">المظهر</string>
+    <string name="share_theme_light">فاتحة</string>
+    <string name="share_theme_dark">داكنة</string>
+    <string name="share_show_app_name">إظهار اسم التطبيق</string>
+    <string name="share_show_app_name_summary">أيقونة التطبيق و«بواسطة تطبيق آي وبيان» في أسفل الصورة</string>
+    <string name="share_script">التشكيل</string>
+    <string name="share_script_uthmani">الرسم العثماني</string>
+    <string name="share_script_full">تشكيل كامل</string>
+    <string name="share_script_partial">تشكيل جزئي</string>
+    <string name="share_script_none">بلا تشكيل</string>
+    <string name="share_tafsir">التفسير</string>
+    <string name="share_tafsir_book">الكتاب</string>
+    <string name="share_tafsir_none">بلا تفسير</string>
+    <string name="share_one">مشاركة آية واحدة</string>
+    <string name="share_two">مشاركة آيتين</string>
+    <string name="share_few">مشاركة %1$s آيات</string>
+    <string name="share_many">مشاركة %1$s آية</string>
+    <string name="share_save">حفظ</string>
+    <string name="share_saved">حُفظت</string>
+    <string name="share_save_denied">اسمح للتطبيق بإضافة الصور من إعدادات الجهاز لتحفظ الصورة.</string>
+    <string name="share_save_failed">تعذّر حفظ الصورة.</string>
+    <string name="share_image_too_long">تتسع الصورة لنحو صفحتين من المصحف. اختر آيات أقل أو شاركها نصًا.</string>
+    <string name="share_text_too_long">النص أطول من أن يُشارك. اختر آيات أقل أو تفسيرًا أقصر.</string>
+    <string name="share_image_by_app">بواسطة تطبيق آي وبيان</string>
+
     <!-- Study panel -->
     <string name="study_segment_word">الكلمة</string>
     <string name="study_segment_ayah">الآية</string>

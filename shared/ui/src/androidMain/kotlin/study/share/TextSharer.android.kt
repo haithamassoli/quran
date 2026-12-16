@@ -1,4 +1,4 @@
-package com.haithamassoli.aywabayan.ui.study.actions
+package com.haithamassoli.aywabayan.ui.study.share
 
 import android.app.Activity
 import android.content.Context
@@ -26,7 +26,7 @@ private fun Context.shareText(text: String) {
     startActivity(chooser)
 }
 
-private tailrec fun Context.findActivity(): Activity? =
+internal tailrec fun Context.findActivity(): Activity? =
     when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()

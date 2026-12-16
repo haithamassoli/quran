@@ -5,7 +5,6 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
-import com.haithamassoli.aywabayan.ui.study.actions.ayahShareText
 import com.haithamassoli.aywabayan.ui.study.panel.WordTab
 import com.haithamassoli.aywabayan.ui.study.panel.availableTabs
 import com.haithamassoli.aywabayan.ui.study.panel.presentQiraatNote
@@ -24,11 +23,6 @@ internal class StudyFormattingTest {
     @Test
     fun namesAnAyahByItsArabicSurahName() {
         assertEquals("البقرة: ٦٧", ayah.arabicReference())
-    }
-
-    @Test
-    fun sharedTextCitesTheAyahInArabic() {
-        assertEquals("﴿نص﴾ [البقرة: ٦٧]", ayahShareText("نص", ayah))
     }
 
     @Test

@@ -328,6 +328,14 @@ progress ring and Arabic percentage show determinate progress.
 - **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
   («البقرة: ٦٧») with «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah; the star is outlined
   until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
+- **Share page.** Ayah sheet › «مشاركة». A back arrow, a preview, «مشاركة كـ» (صورة | نص) and «الآيات» with
+  «من» and «إلى» steppers held within the surah (hold − or ＋ to step on). «صورة» adds «المظهر» (فاتحة | داكنة) and
+  «إظهار اسم التطبيق»; the image has the surah frame, the basmala when the range starts at ayah 1, the ayahs with
+  their medallions and, unless hidden, the app's logo and name. «نص» adds «التشكيل» (four scripts, each shown on the
+  first words of the ayah) and «التفسير» (a downloaded or bundled book, or «بلا تفسير»); its preview scrolls. At the
+  bottom «حفظ» (image only; «حُفظت» for two seconds, in Pictures › «آي وبيان» on Android and in Photos on iOS, which
+  asks for add-only access the first time) and «مشاركة آية واحدة»/«مشاركة ٣ آيات». The choices are remembered;
+  ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
 - **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
