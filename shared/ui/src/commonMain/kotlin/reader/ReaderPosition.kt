@@ -14,9 +14,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
 
@@ -109,16 +108,6 @@ private val anchorSaver =
         restore = { ReadingAnchor(it[0], it[1], it[2]) },
     )
 
-/** The web app's rule: a tablet or an unfolded phone held sideways. A phone on its side is too low for a page. */
-@Composable
-private fun fitsSpread(): Boolean {
-    val window = LocalWindowInfo.current.containerDpSize
-    return window.width > window.height && window.width >= SpreadWidth && window.height >= SpreadHeight
-}
-
-private val SpreadWidth = 900.dp
-private val SpreadHeight = 600.dp
-
 @Composable
 internal fun rememberReaderPosition(
     startPage: Int,
@@ -130,7 +119,9 @@ internal fun rememberReaderPosition(
     val vertical = verticalScroll && !tafsirMode && !practicing
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
     val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
-    val spread = fitsSpread() && !vertical && !tafsirMode && !practicing
+    // Read from the window's shape, so folding, unfolding or turning the device opens the same exact page in the new
+    // layout: the position is made again from the anchor, the last page that settled.
+    val spread = fitsSpread(LocalWindowShape.current) && !vertical && !tafsirMode && !practicing
     val position = remember(vertical, spread) { ReaderPosition(anchor, vertical, pace, spread) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {

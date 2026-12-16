@@ -3,7 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -34,16 +34,17 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
-import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
+import kotlin.math.abs
 
 /**
  * Both reading directions use the same cached drawings and hit targets. Index i is page i + 1.
@@ -157,7 +158,12 @@ private fun SideMargins(
 
 /**
  * An open mushaf: both pages meet at the spine, and the rest of a wide window stays empty at the outer edges, where
- * a tap still toggles the bars. Laid out right to left, so side 0, the odd page, is on the right.
+ * a tap still toggles the bars. Side 0, the odd page, is on the right. On a folding screen the spine is the fold
+ * ([seam]), wherever it lies, and each page keeps a gutter from it, so no line runs over the crease ([spreadLayout]).
+ *
+ * The pages are placed from the left edge, in the window's coordinates of the fold; the pager's items span the
+ * window. Should they not, the pair is centred as on a tablet. Where two rails stand at the outer edges, the pages
+ * make room for them when it costs them little.
  */
 @Composable
 private fun FacingPages(
@@ -165,20 +171,21 @@ private fun FacingPages(
     onTap: () -> Unit,
     page: @Composable (side: Int) -> Unit,
 ) {
+    val shape = LocalWindowShape.current
+    val seam = spreadSeam(shape)
+    val railRoom = if (readerChrome(shape) == ReaderChrome.RAILS) railRoom(0.dp) else 0.dp
     val currentOnTap by rememberUpdatedState(onTap)
     BoxWithConstraints(
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } }.padding(horizontal = margin),
-        contentAlignment = Alignment.Center,
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } },
+        contentAlignment = AbsoluteAlignment.TopLeft,
     ) {
-        val width = minOf(maxWidth / 2, maxHeight * SPREAD_PAGE_RATIO)
-        Row(Modifier.fillMaxHeight()) {
-            repeat(2) { side -> Box(Modifier.width(width).fillMaxHeight()) { page(side) } }
+        val spansWindow = abs((maxWidth - shape.size.width).value) < 1f
+        val spread = spreadLayout(maxWidth, maxHeight, seam?.takeIf { spansWindow }, margin, railRoom)
+        listOf(spread.rightPage, spread.leftPage).forEachIndexed { side, x ->
+            Box(Modifier.absoluteOffset(x = x).width(spread.pageWidth).fillMaxHeight()) { page(side) }
         }
     }
 }
-
-/** A page is never wider than this share of its height ([PageGeometry.portrait]); more would push the pair apart. */
-private const val SPREAD_PAGE_RATIO = 0.6f
 
 @Composable
 private fun PageContent(
