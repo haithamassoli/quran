@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.study
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
@@ -24,6 +25,15 @@ interface StudyRepository {
 
     /** Study content of one ayah. */
     suspend fun ayah(key: AyahKey): AyahStudy?
+
+    /**
+     * The texts of the ayahs [ayahs] of surah [surah], in order. Ayahs the surah does not have are left out, so a
+     * range past its end returns what the surah has.
+     */
+    suspend fun ayahTexts(
+        surah: Int,
+        ayahs: IntRange,
+    ): List<AyahTexts>
 
     /** The available tafsir books, in display order (المختصر first). */
     suspend fun tafsirBooks(): List<TafsirBook>

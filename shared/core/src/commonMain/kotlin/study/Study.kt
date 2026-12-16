@@ -38,6 +38,16 @@ data class WordStudy(
     val audioUrl: String,
 )
 
+/**
+ * The texts of one ayah a reader can share: [uthmani] as the mushaf writes it, and [imlaei], the same words in
+ * ordinary spelling with full vowels, which `Diacritics` lightens.
+ */
+data class AyahTexts(
+    val key: AyahKey,
+    val uthmani: String,
+    val imlaei: String,
+)
+
 /** Ayah-level study content. */
 data class AyahStudy(
     val key: AyahKey,

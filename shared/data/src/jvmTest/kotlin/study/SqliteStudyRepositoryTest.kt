@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.study
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.SurahStatistics
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.WordStudy
@@ -164,6 +165,21 @@ class SqliteStudyRepositoryTest {
             // An ayah without a study row still has its text.
             assertEquals(AyahStudy(AyahKey(2, 6), "إِنَّ", null, null, null), repository.ayah(AyahKey(2, 6)))
             assertNull(repository.ayah(AyahKey(3, 1)))
+        }
+
+    @Test
+    fun ayahTextsComeInOrderAndStopAtTheAyahsTheSurahHas() =
+        runTest {
+            assertEquals(
+                listOf(
+                    AyahTexts(AyahKey(2, 1), uthmani = "الٓمٓ", imlaei = "الم"),
+                    AyahTexts(AyahKey(2, 2), uthmani = "ذَٰلِكَ ٱلْكِتَٰبُ", imlaei = "ذلك الكتاب"),
+                    AyahTexts(AyahKey(2, 5), uthmani = "أُو۟لَٰٓئِكَ", imlaei = "أولئك"),
+                ),
+                repository.ayahTexts(2, 1..5),
+            )
+            assertEquals(listOf(AyahKey(2, 255)), repository.ayahTexts(2, 255..300).map { it.key })
+            assertEquals(emptyList(), repository.ayahTexts(2, IntRange.EMPTY))
         }
 
     @Test
