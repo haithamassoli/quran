@@ -33,7 +33,11 @@ internal class FakeStudyRepository(
 
     override suspend fun pageBenefits(page: Int): List<String> = checked { benefits[page].orEmpty() }
 
-    override suspend fun ayah(key: AyahKey): AyahStudy? = checked { ayahs[key] }
+    /** How many times the study of one ayah was read. */
+    var ayahReads = 0
+        private set
+
+    override suspend fun ayah(key: AyahKey): AyahStudy? = checked { ayahs[key] }.also { ayahReads++ }
 
     override suspend fun ayahTexts(
         surah: Int,

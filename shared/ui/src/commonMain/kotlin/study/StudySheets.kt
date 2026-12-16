@@ -1,6 +1,10 @@
 package com.haithamassoli.aywabayan.ui.study
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -9,16 +13,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
+import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
@@ -36,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirModeChoice
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingPager
@@ -163,7 +175,7 @@ fun TafsirManagerScreen(
     )
 }
 
-/** Full screen: choosing the tafsirs of the reader's tafsir mode and their order, or the Quran text alone. */
+/** Full screen: choosing the tafsirs of the reader's tafsir mode and their order. */
 @Composable
 fun TafsirPickerScreen(
     onBack: () -> Unit,
@@ -175,7 +187,6 @@ fun TafsirPickerScreen(
     TafsirPickerContent(
         state = state,
         onToggle = viewModel::toggle,
-        onToggleQuranText = viewModel::toggleQuranText,
         onReorder = viewModel::reorder,
         onMoveBy = viewModel::moveBy,
         onBack = onBack,
@@ -185,9 +196,9 @@ fun TafsirPickerScreen(
 }
 
 /**
- * The reader's tafsir mode: the pages of [pagerState] as their ayahs, each followed by the chosen tafsirs (or
- * alone, when the reader chose the Quran text). Its
- * view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
+ * The reader's tafsir mode, or its text mushaf ([quranText]): the pages of [pagerState] as their ayahs, each followed
+ * by the chosen tafsirs, or alone. Each mode keeps the text size the reader pinched, and shows once a tip that
+ * teaches the pinch. Its view model belongs to the caller's navigation entry, which [TafsirModeTitle] shares.
  *
  * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
@@ -196,6 +207,7 @@ fun TafsirPickerScreen(
 @Composable
 fun TafsirReading(
     pagerState: PagerState,
+    quranText: Boolean,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
@@ -204,22 +216,52 @@ fun TafsirReading(
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<TafsirReadingViewModel>()
-    val choice by viewModel.selection.collectAsStateWithLifecycle()
-    TafsirReadingPager(
-        state = pagerState,
-        choice = choice,
-        loadPage = viewModel::loadPage,
-        selectedAyah = selectedAyah,
-        foundAyah = foundAyah,
-        contentPadding = contentPadding,
-        onLongPressAyah = onLongPressAyah,
-        onOpenPicker = onOpenPicker,
-        modifier = modifier,
-    )
+    val selection by viewModel.selection.collectAsStateWithLifecycle()
+    val stored by viewModel.textScale(quranText).collectAsStateWithLifecycle()
+    val tipsSeen by viewModel.tipsSeen.collectAsStateWithLifecycle()
+    val mode = if (quranText) PageMode.TEXT else PageMode.TAFSIR
+    // The text is laid out once, in the size the reader left: nothing shows until that size is read.
+    val initial = stored
+    if (initial == null) {
+        // A read from the settings file the reader is already open with: too short for a spinner.
+        Box(modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.quranBackground))
+        return
+    }
+    val zoom = remember(viewModel, quranText) { TextZoom(initial) { viewModel.saveTextScale(quranText, it) } }
+    LaunchedEffect(zoom, initial) { zoom.sync(initial) }
+    // `null` until read, when no tip shows: one that came and went at once would only distract.
+    val tip = tipsSeen?.let { mode !in it } == true
+    Box(modifier) {
+        TafsirReadingPager(
+            state = pagerState,
+            // The text mushaf shows the ayahs alone whatever tafsirs are chosen, without waiting for them.
+            choice = if (quranText) TafsirModeChoice.QuranText else selection,
+            loadPage = viewModel::loadPage,
+            zoom = zoom,
+            selectedAyah = selectedAyah,
+            foundAyah = foundAyah,
+            contentPadding = contentPadding,
+            onLongPressAyah = onLongPressAyah,
+            onOpenPicker = onOpenPicker,
+            onPinch = { if (tip) viewModel.tipSeen(mode) },
+        )
+        PinchTip(
+            visible = tip,
+            onClose = { viewModel.tipSeen(mode) },
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .absolutePadding(
+                        left = contentPadding.calculateLeftPadding(LayoutDirection.Ltr) + 12.dp,
+                        top = contentPadding.calculateTopPadding() + 8.dp,
+                        right = contentPadding.calculateRightPadding(LayoutDirection.Ltr) + 12.dp,
+                    ),
+        )
+    }
 }
 
 /**
- * The chosen tafsirs (or the Quran text), named in the reader's top bar while the tafsir mode is on; nothing until
+ * The chosen tafsirs, named in the reader's top bar while the tafsir mode is on; nothing until
  * they are read.
  */
 @Composable
@@ -299,6 +341,7 @@ val studyModule: Module =
                 studyRepository = get(),
                 downloadedTafsirRepository = get(),
                 choiceReader = get(),
+                textSettings = get<SettingsRepository>(),
                 logger = get(),
             )
         }

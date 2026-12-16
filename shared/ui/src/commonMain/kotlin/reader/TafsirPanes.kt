@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * The reader's tafsir mode in the shape of its window. On one pane the tafsir fills the window as it always has,
+ * The reader's tafsir mode, or its text mushaf ([quranText]), in the shape of its window. On one pane the tafsir fills the window as it always has,
  * with room for the bars over it or the rails beside it ([tafsirListRoom], [railsPadding]). Where the mushaf would
  * open two facing pages ([tafsirBesidePage]), the page stays in the right half and its tafsir takes the left half,
  * between the left rail and the fold, so neither crosses the crease.
@@ -41,6 +41,9 @@ import kotlin.math.abs
  * A long press on the page selects what it lies on, as on the mushaf, and the tafsir scrolls to that ayah and
  * highlights it while its sheet is open.
  *
+ * The text mushaf is laid out the same way, its ayahs alone in place of the ayahs and their tafsirs: beside the page
+ * where the window has room for both, so the text never crosses a fold.
+ *
  * @param beside where the page and the tafsir stand, `null` on one pane.
  * @param selectedAyah the long-pressed ayah, highlighted on the page and in the tafsir.
  * @param foundAyah the ayah a search result opened; the tafsir scrolls to it.
@@ -49,6 +52,7 @@ import kotlin.math.abs
 @Composable
 internal fun TafsirMode(
     position: ReaderPosition,
+    quranText: Boolean,
     beside: TafsirBesidePage?,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
@@ -60,6 +64,7 @@ internal fun TafsirMode(
     if (beside == null) {
         TafsirReading(
             pagerState = position.pager,
+            quranText = quranText,
             selectedAyah = selectedAyah,
             foundAyah = foundAyah,
             contentPadding = tafsirListPadding(),
@@ -80,6 +85,7 @@ internal fun TafsirMode(
     Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         TafsirReading(
             pagerState = tafsirPager,
+            quranText = quranText,
             selectedAyah = selectedAyah,
             foundAyah = scrollTo,
             contentPadding = PaddingValues(top = room.top, bottom = room.bottom),

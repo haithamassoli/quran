@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyChunk
 import com.haithamassoli.aywabayan.ui.study.StudySpan
@@ -45,6 +46,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
             studyRepository = study,
             downloadedTafsirRepository = downloaded,
             choiceReader = TafsirChoiceReader(study, downloaded, settings, logger),
+            textSettings = settings,
             logger = logger,
             loadDispatcher = Dispatchers.Unconfined,
         )
@@ -135,16 +137,27 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun theQuranTextAloneHidesTheChosenTafsirsUntilTurnedOff() =
+    fun eachModeKeepsItsOwnTextSizeAndTip() =
         runTest {
             val viewModel = viewModel()
-            settings.tafsirSelectionState.value = listOf("@irab", "saadi")
+            assertEquals(1f, viewModel.textScale(quranText = true).value)
+            assertEquals(1f, viewModel.textScale(quranText = false).value)
 
-            settings.quranTextOnlyState.value = true
-            assertEquals(TafsirModeChoice(emptyList(), quranTextOnly = true), viewModel.selection.value)
+            viewModel.saveTextScale(quranText = true, scale = 1.6f)
+            viewModel.tipSeen(PageMode.TEXT)
 
-            settings.quranTextOnlyState.value = false
-            assertEquals(TafsirModeChoice(listOf(TafsirSource.Irab, saadi)), viewModel.selection.value)
+            assertEquals(1.6f, viewModel.textScale(quranText = true).value)
+            assertEquals(1f, viewModel.textScale(quranText = false).value)
+            assertEquals(setOf(PageMode.TEXT), viewModel.tipsSeen.value)
+        }
+
+    @Test
+    fun theTextMushafReadsTheTextsAloneWithoutTheStudyOfEachAyah() =
+        runTest {
+            val page = assertNotNull(viewModel().loadPage(10, emptyList()))
+
+            assertEquals(listOf(TafsirPageAyah(ayah, "إِنَّ ٱلَّذِينَ", emptyList())), page.ayahs)
+            assertEquals(0, study.ayahReads)
         }
 
     @Test

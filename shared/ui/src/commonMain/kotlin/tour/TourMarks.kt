@@ -341,7 +341,7 @@ private fun SwatchPicker(
     }
 }
 
-/** The five modes of the reader, «وضع القراءة» current. Shown, not chosen: the tour has no reader to switch. */
+/** The six modes of the reader, «وضع القراءة» current. Shown, not chosen: the tour has no reader to switch. */
 @Composable
 private fun ModeList() {
     val colors = AyWaBayanThemeTokens.colors

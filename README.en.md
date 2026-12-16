@@ -87,6 +87,7 @@ The full-size App Store images, with the header and the search results image, ar
 
 - **Read** — All 604 pages offline, turned sideways or scrolled, with two facing pages on wide screens.
 - **Tajweed mushaf** — Tajweed rules coloured on the page itself, with a key to its eight colours. Each page downloads its font the first time it opens, then works offline.
+- **Text mushaf** — The ayahs as text in the Hafs font. Pinch with two fingers to make the text larger or smaller, and the lines wrap again to the width of the screen. Tafsir mode keeps a text size of its own too.
 - **Search and index** — Jump to a surah, juz or page and search for a phrase from a verse.
 - **Marks** — Bookmarks in four colours, favorites and notes on ayahs, all shown on the mushaf page.
 - **Explore tafsir** — Long-press a verse number and choose «المكتبة» to read its commentary, word meanings and grammar, or switch to tafsir mode to read along with a book of your choice.

@@ -66,13 +66,17 @@ internal class StartupPrewarmTest {
         }
 
     @Test
-    fun loadsNothingInTheTafsirMode() =
+    fun loadsOnlyTheHafsFontInTheModesOfText() =
         runTest {
-            settings.pageMode.value = PageMode.TAFSIR
+            for (mode in listOf(PageMode.TAFSIR, PageMode.TEXT)) {
+                settings.pageMode.value = mode
+                fontsLoaded.clear()
 
-            prewarm().first.prewarm(night = false)
+                prewarm().first.prewarm(night = false)
 
-            assertTrue(files.pages.isEmpty() && files.ornamentThemes.isEmpty() && fontsLoaded.isEmpty())
+                assertTrue(files.pages.isEmpty() && files.ornamentThemes.isEmpty(), "$mode")
+                assertEquals(listOf(PackFont.HAFS), fontsLoaded, "$mode")
+            }
         }
 
     @Test

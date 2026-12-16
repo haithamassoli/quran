@@ -85,20 +85,20 @@ private fun Reader(
 ) {
     val panels = rememberReaderPanels()
     val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
-    // The tafsir mode keeps the bars: its pages scroll, and a tap on them does not hide the bars.
     val practicing = panels.practicing
     val mode = ReaderMode.current(pageMode, practicing)
-    val tafsirMode = mode == ReaderMode.TAFSIR
-    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || tafsirMode
+    // The tafsir mode and the text mushaf keep the bars: their pages scroll, and a tap on them does not hide the bars.
+    val textPages = mode.textPages
+    val barsVisible = viewModel.barsVisible.collectAsStateWithLifecycle().value || textPages
     ReaderAwake(viewModel.keepAwake)
     val longPressed by viewModel.selection.collectAsStateWithLifecycle()
     val pageGuide by viewModel.pageGuide.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val scroll = panels.scroll
     val position =
-        rememberReaderPosition(startPage, vertical || scroll.active, tafsirMode, practicing, viewModel::onPageSettled)
+        rememberReaderPosition(startPage, vertical || scroll.active, textPages, practicing, viewModel::onPageSettled)
     scroll.StartEffect(position.autoScroll)
-    val listening = rememberReaderListening(position, viewModel.pages, follow = !tafsirMode, viewModel::onJump)
+    val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
     val sessions = remember(scroll, listening) { ReaderSessions(scroll, listening) }
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null
@@ -145,9 +145,11 @@ private fun Reader(
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
-                val room = pagePadding(practice, tafsirMode, docked = practicing || sessions.docked)
+                val room = pagePadding(practice, textPages, docked = practicing || sessions.docked)
                 val page = if (room != null) pageUnderSearch.padding(room) else pageUnderSearch
-                Box(page.fadesInOn(tafsirMode)) {
+                // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
+                // mushaf's own views, which draw the same page.
+                Box(page.fadesInOn(mode.takeIf { textPages })) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
                 ReaderControls(
@@ -168,7 +170,7 @@ private fun Reader(
                                 {
                                     viewModel.hideBars()
                                     sessions.beginScroll()
-                                }.takeUnless { tafsirMode },
+                                }.takeUnless { textPages },
                             display = { panels.display = true },
                         ),
                     openSearch = { panels.searching = true },
@@ -200,7 +202,7 @@ private fun Reader(
     }
 
     if (panels.display) {
-        DisplaySheet(scroll.active, tafsirMode, scroll::end, onDismiss = { panels.display = false })
+        DisplaySheet(scroll.active, mode.takeIf { textPages }, scroll::end, onDismiss = { panels.display = false })
     }
     SelectionSheet(longPressed, viewModel::clearSelection, onOpenTafsir, sessions::listen.takeUnless { practicing })
 }

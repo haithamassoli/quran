@@ -49,8 +49,6 @@ internal data class TafsirChoices(
     /** The bundled books in pack order, the installed downloaded books in catalog order, then the sections. */
     val available: List<TafsirSource>,
     val selectedIds: List<String>,
-    /** The reader chose the Quran text alone: the tafsir mode shows none of [selected], which stay chosen. */
-    val quranTextOnly: Boolean = false,
 ) {
     private val byId: Map<String, TafsirSource> = available.associateBy { it.id }
 
@@ -59,17 +57,21 @@ internal data class TafsirChoices(
     val others: List<TafsirSource> = available.filter { it.id !in selectedIds }
 
     /** What the tafsir mode shows under each ayah. */
-    val shown: TafsirModeChoice = TafsirModeChoice(if (quranTextOnly) emptyList() else selected, quranTextOnly)
+    val shown: TafsirModeChoice = TafsirModeChoice(selected)
 }
 
 /**
- * What the tafsir mode shows: the [sources] under each ayah in the reader's order, or with [quranTextOnly] the
- * ayahs alone, as the Ayah app's «نص القرآن» book does.
+ * What a page of ayahs shows: the [sources] under each ayah in the reader's order (the tafsir mode), or with
+ * [quranTextOnly] the ayahs alone, larger (the text mushaf, [QuranText]).
  */
 internal data class TafsirModeChoice(
     val sources: List<TafsirSource>,
     val quranTextOnly: Boolean = false,
-)
+) {
+    companion object {
+        val QuranText = TafsirModeChoice(emptyList(), quranTextOnly = true)
+    }
+}
 
 /**
  * The choices for [bundled] and the [installed] downloaded books. Until the reader chooses ([stored] `null`),
@@ -79,13 +81,12 @@ internal fun tafsirChoices(
     bundled: List<TafsirBook>,
     installed: List<TafsirBook>,
     stored: List<String>?,
-    quranTextOnly: Boolean = false,
 ): TafsirChoices {
     val available =
         bundled.map { TafsirSource.Book(it) } +
             installed.map { TafsirSource.Book(it) } +
             listOf(TafsirSource.Irab, TafsirSource.Nozool)
-    return TafsirChoices(available, stored ?: listOfNotNull(bundled.firstOrNull()?.slug), quranTextOnly)
+    return TafsirChoices(available, stored ?: listOfNotNull(bundled.firstOrNull()?.slug))
 }
 
 /**
@@ -102,7 +103,7 @@ internal fun List<String>.reordered(shownOrder: List<String>): List<String> {
 
 /**
  * Follows the reader's choice of tafsirs: the bundled books (read once), the downloaded books on the device, the
- * stored selection and the Quran text choice. Emits again when a book is installed or deleted or a choice changes.
+ * stored selection. Emits again when a book is installed or deleted or the selection changes.
  */
 internal class TafsirChoiceReader(
     private val studyRepository: StudyRepository,
@@ -116,30 +117,23 @@ internal class TafsirChoiceReader(
         flow {
             val bundled = log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() }.orEmpty()
             emitAll(
-                combine(
-                    downloadedTafsirRepository.onDevice,
-                    settings.tafsirSelection,
-                    settings.quranTextOnly,
-                ) { onDevice, stored, quranTextOnly ->
+                combine(downloadedTafsirRepository.onDevice, settings.tafsirSelection) { onDevice, stored ->
                     val installed =
                         DownloadableTafsirs.all
                             .filter { onDevice[it.slug] == TafsirDownloadState.Downloaded }
                             .map { it.toTafsirBook() }
-                    tafsirChoices(bundled, installed, stored, quranTextOnly)
+                    tafsirChoices(bundled, installed, stored)
                 },
             )
         }
 
     /**
-     * Saves [ids] and [quranTextOnly] even when the caller is cancelled midway: the picker saves from its view
-     * model, which is cleared as soon as the reader leaves the screen, often right after the last tick.
+     * Saves [ids] even when the caller is cancelled midway: the picker saves from its view model, which is cleared
+     * as soon as the reader leaves the screen, often right after the last tick.
      */
-    suspend fun save(
-        ids: List<String>,
-        quranTextOnly: Boolean,
-    ) {
+    suspend fun save(ids: List<String>) {
         withContext(NonCancellable) {
-            attemptOrNull({ settings.setTafsirChoice(ids, quranTextOnly) }) { e ->
+            attemptOrNull({ settings.setTafsirSelection(ids) }) { e ->
                 log.w(e) { "Could not save the tafsir selection" }
             }
         }

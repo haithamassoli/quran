@@ -2,8 +2,31 @@ package com.haithamassoli.aywabayan.data.settings
 
 import kotlinx.coroutines.flow.Flow
 
-/** Memorization is temporary. Only the reading views survive a restart. */
-enum class PageMode { READING, TAJWEED, TAFSIR }
+/**
+ * Memorization is temporary. Only the reading views survive a restart. [TEXT] is the text mushaf: the ayahs as text
+ * whose size the reader sets with a pinch.
+ */
+enum class PageMode { READING, TAJWEED, TAFSIR, TEXT }
+
+/**
+ * The text sizes the reader sets with a pinch, as multipliers of each mode's own sizes: the text mushaf's ayahs, and
+ * the ayahs and tafsirs of the tafsir mode. Kept apart, so that a large Quran text does not make every tafsir as
+ * large. 1 until the reader pinches.
+ */
+interface ReadingTextSettings {
+    val textMushafScale: Flow<Float>
+
+    suspend fun setTextMushafScale(scale: Float)
+
+    val tafsirTextScale: Flow<Float>
+
+    suspend fun setTafsirTextScale(scale: Float)
+
+    /** The modes whose pinch tip the reader has closed, or that the reader pinched in: they never show it again. */
+    val pinchTipsSeen: Flow<Set<PageMode>>
+
+    suspend fun markPinchTipSeen(mode: PageMode)
+}
 
 /** Ways to move through the mushaf. */
 interface ReaderNavigationSettings {
@@ -24,7 +47,9 @@ interface ReaderNavigationSettings {
 }
 
 /** The reader's preferences, persisted on the device. */
-interface SettingsRepository : ReaderNavigationSettings {
+interface SettingsRepository :
+    ReaderNavigationSettings,
+    ReadingTextSettings {
     /** Shared by all reader modes, independent of any previous memorization tips. */
     val tourCompleted: Flow<Boolean>
 
@@ -66,6 +91,10 @@ interface SettingsRepository : ReaderNavigationSettings {
 
     suspend fun setLastPage(page: Int)
 
+    /**
+     * The view the reader opens in. A tafsir mode saved with the former «نص القرآن» choice of the tafsir picker
+     * opens as [PageMode.TEXT], which took its place, until the next mode change.
+     */
     val pageMode: Flow<PageMode>
 
     suspend fun setPageMode(mode: PageMode)
@@ -78,21 +107,6 @@ interface SettingsRepository : ReaderNavigationSettings {
     val tafsirSelection: Flow<List<String>?>
 
     suspend fun setTafsirSelection(ids: List<String>)
-
-    /**
-     * Whether the tafsir mode shows the Quran text alone, without the chosen tafsirs. Kept apart from
-     * [tafsirSelection] so that turning it off brings back the tafsirs in the order the reader left them.
-     */
-    val quranTextOnly: Flow<Boolean>
-
-    /**
-     * Saves [ids] as the [tafsirSelection] and [quranTextOnly] in one write, so that the tafsir mode never reads
-     * one without the other (a tafsir added while it brings the tafsirs back, but the Quran text still chosen).
-     */
-    suspend fun setTafsirChoice(
-        ids: List<String>,
-        quranTextOnly: Boolean,
-    )
 }
 
 /** Replace the full set after an exercise. Individual setting edits use updateMemorization. */

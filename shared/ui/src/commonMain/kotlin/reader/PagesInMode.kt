@@ -36,7 +36,7 @@ internal fun PagesInMode(
     val images = koinInject<PackImageCache>()
     val logger = koinInject<Logger>()
     val haptics = LocalHapticFeedback.current
-    val tafsirMode = mode == ReaderMode.TAFSIR
+    val textPages = mode.textPages
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
     // The page highlights the long-pressed ayah while its sheet is open, else the ayah a search result opened,
     // else the one being recited.
@@ -44,9 +44,10 @@ internal fun PagesInMode(
     val showSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val bookmarkColors by viewModel.bookmarkColors.collectAsStateWithLifecycle()
     val savedMarks by viewModel.savedMarks.collectAsStateWithLifecycle()
-    // Where the window is wide enough, the tafsir mode shows the page beside its tafsir.
-    val besidePage = if (tafsirMode) tafsirBesidePage() else null
-    val pageShown = !tafsirMode || besidePage != null
+    // Where the window is wide enough, the tafsir mode shows the page beside its tafsir, and the text mushaf beside
+    // its text.
+    val besidePage = if (textPages) tafsirBesidePage() else null
+    val pageShown = !textPages || besidePage != null
     // Only the mushaf page draws these: the tafsir alone would decode about 12 MB of ornaments for nothing.
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = pageShown, logger)
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
@@ -54,7 +55,7 @@ internal fun PagesInMode(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.select(target)
     }
-    val inPane = tafsirMode || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
+    val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
             position = position,
@@ -68,8 +69,8 @@ internal fun PagesInMode(
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
             selection = selection,
-            // The tafsir mode keeps its bars: a tap on its page has nothing to show or hide.
-            onTap = { if (!tafsirMode) viewModel.toggleBars() },
+            // The tafsir mode and the text mushaf keep their bars: a tap on the page has nothing to show or hide.
+            onTap = { if (!textPages) viewModel.toggleBars() },
             onLongPress = onLongPress,
             logger = logger,
             modifier = modifier,
@@ -77,9 +78,10 @@ internal fun PagesInMode(
             margin = if (inPane) 0.dp else cutoutSide,
         )
     }
-    if (tafsirMode) {
+    if (textPages) {
         TafsirMode(
             position = position,
+            quranText = mode == ReaderMode.TEXT,
             beside = besidePage,
             selectedAyah = selection?.hit?.ayah,
             foundAyah = foundAyah?.hit?.ayah,

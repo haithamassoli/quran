@@ -2,23 +2,39 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
@@ -29,24 +45,34 @@ import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
+import com.haithamassoli.aywabayan.ui.resources.text_size
+import com.haithamassoli.aywabayan.ui.resources.text_size_value
+import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
+import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.StudySheet
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.math.roundToInt
 
 /**
  * How the page looks and moves, one tap from the page instead of three. The settings screen keeps the same choices;
  * both write the same preferences.
  *
  * @param scrolling the page scrolls by itself, so it is vertical whatever the preference says.
- * @param tafsir the tafsir mode has lists of its own: neither the direction nor the topic sections reach them.
+ * @param textPages the tafsir mode or the text mushaf, `null` on the mushaf: their lists have neither the direction
+ *   nor the topic sections, but a text size, the one a pinch sets.
  */
 @Composable
 internal fun DisplaySheet(
     scrolling: Boolean,
-    tafsir: Boolean,
+    textPages: ReaderMode?,
     endScroll: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -64,7 +90,7 @@ internal fun DisplaySheet(
             Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
-            DisplayRows(scrolling, tafsir, endScroll)
+            DisplayRows(scrolling, textPages, endScroll)
         }
     }
 }
@@ -72,26 +98,29 @@ internal fun DisplaySheet(
 @Composable
 private fun DisplayRows(
     scrolling: Boolean,
-    tafsir: Boolean,
+    textPages: ReaderMode?,
     endScroll: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
+    val tafsir = textPages != null
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val count = if (tafsir) TAFSIR_ROWS else ROWS
-    if (!tafsir) {
+    if (textPages == null) {
         DirectionRow(vertical || scrolling) { choice ->
             endScroll()
             viewModel.setVerticalScroll(choice)
         }
+    } else {
+        TextSizeRow(quranText = textPages == ReaderMode.TEXT)
     }
     ThemeSelector(
         selected = themeMode,
         onSelect = viewModel::setThemeMode,
-        shapes = ListItemDefaults.segmentedShapes(index = if (tafsir) 0 else 1, count = count),
+        shapes = ListItemDefaults.segmentedShapes(index = 1, count = count),
     )
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_black_background),
@@ -116,6 +145,57 @@ private fun DisplayRows(
     )
 }
 
+/**
+ * The size of the text, a step at a time: what a pinch does, for a reader who does not pinch. The pages behind the
+ * sheet follow at once.
+ */
+@Composable
+private fun TextSizeRow(
+    quranText: Boolean,
+    viewModel: TafsirReadingViewModel = koinViewModel(),
+) {
+    val stored by viewModel.textScale(quranText).collectAsStateWithLifecycle()
+    // The size last tapped, until the saved one catches up: two quick taps are two steps, not the same one twice.
+    var tapped by remember(quranText) { mutableStateOf<Float?>(null) }
+    LaunchedEffect(stored) { if (stored?.let(::nearestStep) == tapped) tapped = null }
+    val scale = tapped ?: nearestStep(stored ?: 1f)
+    val index = TextZoomSteps.indexOf(scale)
+    val step: (Int) -> Unit = { by ->
+        TextZoomSteps.getOrNull(index + by)?.let {
+            tapped = it
+            viewModel.saveTextScale(quranText, it)
+        }
+    }
+    val percent = (scale * 100).roundToInt().toArabicIndicDigits()
+    SegmentedListItem(
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = TAFSIR_ROWS),
+        colors = settingsItemColors(),
+        supportingContent = { Text(stringResource(Res.string.text_size_value, percent)) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextSizeStep(Res.drawable.ic_add, Res.string.text_zoom_in, enabled = index < TextZoomSteps.lastIndex) {
+                    step(1)
+                }
+                TextSizeStep(Res.drawable.ic_remove, Res.string.text_zoom_out, enabled = index > 0) { step(-1) }
+            }
+        },
+    ) {
+        Text(stringResource(Res.string.text_size))
+    }
+}
+
+@Composable
+private fun TextSizeStep(
+    icon: DrawableResource,
+    label: StringResource,
+    enabled: Boolean,
+    click: () -> Unit,
+) {
+    FilledTonalIconButton(onClick = click, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+        Icon(painterResource(icon), stringResource(label))
+    }
+}
+
 @Composable
 private fun DirectionRow(
     vertical: Boolean,
@@ -135,4 +215,6 @@ private fun DirectionRow(
 }
 
 private const val ROWS = 5
-private const val TAFSIR_ROWS = 3
+
+// The text size, the theme, the black background and keeping the screen on.
+private const val TAFSIR_ROWS = 4

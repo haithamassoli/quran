@@ -225,13 +225,65 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
-    fun quranTextOnlyIsOffUntilChosenAndIsSavedWithTheSelection() =
+    fun theFormerQuranTextOfTheTafsirModeOpensTheTextMushafUntilTheModeChanges() =
         runTest {
-            val repository = DataStoreSettingsRepository(InMemoryPreferencesDataStore())
+            val quranTextOnly = booleanPreferencesKey("quran_text_only")
+            val store =
+                InMemoryPreferencesDataStore(
+                    preferencesOf(stringPreferencesKey("page_mode") to "TAFSIR", quranTextOnly to true),
+                )
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(PageMode.TEXT, repository.pageMode.first())
 
-            assertEquals(false, repository.quranTextOnly.first())
-            repository.setTafsirChoice(listOf("saadi", "@irab"), quranTextOnly = true)
-            assertEquals(true, repository.quranTextOnly.first())
-            assertEquals(listOf("saadi", "@irab"), repository.tafsirSelection.first())
+            repository.setPageMode(PageMode.TAFSIR)
+
+            assertEquals(PageMode.TAFSIR, DataStoreSettingsRepository(store).pageMode.first())
+        }
+
+    @Test
+    fun theFormerQuranTextOutsideTheTafsirModeLeavesTheModeAlone() =
+        runTest {
+            val store =
+                InMemoryPreferencesDataStore(
+                    preferencesOf(
+                        stringPreferencesKey("page_mode") to "TAJWEED",
+                        booleanPreferencesKey("quran_text_only") to true,
+                    ),
+                )
+
+            assertEquals(PageMode.TAJWEED, DataStoreSettingsRepository(store).pageMode.first())
+        }
+
+    @Test
+    fun textScalesStartAtOneAndAreKeptApart() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(1f, repository.textMushafScale.first())
+            assertEquals(1f, repository.tafsirTextScale.first())
+
+            repository.setTextMushafScale(1.6f)
+            repository.setTafsirTextScale(0.9f)
+
+            val reopened = DataStoreSettingsRepository(store)
+            assertEquals(1.6f, reopened.textMushafScale.first())
+            assertEquals(0.9f, reopened.tafsirTextScale.first())
+        }
+
+    @Test
+    fun pinchTipsAreSeenOnePerMode() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(emptySet(), repository.pinchTipsSeen.first())
+
+            repository.markPinchTipSeen(PageMode.TEXT)
+            repository.markPinchTipSeen(PageMode.TEXT)
+            repository.markPinchTipSeen(PageMode.TAFSIR)
+
+            assertEquals(
+                setOf(PageMode.TEXT, PageMode.TAFSIR),
+                DataStoreSettingsRepository(store).pinchTipsSeen.first(),
+            )
         }
 }
