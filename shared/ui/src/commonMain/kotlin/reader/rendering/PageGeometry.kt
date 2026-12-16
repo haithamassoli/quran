@@ -70,7 +70,10 @@ internal data class PageGeometry(
         return line.takeIf { it <= Mushaf.LINES_PER_PAGE }
     }
 
-    /** Highlight rectangle of one ayah segment (sharp corners, no gap to the next row). */
+    /**
+     * Highlight row of one ayah segment, with no gap to the next row as in Ayah. [HighlightOutlines] joins the rows
+     * of an ayah and rounds the corners of their outline.
+     */
     fun segmentRect(segment: AyahSegment): IntRect {
         val left = (segment.left * imageWidth).toInt()
         val width = ceil((segment.right - segment.left) * imageWidth).toInt()
