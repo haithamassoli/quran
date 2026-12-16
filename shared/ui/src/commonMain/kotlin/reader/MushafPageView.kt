@@ -37,6 +37,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.HighlightOutlines
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
@@ -61,7 +62,8 @@ import kotlinx.coroutines.CoroutineScope
  *
  * The texts are measured in composition, once per page, geometry, theme and font: not again when the line
  * masks arrive, the selection changes or a setting toggles. The drawing itself is cached (`drawWithCache`), so
- * swiping only moves already-recorded drawings, and re-recording one only computes rectangles.
+ * swiping only moves already-recorded drawings, and re-recording one only computes rectangles and fills highlight
+ * outlines that [HighlightOutlines] built once for the page.
  *
  * Any input may be `null` while it is still loading; the page then draws what it has.
  *
@@ -133,6 +135,7 @@ internal fun MushafPageView(
                     }
                 }
             }
+        val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
 
@@ -159,6 +162,7 @@ internal fun MushafPageView(
                                     colors = colors,
                                     textTint = tint,
                                     highlights = highlights,
+                                    outlines = outlines,
                                     bookmarkColors = bookmarkColors,
                                     savedMarks = savedMarks,
                                     savedSymbols = savedSymbols,

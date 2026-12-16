@@ -191,6 +191,7 @@ internal fun Density.layoutFooterTexts(
  * surah title frames, then the line images on top.
  *
  * @param highlights the colours behind the ayahs, from [ayahHighlights].
+ * @param outlines the rounded shapes of the page that [highlights] fill.
  * @param bookmarkColors the bookmarked ayahs of the page: their marker shows the bookmark badge instead of the number.
  * @param savedMarks the favorites and noted ayahs of the page: their marker shows a star or a note instead, unless
  *   the ayah is also bookmarked.
@@ -205,6 +206,7 @@ internal fun DrawScope.drawImageArea(
     colors: AyahColors,
     textTint: ColorFilter,
     highlights: FadingColors<AyahKey>,
+    outlines: HighlightOutlines?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
     savedSymbols: SavedSymbols?,
@@ -212,7 +214,7 @@ internal fun DrawScope.drawImageArea(
     practiceColors: PracticeColors,
 ) {
     if (page != null) {
-        drawHighlights(page, geometry, highlights)
+        outlines?.run { draw(highlights) }
         drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
@@ -251,17 +253,6 @@ internal fun ayahHighlights(
             }
         }
     }
-
-private fun DrawScope.drawHighlights(
-    page: ReaderPage,
-    geometry: PageGeometry,
-    highlights: FadingColors<AyahKey>,
-) {
-    for (ayah in page.page.ayahs) {
-        val color = highlights[ayah.key] ?: continue
-        ayah.segments.forEach { drawRect(color, geometry.segmentRect(it)) }
-    }
-}
 
 /**
  * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with
@@ -356,15 +347,6 @@ internal fun DrawScope.drawFooter(
 
 /** The tint that turns the black-on-transparent line masks into text of [color]. */
 internal fun textTint(color: Color): ColorFilter = ColorFilter.tint(color, BlendMode.SrcIn)
-
-private fun DrawScope.drawRect(
-    color: Color,
-    rect: IntRect,
-) = drawRect(
-    color = color,
-    topLeft = Offset(rect.left.toFloat(), rect.top.toFloat()),
-    size = Size(rect.width.toFloat(), rect.height.toFloat()),
-)
 
 private fun DrawScope.drawBitmap(
     image: ImageBitmap,

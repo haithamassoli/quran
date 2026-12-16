@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -313,12 +314,18 @@ private fun AyahText(
     val modifier =
         Modifier
             .fillMaxWidth()
-            .background(if (selected) colors.quranSelection else Color.Transparent)
             .pointerInput(key) { detectTapGestures(onLongPress = { onLongPress() }) }
             // The long press is the way to the ayah's actions; screen readers get it as an action.
             .semantics { onLongClick(label = actionsLabel) { true.also { onLongPress() } } }
+            // The selection is a rounded card in line with the tafsir cards, 12 dp from the sides; the text keeps
+            // its 24 dp from the edge of the screen.
+            .padding(horizontal = 12.dp)
+            .background(
+                if (selected) colors.quranSelection else Color.Transparent,
+                MaterialTheme.shapes.large,
+            )
             // Without tafsir cards between them, the ayahs need less room to stand apart.
-            .padding(horizontal = 24.dp, vertical = if (large) 12.dp else 20.dp)
+            .padding(horizontal = 12.dp, vertical = if (large) 12.dp else 20.dp)
     if (text == null) {
         Text(text = key.arabicReference(), fontSize = 18.sp, color = colors.secondaryText, modifier = modifier)
     } else {
