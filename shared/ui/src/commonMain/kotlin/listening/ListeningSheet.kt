@@ -105,26 +105,38 @@ internal fun ListeningOptions(
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(sheet.title),
-                    Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-                // A list is closed without a choice; settings are done, kept as they are.
-                val close = if (sheet == ListeningSheet.SURAHS) Res.string.study_close else Res.string.listening_done
-                TextButton(onClick = dismiss) { Text(stringResource(close)) }
+        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(bottom = 16.dp))
+    }
+}
+
+/** The title, the button that closes, and the choices: in a sheet or in a pane of its own. */
+@Composable
+internal fun OptionsContent(
+    sheet: ListeningSheet,
+    state: ListeningState,
+    controller: ListeningController,
+    dismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(sheet.title),
+                Modifier.weight(1f).semantics { heading() },
+                style = MaterialTheme.typography.titleLargeEmphasized,
+            )
+            // A list is closed without a choice; settings are done, kept as they are.
+            val close = if (sheet == ListeningSheet.SURAHS) Res.string.study_close else Res.string.listening_done
+            TextButton(onClick = dismiss) { Text(stringResource(close)) }
+        }
+        if (sheet == ListeningSheet.SURAHS) {
+            // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
+            SurahList(state, controller) {
+                controller.chooseSurah(it)
+                dismiss()
             }
-            if (sheet == ListeningSheet.SURAHS) {
-                // A lazy list of its own: it cannot sit in the scrolling column of the other sheets.
-                SurahList(state, controller) {
-                    controller.chooseSurah(it)
-                    dismiss()
-                }
-            } else {
-                Settings(sheet, state, controller, dismiss)
-            }
+        } else {
+            Settings(sheet, state, controller, dismiss)
         }
     }
 }
