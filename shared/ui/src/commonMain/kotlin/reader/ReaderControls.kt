@@ -118,8 +118,15 @@ private fun BoxScope.ReadingFoot(
     } else {
         // In the tabletop pose centred in the lower half, below the fold, where the screen rests on the table and the
         // fingers reach it.
-        val fold = shape.horizontalFold?.takeIf { chrome == ReaderChrome.TABLETOP }
-        val lowerHalf = if (fold != null) Modifier.height(shape.size.height - fold).wrapContentHeight() else Modifier
+        val split = tabletopSplit(shape)
+        val lowerHalf =
+            if (split !=
+                null
+            ) {
+                Modifier.height(shape.size.height - split.controlsStart).wrapContentHeight()
+            } else {
+                Modifier
+            }
         ReaderBottomBar(
             visible = barsVisible,
             currentPage = { position.currentPage + 1 },

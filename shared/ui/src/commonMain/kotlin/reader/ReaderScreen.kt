@@ -313,12 +313,12 @@ private fun pagePadding(
     docked: Boolean,
 ): PaddingValues? {
     val shape = LocalWindowShape.current
-    val fold = shape.horizontalFold
-    if (practice != null || fold == null || readerChrome(shape) != ReaderChrome.TABLETOP) {
+    val split = tabletopSplit(shape)
+    if (practice != null || split == null) {
         return if (docked) dockedBarPadding(practice, tafsir) else null
     }
     val top = if (docked) dockedBarPadding(null, tafsir).calculateTopPadding() else 0.dp
-    return PaddingValues(top = top, bottom = shape.size.height - fold)
+    return PaddingValues(top = top, bottom = shape.size.height - split.pageEnd)
 }
 
 /**

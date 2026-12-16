@@ -72,6 +72,15 @@ class ReaderLayoutTest {
     }
 
     @Test
+    fun inTheTabletopPoseThePageAndTheToolbarKeepClearOfTheHingeBand() {
+        assertEquals(TabletopSplit(469.dp, 481.dp), tabletopSplit(duoTabletop))
+        val band = Fold(DpRect(0.dp, 465.dp, 669.dp, 485.dp), vertical = false, halfOpen = true)
+        assertEquals(TabletopSplit(459.dp, 491.dp), tabletopSplit(window(669, 951, band)))
+        assertNull(tabletopSplit(duoSidewaysFlat), "lying flat")
+        assertNull(tabletopSplit(duoOpen), "a vertical fold")
+    }
+
+    @Test
     fun railsEndAtAboutThreeQuartersOfATallEnoughWindow() {
         val band = railBand(669.dp, 12.dp, 645.dp)
         assertTrue(band.anchored)

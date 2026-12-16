@@ -92,6 +92,28 @@ internal fun coverBand(
 internal fun railRoom(inset: Dp): Dp = inset + FloatingBarMargin + RailWidth + RailGap
 
 /**
+ * The page above the fold to [pageEnd], the controls below it from [controlsStart], in the tabletop pose, from the
+ * window's top. Both keep [SpreadGutter] from the hinge band, as each page of a spread does from a vertical fold.
+ */
+internal data class TabletopSplit(
+    val pageEnd: Dp,
+    val controlsStart: Dp,
+)
+
+/**
+ * Where the reader and the memorization split the window in the tabletop pose ([ReaderChrome.TABLETOP]), `null`
+ * outside it. The same line for both, so the page does not move when the memorization starts or ends.
+ */
+internal fun tabletopSplit(shape: WindowShape): TabletopSplit? {
+    val halves = shape.halves?.takeIf { readerChrome(shape) == ReaderChrome.TABLETOP } ?: return null
+    val height = shape.size.height
+    return TabletopSplit(
+        pageEnd = (halves.topEnd - SpreadGutter).coerceIn(0.dp, height),
+        controlsStart = (halves.bottomStart + SpreadGutter).coerceIn(0.dp, height),
+    )
+}
+
+/**
  * Where the controls of a running session (a recitation, the automatic scroll) float: a horizontal row at the foot of
  * the window, between the rails so they never cover each other. With a [seamStart] the row stays in the left half,
  * so no button crosses the fold or the line the two pages meet at.

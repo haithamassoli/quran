@@ -88,10 +88,21 @@ class WindowShapeTest {
     fun aScreenBentAlongAHorizontalFoldIsOnATable() {
         val tabletop = window(669, 951, horizontalFold(475, 669))
         assertTrue(tabletop.tabletop)
-        assertEquals(475.dp, tabletop.horizontalFold)
+        assertEquals(WindowShape.Halves(475.dp, 475.dp), tabletop.halves)
         assertNull(tabletop.spine)
         val flat = window(669, 951, horizontalFold(475, 669, halfOpen = false))
         assertFalse(flat.tabletop)
+        val hinge = Fold(DpRect(0.dp, 465.dp, 669.dp, 485.dp), vertical = false, halfOpen = true)
+        assertEquals(WindowShape.Halves(465.dp, 485.dp), window(669, 951, hinge).halves, "a hinge band")
+        assertNull(window(951, 669, verticalFold(475, 669)).halves, "a vertical fold")
+    }
+
+    @Test
+    fun aFoldReportedForTheWindowBeforeAResizeDoesNotLieInIt() {
+        val fold = horizontalFold(475, 669)
+        assertTrue(fold.liesWithin(DpSize(669.dp, 951.dp)))
+        assertFalse(fold.liesWithin(DpSize(669.dp, 400.dp)), "shorter than the fold is low")
+        assertFalse(verticalFold(475, 669).liesWithin(DpSize(400.dp, 669.dp)), "narrower than the fold is far")
     }
 
     @Test

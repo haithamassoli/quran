@@ -40,6 +40,7 @@ data class Fold(
  *   short one such as a folding phone's cover screen, instead of across the top and the bottom.
  * - [spine]: the line two panes or two facing pages meet at, the fold when there is one.
  * - [panes]: where the two panes of such a window end and start, clear of the hinge.
+ * - [halves]: where the upper and the lower half of a window with a horizontal fold end and start, clear of the hinge.
  * - [tabletop]: the screen is bent along a horizontal fold, with its lower half resting on a table: what is
  *   watched goes above the fold, what is touched below it.
  */
@@ -67,8 +68,12 @@ data class WindowShape(
         fold?.takeIf { it.vertical && it.center in size.width * 0.3f..size.width * 0.7f }?.center
             ?: (size.width / 2).takeIf { widthClass == WidthClass.EXPANDED && size.width > size.height }
 
-    /** The fold across the window when it lies sideways, the line [tabletop] splits the screen at. */
-    val horizontalFold: Dp? = fold?.takeIf { !it.vertical }?.center
+    /**
+     * The halves above and below a horizontal fold, the line [tabletop] splits the screen at: they meet on each side
+     * of the hinge band, as [panes] do, so that neither runs under it.
+     */
+    val halves: Halves? =
+        fold?.takeIf { !it.vertical }?.let { Halves(topEnd = it.bounds.top, bottomStart = it.bounds.bottom) }
 
     val twoPanes: Boolean get() = spine != null
 
@@ -84,6 +89,13 @@ data class WindowShape(
         }
 
     enum class WidthClass { COMPACT, MEDIUM, EXPANDED }
+
+    /** The upper half of a window from its top to [topEnd], the lower one from [bottomStart] to its bottom. */
+    @Immutable
+    data class Halves(
+        val topEnd: Dp,
+        val bottomStart: Dp,
+    )
 
     /**
      * The two panes of a window, from its left edge: the left one from 0 to [leftEnd], the right one from
@@ -123,9 +135,18 @@ val LocalWindowShape = staticCompositionLocalOf { WindowShape(DpSize(400.dp, 860
 @Composable
 fun ProvideWindowShape(content: @Composable () -> Unit) {
     val size = LocalWindowInfo.current.containerDpSize
-    val fold = rememberFold()
+    // A report can still describe the window as it was before a resize: a fold outside it would give the layouts
+    // negative sizes, which Compose refuses with an exception.
+    val fold = rememberFold()?.takeIf { it.liesWithin(size) }
     val shape = remember(size, fold) { WindowShape(size, fold) }
     CompositionLocalProvider(LocalWindowShape provides shape, content = content)
+}
+
+/** Whether the fold lies inside a window of [size], within a rounding error of its edges. */
+internal fun Fold.liesWithin(size: DpSize): Boolean {
+    val slack = 1.dp
+    return bounds.left >= -slack && bounds.top >= -slack && bounds.right <= size.width + slack &&
+        bounds.bottom <= size.height + slack
 }
 
 /** The fold of this window, or `null` on a screen that does not fold or while the window does not cross it. */

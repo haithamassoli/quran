@@ -46,10 +46,10 @@ internal sealed interface PracticeLayout {
  * spine too, but too little height for the panel beside a page that could still be read.
  */
 internal fun practiceLayout(shape: WindowShape): PracticeLayout {
-    val fold = shape.fold?.takeIf { readerChrome(shape) == ReaderChrome.TABLETOP }
+    val tabletop = tabletopSplit(shape)
     val panes = shape.panes?.takeIf { it.onFold || shape.size.height >= PanesMinHeight }
     return when {
-        fold != null -> PracticeLayout.Tabletop(fold.bounds.top - PaneGutter, fold.bounds.bottom + PaneGutter)
+        tabletop != null -> PracticeLayout.Tabletop(tabletop.pageEnd, tabletop.controlsStart)
         panes != null -> PracticeLayout.Panes(panes.leftEnd - PanelGutter, panes.rightStart + PaneGutter)
         else -> PracticeLayout.Rows
     }
@@ -64,7 +64,7 @@ internal fun PracticeLayout.Panes.panel(leftInset: Dp): ClosedRange<Dp> {
 /** Room the step rail takes at the right edge: the cutout or navigation bar there, its margin, itself and a gap. */
 internal fun stepRailRoom(inset: Dp): Dp = inset + StepRailMargin + RailWidth + RailGap
 
-/** Between the page and the fold, as between the facing pages and theirs ([SpreadGutter]). */
+/** Between the page and the fold, as between the facing pages and theirs ([SpreadGutter]), and as in [tabletopSplit]. */
 private val PaneGutter = SpreadGutter
 
 /** Between the panel and the fold: its own rounded edge already parts it from the crease. */
