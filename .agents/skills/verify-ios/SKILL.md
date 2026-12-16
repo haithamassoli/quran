@@ -74,7 +74,8 @@ swipes and screenshots.
   screen has the status bar at the right edge. The pool has no Duo and iOS 27.2 refuses one (its runtime lists
   `iPhone19,4` as unsupported): it needs the iOS 27.3 runtime (`xcodebuild -downloadPlatform iOS`) and a simulator
   the user agrees to create. `agent-device fold open|closed` moves the app between the inner and the cover screen;
-  look at both. Do not power a screen off with `simctl io … screenConfig`: the cover screen then captures black
+  look at both, and at the cover screen in landscape, where the system moves its vertical bar (and the reader's
+  top bar with it) to the left edge. Do not power a screen off with `simctl io … screenConfig`: the cover screen then captures black
   until the simulator restarts.
 
 - Screenshot the screens you changed: `xcrun simctl io <UDID> screenshot <scratch dir>/<name>.png`, or the
