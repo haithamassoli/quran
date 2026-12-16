@@ -177,21 +177,23 @@ internal fun StudyTextBlock(
 /**
  * One [part] of a study text's card: a chunk of the running text in the reading size, or a footnote in a smaller
  * size, 12 dp under what comes before it, and the first one under a hairline. Stacked, the parts of a text look as
- * one text with its notes.
+ * one text with its notes. [scale] multiplies the sizes, as the reader pinched them in the tafsir mode; the spans
+ * of [styles] are relative ([em]) or size-free, so they follow.
  */
 @Composable
 internal fun StudyCardPartText(
     part: StudyCardPart,
     styles: StudyTextStyles,
     modifier: Modifier = Modifier,
+    scale: Float = 1f,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     when (part) {
         is StudyCardPart.Text -> {
             Text(
                 text = remember(part.chunk, styles) { part.chunk.styled(styles) },
-                fontSize = StudyBodyFontSize,
-                lineHeight = StudyBodyLineHeight,
+                fontSize = StudyBodyFontSize * scale,
+                lineHeight = StudyBodyLineHeight * scale,
                 color = colors.text,
                 modifier = modifier,
             )
@@ -205,8 +207,8 @@ internal fun StudyCardPartText(
                 }
                 Text(
                     text = remember(part, styles) { footnoteLine(part.number, part.note.styled(styles), styles) },
-                    fontSize = 14.sp,
-                    lineHeight = 24.sp,
+                    fontSize = 14.sp * scale,
+                    lineHeight = 24.sp * scale,
                     color = colors.secondaryText,
                 )
             }

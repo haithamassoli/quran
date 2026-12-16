@@ -101,15 +101,21 @@ internal class FakeSettingsRepository(
         tafsirSelectionState.value = ids
     }
 
-    val quranTextOnlyState = MutableStateFlow(false)
+    override val textMushafScale = MutableStateFlow(1f)
 
-    override val quranTextOnly: Flow<Boolean> = quranTextOnlyState
+    override suspend fun setTextMushafScale(scale: Float) {
+        textMushafScale.value = scale
+    }
 
-    override suspend fun setTafsirChoice(
-        ids: List<String>,
-        quranTextOnly: Boolean,
-    ) {
-        tafsirSelectionState.value = ids
-        quranTextOnlyState.value = quranTextOnly
+    override val tafsirTextScale = MutableStateFlow(1f)
+
+    override suspend fun setTafsirTextScale(scale: Float) {
+        tafsirTextScale.value = scale
+    }
+
+    override val pinchTipsSeen = MutableStateFlow<Set<PageMode>>(emptySet())
+
+    override suspend fun markPinchTipSeen(mode: PageMode) {
+        pinchTipsSeen.value += mode
     }
 }

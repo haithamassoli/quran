@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,7 +31,8 @@ internal fun createSettingsDataStore(producePath: () -> String): DataStore<Prefe
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository,
-    ReaderNavigationSettings by DataStoreNavigationSettings(dataStore) {
+    ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
+    ReadingTextSettings by DataStoreReadingTextSettings(dataStore) {
     private val preferences = dataStore.readPreferences()
 
     override val tourCompleted: Flow<Boolean> =
@@ -103,15 +106,19 @@ internal class DataStoreSettingsRepository(
     override val pageMode: Flow<PageMode> =
         preferences
             .map { prefs ->
-                // Honour the old switch until the first mode change after an upgrade.
-                PageMode.entries.find { it.name == prefs[PAGE_MODE] }
-                    ?: if (prefs[TAFSIR_MODE] == true) PageMode.TAFSIR else PageMode.READING
+                // Honour the old switches until the first mode change after an upgrade.
+                val stored =
+                    PageMode.entries.find { it.name == prefs[PAGE_MODE] }
+                        ?: if (prefs[TAFSIR_MODE] == true) PageMode.TAFSIR else PageMode.READING
+                // The tafsir picker's former «نص القرآن» is the text mushaf now.
+                if (stored == PageMode.TAFSIR && prefs[QURAN_TEXT_ONLY] == true) PageMode.TEXT else stored
             }.distinctUntilChanged()
 
     override suspend fun setPageMode(mode: PageMode) {
         dataStore.edit {
             it[PAGE_MODE] = mode.name
             it.remove(TAFSIR_MODE)
+            it.remove(QURAN_TEXT_ONLY)
         }
     }
 
@@ -127,20 +134,6 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = joined }
     }
 
-    override val quranTextOnly: Flow<Boolean> =
-        preferences.map { it[QURAN_TEXT_ONLY] ?: false }.distinctUntilChanged()
-
-    override suspend fun setTafsirChoice(
-        ids: List<String>,
-        quranTextOnly: Boolean,
-    ) {
-        val joined = joinedSelection(ids)
-        dataStore.edit { preferences ->
-            preferences[TAFSIR_SELECTION] = joined
-            preferences[QURAN_TEXT_ONLY] = quranTextOnly
-        }
-    }
-
     private companion object {
         val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
         val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
@@ -153,6 +146,8 @@ internal class DataStoreSettingsRepository(
         val PAGE_MODE = stringPreferencesKey("page_mode")
         val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
         val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
+
+        // Written by earlier versions only: the tafsir picker's «نص القرآن», which the text mushaf replaced.
         val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
     }
 }
@@ -191,6 +186,48 @@ private class DataStoreNavigationSettings(
         val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
         val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
         val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
+    }
+}
+
+private class DataStoreReadingTextSettings(
+    private val dataStore: DataStore<Preferences>,
+) : ReadingTextSettings {
+    private val preferences = dataStore.readPreferences()
+
+    override val textMushafScale: Flow<Float> =
+        preferences.map { it[TEXT_MUSHAF_SCALE] ?: 1f }.distinctUntilChanged()
+
+    override suspend fun setTextMushafScale(scale: Float) {
+        dataStore.edit { it[TEXT_MUSHAF_SCALE] = scale }
+    }
+
+    override val tafsirTextScale: Flow<Float> =
+        preferences.map { it[TAFSIR_TEXT_SCALE] ?: 1f }.distinctUntilChanged()
+
+    override suspend fun setTafsirTextScale(scale: Float) {
+        dataStore.edit { it[TAFSIR_TEXT_SCALE] = scale }
+    }
+
+    // By name: a mode added later, or one renamed, is simply not seen.
+    override val pinchTipsSeen: Flow<Set<PageMode>> =
+        preferences
+            .map { prefs ->
+                prefs[PINCH_TIPS_SEEN].orEmpty().mapNotNullTo(HashSet()) { name ->
+                    PageMode.entries.find {
+                        it.name ==
+                            name
+                    }
+                }
+            }.distinctUntilChanged()
+
+    override suspend fun markPinchTipSeen(mode: PageMode) {
+        dataStore.edit { it[PINCH_TIPS_SEEN] = it[PINCH_TIPS_SEEN].orEmpty() + mode.name }
+    }
+
+    private companion object {
+        val TEXT_MUSHAF_SCALE = floatPreferencesKey("text_mushaf_scale")
+        val TAFSIR_TEXT_SCALE = floatPreferencesKey("tafsir_text_scale")
+        val PINCH_TIPS_SEEN = stringSetPreferencesKey("pinch_tips_seen")
     }
 }
 

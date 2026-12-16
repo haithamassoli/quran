@@ -30,9 +30,12 @@ internal class StartupPrewarm(
 ) {
     /** Loads the first page's images in the light theme, or in the dark one when [night]. Never throws. */
     suspend fun prewarm(night: Boolean) {
-        // The tafsir mode draws none of these.
         val mode = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: return
-        if (mode == PageMode.TAFSIR) return
+        // The tafsir mode and the text mushaf draw none of these, only ayahs in the Hafs font.
+        if (mode == PageMode.TAFSIR || mode == PageMode.TEXT) {
+            logger.loadOrNull("the Hafs font") { fonts.family(PackFont.HAFS) }
+            return
+        }
         // The reader opens on the last read page, as no route opens another page at start (ReaderViewModel).
         val page = logger.loadOrNull("the last page") { settings.lastPage.first() }?.takeIf(Mushaf::isValidPage) ?: 1
         coroutineScope {

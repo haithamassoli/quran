@@ -45,7 +45,7 @@
 
     <string name="tour_marks_name">الفواصل والأوضاع</string>
     <string name="tour_marks">احفظ موضعك، وبدّل الوضع</string>
-    <string name="tour_marks_body">رقم الآية يحفظ موضعك بلون تختاره، وزرّ الوضع يفتح التجويد والتفسير والحفظ والاستماع.</string>
+    <string name="tour_marks_body">رقم الآية يحفظ موضعك بلون تختاره، وزرّ الوضع يفتح التجويد والمصحف النصي والتفسير والحفظ والاستماع.</string>
     <string name="tour_marks_number">رقم الآية %1$s</string>
     <string name="tour_marks_add">أضف فاصلًا</string>
     <string name="tour_marks_hint">اضغط مطوّلًا على الرقم</string>

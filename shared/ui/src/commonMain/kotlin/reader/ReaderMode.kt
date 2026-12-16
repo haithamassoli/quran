@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
+import com.haithamassoli.aywabayan.ui.resources.ic_text_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
@@ -55,6 +56,8 @@ import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
+import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode
+import com.haithamassoli.aywabayan.ui.resources.text_mushaf_mode_summary
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.DrawableResource
@@ -62,7 +65,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The three saved views plus temporary memorization and listening sessions. */
+/** The four saved views plus temporary memorization and listening sessions. */
 internal enum class ReaderMode(
     val label: StringResource,
     val icon: DrawableResource,
@@ -70,9 +73,17 @@ internal enum class ReaderMode(
     val directional: Boolean = false,
     /** The view the next launch opens; null for a session, which is never saved. */
     val saved: PageMode? = null,
+    /** A line under the name in the mode menu, for a mode whose name does not say what it does. */
+    val summary: StringResource? = null,
 ) {
     READING(Res.string.reader_reading, Res.drawable.ic_menu_book, saved = PageMode.READING),
     TAJWEED(Res.string.tajweed_mode, Res.drawable.ic_palette, saved = PageMode.TAJWEED),
+    TEXT(
+        Res.string.text_mushaf_mode,
+        Res.drawable.ic_text_mushaf,
+        saved = PageMode.TEXT,
+        summary = Res.string.text_mushaf_mode_summary,
+    ),
     TAFSIR(
         Res.string.study_tafsir_mode_toggle,
         Res.drawable.ic_reader_tafsir,
@@ -83,6 +94,13 @@ internal enum class ReaderMode(
     LISTENING(Res.string.listening_mode, Res.drawable.ic_headphones),
     ;
 
+    /**
+     * Its pages are lists of text that scroll, not mushaf pages: the tafsir mode and the text mushaf. The bars stay
+     * over them, they turn one page at a time, the recitation does not turn them, and the reader's two fingers
+     * size their text.
+     */
+    val textPages: Boolean get() = this == TAFSIR || this == TEXT
+
     companion object {
         fun current(
             mode: PageMode,
@@ -90,6 +108,7 @@ internal enum class ReaderMode(
         ) = when {
             practice -> PRACTICE
             mode == PageMode.TAFSIR -> TAFSIR
+            mode == PageMode.TEXT -> TEXT
             mode == PageMode.TAJWEED -> TAJWEED
             else -> READING
         }
@@ -232,6 +251,7 @@ private fun ModeMenu(
                     colors = itemColors,
                     onClick = { select(mode) },
                     text = { Text(stringResource(mode.label)) },
+                    supportingText = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
                     shapes = MenuDefaults.itemShape(index, ReaderMode.entries.size),
                     leadingIcon = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
                     trailingContent = { MenuCheck(chosen) },

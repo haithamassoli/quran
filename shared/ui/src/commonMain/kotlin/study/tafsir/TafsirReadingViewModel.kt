@@ -9,8 +9,11 @@ import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.ReadingTextSettings
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyDocument
@@ -19,11 +22,14 @@ import com.haithamassoli.aywabayan.ui.study.present
 import com.haithamassoli.aywabayan.ui.study.studyDocument
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One page of the tafsir mode: the ayahs that end on mushaf page [number], each with the chosen tafsirs. */
@@ -175,17 +181,19 @@ internal fun tafsirRows(
     }
 
 /**
- * Data of the reader's tafsir mode: the chosen tafsirs ([selection]) and the pages ([loadPage]). Scoped to the
+ * Data of the reader's tafsir mode and text mushaf: the chosen tafsirs ([selection]), the pages ([loadPage]), the
+ * text sizes the reader pinched ([textScale]) and whether the pinch tip was seen ([tipSeen]). Scoped to the
  * reader's navigation entry, so the bar's title and the pages share one instance.
  *
  * @param loadDispatcher where pages are read and their texts parsed. Off the main thread: a page of الطبري holds
- *   up to 170k characters, and the pager loads the neighbouring pages while the reader swipes.
+ *   up to 235k characters, and the pager loads the neighbouring pages while the reader swipes.
  */
 internal class TafsirReadingViewModel(
     private val mushaf: MushafRepository,
     private val studyRepository: StudyRepository,
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
     choiceReader: TafsirChoiceReader,
+    private val textSettings: ReadingTextSettings,
     logger: Logger,
     private val loadDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -196,6 +204,38 @@ internal class TafsirReadingViewModel(
         choiceReader.choices
             .map { it.shown }
             .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
+
+    private val textMushafScale = textSettings.textMushafScale.readEagerly()
+
+    private val tafsirScale = textSettings.tafsirTextScale.readEagerly()
+
+    /** The modes whose pinch tip the reader has seen; `null` until read, when no tip shows. */
+    val tipsSeen: StateFlow<Set<PageMode>?> = textSettings.pinchTipsSeen.readEagerly()
+
+    /** The text size of the text mushaf ([quranText]) or of the tafsir mode; `null` until read. */
+    fun textScale(quranText: Boolean): StateFlow<Float?> = if (quranText) textMushafScale else tafsirScale
+
+    fun saveTextScale(
+        quranText: Boolean,
+        scale: Float,
+    ) {
+        viewModelScope.launch {
+            attemptOrNull({
+                if (quranText) textSettings.setTextMushafScale(scale) else textSettings.setTafsirTextScale(scale)
+            }) { e -> log.w(e) { "Could not save the text size" } }
+        }
+    }
+
+    /** The reader closed the pinch tip of [mode], or pinched there: it does not show again. */
+    fun tipSeen(mode: PageMode) {
+        viewModelScope.launch {
+            attemptOrNull({ textSettings.markPinchTipSeen(mode) }) { e -> log.w(e) { "Could not save the pinch tip" } }
+        }
+    }
+
+    private fun <T> Flow<T>.readEagerly(): StateFlow<T?> =
+        catch { e -> log.w(e) { "Could not read the text settings" } }
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     /**
@@ -212,13 +252,17 @@ internal class TafsirReadingViewModel(
         sources: List<TafsirSource>,
     ): TafsirPage? {
         val keys = log.loadOrNull("page $number") { tafsirPageAyahs(mushaf.page(number)) } ?: return null
+        // The study of an ayah is read for its إعراب and أسباب النزول only, and brings the Quran text with it;
+        // without it the Quran text comes in one query a surah.
+        val readsStudy = TafsirSource.Irab in sources || TafsirSource.Nozool in sources
+        val texts = if (readsStudy) emptyMap() else ayahTexts(keys)
         val books = sources.filterIsInstance<TafsirSource.Book>()
         // Only the chosen books: the others' texts (up to 170k characters an ayah) would be read and thrown away.
         val bundled = books.filter { it.book.id > 0 }.mapTo(HashSet()) { it.book.id }
         val downloaded = books.filter { it.book.id < 0 }.mapTo(HashSet()) { it.book.slug }
         val ayahs =
             keys.map { key ->
-                val study = log.loadOrNull("study of $key") { studyRepository.ayah(key) }
+                val study = if (readsStudy) log.loadOrNull("study of $key") { studyRepository.ayah(key) } else null
                 val entries =
                     buildList {
                         if (bundled.isNotEmpty()) {
@@ -234,8 +278,19 @@ internal class TafsirReadingViewModel(
                                 }
                         }
                     }
-                TafsirPageAyah(key, study?.textUthmani, tafsirTexts(sources, study, entries))
+                TafsirPageAyah(key, study?.textUthmani ?: texts[key], tafsirTexts(sources, study, entries))
             }
         return TafsirPage(number, ayahs)
     }
+
+    /** The Uthmani texts of [keys], one query for the ayahs of each surah; an ayah not read is left out. */
+    private suspend fun ayahTexts(keys: List<AyahKey>): Map<AyahKey, String> =
+        buildMap {
+            keys.groupBy { it.surah }.forEach { (surah, ayahs) ->
+                val range = ayahs.minOf { it.ayah }..ayahs.maxOf { it.ayah }
+                log
+                    .loadOrNull("texts of $surah:$range") { studyRepository.ayahTexts(surah, range) }
+                    ?.forEach { put(it.key, it.uthmani) }
+            }
+        }
 }

@@ -112,16 +112,16 @@ private val anchorSaver =
 internal fun rememberReaderPosition(
     startPage: Int,
     verticalScroll: Boolean,
-    tafsirMode: Boolean,
+    textPages: Boolean,
     practicing: Boolean,
     onSettle: (Int) -> Unit,
 ): ReaderPosition {
-    val vertical = verticalScroll && !tafsirMode && !practicing
+    val vertical = verticalScroll && !textPages && !practicing
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
     val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
     // Read from the window's shape, so folding, unfolding or turning the device opens the same exact page in the new
     // layout: the position is made again from the anchor, the last page that settled.
-    val spread = fitsSpread(LocalWindowShape.current) && !vertical && !tafsirMode && !practicing
+    val spread = fitsSpread(LocalWindowShape.current) && !vertical && !textPages && !practicing
     val position = remember(vertical, spread) { ReaderPosition(anchor, vertical, pace, spread) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
