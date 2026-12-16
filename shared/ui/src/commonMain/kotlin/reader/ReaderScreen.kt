@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -149,7 +150,8 @@ private fun Reader(
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
                 val docked = practicing || sessions.docked
-                val page = if (docked) pageUnderSearch.padding(dockedBarPadding(practice)) else pageUnderSearch
+                val page =
+                    if (docked) pageUnderSearch.padding(dockedBarPadding(practice, tafsirMode)) else pageUnderSearch
                 Box(page.fadesInOn(tafsirMode)) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
@@ -288,15 +290,22 @@ private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
 private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
- * Room under the page for a bar that never hides: the controls of a running session. The
- * top is free: the page sits where it sits while reading, and only shrinks if the bar would cover it. The
- * memorization has rows above and below the page ([practicePadding]).
+ * Room around the page for a bar that never hides: the controls of a running session below it, and the status bar
+ * above it. The page is centred in the height it gets, so once the bar takes the bottom its top would climb to the
+ * edge of the screen, under the notch or the Dynamic Island and the rounded corners. The tafsir list keeps its own
+ * room under the top bar ([readerContentPadding]). The memorization has rows above and below the page
+ * ([practicePadding]).
  */
 @Composable
-private fun dockedBarPadding(practice: Memorization?): PaddingValues {
+private fun dockedBarPadding(
+    practice: Memorization?,
+    tafsir: Boolean,
+): PaddingValues {
     if (practice != null) return practicePadding(practice)
-    val bottom = with(LocalDensity.current) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return PaddingValues(bottom = bottom + sessionBarHeight() + FloatingBarMargin)
+    val density = LocalDensity.current
+    val top = if (tafsir) 0.dp else with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
+    val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    return PaddingValues(top = top, bottom = bottom + sessionBarHeight() + FloatingBarMargin)
 }
 
 /** Koin bindings of the reader feature. */

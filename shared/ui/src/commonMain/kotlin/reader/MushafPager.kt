@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
@@ -26,7 +27,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
@@ -75,6 +78,7 @@ internal fun MushafPager(
     // recompose the pager.
     LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
+    val margin = cutoutSide
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val content: @Composable (Int) -> Unit = { index ->
             val number = index + 1
@@ -109,7 +113,11 @@ internal fun MushafPager(
                 beyondViewportPageCount = 1,
                 key = { it },
             ) { index ->
-                if (position.spread) FacingPages(onTap) { side -> content(index * 2 + side) } else content(index)
+                if (position.spread) {
+                    FacingPages(margin, onTap) { side -> content(index * 2 + side) }
+                } else {
+                    SideMargins(margin, onTap) { content(index) }
+                }
             }
         } else {
             BoxWithConstraints(modifier.fillMaxSize()) {
@@ -119,7 +127,7 @@ internal fun MushafPager(
                 val window = remember { LazyLayoutCacheWindow(aheadFraction = 1f, behindFraction = 1f) }
                 LazyColumn(state = list, modifier = Modifier.fillMaxSize(), cacheWindow = window) {
                     items(Mushaf.PAGE_COUNT) { index ->
-                        Box(Modifier.fillMaxWidth().height(pageHeight)) { content(index) }
+                        SideMargins(margin, onTap, Modifier.fillMaxWidth().height(pageHeight)) { content(index) }
                     }
                 }
             }
@@ -130,17 +138,36 @@ internal fun MushafPager(
 private const val PAGE_ASPECT_RATIO = 1.85f
 
 /**
+ * One page, kept [margin] away from the left and the right edge ([cutoutSide]). The margins belong to the pager's
+ * item, not around the pager, so a swipe that starts there still turns the page and a tap there still toggles the
+ * bars.
+ */
+@Composable
+private fun SideMargins(
+    margin: Dp,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val currentOnTap by rememberUpdatedState(onTap)
+    // The page takes its own taps first; only those in the margins reach this one.
+    val taps = if (margin > 0.dp) Modifier.pointerInput(Unit) { detectTapGestures { currentOnTap() } } else Modifier
+    Box(modifier.fillMaxSize().then(taps).padding(horizontal = margin)) { content() }
+}
+
+/**
  * An open mushaf: both pages meet at the spine, and the rest of a wide window stays empty at the outer edges, where
  * a tap still toggles the bars. Laid out right to left, so side 0, the odd page, is on the right.
  */
 @Composable
 private fun FacingPages(
+    margin: Dp,
     onTap: () -> Unit,
     page: @Composable (side: Int) -> Unit,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
     BoxWithConstraints(
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } },
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } }.padding(horizontal = margin),
         contentAlignment = Alignment.Center,
     ) {
         val width = minOf(maxWidth / 2, maxHeight * SPREAD_PAGE_RATIO)
