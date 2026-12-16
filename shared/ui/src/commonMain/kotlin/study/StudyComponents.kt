@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.sheetWindowInsets
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 
@@ -64,6 +66,8 @@ internal fun StudySheet(
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
         dragHandle = null,
+        // Material keeps the content clear of the top and the bottom only; a narrow window also needs the sides.
+        contentWindowInsets = { sheetWindowInsets() },
     ) {
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
         Column(Modifier.nestedScroll(bodyFling), content = content)

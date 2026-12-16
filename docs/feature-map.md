@@ -87,6 +87,11 @@ progress ring and Arabic percentage show determinate progress.
 - **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, reading and tajweed show two
   pages that meet at the spine, the odd page on the right. A swipe turns the pair. The index, search and the slider
   still open an exact page, beside its neighbour. Portrait, «عمودية», tafsir and memorization show one page.
+- **iPhone Duo (iOS).** Folded, the cover screen (466 × 678 pt) has its sensor housing and status bar down the right
+  edge, beside the content. The bars, the page, the index, search, the sheets and the tafsir screens keep left of
+  it, and every button of the top bar, «الفهرس» included, can be tapped. The page keeps its width there rather
+  than its centre. Unfolded, the inner screen (951 × 669 pt) shows facing pages with the spine on the fold. Neither
+  screen moves the page when the bars, and with them the status bar, come and go.
 - **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar starts it from either direction in reading and
   tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
   foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next

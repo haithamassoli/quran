@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
+import com.haithamassoli.aywabayan.ui.designsystem.aboveContent
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
@@ -145,7 +146,7 @@ private fun TafsirBody(
     val styles = rememberStudyTextStyles()
     LazyColumn(
         // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
-        modifier = Modifier.padding(top = padding.calculateTopPadding()),
+        modifier = Modifier.padding(padding.aboveContent()),
         contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
     ) {
         // The 16 dp between items is padding on the items, not the list's spacing, which would also open gaps

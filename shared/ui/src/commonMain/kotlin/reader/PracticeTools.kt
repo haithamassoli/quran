@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
+import com.haithamassoli.aywabayan.ui.designsystem.sheetWindowInsets
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
@@ -36,6 +38,7 @@ internal fun PracticeSheet(
     ModalBottomSheet(
         onDismissRequest = close,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        contentWindowInsets = { sheetWindowInsets() },
     ) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp),

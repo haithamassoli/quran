@@ -3,7 +3,10 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +42,13 @@ internal actual val WindowInsets.Companion.stableStatusBars: WindowInsets
 @OptIn(ExperimentalLayoutApi::class)
 internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets
     @Composable get() = WindowInsets.navigationBarsIgnoringVisibility
+
+/**
+ * The cutout is the hardware's part of the sides. The navigation bar, which a landscape phone may put at a side, is
+ * left out: it hides with the reader's bars, and the page would move when it came back.
+ */
+internal actual val WindowInsets.Companion.screenSides: WindowInsets
+    @Composable get() = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
 
 @Composable
 internal actual fun KeepScreenAwake() {

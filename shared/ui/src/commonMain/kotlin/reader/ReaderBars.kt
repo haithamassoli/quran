@@ -76,6 +76,9 @@ internal fun ReaderTopBar(
                         .background(AyWaBayanThemeTokens.colors.quranBars)
                         .consumeTaps()
                         .windowInsetsPadding(WindowInsets.stableStatusBars)
+                        // The background runs to the edges; the buttons keep clear of a notch or a sensor housing
+                        // at a side, where the index would sit under the iPhone Duo's status bar.
+                        .windowInsetsPadding(WindowInsets.screenSides)
                         .height(BarHeight)
                         .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

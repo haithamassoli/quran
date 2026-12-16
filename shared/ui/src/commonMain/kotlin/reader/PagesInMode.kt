@@ -8,6 +8,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
@@ -86,16 +87,22 @@ internal fun PagesInMode(
 
 /**
  * Room above and below the tafsir list for the bars, which stay over it: the status bar and the top bar, the
- * bottom bar and the navigation bar, and a gap so the last card does not touch the bar. At the sides, room for a
- * notch or a Dynamic Island in landscape ([cutoutSide]).
+ * bottom bar and the navigation bar, and a gap so the last card does not touch the bar. At the sides, the page's
+ * room for a notch, a Dynamic Island or a sensor housing ([pageSides]).
  */
 @Composable
 private fun readerContentPadding(): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    val side = cutoutSide
-    return PaddingValues(start = side, top = top + BarHeight, end = side, bottom = bottom + BarHeight + 16.dp)
+    val sides = pageSides
+    val direction = LocalLayoutDirection.current
+    return PaddingValues.Absolute(
+        left = sides.calculateLeftPadding(direction),
+        top = top + BarHeight,
+        right = sides.calculateRightPadding(direction),
+        bottom = bottom + BarHeight + 16.dp,
+    )
 }
 
 /**

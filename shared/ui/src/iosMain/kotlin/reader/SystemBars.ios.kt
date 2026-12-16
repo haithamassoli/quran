@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.haithamassoli.aywabayan.ui.designsystem.safeSides
 
 /**
  * Carries [SystemBarsVisibilityEffect] to the iOS app shell. UIKit hides the status bar and the home indicator
@@ -34,6 +35,11 @@ import androidx.compose.ui.unit.LayoutDirection
  * to them. With a Dynamic Island the safe area keeps its height (62 pt at the top on an iPhone 18 Pro, shown or
  * hidden) and holding it changes nothing.
  *
+ * [screenSides] are held the same way, on their own, so that sides which come back otherwise than they left never
+ * keep the bars' insets held. On the iPhone Duo's inner screen the status bar sits in the top right corner and the
+ * safe area keeps 84 pt at the right only while it shows; on its cover screen the sensor housing keeps the same
+ * 84 pt whether the bar shows or not.
+ *
  * @param onVisibilityChange called on the main thread with `false` when the reader goes full screen and `true`
  *   when it comes back or leaves the composition, only when the visibility changes.
  */
@@ -42,8 +48,10 @@ internal class SystemBarsHost(
 ) {
     private var visible by mutableStateOf(true)
     private var holding by mutableStateOf(false)
+    private var holdingSides by mutableStateOf(false)
     private var shownStatusBars by mutableStateOf(WindowInsets(0, 0, 0, 0))
     private var shownNavigationBars by mutableStateOf(WindowInsets(0, 0, 0, 0))
+    private var shownSides by mutableStateOf(WindowInsets(0, 0, 0, 0))
     private var windowSize: IntSize? = null
 
     /** The status bar insets to keep at least, while the bars are hidden or coming back. */
@@ -52,10 +60,16 @@ internal class SystemBarsHost(
     /** The home indicator insets to keep at least; see [heldStatusBars]. */
     val heldNavigationBars: WindowInsets? get() = if (holding) shownNavigationBars else null
 
+    /** The side insets to keep at least; see [heldStatusBars]. */
+    val heldSides: WindowInsets? get() = if (holdingSides) shownSides else null
+
     fun setVisible(visible: Boolean) {
         if (visible == this.visible) return
         this.visible = visible
-        if (!visible) holding = true
+        if (!visible) {
+            holding = true
+            holdingSides = true
+        }
         onVisibilityChange(visible)
     }
 
@@ -79,6 +93,7 @@ internal class SystemBarsHost(
         val windowSize = LocalWindowInfo.current.containerSize
         val statusBars = WindowInsets.statusBars.frozen(density, layoutDirection)
         val navigationBars = WindowInsets.navigationBars.frozen(density, layoutDirection)
+        val sides = WindowInsets.safeSides.frozen(density, layoutDirection)
         val visible = visible
         SideEffect {
             // A rotation or a resize changes the insets for good, over several frames, so the held ones no longer
@@ -86,16 +101,19 @@ internal class SystemBarsHost(
             if (windowSize != this.windowSize) {
                 this.windowSize = windowSize
                 holding = false
+                holdingSides = false
             }
             if (holding && visible && statusBars.covers(shownStatusBars, density, layoutDirection) &&
                 navigationBars.covers(shownNavigationBars, density, layoutDirection)
             ) {
                 holding = false
             }
+            if (holdingSides && visible && sides.covers(shownSides, density, layoutDirection)) holdingSides = false
             if (!holding) {
                 shownStatusBars = statusBars
                 shownNavigationBars = navigationBars
             }
+            if (!holdingSides) shownSides = sides
         }
     }
 }
@@ -147,6 +165,12 @@ internal actual val WindowInsets.Companion.stableNavigationBars: WindowInsets
     @Composable get() {
         val insets = WindowInsets.navigationBars
         return LocalSystemBarsHost.current?.heldNavigationBars?.let(insets::union) ?: insets
+    }
+
+internal actual val WindowInsets.Companion.screenSides: WindowInsets
+    @Composable get() {
+        val insets = WindowInsets.safeSides
+        return LocalSystemBarsHost.current?.heldSides?.let(insets::union) ?: insets
     }
 
 @Composable

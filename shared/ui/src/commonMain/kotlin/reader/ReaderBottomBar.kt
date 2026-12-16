@@ -112,6 +112,7 @@ internal fun ReaderBottomBar(
             Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.stableNavigationBars)
+                .windowInsetsPadding(WindowInsets.screenSides)
                 .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = FloatingBarMargin),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

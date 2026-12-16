@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.safeSides
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -161,6 +162,8 @@ private fun SearchField(
                 .fillMaxWidth()
                 .background(colors.groupedBackground)
                 .windowInsetsPadding(WindowInsets.statusBars)
+                // A sensor housing or a notch at a side (the iPhone Duo's cover screen, a phone on its side).
+                .windowInsetsPadding(WindowInsets.safeSides)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics {

@@ -1,8 +1,12 @@
 package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -17,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.ui.designsystem.safeSides
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
@@ -56,7 +61,12 @@ internal fun IndexTabs(
     val background = AyWaBayanThemeTokens.colors.groupedBackground
     PrimaryTabRow(
         selectedTabIndex = selected.ordinal,
-        modifier = Modifier.background(background).statusBarsPadding(),
+        modifier =
+            Modifier
+                .background(
+                    background,
+                ).statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.safeSides.only(WindowInsetsSides.Right)),
         containerColor = background,
         contentColor = scheme.primary,
     ) {

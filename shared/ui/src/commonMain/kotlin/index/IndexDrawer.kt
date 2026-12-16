@@ -3,9 +3,13 @@ package com.haithamassoli.aywabayan.ui.index
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
+import com.haithamassoli.aywabayan.ui.designsystem.safeSides
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -61,6 +66,8 @@ fun IndexDrawerContent(
                     .weight(1f)
                     .fillMaxWidth()
                     .navigationBarsPadding()
+                    // The drawer reaches only the right edge, where the iPhone Duo's cover screen has its sensor housing.
+                    .windowInsetsPadding(WindowInsets.safeSides.only(WindowInsetsSides.Right))
                     .fadesInOn(tab),
         ) {
             when (tab) {

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +28,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
@@ -78,7 +78,7 @@ internal fun MushafPager(
     // recompose the pager.
     LaunchedEffect(images, position.spread) { images.keepSpreads(position.spread) }
     val firstPage = remember(position) { Snapshot.withoutReadObservation { position.currentPage } + 1 }
-    val margin = cutoutSide
+    val margin = pageSides
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         val content: @Composable (Int) -> Unit = { index ->
             val number = index + 1
@@ -138,21 +138,23 @@ internal fun MushafPager(
 private const val PAGE_ASPECT_RATIO = 1.85f
 
 /**
- * One page, kept [margin] away from the left and the right edge ([cutoutSide]). The margins belong to the pager's
+ * One page, kept [margin] away from the left and the right edge ([pageSides]). The margins belong to the pager's
  * item, not around the pager, so a swipe that starts there still turns the page and a tap there still toggles the
  * bars.
  */
 @Composable
 private fun SideMargins(
-    margin: Dp,
+    margin: PaddingValues,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
+    val direction = LocalLayoutDirection.current
+    val hasMargin = margin.calculateLeftPadding(direction) > 0.dp || margin.calculateRightPadding(direction) > 0.dp
     // The page takes its own taps first; only those in the margins reach this one.
-    val taps = if (margin > 0.dp) Modifier.pointerInput(Unit) { detectTapGestures { currentOnTap() } } else Modifier
-    Box(modifier.fillMaxSize().then(taps).padding(horizontal = margin)) { content() }
+    val taps = if (hasMargin) Modifier.pointerInput(Unit) { detectTapGestures { currentOnTap() } } else Modifier
+    Box(modifier.fillMaxSize().then(taps).padding(margin)) { content() }
 }
 
 /**
@@ -161,13 +163,13 @@ private fun SideMargins(
  */
 @Composable
 private fun FacingPages(
-    margin: Dp,
+    margin: PaddingValues,
     onTap: () -> Unit,
     page: @Composable (side: Int) -> Unit,
 ) {
     val currentOnTap by rememberUpdatedState(onTap)
     BoxWithConstraints(
-        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } }.padding(horizontal = margin),
+        Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { currentOnTap() } }.padding(margin),
         contentAlignment = Alignment.Center,
     ) {
         val width = minOf(maxWidth / 2, maxHeight * SPREAD_PAGE_RATIO)

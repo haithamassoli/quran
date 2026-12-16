@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
+import com.haithamassoli.aywabayan.ui.designsystem.safeSides
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -79,7 +80,11 @@ internal fun ResultList(
             key(selected) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
+                    contentPadding =
+                        WindowInsets.navigationBars
+                            .union(WindowInsets.ime)
+                            .union(WindowInsets.safeSides)
+                            .asPaddingValues(),
                 ) {
                     sections.forEach {
                         if (selected == null || it.kind == selected) section(it, hafs, onOpen)

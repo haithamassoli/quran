@@ -1,11 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * Shows or hides the status and navigation bars together with the reader's own bars, so the page is read
@@ -30,19 +30,41 @@ internal expect val WindowInsets.Companion.stableNavigationBars: WindowInsets
 internal expect fun KeepScreenAwake()
 
 /**
- * How far the page keeps from the left and the right edge: the width of a notch or a Dynamic Island on its side, in
- * landscape, where the page is nearly as wide as the screen and would run its lines under it. Zero in portrait,
- * where the cutout is at the top. Only the side that has the cutout reports it, so both sides take it and the page
- * stays centred.
+ * The parts of the left and the right edge that the hardware covers: a notch or a Dynamic Island in landscape, or
+ * the sensor housing that runs down the right edge of the iPhone Duo's cover screen in portrait, where the status
+ * bar sits beside the content rather than above it. Like [stableStatusBars], it keeps its value while the reader
+ * hides the system bars, so neither the page nor the bars move when they come and go.
  *
- * The pages keep this margin inside the pager rather than around it, so a swipe that starts there still turns the
- * page.
+ * Only these sides, never the top or the bottom: the bars add [stableStatusBars] and [stableNavigationBars] for
+ * those.
  */
-internal val cutoutSide: Dp
+internal expect val WindowInsets.Companion.screenSides: WindowInsets
+    @Composable get
+
+/**
+ * How far the page keeps from the left and the right edge ([screenSides]), so that its lines never run under a
+ * notch, a Dynamic Island or a sensor housing.
+ *
+ * In a landscape window both sides take the wider of the two, so the page stays centred: it is nearly as wide as
+ * the screen there, and a pair of facing pages keeps its spine on the middle of the screen, on the fold of an
+ * unfolded phone. In a portrait window the page is as wide as the window allows, so each side keeps only its own
+ * inset: doubling the 84 pt housing of the iPhone Duo's cover screen would take away a fifth of the page's width.
+ *
+ * The pages keep these margins inside the pager rather than around it, so a swipe that starts there still turns
+ * the page.
+ */
+internal val pageSides: PaddingValues
     @Composable get() {
-        val cutout = WindowInsets.displayCutout
-        val direction = LocalLayoutDirection.current
+        val sides = WindowInsets.screenSides
+        val window = LocalWindowInfo.current.containerDpSize
         return with(LocalDensity.current) {
-            maxOf(cutout.getLeft(this, direction), cutout.getRight(this, direction)).toDp()
+            val left = sides.getLeft(this, LayoutDirection.Ltr).toDp()
+            val right = sides.getRight(this, LayoutDirection.Ltr).toDp()
+            if (window.height > window.width) {
+                PaddingValues.Absolute(left = left, right = right)
+            } else {
+                val side = maxOf(left, right)
+                PaddingValues.Absolute(left = side, right = side)
+            }
         }
     }

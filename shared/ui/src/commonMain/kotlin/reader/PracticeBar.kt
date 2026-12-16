@@ -161,6 +161,7 @@ internal fun PracticeTopRow(
             .fillMaxWidth()
             .consumeTaps()
             .windowInsetsPadding(WindowInsets.stableStatusBars)
+            .windowInsetsPadding(WindowInsets.screenSides)
             .height(practiceTopHeight())
             .padding(horizontal = 12.dp, vertical = PracticeTopPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -279,6 +280,7 @@ internal fun PracticeBar(
             .fillMaxWidth()
             .consumeTaps()
             .windowInsetsPadding(WindowInsets.stableNavigationBars)
+            .windowInsetsPadding(WindowInsets.screenSides)
             .padding(start = FloatingBarMargin, end = FloatingBarMargin, bottom = FloatingBarMargin),
         verticalArrangement = Arrangement.spacedBy(PracticeRowGap),
     ) {
