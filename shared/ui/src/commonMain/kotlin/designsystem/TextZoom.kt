@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -288,7 +289,11 @@ internal fun Modifier.textZoomPreview(zoom: TextZoom): Modifier =
             transformOrigin = TransformOrigin(pivot.x / size.width, pivot.y / size.height)
         }
         clip = scale != 1f
+        compositingStrategy = if (scale != 1f) TextZoomPreviewCompositing else CompositingStrategy.Auto
     }
+
+/** How the preview's layer is drawn while it is scaled: as cheaply as each platform's renderer allows. */
+internal expect val TextZoomPreviewCompositing: CompositingStrategy
 
 /**
  * Keeps the line under the fingers in place while a pinch lays the text of [listState] out larger or smaller: before
