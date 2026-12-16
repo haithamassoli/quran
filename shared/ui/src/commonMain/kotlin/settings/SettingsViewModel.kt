@@ -25,7 +25,7 @@ class SettingsViewModel(
     val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
 
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
-    val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(true)
+    val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(false)
 
     val volumeButtons = settingsRepository.volumeButtons.asState(true)
 
