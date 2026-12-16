@@ -66,23 +66,22 @@ final class FoldReportingController: UIViewController {
         view.addSubview(content.view)
         content.didMove(toParent: self)
     }
-
-    // The child decides how the status bar and the home indicator look, as it did when it was the root.
-    override var childForStatusBarStyle: UIViewController? { content }
-    override var childForStatusBarHidden: UIViewController? { content }
-    override var childForHomeIndicatorAutoHidden: UIViewController? { content }
 }
 
 private final class FoldReportingView: UIView {
     private var reported: CGRect?
     private var reportedHalfOpen = false
+    // The Kotlin side outlives this view: a scene rebuilt in the same process must replace what an earlier view told
+    // it, even when this one sees no fold.
+    private var reportedOnce = false
 
     override func layoutSubviews() {
         super.layoutSubviews()
         guard #available(iOS 27.1, *) else { return }
         let fold = reservedRegions(kind: .division, options: .includeInactive).first
         if let fold {
-            guard fold.frame != reported || fold.isActive != reportedHalfOpen else { return }
+            guard !reportedOnce || fold.frame != reported || fold.isActive != reportedHalfOpen else { return }
+            reportedOnce = true
             reported = fold.frame
             reportedHalfOpen = fold.isActive
             MainViewControllerKt.reportFold(
@@ -92,8 +91,8 @@ private final class FoldReportingView: UIView {
                 height: fold.frame.height,
                 halfOpen: fold.isActive
             )
-        } else if reported != nil {
-            // The Kotlin side starts with no fold, so only a fold that went away is reported.
+        } else if !reportedOnce || reported != nil {
+            reportedOnce = true
             reported = nil
             MainViewControllerKt.reportNoFold()
         }
