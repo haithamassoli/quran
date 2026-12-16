@@ -40,6 +40,15 @@ interface ReaderNavigationSettings {
 
     suspend fun setVerticalScroll(enabled: Boolean)
 
+    /**
+     * Two facing pages in a landscape window too low for the full spread, a phone on its side: smaller text, the
+     * whole pair at a glance. Off keeps one page, wide and scrolling. Windows large enough for the full spread show
+     * two pages whatever this says.
+     */
+    val compactSpread: Flow<Boolean>
+
+    suspend fun setCompactSpread(enabled: Boolean)
+
     /** The reader has hidden the bars with a tap, so they know how to bring them back. */
     val barsIntroduced: Flow<Boolean>
 

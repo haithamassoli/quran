@@ -33,6 +33,12 @@ class DataStoreSettingsRepositoryTest {
             repository.setVerticalScroll(false)
             assertEquals(false, DataStoreSettingsRepository(store).verticalScroll.first())
 
+            assertEquals(false, repository.compactSpread.first())
+            repository.setCompactSpread(true)
+            assertEquals(true, DataStoreSettingsRepository(store).compactSpread.first())
+            repository.setCompactSpread(false)
+            assertEquals(false, DataStoreSettingsRepository(store).compactSpread.first())
+
             assertEquals(false, repository.barsIntroduced.first())
             repository.introduceBars()
             assertEquals(true, DataStoreSettingsRepository(store).barsIntroduced.first())
