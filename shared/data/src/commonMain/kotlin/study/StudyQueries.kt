@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteStatement
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.SurahStatistics
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
@@ -163,3 +164,17 @@ internal fun SQLiteConnection.loadTafsirTexts(
 /** The uthmani text of [key] from quran-core.db, which is where the ayah texts live. */
 internal fun SQLiteConnection.loadAyahText(key: AyahKey): String? =
     queryFirst("SELECT text_uthmani FROM ayah WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) { getText(0) }
+
+/** The uthmani and imla'i texts of the ayahs [ayahs] of [surah] from quran-core.db, in order. */
+internal fun SQLiteConnection.loadAyahTexts(
+    surah: Int,
+    ayahs: IntRange,
+): List<AyahTexts> =
+    query(
+        "SELECT ayah, text_uthmani, text_imlaei FROM ayah WHERE surah = ? AND ayah BETWEEN ? AND ? ORDER BY ayah",
+        {
+            bindInt(1, surah)
+            bindInt(2, ayahs.first)
+            bindInt(3, ayahs.last)
+        },
+    ) { AyahTexts(AyahKey(surah, getInt(0)), uthmani = getText(1), imlaei = getText(2)) }

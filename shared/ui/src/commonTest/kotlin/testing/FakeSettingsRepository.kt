@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.testing
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.SharePreferences
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,12 @@ internal class FakeSettingsRepository(
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         memorization.value = transform(memorization.value)
+    }
+
+    override val sharing = MutableStateFlow(SharePreferences())
+
+    override suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences) {
+        sharing.value = transform(sharing.value)
     }
 
     private val state = MutableStateFlow(initial)

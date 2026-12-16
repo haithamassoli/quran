@@ -43,6 +43,8 @@
 	<true/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>يُنشئ التطبيق منبّهًا عند دخول وقت الصلاة ليُسمع الأذان ولو كان الهاتف صامتًا.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>يحفظ التطبيق صور الآيات التي تختار حفظها في مكتبة الصور، ولا يطّلع على صورك.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>

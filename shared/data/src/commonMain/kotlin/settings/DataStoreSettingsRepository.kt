@@ -65,6 +65,13 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val sharing: Flow<SharePreferences> =
+        preferences.map { it[SHARING] }.distinctUntilChanged().map(::decodeSharing)
+
+    override suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences) {
+        dataStore.edit { it[SHARING] = practiceJson.encodeToString(transform(decodeSharing(it[SHARING]))) }
+    }
+
     override val themeMode: Flow<ThemeMode> =
         preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
 
@@ -138,6 +145,7 @@ internal class DataStoreSettingsRepository(
         val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
         val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
         val MEMORIZATION = stringPreferencesKey("memorization")
+        val SHARING = stringPreferencesKey("sharing")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
@@ -186,7 +194,8 @@ private class DataStoreNavigationSettings(
     }
 }
 
-// Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them.
+// Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them, and the share
+// choices read with it keep the rest when a field is retired.
 private val practiceJson = Json { ignoreUnknownKeys = true }
 
 private fun decodePractice(encoded: String?): MemorizationPreferences =
@@ -194,6 +203,14 @@ private fun decodePractice(encoded: String?): MemorizationPreferences =
         encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
     } catch (_: SerializationException) {
         MemorizationPreferences()
+    }
+
+// A choice a later version drops or renames falls back to the defaults rather than failing.
+private fun decodeSharing(encoded: String?): SharePreferences =
+    try {
+        encoded?.let { practiceJson.decodeFromString<SharePreferences>(it) } ?: SharePreferences()
+    } catch (_: SerializationException) {
+        SharePreferences()
     }
 
 private fun legacyAwake(encoded: String?): Boolean =

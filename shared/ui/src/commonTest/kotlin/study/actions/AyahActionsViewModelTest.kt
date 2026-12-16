@@ -40,12 +40,11 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
     ) = AyahActionsViewModel(ayah, study, mushaf, bookmarks, logger)
 
     @Test
-    fun loadsTheTextAndTheFirstTafsir() =
+    fun loadsTheFirstTafsir() =
         runTest {
             val state = viewModel().state.value
 
             assertEquals(ayah, state.ayah)
-            assertEquals(TEXT, state.ayahText)
             assertEquals("mokhtasar text", state.tafsirPreview?.text)
             assertEquals(1, state.tafsirPreview?.book?.id)
         }
@@ -126,7 +125,6 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
             val study = FakeStudyRepository(failure = IllegalStateException("pack missing"))
             val state = viewModel(study = study).state.value
 
-            assertNull(state.ayahText)
             assertNull(state.tafsirPreview)
         }
 

@@ -39,6 +39,32 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun shareChoicesSurviveReopeningAndAnUnknownChoiceFallsBackToTheDefaults() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(SharePreferences(), repository.sharing.first())
+            repository.updateSharing {
+                it.copy(
+                    format = ShareFormat.TEXT,
+                    script = ShareScript.PARTIAL,
+                    tafsir = "saadi",
+                )
+            }
+            repository.updateSharing { it.copy(showAppName = false) }
+            assertEquals(
+                SharePreferences(ShareFormat.TEXT, ShareScript.PARTIAL, "saadi", showAppName = false),
+                DataStoreSettingsRepository(store).sharing.first(),
+            )
+
+            val unknown = preferencesOf(stringPreferencesKey("sharing") to """{"format":"VIDEO"}""")
+            assertEquals(
+                SharePreferences(),
+                DataStoreSettingsRepository(InMemoryPreferencesDataStore(unknown)).sharing.first(),
+            )
+        }
+
+    @Test
     fun practiceSettingsAndMarksSurviveReopening() =
         runTest {
             val store = InMemoryPreferencesDataStore()

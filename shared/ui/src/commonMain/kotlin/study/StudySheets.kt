@@ -8,6 +8,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -20,13 +23,15 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
-import com.haithamassoli.aywabayan.ui.study.actions.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
 import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
+import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
+import com.haithamassoli.aywabayan.ui.study.share.AyahShareViewModel
+import com.haithamassoli.aywabayan.ui.study.share.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
@@ -47,6 +52,7 @@ import org.koin.dsl.module
 /**
  * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧» with the share
  * action, the bookmark card (الفواصل), and the «المكتبة — التفسير ومعاني الكلمات» card opening [onOpenTafsir].
+ * The share action turns the sheet into the share page ([AyahSharePage]), with a back arrow to these actions.
  * Placing or removing a bookmark closes the sheet, so the reader sees the ayah take the bookmark's colour.
  *
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
@@ -58,18 +64,21 @@ fun AyahActionsSheet(
     onOpenTafsir: (AyahKey) -> Unit,
     onListen: ((AyahKey) -> Unit)? = null,
 ) {
-    val viewModel =
-        koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = rememberSheetViewModelStoreOwner(ayah)) {
-            parametersOf(ayah)
-        }
+    val owner = rememberSheetViewModelStoreOwner(ayah)
+    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val share = rememberTextSharer()
+    val shareText = rememberTextSharer()
+    var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
     StudySheet(onDismiss = onDismiss) {
+        if (sharing) {
+            AyahSharePage(ayah = ayah, owner = owner, shareText = shareText, onBack = { sharing = false })
+            return@StudySheet
+        }
         AyahActionsContent(
             state = state,
             onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
             onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
-            onShare = share,
+            onShare = { sharing = true },
             onListen =
                 onListen?.let { listen ->
                     {
@@ -241,6 +250,17 @@ val studyModule: Module =
                 studyRepository = get(),
                 mushafRepository = get(),
                 bookmarkRepository = get(),
+                logger = get(),
+            )
+        }
+        viewModel { (ayah: AyahKey) ->
+            AyahShareViewModel(
+                ayah = ayah,
+                studyRepository = get(),
+                mushafRepository = get(),
+                downloadedTafsirRepository = get(),
+                settings = get(),
+                tafsirChoices = get(),
                 logger = get(),
             )
         }

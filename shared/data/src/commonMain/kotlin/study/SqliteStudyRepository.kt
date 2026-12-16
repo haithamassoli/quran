@@ -4,6 +4,7 @@ import androidx.sqlite.SQLiteConnection
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
@@ -40,6 +41,11 @@ internal class SqliteStudyRepository(
             tajweedNotes = texts?.tajweedNotes,
         )
     }
+
+    override suspend fun ayahTexts(
+        surah: Int,
+        ayahs: IntRange,
+    ): List<AyahTexts> = if (ayahs.isEmpty()) emptyList() else core.read { it.loadAyahTexts(surah, ayahs) }
 
     override suspend fun tafsirBooks(): List<TafsirBook> = study.read { it.cachedBooks() }
 

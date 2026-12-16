@@ -30,8 +30,6 @@ internal data class AyahActionsUiState(
     val ayah: AyahKey,
     /** Every bookmark (الفواصل) and the ayah it marks; `null` while they load. */
     val bookmarks: List<BookmarkSlot>? = null,
-    /** Uthmani text; sharing is possible once it is known. */
-    val ayahText: String? = null,
     /** The first tafsir of the ayah (المختصر), previewed under the library row. */
     val tafsirPreview: TafsirEntry? = null,
 )
@@ -64,11 +62,6 @@ internal class AyahActionsViewModel(
             .stateIn(viewModelScope, SharingStarted.Eagerly, loaded.value)
 
     init {
-        // Independent sources: each part shows up as soon as it is read.
-        viewModelScope.launch {
-            val text = log.loadOrNull("text of $ayah") { studyRepository.ayah(ayah) }
-            loaded.update { it.copy(ayahText = text?.textUthmani) }
-        }
         viewModelScope.launch {
             val tafsirs = log.loadOrNull("tafsir of $ayah") { studyRepository.tafsirs(ayah) }
             loaded.update { it.copy(tafsirPreview = tafsirs?.firstOrNull()) }

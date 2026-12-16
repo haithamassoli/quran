@@ -58,7 +58,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The body of [AyahActionsSheet]: header with share, the bookmark card, then the library card.
+ * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, then the
+ * library card.
  *
  * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
@@ -70,7 +71,7 @@ internal fun AyahActionsContent(
     state: AyahActionsUiState,
     onToggleBookmark: (id: Long) -> Unit,
     onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
-    onShare: (String) -> Unit,
+    onShare: () -> Unit,
     onListen: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
 ) {
@@ -160,7 +161,7 @@ private fun QuickBookmarkRows(
 private fun AyahActionsHeader(
     state: AyahActionsUiState,
     onBack: (() -> Unit)?,
-    onShare: (String) -> Unit,
+    onShare: () -> Unit,
 ) {
     val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
@@ -174,10 +175,8 @@ private fun AyahActionsHeader(
             )
         },
         actions = {
-            val text = state.ayahText
             IconButton(
-                onClick = { if (text != null) onShare(ayahShareText(text, state.ayah)) },
-                enabled = text != null,
+                onClick = onShare,
                 shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(
