@@ -7,12 +7,20 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
@@ -31,10 +39,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,8 +53,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -58,18 +71,45 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Whether the search in this state hides the whole page under it. Everything but the scrim of [SearchUiState.Idle]
- * is drawn on opaque backgrounds that fill the screen, the field's bar included, in every theme.
+ * Whether the search in this state hides the whole page under it, so that the reader can skip drawing the page.
+ * Everything but the scrim of [SearchUiState.Idle] is drawn on opaque backgrounds that fill the search's pane, the
+ * field's bar included, in every theme; on one pane that pane is the screen. On two panes ([searchPaneWidth]) the
+ * search keeps to the right one and the page shows beside it in every state.
  */
+internal fun SearchUiState.coversPage(shape: WindowShape): Boolean =
+    searchPaneWidth(shape) == null && this != SearchUiState.Idle
+
+/** The answer of [coversPage] for one pane, kept for the reader until it passes the window's shape. */
+@Deprecated("The search covers the page on one pane only", ReplaceWith("coversPage(shape)"))
 internal val SearchUiState.coversPage: Boolean
     get() = this != SearchUiState.Idle
 
 /**
- * The search over the reader: field on top, results under it.
+ * How wide the search is when it keeps to the right pane of a window of two panes: from the right edge to the
+ * spine, or to the right side of the hinge when the fold is a band, so that nothing of it lies on the fold. `null`
+ * on one pane, where the search fills the screen as it always has. The reader fills the window edge to edge, so
+ * the window's coordinates are the search's.
+ */
+internal fun searchPaneWidth(shape: WindowShape): Dp? {
+    val spine = shape.spine ?: return null
+    val hinge =
+        shape.fold
+            ?.takeIf { it.vertical && it.center == spine }
+            ?.bounds
+            ?.right ?: spine
+    return (shape.size.width - hinge).coerceAtLeast(0.dp)
+}
+
+/**
+ * The search over the reader: field on top, results under it. On a phone it fills the screen. On two panes it is a
+ * pane on the right half, the drawer's side, and the page in the left half stays in sight under a light scrim:
+ * a tap there closes the search, as a tap on the idle scrim does. The page does not take the tap itself, since
+ * turning it or opening a sheet under an open search would leave the search hanging over a page it no longer
+ * belongs to, and the reader has already taken the page out of the accessibility tree.
  *
  * @param state [viewModel]'s state, collected by the caller, which also reads it to know when the search covers
  *   the page ([coversPage]); read through a lambda so that only the search recomposes when it changes.
- * @param onClose the back arrow, the system back gesture (handled by the caller) and a tap on the scrim.
+ * @param onClose the back arrow, the system back gesture (handled by the caller) and a tap on a scrim.
  * @param onOpen a result was chosen: the caller closes the search and opens its page.
  */
 @Composable
@@ -82,21 +122,73 @@ internal fun ReaderSearch(
 ) {
     // The field keeps its own text once shown; this only seeds it with the last query when the search reopens.
     val query by viewModel.query.collectAsStateWithLifecycle()
-
-    // Touches end here: under the search the page would turn, toggle the bars or open a sheet.
-    Column(modifier.fillMaxSize().consumeTouches()) {
-        val current = state()
-        SearchField(
-            hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
-            initialQuery = query,
+    val paneWidth = searchPaneWidth(LocalWindowShape.current)
+    // One tree for one pane and two, the pane always in the same place in it: when a folding phone opens or closes
+    // under an open search, the field keeps its text, its focus and the results their filter.
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (paneWidth != null) {
+            Scrim(
+                contentDescription = stringResource(Res.string.search_close),
+                modifier = Modifier.align(AbsoluteAlignment.TopLeft).width(maxWidth - paneWidth).fillMaxHeight(),
+                color = BesidePageScrim,
+                onClick = onClose,
+            )
+        }
+        SearchPane(
+            query = query,
+            state = state,
             onQueryChange = viewModel::onQueryChange,
-            onClose = onClose,
             onSubmit = {
                 // «أدخل رقم صفحة»: a page number and the keyboard's search key go straight to that page.
                 viewModel.submittedPage()?.let { onOpen(SearchHit.Page(it, surahNames = emptyList())) }
             },
+            onClose = onClose,
+            onOpen = onOpen,
+            sides = if (paneWidth == null) WindowInsetsSides.Horizontal else WindowInsetsSides.Right,
+            modifier =
+                if (paneWidth == null) {
+                    Modifier.fillMaxSize()
+                } else {
+                    Modifier.align(AbsoluteAlignment.TopRight).width(paneWidth).fillMaxHeight()
+                },
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    }
+}
+
+/**
+ * The field and what it found, in the pane the window gives the search.
+ *
+ * @param sides the sides of the pane that reach the screen's edges, padded for a cutout or a navigation bar there,
+ *   as on a phone on its side.
+ */
+@Composable
+private fun SearchPane(
+    query: String,
+    state: () -> SearchUiState,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onClose: () -> Unit,
+    onOpen: (SearchHit) -> Unit,
+    sides: WindowInsetsSides,
+    modifier: Modifier = Modifier,
+) {
+    val edges = WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(sides)
+    val background = AyWaBayanThemeTokens.colors.groupedBackground
+
+    // Touches end here: under the search the page would turn, toggle the bars or open a sheet, and beside a pane
+    // the scrim would close the search.
+    Column(modifier.consumeTouches()) {
+        val current = state()
+        SearchField(
+            hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
+            initialQuery = query,
+            edges = edges,
+            onQueryChange = onQueryChange,
+            onClose = onClose,
+            onSubmit = onSubmit,
+        )
+        val content = Modifier.weight(1f).fillMaxWidth()
+        Box(if (current == SearchUiState.Idle) content else content.paneBackground(background, edges)) {
             when (current) {
                 SearchUiState.Idle -> {
                     Scrim(
@@ -126,14 +218,21 @@ internal fun ReaderSearch(
     }
 }
 
+/** The results' background reaches the screen's edge under a cutout, and the results keep clear of it. */
+private fun Modifier.paneBackground(
+    color: Color,
+    edges: WindowInsets,
+): Modifier = background(color).windowInsetsPadding(edges)
+
 /**
  * The top bar in search mode: back arrow on the right, the field, and a clear button on the left once something
- * is typed. The keyboard opens with it.
+ * is typed. The keyboard opens with it. [edges] are the insets of the screen's sides the bar reaches.
  */
 @Composable
 private fun SearchField(
     initialQuery: String,
     hasResults: Boolean,
+    edges: WindowInsets,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit,
     onSubmit: () -> Unit,
@@ -161,6 +260,7 @@ private fun SearchField(
                 .fillMaxWidth()
                 .background(colors.groupedBackground)
                 .windowInsetsPadding(WindowInsets.statusBars)
+                .windowInsetsPadding(edges)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .focusRequester(focus)
                 .semantics {
@@ -219,6 +319,12 @@ private fun Message(content: @Composable () -> Unit) {
 private fun MessageText(text: String) {
     Text(text = text, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
 }
+
+/**
+ * Beside the search's pane, on the page the reader keeps in sight: lighter than the idle scrim, so that the page
+ * reads through it, and the same as the index drawer's on two panes.
+ */
+private val BesidePageScrim = Color.Black.copy(alpha = 0.16f)
 
 /** Consumes every touch that reaches it, after its children had theirs. */
 private fun Modifier.consumeTouches(): Modifier =
