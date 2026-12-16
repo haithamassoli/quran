@@ -98,6 +98,9 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Every tool of the mode in one sheet: today's plan first, then what trains the memory, what reviews it, what acts
  * on this page, and the settings and the exit at the foot.
+ *
+ * @param besidePanel the panel of two panes already shows today's plan and the training tools ([PracticePanel]);
+ *   the sheet keeps the rest.
  */
 @Composable
 internal fun ToolsSheet(
@@ -105,6 +108,7 @@ internal fun ToolsSheet(
     close: () -> Unit,
     select: (PracticeTool) -> Unit,
     actions: ToolActions,
+    besidePanel: Boolean = false,
 ) {
     // Each entry leaves the sheet for what it opens, as the menu it replaces did.
     val then: (() -> Unit) -> () -> Unit = { action ->
@@ -121,8 +125,10 @@ internal fun ToolsSheet(
             Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
-            TrainSection(weak, select, then(actions.reciteRange))
+            if (!besidePanel) {
+                DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
+                TrainSection(weak, select, then(actions.reciteRange))
+            }
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
             PageSection(practice, then)
             FootButtons(then(actions.settings), then(actions.exit))
@@ -130,11 +136,13 @@ internal fun ToolsSheet(
     }
 }
 
+/** «تدرّب»: four cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
 @Composable
-private fun TrainSection(
+internal fun TrainSection(
     weak: Int,
     select: (PracticeTool) -> Unit,
     reciteRange: () -> Unit,
+    enabled: Boolean = true,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionTitle(Res.string.practice_train)
@@ -144,11 +152,13 @@ private fun TrainSection(
                 Res.string.tools_review,
                 RoundedCornerShape(22.dp, 22.dp, 22.dp, 8.dp),
                 badge = weak,
+                enabled = enabled,
             ) { select(PracticeTool.REVIEW) }
             TrainCard(
                 Res.drawable.ic_check,
                 Res.string.tools_quiz,
                 RoundedCornerShape(22.dp, 22.dp, 8.dp, 22.dp),
+                enabled = enabled,
             ) { select(PracticeTool.QUIZ) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,11 +166,13 @@ private fun TrainSection(
                 Res.drawable.ic_headphones,
                 Res.string.listen_title,
                 RoundedCornerShape(22.dp, 8.dp, 22.dp, 22.dp),
+                enabled = enabled,
             ) { select(PracticeTool.LISTEN) }
             TrainCard(
                 Res.drawable.ic_recite,
                 Res.string.recite_range,
                 RoundedCornerShape(8.dp, 22.dp, 22.dp, 22.dp),
+                enabled = enabled,
                 onClick = reciteRange,
             )
         }
@@ -257,13 +269,15 @@ private fun FootButtons(
 
 /** Today's plan: a ring of the pages done and the next one, or an invitation to start a plan. */
 @Composable
-private fun DailyCard(
+internal fun DailyCard(
     progress: DailyProgress?,
+    enabled: Boolean = true,
     open: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = open,
+        enabled = enabled,
         shape = RoundedCornerShape(24.dp),
         color = scheme.primary,
         contentColor = scheme.onPrimary,
@@ -359,6 +373,7 @@ private fun RowScope.TrainCard(
     label: StringResource,
     shape: Shape,
     badge: Int? = null,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -366,6 +381,7 @@ private fun RowScope.TrainCard(
     val count = badge?.let { countString(it, WeakSpotsForms, it.toArabicIndicDigits()) }
     Surface(
         onClick = onClick,
+        enabled = enabled,
         shape = shape,
         color = if (tinted) scheme.tertiaryContainer else scheme.surfaceContainerLowest,
         contentColor = if (tinted) scheme.onTertiaryContainer else scheme.onSurface,

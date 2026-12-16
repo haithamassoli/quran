@@ -60,6 +60,7 @@ kotlin {
             // Compose Multiplatform 1.13 delegates to Material 3 1.5 on Android. Keep iOS on the JetBrains build.
             implementation(libs.androidx.material3)
             implementation(libs.androidx.tracing)
+            implementation(libs.androidx.window)
             implementation(libs.tilawa.android)
         }
         commonTest.dependencies {

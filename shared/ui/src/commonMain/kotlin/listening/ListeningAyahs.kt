@@ -61,11 +61,15 @@ import com.haithamassoli.aywabayan.ui.resources.listening_unavailable
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Carry the next ayah over from its preview. Never show the old text under a new reference after a seek. */
+/**
+ * Carry the next ayah over from its preview. Never show the old text under a new reference after a seek. A stage that
+ * ends beside a spine instead of at the window's edges also fades at its [sides].
+ */
 @Composable
 internal fun ListeningAyahs(
     state: ListeningState,
     modifier: Modifier = Modifier,
+    sides: Boolean = false,
 ) {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
@@ -83,7 +87,7 @@ internal fun ListeningAyahs(
     }
     AnimatedContent(
         targetState = current,
-        modifier = modifier.fillMaxWidth().withinStage(),
+        modifier = modifier.fillMaxWidth().withinStage(sides),
         transitionSpec = {
             val direction = if (targetState > initialState) 1 else -1
             val enter = slideInVertically(tween(ARRIVAL)) { direction * it / TRAVEL } + fadeIn(tween(ARRIVAL))
@@ -183,23 +187,29 @@ private fun Modifier.readingLight(
 
 /**
  * The stage ends where the header and the controls begin: an ayah sliding in or out, its halo and the shade behind a
- * long one fade out at its edges instead of drawing over the buttons.
+ * long one fade out at its edges instead of drawing over the buttons. Beside a spine the shade would otherwise end in
+ * a hard line along it, so it fades at the [sides] too.
  */
-private fun Modifier.withinStage(): Modifier =
+private fun Modifier.withinStage(sides: Boolean): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
             val edge = (StageEdge.toPx() / size.height).coerceAtMost(EDGE_LIMIT)
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Color.Transparent,
-                    edge to Color.Black,
-                    1 - edge to Color.Black,
-                    1f to Color.Transparent,
-                ),
-                blendMode = BlendMode.DstIn,
-            )
+            drawRect(fade(edge, vertical = true), blendMode = BlendMode.DstIn)
+            if (sides) {
+                val side = (SideEdge.toPx() / size.width).coerceAtMost(EDGE_LIMIT)
+                drawRect(fade(side, vertical = false), blendMode = BlendMode.DstIn)
+            }
         }
+
+/** Clear at both ends of the stage and opaque between [edge] and `1 - edge`, as fractions of its length. */
+private fun fade(
+    edge: Float,
+    vertical: Boolean,
+): Brush {
+    val stops = arrayOf(0f to Color.Transparent, edge to Color.Black, 1 - edge to Color.Black, 1f to Color.Transparent)
+    return if (vertical) Brush.verticalGradient(*stops) else Brush.horizontalGradient(*stops)
+}
 
 /** A quiet mark in the margin shows that more of this ayah is below the fold. */
 private fun Modifier.scrollIndicator(scroll: ScrollState): Modifier =
@@ -237,6 +247,12 @@ private fun Neighbour(
 }
 
 private val StageEdge = 12.dp
+
+/**
+ * Inside the ayah's own padding and short of the scroll mark in it, so the fade softens the shade and the halo but
+ * never dims a letter or the mark.
+ */
+private val SideEdge = 10.dp
 
 /** A very short stage keeps at least half of its height clear. */
 private const val EDGE_LIMIT = 0.25f

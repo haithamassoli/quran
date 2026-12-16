@@ -1,9 +1,12 @@
 package com.haithamassoli.aywabayan.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
@@ -18,14 +21,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.practice_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_summary
 import com.haithamassoli.aywabayan.ui.resources.reminders_title
@@ -53,24 +60,57 @@ import com.haithamassoli.aywabayan.ui.resources.tour_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Each category is a segmented list, with the appearance choices visible even before the first interaction. */
+/**
+ * Settings takes the shape of the window. Where the window has no spine (a phone held upright, the cover screen of
+ * a folding phone, a tablet held upright) it is one scrolling list of segmented categories, kept to a readable
+ * width when the window is wider than that. Where it has one (an open folding phone, a tablet or a large phone held
+ * sideways) it is a list and its detail: the sections on the right, the rows of the chosen one on the left
+ * ([SettingsListDetail]).
+ *
+ * The chosen section is saved by name, so it survives rotation and folding, also through a single list in between.
+ */
 @Composable
 internal fun SettingsScreen(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
     onOpenReminders: () -> Unit,
-    viewModel: SettingsViewModel = koinViewModel(),
 ) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
-    val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
-    val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
-    val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
-    val memorization by viewModel.memorization.collectAsStateWithLifecycle()
+    var chosen by rememberSaveable { mutableStateOf(SettingsSection.DEFAULT.name) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
-    val version = appVersionName()
+    val panes = settingsPanes(LocalWindowShape.current)
 
-    SettingsPage(stringResource(Res.string.settings_title), onBack) {
+    if (panes == null) {
+        SettingsList(onBack, onOpenTour, onOpenReminders, onOpenAbout = { showAbout = true })
+    } else {
+        SettingsListDetail(
+            panes = panes,
+            chosen = SettingsSection.restore(chosen),
+            onChoose = { section ->
+                when (section) {
+                    SettingsSection.REMINDERS -> onOpenReminders()
+                    SettingsSection.TOUR -> onOpenTour()
+                    else -> chosen = section.name
+                }
+            },
+            onBack = onBack,
+        )
+    }
+
+    // A dialog opened on the single list stays open when the window unfolds; the left pane would show the same.
+    if (showAbout) {
+        AboutDialog(version = appVersionName(), onDismiss = { showAbout = false })
+    }
+}
+
+/** Every section on one page, each a segmented list under its category. */
+@Composable
+private fun SettingsList(
+    onBack: () -> Unit,
+    onOpenTour: () -> Unit,
+    onOpenReminders: () -> Unit,
+    onOpenAbout: () -> Unit,
+) {
+    SettingsPage(stringResource(Res.string.settings_title), onBack, maxContentWidth = SINGLE_LIST_MAX_WIDTH) {
         SettingsCategory(stringResource(Res.string.reminders_category))
         SettingsRow(
             title = stringResource(Res.string.reminders_title),
@@ -80,50 +120,13 @@ internal fun SettingsScreen(
         )
 
         SettingsCategory(stringResource(Res.string.settings_category_interface))
-        ThemeSelector(
-            selected = themeMode,
-            onSelect = viewModel::setThemeMode,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-        )
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_black_background),
-            summary = stringResource(Res.string.settings_black_background_summary),
-            checked = blackBackground,
-            onCheckedChange = viewModel::setBlackBackground,
-        )
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_keep_awake),
-            summary = stringResource(Res.string.settings_keep_awake_summary),
-            checked = keepAwake,
-            onCheckedChange = viewModel::setKeepAwake,
-        )
-        if (volumeButtonsAvailable()) {
-            val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
-            SettingsSwitchRow(
-                title = stringResource(Res.string.settings_volume_buttons),
-                summary = stringResource(Res.string.settings_volume_buttons_summary),
-                checked = enabled,
-                onCheckedChange = viewModel::setVolumeButtons,
-            )
-        }
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_vertical_scroll),
-            summary = stringResource(Res.string.settings_vertical_scroll_summary),
-            checked = verticalScroll,
-            onCheckedChange = viewModel::setVerticalScroll,
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-        )
+        InterfaceRows()
 
         SettingsCategory(stringResource(Res.string.settings_category_text))
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_topic_sections),
-            summary = stringResource(Res.string.settings_topic_sections_summary),
-            checked = topicSections,
-            onCheckedChange = viewModel::setTopicSections,
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        )
+        TextRows()
 
-        MemorizationSettings(memorization, viewModel::updateMemorization)
+        SettingsCategory(stringResource(Res.string.practice_category))
+        MemorizationRows()
 
         SettingsCategory(stringResource(Res.string.settings_category_other))
         SettingsRow(
@@ -134,20 +137,82 @@ internal fun SettingsScreen(
         SettingsRow(
             title = stringResource(Res.string.settings_about),
             shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-            summary = stringResource(Res.string.settings_version, version),
-            onClick = { showAbout = true },
+            summary = stringResource(Res.string.settings_version, appVersionName()),
+            onClick = onOpenAbout,
         )
     }
+}
 
-    if (showAbout) {
-        AboutDialog(version = version, onDismiss = { showAbout = false })
+/**
+ * «الواجهة»: the appearance choices first, visible before the first interaction. Each group of rows reads the
+ * view model of the Settings entry itself, so the single list and the left pane show the same rows.
+ */
+@Composable
+internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
+    val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
+    ThemeSelector(
+        selected = themeMode,
+        onSelect = viewModel::setThemeMode,
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+    )
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_black_background),
+        summary = stringResource(Res.string.settings_black_background_summary),
+        checked = blackBackground,
+        onCheckedChange = viewModel::setBlackBackground,
+    )
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_keep_awake),
+        summary = stringResource(Res.string.settings_keep_awake_summary),
+        checked = keepAwake,
+        onCheckedChange = viewModel::setKeepAwake,
+    )
+    if (volumeButtonsAvailable()) {
+        val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
+        SettingsSwitchRow(
+            title = stringResource(Res.string.settings_volume_buttons),
+            summary = stringResource(Res.string.settings_volume_buttons_summary),
+            checked = enabled,
+            onCheckedChange = viewModel::setVolumeButtons,
+        )
     }
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_vertical_scroll),
+        summary = stringResource(Res.string.settings_vertical_scroll_summary),
+        checked = verticalScroll,
+        onCheckedChange = viewModel::setVerticalScroll,
+        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+    )
+}
+
+/** «مظهر الخط». */
+@Composable
+internal fun TextRows(viewModel: SettingsViewModel = koinViewModel()) {
+    val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_topic_sections),
+        summary = stringResource(Res.string.settings_topic_sections_summary),
+        checked = topicSections,
+        onCheckedChange = viewModel::setTopicSections,
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+    )
+}
+
+/** «الحفظ» ([MemorizationSettings]). */
+@Composable
+internal fun MemorizationRows(viewModel: SettingsViewModel = koinViewModel()) {
+    val memorization by viewModel.memorization.collectAsStateWithLifecycle()
+    MemorizationSettings(memorization, viewModel::updateMemorization)
 }
 
 @Composable
 internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
+    maxContentWidth: Dp = Dp.Unspecified,
     content: @Composable () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -171,16 +236,25 @@ internal fun SettingsPage(
             )
         },
     ) { contentPadding ->
-        Column(
+        // The whole width scrolls, also the margins either side of a list kept to [maxContentWidth].
+        Box(
             modifier =
                 Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                    .verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            content()
+            Column(
+                modifier =
+                    Modifier
+                        .widthIn(max = maxContentWidth)
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                content()
+            }
         }
     }
 }

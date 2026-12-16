@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
@@ -83,7 +84,10 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.seconds
 
-/** From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. */
+/**
+ * From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. A pane of its own
+ * has the room for a [large] transport.
+ */
 @Composable
 internal fun ListeningControls(
     state: ListeningState,
@@ -91,6 +95,7 @@ internal fun ListeningControls(
     open: (ListeningSheet) -> Unit,
     modifier: Modifier = Modifier,
     dial: Boolean = true,
+    large: Boolean = false,
 ) {
     Column(
         modifier.padding(top = 8.dp),
@@ -108,7 +113,7 @@ internal fun ListeningControls(
         }
         ReciterCard(state) { open(ListeningSheet.VOICE) }
         AyahSlider(state.key, state.playing && !state.loading, controller::selectAyah)
-        Transport(state, controller)
+        Transport(state, controller, if (large) TransportSize.LARGE else TransportSize.REGULAR)
         SceneActions(state, controller, open)
         if (dial) SurahDial(state.key.surah, controller::selectSurah)
     }
@@ -173,6 +178,7 @@ private fun ReciterCard(
 private fun Transport(
     state: ListeningState,
     controller: ListeningController,
+    size: TransportSize,
 ) {
     val haptics = LocalHapticFeedback.current
     val step = { previous: Boolean ->
@@ -181,7 +187,7 @@ private fun Transport(
     }
     ActionGroup(
         listOf(
-            stepAction(previous = true, enabled = state.key.ayah > 1) { step(true) },
+            stepAction(previous = true, enabled = state.key.ayah > 1, size) { step(true) },
             GroupAction(
                 label =
                     stringResource(
@@ -196,18 +202,22 @@ private fun Transport(
                     haptics.playbackToggled(state)
                     controller.toggle()
                 },
-                height = PlayHeight,
+                height = size.play,
                 share = PLAY_SHARE,
                 squarer = state.playing,
             ) {
-                if (state.loading) LoadingIndicator(Modifier.size(64.dp), DeepInk.copy(alpha = 0.22f))
+                if (state.loading) LoadingIndicator(Modifier.size(size.loading), DeepInk.copy(alpha = 0.22f))
                 Icon(
                     painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
                     null,
-                    Modifier.size(40.dp),
+                    Modifier.size(size.playIcon),
                 )
             },
-            stepAction(previous = false, enabled = state.key.ayah < state.key.surahInfo.ayahCount) { step(false) },
+            stepAction(
+                previous = false,
+                enabled = state.key.ayah < state.key.surahInfo.ayahCount,
+                size,
+            ) { step(false) },
         ),
         Modifier.widthIn(max = GroupWidth).padding(horizontal = 24.dp),
     )
@@ -217,19 +227,32 @@ private fun Transport(
 private fun stepAction(
     previous: Boolean,
     enabled: Boolean,
+    size: TransportSize,
     step: () -> Unit,
 ) = GroupAction(
     stringResource(if (previous) Res.string.listening_previous_ayah else Res.string.listening_next_ayah),
     sceneColors(),
     step,
-    height = StepHeight,
+    height = size.step,
     enabled = enabled,
 ) {
     Icon(
         painterResource(if (previous) Res.drawable.ic_previous_ayah else Res.drawable.ic_next_ayah),
         null,
-        Modifier.size(30.dp).mirroredInRtl(),
+        Modifier.size(size.stepIcon).mirroredInRtl(),
     )
+}
+
+/** The phone's transport, and a larger one for a pane that has nothing else to share its height with. */
+private enum class TransportSize(
+    val play: Dp,
+    val step: Dp,
+    val playIcon: Dp,
+    val stepIcon: Dp,
+    val loading: Dp,
+) {
+    REGULAR(play = 88.dp, step = 72.dp, playIcon = 40.dp, stepIcon = 30.dp, loading = 64.dp),
+    LARGE(play = 104.dp, step = 84.dp, playIcon = 48.dp, stepIcon = 34.dp, loading = 76.dp),
 }
 
 /**
@@ -397,8 +420,6 @@ private const val CARD_EDGE = 0.18f
 private const val SECONDARY = 0.88f
 private const val PLAY_SHARE = 1.7f
 private const val DOWN = 90f
-private val PlayHeight = 88.dp
-private val StepHeight = 72.dp
 private val CardHeight = 60.dp
 private val TileHeight = 64.dp
 

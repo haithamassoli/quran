@@ -1,0 +1,8 @@
+<resources>
+    <!-- The memorization panel of two panes (an open folding phone, a tablet on its side) -->
+    <string name="practice_step_label">خطوة الإظهار</string>
+    <!-- Under the arrows of the panel's toolbar; spoken «الصفحة السابقة» and «الصفحة التالية». -->
+    <string name="practice_previous_short">السابقة</string>
+    <!-- Under the arrow of the next page and under ＋ in the rail beside the page; spoken in full. -->
+    <string name="practice_next_short">التالية</string>
+</resources>

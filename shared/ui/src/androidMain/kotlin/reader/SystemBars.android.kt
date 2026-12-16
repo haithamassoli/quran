@@ -49,3 +49,5 @@ internal actual fun KeepScreenAwake() {
         onDispose { view.keepScreenOn = previous }
     }
 }
+
+internal actual val statusBarOverCoverRails: Boolean = false

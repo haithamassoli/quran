@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -11,7 +12,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -32,6 +36,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
@@ -42,11 +47,13 @@ import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.study.TafsirModeTitle
 import kotlinx.coroutines.flow.StateFlow
@@ -146,6 +153,60 @@ internal fun ModeTitle(
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * The mode in a side rail ([ReaderRails]), where a title has no room: its icon on the tonal colours of [ModeTitle],
+ * named by a long press and to a screen reader, opening the same menu. What the title adds beside the mode, the key
+ * of the tajweed colours or the chosen tafsirs, follows it as a button of its own.
+ */
+@Composable
+internal fun ModeRailButton(
+    mode: ReaderMode,
+    openTafsirs: () -> Unit,
+    select: (ReaderMode) -> Unit,
+    onOpenMenu: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val scheme = MaterialTheme.colorScheme
+    val name = stringResource(mode.label)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box {
+            LabelledOnLongPress(name) {
+                FilledTonalIconButton(
+                    onClick = {
+                        onOpenMenu()
+                        open = true
+                    },
+                    shapes = IconButtonDefaults.shapes(),
+                    colors =
+                        IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = scheme.primaryContainer,
+                            contentColor = scheme.onPrimaryContainer,
+                        ),
+                ) {
+                    ModeIcon(mode, scheme.onPrimaryContainer, name)
+                }
+            }
+            ModeMenu(open, mode, { open = false }) { choice ->
+                open = false
+                if (choice != mode) select(choice)
+            }
+        }
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
+        if (mode == ReaderMode.TAFSIR) {
+            val picker = stringResource(Res.string.study_tafsir_picker_title)
+            LabelledOnLongPress(picker) {
+                IconButton(
+                    onClick = openTafsirs,
+                    shapes = IconButtonDefaults.shapes(),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
+                ) {
+                    Icon(painterResource(Res.drawable.ic_study_library), picker, Modifier.size(24.dp))
+                }
+            }
+        }
     }
 }
 

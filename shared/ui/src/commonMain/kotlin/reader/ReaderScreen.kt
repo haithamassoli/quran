@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,11 +11,8 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
@@ -27,13 +23,14 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
 import com.haithamassoli.aywabayan.ui.pack.MemoryPressure
 import com.haithamassoli.aywabayan.ui.pack.packModule
-import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.search.ReaderSearch
 import com.haithamassoli.aywabayan.ui.search.SearchHit
@@ -111,12 +108,11 @@ private fun Reader(
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
-    val pageUnderSearch = remember(search) { Modifier.fillMaxSize().hiddenUnder(search) }
+    val windowShape = LocalWindowShape.current
+    val pageUnderSearch = remember(search, windowShape) { Modifier.fillMaxSize().hiddenUnder(search, windowShape) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
-    // The search shows the status bar even when the bars had hidden themselves just before it opened.
-    // Memorization is full screen: only its own rows stay, the top bar and the system bars give the page room.
-    SystemBarsVisibilityEffect(visible = (barsVisible && !practicing) || panels.searching)
+    SystemBarsVisibilityEffect(systemBarsShown(barsVisible, practicing, panels.searching, windowShape))
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
@@ -149,9 +145,8 @@ private fun Reader(
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
-                val docked = practicing || sessions.docked
-                val page =
-                    if (docked) pageUnderSearch.padding(dockedBarPadding(practice, tafsirMode)) else pageUnderSearch
+                val room = pagePadding(practice, tafsirMode, docked = practicing || sessions.docked)
+                val page = if (room != null) pageUnderSearch.padding(room) else pageUnderSearch
                 Box(page.fadesInOn(tafsirMode)) {
                     PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
                 }
@@ -274,13 +269,31 @@ private fun openSearch(open: Boolean): OpenSearch? {
 }
 
 /**
- * Skips drawing the page while [search] covers it: results, a message or the progress fill the screen with opaque
- * backgrounds ([coversPage]). Under a scrolling result list the page was otherwise drawn again on every frame, and
+ * Whether the status and navigation bars show. The search shows them even when the bars had hidden themselves just
+ * before it opened. Memorization is full screen: only its own rows stay, the top bar and the system bars give the
+ * page room. The rails of a cover screen take its whole right edge, where the iPhone Duo's cover puts its status
+ * bar ([statusBarOverCoverRails]): there it stays hidden, or it would cover the upper rail.
+ */
+private fun systemBarsShown(
+    barsVisible: Boolean,
+    practicing: Boolean,
+    searching: Boolean,
+    shape: WindowShape,
+): Boolean =
+    searching ||
+        (barsVisible && !practicing && !(statusBarOverCoverRails && readerChrome(shape) == ReaderChrome.COVER_RAILS))
+
+/**
+ * Skips drawing the page while [search] covers it: on one pane, results, a message or the progress fill the screen
+ * with opaque backgrounds ([coversPage]). On two panes the search keeps to the right one and the page is always
+ * drawn beside it. Under a scrolling result list the page was otherwise drawn again on every frame, and
  * its texts held places in the GPU's glyph cache that the Quran text of the results needed. The state is read while
  * drawing, so the page shows again in the very frame the search shows its scrim or closes.
  */
-private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
-    drawWithContent { if (search?.state?.value?.coversPage != true) drawContent() }
+private fun Modifier.hiddenUnder(
+    search: OpenSearch?,
+    shape: WindowShape,
+): Modifier = drawWithContent { if (search?.state?.value?.coversPage(shape) != true) drawContent() }
 
 /**
  * Takes the page and the bars out of the accessibility tree while [search] is open, so TalkBack and VoiceOver
@@ -290,10 +303,29 @@ private fun Modifier.hiddenUnder(search: OpenSearch?): Modifier =
 private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == null) this else clearAndSetSemantics {}
 
 /**
+ * Room around the page: in the tabletop pose all of the lower half, below the fold, where the toolbar stands
+ * ([ReaderChrome.TABLETOP]); elsewhere room for the controls that stay docked ([dockedBarPadding]); null for none.
+ */
+@Composable
+private fun pagePadding(
+    practice: Memorization?,
+    tafsir: Boolean,
+    docked: Boolean,
+): PaddingValues? {
+    val shape = LocalWindowShape.current
+    val split = tabletopSplit(shape)
+    if (practice != null || split == null) {
+        return if (docked) dockedBarPadding(practice, tafsir) else null
+    }
+    val top = if (docked) dockedBarPadding(null, tafsir).calculateTopPadding() else 0.dp
+    return PaddingValues(top = top, bottom = shape.size.height - split.pageEnd)
+}
+
+/**
  * Room around the page for a bar that never hides: the controls of a running session below it, and the status bar
  * above it. The page is centred in the height it gets, so once the bar takes the bottom its top would climb to the
  * edge of the screen, under the notch or the Dynamic Island and the rounded corners. The tafsir list keeps its own
- * room under the top bar ([readerContentPadding]). The memorization has rows above and below the page
+ * room for the bars ([TafsirMode]). The memorization has rows above and below the page
  * ([practicePadding]).
  */
 @Composable
@@ -326,77 +358,6 @@ val readerModule: Module =
             )
         }
     }
-
-@Composable
-private fun BoxScope.ReaderControls(
-    barsVisible: Boolean,
-    mode: ReaderMode,
-    practice: Memorization?,
-    position: ReaderPosition,
-    pageGuide: PageGuide?,
-    volumeButtons: Boolean,
-    obscured: Boolean,
-    session: (@Composable () -> Unit)?,
-    actions: ReaderActions,
-    openSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenTafsirPicker: () -> Unit,
-    selectMode: (ReaderMode) -> Unit,
-    endPractice: () -> Unit,
-    navigateToPage: (Int) -> Unit,
-) {
-    ReaderTopBar(
-        visible = barsVisible && practice == null,
-        onOpenIndex = actions.index,
-        onOpenSearch = openSearch,
-        onOpenSettings = onOpenSettings,
-        modifier = Modifier.align(Alignment.TopCenter),
-        title = { ModeTitle(mode, onOpenTafsirPicker, selectMode) { position.autoScroll?.stop() } },
-    )
-    // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
-    val swapped = rememberSwapped(practice != null)
-    if (practice != null) {
-        val exits = PracticeExits(actions.index, onOpenSettings, exit = endPractice)
-        PracticeTopRow(
-            practice,
-            exits,
-            Modifier.align(Alignment.TopCenter).then(if (swapped) Modifier.fadesIn() else Modifier),
-        )
-        PracticeBar(
-            practice,
-            paused = obscured || position.moving,
-            volumeButtons = volumeButtons,
-            navigateToPage,
-            exits,
-            Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
-        )
-    } else {
-        position.autoScroll?.let { AutoScrollEffect(it, obscured) }
-        if (volumeButtons && !obscured) {
-            val scope = rememberCoroutineScope()
-            VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
-        }
-        ReaderBottomBar(
-            visible = barsVisible,
-            currentPage = { position.currentPage + 1 },
-            guide = pageGuide,
-            actions = actions,
-            onNavigateToPage = navigateToPage,
-            modifier =
-                Modifier.align(Alignment.BottomCenter).then(if (swapped) Modifier.fadesIn(BarHeight / 2) else Modifier),
-            session = session,
-        )
-    }
-}
-
-/** Whether [practicing] has changed since the reader opened. The bar it opens with is simply there. */
-@Composable
-private fun rememberSwapped(practicing: Boolean): Boolean {
-    val first = remember { practicing }
-    var swapped by remember { mutableStateOf(false) }
-    if (practicing != first) swapped = true
-    return swapped
-}
 
 /** Back leaves what is open over the page first; with nothing open it is the system's. */
 @Composable

@@ -1,9 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
+import androidx.compose.material3.VerticalSlider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,7 +30,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * Material's slider lays out both its active track and its handle right to left, starting at page 1.
+ * Material's slider lays out both its active track and its handle right to left, starting at page 1. A [vertical]
+ * one, in a side rail, runs from page 1 at the top to page 604 at the bottom, the way the pages of a book are read
+ * down a list.
  *
  * Dragging only previews ([onPreview] with the page under the thumb, then `null`); the page is opened when the
  * finger lifts ([onPageSelected]), so the pager does not decode every page the thumb passes over.
@@ -39,6 +43,7 @@ internal fun PageSlider(
     onPreview: (Int?) -> Unit,
     onPageSelected: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    vertical: Boolean = false,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val state = remember { SliderState(page.toFloat(), 0, 1f..Mushaf.PAGE_COUNT.toFloat()) }
@@ -50,25 +55,43 @@ internal fun PageSlider(
     // Read through derivedStateOf: the slider recomposes when the page changes, not on every frame of a drag.
     val shownPage by remember { derivedStateOf { state.value.roundToInt() } }
     val shown = stringResource(Res.string.reader_page_number, shownPage.toArabicIndicDigits())
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Slider(
-            state = state,
-            onValueChange = { value: Float ->
-                dragging = true
-                state.value = value
-                onPreview(value.roundToInt())
-            },
-            onValueChangeFinished = {
-                if (dragging) onPageSelected(state.value.roundToInt())
-                dragging = false
-                onPreview(null)
-            },
-            modifier =
-                modifier.fillMaxWidth().semantics {
-                    contentDescription = description
-                    stateDescription = shown
-                },
-            colors = SliderDefaults.colors(inactiveTrackColor = colors.sliderTrack),
-        )
+    val onValueChange = { value: Float ->
+        dragging = true
+        state.value = value
+        onPreview(value.roundToInt())
+    }
+    val onValueChangeFinished = {
+        if (dragging) onPageSelected(state.value.roundToInt())
+        dragging = false
+        onPreview(null)
+    }
+    val described =
+        Modifier.semantics {
+            contentDescription = description
+            stateDescription = shown
+        }
+    val sliderColors = SliderDefaults.colors(inactiveTrackColor = colors.sliderTrack)
+    if (vertical) {
+        // Left to right, so that nothing of the vertical track or its handle follows the mirrored RTL layout.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            VerticalSlider(
+                state = state,
+                onValueChange = onValueChange,
+                onValueChangeFinished = onValueChangeFinished,
+                topToBottom = true,
+                modifier = modifier.fillMaxHeight().then(described),
+                colors = sliderColors,
+            )
+        }
+    } else {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            Slider(
+                state = state,
+                onValueChange = onValueChange,
+                onValueChangeFinished = onValueChangeFinished,
+                modifier = modifier.fillMaxWidth().then(described),
+                colors = sliderColors,
+            )
+        }
     }
 }

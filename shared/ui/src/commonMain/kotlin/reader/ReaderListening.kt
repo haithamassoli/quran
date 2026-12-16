@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -30,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -195,14 +195,33 @@ internal fun ListeningBar(
 ) {
     val controller = koinInject<ListeningController>()
     val state = listening.state
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val needed = LongReference * LocalDensity.current.fontScale
+    // The bar's own width, not the window's: with rails or two panes it keeps to a part of the window
+    // ([SessionRow]).
+    BoxWithConstraints {
+        // Where they do not all fit, the number of the ayah is worth more than the ⌃, and then than the step back.
+        val room = maxWidth - AllButtons
+        val allSteps = room >= needed
+        val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
+        ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening) { choosing = true }
+    }
+    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller) { choosing = false }
+}
+
+@Composable
+private fun ListeningBarRow(
+    listening: ReaderListening,
+    allSteps: Boolean,
+    hint: Boolean,
+    returnToAyah: () -> Unit,
+    openListening: () -> Unit,
+    chooseSpeed: () -> Unit,
+) {
+    val controller = koinInject<ListeningController>()
+    val state = listening.state
     val colors = AyWaBayanThemeTokens.colors
     val haptics = LocalHapticFeedback.current
-    var choosing by rememberSaveable { mutableStateOf(false) }
-    // Where they do not all fit, the number of the ayah is worth more than the ⌃, and then than the step back.
-    val room = LocalWindowInfo.current.containerDpSize.width - AllButtons
-    val needed = LongReference * LocalDensity.current.fontScale
-    val allSteps = room >= needed
-    val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
     SessionBar(listening::close, stringResource(Res.string.listening_stop)) {
         RecitedAyah(
             state,
@@ -212,7 +231,7 @@ internal fun ListeningBar(
             Modifier.weight(1f),
             hint = hint,
         )
-        SpeedButton(state.speed) { choosing = true }
+        SpeedButton(state.speed, chooseSpeed)
         if (allSteps) {
             StepButton(previous = true, state.key.ayah > 1, { listening.step(forward = false) }, colors.tint)
         }
@@ -233,10 +252,10 @@ internal fun ListeningBar(
         val last = state.key.ayah == state.key.surahInfo.ayahCount
         StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
     }
-    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller) { choosing = false }
 }
 
-private val AllButtons = 270.dp
+/** The buttons of the bar with its padding and their gaps, within the bar's width: what the ayah does not get. */
+private val AllButtons = 238.dp
 private val StepBack = 50.dp
 private val ExpandHint = 20.dp
 

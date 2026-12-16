@@ -59,7 +59,6 @@ internal fun ReaderTopBar(
     modifier: Modifier = Modifier,
     title: (@Composable () -> Unit)? = null,
 ) {
-    val ambientDirection = LocalLayoutDirection.current
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = visible,
@@ -67,27 +66,46 @@ internal fun ReaderTopBar(
         enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
         exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
     ) {
-        // Laid out left to right on purpose: the index and the mode stay on the drawer's (right) side.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .background(AyWaBayanThemeTokens.colors.quranBars)
-                        .consumeTaps()
-                        .windowInsetsPadding(WindowInsets.stableStatusBars)
-                        .height(BarHeight)
-                        .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
-                BarButton(Res.drawable.ic_search, Res.string.search_open, onOpenSearch)
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                    // The title is text: it gets the app's direction back from the left-to-right row.
-                    CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
-                }
-                BarButton(Res.drawable.ic_index, Res.string.reader_open_index, onOpenIndex)
+        TopBarRow(
+            onOpenIndex,
+            onOpenSearch,
+            onOpenSettings,
+            Modifier
+                .fillMaxWidth()
+                .background(AyWaBayanThemeTokens.colors.quranBars)
+                .consumeTaps()
+                .windowInsetsPadding(WindowInsets.stableStatusBars),
+            title,
+        )
+    }
+}
+
+/**
+ * The items of the top bar in one 56 dp row, also where there is no top bar: in the toolbar of the tabletop pose
+ * ([ReaderChrome.TABLETOP]).
+ */
+@Composable
+internal fun TopBarRow(
+    onOpenIndex: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+) {
+    val ambientDirection = LocalLayoutDirection.current
+    // Laid out left to right on purpose: the index and the mode stay on the drawer's (right) side.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = modifier.height(BarHeight).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, onOpenSettings)
+            BarButton(Res.drawable.ic_search, Res.string.search_open, onOpenSearch)
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                // The title is text: it gets the app's direction back from the left-to-right row.
+                CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
             }
+            BarButton(Res.drawable.ic_index, Res.string.reader_open_index, onOpenIndex)
         }
     }
 }

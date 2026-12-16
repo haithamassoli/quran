@@ -1,0 +1,396 @@
+package com.haithamassoli.aywabayan.ui.reader
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
+import com.haithamassoli.aywabayan.ui.resources.ic_display
+import com.haithamassoli.aywabayan.ui.resources.ic_index
+import com.haithamassoli.aywabayan.ui.resources.ic_search
+import com.haithamassoli.aywabayan.ui.resources.ic_settings
+import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
+import com.haithamassoli.aywabayan.ui.resources.reader_display
+import com.haithamassoli.aywabayan.ui.resources.reader_open_index
+import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
+import com.haithamassoli.aywabayan.ui.resources.search_open
+
+/**
+ * The reader's bars in a wide window or a short one ([ReaderChrome.rails]): the top bar and the floating toolbar
+ * stand up as two rails at the left and the right edge, in the lower part of the window where the thumbs rest when
+ * it is held with two hands ([railBand]). They take the toolbar's colours, shadow and rounded ends, and slide in and
+ * out from their edge with the motion the bars use, following the same visibility.
+ *
+ * - The right rail, on the drawer's side: «الإعدادات», «البحث», the mode ([ModeRailButton]), and «الفهرس» last,
+ *   filled, nearest the right thumb because it is used most.
+ * - The left rail: the page number over a vertical page slider, page 1 at the top, then «التمرير التلقائي»,
+ *   «العرض», and «استماع» last, filled as in the toolbar. While the slider is dragged, its preview card shows beside
+ *   the rail, over the page rather than over the rail.
+ *
+ * A cover screen is too narrow for both: they stack at its right edge, clear of the rounded corners ([coverBand]),
+ * what opens above and what moves through the mushaf below, under the right thumb.
+ *
+ * Everything here is placed from the window's left edge, as [railBand] and [sessionSpan] count, so the layout is
+ * forced left to right and each rail gives the app's direction back to its buttons and the card.
+ *
+ * @param running a recitation or the automatic scroll runs: listening takes its lighter colours, as in the toolbar.
+ * @param modeButton the mode, [ModeRailButton], and the buttons that go with it.
+ */
+@Composable
+internal fun ReaderRails(
+    chrome: ReaderChrome,
+    visible: Boolean,
+    currentPage: () -> Int,
+    guide: PageGuide?,
+    actions: ReaderActions,
+    running: Boolean,
+    openSearch: () -> Unit,
+    openSettings: () -> Unit,
+    onNavigateToPage: (Int) -> Unit,
+    modeButton: @Composable () -> Unit,
+) {
+    val direction = LocalLayoutDirection.current
+    val edges = railEdges()
+    val height = LocalWindowShape.current.size.height
+    var previewPage by remember { mutableStateOf<Int?>(null) }
+    val parts =
+        RailParts(
+            direction = direction,
+            pageNumber = { PageNumber(previewPage ?: currentPage(), Modifier.padding(vertical = 6.dp)) },
+            slider = { space ->
+                SurahTickSlider(
+                    currentPage(),
+                    guide,
+                    { previewPage },
+                    { previewPage = it },
+                    onNavigateToPage,
+                    space,
+                    vertical = true,
+                )
+            },
+            preview = {
+                previewPage?.let { page ->
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        Box(Modifier.fadesIn()) { PagePreviewCard(page, guide) }
+                    }
+                }
+            },
+            opens = {
+                ToolbarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, openSettings, tint = true)
+                ToolbarButton(Res.drawable.ic_search, Res.string.search_open, openSearch, tint = true)
+                modeButton()
+            },
+            index = {
+                MainActionButton(
+                    Res.drawable.ic_index,
+                    Res.string.reader_open_index,
+                    running = false,
+                    actions.index,
+                )
+            },
+            runs = {
+                actions.scroll?.let { ToolbarButton(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) }
+                ToolbarButton(Res.drawable.ic_display, Res.string.reader_display, actions.display)
+            },
+            listen = { ListenButton(running, actions.listen) },
+        )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize()) {
+            if (chrome == ReaderChrome.COVER_RAILS) {
+                CoverRails(visible, coverBand(height, edges.top, edges.bottom), edges.right, parts)
+            } else {
+                val band = railBand(height, edges.top + FloatingBarMargin, height - edges.bottom - FloatingBarMargin)
+                SideRails(visible, band, edges, parts)
+            }
+        }
+    }
+}
+
+/** The pieces both arrangements of the rails are made of. */
+private class RailParts(
+    val direction: LayoutDirection,
+    val pageNumber: @Composable () -> Unit,
+    val slider: @Composable (Modifier) -> Unit,
+    val preview: @Composable () -> Unit,
+    val opens: @Composable () -> Unit,
+    val index: @Composable () -> Unit,
+    val runs: @Composable () -> Unit,
+    val listen: @Composable () -> Unit,
+)
+
+@Composable
+private fun SideRails(
+    visible: Boolean,
+    band: RailBand,
+    edges: RailEdges,
+    parts: RailParts,
+) {
+    Box(Modifier.fillMaxWidth().padding(top = band.top).height(band.height)) {
+        RailVisibility(
+            visible,
+            fromLeft = true,
+            Modifier.align(if (band.anchored) Alignment.BottomStart else Alignment.CenterStart),
+        ) {
+            Row(
+                Modifier.padding(start = edges.left + FloatingBarMargin),
+                horizontalArrangement = Arrangement.spacedBy(RailGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Rail(parts.direction, Modifier.heightIn(max = band.height)) {
+                    parts.pageNumber()
+                    parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
+                    RailDivider()
+                    parts.runs()
+                    parts.listen()
+                }
+                parts.preview()
+            }
+        }
+        RailVisibility(
+            visible,
+            fromLeft = false,
+            Modifier.align(if (band.anchored) Alignment.BottomEnd else Alignment.CenterEnd),
+        ) {
+            Box(Modifier.padding(end = edges.right + FloatingBarMargin)) {
+                Rail(parts.direction) {
+                    parts.opens()
+                    parts.index()
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Both rails at the right edge of a cover screen. The upper one holds what opens over the page and what changes it;
+ * the lower one, under the thumb, the page, the index and listening. The slider takes the height that is left.
+ */
+@Composable
+private fun CoverRails(
+    visible: Boolean,
+    band: RailBand,
+    rightInset: Dp,
+    parts: RailParts,
+) {
+    Box(Modifier.fillMaxWidth().padding(top = band.top).height(band.height)) {
+        RailVisibility(visible, fromLeft = false, Modifier.align(Alignment.CenterEnd)) {
+            Column(
+                Modifier.padding(end = rightInset + FloatingBarMargin).heightIn(max = band.height),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(CoverRailSpacing),
+            ) {
+                Rail(parts.direction) {
+                    parts.opens()
+                    parts.runs()
+                }
+                Row(
+                    Modifier.weight(1f, fill = false),
+                    horizontalArrangement = Arrangement.spacedBy(RailGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    parts.preview()
+                    Rail(parts.direction) {
+                        parts.pageNumber()
+                        parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
+                        RailDivider()
+                        parts.index()
+                        parts.listen()
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Slides in from its own edge and out to it, with the motion of the top and bottom bars. */
+@Composable
+private fun RailVisibility(
+    visible: Boolean,
+    fromLeft: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val motion = MaterialTheme.motionScheme
+    val side = if (fromLeft) -1 else 1
+    AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = slideInHorizontally(motion.defaultSpatialSpec()) { side * it } + fadeIn(motion.defaultEffectsSpec()),
+        exit = slideOutHorizontally(motion.defaultSpatialSpec()) { side * it } + fadeOut(motion.defaultEffectsSpec()),
+    ) { content() }
+}
+
+/** One rail: the floating toolbar stood on its end. Taps on it never reach the page, where a tap toggles the bars. */
+@Composable
+private fun Rail(
+    direction: LayoutDirection,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        Column(
+            modifier
+                .width(RailWidth)
+                .shadow(ToolbarElevation, ToolbarShape)
+                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
+                .consumeTaps()
+                .padding(vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun RailDivider() {
+    HorizontalDivider(
+        Modifier.padding(vertical = 2.dp).width(28.dp),
+        color = AyWaBayanThemeTokens.colors.separator,
+    )
+}
+
+/**
+ * The controls of a running session in a window with rails: the toolbar's row alone, floating at the foot of the
+ * window, where it stays while the rails hide. It keeps between the rails, and in the left half of two panes, so it
+ * crosses neither a rail nor the fold ([sessionSpan]).
+ */
+@Composable
+internal fun SessionRow(
+    chrome: ReaderChrome,
+    session: (@Composable () -> Unit)?,
+) {
+    val direction = LocalLayoutDirection.current
+    val shape = LocalWindowShape.current
+    val edges = railEdges()
+    val span = sessionSpan(chrome, shape.size.width, seamStart(shape), edges.left, edges.right)
+    // A row that slides away keeps what it showed: nothing disappears under the finger.
+    val held = remember { HeldSession() }
+    if (session != null) held.content = session
+    val motion = MaterialTheme.motionScheme
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(Modifier.fillMaxSize()) {
+            AnimatedVisibility(
+                visible = session != null,
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = span.start)
+                        .width(span.endInclusive - span.start),
+                enter = slideInVertically(motion.defaultSpatialSpec()) { it } + fadeIn(motion.defaultEffectsSpec()),
+                exit = slideOutVertically(motion.defaultSpatialSpec()) { it } + fadeOut(motion.defaultEffectsSpec()),
+            ) {
+                Box(
+                    Modifier.fillMaxWidth().padding(bottom = edges.bottom + FloatingBarMargin),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                        Box(
+                            Modifier
+                                .widthIn(max = MaxBarWidth)
+                                .fillMaxWidth()
+                                .shadow(ToolbarElevation, ToolbarShape)
+                                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
+                                .consumeTaps()
+                                // Inset from the rounded ends, as in the toolbar.
+                                .padding(horizontal = 4.dp),
+                        ) { held.content?.invoke() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The room the rails take at the left and the right edge of the window, for what must stay readable beside them
+ * while they show, such as the cards of the tafsir mode, where they never hide. Zero without rails.
+ */
+@Composable
+internal fun railsPadding(): PaddingValues {
+    val chrome = readerChrome(LocalWindowShape.current)
+    if (!chrome.rails) return PaddingValues()
+    val edges = railEdges()
+    return PaddingValues.Absolute(
+        left = if (chrome == ReaderChrome.RAILS) railRoom(edges.left) else edges.left,
+        right = railRoom(edges.right),
+    )
+}
+
+private class HeldSession {
+    var content: (@Composable () -> Unit)? = null
+}
+
+/**
+ * What the system takes at each edge, counted from the left whatever the layout direction. The sides take a notch
+ * or a Dynamic Island in landscape and a navigation bar turned to the side; the top and the bottom the status and
+ * navigation bars, kept while they hide so the rails do not jump as they slide.
+ */
+internal class RailEdges(
+    val left: Dp,
+    val right: Dp,
+    val top: Dp,
+    val bottom: Dp,
+)
+
+@Composable
+internal fun railEdges(): RailEdges {
+    val sides = WindowInsets.displayCutout.union(WindowInsets.stableNavigationBars)
+    val top = WindowInsets.stableStatusBars
+    val bottom = WindowInsets.stableNavigationBars
+    return with(LocalDensity.current) {
+        RailEdges(
+            left = sides.getLeft(this, LayoutDirection.Ltr).toDp(),
+            right = sides.getRight(this, LayoutDirection.Ltr).toDp(),
+            top = top.getTop(this).toDp(),
+            bottom = bottom.getBottom(this).toDp(),
+        )
+    }
+}
+
+/** The longest the vertical page slider grows: longer, and the rail would reach the top of a tablet. */
+private val SliderLength = 240.dp
+
+/** Between the two rails of a cover screen. */
+private val CoverRailSpacing = 12.dp

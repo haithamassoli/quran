@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -115,16 +116,48 @@ internal class PracticeExits(
 )
 
 /**
- * The room the memorization controls take above and below the page, which shrinks to stay clear of them. Computed,
- * not measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
+ * The room the memorization controls take around the page, which shrinks to stay clear of them. Computed, not
+ * measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
  * During a take the bottom keeps room for the card with its warning, so the page changes size only when the take
  * starts and ends; the top grows with the text size, as its two lines do.
+ *
+ * On two panes the page keeps to the right one, between the fold and the step rail; in the tabletop pose to the
+ * upper half, above the fold ([practiceLayout]).
  */
 @Composable
 internal fun practicePadding(practice: Memorization): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
+    val shape = LocalWindowShape.current
+    return when (val layout = practiceLayout(shape)) {
+        is PracticeLayout.Panes -> {
+            val page = layout.page(shape.size.width, railEdges().right)
+            PaddingValues.Absolute(
+                left = page.start,
+                top = top + FloatingBarMargin,
+                right = shape.size.width - page.endInclusive,
+                bottom = bottom + FloatingBarMargin,
+            )
+        }
+
+        is PracticeLayout.Tabletop -> {
+            PaddingValues(top = top, bottom = shape.size.height - layout.pageEnd)
+        }
+
+        PracticeLayout.Rows -> {
+            rowsPadding(practice, top, bottom)
+        }
+    }
+}
+
+/** Above the page the top row, below it the step row and the toolbar, or the card of a take. */
+@Composable
+private fun rowsPadding(
+    practice: Memorization,
+    top: Dp,
+    bottom: Dp,
+): PaddingValues {
     val controls = StepRowHeight + PracticeRowGap + ReciteButtonSize
     val reciting = practice.recitation.active
     return PaddingValues(
@@ -257,22 +290,17 @@ private fun PageCaption(
 /**
  * The controls under the page, always shown: they are the tool, not chrome around the page. Two rows: showing and
  * hiding (or, while the words reveal themselves, their pace), then a floating toolbar beside the «سمّع» button.
- * While the microphone listens, a card with the take's status takes their place.
+ * While the microphone listens, a card with the take's status takes their place. What they open and what runs
+ * behind them belong to [PracticeChrome], which keeps them while the window changes shape.
  */
 @Composable
 internal fun PracticeBar(
     practice: Memorization,
-    paused: Boolean,
-    volumeButtons: Boolean,
+    engine: Reciter,
+    openTools: () -> Unit,
     navigate: (Int) -> Unit,
-    exits: PracticeExits,
     modifier: Modifier = Modifier,
 ) {
-    val engine = rememberReciter()
-    RecitationDialogs(practice.recitation, engine)
-    var tool by remember { mutableStateOf<PracticeTool?>(null) }
-    var marks by remember { mutableStateOf(false) }
-    PracticeEffects(practice, paused, marks || tool != null || practice.covered, volumeButtons)
     Column(
         modifier
             .widthIn(max = MaxPracticeWidth)
@@ -292,37 +320,26 @@ internal fun PracticeBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PracticeToolbar(practice, { tool = PracticeTool.MENU }, navigate, Modifier.weight(1f))
+                PracticeToolbar(practice, openTools, navigate, Modifier.weight(1f))
                 ReciteButton(practice.words.isNotEmpty()) { practice.recitation.recite(engine) }
             }
         }
     }
-    practice.comparison?.let { SimilarSheet(practice) }
-    if (marks) MarksSheet(practice, navigate, review = { tool = PracticeTool.REVIEW }) { marks = false }
-    tool?.let { current ->
-        val actions =
-            ToolActions(
-                marks = { marks = true },
-                reciteRange = { if (practice.words.isNotEmpty()) practice.recitation.choose() },
-                settings = exits.openSettings,
-                exit = exits.exit,
-            )
-        PracticeTools(practice, current, { tool = it }, navigate, engine, actions)
-    }
 }
 
 /** How far the controls travel when they take each other's place. */
-private val BarRise = 6.dp
+internal val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
 private val PracticeTopPadding = 4.dp
 internal val StepRowHeight = 56.dp
-private val PracticeRowGap = 8.dp
+internal val PracticeRowGap = 8.dp
 internal val ReciteButtonSize = 72.dp
-private val MaxPracticeWidth = 640.dp
+internal val MaxPracticeWidth = 640.dp
 private const val MILLIS_PER_TENTH = 100L
 
+/** The automatic reveal and the volume buttons, which wait while something covers the page or a take listens. */
 @Composable
-private fun PracticeEffects(
+internal fun PracticeEffects(
     practice: Memorization,
     paused: Boolean,
     covered: Boolean,

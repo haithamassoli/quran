@@ -158,3 +158,5 @@ internal actual fun KeepScreenAwake() {
         onDispose { app.idleTimerDisabled = previous }
     }
 }
+
+internal actual val statusBarOverCoverRails: Boolean = true
