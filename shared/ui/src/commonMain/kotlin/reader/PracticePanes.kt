@@ -66,8 +66,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * What the controls open and what runs behind them (the reciter, the automatic reveal, the volume buttons, the
  * sheets) live here, above the three layouts, so folding, unfolding or turning the device moves the controls without
- * closing a sheet or stopping a take. Which sheet is open is saved: Android recreates the activity when the window
- * changes shape.
+ * closing a sheet or stopping a take. On Android the activity is not recreated when the window changes shape
+ * (`configChanges` in the app's manifest), so the take goes on there too; which sheet is open is saved besides, for
+ * the changes that still recreate it.
  */
 @Composable
 internal fun BoxScope.PracticeChrome(
