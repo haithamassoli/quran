@@ -112,9 +112,7 @@ private fun Reader(
     val pageUnderSearch = remember(search, windowShape) { Modifier.fillMaxSize().hiddenUnder(search, windowShape) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
-    // The search shows the status bar even when the bars had hidden themselves just before it opened.
-    // Memorization is full screen: only its own rows stay, the top bar and the system bars give the page room.
-    SystemBarsVisibilityEffect(visible = (barsVisible && !practicing) || panels.searching)
+    SystemBarsVisibilityEffect(systemBarsShown(barsVisible, practicing, panels.searching, windowShape))
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
@@ -269,6 +267,21 @@ private fun openSearch(open: Boolean): OpenSearch? {
     val state = viewModel.state.collectAsStateWithLifecycle()
     return remember(viewModel, state) { OpenSearch(viewModel, state) }
 }
+
+/**
+ * Whether the status and navigation bars show. The search shows them even when the bars had hidden themselves just
+ * before it opened. Memorization is full screen: only its own rows stay, the top bar and the system bars give the
+ * page room. The rails of a cover screen take its whole right edge, where the iPhone Duo's cover puts its status
+ * bar ([statusBarOverCoverRails]): there it stays hidden, or it would cover the upper rail.
+ */
+private fun systemBarsShown(
+    barsVisible: Boolean,
+    practicing: Boolean,
+    searching: Boolean,
+    shape: WindowShape,
+): Boolean =
+    searching ||
+        (barsVisible && !practicing && !(statusBarOverCoverRails && readerChrome(shape) == ReaderChrome.COVER_RAILS))
 
 /**
  * Skips drawing the page while [search] covers it: on one pane, results, a message or the progress fill the screen

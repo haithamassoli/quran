@@ -33,6 +33,13 @@ internal expect val WindowInsets.Companion.stableNavigationBars: WindowInsets
 internal expect fun KeepScreenAwake()
 
 /**
+ * The status bar can stand over the right edge of a cover screen, where its rails are: the iPhone Duo's cover puts
+ * it in a column at the top right, over the content, and the safe area does not report it. Android keeps the status
+ * bar at the top, above the rails.
+ */
+internal expect val statusBarOverCoverRails: Boolean
+
+/**
  * How far the page keeps from the left and the right edge: the width of a notch or a Dynamic Island on its side, in
  * landscape, where the page is nearly as wide as the screen and would run its lines under it. Zero in portrait,
  * where the cutout is at the top. Only the side that has the cutout reports it, so both sides take it and the page
