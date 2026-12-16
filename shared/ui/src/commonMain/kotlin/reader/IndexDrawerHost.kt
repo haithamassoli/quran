@@ -84,13 +84,8 @@ internal fun indexDrawerWidth(
     shape: WindowShape,
     available: Dp,
 ): Dp {
-    val spine = shape.spine ?: return minOf(available - PhoneDrawerMargin, PhoneDrawerMaxWidth)
-    val hinge =
-        shape.fold
-            ?.takeIf { it.vertical && it.center == spine }
-            ?.bounds
-            ?.right ?: spine
-    return (shape.size.width - hinge).coerceIn(0.dp, available)
+    val panes = shape.panes ?: return minOf(available - PhoneDrawerMargin, PhoneDrawerMaxWidth)
+    return (shape.size.width - panes.rightStart).coerceIn(0.dp, available)
 }
 
 /**

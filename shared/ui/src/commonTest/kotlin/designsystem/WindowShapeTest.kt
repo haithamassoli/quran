@@ -93,4 +93,15 @@ class WindowShapeTest {
         val flat = window(669, 951, horizontalFold(475, 669, halfOpen = false))
         assertFalse(flat.tabletop)
     }
+
+    @Test
+    fun twoPanesMeetOnTheFoldAndClearOfItsHinge() {
+        assertNull(window(402, 874).panes, "phone held upright")
+        assertNull(window(466, 678).panes, "iPhone Duo cover screen")
+        assertNull(window(669, 951, horizontalFold(475, 669)).panes, "tabletop")
+        assertEquals(WindowShape.Panes(475.dp, 475.dp, onFold = true), window(951, 669, verticalFold(475, 669)).panes)
+        val hinge = Fold(DpRect(470.dp, 0.dp, 490.dp, 700.dp), vertical = true, halfOpen = false)
+        assertEquals(WindowShape.Panes(470.dp, 490.dp, onFold = true), window(960, 700, hinge).panes)
+        assertEquals(WindowShape.Panes(590.dp, 590.dp, onFold = false), window(1180, 820).panes, "tablet sideways")
+    }
 }

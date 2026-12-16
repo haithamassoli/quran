@@ -39,6 +39,7 @@ data class Fold(
  * - [sideBars]: the reader's bars stand at the left and right edges, where the thumbs rest on a wide screen or on a
  *   short one such as a folding phone's cover screen, instead of across the top and the bottom.
  * - [spine]: the line two panes or two facing pages meet at, the fold when there is one.
+ * - [panes]: where the two panes of such a window end and start, clear of the hinge.
  * - [tabletop]: the screen is bent along a horizontal fold, with its lower half resting on a table: what is
  *   watched goes above the fold, what is touched below it.
  */
@@ -71,7 +72,32 @@ data class WindowShape(
 
     val twoPanes: Boolean get() = spine != null
 
+    /**
+     * The two panes of a window with a [spine], `null` for one pane. Every screen that splits the window splits it
+     * here, so the index, the search, Settings, the listening mode and the tafsir meet the page on the same line.
+     */
+    val panes: Panes? =
+        spine?.let { line ->
+            // The spine is the fold itself when the window has a vertical one there; its band may be a hinge's width.
+            val hinge = fold?.takeIf { it.vertical && it.center == line }?.bounds
+            Panes(leftEnd = hinge?.left ?: line, rightStart = hinge?.right ?: line, onFold = hinge != null)
+        }
+
     enum class WidthClass { COMPACT, MEDIUM, EXPANDED }
+
+    /**
+     * The two panes of a window, from its left edge: the left one from 0 to [leftEnd], the right one from
+     * [rightStart] to the right edge. They meet on the fold, or on each side of the hinge band when the device
+     * reports one, so that neither runs under it; what stands in them keeps its own gap from that line.
+     *
+     * @param onFold the panes meet on a fold, not in the middle of a flat screen: a crease runs between them.
+     */
+    @Immutable
+    data class Panes(
+        val leftEnd: Dp,
+        val rightStart: Dp,
+        val onFold: Boolean,
+    )
 
     companion object {
         /** Material's window size classes: a phone held upright is compact, a tablet held sideways expanded. */

@@ -52,12 +52,8 @@ internal data class SettingsPanes(
 )
 
 /** Two panes on a window with a spine, `null` where Settings stays one list. */
-internal fun settingsPanes(shape: WindowShape): SettingsPanes? {
-    val spine = shape.spine ?: return null
-    // The spine is the fold itself when the window has a vertical one there; its band may be a hinge's width.
-    val hinge = shape.fold?.takeIf { it.vertical && it.center == spine }?.bounds
-    return SettingsPanes(detailEnd = hinge?.left ?: spine, listStart = hinge?.right ?: spine)
-}
+internal fun settingsPanes(shape: WindowShape): SettingsPanes? =
+    shape.panes?.let { SettingsPanes(detailEnd = it.leftEnd, listStart = it.rightStart) }
 
 /** From the spine to the rows on each side of it: a fold is creased, and the eye needs a gap between two lists. */
 internal val SPINE_GUTTER = 24.dp

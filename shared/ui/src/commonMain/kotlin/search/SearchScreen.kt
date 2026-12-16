@@ -85,15 +85,8 @@ internal fun SearchUiState.coversPage(shape: WindowShape): Boolean =
  * on one pane, where the search fills the screen as it always has. The reader fills the window edge to edge, so
  * the window's coordinates are the search's.
  */
-internal fun searchPaneWidth(shape: WindowShape): Dp? {
-    val spine = shape.spine ?: return null
-    val hinge =
-        shape.fold
-            ?.takeIf { it.vertical && it.center == spine }
-            ?.bounds
-            ?.right ?: spine
-    return (shape.size.width - hinge).coerceAtLeast(0.dp)
-}
+internal fun searchPaneWidth(shape: WindowShape): Dp? =
+    shape.panes?.let { (shape.size.width - it.rightStart).coerceAtLeast(0.dp) }
 
 /**
  * The search over the reader: field on top, results under it. On a phone it fills the screen. On two panes it is a

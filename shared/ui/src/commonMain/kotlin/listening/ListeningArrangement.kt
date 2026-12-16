@@ -96,13 +96,10 @@ private fun panes(
     height: Dp,
     low: Boolean,
 ): ListeningArrangement.Panes? {
-    val spine = shape.spine ?: return null
-    val fold = shape.fold?.takeIf { it.vertical && it.center == spine }
-    val hinge = fold?.let { (it.bounds.right - it.bounds.left) / 2 } ?: 0.dp
-    val line = spine - content.left
-    val stageEnd = line - hinge - Gutter
-    val controlsStart = line + hinge + Gutter
-    val fits = (fold != null || !low) && stageEnd > 0.dp && controlsStart < width
+    val panes = shape.panes ?: return null
+    val stageEnd = panes.leftEnd - content.left - Gutter
+    val controlsStart = panes.rightStart - content.left + Gutter
+    val fits = (panes.onFold || !low) && stageEnd > 0.dp && controlsStart < width
     return if (fits) ListeningArrangement.Panes(stageEnd, controlsStart, dial = height >= PaneDialHeight) else null
 }
 

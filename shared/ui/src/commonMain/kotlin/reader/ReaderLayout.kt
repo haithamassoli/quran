@@ -119,9 +119,7 @@ internal fun seamStart(shape: WindowShape): Dp? = spreadSeam(shape)?.start ?: sh
 
 /** The fold two facing pages meet at: a vertical fold that is the window's spine. */
 internal fun spreadSeam(shape: WindowShape): ClosedRange<Dp>? =
-    shape.fold
-        ?.takeIf { it.vertical && shape.spine == it.center }
-        ?.let { it.bounds.left..it.bounds.right }
+    shape.panes?.takeIf { it.onFold }?.let { it.leftEnd..it.rightStart }
 
 /**
  * Two facing pages: both [pageWidth] wide, the left one at [leftPage] and the right one, the odd page, at
