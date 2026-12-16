@@ -1,22 +1,49 @@
 package com.haithamassoli.aywabayan.ui.index
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Tab
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
@@ -43,9 +70,9 @@ internal enum class IndexTab(
 }
 
 /**
- * The four destinations of the drawer as tabs at its top, under the status bar: the reader opens the drawer from the
- * top bar, so the eye is already there, and the bottom of the drawer stays for the list. Every tab keeps its label,
- * even in a narrow drawer.
+ * The four destinations of the drawer as tabs at its top, under the status bar, on a phone held upright: the reader
+ * opens the drawer from the top bar, so the eye is already there, and the bottom of the drawer stays for the list.
+ * Every tab keeps its label, even in a narrow drawer. Wide and short windows get [IndexTabRail] instead.
  */
 @Composable
 internal fun IndexTabs(
@@ -74,6 +101,82 @@ internal fun IndexTabs(
 }
 
 /**
+ * The four destinations as a rail at the drawer's right edge, which is the screen's: on a wide or a short window
+ * ([WindowShape.sideBars]) the thumb holding that edge reaches it, and the lists keep the whole height. Each item has
+ * its icon over its label and the selected one is filled in the tab row's selection colour. The rail is centred in
+ * the height it is given and scrolls when large text makes it taller; [IndexDrawerContent] keeps it off a horizontal
+ * fold ([railTop]).
+ *
+ * It pads itself for the status, navigation and cutout insets of its side and of the top and bottom: on a phone on
+ * its side the notch or the navigation bar can stand at the right edge.
+ */
+@Composable
+internal fun IndexTabRail(
+    selected: IndexTab,
+    onSelect: (IndexTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    Box(
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .background(AyWaBayanThemeTokens.colors.groupedBackground)
+                .windowInsetsPadding(insets.only(WindowInsetsSides.Right + WindowInsetsSides.Vertical))
+                .padding(horizontal = RailPadding),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.selectableGroup().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            IndexTab.entries.forEach { tab ->
+                RailItem(tab, selected = tab == selected, onClick = { onSelect(tab) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailItem(
+    tab: IndexTab,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // Filled as a connected choice is: primary under onPrimary, the colour the tab row marks its tab with.
+    val content = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
+    Column(
+        modifier =
+            Modifier
+                .padding(vertical = 4.dp)
+                .width(RailItemWidth)
+                .heightIn(min = RailItemMinHeight)
+                .clip(MaterialTheme.shapes.large)
+                .background(if (selected) scheme.primary else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides content) {
+            Icon(painterResource(tab.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(4.dp))
+            ProvideTextStyle(MaterialTheme.typography.labelMedium) { TabLabel(stringResource(tab.label)) }
+        }
+    }
+}
+
+/**
+ * Where the rail's room starts, from the top of the drawer: under a horizontal fold, in the half the hands hold
+ * (the lower one when the screen stands like a laptop), so that no tab lies on the fold.
+ */
+internal fun railTop(shape: WindowShape): Dp =
+    shape.fold
+        ?.takeIf { !it.vertical }
+        ?.bounds
+        ?.bottom ?: 0.dp
+
+/**
  * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» is wider than a quarter of the drawer in
  * the iOS font. `BasicText` does not read the theme, so it takes the tab's style, colour and the content direction
  * (docs/rtl.md, rule 7).
@@ -95,3 +198,8 @@ private fun TabLabel(text: String) {
 }
 
 private val MinLabelSize = 11.sp
+
+/** Wider than Material's 64 dp minimum: «الملاحظات» keeps a readable size under its icon. */
+private val RailItemWidth = 72.dp
+private val RailItemMinHeight = 64.dp
+private val RailPadding = 4.dp
