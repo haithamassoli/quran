@@ -30,6 +30,7 @@ internal class StartupPrewarmTest {
             PackImageCache(
                 files = files,
                 decodeMask = { FakeImageBitmap("mask") },
+                stackMasks = ::fakeStack,
                 decodeImage = { FakeImageBitmap("ornament") },
                 scope = scope(),
             )

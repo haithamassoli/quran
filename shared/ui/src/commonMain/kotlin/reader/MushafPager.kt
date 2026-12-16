@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -41,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageTextMeasurer
 import com.haithamassoli.aywabayan.ui.reader.rendering.ReaderPage
@@ -214,8 +216,19 @@ private fun CompactFacingPages(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
         val half = maxWidth / 2
+        val density = LocalDensity.current
         val sides =
-            remember(margin) { listOf(true, false).map { isRight -> FacingSide(isRight, CompactSpreadGutter, margin) } }
+            remember(margin, half, maxHeight, density) {
+                // Both pages are the same size: the right one tells how small their masks may be.
+                val sample =
+                    with(density) {
+                        val right = FacingSide(isRight = true, CompactSpreadGutter, margin)
+                        PageGeometry.lineMaskSample(
+                            facingGeometry(half.roundToPx(), maxHeight.roundToPx(), right).imageWidth,
+                        )
+                    }
+                listOf(true, false).map { isRight -> FacingSide(isRight, CompactSpreadGutter, margin, sample) }
+            }
         sides.forEachIndexed { side, facing ->
             val x = if (facing.isRight) half else 0.dp
             Box(Modifier.absoluteOffset(x = x).width(half).fillMaxHeight()) { page(side, facing) }
@@ -250,10 +263,11 @@ private fun PageContent(
     val page by produceState<ReaderPage?>(pages.cached(number), number, pages) {
         value = pages.load(number)
     }
-    val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number), number, images) {
+    val sample = facing?.maskSample ?: 1
+    val masks by produceState<PageLineMasks?>(images.decodedLineMasks(number, sample), number, images, sample) {
         // The page on screen decodes before its neighbours.
         value =
-            attemptOrNull({ images.lineMasksInTurn(number, isCurrent) }) { e ->
+            attemptOrNull({ images.lineMasksInTurn(number, sample, isCurrent) }) { e ->
                 logger.e(e) { "Could not decode the line images of page $number" }
             }
     }

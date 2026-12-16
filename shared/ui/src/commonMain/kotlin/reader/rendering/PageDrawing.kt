@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.pack.drawLineMask
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
@@ -338,14 +339,7 @@ private fun DrawScope.drawLines(
         if (!colored.isNullOrEmpty()) {
             colored.forEach { it.draw(this) }
         } else {
-            val mask = masks[line] ?: continue
-            drawImage(
-                image = mask,
-                dstOffset = IntOffset(0, geometry.lineTop(line)),
-                dstSize = size,
-                colorFilter = textTint,
-                filterQuality = FilterQuality.Low,
-            )
+            drawLineMask(masks, line, IntOffset(0, geometry.lineTop(line)), size, textTint)
         }
     }
 }

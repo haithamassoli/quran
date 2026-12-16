@@ -20,8 +20,9 @@ import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
 /**
- * Measures what the reader pays to decode pages with the production [decodeLineMask] and [decodeOrnament]: the
- * CPU time of one page's 15 line masks and the bytes the decoded bitmaps hold. It is the iOS "before/after"
+ * Measures what the reader pays to decode pages with the production [decodeLineMask], [stackLineMasks] and
+ * [decodeOrnament]: the CPU time of one page's 15 line masks stacked into its atlas and the bytes the decoded bitmaps
+ * hold. It is the iOS "before/after"
  * number for changes to the decoder (tools/perf/README.md), not a pass/fail check, so it asserts only that it
  * decoded something.
  *
@@ -40,10 +41,17 @@ class LineMaskDecodeTiming {
     fun decodeTheLineMasksAndOrnamentsOfSamplePages() {
         val pack = packDirectory() ?: return
         for (page in PAGES) {
-            val lines = (1..Mushaf.LINES_PER_PAGE).mapNotNull { line -> readFile("$pack/lines/$page/$line.png") }
-            assertTrue(lines.isNotEmpty(), "page $page has no line images in $pack")
-            val (median, bitmaps) = medianOf { lines.map(::decodeLineMask) }
-            report("lineMasks", "page=$page lines=${lines.size}", median, bitmaps)
+            // One slot a line, null for an empty one (page 1 has 8 lines), as the atlas takes them.
+            val slots = (1..Mushaf.LINES_PER_PAGE).map { line -> readFile("$pack/lines/$page/$line.png") }
+            val count = slots.count { it != null }
+            assertTrue(count > 0, "page $page has no line images in $pack")
+            // Decoded and stacked into the page's atlas, as PackImageCache does; the lines are freed by the stacking.
+            val (median, bitmaps) =
+                medianOf {
+                    val lines = slots.map { bytes -> bytes?.let(::decodeLineMask) }
+                    listOfNotNull(stackLineMasks(page, lines, sample = 1).atlas)
+                }
+            report("lineMasks", "page=$page lines=$count", median, bitmaps)
         }
         for (night in listOf(false, true)) {
             // The set PackImageCache decodes for a theme: by night without the outline, which it does not draw, and

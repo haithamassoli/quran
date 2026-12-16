@@ -160,6 +160,15 @@ internal class PageGeometryTest {
     }
 
     @Test
+    fun facingPagesOfAPhoneDecodeTheirLinesAtHalfSizeUnlessThatWouldStretchThem() {
+        // The S23 (655 px) and the iPhone 11 draw the lines at less than half their 1440 px.
+        assertEquals(2, PageGeometry.lineMaskSample(s23Facing(isRightPage = true).imageWidth))
+        assertEquals(2, PageGeometry.lineMaskSample(720))
+        // A phone with a 1440 px short side draws them about 875 px wide: 720 would be stretched.
+        assertEquals(1, PageGeometry.lineMaskSample(721))
+    }
+
+    @Test
     fun aNarrowMarginShrinksTheLabelsAndThenThePage() {
         val narrow = PageGeometry.facing(width = 900, height = 1080, isRightPage = true, gutter = 12, outerMargin = 90)
         assertTrue(narrow.imageWidth < 655)

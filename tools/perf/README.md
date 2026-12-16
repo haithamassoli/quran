@@ -26,7 +26,7 @@ simpilot release --token <TOKEN>
 ## Decode timings and bitmap sizes (Kotlin test)
 
 `shared/ui/src/iosTest/kotlin/pack/LineMaskDecodeTiming.kt` decodes the 15 line masks of pages 1, 50, 300 and
-604 and both ornament sets with the production decoders: 3 warm-ups, then the median of 10 runs. It prints one
+604, stacked into each page's atlas, and both ornament sets with the production decoders: 3 warm-ups, then the median of 10 runs. It prints one
 `PERF` line per page or set with the CPU time of a serial decode and the bytes of the decoded bitmaps
 (width × height × bytes per pixel of their `ImageBitmapConfig`). Without a pack it skips itself.
 

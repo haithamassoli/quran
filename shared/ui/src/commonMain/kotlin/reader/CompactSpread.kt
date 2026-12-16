@@ -5,6 +5,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 
 // When a phone on its side shows two pages («صفحتان في الوضع الأفقي»), and how each of them is laid out. Wider
 // windows have their own rules (ReaderLayout.kt, fitsSpread).
@@ -33,13 +34,15 @@ internal fun offersCompactSpread(shape: WindowShape): Boolean =
 
 /**
  * Which of two facing pages on a phone on its side a page is, and what it keeps clear of: [gutter] from the spine,
- * [outerMargin] from the window's edge (a notch or a Dynamic Island, [cutoutSide]).
+ * [outerMargin] from the window's edge (a notch or a Dynamic Island, [cutoutSide]). Its lines are drawn so small
+ * that their masks may be decoded [maskSample] times smaller ([PageGeometry.lineMaskSample]).
  */
 @Immutable
 internal data class FacingSide(
     val isRight: Boolean,
     val gutter: Dp,
     val outerMargin: Dp,
+    val maskSample: Int = 1,
 )
 
 /** Each page takes about 0.6 of the height and keeps a third of that for its labels beside it. */

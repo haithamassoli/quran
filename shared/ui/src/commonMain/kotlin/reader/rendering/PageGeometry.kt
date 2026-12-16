@@ -307,6 +307,16 @@ internal data class PageGeometry(
         /** The share of a facing page's width its margin keeps at least for the header and footer. */
         const val MIN_LABEL_SHARE = 0.35f
 
+        /**
+         * How many times smaller than the line images the masks of a page [imageWidth] wide may be decoded
+         * ([com.haithamassoli.aywabayan.ui.pack.stackLineMasks]): 2 while the page draws them at half their width
+         * or less, so they are never stretched, else 1.
+         */
+        fun lineMaskSample(imageWidth: Int): Int = if (imageWidth * 2 <= LINE_IMAGE_WIDTH) 2 else 1
+
+        /** Width of the pack's line images. */
+        private const val LINE_IMAGE_WIDTH = 1440
+
         /** A label row beside a facing page, as a share of the page's width: about twice the row above a page. */
         private const val LABEL_ROW = 0.09f
 
