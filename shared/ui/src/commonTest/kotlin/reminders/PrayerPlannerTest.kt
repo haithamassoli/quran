@@ -88,6 +88,30 @@ class PrayerPlannerTest {
     }
 
     @Test
+    fun theSoundByPrayerNamesEachPrayerAndLeavesItsCompanionsAlone() {
+        val plan = planner(ReminderSettings(prayers = (0..4).toSet(), prayerSound = BY_PRAYER, iqamaMinutes = 10))
+        val events = plan.events(midnight, 1)
+        val adhans = events.filter { it.kind == ReminderKind.ADHAN }.map { it.sound }
+        assertEquals(listOf("fajr", "dhuhr", "asr", "maghrib", "isha").map { "prayer_$it" }, adhans)
+        assertTrue(events.filter { it.kind == ReminderKind.AROUND_PRAYER }.all { it.sound == "dhikr_iqama" })
+    }
+
+    @Test
+    fun everyKindStepsThroughAllOfItsTakes() {
+        val settings = ReminderSettings(dailyCount = 32)
+        val sounds =
+            (0..2)
+                .flatMap { day ->
+                    planner(settings).events(midnight + day * 86_400_000L, 1)
+                }.map { it.sound }
+        val takes =
+            listOf("dhikr_tasbih", "dhikr_tasbih_2", "dhikr_tasbih_3", "dhikr_istighfar", "dhikr_istighfar_2") +
+                listOf("dhikr_salawat") + (2..8).map { "dhikr_salawat_$it" }
+        assertEquals(takes.toSet(), sounds.toSet())
+        assertEquals("dhikr_dua", spokenClip("dua", 5))
+    }
+
+    @Test
     fun localNoonTracksDaylightSavingEvenWhenTheDeviceIsElsewhere() {
         val london = planner(ReminderSettings(city = "London", dua = true))
         val events = london.events(millis("2026-03-28T00:00:00Z"), 2)
@@ -100,7 +124,9 @@ class PrayerPlannerTest {
         val settings = ReminderSettings(dailyCount = 32, dailyKinds = setOf("salawat"))
         val events = planner(settings).events(midnight, 1)
         assertEquals(32, events.size)
-        assertTrue(events.all { it.sound == "dhikr_salawat" && it.body == "salawat" })
+        assertTrue(events.all { it.body == "salawat" })
+        val takes = listOf("dhikr_salawat") + (2..8).map { "dhikr_salawat_$it" }
+        assertEquals(takes.toSet(), events.map { it.sound }.toSet())
         assertTrue(events.first().atMillis >= millis("2026-12-14T05:00:00Z"))
         assertTrue(events.last().atMillis < millis("2026-12-14T19:00:00Z"))
         assertEquals(32, events.distinctBy { it.atMillis }.size)
@@ -156,16 +182,19 @@ class PrayerPlannerTest {
             )
         val prayer = setOf("adhan_mishary", "dhikr_before", "dhikr_wasilah", "dhikr_iqama")
         val adhkar =
-            setOf("morning", "evening", "after", "tasbih", "istighfar", "salawat", "dua", "sleep")
+            setOf("morning", "evening", "after", "tasbih", "istighfar", "salawat", "dua", "sleep", "friday")
                 .map { "dhikr_$it" }
                 .toSet()
+
+        // Takes of one dhikr share its switch, so compare the clips without their take.
+        fun clip(sound: String) = sound.replace(Regex("_[2-9]$"), "")
 
         // A whole week, so the Friday reminder is among them.
         fun heard(settings: ReminderSettings) =
             planner(settings)
                 .events(midnight, 7)
                 .filter { it.overSilent }
-                .map { it.sound }
+                .map { clip(it.sound) }
                 .toSet()
         assertEquals(emptySet(), heard(all))
         assertEquals(prayer, heard(all.copy(prayerOverSilent = true)))
@@ -173,7 +202,7 @@ class PrayerPlannerTest {
         assertEquals(prayer + adhkar, heard(all.copy(prayerOverSilent = true, dhikrOverSilent = true)))
 
         val events = planner(all.copy(prayerOverSilent = true)).events(midnight, 7)
-        val kinds = events.groupBy({ it.kind }, { it.sound }).mapValues { it.value.toSet() }
+        val kinds = events.groupBy({ it.kind }, { clip(it.sound) }).mapValues { it.value.toSet() }
         assertEquals(setOf("adhan_mishary"), kinds[ReminderKind.ADHAN])
         assertEquals(prayer - "adhan_mishary", kinds[ReminderKind.AROUND_PRAYER])
         assertEquals(adhkar, kinds[ReminderKind.DHIKR])

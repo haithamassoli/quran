@@ -21,6 +21,7 @@ import com.haithamassoli.aywabayan.ui.R as UiR
 private class Clip(
     val audio: Int,
     val label: Int,
+    val take: Int = 1,
 )
 
 private val clips =
@@ -32,13 +33,29 @@ private val clips =
         "dhikr_evening" to Clip(R.raw.dhikr_evening, R.string.channel_evening),
         "dhikr_after" to Clip(R.raw.dhikr_after, R.string.channel_after),
         "dhikr_sleep" to Clip(R.raw.dhikr_sleep, R.string.channel_sleep),
+        "dhikr_friday" to Clip(R.raw.dhikr_friday, R.string.channel_friday),
         "dhikr_salawat" to Clip(R.raw.dhikr_salawat, R.string.channel_salawat),
+        "dhikr_salawat_2" to Clip(R.raw.dhikr_salawat_2, R.string.channel_salawat, 2),
+        "dhikr_salawat_3" to Clip(R.raw.dhikr_salawat_3, R.string.channel_salawat, 3),
+        "dhikr_salawat_4" to Clip(R.raw.dhikr_salawat_4, R.string.channel_salawat, 4),
+        "dhikr_salawat_5" to Clip(R.raw.dhikr_salawat_5, R.string.channel_salawat, 5),
+        "dhikr_salawat_6" to Clip(R.raw.dhikr_salawat_6, R.string.channel_salawat, 6),
+        "dhikr_salawat_7" to Clip(R.raw.dhikr_salawat_7, R.string.channel_salawat, 7),
+        "dhikr_salawat_8" to Clip(R.raw.dhikr_salawat_8, R.string.channel_salawat, 8),
         "dhikr_tasbih" to Clip(R.raw.dhikr_tasbih, R.string.channel_tasbih),
+        "dhikr_tasbih_2" to Clip(R.raw.dhikr_tasbih_2, R.string.channel_tasbih, 2),
+        "dhikr_tasbih_3" to Clip(R.raw.dhikr_tasbih_3, R.string.channel_tasbih, 3),
         "dhikr_istighfar" to Clip(R.raw.dhikr_istighfar, R.string.channel_istighfar),
+        "dhikr_istighfar_2" to Clip(R.raw.dhikr_istighfar_2, R.string.channel_istighfar, 2),
         "dhikr_dua" to Clip(R.raw.dhikr_dua, R.string.channel_dua),
         "dhikr_wasilah" to Clip(R.raw.dhikr_wasilah, R.string.channel_wasilah),
         "dhikr_iqama" to Clip(R.raw.dhikr_iqama, R.string.channel_iqama),
         "dhikr_before" to Clip(R.raw.dhikr_before, R.string.channel_before),
+        "prayer_fajr" to Clip(R.raw.prayer_fajr, R.string.channel_fajr),
+        "prayer_dhuhr" to Clip(R.raw.prayer_dhuhr, R.string.channel_dhuhr),
+        "prayer_asr" to Clip(R.raw.prayer_asr, R.string.channel_asr),
+        "prayer_maghrib" to Clip(R.raw.prayer_maghrib, R.string.channel_maghrib),
+        "prayer_isha" to Clip(R.raw.prayer_isha, R.string.channel_isha),
         "tone_01" to Clip(R.raw.tone_01, R.string.channel_tone),
         "tone_02" to Clip(R.raw.tone_02, R.string.channel_tone),
         "tone_03" to Clip(R.raw.tone_03, R.string.channel_tone),
@@ -131,8 +148,14 @@ private fun Context.label(sound: String): String {
     val tone = sound.substringAfter('_').toIntOrNull()?.displayNumber()
     return when {
         sound == "silent" -> getString(R.string.channel_silent)
+
         clip == null -> getString(R.string.channel_default)
+
+        // Each take has a channel of its own, so the reader can tell them apart in the system settings.
+        clip.take > 1 -> getString(R.string.channel_take, getString(clip.label), clip.take.displayNumber())
+
         tone == null -> getString(clip.label)
+
         else -> getString(clip.label, tone)
     }
 }

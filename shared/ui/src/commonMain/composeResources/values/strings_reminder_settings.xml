@@ -81,6 +81,7 @@
     <string name="reminders_qatami">ناصر القطامي</string>
     <string name="reminders_suraihi">أذان ٣</string>
     <string name="reminders_spoken">حسب الذكر</string>
+    <string name="reminders_by_prayer">حسب الصلاة</string>
     <string name="reminders_spoken_hint">يختلف المقطع الصوتي باختلاف الذكر، وتخضع الأصوات لإعدادات الجهاز.</string>
     <string name="reminders_tone">نغمة %1$s</string>
     <string name="reminders_default">صوت الجهاز</string>

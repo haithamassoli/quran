@@ -20,4 +20,11 @@
     <string name="channel_wasilah">دعاء الوسيلة</string>
     <string name="channel_iqama">الإقامة</string>
     <string name="channel_before">التذكير قبل الأذان</string>
+    <string name="channel_friday">تذكير الجمعة</string>
+    <string name="channel_take">%1$s (%2$s)</string>
+    <string name="channel_fajr">تنبيه صلاة الفجر</string>
+    <string name="channel_dhuhr">تنبيه صلاة الظهر</string>
+    <string name="channel_asr">تنبيه صلاة العصر</string>
+    <string name="channel_maghrib">تنبيه صلاة المغرب</string>
+    <string name="channel_isha">تنبيه صلاة العشاء</string>
 </resources>

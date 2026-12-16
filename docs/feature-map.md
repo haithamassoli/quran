@@ -320,6 +320,10 @@ progress ring and Arabic percentage show determinate progress.
     returning from system settings, sound selection and silence. The system controls volume and Do Not Disturb.
     Android uses a single next alarm, which may be delayed without exact access. iOS schedules up to 60 requests
     within 40 days. Background refresh is best effort. Reopen the app regularly, especially with frequent alerts.
+  - «صوت الأذان» offers «حسب الصلاة» (a short spoken clip for each prayer), three short adhans, seven tones, the
+    device sound and silence. «صوت التذكير» offers «حسب الذكر» (the default: a short spoken clip per dhikr, which
+    alternates between several takes for the salawat, tasbih and istighfar) and the same adhans, tones, device
+    sound and silence.
   - Two switches below the sound pickers, both off by default and independent, decide what a silenced phone does.
     «صوت الأذان» covers the adhan and its before, Wasilah and Iqama reminders. «صوت التذكير» covers the adhkar and
     duas. «تجربة الإشعار» plays as the real alert would. «صامت» stays silent either way.
