@@ -41,6 +41,11 @@ interface SettingsRepository : ReaderNavigationSettings {
     /** Changes the stored preferences in one transaction, for edits that must not drop a concurrent mark. */
     suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences)
 
+    /** How ayahs were shared last ([SharePreferences]). */
+    val sharing: Flow<SharePreferences>
+
+    suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences)
+
     /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
     val themeMode: Flow<ThemeMode>
 
