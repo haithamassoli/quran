@@ -669,3 +669,48 @@ test("a word's own recording pauses the recitation instead of talking over it", 
   await page.keyboard.press("Escape");
   await expect(button(page, "متابعة التلاوة")).toBeVisible();
 });
+
+test("a word's recording played while the player loads keeps the recitation from starting", async ({
+  page,
+}) => {
+  await reader(page);
+  const recitations: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    recitations.push(route.request().url());
+    return route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    });
+  });
+  await page.route("https://resources.surahpedia.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    }),
+  );
+  // From «استماع» on, the code of every feature waits, the player's included, until it is released.
+  const held: (() => void)[] = [];
+  let holding = false;
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    if (holding) await new Promise<void>((resolve) => held.push(resolve));
+    await route.continue();
+  });
+  await page.goto("/#page-1");
+  // The word's sheet loads now, so only the player waits below.
+  await page.locator("[data-page='1'] [data-word]").click();
+  await expect(button(page, "استماع إلى الكلمة")).toBeVisible();
+  await page.keyboard.press("Escape");
+  holding = true;
+  await button(page, "استماع").click();
+  await expect.poll(() => held.length).toBeGreaterThan(0);
+  await page.locator("[data-page='1'] [data-word]").click();
+  await button(page, "استماع إلى الكلمة").click();
+  await expect(button(page, "إيقاف")).toBeVisible();
+  holding = false;
+  for (const go of held.splice(0)) go();
+  await page.waitForTimeout(2000);
+  expect(recitations).toEqual([]);
+  await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
+});
