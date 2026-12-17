@@ -285,6 +285,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   function listen(ayah = page.ayahs[0]) {
     close();
     if (!ayah) return;
+    // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
+    // running, the scroll would hide the dock and go on turning pages.
+    if (auto) endAuto();
     withPlayer((made) => {
       following.start();
       made.playFrom(ayah.surah, ayah.ayah, ayah.page);

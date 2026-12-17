@@ -233,3 +233,14 @@ test("a recitation asked for just before the memorization never starts behind it
   expect(timings).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
 });
+
+test("listening from an ayah ends the automatic scroll", async ({ page }) => {
+  await surahFile(page, [0, 3000, 6000]);
+  await page.goto("/#page-1");
+  await button(page, "التمرير التلقائي").click();
+  await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
+  await page.locator('[data-ayah="1001"]').first().click();
+  await button(page, "استمع من هنا").click();
+  await expect(button(page, "إنهاء التلاوة")).toBeVisible();
+  await expect(button(page, "إنهاء التمرير التلقائي")).toHaveCount(0);
+});
