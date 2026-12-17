@@ -21,7 +21,11 @@ internal val recitationSpeeds = listOf(75, NORMAL_SPEED, 125, 150, 175, 200)
 
 internal const val NORMAL_SPEED = 100
 
-internal enum class ListeningBackground { SKY, AURORA, DUNES, INK }
+/**
+ * The scene behind the listening screen, saved by name. A name that is no longer here (the former aurora and dunes)
+ * falls back to [SURAH].
+ */
+internal enum class ListeningBackground { SURAH, SKY, PATTERN, INK }
 
 internal data class DownloadState(
     val count: Int = 0,
@@ -41,7 +45,7 @@ internal data class ListeningState(
     /** One of [recitationSpeeds]. */
     val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
-    val background: ListeningBackground = ListeningBackground.SKY,
+    val background: ListeningBackground = ListeningBackground.SURAH,
     val sky: Float = 0f,
     val downloads: Map<Reciter, DownloadState> = emptyMap(),
 )

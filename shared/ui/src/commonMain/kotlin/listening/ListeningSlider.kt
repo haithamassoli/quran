@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -40,7 +42,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -63,6 +64,7 @@ private const val MAX_DETENTS = 24
 internal fun AyahSlider(
     key: AyahKey,
     playing: Boolean,
+    heard: Color,
     seek: (Int) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -96,20 +98,18 @@ internal fun AyahSlider(
                     stateDescription = progress
                 },
             colors = SliderDefaults.colors(thumbColor = Pearl),
-            track = { WavyTrack(it, waving = playing && !dragging) },
+            track = { WavyTrack(it, heard, waving = playing && !dragging) },
         )
         // The slider says both numbers already.
         Row(
             Modifier.fillMaxWidth().clearAndSetSemantics {},
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            val style = MaterialTheme.typography.labelLargeEmphasized
-            Text(
+            NumberPill(
                 stringResource(Res.string.listening_ayah, position.toArabicIndicDigits()),
-                color = Pearl,
-                style = style,
+                heard.copy(alpha = 0.2f),
             )
-            Text(stringResource(Res.string.listening_of, count.toArabicIndicDigits()), color = Pearl, style = style)
+            NumberPill(stringResource(Res.string.listening_of, count.toArabicIndicDigits()), Pearl.copy(alpha = 0.1f))
         }
     }
 }
@@ -122,6 +122,7 @@ internal fun AyahSlider(
 @Composable
 private fun WavyTrack(
     state: SliderState,
+    heard: Color,
     waving: Boolean,
 ) {
     val moving = waving && !rememberReducedMotion()
@@ -143,12 +144,13 @@ private fun WavyTrack(
     // Its own layer: the phase changes every frame, and without one each frame redrew the whole screen it is
     // drawn into, the sky behind it included, instead of the track alone.
     Canvas(Modifier.fillMaxWidth().height(TrackHeight).graphicsLayer()) {
-        drawTrack(state.coercedValueAsFraction, amplitude.toPx(), phase, path)
+        drawTrack(state.coercedValueAsFraction, heard, amplitude.toPx(), phase, path)
     }
 }
 
 private fun DrawScope.drawTrack(
     fraction: Float,
+    heardColor: Color,
     wave: Float,
     phase: Float,
     path: Path,
@@ -170,7 +172,7 @@ private fun DrawScope.drawTrack(
     val heard = thumb - gap
     if (heard <= 0) return
     if (wave == 0f) {
-        drawLine(Gold, Offset(origin, middle), Offset(origin + toward * heard, middle), stroke, StrokeCap.Round)
+        drawLine(heardColor, Offset(origin, middle), Offset(origin + toward * heard, middle), stroke, StrokeCap.Round)
         return
     }
     val length = WaveLength.toPx()
@@ -185,7 +187,21 @@ private fun DrawScope.drawTrack(
         if (distance >= heard) break
         distance = (distance + step).coerceAtMost(heard)
     }
-    drawPath(path, Gold, style = Stroke(stroke, cap = StrokeCap.Round))
+    drawPath(path, heardColor, style = Stroke(stroke, cap = StrokeCap.Round))
+}
+
+/** Where the ayah stands and how many there are, each in a small tonal pill under its end of the track. */
+@Composable
+private fun NumberPill(
+    text: String,
+    container: Color,
+) {
+    Text(
+        text,
+        Modifier.background(container, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
+        color = Pearl,
+        style = MaterialTheme.typography.labelLargeEmphasized,
+    )
 }
 
 private val Unheard = Color.White.copy(alpha = 0.24f)

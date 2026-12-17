@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
 import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
+import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -111,9 +112,11 @@ internal fun ListeningControls(
                 style = MaterialTheme.typography.labelLarge,
             )
         }
+        // The surah's accent marks what plays it and how far it has come, as its artwork's lines do.
+        val palette = animatedPalette(state.key.surah)
         ReciterCard(state) { open(ListeningSheet.VOICE) }
-        AyahSlider(state.key, state.playing && !state.loading, controller::selectAyah)
-        Transport(state, controller, if (large) TransportSize.LARGE else TransportSize.REGULAR)
+        AyahSlider(state.key, state.playing && !state.loading, palette.accent, controller::selectAyah)
+        Transport(state, controller, palette, if (large) TransportSize.LARGE else TransportSize.REGULAR)
         SceneActions(state, controller, open)
         if (dial) SurahDial(state.key.surah, controller::selectSurah)
     }
@@ -178,6 +181,7 @@ private fun ReciterCard(
 private fun Transport(
     state: ListeningState,
     controller: ListeningController,
+    palette: SurahPalette,
     size: TransportSize,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -197,7 +201,7 @@ private fun Transport(
                             else -> Res.string.listening_play
                         },
                     ),
-                colors = IconButtonDefaults.filledIconButtonColors(Pearl, DeepInk),
+                colors = IconButtonDefaults.filledIconButtonColors(palette.accent, palette.base),
                 onClick = {
                     haptics.playbackToggled(state)
                     controller.toggle()
@@ -206,7 +210,7 @@ private fun Transport(
                 share = PLAY_SHARE,
                 squarer = state.playing,
             ) {
-                if (state.loading) LoadingIndicator(Modifier.size(size.loading), DeepInk.copy(alpha = 0.22f))
+                if (state.loading) LoadingIndicator(Modifier.size(size.loading), palette.base.copy(alpha = 0.22f))
                 Icon(
                     painterResource(if (state.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
                     null,

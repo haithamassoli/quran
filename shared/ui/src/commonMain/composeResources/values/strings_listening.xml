@@ -24,10 +24,10 @@
     <string name="listening_timer_remaining">الوقت المتبقّي: %1$s د</string>
     <string name="listening_timer_finishing">ستتوقّف التلاوة عند تمام الآية</string>
     <string name="listening_background">خلفية الاستماع</string>
+    <string name="listening_background_detail">ألوان السورة تتبدّل مع كل سورة كما في صورتها. والسماء تتغيّر من الفجر إلى العشاء وفق مواقيت صلاة تقريبية لمنطقتك الزمنية، دون استخدام موقعك.</string>
+    <string name="listening_surah_colors">ألوان السورة</string>
     <string name="listening_sky">السماء</string>
-    <string name="listening_sky_detail">تتغيّر ألوان السماء من الفجر إلى العشاء وفق مواقيت صلاة تقريبية لمنطقتك الزمنية، دون استخدام موقعك.</string>
-    <string name="listening_aurora">الشفق القطبي</string>
-    <string name="listening_dunes">الكثبان</string>
+    <string name="listening_pattern">الزخرفة</string>
     <string name="listening_ink">الحبر</string>
     <string name="listening_downloads">التلاوات المحفوظة</string>
     <string name="listening_download_hint">يبقى ما سمعته مؤخرًا على جهازك. نزّل تلاوة قارئ كاملة للاستماع دون اتصال. قد يتجاوز حجمها غيغابايت واحدًا، لذا يُفضّل استخدام الواي فاي.</string>

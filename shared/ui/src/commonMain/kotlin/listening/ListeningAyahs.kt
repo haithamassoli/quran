@@ -168,27 +168,24 @@ private fun LitAyah(
     )
 }
 
-/** Taller ayahs can cross the sun and bright horizon. Feather a shade behind them, including while paused. */
+/**
+ * The halo of the ayah being heard, fainter behind a long one. No shade is needed under the text: every scene keeps
+ * the stage dark (see NightSky), and a shade showed as a darker band on the lighter skies.
+ */
 private fun Modifier.readingLight(
     glow: Float,
     long: Boolean,
 ): Modifier =
     drawBehind {
-        if (long) {
-            val radius = maxOf(size.width, size.height)
-            val shade = DeepInk.copy(alpha = 0.46f)
-            val veil = Brush.radialGradient(listOf(shade, shade, Color.Transparent), radius = radius)
-            drawCircle(veil, radius)
-        }
         val halo = Gold.copy(alpha = glow * if (long) LONG_HALO else SHORT_HALO)
         val spread = size.width / 2
         drawCircle(Brush.radialGradient(listOf(halo, Color.Transparent), radius = spread), spread)
     }
 
 /**
- * The stage ends where the header and the controls begin: an ayah sliding in or out, its halo and the shade behind a
- * long one fade out at its edges instead of drawing over the buttons. Beside a spine the shade would otherwise end in
- * a hard line along it, so it fades at the [sides] too.
+ * The stage ends where the header and the controls begin: an ayah sliding in or out and its halo fade out at its
+ * edges instead of drawing over the buttons. Beside a spine the halo would otherwise end in a hard line along it, so
+ * it fades at the [sides] too.
  */
 private fun Modifier.withinStage(sides: Boolean): Modifier =
     graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -249,7 +246,7 @@ private fun Neighbour(
 private val StageEdge = 12.dp
 
 /**
- * Inside the ayah's own padding and short of the scroll mark in it, so the fade softens the shade and the halo but
+ * Inside the ayah's own padding and short of the scroll mark in it, so the fade softens the halo but
  * never dims a letter or the mark.
  */
 private val SideEdge = 10.dp

@@ -24,8 +24,10 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.heading
@@ -101,7 +104,7 @@ internal fun ListeningScreen(onBack: () -> Unit) {
     val shape = LocalWindowShape.current
     val origin = contentOrigin()
     Box(Modifier.fillMaxSize()) {
-        ListeningBackdrop(state.background, state.sky, Modifier.matchParentSize())
+        ListeningBackdrop(state.background, state.sky, state.key.surah, Modifier.matchParentSize())
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
             contentAlignment = Alignment.Center,
@@ -254,17 +257,19 @@ private fun ListeningHeader(
     // Over the ayah, whose shade reaches beyond it.
     Row(
         Modifier.zIndex(1f).fillMaxWidth().padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SceneButton(Res.drawable.ic_arrow_back, Res.string.action_back, close, directional = true)
-        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        // The surah's cover, as the system's media controls show it, in the expressive cookie shape.
+        SurahArtwork(info.number, Modifier.size(ArtworkSize).clip(MaterialShapes.Cookie9Sided.toShape()))
+        Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.recite_surah, info.nameArabic),
                 Modifier.semantics { heading() },
                 color = Pearl,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Right,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -279,7 +284,7 @@ private fun ListeningHeader(
                 details.joinToString(" · "),
                 color = Pearl.copy(alpha = SUBTITLE),
                 style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Right,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -317,6 +322,7 @@ private fun SceneButton(
 }
 
 private val SceneButtonSize = 48.dp
+private val ArtworkSize = 72.dp
 
 /** Still above 4.5:1 on the lightest zenith of the skies behind the header. */
 private const val SUBTITLE = 0.88f
