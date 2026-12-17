@@ -539,7 +539,7 @@ private class NowPlayingArtwork(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val png = attempt { artworks.image(surah, ARTWORK_PIXELS, fonts).encodeToPng() }
+                val png = attempt { artworks.image(surah, SYSTEM_ARTWORK_PIXELS, fonts).encodeToPng() }
                 val image =
                     png?.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
                 if (this@NowPlayingArtwork.surah != surah) return@launch
@@ -564,6 +564,3 @@ private class NowPlayingArtwork(
         current = null
     }
 }
-
-/** The lock screen shows the cover at most this wide, on the largest iPads. */
-private const val ARTWORK_PIXELS = 720
