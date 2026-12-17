@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
-// Validates environment variables at build time.
-import "./src/env";
+// Importing the module validates the environment variables at build time.
+import { env } from "./src/env";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   typedRoutes: true,
   // Internal packages ship TypeScript source.
   transpilePackages: ["@aywabayan/ui"],
+  // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the
+  // images and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern is resolved from apps/web and matches
+  // pack.ts's default location, which the route resolves from the same folder.
+  ...(env.QURAN_PACK_BUNDLE === "1" && {
+    outputFileTracingIncludes: {
+      "/api/mushaf/**": ["../../build/quran-pack/quran-data/quran-{core,study}.db"],
+    },
+  }),
   // The site was in Arabic and English under /ar and /en; it is Arabic only now, without a language prefix.
   // Old links and search results keep working.
   async redirects() {
@@ -21,6 +29,18 @@ const nextConfig: NextConfig = {
       { source: `/${locale}`, destination: "/", permanent: true },
       { source: `/${locale}/:path+`, destination: "/:path+", permanent: true },
     ]);
+  },
+  // With QURAN_ASSETS_URL the pack's images and fonts come from that host, behind the same paths: the pages, the
+  // stylesheet and the offline copy keep same-origin URLs, so neither CORS nor the service worker changes. The
+  // array form runs before dynamic routes, so the mushaf route never sees these paths.
+  async rewrites() {
+    if (!env.QURAN_ASSETS_URL) return [];
+    return [
+      {
+        source: "/api/mushaf/:folder(lines|ornaments|fonts)/:file*",
+        destination: `${env.QURAN_ASSETS_URL}/:folder/:file*`,
+      },
+    ];
   },
 };
 
