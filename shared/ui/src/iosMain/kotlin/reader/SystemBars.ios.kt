@@ -160,3 +160,5 @@ internal actual fun KeepScreenAwake() {
 }
 
 internal actual val statusBarOverCoverRails: Boolean = true
+
+internal actual val sideInsetFollowsBars: Boolean = true
