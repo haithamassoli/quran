@@ -14,6 +14,8 @@ export const loadAutoScrollBar = () => import("./auto-scroll").then((m) => m.Aut
 export const loadRecitationDock = () => import("./listening/dock").then((m) => m.RecitationDock);
 export const loadPlayer = () => import("./listening/player").then((m) => m.Player);
 export const loadSharePage = () => import("./share").then((m) => m.SharePage);
+export const loadMediaSession = () =>
+  import("./listening/media").then((m) => m.connectMediaSession);
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
@@ -32,4 +34,5 @@ export const allFeatures = [
   loadRecitationDock,
   loadPlayer,
   loadSharePage,
+  loadMediaSession,
 ];

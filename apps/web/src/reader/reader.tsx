@@ -21,6 +21,7 @@ import {
   loadDisplaySheet,
   loadIndexDrawer,
   loadListening,
+  loadMediaSession,
   loadPlayer,
   loadPractice,
   loadRecitationDock,
@@ -32,13 +33,14 @@ import {
   loadTajweedKey,
   loadTextMushaf,
 } from "./features";
+import { useFollowRecitation } from "./listening/follow";
 import type { Player } from "./listening/player";
 import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, SettingsSheet, Tour, usePreferences } from "./settings";
-import { useTafsir } from "./study/choices";
+import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -140,7 +142,7 @@ type Overlay =
   | "display"
   | "tajweed-key"
   | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word }
-  | { type: "share"; ayah: Ayah };
+  | { type: "share"; ayah: Ayah; source: ReaderPage };
 
 /** The automatic scroll while it runs; `null` when it does not. */
 type Auto = { paused: boolean } | null;
@@ -158,7 +160,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
-  const [mode, change] = useState<Mode>(() => savedMode(recall("reader-mode")));
+  const [mode, change] = useState<Mode>(() => {
+    const stored = recall("reader-mode");
+    // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
+    if (stored === "tafsir" && takeQuranOnly()) {
+      remember("reader-mode", "text");
+      return savedMode("text");
+    }
+    return savedMode(stored);
+  });
   const [overlay, setOverlay] = useState<Overlay | undefined>(tour ? "tour" : undefined);
   const [auto, setAuto] = useState<Auto>(null);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
@@ -191,6 +201,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const touch = useRef({ x: 0, y: 0 });
   const visible = !paged || bars;
   const playing = docked && recitation ? recitation.surah * 1000 + recitation.ayah : undefined;
+  // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
+  const following = useFollowRecitation({
+    recitation,
+    docked,
+    page: page.page,
+    shown: (n) => firstPage(n) === first,
+    follow: paged,
+    goTo: (n) => goTo(n),
+  });
   const toggle = () => {
     select(undefined);
     show((value) => !value);
@@ -207,6 +226,19 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     show(true);
   };
   useEffect(() => player?.connect(), [player]);
+  // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
+  useEffect(() => {
+    if (!player) return;
+    let leave: (() => void) | undefined;
+    let gone = false;
+    void loadMediaSession().then((connect) => {
+      if (!gone) leave = connect(player, catalog);
+    });
+    return () => {
+      gone = true;
+      leave?.();
+    };
+  }, [player, catalog]);
   function makePlayer() {
     if (player) return Promise.resolve(player);
     making.current ??= loadPlayer().then((Made) => {
@@ -221,11 +253,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     close();
     if (!ayah) return;
     void makePlayer().then((made) => {
+      following.start();
       made.playFrom(ayah.surah, ayah.ayah);
       dock(true);
     });
   }
   function apply(value: Mode) {
+    // Memorization ends the recitation.
+    if (value === "practice") {
+      player?.pause();
+      dock(false);
+    }
     change(value);
     setAuto(null);
     enter(value === "practice" ? page.page : undefined);
@@ -266,19 +304,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       },
     );
   };
-  /** Turns to the ayah being recited. */
-  function returnToRecitation() {
-    if (!recitation) return;
-    const key = recitation.surah * 1000 + recitation.ayah;
-    if (page.ayahs.some((a) => a.key === key)) return;
-    readData<{ ayahs: Ayah[] }>(`search?q=${recitation.surah}:${recitation.ayah}`).then(
-      ({ ayahs }) => {
-        const found = ayahs.find((a) => a.key === key);
-        if (found) goTo(found.page);
-      },
-      () => {},
-    );
-  }
   useEffect(() => {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
@@ -343,6 +368,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     listen: () => listen(),
     scroll: paged
       ? () => {
+          // The automatic scroll pauses the recitation.
+          player?.pause();
           setAuto({ paused: false });
           show(false);
         }
@@ -365,8 +392,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     <AutoScrollBar
       speed={speed}
       paused={auto.paused}
-      onSlower={() => setValue("autoSpeed", speed - 0.25)}
-      onFaster={() => setValue("autoSpeed", speed + 0.25)}
+      onSlower={() => setValue("autoSpeed", Math.round(speed * 2 - 1) / 2)}
+      onFaster={() => setValue("autoSpeed", Math.round(speed * 2 + 1) / 2)}
       onPause={() => setAuto({ paused: true })}
       onResume={() => setAuto({ paused: false })}
       onEnd={endAuto}
@@ -376,8 +403,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       player={player}
       catalog={catalog}
       page={page.page}
+      away={following.away}
       onOpenPlayer={() => choose("listening")}
-      onReturn={returnToRecitation}
+      onReturn={following.returnTo}
       onEnd={() => {
         player.pause();
         dock(false);
@@ -432,6 +460,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               selected={selected}
               playing={playing}
               scale={prefs.tafsirScale}
+              onScale={(next) => setValue("tafsirScale", next)}
               page={page}
               catalog={catalog}
               tafsir={tafsir}
@@ -521,14 +550,20 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
       {typeof overlay === "object" &&
         (overlay.type === "share" ? (
-          <SharePage catalog={catalog} ayah={overlay.ayah} tafsir={tafsir} onClose={close} />
+          <SharePage
+            catalog={catalog}
+            ayah={overlay.ayah}
+            tafsir={tafsir}
+            onClose={close}
+            onBack={() => open({ type: "ayah", ayah: overlay.ayah, source: overlay.source })}
+          />
         ) : overlay.type === "ayah" ? (
           <AyahSheet
             {...nav}
             page={overlay.source}
             ayah={overlay.ayah}
             onStudy={() => open({ ...overlay, type: "study" })}
-            onShare={(ayah) => open({ type: "share", ayah })}
+            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
             onListen={mode === "practice" ? undefined : listen}
           />
         ) : (
