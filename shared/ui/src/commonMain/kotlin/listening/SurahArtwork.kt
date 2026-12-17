@@ -5,7 +5,7 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -138,7 +138,12 @@ internal fun SurahArtwork(
     modifier: Modifier = Modifier,
 ) {
     val artworks = koinInject<SurahArtworks>()
-    val title by produceState(artworks.loadedTitle(surah), surah) { value = artworks.title(surah) }
+    // Keyed by the surah: produceState keeps its last value when its key changes, which would draw the previous
+    // surah's title over the new number and colours until the new one loads.
+    val title =
+        key(surah) {
+            produceState(artworks.loadedTitle(surah), surah) { value = artworks.title(surah) }.value
+        }
     val measurer = rememberTextMeasurer()
     val palette = surahPalette(surah)
     Spacer(

@@ -213,6 +213,7 @@ private class IosPlayer(
         releaseClip()
         controls?.close()
         controls = null
+        artwork.stop()
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
         session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
@@ -538,12 +539,29 @@ private class NowPlayingArtwork(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val png = attempt { artworks.image(surah, ARTWORK_PIXELS, fonts).encodeToPng() } ?: return@launch
-                val image = png.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
-                if (image == null || this@NowPlayingArtwork.surah != surah) return@launch
+                val png = attempt { artworks.image(surah, ARTWORK_PIXELS, fonts).encodeToPng() }
+                val image =
+                    png?.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
+                if (this@NowPlayingArtwork.surah != surah) return@launch
+                if (image == null) {
+                    // The next prepare of this surah tries again.
+                    this@NowPlayingArtwork.surah = 0
+                    return@launch
+                }
                 current = MPMediaItemArtwork(image.size) { image }
                 drawn()
             }
+    }
+
+    /**
+     * Playback stopped and the now-playing information is gone: a cover still being drawn must not bring it back.
+     * The images stay cached in [SurahArtworks], so the next start draws again at little cost.
+     */
+    fun stop() {
+        drawing?.cancel()
+        drawing = null
+        surah = 0
+        current = null
     }
 }
 

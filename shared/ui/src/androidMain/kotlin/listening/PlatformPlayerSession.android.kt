@@ -189,12 +189,13 @@ internal class AndroidSession(
 
     /**
      * The surah's cover for the system's controls: the notification, the lock screen and the media player of quick
-     * settings, which on Android 13 and later fills its card with it and takes its colours from it.
+     * settings, which on Android 13 and later fills its card with it and takes its colours from it. Null while the
+     * new surah's cover is drawn, so the previous one never sits beside the new title.
      */
-    fun showArtwork(bitmap: Bitmap) {
+    fun showArtwork(bitmap: Bitmap?) {
         if (artwork === bitmap) return
         artwork = bitmap
-        icon = bitmap.scale(ICON_PIXELS, ICON_PIXELS)
+        icon = bitmap?.scale(ICON_PIXELS, ICON_PIXELS)
         media.setMetadata(nowPlaying(title, artist, duration, artwork))
         update()
     }

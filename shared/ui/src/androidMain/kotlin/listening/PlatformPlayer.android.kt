@@ -83,7 +83,9 @@ private class AndroidPlayer(
     private val scope = MainScope()
     private val artworks by lazy { GlobalContext.get().get<SurahArtworks>() }
     private val artworkFonts by lazy { createFontFamilyResolver(context) }
-    private var artwork: Bitmap? = null
+
+    /** The last cover drawn, with the surah it shows, so a cover is never given another surah's title. */
+    private var artwork: Pair<Int, Bitmap>? = null
     private var artworkSurah = 0
     private var drawing: Job? = null
     private val main = Handler(Looper.getMainLooper())
@@ -164,18 +166,18 @@ private class AndroidPlayer(
 
     /** Drawn off the main thread once per surah; a new session after a stop is given the same image. */
     private fun showArtwork(surah: Int) {
-        val ready = artwork?.takeIf { artworkSurah == surah }
-        if (ready != null) {
-            session?.showArtwork(ready)
-            return
-        }
+        val ready = artwork?.takeIf { it.first == surah }?.second
+        session?.showArtwork(ready)
+        if (ready != null || (artworkSurah == surah && drawing?.isActive == true)) return
         artworkSurah = surah
         drawing?.cancel()
         drawing =
             scope.launch {
                 val image = attempt { artworks.image(surah, ARTWORK_PIXELS, artworkFonts) } ?: return@launch
                 if (artworkSurah != surah) return@launch
-                artwork = image.asAndroidBitmap().also { session?.showArtwork(it) }
+                val bitmap = image.asAndroidBitmap()
+                artwork = surah to bitmap
+                session?.showArtwork(bitmap)
             }
     }
 
