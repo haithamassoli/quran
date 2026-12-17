@@ -66,6 +66,7 @@ const subscribeWide = (change: () => void) => {
  */
 export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageProps) {
   const s = useTranslations("Share");
+  const titles = useTranslations("Surah");
   const surah = catalog.surahs[ayah.surah - 1];
   const count = surah?.count ?? ayah.ayah;
   const wide = useSyncExternalStore(
@@ -174,6 +175,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
   const png = useRef<Promise<File>>(undefined);
   const name = fileName(ayah.surah, first, last);
   const byApp = s("byApp");
+  const surahTitle = titles("name", { name: surah?.name ?? "" });
   useEffect(() => {
     const element = canvas.current;
     png.current = undefined;
@@ -182,7 +184,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
       element,
       {
         ayahs: fittingAnImage(ayahs),
-        surahName: surah.name,
+        surahTitle,
         title: surah.title,
         basmala: texts?.basmala,
         theme: options.imageTheme,
@@ -197,7 +199,18 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
       png.current.catch(() => {});
     }, 250);
     return () => clearTimeout(timer);
-  }, [image, ready, ayahs, surah, texts, options.imageTheme, options.showAppName, name, byApp]);
+  }, [
+    image,
+    ready,
+    ayahs,
+    surah,
+    texts,
+    options.imageTheme,
+    options.showAppName,
+    name,
+    byApp,
+    surahTitle,
+  ]);
   const imageFile = () =>
     (png.current ??= canvas.current ? toPng(canvas.current, name) : Promise.reject());
 

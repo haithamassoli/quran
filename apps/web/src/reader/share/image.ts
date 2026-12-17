@@ -14,7 +14,8 @@ import type { ShareAyah } from "./text";
 export interface ImageContent {
   /** The ayahs drawn, in order: the range, or as much of its start as a picture holds. */
   ayahs: ShareAyah[];
-  surahName: string;
+  /** «سورة …» in words, written in Hafs when the title font is missing. */
+  surahTitle: string;
   /** The glyph of «سورة …» in the title font (`Catalog.surahs[].title`). */
   title: number;
   /** Drawn when the range starts at the surah's first ayah. */
@@ -188,7 +189,7 @@ export function drawShareImage(
     context.fillText(String.fromCharCode(content.title), center, y + frameHeight / 2);
   } else {
     context.font = quranFont;
-    context.fillText(`سورة ${content.surahName}`, center, y + frameHeight / 2);
+    context.fillText(content.surahTitle, center, y + frameHeight / 2);
   }
   y += frameHeight;
 
