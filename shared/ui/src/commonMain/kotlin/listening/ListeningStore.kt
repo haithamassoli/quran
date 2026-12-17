@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,9 +49,8 @@ internal class ListeningStore(
             scope.launch {
                 publish(reciter, status(reciter).copy(active = true, failed = false))
                 // A cancelled download may still be writing until its next suspension point, and a per-surah
-                // reciter's partial file is outside the disk lock: its cleanup could delete this one's. Joining
-                // only ever waits for an older job, so it cannot deadlock.
-                previous?.join()
+                // reciter's partial file is outside the disk lock: its cleanup could delete this one's.
+                previous.awaitStopped()
                 val result =
                     attempt {
                         library.download(reciter.id) { count ->
@@ -73,10 +73,21 @@ internal class ListeningStore(
         cancel(reciter)
         jobs[reciter] =
             scope.launch {
-                previous?.join()
+                previous.awaitStopped()
                 val removed = attempt { library.remove(reciter.id) }
                 publish(reciter, if (removed == null) status(reciter).copy(failed = true) else DownloadState())
             }
+    }
+
+    /**
+     * Waits for this older job even when the caller is cancelled meanwhile: a job that stopped waiting would end
+     * first, and the next one, which waits only for it, would start beside this one. Each job waits only for an
+     * older one, so it cannot deadlock.
+     */
+    private suspend fun Job?.awaitStopped() {
+        if (this == null) return
+        withContext(NonCancellable) { join() }
+        currentCoroutineContext().ensureActive()
     }
 
     private fun status(reciter: Reciter) = state.value.downloads[reciter] ?: DownloadState()

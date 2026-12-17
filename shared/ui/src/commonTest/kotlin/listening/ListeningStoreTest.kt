@@ -40,6 +40,27 @@ class ListeningStoreTest {
         }
 
     @Test
+    fun aDownloadCancelledWhileWaitingStillHoldsBackTheNextOne() =
+        runTest {
+            val state = MutableStateFlow(ListeningState())
+            val store = ListeningStore(library, backgroundScope, state)
+            store.download(reciter)
+            runCurrent()
+            // The second download is cancelled while it waits for the first, still stopping; the third must wait too.
+            store.cancel(reciter)
+            store.download(reciter)
+            runCurrent()
+            store.cancel(reciter)
+            store.download(reciter)
+            runCurrent()
+            assertEquals(1, library.writers, "the third download started beside the first")
+            advanceTimeBy(STOPPING_MS * 2)
+            runCurrent()
+            assertEquals(1, library.mostWriters)
+            assertEquals(2, library.started, "the cancelled second download should never have started")
+        }
+
+    @Test
     fun aSecondDownloadWhileOneRunsStartsNothing() =
         runTest {
             val state = MutableStateFlow(ListeningState())
