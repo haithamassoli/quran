@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import android.content.Context
 import android.graphics.Bitmap
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
@@ -15,9 +14,11 @@ import org.koin.mp.KoinPlatform
 interface RecitationWidgetHost {
     fun show(snapshot: RecitationSnapshot)
 
+    /** The cover of [surah], with [png] already encoded off the main thread for the host to keep on disk. */
     fun showArtwork(
         surah: Int,
         artwork: Bitmap,
+        png: ByteArray,
     )
 }
 
@@ -28,8 +29,8 @@ internal actual fun widgetSink(): WidgetSink? {
 
         override fun showArtwork(
             surah: Int,
-            image: ImageBitmap,
-        ) = host.showArtwork(surah, image.asAndroidBitmap())
+            artwork: WidgetArtwork,
+        ) = host.showArtwork(surah, artwork.image.asAndroidBitmap(), artwork.png)
     }
 }
 

@@ -17,6 +17,8 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import org.koin.core.context.GlobalContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /** «غلاف»: the cover with the play button, 2×2. */
 internal class CoverWidget : ListeningWidget()
@@ -52,6 +54,9 @@ internal fun Intent.openListeningIfRequested() {
  * this process did not hear from its own controller is drawn paused: the last snapshot and cover are kept on disk
  * for that, and [refresh] runs at every process start. The widget's play and pause are separate commands, so a stale
  * pause button never starts a recitation (see [RecitationCommand]).
+ *
+ * Nothing here touches the disk on the main thread when no widget is placed: the cover is written by [disk], and
+ * read back only for a widget to draw (docs/perf/PERFORMANCE_AUDIT.md, F2).
  */
 internal class AndroidListeningWidgets(
     private val context: Context,
@@ -59,6 +64,15 @@ internal class AndroidListeningWidgets(
     private val saved = context.getSharedPreferences("listening_widget", Context.MODE_PRIVATE)
     private val coverFile = File(context.filesDir, "listening-widget-cover.png")
     private val views = ListeningWidgetViews(context)
+
+    /** One thread, so the covers reach the disk in the order they were drawn; named for traces. */
+    private val disk = Executors.newSingleThreadExecutor { Thread(it, "widget-cover-disk") }
+
+    /**
+     * The newest cover still to write. Each [showArtwork] replaces it and queues a write, and a write takes it, so
+     * covers drawn faster than the disk keeps up skip straight to the last one instead of all being written.
+     */
+    private val unsaved = AtomicReference<SavedCover?>()
 
     /** What this process's controller reported: a recitation it plays now. */
     private var live: RecitationSnapshot? = null
@@ -73,15 +87,33 @@ internal class AndroidListeningWidgets(
     override fun showArtwork(
         surah: Int,
         artwork: Bitmap,
+        png: ByteArray,
     ) {
         cover = WidgetCover(surah, artwork)
+        unsaved.set(SavedCover(surah, png))
+        disk.execute { unsaved.getAndSet(null)?.let { store(it.surah, it.png) } }
+        render()
+    }
+
+    /**
+     * Keeps the cover for a later process start. The surah is recorded only once its file is whole, and forgotten
+     * before the file changes, so a crash at any step leaves no cover rather than another surah's: [coverOf] trusts
+     * the record.
+     */
+    private fun store(
+        surah: Int,
+        png: ByteArray,
+    ) {
+        val partial = File(coverFile.path + ".part")
         try {
-            coverFile.outputStream().use { artwork.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
-            saved.edit { putInt(COVER_SURAH, surah) }
+            saved.edit(commit = true) { remove(COVER_SURAH) }
+            partial.writeBytes(png)
+            if (!partial.renameTo(coverFile)) throw IOException("Could not replace the widget cover")
+            saved.edit(commit = true) { putInt(COVER_SURAH, surah) }
         } catch (_: IOException) {
             // Only a later process start loses it: the cover is drawn again with the next recitation.
+            partial.delete()
         }
-        render()
     }
 
     /** At process start and from the launcher. A widget placed before any recitation asks the controller for one. */
@@ -102,10 +134,13 @@ internal class AndroidListeningWidgets(
     }
 
     private fun render() {
+        // Before the cover: decoding it from disk is wasted without a widget to draw it.
+        val placed = ids()
+        if (placed.isEmpty()) return
         val snapshot = live ?: restore()?.copy(playing = false)
         val cover = snapshot?.let { coverOf(it.surah) }
         val manager = AppWidgetManager.getInstance(context)
-        for ((layout, ids) in ids()) manager.updateAppWidget(ids, views.of(layout, snapshot, cover))
+        for ((layout, ids) in placed) manager.updateAppWidget(ids, views.of(layout, snapshot, cover))
     }
 
     /** The cover in memory, or the one on disk after a process start; none if it shows another surah. */
@@ -138,8 +173,12 @@ internal class AndroidListeningWidgets(
         )
     }
 
+    private class SavedCover(
+        val surah: Int,
+        val png: ByteArray,
+    )
+
     private companion object {
-        const val PNG_QUALITY = 100
         const val SURAH = "surah"
         const val AYAH = "ayah"
         const val COUNT = "count"
