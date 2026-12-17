@@ -35,7 +35,8 @@ def compact_study(path: Path) -> None:
 
 def stage(source: Path, target: Path) -> None:
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
-    files = manifest["files"]
+    # The WebP frames are the web reader's; the phones draw the PNGs.
+    files = manifest["files"] = {name: entry for name, entry in manifest["files"].items() if not name.endswith(".webp")}
     target.mkdir(parents=True, exist_ok=False)
     for name in files:
         path = Path(name)

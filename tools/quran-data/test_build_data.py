@@ -42,8 +42,14 @@ class MobilePackTest(unittest.TestCase):
             original = study.read_bytes()
             (source / "downloadable-tafsirs").mkdir()
             (source / "downloadable-tafsirs/extra.db").touch()
-            files = {study.name: {"sha256": hashlib.sha256(original).hexdigest()}, "quran-core.db": {}}
+            files = {
+                study.name: {"sha256": hashlib.sha256(original).hexdigest()},
+                "quran-core.db": {},
+                "ornaments/chapter_header.webp": {},
+            }
             (source / "quran-core.db").touch()
+            (source / "ornaments").mkdir()
+            (source / "ornaments/chapter_header.webp").touch()
             (source / "manifest.json").write_text(json.dumps({"files": files}))
             with self.assertRaisesRegex(ValueError, "Incomplete"):
                 mobile_pack.stage(source, source / "incomplete")
@@ -52,8 +58,11 @@ class MobilePackTest(unittest.TestCase):
                 mobile_pack.stage(source, target)
             self.assertEqual(study.read_bytes(), original)
             self.assertFalse((target / "downloadable-tafsirs").exists())
+            self.assertFalse((target / "ornaments").exists())
             copy = target / study.name
-            entry = json.loads((target / "manifest.json").read_text())["files"][study.name]
+            staged = json.loads((target / "manifest.json").read_text())["files"]
+            self.assertEqual(set(staged), {study.name, "quran-core.db"})
+            entry = staged[study.name]
             self.assertEqual(entry["bytes"], copy.stat().st_size)
             self.assertEqual(entry["sha256"], hashlib.sha256(copy.read_bytes()).hexdigest())
             db = sqlite3.connect(copy)
@@ -61,6 +70,35 @@ class MobilePackTest(unittest.TestCase):
             self.assertEqual(db.execute("SELECT text FROM tafsir").fetchall(), [("brief",)])
             self.assertEqual(db.execute("SELECT body FROM word_text").fetchone(), ("preserved",))
             db.close()
+
+
+def has_webp() -> bool:
+    try:
+        from PIL import features  # noqa: PLC0415 - Pillow is optional for the other tests
+    except ImportError:
+        return False
+    return features.check("webp")
+
+
+@unittest.skipUnless(has_webp(), "needs Pillow with WebP")
+class WebOrnamentsTest(unittest.TestCase):
+    def test_the_webp_frames_have_the_pixels_of_the_pngs(self):
+        from PIL import Image  # noqa: PLC0415 - Pillow is optional for the other tests
+
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "ornaments").mkdir()
+            # A half-transparent pixel and a transparent one with a colour: both must survive.
+            pixels = [(136, 88, 34, 255), (136, 88, 34, 128), (10, 20, 30, 0), (0, 0, 0, 0)]
+            for suffix in ("", "_night"):
+                image = Image.new("RGBA", (2, 2))
+                image.putdata(pixels)
+                image.save(out / f"ornaments/chapter_header{suffix}.png")
+            written = build_data.write_web_ornaments(out)
+            self.assertEqual(written, ["ornaments/chapter_header.webp", "ornaments/chapter_header_night.webp"])
+            with Image.open(out / written[1]) as copy:
+                self.assertEqual(copy.format, "WEBP")
+                self.assertEqual(list(copy.convert("RGBA").getdata()), pixels)
 
 
 class KeysTest(unittest.TestCase):

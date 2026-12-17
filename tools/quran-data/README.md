@@ -61,7 +61,9 @@ read-only.
 
 ## Run
 
-Python 3.11 or newer, standard library only:
+Python 3.11 or newer, and Pillow with WebP support for the web's copies of the surah frame. `-I` ignores the
+user's site-packages, so install Pillow into the interpreter itself, not with `pip --user`. The unit tests of that
+step skip themselves without it:
 
 ```sh
 python3 -I tools/quran-data/build_data.py                  # all defaults
@@ -103,6 +105,8 @@ has no pack and fail when a pack named with either setting is not there.
   ornaments/{name}.png          verse_marker, chapter_header, page_marker, quarter_marker_left, quarter_marker_right,
                                 verse_marker_outline and verse_marker_bookmark_symbol (the badge of a bookmarked ayah)
   ornaments/{name}_night.png    the night variant of each frame; the badge files have none
+  ornaments/chapter_header{,_night}.webp  lossless WebP copies of the surah frame for the web reader (same pixels,
+                                less than half the bytes); the phone packs leave them out
   fonts/{name}.ttf              quran_numbers, quran_titles (Ayah), Hafs_18 (Surah)
 ```
 
