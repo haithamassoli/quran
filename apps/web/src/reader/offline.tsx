@@ -24,9 +24,14 @@ const shellMark = "X-Aywabayan-Shell";
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
 // nine thousand tiny image requests.
 let installation: Promise<void> | undefined;
+/** The settings row asked for this installation: only its own «إلغاء» stops it. */
+let asked = false;
+/** Saved recitations waiting for this installation, which the last of them to be cancelled stops. */
+let waiting = 0;
 function install() {
   installation ??= installReader().finally(() => {
     installation = undefined;
+    asked = false;
   });
   return installation;
 }
@@ -43,9 +48,27 @@ export async function hasOfflineReader() {
   return process.env.NODE_ENV !== "production" || (await shellReady());
 }
 
-export async function ensureOfflineReader() {
+/**
+ * Prepares the reader for a saved recitation, sharing the installation with the settings row and other
+ * recitations. [signal] stops this recitation's wait at once, and the installation itself when nobody else wants
+ * it any more.
+ */
+export async function ensureOfflineReader(signal: AbortSignal) {
   if (await hasOfflineReader()) return;
-  await install();
+  signal.throwIfAborted();
+  waiting++;
+  let stop: (() => void) | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      stop = () => reject(signal.reason);
+      signal.addEventListener("abort", stop, { once: true });
+      install().then(resolve, reject);
+    });
+  } finally {
+    if (stop) signal.removeEventListener("abort", stop);
+    waiting--;
+    if (signal.aborted && !waiting && !asked) controller?.abort();
+  }
   if (!(await hasOfflineReader())) throw new Error("Missing reader");
 }
 
@@ -189,7 +212,11 @@ export function Offline() {
     <button
       type="button"
       className="w-full text-start flex items-center gap-4 min-h-14 justify-between py-3"
-      onClick={() => (done ? setConfirm(true) : void install())}
+      onClick={() => {
+        if (done) return setConfirm(true);
+        asked = true;
+        void install();
+      }}
     >
       <span>
         {t(done ? "offlineDone" : "offline")}

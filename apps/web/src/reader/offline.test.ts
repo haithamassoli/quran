@@ -36,6 +36,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 describe("the offline reader", () => {
   it("counts only a shell of this version as ready", async () => {
     const { hasOfflineReader } = await import("./offline");
@@ -45,5 +47,26 @@ describe("the offline reader", () => {
     expect(await hasOfflineReader()).toBe(false);
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "2" } });
     expect(await hasOfflineReader()).toBe(true);
+  });
+
+  it("stops preparing the reader when the last recitation waiting for it is cancelled", async () => {
+    const { ensureOfflineReader } = await import("./offline");
+    const first = new AbortController();
+    const second = new AbortController();
+    const firstWait = ensureOfflineReader(first.signal);
+    const secondWait = ensureOfflineReader(second.signal);
+    firstWait.catch(() => {});
+    secondWait.catch(() => {});
+    await settle();
+    expect(download?.aborted).toBe(false);
+
+    first.abort();
+    await expect(firstWait).rejects.toHaveProperty("name", "AbortError");
+    // The other recitation still wants the reader.
+    expect(download?.aborted).toBe(false);
+
+    second.abort();
+    await expect(secondWait).rejects.toHaveProperty("name", "AbortError");
+    expect(download?.aborted).toBe(true);
   });
 });

@@ -101,8 +101,10 @@ export async function save(reader: string, bytes: number, catalog: Catalog) {
   try {
     await downloadAudio(reader, catalog, controller, progress);
     controller.signal.throwIfAborted();
-    update(reader, { count: jobs.snapshot()[reader]?.count ?? 0, stage: "preparing" });
-    await ensureOfflineReader();
+    // «إلغاء» stays: it stops this wait, and the reader's installation unless another download or the settings
+    // still want it.
+    update(reader, { count: jobs.snapshot()[reader]?.count ?? 0, stage: "preparing", controller });
+    await ensureOfflineReader(controller.signal);
     await refresh(reader, catalog);
   } catch (error) {
     await refresh(
