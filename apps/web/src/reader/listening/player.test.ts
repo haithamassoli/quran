@@ -119,4 +119,34 @@ describe("Player", () => {
     player.skipSurah(1);
     expect(player.snapshot()).toMatchObject({ surah: 3, ayah: 100 });
   });
+
+  it("never reports a new ayah on the page of the one before", async () => {
+    const player = new Player(catalog, 1);
+    player.playFrom(1, 1);
+    expect(player.snapshot().page).toBe(1);
+    // The page the mushaf knows goes in with the ayah.
+    player.playFrom(2, 255, 42);
+    expect(player.snapshot()).toMatchObject({ surah: 2, ayah: 255, page: 42 });
+    player.playFrom(1, 1);
+    // Looked up: unknown until the index answers, never page 1.
+    player.playFrom(2, 256);
+    expect(player.snapshot()).toMatchObject({ ayah: 256, page: undefined });
+    await settle();
+    expect(player.snapshot().page).toBe(42);
+    // Once read, the index answers at once.
+    player.playFrom(2, 255);
+    expect(player.snapshot().page).toBe(42);
+  });
+
+  it("leaves the page unknown when the index cannot be read, and asks again at the next ayah", async () => {
+    lookup.mockRejectedValueOnce(new Error("offline"));
+    const player = new Player(catalog, 1);
+    player.playFrom(2, 255);
+    await settle();
+    expect(player.snapshot().page).toBeUndefined();
+    player.playFrom(2, 256);
+    await settle();
+    expect(player.snapshot().page).toBe(42);
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
 });

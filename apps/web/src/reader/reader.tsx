@@ -254,7 +254,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     if (!ayah) return;
     void makePlayer().then((made) => {
       following.start();
-      made.playFrom(ayah.surah, ayah.ayah);
+      made.playFrom(ayah.surah, ayah.ayah, ayah.page);
       dock(true);
     });
   }

@@ -40,19 +40,25 @@ function recallSpeed() {
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
 
 // The page of every ayah, from the index the search and the listening screen share; loaded once, when a
-// recitation first needs a page that the catalog alone does not give.
+// recitation first needs a page that the catalog alone does not give, and read at once after that.
 let pageIndex: Promise<Map<number, number>> | undefined;
+let pageTable: Map<number, number> | undefined;
 function pageOf(
   catalog: Catalog,
   surah: number,
   ayah: number,
-): number | Promise<number | undefined> {
+): number | Promise<number | undefined> | undefined {
   const info = catalog.surahs[surah - 1];
   // A surah starts on its page, and one that ends there has all its ayahs on it.
   if (info && (ayah === 1 || info.end === info.page)) return info.page;
+  if (pageTable) return pageTable.get(surah * 1000 + ayah);
   pageIndex ??= readData<Ayah[]>("lookup").then(
-    (rows) => new Map(rows.map((row) => [row.key, row.page])),
+    (rows) => {
+      pageTable = new Map(rows.map((row) => [row.key, row.page]));
+      return pageTable;
+    },
     (error) => {
+      // A failed lookup is asked again at the next ayah.
       pageIndex = undefined;
       throw error;
     },
@@ -116,7 +122,7 @@ export class Player {
       speed: recallSpeed(),
       moved: "reader",
     };
-    this.locate();
+    this.state.page = this.locate(surah, this.state.ayah);
   }
 
   snapshot = () => this.state;
@@ -138,17 +144,21 @@ export class Player {
     return Number.isInteger(saved) && saved > 0 && saved <= last ? saved : 1;
   }
 
-  /** Finds the page of the ayah now recited, at once when the catalog knows it. */
-  private locate() {
-    const { surah, ayah } = this.state;
+  /**
+   * The page of [surah]:[ayah] when it is known at once, to go into the same update as the ayah: a new ayah never
+   * shows the page of the one before. Otherwise the page follows once the index answers, if the recitation is
+   * still on that ayah; until then, and for good if the index cannot be read, the page is unknown and the reader
+   * does not turn.
+   */
+  private locate(surah: number, ayah: number, known?: number) {
+    if (known !== undefined) return known;
     const found = pageOf(this.catalog, surah, ayah);
-    if (typeof found === "number") {
-      if (found !== this.state.page) this.update({ page: found });
-      return;
-    }
+    if (!(found instanceof Promise)) return found;
     void found.then((page) => {
-      if (page && this.state.surah === surah && this.state.ayah === ayah) this.update({ page });
+      if (page && this.state.surah === surah && this.state.ayah === ayah && !this.state.page)
+        this.update({ page });
     });
+    return undefined;
   }
 
   private stopTracking() {
@@ -175,17 +185,22 @@ export class Player {
     return this.file?.reader === reader && this.file.surah === surah;
   }
 
-  private move(surah: number, ayah: number, play: boolean, moved: RecitationState["moved"]) {
+  private move(
+    surah: number,
+    ayah: number,
+    play: boolean,
+    moved: RecitationState["moved"],
+    page?: number,
+  ) {
     if (this.holds(this.state.reader, surah)) {
       // The same surah file stays loaded: the next start seeks within it instead of loading it again.
       this.stopTracking();
       if (!play) this.audio?.pause();
       this.seek = true;
     } else this.reset();
-    this.update({ surah, ayah, phase: "paused", moved });
+    this.update({ surah, ayah, phase: "paused", moved, page: this.locate(surah, ayah, page) });
     remember("listening-surah", String(surah));
     remember(positionKey(surah), String(ayah));
-    this.locate();
     if (play) this.play();
   }
 
@@ -224,9 +239,12 @@ export class Player {
       const within = !next.stop && next.surah === surah;
       const skipped = within && spans[next.ayah - 1] === heard;
       if (within && (skipped || !fileEnded)) {
-        this.update({ ayah: next.ayah, moved: "voice" });
+        this.update({
+          ayah: next.ayah,
+          moved: "voice",
+          page: this.locate(surah, next.ayah),
+        });
         remember(positionKey(surah), String(next.ayah));
-        this.locate();
         if (skipped) continue;
         break;
       }
@@ -279,13 +297,13 @@ export class Player {
 
   /**
    * Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do, and on through the mushaf: the
-   * surahs after it start at their first ayah.
+   * surahs after it start at their first ayah. [page] is the ayah's page when the caller knows it.
    */
-  playFrom(surah: number, ayah: number) {
+  playFrom(surah: number, ayah: number, page?: number) {
     const last = this.catalog.surahs[surah - 1]?.count ?? 0;
     if (ayah < 1 || ayah > last) return;
     this.continuous = true;
-    this.move(surah, ayah, true, "reader");
+    this.move(surah, ayah, true, "reader", page);
   }
 
   /** Another voice for the same ayah, playing if the recitation was. */
@@ -295,7 +313,7 @@ export class Player {
     const play = this.active;
     this.reset();
     this.update({ reader });
-    this.move(this.state.surah, this.state.ayah, play, "reader");
+    this.move(this.state.surah, this.state.ayah, play, "reader", this.state.page);
   }
 
   /** A surah chosen in the listening screen, from where it was left. */
