@@ -91,12 +91,25 @@ export function Spread({ page, ...props }: PageProps & { page: ReaderPage }) {
   );
 }
 
-// Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
+/**
+ * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
+ *
+ * @param auto the automatic scroll runs at `speed` pages a minute unless `paused`; the reader shows this view
+ *   whatever the direction preference while it runs.
+ * @param onAutoPause the reader dragged the page while it scrolled by itself.
+ */
 export function Continuous({
   page,
   onScrollTo,
+  auto: _auto,
+  onAutoPause: _onAutoPause,
   ...props
-}: PageProps & { page: ReaderPage; onScrollTo: (n: number) => void }) {
+}: PageProps & {
+  page: ReaderPage;
+  onScrollTo: (n: number) => void;
+  auto?: { speed: number; paused: boolean };
+  onAutoPause?: () => void;
+}) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDivElement>(null);
   const [center, set] = useState(page.page);

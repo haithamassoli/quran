@@ -3,16 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { offlineCache as cacheName, clearIndex } from "./data";
-import {
-  loadAyahSheet,
-  loadIndexDrawer,
-  loadListening,
-  loadPractice,
-  loadSearchSheet,
-  loadStudySheet,
-  loadTafsirPage,
-  loadTafsirPicker,
-} from "./features";
+import { allFeatures } from "./features";
 import { createStore } from "./store";
 
 const path = "/api/mushaf/";
@@ -56,16 +47,7 @@ async function installReader() {
     if (!shell.ok) throw new Error("No reader shell");
     const doc = new DOMParser().parseFromString(await shell.clone().text(), "text/html");
     performance.setResourceTimingBufferSize(2048);
-    await Promise.all([
-      loadPractice(),
-      loadStudySheet(),
-      loadTafsirPicker(),
-      loadTafsirPage(),
-      loadIndexDrawer(),
-      loadListening(),
-      loadSearchSheet(),
-      loadAyahSheet(),
-    ]);
+    await Promise.all(allFeatures.map((load) => load()));
     const urls = new Set<string>([
       `${path}catalog`,
       `${path}lookup`,

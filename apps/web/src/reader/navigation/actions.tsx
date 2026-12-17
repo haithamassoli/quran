@@ -1,4 +1,12 @@
-import { Bookmark, ChevronLeft, Library, NotebookPen, Share2, Star } from "lucide-react";
+import {
+  Bookmark,
+  ChevronLeft,
+  Headphones,
+  Library,
+  NotebookPen,
+  Share2,
+  Star,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { readData } from "../data";
@@ -13,13 +21,16 @@ import { NoteEditor } from "./saved";
 interface Props extends NavigationProps {
   ayah: Ayah;
   onStudy: () => void;
+  /** «مشاركة»: the reader opens the share sheet on this ayah. */
+  onShare: (ayah: Ayah) => void;
+  /** «استمع من هنا»: the reader recites from this ayah. Left out while memorizing. */
+  onListen?: (ayah: Ayah) => void;
 }
 
-export function AyahSheet({ catalog, ayah, library, onClose, onStudy }: Props) {
+export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, onListen }: Props) {
   const t = useTranslations("Navigation");
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
-  const [shared, setShared] = useState<"copied" | "shareError">();
   const title = reference(catalog, ayah.key);
   const selected = library.saved.filter((row) => row.key === ayah.key);
   const favorite = selected.find((row) => row.note === undefined);
@@ -27,22 +38,6 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy }: Props) {
   const slots = all
     ? library.slots
     : library.slots.toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0)).slice(0, 1);
-  const text = t("shareText", { text: ayah.text, reference: title });
-  const url = new URL(`/#ayah-${ayah.key}`, location.origin).href;
-
-  async function share() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ text, url });
-      } else {
-        await navigator.clipboard.writeText(`${text}\n${url}`);
-        setShared("copied");
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) setShared("shareError");
-    }
-  }
-
   function place(slot: Slot) {
     const placed =
       slot.placed?.key === ayah.key
@@ -56,25 +51,19 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy }: Props) {
       title={title}
       onClose={onClose}
       actions={
-        <button type="button" className="icon-btn" onClick={share} aria-label={t("share")}>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => onShare(ayah)}
+          aria-label={t("share")}
+          title={t("share")}
+        >
           <Share2 aria-hidden="true" />
         </button>
       }
     >
       <div className="grid min-w-0 grid-cols-1 gap-3 p-3">
         {library.error && <StorageError />}
-        {shared && (
-          <div role="status" className="rounded-xl bg-card p-3 text-sm">
-            {t(shared)}
-            {shared === "shareError" && (
-              <p className="mt-2 wrap-anywhere select-all">
-                {text}
-                <br />
-                {url}
-              </p>
-            )}
-          </div>
-        )}
         {all && (
           <button type="button" className="pill justify-self-start" onClick={() => setAll(false)}>
             <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
@@ -103,6 +92,12 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy }: Props) {
         {!all && (
           <>
             <div className="divide-y rounded-2xl bg-card">
+              {onListen && (
+                <button type="button" className={rowClass} onClick={() => onListen(ayah)}>
+                  <Headphones aria-hidden="true" className="text-primary" />
+                  {t("listenHere")}
+                </button>
+              )}
               <button
                 type="button"
                 className={rowClass}

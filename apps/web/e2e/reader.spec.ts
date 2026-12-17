@@ -241,7 +241,9 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   const right = await sheet(1).boundingBox();
   const left = await sheet(2).boundingBox();
   if (!right || !left) throw new Error("Both pages must be visible");
-  expect(right.x).toBeGreaterThan(left.x + left.width);
+  // The pages meet at the spine: the odd one starts where the even one ends.
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
+  expect(right.x).toBeGreaterThan(left.x);
   await expect(button(page, "الصفحة السابقة")).toBeDisabled();
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator(".mushaf")).toHaveCount(1);
@@ -519,4 +521,44 @@ test("a deadline waits for the end of the ayah and recent clips survive losing t
   await page.context().setOffline(true);
   await button(page, "تشغيل التلاوة").click();
   await expect(playing).toBeVisible();
+});
+
+test("the chrome offers six modes, the display sheet, the automatic scroll and the recitation dock", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    }),
+  );
+  await page.goto("/#page-1");
+  await button(page, "وضع القراءة").click();
+  await expect(page.getByRole("menuitem")).toHaveCount(6);
+  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await expect(page.getByText("نص تجريبي")).toBeVisible();
+  await button(page, "المصحف النصي").click();
+  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await button(page, "مفتاح ألوان التجويد").click();
+  await expect(page.getByRole("dialog", { name: "مفتاح ألوان التجويد" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "العرض").click();
+  await button(page, "عمودية").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-vertical"))).toBe("1");
+  await button(page, "أفقية").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await button(page, "التمرير التلقائي").click();
+  await expect(page.locator(".mushaf")).toHaveCount(2);
+  await button(page, "أسرع").click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("reader-autoSpeed")))
+    .toBe("1.25");
+  await button(page, "إنهاء التمرير التلقائي").click();
+  await button(page, "استماع").click();
+  await expect(button(page, "إنهاء التلاوة")).toBeVisible();
+  await button(page, "إنهاء التلاوة").click();
+  await expect(button(page, "استماع")).toBeVisible();
 });

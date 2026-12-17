@@ -154,8 +154,14 @@ export function TafsirPage({
   onAyah,
   onPick,
   selected: target,
+  playing,
+  scale = 1,
 }: {
   selected?: number;
+  /** The ayah being recited (`surah * 1000 + ayah`). */
+  playing?: number;
+  /** The text size, a factor of the default (the `tafsirScale` preference). */
+  scale?: number;
   page: ReaderPage;
   catalog: Catalog;
   tafsir: Tafsir;
@@ -176,7 +182,7 @@ export function TafsirPage({
     );
   function render(books: BookText[]) {
     return (
-      <div className="mx-auto max-w-3xl divide-y px-4">
+      <div className="mx-auto max-w-3xl divide-y px-4" style={{ fontSize: `${scale}rem` }}>
         {page.ayahs.map((ayah) => {
           const reference = ayahReference(catalog, ayah);
           const texts = books.map((book) => present(book[ayah.key]));
@@ -189,20 +195,23 @@ export function TafsirPage({
                 type="button"
                 ref={target === ayah.key ? revealAyah : undefined}
                 aria-current={target === ayah.key ? "location" : undefined}
-                className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)]"
+                data-playing={playing === ayah.key ? "" : undefined}
+                className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
                 onClick={() => onAyah(ayah)}
               >
-                <span className="mb-2 block text-sm font-medium text-primary">
+                <span className="mb-2 block text-[0.875em] font-medium text-primary">
                   <span className="sr-only">{t("actions")} </span>
                   {reference}
                 </span>
-                <span className="quran-font text-[1.8rem] leading-[2]">{ayah.text}</span>
+                <span className="quran-font text-[1.8em] leading-[2]">{ayah.text}</span>
               </button>
               {texts.map(
                 (text, i) =>
                   text && (
                     <section key={selected[i]?.book} className="mt-3 rounded-2xl bg-card px-4 py-3">
-                      <h3 className="mb-1 text-sm font-medium text-primary">{selected[i]?.name}</h3>
+                      <h3 className="mb-1 text-[0.875em] font-medium text-primary">
+                        {selected[i]?.name}
+                      </h3>
                       <Commentary text={text} />
                     </section>
                   ),

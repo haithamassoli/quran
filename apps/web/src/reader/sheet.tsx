@@ -9,6 +9,11 @@ interface SheetProps {
   actions?: ReactNode;
   children: ReactNode;
   side?: boolean;
+  /**
+   * `wide`: up to 56rem, for a sheet with a preview beside its choices (sharing an ayah). `full`: the whole window
+   * on a phone and most of it elsewhere, for a screen of its own over the reader (the surah list, the reciters).
+   */
+  size?: "wide" | "full";
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
 }
@@ -17,7 +22,7 @@ interface SheetProps {
 const LEAVE_MS = 180;
 
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
-export function Sheet({ title, onClose, children, actions, side, stays }: SheetProps) {
+export function Sheet({ title, onClose, children, actions, side, size, stays }: SheetProps) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -43,7 +48,7 @@ export function Sheet({ title, onClose, children, actions, side, stays }: SheetP
   return createPortal(
     <dialog
       ref={ref}
-      className={`reader-sheet ${side ? "drawer" : ""}`}
+      className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
       aria-label={title}
       data-leaving={leaving ? "" : undefined}
       onCancel={(e) => {

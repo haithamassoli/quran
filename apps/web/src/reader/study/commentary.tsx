@@ -4,7 +4,7 @@ import { parseStudyText } from "./text";
 export function Commentary({ text }: { text: string }) {
   const { runs, notes } = parseStudyText(text);
   return (
-    <div className="font-naskh text-[1.35rem] leading-[2] wrap-anywhere whitespace-pre-line">
+    <div className="font-naskh text-[1.35em] leading-[2] wrap-anywhere whitespace-pre-line">
       {runs.map((run) => {
         switch (run.kind) {
           case "quote":
@@ -35,7 +35,7 @@ export function Commentary({ text }: { text: string }) {
         }
       })}
       {notes.length > 0 && (
-        <ol className="mt-4 border-t pt-3 text-lg text-muted-foreground">
+        <ol className="mt-4 border-t pt-3 text-[1.125em] text-muted-foreground">
           {notes.map((note, index) => {
             const number = formatNumber(index + 1);
             return (

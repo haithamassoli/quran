@@ -16,7 +16,6 @@ import {
 import { useMessages, useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
-import { reciterIds } from "@/lib/quran";
 import { readData } from "../data";
 import { rowClass } from "../navigation/common";
 import { recall, remember } from "../settings";
@@ -24,7 +23,8 @@ import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
-import { Player } from "./player";
+import type { Player } from "./player";
+import { listReciters } from "./reciters";
 import { Landscape, palette, scenes, useSky } from "./sky";
 import "./listening.css";
 
@@ -93,19 +93,24 @@ function TimerLabel({ timer }: { timer: string | number }) {
     : t("remaining", { minutes: formatNumber(Math.ceil((timer - now) / 60000)) });
 }
 
+/**
+ * The listening screen. Its [player] belongs to the reader, which connects it to the system's media controls, so the
+ * recitation goes on when this screen closes and the reader shows it in its dock.
+ */
 export function Listening({
   catalog,
   page,
+  player,
   onExit,
 }: {
   catalog: Catalog;
   page: ReaderPage;
+  player: Player;
   onExit: () => void;
 }) {
   const t = useTranslations("Listening");
   const tr = useTranslations("Training");
   const reader = useTranslations("Reader");
-  const [player] = useState(() => new Player(catalog, page.ayahs[0]?.surah ?? 1));
   const state = useSyncExternalStore(player.subscribe, player.snapshot);
   const [panel, show] = useState<Panel>();
   const [scene, setScene] = useState(
@@ -127,7 +132,6 @@ export function Listening({
   const playing = phase === "playing";
   const active = playing || phase === "loading";
   const close = () => show(undefined);
-  useEffect(() => player.connect(), [player]);
   useEffect(() => {
     if (!navigator.mediaSession || typeof MediaMetadata === "undefined") return;
     navigator.mediaSession.metadata = new MediaMetadata({
@@ -266,7 +270,7 @@ export function Listening({
           <Sheet title={t(panel)} onClose={close}>
             <div className="p-3">
               {panel === "selectReciter" &&
-                reciterIds().map((id) => (
+                listReciters().map(({ id, name: reciter }) => (
                   <button
                     type="button"
                     className={rowClass}
@@ -277,7 +281,7 @@ export function Listening({
                       close();
                     }}
                   >
-                    {titles[id]}
+                    {reciter}
                     {state.reader === id && <Check className="ms-auto text-primary" />}
                   </button>
                 ))}

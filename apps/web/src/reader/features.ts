@@ -7,3 +7,29 @@ export const loadTafsirPage = () => import("./study").then((m) => m.TafsirPage);
 export const loadIndexDrawer = () => import("./navigation").then((m) => m.IndexDrawer);
 export const loadSearchSheet = () => import("./navigation").then((m) => m.SearchSheet);
 export const loadAyahSheet = () => import("./navigation").then((m) => m.AyahSheet);
+export const loadTextMushaf = () => import("./study/text-mushaf").then((m) => m.TextMushaf);
+export const loadTajweedKey = () => import("./tajweed/key").then((m) => m.TajweedKey);
+export const loadDisplaySheet = () => import("./display").then((m) => m.DisplaySheet);
+export const loadAutoScrollBar = () => import("./auto-scroll").then((m) => m.AutoScrollBar);
+export const loadRecitationDock = () => import("./listening/dock").then((m) => m.RecitationDock);
+export const loadPlayer = () => import("./listening/player").then((m) => m.Player);
+export const loadSharePage = () => import("./share").then((m) => m.SharePage);
+
+/** Every split point, for the offline installation (offline.tsx). */
+export const allFeatures = [
+  loadListening,
+  loadPractice,
+  loadStudySheet,
+  loadTafsirPicker,
+  loadTafsirPage,
+  loadIndexDrawer,
+  loadSearchSheet,
+  loadAyahSheet,
+  loadTextMushaf,
+  loadTajweedKey,
+  loadDisplaySheet,
+  loadAutoScrollBar,
+  loadRecitationDock,
+  loadPlayer,
+  loadSharePage,
+];

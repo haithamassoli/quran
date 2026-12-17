@@ -10,6 +10,10 @@ interface Props {
   catalog: Catalog;
   topics?: boolean;
   selected?: number;
+  /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
+  playing?: number;
+  /** The tajweed mushaf: the page in its tajweed colours. */
+  tajweed?: boolean;
   highlight?: (key: number) => string | undefined;
   onAyah?: (ayah: Ayah, page: ReaderPage) => void;
   onWord?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
@@ -32,6 +36,7 @@ export function Mushaf({
   catalog,
   topics,
   selected,
+  playing,
   highlight,
   onAyah,
   onWord,
@@ -77,8 +82,10 @@ export function Mushaf({
                     const color =
                       selected === rect.key
                         ? "var(--selection)"
-                        : (highlight?.(rect.key) ??
-                          (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
+                        : playing === rect.key
+                          ? "var(--playing)"
+                          : (highlight?.(rect.key) ??
+                            (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
                     return (
                       <button
                         key={rect.key}
