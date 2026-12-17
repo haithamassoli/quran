@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.practice_category
@@ -46,6 +47,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summar
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_other
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread
+import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
@@ -194,12 +197,37 @@ internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
             onCheckedChange = viewModel::setVolumeButtons,
         )
     }
+    val compactSpread = offersCompactSpread(LocalWindowShape.current)
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_vertical_scroll),
         summary = stringResource(Res.string.settings_vertical_scroll_summary),
         checked = verticalScroll,
         onCheckedChange = viewModel::setVerticalScroll,
-        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+        shapes =
+            if (compactSpread) ListItemDefaults.shapes() else ListItemDefaults.segmentedShapes(index = 3, count = 4),
+    )
+    if (compactSpread) {
+        val checked by viewModel.compactSpread.collectAsStateWithLifecycle()
+        CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.segmentedShapes(index = 4, count = 5))
+    }
+}
+
+/**
+ * «صفحتان في الوضع الأفقي», on a phone only ([offersCompactSpread]): a tablet shows two pages by itself. Settings and
+ * the «العرض» sheet show the same row.
+ */
+@Composable
+internal fun CompactSpreadRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    shapes: ListItemShapes,
+) {
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_compact_spread),
+        summary = stringResource(Res.string.settings_compact_spread_summary),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        shapes = shapes,
     )
 }
 

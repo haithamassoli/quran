@@ -121,6 +121,63 @@ internal class PageGeometryTest {
         assertEquals(4266, landscape.contentHeight)
     }
 
+    /** One half of a Galaxy S23 on its side, 2340 × 1080 px at 3 px per dp, with a 4 dp gutter at the spine. */
+    private fun s23Facing(
+        isRightPage: Boolean,
+        outerMargin: Int = 0,
+    ) = PageGeometry.facing(width = 1170, height = 1080, isRightPage, gutter = 12, outerMargin = outerMargin)
+
+    @Test
+    fun facingPageLinesFillTheHeightBesideTheSpine() {
+        val right = s23Facing(isRightPage = true)
+        assertEquals(655, right.imageWidth)
+        assertEquals(1048, right.imageHeight)
+        assertEquals(16, right.imageTop)
+        assertEquals(12, right.imageLeft)
+        assertFalse(right.scrolls)
+        assertEquals(1080, right.contentHeight)
+        val left = s23Facing(isRightPage = false)
+        assertEquals(1170 - 12 - 655, left.imageLeft)
+        // The tajweed glyphs keep the measure of a full line.
+        assertEquals(PageGeometry.portrait(655, 1300).headerFooterWidth, right.lineTextWidth)
+    }
+
+    @Test
+    fun facingPageLabelsStandInTheOuterMarginByThePage() {
+        val right = s23Facing(isRightPage = true, outerMargin = 90)
+        // The labels column of the right page runs from beside its lines to the cutout margin.
+        assertEquals(12 + 655 + 32, right.headerFooterLeft)
+        assertEquals(1170 - 90, right.headerFooterLeft + right.headerFooterWidth)
+        assertEquals(right.imageTop, right.headerTop)
+        assertEquals(right.imageTop + right.imageHeight, right.footerTop + right.headerHeight)
+        // Against the page: the left side of the right page's column, the right side of the left page's.
+        assertFalse(right.labelsOnRight(isRightPage = true))
+        assertEquals(0f, right.footerFrameRect(sourceWidth = 831, sourceHeight = 342, isRightPage = true).left)
+        val left = s23Facing(isRightPage = false, outerMargin = 90)
+        assertEquals(90, left.headerFooterLeft)
+        assertEquals(left.imageLeft - 32, left.headerFooterLeft + left.headerFooterWidth)
+        assertTrue(left.labelsOnRight(isRightPage = false))
+    }
+
+    @Test
+    fun facingPagesOfAPhoneDecodeTheirLinesAtHalfSizeUnlessThatWouldStretchThem() {
+        // The S23 (655 px) and the iPhone 11 draw the lines at less than half their 1440 px.
+        assertEquals(2, PageGeometry.lineMaskSample(s23Facing(isRightPage = true).imageWidth))
+        assertEquals(2, PageGeometry.lineMaskSample(720))
+        // A phone with a 1440 px short side draws them about 875 px wide: 720 would be stretched.
+        assertEquals(1, PageGeometry.lineMaskSample(721))
+    }
+
+    @Test
+    fun aNarrowMarginShrinksTheLabelsAndThenThePage() {
+        val narrow = PageGeometry.facing(width = 900, height = 1080, isRightPage = true, gutter = 12, outerMargin = 90)
+        assertTrue(narrow.imageWidth < 655)
+        assertTrue(narrow.headerFooterWidth >= narrow.imageWidth * PageGeometry.MIN_LABEL_SHARE - 1)
+        // The widest footer, a quarter's frame, still fits the column.
+        val quarter = narrow.footerFrameRect(sourceWidth = 1983, sourceHeight = 342, isRightPage = true)
+        assertTrue(quarter.width <= narrow.headerFooterWidth, "$quarter in ${narrow.headerFooterWidth}")
+    }
+
     @Test
     fun landscapeWidthIsCappedAt1080Dp() {
         val wide = PageGeometry.landscape(width = 4000, height = 1500, density = 2f)

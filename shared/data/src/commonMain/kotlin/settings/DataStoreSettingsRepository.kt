@@ -175,6 +175,13 @@ private class DataStoreNavigationSettings(
         dataStore.edit { preferences -> preferences[VERTICAL_SCROLL] = enabled }
     }
 
+    override val compactSpread: Flow<Boolean> =
+        preferences.map { it[COMPACT_SPREAD] ?: false }.distinctUntilChanged()
+
+    override suspend fun setCompactSpread(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[COMPACT_SPREAD] = enabled }
+    }
+
     override val barsIntroduced: Flow<Boolean> =
         preferences.map { it[BARS_INTRODUCED] ?: false }.distinctUntilChanged()
 
@@ -185,6 +192,7 @@ private class DataStoreNavigationSettings(
     private companion object {
         val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
         val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
+        val COMPACT_SPREAD = booleanPreferencesKey("compact_spread")
         val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
     }
 }

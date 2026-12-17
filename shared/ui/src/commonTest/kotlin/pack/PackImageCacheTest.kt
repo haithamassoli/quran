@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.unit.IntRect
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
@@ -33,6 +34,7 @@ internal class PackImageCacheTest {
         PackImageCache(
             files = files,
             decodeMask = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
+            stackMasks = ::fakeStack,
             decodeImage = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
             // A supervisor, like the app's scope: one failed decode must not cancel the others.
             scope =
@@ -46,10 +48,26 @@ internal class PackImageCacheTest {
             files.emptyLines += 3 to 1
             val masks = cache().lineMasks(3)
 
-            assertNull(masks[1])
-            assertEquals("lines/3/2.png", (masks[2] as FakeImageBitmap).name)
-            assertEquals("lines/3/15.png", (masks[15] as FakeImageBitmap).name)
+            assertNull(masks.source(1))
+            assertEquals("lines/3/2.png", masks.name(2))
+            assertEquals("lines/3/15.png", masks.name(15))
             assertEquals(14, decoded.size)
+        }
+
+    @Test
+    fun theTwoSizesOfAPageAreDecodedAndKeptApart() =
+        runTest {
+            val cache = cache()
+            val full = cache.lineMasks(3)
+            val half = cache.lineMasks(3, sample = 2)
+
+            assertEquals("lines/3/1.png", full.name(1))
+            assertEquals("lines/3/1.png@2", half.name(1))
+            assertNotSame(full, half)
+            assertSame(full, cache.decodedLineMasks(3))
+            assertSame(half, cache.decodedLineMasks(3, sample = 2))
+            assertSame(half, cache.lineMasks(3, sample = 2))
+            assertEquals(30, decoded.size)
         }
 
     @Test
@@ -106,7 +124,7 @@ internal class PackImageCacheTest {
             assertFailsWith<IllegalStateException> { cache.lineMasks(5) }
 
             files.failing = false
-            assertNotNull(cache.lineMasks(5)[1])
+            assertNotNull(cache.lineMasks(5).source(1))
         }
 
     @Test
@@ -244,7 +262,7 @@ internal class PackImageCacheTest {
             currentPage.intValue = 11
             Snapshot.sendApplyNotifications()
 
-            assertEquals("lines/11/1.png", (neighbour.await()[1] as FakeImageBitmap).name)
+            assertEquals("lines/11/1.png", neighbour.await().name(1))
             current.cancel()
         }
 
@@ -256,7 +274,7 @@ internal class PackImageCacheTest {
             val current = async { runCatching { cache.lineMasks(10) } }
             val neighbour = async { cache.lineMasks(11, prefetch = true) }
 
-            assertNotNull(neighbour.await()[1])
+            assertNotNull(neighbour.await().source(1))
             assertTrue(current.await().isFailure)
             assertEquals(15, decoded.size)
         }
@@ -293,7 +311,7 @@ internal class PackImageCacheTest {
             cache.trim(keep = 0).join()
             gate.complete(Unit)
 
-            assertEquals("lines/7/1.png", (waiting.await()[1] as FakeImageBitmap).name)
+            assertEquals("lines/7/1.png", waiting.await().name(1))
             // The next request is not handed a cancelled or stale load: it decodes the page again.
             decoded.clear()
             cache.lineMasks(7)
@@ -338,6 +356,20 @@ private class FakePackFiles : DataPackFiles {
 
     override suspend fun font(font: PackFont): ByteArray? = null
 }
+
+/** Keeps each line's name in the atlas's, one per line ("" for an empty slot), and the sample after the last. */
+internal fun fakeStack(
+    page: Int,
+    lines: List<ImageBitmap?>,
+    sample: Int,
+): PageLineMasks {
+    val suffix = if (sample == 1) "" else "@$sample"
+    val names = lines.map { line -> (line as FakeImageBitmap?)?.name?.let { it + suffix } ?: "" }
+    val sources = lines.mapIndexed { index, line -> line?.let { IntRect(0, index, 1, index + 1) } }
+    return PageLineMasks(page, FakeImageBitmap(names.joinToString("|")), sources)
+}
+
+private fun PageLineMasks.name(line: Int): String = (atlas as FakeImageBitmap).name.split("|")[line - 1]
 
 /** A bitmap that only knows the file it was decoded from; real bitmaps need the platform's graphics. */
 internal class FakeImageBitmap(

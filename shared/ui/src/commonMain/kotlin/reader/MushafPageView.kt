@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Density
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
@@ -72,6 +73,8 @@ import kotlinx.coroutines.CoroutineScope
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
+ * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
+ *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
 @Composable
 internal fun MushafPageView(
@@ -89,6 +92,7 @@ internal fun MushafPageView(
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
     modifier: Modifier = Modifier,
+    facing: FacingSide? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -107,13 +111,8 @@ internal fun MushafPageView(
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val geometry =
-            remember(constraints.maxWidth, constraints.maxHeight, density, practice != null) {
-                if (practice == null) {
-                    PageGeometry.of(constraints.maxWidth, constraints.maxHeight, density)
-                } else {
-                    // Fit the entire page even in landscape so vertical strokes never scroll the text.
-                    PageGeometry.portrait(constraints.maxWidth, constraints.maxHeight)
-                }
+            remember(constraints.maxWidth, constraints.maxHeight, density, practice != null, facing) {
+                densityScope.pageGeometry(constraints.maxWidth, constraints.maxHeight, practice != null, facing)
             }
         val texts =
             remember(page, geometry, colors, numbersFont, densityScope, measurer) {
@@ -273,3 +272,33 @@ private fun Modifier.practiceInput(
     } else {
         this
     }
+
+/** The geometry of a page [width]×[height] px: in the practice mode, beside its pair ([facing]), or alone. */
+private fun Density.pageGeometry(
+    width: Int,
+    height: Int,
+    practicing: Boolean,
+    facing: FacingSide?,
+): PageGeometry =
+    when {
+        // Fit the entire page even in landscape so vertical strokes never scroll the text.
+        practicing -> PageGeometry.portrait(width, height)
+
+        facing != null -> facingGeometry(width, height, facing)
+
+        else -> PageGeometry.of(width, height, density)
+    }
+
+/** The geometry of one of two facing pages on a phone on its side, [width]×[height] px ([PageGeometry.facing]). */
+internal fun Density.facingGeometry(
+    width: Int,
+    height: Int,
+    facing: FacingSide,
+): PageGeometry =
+    PageGeometry.facing(
+        width = width,
+        height = height,
+        isRightPage = facing.isRight,
+        gutter = facing.gutter.roundToPx(),
+        outerMargin = facing.outerMargin.roundToPx(),
+    )

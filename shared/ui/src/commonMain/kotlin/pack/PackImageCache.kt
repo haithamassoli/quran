@@ -29,20 +29,6 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The 15 decoded line masks of one page. */
-@Immutable
-internal class PageLineMasks(
-    val page: Int,
-    private val masks: List<ImageBitmap?>,
-) {
-    init {
-        require(masks.size == Mushaf.LINES_PER_PAGE) { "A page has ${Mushaf.LINES_PER_PAGE} lines: ${masks.size}" }
-    }
-
-    /** The alpha mask of 1-based [line], or `null` for an empty slot. */
-    operator fun get(line: Int): ImageBitmap? = masks[line - 1]
-}
-
 /** The ornament bitmaps of one theme (day or night), decoded together because every page needs most of them. */
 @Immutable
 internal class PageOrnaments(
@@ -78,6 +64,10 @@ internal class PageOrnaments(
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
  * [scope]: the reader usually comes back to that page. A failed decode is not cached and is retried next time.
  *
+ * A page's lines are stacked into one bitmap ([PageLineMasks]), one texture for the render thread to create. Two
+ * pages side by side on a phone draw each line at about half its width, so they ask for half-size masks
+ * ([lineMasks]' `sample`), a quarter of the memory. The two sizes of a page are cached apart.
+ *
  * The page the reader waits for decodes first. After a jump or at a cold start the pager asks for the page on
  * screen and both neighbours at once, 45 line decodes on a pool with one thread per core. A neighbour is asked
  * for as a prefetch ([lineMasksInTurn]): each of its lines waits until no urgent load (a page on screen, the
@@ -87,12 +77,13 @@ internal class PageOrnaments(
 internal class PackImageCache(
     private val files: DataPackFiles,
     private val decodeMask: (ByteArray) -> ImageBitmap = ::decodeLineMask,
+    private val stackMasks: (page: Int, lines: List<ImageBitmap?>, sample: Int) -> PageLineMasks = ::stackLineMasks,
     private val decodeImage: (ByteArray) -> ImageBitmap = ::decodeOrnament,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
     private val lock = Mutex()
-    private val pages = LruMap<Int, PageLoad>(maxOf(pageCapacity, SPREAD_CAPACITY))
+    private val pages = LruMap<MaskKey, PageLoad>(maxOf(pageCapacity, SPREAD_CAPACITY))
     private val singlePages = pageCapacity
     private val kept = MutableStateFlow(pageCapacity)
     private val ornaments = LruMap<Boolean, Deferred<PageOrnaments>>(capacity = 1)
@@ -109,23 +100,26 @@ internal class PackImageCache(
     }
 
     /**
-     * The line masks of [page] (`1..604`). A [prefetch] decodes after the urgent loads; a later request without
-     * it makes the shared decode urgent.
+     * The line masks of [page] (`1..604`), [sample] times smaller than the line images on each side (1 or 2, as
+     * [stackLineMasks]). A [prefetch] decodes after the urgent loads; a later request without it makes the shared
+     * decode urgent.
      */
     suspend fun lineMasks(
         page: Int,
         prefetch: Boolean = false,
+        sample: Int = 1,
     ): PageLineMasks {
         require(Mushaf.isValidPage(page)) { "No such page: $page" }
+        val key = MaskKey(page, sample)
         val load =
             lock.withLock {
-                pages[page]?.also { if (!prefetch) it.makeUrgent() }
-                    ?: PageLoad(page, prefetch).also {
-                        pages[page] = it
+                pages[key]?.also { if (!prefetch) it.makeUrgent() }
+                    ?: PageLoad(key, prefetch).also {
+                        pages[key] = it
                         pages.trimToSize(kept.value)
                     }
             }
-        return awaitOrForget(load.masks) { pages.remove(page, load) }
+        return awaitOrForget(load.masks) { pages.remove(key, load) }
     }
 
     /**
@@ -134,15 +128,16 @@ internal class PackImageCache(
      */
     suspend fun lineMasksInTurn(
         page: Int,
+        sample: Int = 1,
         isCurrent: () -> Boolean,
     ): PageLineMasks {
-        if (isCurrent()) return lineMasks(page)
+        if (isCurrent()) return lineMasks(page, sample = sample)
         return coroutineScope {
-            val prefetched = async { lineMasks(page, prefetch = true) }
+            val prefetched = async { lineMasks(page, prefetch = true, sample = sample) }
             val promoted =
                 async {
                     snapshotFlow(isCurrent).first { it }
-                    lineMasks(page)
+                    lineMasks(page, sample = sample)
                 }
             // Usually the same decode; they differ only when the prefetch was evicted before the page came on
             // screen, and then the urgent one must not wait behind the stale prefetch.
@@ -160,13 +155,20 @@ internal class PackImageCache(
      * still asks [lineMasks] for the rest.
      */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun decodedLineMasks(page: Int): PageLineMasks? {
+    fun decodedLineMasks(
+        page: Int,
+        sample: Int = 1,
+    ): PageLineMasks? {
         // The map is changed under the lock from background threads; this runs in composition and must not wait.
         if (!lock.tryLock()) return null
         return try {
             // The experimental getters, read only once the load completed: one that failed or was cancelled has an
             // exception, and getCompleted would throw it.
-            pages[page]?.masks?.takeIf { it.isCompleted && it.getCompletionExceptionOrNull() == null }?.getCompleted()
+            pages[MaskKey(page, sample)]
+                ?.masks
+                ?.takeIf {
+                    it.isCompleted && it.getCompletionExceptionOrNull() == null
+                }?.getCompleted()
         } finally {
             lock.unlock()
         }
@@ -199,11 +201,11 @@ internal class PackImageCache(
 
     /** One page's decode, shared by every request for it. Created and promoted under [lock]. */
     private inner class PageLoad(
-        page: Int,
+        key: MaskKey,
         prefetch: Boolean,
     ) {
         private val urgent = MutableStateFlow(!prefetch)
-        val masks: Deferred<PageLineMasks> = scope.async { decodePage(page, urgent) }
+        val masks: Deferred<PageLineMasks> = scope.async { decodePage(key, urgent) }
 
         init {
             if (!prefetch) countAsUrgent(masks)
@@ -244,7 +246,7 @@ internal class PackImageCache(
         }
 
     private suspend fun decodePage(
-        page: Int,
+        key: MaskKey,
         urgent: StateFlow<Boolean>,
     ): PageLineMasks =
         coroutineScope {
@@ -257,12 +259,12 @@ internal class PackImageCache(
                             awaitTurn(urgent)
                             // One "decodePage" section per line image: the lines decode in parallel, on several
                             // threads, and a section cannot span the suspension that waits for them.
-                            files.lineImage(page, line)?.let { bytes ->
+                            files.lineImage(key.page, line)?.let { bytes ->
                                 traceSection("decodePage") { decodeMask(bytes) }
                             }
                         }
                     }.awaitAll()
-            PageLineMasks(page, masks)
+            traceSection("stackLines") { stackMasks(key.page, masks, key.sample) }
         }
 
     private suspend fun decodeOrnaments(night: Boolean): PageOrnaments =
@@ -287,6 +289,12 @@ internal class PackImageCache(
                 bookmarkSymbol = get(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL),
             )
         }
+
+    /** A page decoded at one size: the two sizes of a page are two entries. */
+    private data class MaskKey(
+        val page: Int,
+        val sample: Int,
+    )
 
     private companion object {
         const val PAGE_CAPACITY = 5

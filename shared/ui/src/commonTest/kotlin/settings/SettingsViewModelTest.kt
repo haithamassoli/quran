@@ -112,6 +112,21 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun compactSpreadIsOptInAndCanBeTurnedOff() =
+        runTest {
+            val repository = FakeSettingsRepository()
+            val viewModel = SettingsViewModel(repository, logger)
+            viewModel.compactSpread.test {
+                assertFalse(expectMostRecentItem())
+                viewModel.setCompactSpread(true)
+                assertTrue(awaitItem())
+                assertTrue(repository.compactSpread.value)
+                viewModel.setCompactSpread(false)
+                assertFalse(awaitItem())
+            }
+        }
+
+    @Test
     fun togglingTopicSectionsStoresIt() =
         runTest {
             val repository = FakeSettingsRepository()

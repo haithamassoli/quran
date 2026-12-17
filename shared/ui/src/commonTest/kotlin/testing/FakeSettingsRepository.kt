@@ -69,6 +69,12 @@ internal class FakeSettingsRepository(
         verticalScroll.value = enabled
     }
 
+    override val compactSpread = MutableStateFlow(false)
+
+    override suspend fun setCompactSpread(enabled: Boolean) {
+        compactSpread.value = enabled
+    }
+
     override val barsIntroduced = MutableStateFlow(true)
 
     override suspend fun introduceBars() {

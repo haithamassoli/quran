@@ -2,10 +2,17 @@ package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.unit.IntRect
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
+import org.jetbrains.skia.FilterMipmap
+import org.jetbrains.skia.FilterMode
+import org.jetbrains.skia.IRect
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.Pixmap
 import org.jetbrains.skia.impl.use
 
 /**
@@ -47,6 +54,57 @@ private fun Bitmap.alphaMask(): Bitmap {
     } finally {
         if (!returned) mask.close()
     }
+}
+
+internal actual fun drawLineAtlas(
+    width: Int,
+    height: Int,
+    lines: List<Pair<ImageBitmap, IntRect>>,
+): ImageBitmap {
+    val atlas = Bitmap()
+    var returned = false
+    try {
+        check(atlas.allocPixels(ImageInfo.makeA8(width, height))) { "Cannot allocate a page of line masks" }
+        checkNotNull(atlas.peekPixels()) { "Cannot reach the pixels of a page of line masks" }.use { pixels ->
+            lines.forEach { (line, rect) -> pixels.writeMask(line, rect) }
+        }
+        // Required: Compose wraps the bitmap in a new SkImage on every draw (Image.makeFromBitmap), which shares an
+        // immutable bitmap's pixels and its cached texture but copies a mutable one each time.
+        atlas.setImmutable()
+        returned = true
+        return atlas.asComposeImageBitmap()
+    } finally {
+        if (!returned) atlas.close()
+    }
+}
+
+/**
+ * Writes [line] into [rect] of these pixels: copied as it is at full size, else scaled with linear filtering, which at
+ * exactly half the size averages each 2×2 block. No canvas: a copy of rows costs a fraction of drawing them.
+ */
+private fun Pixmap.writeMask(
+    line: ImageBitmap,
+    rect: IntRect,
+) {
+    Pixmap().use { target ->
+        check(extractSubset(target, IRect.makeLTRB(rect.left, rect.top, rect.right, rect.bottom))) {
+            "Cannot reach a line of the page's masks"
+        }
+        checkNotNull(line.asSkiaBitmap().peekPixels()) { "Cannot reach the pixels of a line mask" }.use { source ->
+            val written =
+                if (rect.width == line.width && rect.height == line.height) {
+                    source.readPixels(target)
+                } else {
+                    source.scalePixels(target, FilterMipmap(FilterMode.LINEAR))
+                }
+            check(written) { "Cannot write a line into the page's masks" }
+        }
+    }
+}
+
+// Skia's native memory waits for the Kotlin/Native GC otherwise, which does not see it.
+internal actual fun releaseLineMask(mask: ImageBitmap) {
+    mask.asSkiaBitmap().close()
 }
 
 // Full colour, so N32. Skia uploads a raster image when it is first drawn; Compose has no earlier hook on iOS.

@@ -35,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.pack.drawLineMask
 
 /*
  * Drawing of one mushaf page, split by area. Text is measured once per page in composition (the `layout…`
@@ -114,32 +115,70 @@ internal fun Density.layoutPageTexts(
             fontSize = geometry.headerTextSize.toSp(),
             fontWeight = FontWeight.Bold,
         )
-    val juz = measurer.measureLine(page.page.juzTitle, headerStyle)
-    val surahs = measurer.measureLine(page.surahNames, headerStyle)
-    // Both texts share the baseline that centres the ink of the juz title in the row (QuranImageHeader).
-    val top = geometry.headerHeight / 2f - measurer.inkCenterY(juz)
     val numberStyle =
         numbersFont?.let {
             TextStyle(color = colors.textLegacy, fontSize = geometry.markerHeight.toFloat().toSp(), fontFamily = it)
         }
+    val markerNumbers =
+        page.page.markers.map { marker ->
+            numberStyle?.let { style ->
+                val glyph = measurer.measureLine(markerGlyph(marker.ayah), style)
+                val rect = geometry.markerRect(marker)
+                // Ayah: baseline = mH/2 - (ascent + descent)/2 with a negative ascent.
+                val ascent = glyph.firstBaseline
+                val descent = glyph.size.height - glyph.firstBaseline
+                val baseline = rect.top + geometry.markerHeight / 2f + (ascent - descent) / 2f
+                PlacedText(
+                    glyph,
+                    Offset(rect.left + (geometry.markerWidth - glyph.size.width) / 2f, baseline - ascent),
+                )
+            }
+        }
+    if (geometry.labelsBeside) return layoutLabelsBeside(measurer, page, geometry, headerStyle, markerNumbers)
+    val juz = measurer.measureLine(page.page.juzTitle, headerStyle)
+    val surahs = measurer.measureLine(page.surahNames, headerStyle)
+    // Both texts share the baseline that centres the ink of the juz title in the row (QuranImageHeader).
+    val top = geometry.headerHeight / 2f - measurer.inkCenterY(juz)
     return PageTexts(
         juz = PlacedText(juz, Offset(geometry.headerFooterWidth - juz.size.width.toFloat(), top)),
         surahs = PlacedText(surahs, Offset(0f, top)),
-        markerNumbers =
-            page.page.markers.map { marker ->
-                numberStyle?.let { style ->
-                    val glyph = measurer.measureLine(markerGlyph(marker.ayah), style)
-                    val rect = geometry.markerRect(marker)
-                    // Ayah: baseline = mH/2 - (ascent + descent)/2 with a negative ascent.
-                    val ascent = glyph.firstBaseline
-                    val descent = glyph.size.height - glyph.firstBaseline
-                    val baseline = rect.top + geometry.markerHeight / 2f + (ascent - descent) / 2f
-                    PlacedText(
-                        glyph,
-                        Offset(rect.left + (geometry.markerWidth - glyph.size.width) / 2f, baseline - ascent),
-                    )
-                }
-            },
+        markerNumbers = markerNumbers,
+    )
+}
+
+/**
+ * The juz and the surah names one under the other in the column beside a facing page, against the page's side of it.
+ * A title too long for the column («الإخلاص الفلق الناس» on a narrow phone) is measured again, smaller, to fit: only
+ * that title, so the others keep the size of the column. Both rows centre their ink as the juz title does, as the row
+ * above a page does: the surah names, new on most pages, are not rasterised for their own ink.
+ */
+private fun Density.layoutLabelsBeside(
+    measurer: PageTextMeasurer,
+    page: ReaderPage,
+    geometry: PageGeometry,
+    style: TextStyle,
+    markerNumbers: List<PlacedText?>,
+): PageTexts {
+    val onRight = geometry.labelsOnRight(page.page.isRight)
+    val column = geometry.headerFooterWidth.toFloat()
+    var inkCenter: Float? = null
+
+    fun place(
+        text: String,
+        row: Int,
+    ): PlacedText {
+        val measured = measurer.measureLine(text, style)
+        val scale = if (measured.size.width > column && column > 0f) column / measured.size.width else 1f
+        val smaller = style.copy(fontSize = style.fontSize * scale)
+        val layout = if (scale < 1f) measurer.measureLine(text, smaller) else measured
+        val center = (inkCenter ?: measurer.inkCenterY(measured).also { inkCenter = it }) * scale
+        val left = if (onRight) column - layout.size.width else 0f
+        return PlacedText(layout, Offset(left, geometry.headerHeight * row + geometry.headerHeight / 2f - center))
+    }
+    return PageTexts(
+        juz = place(page.page.juzTitle, 0),
+        surahs = page.surahNames.takeIf { it.isNotEmpty() }?.let { place(it, 1) },
+        markerNumbers = markerNumbers,
     )
 }
 
@@ -300,14 +339,7 @@ private fun DrawScope.drawLines(
         if (!colored.isNullOrEmpty()) {
             colored.forEach { it.draw(this) }
         } else {
-            val mask = masks[line] ?: continue
-            drawImage(
-                image = mask,
-                dstOffset = IntOffset(0, geometry.lineTop(line)),
-                dstSize = size,
-                colorFilter = textTint,
-                filterQuality = FilterQuality.Low,
-            )
+            drawLineMask(masks, line, IntOffset(0, geometry.lineTop(line)), size, textTint)
         }
     }
 }
@@ -326,10 +358,11 @@ internal fun DrawScope.drawFooter(
     geometry: PageGeometry,
 ) {
     val isRight = page.page.isRight
+    // The frame whose page-number cell is on the side the footer holds to.
     val frame =
         when {
             page.page.startingQuarter == null -> ornaments?.pageMarker
-            isRight -> ornaments?.quarterMarkerRight
+            geometry.labelsOnRight(isRight) -> ornaments?.quarterMarkerRight
             else -> ornaments?.quarterMarkerLeft
         }
     if (frame != null) {

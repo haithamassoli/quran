@@ -103,6 +103,8 @@ internal class ReaderViewModel(
 
     val verticalScroll = settings.verticalScroll.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
+    val compactSpread = settings.compactSpread.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
     val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
     private val mutableBarsVisible = MutableStateFlow(true)

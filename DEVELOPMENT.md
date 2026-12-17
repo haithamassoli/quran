@@ -229,9 +229,9 @@ The script runs `./gradlew :apps:benchmark:connectedBenchmarkReleaseAndroidTest`
 afterwards. `PERF_ITERATIONS=2` runs fewer iterations, to check the harness rather than measure. The tests drive the
 app the way a reader does (docs/feature-map.md), so they leave it on page 300 or so, in the mushaf mode. To compare
 two builds, run both on the same device, several times each, and compare medians; numbers from an emulator compare
-builds on that emulator, nothing more. The trace sections the app emits (`decodePage`, `layoutPageTexts`,
-`layoutFooterTexts`, `rasterInk`, `IndexState`) are in `shared/ui`'s `traceSection` calls; keep their names, the
-tests look them up.
+builds on that emulator, nothing more. The trace sections the app emits (`decodePage`, `stackLines`,
+`layoutPageTexts`, `layoutFooterTexts`, `rasterInk`, `IndexState`) are in `shared/ui`'s `traceSection` calls; keep
+their names, the tests look them up.
 
 The app ships a baseline profile, `apps/android/src/release/generated/baselineProfiles/` (class and method names
 only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it

@@ -93,6 +93,15 @@ progress ring and Arabic percentage show determinate progress.
   The index, search and the slider still open an exact page, beside its neighbour. Showing or hiding the bars does
   not move the pages. Folding, unfolding or turning the device keeps the page, the mode and the recitation.
   Portrait, «عمودية» and memorization show one page; tafsir shows one page beside its tafsir.
+- **Two pages on a phone on its side (Android and iOS).** A landscape window too low for facing pages but about
+  1.6 times as wide as tall (a phone held sideways, Galaxy S23 or iPhone 11; not a fold, a tablet or a square
+  window) shows one wide page that scrolls inside itself, the footer fixed, unless «صفحتان في الوضع الأفقي» is on
+  (off by default). Then reading and tajweed show two facing pages, the odd page on the right, whose 15 lines fill
+  the height on each side of the spine; each page's juz and surah names (one under the other, smaller when long,
+  as «الإخلاص الفلق الناس» on page 604) and its footer frame with the page number and quarter stand in the outer
+  margin, against the page and clear of a notch or Dynamic Island. A swipe turns the pair. «التمرير التلقائي»
+  scrolls the single column and ends on the same pair; the docked player shrinks the pair above it. The rails
+  float over the margins. Upright, «عمودية», memorization and tafsir show one page as before.
 - **Side rails (Android and iOS).** In a window at least 600 dp wide, or a short one such as a folding phone's cover
   screen or a phone on its side, the top bar and the bottom toolbar become two floating rails that slide in from the
   left and right edges, their lower ends at about three quarters of the height (centred in a phone on its side).
@@ -299,11 +308,11 @@ progress ring and Arabic percentage show determinate progress.
   «استماع» filled at the left end until something plays. A long press names an icon. In the tafsir mode «التمرير
   التلقائي» is left out. A tap beside the toolbar reaches the page and toggles the bars.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
-- **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), the theme,
-  the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with the
-  settings. The tafsir mode and the text mushaf omit the direction and the topic sections, which do not reach their lists, and
-  start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step the size the pinch sets (٨٠٪ to ٢٥٠٪, shown
-  under the title), and the page behind the sheet follows at once.
+- **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
+  «صفحتان في الوضع الأفقي», the theme, the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied
+  at once and shared with the settings. The tafsir mode and the text mushaf omit the direction, the two pages and the
+  topic sections, which do not reach their lists, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
+  the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. On a wide or short window (an open folding
   phone, its cover screen, a phone on its side, a tablet) the four tabs are a rail at the right edge, icon over
@@ -370,7 +379,8 @@ progress ring and Arabic percentage show determinate progress.
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
-  full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي»; «مظهر الخط»: «التفصيل
+  full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
+  never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the

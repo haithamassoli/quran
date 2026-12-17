@@ -15,6 +15,8 @@
     <string name="settings_volume_buttons_summary">ارفع الصوت للصفحة التالية واخفضه للسابقة. في وضع الحفظ، ارفع الصوت للإظهار واخفضه للإخفاء.</string>
     <string name="settings_vertical_scroll">التمرير العمودي</string>
     <string name="settings_vertical_scroll_summary">مرّر للأعلى بين الصفحات بدل تقليبها.</string>
+    <string name="settings_compact_spread">صفحتان في الوضع الأفقي</string>
+    <string name="settings_compact_spread_summary">صفحتان متقابلتان كالمصحف المطبوع حين تقلّب الهاتف أفقيًا، بخط أصغر.</string>
     <string name="settings_topic_sections">التفصيل الموضوعي</string>
     <string name="settings_topic_sections_summary">تظليل مواضيع الصفحة بالتناوب لتمييز بداية كل موضوع ونهايته.</string>
 

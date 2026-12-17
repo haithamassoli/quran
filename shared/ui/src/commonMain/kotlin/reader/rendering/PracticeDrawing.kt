@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.core.mushaf.WordBox
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
+import com.haithamassoli.aywabayan.ui.pack.drawLineMask
 
 /**
  * Clip each line independently: adjacent line images overlap vertically. A revealed run needs just one draw.
@@ -39,11 +40,11 @@ internal fun DrawScope.drawPractice(
     val peekTint = textTint(colors.quranTint)
     drawMarks(page, geometry, ink, highlights)
     for (line in page.lines) {
-        val mask = masks[line.number] ?: continue
+        if (masks.source(line.number) == null) continue
         val offset = IntOffset(0, geometry.lineTop(line.number))
         val words = line.words
         if (words.isEmpty()) {
-            drawImage(mask, dstOffset = offset, dstSize = size, colorFilter = tint)
+            drawLineMask(masks, line.number, offset, size, tint)
         } else {
             val baseline = geometry.rowTop(line.number) + geometry.rowPitch * UNDERLINE
             val guide = colors.quranText.copy(alpha = GUIDE_ALPHA)
@@ -60,7 +61,7 @@ internal fun DrawScope.drawPractice(
                         }
                     translate(top = (1f - run.alpha) * geometry.rowPitch * RISE) {
                         clipRect(left = run.left, right = run.right) {
-                            drawImage(mask, dstOffset = offset, dstSize = size, colorFilter = filter, alpha = run.alpha)
+                            drawLineMask(masks, line.number, offset, size, filter, run.alpha)
                         }
                     }
                 }
