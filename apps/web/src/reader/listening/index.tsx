@@ -1,40 +1,61 @@
+/**
+ * «وضع الاستماع», ported from the native screen (`listening/ListeningScreen.kt` and its siblings). From the top:
+ * «رجوع», the surah's artwork in a cookie shape, «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» and «قائمة
+ * السور»; the ayah on its stage; the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
+ * play and next; «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
+ *
+ * The window's shape only moves the pieces (listening.css, as native `ListeningArrangement.kt`): one column on a
+ * phone, the ayah beside the controls on a phone on its side (without the dial), and on a tablet on its side or a
+ * desktop the ayah filling the left half and the header and controls the right one.
+ *
+ * The surah's palette (palettes.ts) colours the artwork, the play button, the part of the slider already heard and
+ * the «ألوان السورة» background, and moves into the next surah's colours with the recitation.
+ *
+ * Its [player] belongs to the reader, so the recitation goes on when this screen closes and the reader shows it in
+ * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
+ */
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  CloudDownload,
+  Download,
+  List,
   LoaderCircle,
   MoonStar,
+  Palette,
   Pause,
-  Image as Picture,
   Play,
   SkipBack,
   SkipForward,
 } from "lucide-react";
-import { useMessages, useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
+import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
-import { rowClass } from "../navigation/common";
-import { recall, remember } from "../settings";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import { SurahArtwork } from "./artwork";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
+import { juzOf, reciterInitial } from "./labels";
+import { connectMediaSession } from "./media";
+import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
+import { ReciterSheet } from "./reciter-sheet";
 import { listReciters } from "./reciters";
-import { Landscape, palette, scenes, useSky } from "./sky";
+import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
+import { SurahList } from "./surah-list";
+import { TimerSheet, useTimerLabel } from "./timer";
 import "./listening.css";
 
-const timers = { off: 0, end: 0, quarter: 15, half: 30, hour: 60 };
-type Choice = keyof typeof timers;
-type Panel = "timer" | "selectReciter" | "background" | "download";
+type Panel = "surahs" | "reciter" | "timer" | "downloads" | "background";
+type State = ReturnType<Player["snapshot"]>;
 
-function Verse({ page, id }: { page: ReaderPage; id: number }) {
-  const t = useTranslations("Listening");
-  const r = useTranslations("Reader");
+/** Ayahs this long or longer take the medium and the small size, and drop the neighbours around them. */
+const mediumAyah = 80;
+const longAyah = 160;
+
+/** The text of every ayah, keyed `surah * 1000 + ayah`, from the reader's lookup (cached for offline use). */
+function useVerses(page: ReaderPage) {
   const [index, set] = useState<Map<number, string>>();
   const [failed, fail] = useState(false);
   useEffect(() => {
@@ -50,53 +71,267 @@ function Verse({ page, id }: { page: ReaderPage; id: number }) {
     );
     return () => controller.abort();
   }, [failed, index]);
-  const text = index?.get(id) ?? page.ayahs.find((row) => row.key === id)?.text;
+  return {
+    text: (key: number) => index?.get(key) ?? page.ayahs.find((row) => row.key === key)?.text,
+    settled: failed || index !== undefined,
+    retry: () => {
+      fail(false);
+      set(undefined);
+    },
+  };
+}
+
+/**
+ * The ayah on its stage, with the ones before and after it faint around it when there is room. A new ayah arrives
+ * from the side the recitation moves to. The stage ends where the header and the controls begin: the ayah scrolls
+ * inside it and fades at its edges instead of drawing over them.
+ */
+function Stage({ page, state }: { page: ReaderPage; state: State }) {
+  const t = useTranslations("ListeningUi");
+  const r = useTranslations("Reader");
+  const verses = useVerses(page);
+  const key = state.surah * 1000 + state.ayah;
+  const [seen, setSeen] = useState({ key, direction: 1 });
+  if (seen.key !== key) setSeen({ key, direction: key > seen.key ? 1 : -1 });
+  const text = verses.text(key);
+  const length = text
+    ? text.length >= longAyah
+      ? "long"
+      : text.length >= mediumAyah
+        ? "medium"
+        : "short"
+    : undefined;
+  const lit = state.phase === "playing";
   return (
-    <div className="listen-verse" key={id} aria-live="polite">
-      {text ? (
-        <p
-          className="quran-font"
-          data-length={text.length > 260 ? "long" : text.length > 105 ? "medium" : "short"}
-        >
-          {text}
+    <div className="listen-stage" data-length={length}>
+      <div
+        className="listen-ayah"
+        key={key}
+        data-lit={lit}
+        style={{ "--from": seen.direction } as CSSProperties}
+      >
+        <p className="listen-neighbour quran-font" aria-hidden="true">
+          {verses.text(key - 1)}
         </p>
-      ) : failed || index ? (
-        <button
-          type="button"
-          className="m-auto"
-          onClick={() => {
-            fail(false);
-            set(undefined);
-          }}
-        >
-          {t("textError")} · {r("retry")}
-        </button>
-      ) : (
-        <LoaderCircle className="m-auto animate-spin" aria-label={r("loading")} />
-      )}
+        {text ? (
+          <p className="listen-verse quran-font" aria-live="polite">
+            {text}
+            {"\u00a0"}
+            {formatNumber(state.ayah)}
+          </p>
+        ) : verses.settled ? (
+          <button type="button" className="listen-retry" onClick={verses.retry}>
+            {t("unavailable")} · {r("retry")}
+          </button>
+        ) : (
+          <LoaderCircle className="m-auto animate-spin" aria-label={r("loading")} />
+        )}
+        <p className="listen-neighbour quran-font" aria-hidden="true">
+          {verses.text(key + 1)}
+        </p>
+      </div>
     </div>
   );
 }
 
-function TimerLabel({ timer }: { timer: string | number }) {
-  const t = useTranslations("Listening");
-  const [now, set] = useState(Date.now);
-  useEffect(() => {
-    if (typeof timer !== "number") return;
-    const interval = window.setInterval(() => set(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, [timer]);
-  if (timer === "off") return null;
-  if (typeof timer !== "number") return t("end");
-  return timer <= now
-    ? t("finishing")
-    : t("remaining", { minutes: formatNumber(Math.ceil((timer - now) / 60000)) });
+/** Who recites and how fast, as one button: both choices are in the sheet it opens. */
+function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
+  const t = useTranslations("ListeningUi");
+  const name = listReciters().find((r) => r.id === state.reader)?.name ?? state.reader;
+  const speed = t("speed", { value: formatNumber(state.speed) });
+  return (
+    <button
+      type="button"
+      className="listen-card"
+      aria-label={t("reciterCard", { name, speed })}
+      onClick={onOpen}
+    >
+      <span className="listen-initial" aria-hidden="true">
+        {reciterInitial(name)}
+      </span>
+      <span className="min-w-0 flex-1 text-start" aria-hidden="true">
+        <span className="block text-xs opacity-90">{t("reciter")}</span>
+        <span className="block truncate font-semibold text-base">{name}</span>
+      </span>
+      <span
+        className="listen-speed"
+        data-golden={state.speed !== 1 || undefined}
+        aria-hidden="true"
+      >
+        {speed}
+      </span>
+      <ChevronDown className="size-5 shrink-0" aria-hidden="true" />
+    </button>
+  );
 }
 
 /**
- * The listening screen. Its [player] belongs to the reader, which connects it to the system's media controls, so the
- * recitation goes on when this screen closes and the reader shows it in its dock.
+ * A drag previews the destination; only letting go moves the recitation. The part already heard waves while the
+ * voice is heard and lies flat while paused or with reduced motion (listening.css).
  */
+function AyahSlider({ state, count, player }: { state: State; count: number; player: Player }) {
+  const t = useTranslations("ListeningUi");
+  const l = useTranslations("Listening");
+  const [preview, seek] = useState<number>();
+  const value = preview ?? state.ayah;
+  const fraction = count > 1 ? (value - 1) / (count - 1) : 0;
+  const position = l("position", { ayah: formatNumber(value), count: formatNumber(count) });
+  const go = (target: number) => {
+    if (target !== state.ayah) player.skip(target - state.ayah);
+    seek(undefined);
+  };
+  return (
+    <div className="listen-slider">
+      <div
+        className="listen-track"
+        style={{ "--fraction": fraction } as CSSProperties}
+        data-waving={(state.phase === "playing" && preview === undefined) || undefined}
+      >
+        <span className="listen-heard" aria-hidden="true" />
+        <span className="listen-unheard" aria-hidden="true" />
+        <input
+          type="range"
+          min={1}
+          max={count}
+          value={value}
+          aria-label={l("seek")}
+          aria-valuetext={position}
+          onChange={(e) => seek(e.target.valueAsNumber)}
+          onPointerCancel={() => seek(undefined)}
+          onBlur={() => seek(undefined)}
+          onPointerUp={(e) => go(e.currentTarget.valueAsNumber)}
+          onKeyUp={(e) => go(e.currentTarget.valueAsNumber)}
+        />
+      </div>
+      {/* The slider says both numbers already. */}
+      <div className="listen-pills" aria-hidden="true">
+        <span className="heard">{t("ayah", { ayah: formatNumber(value) })}</span>
+        <span>{t("of", { count: formatNumber(count) })}</span>
+      </div>
+    </div>
+  );
+}
+
+/** The recitation is what this screen is for: its button is the largest, and squarer while it plays. */
+function Transport({ state, count, player }: { state: State; count: number; player: Player }) {
+  const t = useTranslations("ListeningUi");
+  const l = useTranslations("Listening");
+  const { phase } = state;
+  const active = phase === "playing" || phase === "loading";
+  return (
+    <div className="listen-transport">
+      <button
+        type="button"
+        className="listen-step"
+        disabled={state.ayah <= 1}
+        aria-label={l("previous")}
+        title={l("previous")}
+        onClick={() => player.skip(-1)}
+      >
+        <SkipBack className="rtl:rotate-180" fill="currentColor" />
+      </button>
+      <button
+        type="button"
+        className="listen-play"
+        data-active={active || undefined}
+        aria-label={active ? l("pause") : phase === "error" ? t("retry") : l("play")}
+        title={active ? l("pause") : phase === "error" ? t("retry") : l("play")}
+        onClick={active ? player.pause : player.play}
+      >
+        {phase === "loading" && <span className="listen-loading" aria-hidden="true" />}
+        {active ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
+      </button>
+      <button
+        type="button"
+        className="listen-step"
+        disabled={state.ayah >= count}
+        aria-label={l("next")}
+        title={l("next")}
+        onClick={() => player.skip(1)}
+      >
+        <SkipForward className="rtl:rotate-180" fill="currentColor" />
+      </button>
+    </div>
+  );
+}
+
+/**
+ * What the recitation is set to, each named under its icon. A tile turns golden while its setting is at work, and
+ * its words change with it, so the colour is never the only sign.
+ */
+function SceneActions({ state, open }: { state: State; open: (panel: Panel) => void }) {
+  const t = useTranslations("ListeningUi");
+  const timer = useTimerLabel(state.timer);
+  return (
+    <div className="listen-tiles">
+      <button
+        type="button"
+        data-active={state.timer !== "off" || undefined}
+        aria-label={timer.spoken}
+        onClick={() => open("timer")}
+      >
+        <MoonStar aria-hidden="true" />
+        <span aria-hidden="true">{timer.shown}</span>
+      </button>
+      <button type="button" onClick={() => open("downloads")}>
+        <Download aria-hidden="true" />
+        {t("downloads")}
+      </button>
+      <button type="button" onClick={() => open("background")}>
+        <Palette aria-hidden="true" />
+        {t("background")}
+      </button>
+    </div>
+  );
+}
+
+/** «خلفية الاستماع»: the four scenes, each with a thumbnail of itself in the colours it would have now. */
+function BackgroundSheet({
+  scene,
+  phase,
+  surah,
+  choose,
+  onClose,
+}: {
+  scene: Scene;
+  phase: number;
+  surah: number;
+  choose: (scene: Scene) => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("ListeningUi");
+  return (
+    <Sheet title={t("backgroundTitle")} onClose={onClose}>
+      <div className="flex flex-col gap-3 p-4">
+        <p className="text-sm">{t("backgroundDetail")}</p>
+        <div className="listen-options">
+          {scenes.map((id) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={scene === id}
+              className="listen-option display-row"
+              onClick={() => {
+                choose(id);
+                onClose();
+              }}
+            >
+              <Backdrop
+                scene={id}
+                phase={phase}
+                className="listen-thumb"
+                style={paletteStyle(surah)}
+              />
+              <span className="flex-1 text-start">{t(id)}</span>
+              <span className="listen-radio" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 export function Listening({
   catalog,
   page,
@@ -108,234 +343,107 @@ export function Listening({
   player: Player;
   onExit: () => void;
 }) {
-  const t = useTranslations("Listening");
-  const tr = useTranslations("Training");
-  const reader = useTranslations("Reader");
+  const t = useTranslations("ListeningUi");
+  const l = useTranslations("Listening");
+  const surahText = useTranslations("Surah");
   const state = useSyncExternalStore(player.subscribe, player.snapshot);
   const [panel, show] = useState<Panel>();
-  const [scene, setScene] = useState(
-    () => scenes.find((s) => s === recall("listening-scene")) ?? "sky",
-  );
-  const time = useSky();
-  const [choice, choose] = useState<Choice>("off");
-  const { surah, ayah, phase, timer } = state;
-  const current = catalog.surahs[surah - 1];
-  const count = current?.count ?? 1;
-  const [preview, seek] = useState<number>();
-  const titles: Record<string, string> = useMessages().Training.readers;
-  const name = titles[state.reader] ?? "";
-  const title = t("surah", { name: current?.name ?? "" });
-  const position = t("position", {
-    ayah: formatNumber(preview ?? ayah),
-    count: formatNumber(count),
-  });
-  const playing = phase === "playing";
-  const active = playing || phase === "loading";
+  const [scene, setScene] = useState<Scene>(savedScene);
+  const phase = useSky();
+  const { surah, ayah } = state;
+  const info = catalog.surahs[surah - 1];
+  const count = info?.count ?? 1;
+  const juz = juzOf(catalog, surah, ayah);
+  const details = [
+    juz && t("juz", { juz: formatNumber(juz) }),
+    surahText(info?.place ? "revelation.madinah" : "revelation.makkah"),
+    surahText("ayahs", { count, formatted: formatNumber(count) }),
+  ].filter(Boolean);
   const close = () => show(undefined);
-  useEffect(() => {
-    if (!navigator.mediaSession || typeof MediaMetadata === "undefined") return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${title} · ${formatNumber(ayah)}`,
-      artist: name,
-    });
-    navigator.mediaSession.playbackState = playing ? "playing" : "paused";
-  }, [title, name, ayah, playing]);
+  useEffect(() => connectMediaSession(player, catalog), [player, catalog]);
+  const reciter = listReciters().find((r) => r.id === state.reader)?.name ?? "";
   return (
     <div
       className="reader listening"
       data-scene={scene}
-      data-playing={playing}
-      style={palette(scene, time)}
+      data-playing={state.phase === "playing"}
+      style={paletteStyle(surah)}
     >
-      <Landscape scene={scene} time={time} />
-      <header>
-        <button type="button" aria-label={t("exit")} onClick={onExit}>
+      <Backdrop scene={scene} phase={phase} className="listen-screen-backdrop" />
+      <header className="listen-header">
+        <button
+          type="button"
+          className="listen-round"
+          aria-label={t("back")}
+          title={t("back")}
+          onClick={onExit}
+        >
           <ArrowLeft className="rtl:rotate-180" />
-          <span className="hidden sm:inline">{reader("listening")}</span>
         </button>
-        <div className="flex items-center">
-          <button
-            type="button"
-            aria-label={t("background")}
-            title={t("background")}
-            onClick={() => show("background")}
-          >
-            <Picture />
-          </button>
-          <button
-            type="button"
-            aria-label={t("download")}
-            title={t("download")}
-            onClick={() => show("download")}
-          >
-            <CloudDownload />
-          </button>
-          <button
-            type="button"
-            aria-label={t("timer")}
-            title={t("timer")}
-            aria-pressed={timer !== "off"}
-            onClick={() => show("timer")}
-          >
-            <MoonStar />
-            <TimerLabel timer={timer} />
-          </button>
+        <SurahArtwork
+          key={surah}
+          catalog={catalog}
+          surah={surah}
+          cookie
+          className="listen-artwork"
+        />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate">{l("surah", { name: info?.name ?? "" })}</h1>
+          <p className="truncate">{details.join(" · ")}</p>
         </div>
+        <button
+          type="button"
+          className="listen-round"
+          aria-label={t("surahs")}
+          title={t("surahs")}
+          onClick={() => show("surahs")}
+        >
+          <List />
+        </button>
       </header>
-      <div className="listen-title">
-        <h1 className="quran-font">{title}</h1>
-        <button type="button" aria-label={t("selectReciter")} onClick={() => show("selectReciter")}>
-          {name} <ChevronDown size={16} />
-        </button>
-      </div>
-      <Verse page={page} id={surah * 1000 + ayah} />
+      <Stage page={page} state={state} />
       <div className="listen-controls">
-        {phase === "error" && <p role="alert">{tr("audioError")}</p>}
-        <div className="listen-progress">
-          <span>{position}</span>
-          <input
-            type="range"
-            min={1}
-            max={count}
-            value={preview ?? ayah}
-            aria-label={t("seek")}
-            aria-valuetext={position}
-            onChange={(e) => seek(e.target.valueAsNumber)}
-            onPointerCancel={() => seek(undefined)}
-            onBlur={() => seek(undefined)}
-            onPointerUp={(e) => {
-              player.skip(e.currentTarget.valueAsNumber - ayah);
-              seek(undefined);
-            }}
-            onKeyUp={(e) => {
-              player.skip(e.currentTarget.valueAsNumber - ayah);
-              seek(undefined);
-            }}
-          />
-        </div>
-        <div className="listen-transport">
-          <button
-            type="button"
-            disabled={surah === 1}
-            aria-label={t("previousSurah")}
-            onClick={() => player.tune(surah - 1)}
-          >
-            <SkipBack className="rtl:rotate-180" fill="currentColor" />
-          </button>
-          <button
-            type="button"
-            disabled={ayah === 1}
-            aria-label={t("previous")}
-            onClick={() => player.skip(-1)}
-          >
-            <ChevronLeft className="rtl:rotate-180" />
-          </button>
-          <button
-            type="button"
-            className="listen-play"
-            aria-label={active ? t("pause") : t("play")}
-            onClick={active ? player.pause : player.play}
-          >
-            {phase === "loading" ? (
-              <LoaderCircle className="animate-spin" aria-label={t("loading")} />
-            ) : playing ? (
-              <Pause fill="currentColor" />
-            ) : (
-              <Play fill="currentColor" />
-            )}
-          </button>
-          <button
-            type="button"
-            disabled={ayah === count}
-            aria-label={t("next")}
-            onClick={() => player.skip(1)}
-          >
-            <ChevronRight className="rtl:rotate-180" />
-          </button>
-          <button
-            type="button"
-            disabled={surah === catalog.surahs.length}
-            aria-label={t("nextSurah")}
-            onClick={() => player.tune(surah + 1)}
-          >
-            <SkipForward className="rtl:rotate-180" fill="currentColor" />
-          </button>
-        </div>
+        {state.phase === "error" && (
+          <div className="listen-error" role="alert">
+            <button type="button" onClick={player.play}>
+              {t("audioFailed")}
+            </button>
+          </div>
+        )}
+        <ReciterCard state={state} onOpen={() => show("reciter")} />
+        <AyahSlider key={surah} state={state} count={count} player={player} />
+        <Transport state={state} count={count} player={player} />
+        <SceneActions state={state} open={show} />
         <Dial catalog={catalog} current={surah} tune={(n) => player.tune(n)} />
       </div>
-      {panel === "download" ? (
-        <Downloads reader={state.reader} name={name} catalog={catalog} onClose={close} />
-      ) : (
-        panel && (
-          <Sheet title={t(panel)} onClose={close}>
-            <div className="p-3">
-              {panel === "selectReciter" &&
-                listReciters().map(({ id, name: reciter }) => (
-                  <button
-                    type="button"
-                    className={rowClass}
-                    key={id}
-                    aria-pressed={state.reader === id}
-                    onClick={() => {
-                      player.setReader(id);
-                      close();
-                    }}
-                  >
-                    {reciter}
-                    {state.reader === id && <Check className="ms-auto text-primary" />}
-                  </button>
-                ))}
-              {panel === "timer" && (
-                <>
-                  <p className="p-3 text-sm text-muted-foreground">{t("timerInfo")}</p>
-                  {(Object.keys(timers) as Choice[]).map((id) => {
-                    const selected = (timer === "off" ? "off" : choice) === id;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        className={rowClass}
-                        aria-pressed={selected}
-                        onClick={() => {
-                          choose(id);
-                          player.setTimer(
-                            id === "off" || id === "end" ? id : Date.now() + timers[id] * 60000,
-                          );
-                          close();
-                        }}
-                      >
-                        {t(id)}
-                        {selected && <Check className="ms-auto text-primary" />}
-                      </button>
-                    );
-                  })}
-                </>
-              )}
-              {panel === "background" && (
-                <>
-                  {scenes.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={rowClass}
-                      aria-pressed={scene === id}
-                      onClick={() => {
-                        setScene(id);
-                        remember("listening-scene", id);
-                        close();
-                      }}
-                    >
-                      <span className="listen-swatch" style={palette(id, time)} />
-                      {t(id)}
-                      {scene === id && <Check className="ms-auto text-primary" />}
-                    </button>
-                  ))}
-                  <p className="p-3 text-sm text-muted-foreground">{t("skyInfo")}</p>
-                </>
-              )}
-            </div>
-          </Sheet>
-        )
+      {panel === "surahs" && (
+        <SurahList
+          catalog={catalog}
+          player={player}
+          onClose={close}
+          onChoose={(n) => {
+            // The surah being heard goes on as it is instead of starting its ayah over.
+            if (n !== surah || state.phase !== "playing") player.tune(n);
+            close();
+          }}
+        />
+      )}
+      {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
+      {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
+      {panel === "downloads" && (
+        <Downloads reader={state.reader} name={reciter} catalog={catalog} onClose={close} />
+      )}
+      {panel === "background" && (
+        <BackgroundSheet
+          scene={scene}
+          phase={phase}
+          surah={surah}
+          onClose={close}
+          choose={(id) => {
+            setScene(id);
+            saveScene(id);
+          }}
+        />
       )}
     </div>
   );
