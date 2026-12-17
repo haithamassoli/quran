@@ -5,7 +5,10 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
+import platform.AVFAudio.AVAudioSessionInterruptionOptionKey
+import platform.AVFAudio.AVAudioSessionInterruptionOptionShouldResume
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
+import platform.AVFAudio.AVAudioSessionInterruptionTypeEnded
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
@@ -61,6 +64,10 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
 /**
  * One audio session across ayahs; only the item changes at each boundary. AVPlayer plays a file on the device and a
  * surah streamed from the network alike. Each item is a [Stretch], which follows it with a timer.
+ *
+ * An interruption (a call, Siri, an alarm, another app's video) pauses the recitation as a music player does, and
+ * when it ends with the system's word that playback may resume, the recitation goes on by itself, unless the reader
+ * pressed play or pause meanwhile.
  */
 @OptIn(ExperimentalForeignApi::class)
 private class IosPlayer(
@@ -75,6 +82,19 @@ private class IosPlayer(
     private var title = ""
     private var artist = ""
     private var paused = false
+
+    /** Reciting when an interruption began: its end may resume the recitation. Any command of the reader clears it. */
+    private var interrupted = false
+
+    init {
+        // For the player's lifetime, not the recitation's: an interruption that began while the next ayah loaded
+        // stops the recitation, and its end must still start it again.
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            AVAudioSessionInterruptionNotification,
+            session,
+            NSOperationQueue.mainQueue,
+        ) { onInterruption(it?.userInfo) }
+    }
 
     override var speed = 1f
         set(value) {
@@ -94,6 +114,7 @@ private class IosPlayer(
         this.title = title
         this.artist = artist
         paused = false
+        interrupted = false
         if (controls == null) controls = SystemControls(remote) { paused }
         loading.begin()
         publish()
@@ -139,6 +160,7 @@ private class IosPlayer(
     }
 
     override fun pause() {
+        interrupted = false
         stretch?.audio?.pause()
         paused = true
         loading.end()
@@ -146,6 +168,7 @@ private class IosPlayer(
     }
 
     override fun resume() {
+        interrupted = false
         val current = stretch
         if (current == null || current.stage != Stage.PLAYING) {
             // Still loading: the stretch starts by itself once it can.
@@ -156,12 +179,30 @@ private class IosPlayer(
     }
 
     override fun stop() {
+        interrupted = false
         if (controls == null) return
         releaseClip()
         controls?.close()
         controls = null
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
         session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
+    }
+
+    private fun onInterruption(info: Map<Any?, *>?) {
+        when ((info?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongLongValue) {
+            AVAudioSessionInterruptionTypeBegan -> {
+                val reciting = controls != null && !paused
+                remote.pause()
+                interrupted = reciting
+            }
+
+            AVAudioSessionInterruptionTypeEnded -> {
+                val options = (info[AVAudioSessionInterruptionOptionKey] as? NSNumber)?.unsignedLongLongValue ?: 0uL
+                val resume = interrupted && options and AVAudioSessionInterruptionOptionShouldResume != 0uL
+                interrupted = false
+                if (resume) remote.play()
+            }
+        }
     }
 
     private fun startPlayback(audio: AVPlayer): Boolean {
@@ -406,7 +447,7 @@ private class BackgroundTask(
     }
 }
 
-/** Preserve the user's pause choice after a call or unplugged headphones. */
+/** The lock screen's commands, and a pause when the headphones go: the recitation must not move to the speaker. */
 private class SystemControls(
     remote: RemoteControls,
     paused: () -> Boolean,
@@ -422,9 +463,6 @@ private class SystemControls(
             togglePlayPauseCommand.bind { if (paused()) remote.play() else remote.pause() }
             previousTrackCommand.bind(remote::previousSurah)
             nextTrackCommand.bind(remote::nextSurah)
-        }
-        observe(AVAudioSessionInterruptionNotification, AVAudioSessionInterruptionTypeKey) {
-            if (it == AVAudioSessionInterruptionTypeBegan) remote.pause()
         }
         observe(AVAudioSessionRouteChangeNotification, AVAudioSessionRouteChangeReasonKey) {
             if (it == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) remote.pause()

@@ -26,6 +26,12 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
  * The application owns the player. Recreating the activity must not cut a verse or replace the system session.
  * An ayah of a surah file is a stretch of it: the player seeks to its start and watches the position for its end,
  * since MediaPlayer has no stop point of its own.
+ *
+ * Audio focus works as in a music player. A sound that takes the speaker for a while (a notification, a call, a
+ * voice message) holds the voice and gives it back when it ends, without the reader seeing a pause: the recitation
+ * stays playing, as Media3 does, and the service stays in the foreground so the voice may go on from the background.
+ * Words matter here, so the voice waits rather than ducking under the sound. An app that takes the speaker for good
+ * (a video, a music player) pauses the recitation as the pause button would.
  */
 private class AndroidPlayer(
     private val context: Context,
@@ -43,7 +49,7 @@ private class AndroidPlayer(
             .Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attributes)
             .setWillPauseWhenDucked(true)
-            .setOnAudioFocusChangeListener { if (it < 0) remote.pause() }
+            .setOnAudioFocusChangeListener(::onFocusChange, Handler(Looper.getMainLooper()))
             .build()
     private val headphones =
         object : BroadcastReceiver() {
@@ -73,6 +79,12 @@ private class AndroidPlayer(
     private var stretch: RecitationClip? = null
     private var ended: (() -> Unit)? = null
     private var continued = false
+
+    /** Another sound has the speaker for a while: until AUDIOFOCUS_GAIN, nothing starts. */
+    private var interrupted = false
+
+    /** What to do when it gives the speaker back: go on with the voice it held, or start the stretch that loaded. */
+    private var onRegained: (() -> Unit)? = null
     private val watch =
         object : Runnable {
             override fun run() {
@@ -187,6 +199,7 @@ private class AndroidPlayer(
     }
 
     override fun pause() {
+        forgetInterruption()
         main.removeCallbacks(watch)
         val player = clip
         if (player?.isPlaying == true) player.pause()
@@ -201,6 +214,7 @@ private class AndroidPlayer(
     }
 
     override fun stop() {
+        forgetInterruption()
         if (buffering.isHeld) buffering.release()
         release()
         audio.abandonAudioFocusRequest(focus)
@@ -216,6 +230,13 @@ private class AndroidPlayer(
         // Android 15+ grants focus in the background only once startForeground has actually run.
         session?.whenForeground { ready ->
             if (player !== clip) return@whenForeground
+            if (interrupted) {
+                // A call would have the focus request refused: the stretch starts when the speaker comes back.
+                onRegained = { start(player, onStarted) }
+                if (buffering.isHeld) buffering.release()
+                session?.publish(PlaybackState.STATE_PLAYING, player)
+                return@whenForeground
+            }
             val started =
                 try {
                     val granted = ready && audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -239,6 +260,64 @@ private class AndroidPlayer(
         }
     }
 
+    private fun onFocusChange(change: Int) {
+        when (change) {
+            AudioManager.AUDIOFOCUS_GAIN -> regain()
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> hold()
+            AudioManager.AUDIOFOCUS_LOSS -> remote.pause()
+        }
+    }
+
+    /**
+     * Holds the voice for a sound that has the speaker for a while. The focus request stays registered, which is
+     * what brings AUDIOFOCUS_GAIN back, and the session goes on reporting playback, frozen, which keeps the service in
+     * the foreground: Android 12+ would not let it return there from the background.
+     */
+    private fun hold() {
+        interrupted = true
+        val player = clip ?: return
+        val playing =
+            try {
+                player.isPlaying
+            } catch (_: IllegalStateException) {
+                false
+            }
+        if (!playing) return
+        main.removeCallbacks(watch)
+        player.pause()
+        streaming.release()
+        onRegained = { goOn(player) }
+        session?.publish(PlaybackState.STATE_PLAYING, player)
+    }
+
+    private fun regain() {
+        interrupted = false
+        val action = onRegained
+        onRegained = null
+        action?.invoke()
+    }
+
+    /** The voice goes on from where [hold] stopped it, unless the reader moved to another stretch meanwhile. */
+    private fun goOn(player: MediaPlayer) {
+        if (player !== clip) return
+        try {
+            player.start()
+        } catch (_: IllegalStateException) {
+            failure?.invoke()
+            return
+        }
+        stretch?.let { streaming.hold(it.source) }
+        applySpeed(player)
+        session?.publish(PlaybackState.STATE_PLAYING, player, speed)
+        watchEnd()
+    }
+
+    /** The reader paused or stopped, which gives the focus up: a later AUDIOFOCUS_GAIN, if any, starts nothing. */
+    private fun forgetInterruption() {
+        interrupted = false
+        onRegained = null
+    }
+
     private fun watchEnd() {
         main.removeCallbacks(watch)
         if (stretch?.end != null) main.post(watch)
@@ -259,6 +338,8 @@ private class AndroidPlayer(
 
     private fun release() {
         main.removeCallbacks(watch)
+        // The focus stays held between two stretches, so [interrupted] does too; only the held voice goes.
+        onRegained = null
         clip?.release()
         clip = null
         failure = null
