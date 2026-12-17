@@ -69,7 +69,7 @@ function loadTitles(): Promise<boolean> {
 
 function loadFrame(dark: boolean): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src = `/api/mushaf/ornaments/chapter_header${dark ? "_night" : ""}.png`;
+  image.src = `/api/mushaf/ornaments/chapter_header${dark ? "_night" : ""}.webp`;
   return image.decode().then(
     () => image,
     () => null,

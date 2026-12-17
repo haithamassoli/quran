@@ -22,7 +22,7 @@ function get(p){var r=b[p]=fetch("/api/mushaf/"+p);r.catch(function(){});return 
 function img(u){var i=new Image();i.crossOrigin="anonymous";i.src=u}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;get("page/"+n).then(function(r){return r.ok&&r.clone().json()}).then(function(p){if(!p)return;
 p.lines.forEach(function(l){if(!l.empty&&!l.image)img("/api/mushaf/lines/"+n+"/"+l.line+".png")});
-if(p.headers.length)img("/api/mushaf/ornaments/chapter_header"+t+".png")}).catch(function(){})}
+if(p.headers.length)img("/api/mushaf/ornaments/chapter_header"+t+".webp")}).catch(function(){})}
 var c=get("catalog"),h=location.hash,m=/^#page-(\\d{1,3})$/.exec(h),s=/^\\/surah\\/(\\d{1,3})$/.exec(location.pathname);
 if(m)page(+m[1]);else if(h)return;else if(s)c.then(function(r){return r.ok&&r.clone().json()}).then(function(k){var e=k&&k.surahs[s[1]-1];if(e)page(e.page)}).catch(function(){});
 else{var n=Number(localStorage.getItem("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n:1)}
