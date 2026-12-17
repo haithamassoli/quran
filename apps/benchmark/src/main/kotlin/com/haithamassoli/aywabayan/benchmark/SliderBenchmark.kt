@@ -1,7 +1,9 @@
 package com.haithamassoli.aywabayan.benchmark
 
 import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
+import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -17,11 +19,18 @@ class SliderBenchmark {
     @get:Rule
     val rule = MacrobenchmarkRule()
 
+    // TraceSectionMetric is experimental API. The section is Compose's own text layout, here mostly the preview
+    // card's: its surah line's auto-size used to lay the line out once per candidate size (SurahLineAutoSize).
+    @OptIn(ExperimentalMetricApi::class)
     @Test
     fun scrub() =
         rule.measureRepeated(
             packageName = PACKAGE,
-            metrics = listOf(FrameTimingMetric()),
+            metrics =
+                listOf(
+                    FrameTimingMetric(),
+                    TraceSectionMetric("TextAnnotatedStringNode:measure", TraceSectionMetric.Mode.Sum),
+                ),
             compilationMode = CompilationMode.Full(),
             iterations = benchmarkIterations,
             setupBlock = {
