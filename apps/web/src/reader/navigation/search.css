@@ -1,0 +1,30 @@
+/* The search pane (search.tsx). */
+.search-pane {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+/* Two panes: the right half, from the top to the bottom, beside the page it searches. */
+@media (min-width: 840px) and (orientation: landscape) {
+  .reader-sheet:has(.search-pane) {
+    margin: 0;
+    margin-inline-end: auto;
+    width: 50vw;
+    max-width: 50vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border-start-end-radius: 1.75rem;
+    border-end-end-radius: 1.75rem;
+    animation: enter 0.28s var(--gentle);
+  }
+  .reader-sheet:has(.search-pane)[data-leaving] {
+    opacity: 1;
+    transform: translateX(100%);
+  }
+  /* Light enough to read the page through, still enough to say that a click there closes the search. */
+  .reader-sheet:has(.search-pane)::backdrop {
+    background: #00000029;
+  }
+}

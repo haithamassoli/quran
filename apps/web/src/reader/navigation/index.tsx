@@ -1,11 +1,12 @@
 import { Bookmark, List, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Sheet } from "../sheet";
 import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
 import type { NavigationProps } from "./library";
 import { SavedList } from "./saved";
+import "./index.css";
 
 export { AyahSheet } from "./actions";
 export { SearchSheet } from "./search";
@@ -16,34 +17,76 @@ const tabs = [
   ["favorites", Star],
   ["notes", NotebookPen],
 ] as const;
+type Tab = (typeof tabs)[number][0];
 
+// The tabs stand as a rail wherever the reader's bars do (chrome.tsx `useWindowShape().rails`).
+const railQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
+
+function useRail() {
+  return useSyncExternalStore(
+    (change) => {
+      const list = matchMedia(railQuery);
+      list.addEventListener("change", change);
+      return () => list.removeEventListener("change", change);
+    },
+    () => matchMedia(railQuery).matches,
+    () => false,
+  );
+}
+
+/**
+ * «الفهرس» (native `index/IndexDrawer.kt` and `reader/IndexDrawerHost.kt`): it slides in from the right, its rounded
+ * edge towards the page. On a phone held upright the four tabs sit at its top and it covers most of the page over a
+ * dark scrim. Where the reader's bars stand as rails (a wide window, or a phone on its side) the tabs become a rail
+ * at its right edge, icon over label, the chosen one filled, and the lists keep the whole height; the scrim is
+ * light, so the page stays readable beside the index, and a click on it closes the drawer. A window wide enough for
+ * two panes gives the drawer the right half (index.css).
+ *
+ * The chosen tab stays when the window changes between the two layouts, as when a phone turns.
+ */
 export function IndexDrawer(props: NavigationProps) {
   const t = useTranslations("Navigation");
-  const [tab, setTab] = useState<(typeof tabs)[number][0]>("surahs");
+  const s = useTranslations("ScrollNav");
+  const [tab, setTab] = useState<Tab>("surahs");
+  const rail = useRail();
+  const choices = tabs.map(([name, Icon]) => (
+    <button
+      key={name}
+      type="button"
+      className="index-tab"
+      onClick={() => setTab(name)}
+      aria-pressed={tab === name}
+    >
+      <span className="index-tab-icon">
+        <Icon aria-hidden="true" />
+      </span>
+      {t(name)}
+    </button>
+  ));
   return (
     <Sheet title={t("index")} side onClose={props.onClose}>
-      {props.library.error && <StorageError />}
-      {tab === "surahs" && <IndexLists {...props} />}
-      {tab === "bookmarks" && <Bookmarks {...props} />}
-      {(tab === "notes" || tab === "favorites") && (
-        <SavedList key={tab} notes={tab === "notes"} {...props} />
-      )}
-      <nav className="mt-auto flex shrink-0 border-t bg-card px-1 py-2" aria-label={t("index")}>
-        {tabs.map(([name, Icon]) => (
-          <button
-            key={name}
-            type="button"
-            className="group grid flex-1 justify-items-center gap-1 rounded-xl py-1 text-sm font-medium hover:bg-accent aria-pressed:text-primary"
-            onClick={() => setTab(name)}
-            aria-pressed={tab === name}
-          >
-            <span className="rounded-full px-4 py-1 group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground">
-              <Icon className="size-5" aria-hidden="true" />
-            </span>
-            {t(name)}
-          </button>
-        ))}
-      </nav>
+      <div className="index-drawer" data-rail={rail ? "" : undefined}>
+        {!rail && (
+          <nav className="index-tabs" aria-label={s("indexTabs")}>
+            {choices}
+          </nav>
+        )}
+        <div className="index-body">
+          {rail && (
+            <nav className="index-rail" aria-label={s("indexTabs")}>
+              {choices}
+            </nav>
+          )}
+          <div className="index-lists">
+            {props.library.error && <StorageError />}
+            {tab === "surahs" && <IndexLists {...props} />}
+            {tab === "bookmarks" && <Bookmarks {...props} />}
+            {(tab === "notes" || tab === "favorites") && (
+              <SavedList key={tab} notes={tab === "notes"} {...props} />
+            )}
+          </div>
+        </div>
+      </div>
     </Sheet>
   );
 }
