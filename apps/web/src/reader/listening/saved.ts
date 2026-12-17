@@ -28,16 +28,24 @@ const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum +
 const jobs = createStore<Record<string, Transfer>>({});
 let counted: Promise<void> | undefined;
 
+/**
+ * Counts each reciter's own transitions (a download, its progress, a removal, a count). A recount that finds another
+ * transition made while it read the device is stale and dropped; `recheckReady`, which only says again whether the
+ * reader opens offline, is not a transition and never voids one under way.
+ */
+const generations = new Map<string, number>();
+
 function update(reader: string, transfer: Transfer) {
+  generations.set(reader, (generations.get(reader) ?? 0) + 1);
   jobs.update({ ...jobs.snapshot(), [reader]: transfer });
 }
 
 async function refresh(reader: string, catalog: Catalog, stage: Transfer["stage"] = "idle") {
-  const before = jobs.snapshot()[reader];
+  const before = generations.get(reader);
   try {
     const count = await savedCount(reader, catalog);
     const ready = count >= totalAyahs(catalog) && (await hasOfflineReader().catch(() => false));
-    if (jobs.snapshot()[reader] === before) update(reader, { count, stage, ready });
+    if (generations.get(reader) === before) update(reader, { count, stage, ready });
   } catch {
     update(reader, { count: 0, stage: "unsupported" });
   }
