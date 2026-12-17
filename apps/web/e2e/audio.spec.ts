@@ -244,3 +244,19 @@ test("listening from an ayah ends the automatic scroll", async ({ page }) => {
   await expect(button(page, "إنهاء التلاوة")).toBeVisible();
   await expect(button(page, "إنهاء التمرير التلقائي")).toHaveCount(0);
 });
+
+test("the text mushaf stays on its page while the voice goes on, and the dock offers the way back", async ({
+  page,
+}) => {
+  await surahFile(page, [0, 800, 1600]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await button(page, "استماع").click();
+  await expect(button(page, "نموذج: ٣، عُد إلى موضع التلاوة")).toBeVisible({ timeout: 10_000 });
+  await expect(page).toHaveURL(/#page-1$/);
+  await button(page, "نموذج: ٣، عُد إلى موضع التلاوة").click();
+  await expect(page).toHaveURL(/#page-2$/);
+  await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+});

@@ -216,6 +216,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     page: page.page,
     shown: (n) => firstPage(n) === first,
     follow: paged,
+    view: `${mode}:${step}`,
     // The voice turns the page behind whatever is open: a note being written keeps its draft.
     goTo: (n) => turn(n),
   });
