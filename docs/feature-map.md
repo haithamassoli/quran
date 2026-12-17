@@ -194,6 +194,20 @@ progress ring and Arabic percentage show determinate progress.
   page stays, and «عُد إلى موضع التلاوة» returns. In the tafsir mode the ayah is highlighted but pages never turn
   by themselves. Starting the automatic scroll or a word's audio pauses the recitation, and memorization ends it.
   Without a network: «تعذّر تشغيل الصوت», and play tries again.
+- **Player widgets (Android and iOS).** Three home-screen sizes of the recitation, white over the surah's colours:
+  «غلاف التلاوة» (Android 2×2, iOS small: the cover fills it, «الآية ٤» and the reciter over its lower edge, and
+  play or pause), «شريط التلاوة» (4×2, iOS medium: the rounded cover beside «الفلق · الآية ٤», the reciter, the
+  surah's progress filling from the right, and previous surah, play or pause, next surah) and «مسرح التلاوة» (4×4,
+  iOS large: the cover large, the surah's name, the reciter, the progress with «الآية ٤» and «من ٥» under it, and
+  the three buttons). On iOS they are the three sizes of «مشغّل التلاوة». Behind the bar and the stage the cover
+  is blurred into a glass of its colours (Android 12 and later; a plain card before). Before any recitation they
+  read «استمع إلى القرآن الكريم» over the app icon's green. The buttons work with the app closed: play starts the
+  voice in the background where the reader left off, previous and next skip whole surahs (dimmed and inert at
+  «الفاتحة» and «الناس»), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
+  close the app from the recent apps and press play; end the app while it plays (the widget may still show
+  pause) and press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط
+  للمحاولة مجددًا».
+  iPhone signing needs the same App Group as the other widgets.
 - **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
