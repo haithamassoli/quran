@@ -84,7 +84,10 @@ async function installReader() {
   controller = current;
   const { signal } = current;
   update(0);
+  // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
+  let previous = false;
   try {
+    previous = Boolean(await caches.match("/", { cacheName, ignoreVary: true }));
     const cache = await caches.open(cacheName);
     const shell = await fetch("/", { signal });
     if (!shell.ok) throw new Error("No reader shell");
@@ -134,8 +137,12 @@ async function installReader() {
     );
     update("installed");
   } catch {
-    if (signal.aborted) await remove();
-    else update("failed");
+    // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
+    // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
+    // chunks already added are the ones the next «تنزيل» skips.
+    if (!signal.aborted) update("failed");
+    else if (previous) update("idle");
+    else await remove();
   } finally {
     controller = undefined;
   }

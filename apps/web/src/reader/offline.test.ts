@@ -6,12 +6,17 @@ vi.mock("./features", () => ({ allFeatures: [] }));
 let shell: Response | undefined;
 /** The signal of the shell's download, which never answers until it is aborted. */
 let download: AbortSignal | undefined;
+/** What a cancelled download removed: the cache, and the service worker. */
+let deleted: string[];
+let unregistered: boolean;
 
 beforeEach(() => {
   vi.resetModules();
   vi.stubEnv("NODE_ENV", "production");
   shell = undefined;
   download = undefined;
+  deleted = [];
+  unregistered = false;
   vi.stubGlobal("caches", {
     match: async (url: string) => (url === "/" ? shell?.clone() : undefined),
     open: async () => ({
@@ -19,7 +24,10 @@ beforeEach(() => {
       put: async () => {},
       addAll: async () => {},
     }),
-    delete: async () => true,
+    delete: async (name: string) => {
+      deleted.push(name);
+      return true;
+    },
   });
   vi.stubGlobal(
     "fetch",
@@ -29,7 +37,18 @@ beforeEach(() => {
         download?.addEventListener("abort", () => reject(download?.reason));
       }),
   );
-  vi.stubGlobal("navigator", { serviceWorker: { getRegistration: async () => undefined } });
+  vi.stubGlobal("location", { origin: "https://quran.test" });
+  vi.stubGlobal("navigator", {
+    serviceWorker: {
+      getRegistration: async () => ({
+        active: { scriptURL: "https://quran.test/reader-sw.js" },
+        unregister: async () => {
+          unregistered = true;
+          return true;
+        },
+      }),
+    },
+  });
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -68,5 +87,35 @@ describe("the offline reader", () => {
     second.abort();
     await expect(secondWait).rejects.toHaveProperty("name", "AbortError");
     expect(download?.aborted).toBe(true);
+  });
+
+  it("removes a cancelled first download", async () => {
+    const { ensureOfflineReader } = await import("./offline");
+    const recitation = new AbortController();
+    const wait = ensureOfflineReader(recitation.signal);
+    wait.catch(() => {});
+    await settle();
+    recitation.abort();
+    await expect(wait).rejects.toHaveProperty("name", "AbortError");
+    await vi.waitFor(() => expect(deleted).toEqual(["aywabayan-reader-v1"]));
+    expect(unregistered).toBe(true);
+  });
+
+  it("keeps the older reader when its upgrade is cancelled", async () => {
+    // The shell of an older version: its 604 pages and its worker open the reader offline.
+    shell = new Response("<html></html>");
+    const { ensureOfflineReader, watchOfflineReader } = await import("./offline");
+    const settled = vi.fn();
+    watchOfflineReader(settled);
+    const recitation = new AbortController();
+    const wait = ensureOfflineReader(recitation.signal);
+    wait.catch(() => {});
+    await settle();
+    expect(download?.aborted).toBe(false);
+    recitation.abort();
+    await expect(wait).rejects.toHaveProperty("name", "AbortError");
+    await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+    expect(deleted).toEqual([]);
+    expect(unregistered).toBe(false);
   });
 });
