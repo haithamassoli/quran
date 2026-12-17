@@ -37,10 +37,15 @@ internal class ListeningStore(
     }
 
     fun download(reciter: Reciter) {
-        if (jobs[reciter]?.isActive == true) return
+        val previous = jobs[reciter]
+        if (previous?.isActive == true) return
         jobs[reciter] =
             scope.launch {
                 publish(reciter, status(reciter).copy(active = true, failed = false))
+                // A cancelled download may still be writing until its next suspension point, and a per-surah
+                // reciter's partial file is outside the disk lock: its cleanup could delete this one's. Joining
+                // only ever waits for an older job, so it cannot deadlock.
+                previous?.join()
                 val result =
                     attempt {
                         library.download(reciter.id) { count ->
