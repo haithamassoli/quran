@@ -420,7 +420,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     listen: () => listen(),
     scroll: paged
       ? () => {
-          // The automatic scroll pauses the recitation.
+          // The automatic scroll pauses the recitation, and one asked for while the player still loads never
+          // starts (native ReaderPanels): of the two, the later action wins.
+          request.current++;
           player?.pause();
           setAuto({ paused: false });
           show(false);

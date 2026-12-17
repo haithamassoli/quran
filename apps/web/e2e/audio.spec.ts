@@ -289,3 +289,48 @@ test("a page the recitation could not turn to leaves the way back, which tries i
   await expect(page).toHaveURL(/#page-2$/);
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
 });
+
+/**
+ * Holds the code of every feature asked for between `start` and `release`: the player that «استماع» asks for stays
+ * pending meanwhile. `held` lists the requests waiting, to show that one was.
+ */
+async function holdChunks(page: Page) {
+  const held: (() => void)[] = [];
+  let holding = false;
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    if (holding) await new Promise<void>((resolve) => held.push(resolve));
+    await route.continue();
+  });
+  return {
+    held,
+    start: () => {
+      holding = true;
+    },
+    release: () => {
+      holding = false;
+      for (const go of held.splice(0)) go();
+    },
+  };
+}
+
+test("the automatic scroll started while the player loads keeps the recitation from starting", async ({
+  page,
+}) => {
+  const timings = await surahFile(page, [0, 800, 1600]);
+  const chunks = await holdChunks(page);
+  await page.goto("/#page-1");
+  // The scroll's own bar loads now, so only the player waits below.
+  await button(page, "التمرير التلقائي").click();
+  await button(page, "إنهاء التمرير التلقائي").click();
+  await expect(button(page, "استماع")).toBeVisible();
+  chunks.start();
+  await button(page, "استماع").click();
+  await expect.poll(() => chunks.held.length).toBeGreaterThan(0);
+  await button(page, "التمرير التلقائي").click();
+  await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
+  chunks.release();
+  await page.waitForTimeout(2000);
+  expect(timings).toEqual([]);
+  await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
+  await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
+});
