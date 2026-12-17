@@ -1,52 +1,61 @@
 import { useTranslations } from "next-intl";
+import { Fragment } from "react";
 import { formatNumber } from "@/lib/format";
-import type { Ayah, Catalog, ReaderPage } from "../types";
+import { revealRow, TextPage, type TextPageProps } from "./text-page";
 
-export interface TextMushafProps {
-  page: ReaderPage;
-  catalog: Catalog;
-  /** The ayah a link or a search result opened, highlighted like on the mushaf page. */
-  selected?: number;
-  /** The ayah being recited, `surah * 1000 + ayah`. */
-  playing?: number;
+export interface TextMushafProps extends TextPageProps {
   /** The text size, a factor of the default (the `textScale` preference, 0.8 to 2.5). */
   scale: number;
-  /** A pinch or a shortcut asks for another size; the reader clamps and stores it. */
+  /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
   onScale: (next: number) => void;
-  onAyah: (ayah: Ayah, page: ReaderPage) => void;
 }
 
 /**
- * «المصحف النصي»: the ayahs of one mushaf page as text in the Hafs font, which the reader can size. The reader
- * scrolls it in `.reader-text`, which keeps it clear of the bars and the rails.
+ * «المصحف النصي» (native `study/tafsir/TafsirReadingContent.kt` with the Quran text alone): the ayahs of one mushaf
+ * page in the Hafs font, each a paragraph ending in its number, which the font draws as the mushaf's medallion, and
+ * «سورة …» above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and a pinch
+ * changes; the column keeps a comfortable line on a wide window, so larger text wraps into more lines rather than
+ * longer ones. A click opens the ayah's sheet. The reader scrolls it in `.reader-text`, clear of the bars and rails.
  */
-export function TextMushaf({ page, catalog, selected, playing, scale, onAyah }: TextMushafProps) {
+export function TextMushaf(props: TextMushafProps) {
   const t = useTranslations("Reader");
+  const m = useTranslations("TextMushaf");
+  const { page, catalog, playing, onAyah } = props;
+  const name = (surah: number) => catalog.surahs[surah - 1]?.name ?? "";
   return (
-    <article
-      className="mx-auto max-w-3xl px-4 quran-font leading-[2.2] text-justify"
-      style={{ fontSize: `${1.75 * scale}rem` }}
-      aria-label={t("page", { page: formatNumber(page.page) })}
-      data-page={page.page}
-    >
-      {page.ayahs.map((ayah) => (
-        <button
-          key={ayah.key}
-          type="button"
-          data-ayah={ayah.key}
-          aria-label={t("ayah", {
-            surah: catalog.surahs[ayah.surah - 1]?.name ?? "",
-            ayah: formatNumber(ayah.ayah),
-          })}
-          aria-current={selected === ayah.key ? "location" : undefined}
-          data-playing={playing === ayah.key ? "" : undefined}
-          className="inline rounded-lg text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
-          onClick={() => onAyah(ayah, page)}
+    <TextPage mode="text" {...props}>
+      {(selected) => (
+        <article
+          className="text-mushaf quran-font"
+          aria-label={t("page", { page: formatNumber(page.page) })}
+          data-page={page.page}
         >
-          {ayah.text} {/* The Hafs font draws an ayah's number as its end medallion. */}
-          <span className="text-[var(--quran-tint)]">{formatNumber(ayah.ayah)}</span>{" "}
-        </button>
-      ))}
-    </article>
+          {page.ayahs.map((ayah) => (
+            <Fragment key={ayah.key}>
+              {ayah.ayah === 1 && (
+                <h2 className="surah-title" data-zoom-anchor="">
+                  {m("surah", { name: name(ayah.surah) })}
+                </h2>
+              )}
+              <button
+                type="button"
+                className="text-ayah"
+                data-zoom-anchor=""
+                ref={selected === ayah.key ? revealRow : undefined}
+                aria-current={selected === ayah.key ? "location" : undefined}
+                data-playing={playing === ayah.key ? "" : undefined}
+                aria-description={t("ayah", {
+                  surah: name(ayah.surah),
+                  ayah: formatNumber(ayah.ayah),
+                })}
+                onClick={() => onAyah(ayah, page)}
+              >
+                {ayah.text} <span className="ayah-end">{formatNumber(ayah.ayah)}</span>
+              </button>
+            </Fragment>
+          ))}
+        </article>
+      )}
+    </TextPage>
   );
 }

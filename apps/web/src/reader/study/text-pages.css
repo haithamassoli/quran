@@ -1,0 +1,223 @@
+/*
+ * The text pages of the reader: the text mushaf and the tafsir mode (text-mushaf.tsx, library.tsx). Their own file,
+ * next to them, so they load with their split point. The reader's room for its bars (`--reader-top`,
+ * `--reader-foot`, `--side-room`, reader.css) is the padding of `.reader-text`, which scrolls them.
+ */
+
+/* Two fingers size the text (use-text-zoom.ts): the browser may pan the text but never zoom the whole page. */
+.text-zoom {
+  position: relative;
+  touch-action: pan-y;
+}
+/* The text is drawn larger or smaller than laid out between two steps of a pinch, and clipped to its box. */
+.text-zoom-clip {
+  overflow: clip;
+}
+
+/* «المصحف النصي»: the ayahs alone, as wide as a comfortable line, at the size the reader set. */
+.text-mushaf {
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-inline: 0.25rem;
+  padding-block: 0.5rem 2rem;
+}
+.text-ayah {
+  display: block;
+  width: 100%;
+  padding: 0.375rem 0.75rem;
+  border-radius: 1.25rem;
+  text-align: start;
+  font-size: calc(1.75rem * var(--text-scale));
+  line-height: 2;
+  color: var(--foreground);
+  transition: background-color 0.3s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-ayah:hover {
+    background: color-mix(in srgb, var(--muted) 70%, transparent);
+  }
+}
+.text-ayah[data-playing] {
+  background: var(--playing);
+}
+.text-ayah[aria-current] {
+  background: var(--selection);
+}
+.text-ayah:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+/* The ayah's number, which the Hafs font draws as the mushaf's medallion. */
+.text-ayah .ayah-end {
+  color: var(--quran-tint);
+  white-space: nowrap;
+}
+/* «سورة …» where a surah starts, between two short rules, in the mushaf's header colour. */
+.surah-title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block: 1.25rem 0.5rem;
+  padding-inline: 0.75rem;
+  font-size: calc(1.375rem * var(--text-scale));
+  line-height: 1.6;
+  font-weight: 600;
+  color: var(--quran-tint);
+  text-align: center;
+}
+.surah-title::before,
+.surah-title::after {
+  content: "";
+  flex: 1;
+  max-width: 6rem;
+  height: 1px;
+  margin-inline: auto;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+/*
+ * Two panes, on a wide landscape window (native `reader/TafsirPanes.kt`): the mushaf page in the right half, read-only,
+ * and the text in the left half, each scrolling or fitting on its own, neither crossing the middle.
+ */
+.text-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  height: 100%;
+}
+.text-panes > .page-pane {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.text-panes > .page-pane > .mushaf {
+  width: min(100%, 100cqh * 0.587, 43rem);
+}
+.text-panes > .text-pane {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.5rem;
+  background: color-mix(in srgb, var(--muted) 45%, transparent);
+}
+.text-panes .text-mushaf {
+  max-width: none;
+  padding-inline: 0.5rem;
+}
+
+/*
+ * Text size for keyboard and screen reader users: out of sight until focused, like a skip link, then under the top
+ * bar over the text.
+ */
+.text-size-keys {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--reader-top) + 0.5rem);
+  inset-inline: 0;
+  width: fit-content;
+  margin-inline: auto;
+  display: flex;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  margin-block: 0;
+  border: 0;
+  padding: 0.375rem;
+  border-radius: 999px;
+  background: var(--bars);
+  box-shadow: 0 2px 10px #0000002a;
+}
+.text-size-keys:not(:focus-within) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+}
+
+/* «تلميح» (pinch-tip.tsx): under the top bar, or at the top of the text pane, as wide as a short paragraph. */
+.pinch-tip {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--reader-top) + 0.5rem);
+  inset-inline: calc(max(var(--float-margin), var(--side-room)) + 0.25rem);
+  max-width: 35rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding-block: 0.75rem;
+  padding-inline: 1rem 0.25rem;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  color: var(--foreground);
+  box-shadow:
+    0 4px 18px #00000024,
+    0 1px 4px #00000014;
+  animation: tip-in 0.45s var(--spatial) both;
+}
+[data-panes] .pinch-tip,
+[data-panes] .text-size-keys {
+  inset-inline-start: calc(50% + 0.5rem);
+}
+.pinch-tip[data-leaving] {
+  animation: tip-out 0.2s ease-in both;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 -33%;
+    scale: 0.94;
+  }
+}
+@keyframes tip-out {
+  to {
+    opacity: 0;
+    translate: 0 -33%;
+    scale: 0.96;
+  }
+}
+.pinch-tip-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.pinch-finger {
+  fill: currentColor;
+  stroke: color-mix(in srgb, currentColor 35%, transparent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  /* Halfway open: the still picture still reads as two fingers. */
+  transform: translate(calc(var(--sign) * 6px), calc(var(--sign) * -6px));
+  animation: pinch 1.1s ease-in-out infinite alternate;
+}
+@keyframes pinch {
+  from {
+    transform: translate(calc(var(--sign) * 2.3px), calc(var(--sign) * -2.3px));
+  }
+  to {
+    transform: translate(calc(var(--sign) * 8.5px), calc(var(--sign) * -8.5px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pinch-tip,
+  .pinch-tip[data-leaving],
+  .pinch-finger {
+    animation: none;
+  }
+  .pinch-tip[data-leaving] {
+    opacity: 0;
+  }
+}
+
+/* Beside the rails nothing takes the foot unless a recitation is docked there: the panes reach down to the margin. */
+.reader[data-rails]:not([data-docked]) .text-panes {
+  height: calc(100% + var(--reader-foot) - var(--float-margin));
+  margin-bottom: calc(var(--float-margin) - var(--reader-foot));
+}
