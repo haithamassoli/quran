@@ -25,16 +25,13 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSURLIsExcludedFromBackupKey
 import platform.Foundation.NSUserDomainMask
+import kotlin.concurrent.Volatile
 
 internal actual fun platformDataModule(): Module =
     module {
         single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
-            var excluded = false
-            val directory: suspend () -> String = {
-                val path = "${applicationSupportDirectory()}/recitations"
-                if (!excluded) excluded = excludeFromBackup(path)
-                path
-            }
+            val folder = BackupExcludedFolder("recitations")
+            val directory: suspend () -> String = { folder.path() }
             directory
         }
         single { TajweedFonts(NSTemporaryDirectory()) }
@@ -47,13 +44,8 @@ internal actual fun platformDataModule(): Module =
         // Downloaded tafsirs go in Application Support, next to the Room database, but out of iCloud backups:
         // they can be installed again, and Apple asks apps not to back up what can be downloaded again.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
-            var excluded = false
-            val directory: suspend () -> String = {
-                val path = "${applicationSupportDirectory()}/downloaded-tafsirs"
-                // Retried until it works; doing it twice from two threads is harmless.
-                if (!excluded) excluded = excludeFromBackup(path)
-                path
-            }
+            val folder = BackupExcludedFolder("downloaded-tafsirs")
+            val directory: suspend () -> String = { folder.path() }
             directory
         }
         // Development builds may supply local copies through QURAN_TAFSIRS_DIR.
@@ -68,6 +60,29 @@ internal actual fun platformDataModule(): Module =
 
 internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase> =
     Room.databaseBuilder<AyWaBayanDatabase>(name = "${applicationSupportDirectory()}/$DATABASE_FILE_NAME")
+
+/**
+ * A folder of Application Support kept out of backups, resolved once: every file the listening library touches
+ * asks for its folder, and URLForDirectory with create = true makes and checks Application Support again on each
+ * call (docs/perf/PERFORMANCE_AUDIT.md, F4).
+ *
+ * The path is kept once it resolved and the exclusion once it worked, so a failure is retried on the next call.
+ * The callers run on threads of Dispatchers.IO, hence the volatile fields: a thread sees what another one stored.
+ * Two threads may still resolve or exclude it at the same time, which only repeats the same work.
+ */
+private class BackupExcludedFolder(
+    private val name: String,
+) {
+    @Volatile private var resolved: String? = null
+
+    @Volatile private var excluded = false
+
+    fun path(): String {
+        val path = resolved ?: "${applicationSupportDirectory()}/$name".also { resolved = it }
+        if (!excluded) excluded = excludeFromBackup(path)
+        return path
+    }
+}
 
 /**
  * Creates the folder [path] if needed and marks it excluded from iCloud and device backups; true when it is.
