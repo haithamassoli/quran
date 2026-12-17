@@ -230,7 +230,7 @@
 .reader:not([data-rails]) {
   --rail-room: 0px;
 }
-/* A compact window keeps the width for the page: there the arrows float over its margins. */
+/* A compact window keeps the width for the page; it has no margin for the arrows either (.page-arrow). */
 @media (hover: hover) and (pointer: fine) {
   .reader[data-rails] {
     --arrow-room: 3.75rem;
@@ -786,8 +786,12 @@ body:has(.reader) > footer {
 .page-arrow:disabled {
   opacity: 0.35;
 }
+/*
+ * With a mouse, beside the rails. A compact window has no margin they could stand in without covering the ends of
+ * the lines, and it keeps the toolbar's slider and the arrow keys.
+ */
 @media (hover: hover) and (pointer: fine) {
-  .page-arrow {
+  .reader[data-rails] .page-arrow {
     display: grid;
   }
 }
