@@ -1,5 +1,12 @@
 import { useTranslations } from "next-intl";
-import { type ComponentProps, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { readData } from "./data";
 import { Mushaf } from "./mushaf";
 import type { ReaderPage } from "./types";
@@ -91,18 +98,43 @@ export function Spread({ page, ...props }: PageProps & { page: ReaderPage }) {
   );
 }
 
+/** At 1× the automatic scroll moves one page a minute, whatever the size of the window and the frame rate. */
+const MINUTE_MS = 60_000;
+// After a stalled frame (a busy main thread, a tab coming back) the page never jumps past a line to catch up.
+const MAX_FRAME_MS = 100;
+
+/**
+ * How far the automatic scroll moves in [elapsed] milliseconds on pages [pageHeight] pixels high, at [speed] pages a
+ * minute (native `reader/AutoScroll.kt` `distance`).
+ */
+export function autoScrollDistance(pageHeight: number, speed: number, elapsed: number) {
+  return (pageHeight * speed * Math.min(Math.max(elapsed, 0), MAX_FRAME_MS)) / MINUTE_MS;
+}
+
+// The keys that scroll a focused scroller: pressing one takes the page back from the automatic scroll.
+const scrollKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
+// A tap shows or hides the bars; only a finger that moves this far drags the page.
+const DRAG_PX = 8;
+
 /**
  * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
  *
+ * The automatic scroll moves the same scroller, one animation frame at a time, so the slots, the three mounted pages
+ * and the page reported to the reader stay exactly what a reader's own scrolling gives. Its position is kept as a
+ * fraction of a pixel: a browser that rounds `scrollTop` would otherwise never move at 0.5× on a small screen. The
+ * reader takes over by dragging, the wheel, the scrollbar or a scrolling key, which pauses it (`onAutoPause`); so
+ * do reaching the end of page 604 and leaving the tab. It never starts or resumes by itself. Reduced motion does not
+ * stop it: the reader asked for it, and it moves no faster than reading.
+ *
  * @param auto the automatic scroll runs at `speed` pages a minute unless `paused`; the reader shows this view
  *   whatever the direction preference while it runs.
- * @param onAutoPause the reader dragged the page while it scrolled by itself.
+ * @param onAutoPause the reader dragged the page while it scrolled by itself, or it reached the end.
  */
 export function Continuous({
   page,
   onScrollTo,
-  auto: _auto,
-  onAutoPause: _onAutoPause,
+  auto,
+  onAutoPause,
   ...props
 }: PageProps & {
   page: ReaderPage;
@@ -114,6 +146,13 @@ export function Continuous({
   const ref = useRef<HTMLDivElement>(null);
   const [center, set] = useState(page.page);
   const target = useRef(page.page);
+  const running = Boolean(auto && !auto.paused);
+  // Read on every frame, so a change of pace never restarts the scroll.
+  const speed = useRef(auto?.speed ?? 1);
+  useEffect(() => {
+    speed.current = auto?.speed ?? 1;
+  }, [auto?.speed]);
+  const pause = useEffectEvent(() => onAutoPause?.());
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -130,6 +169,64 @@ export function Continuous({
     el.scrollTop = (page.page - 1) * el.clientHeight;
     set(page.page);
   }, [page.page]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !running) return;
+    let frame = 0;
+    let previous: number | undefined;
+    let position = el.scrollTop;
+    let expected = el.scrollTop;
+    const step = (now: number) => {
+      // The slider, a link or a resize moved the scroller: go on from where it is now.
+      if (Math.abs(el.scrollTop - expected) >= 1) position = el.scrollTop;
+      const end = el.scrollHeight - el.clientHeight;
+      if (position >= end - 0.5) {
+        pause();
+        return;
+      }
+      if (previous !== undefined)
+        position = Math.min(
+          end,
+          position + autoScrollDistance(el.clientHeight, speed.current, now - previous),
+        );
+      previous = now;
+      el.scrollTop = position;
+      expected = el.scrollTop;
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    // The reader takes the page back: a drag, the wheel, the scrollbar or a key, or another tab.
+    let touch: number | undefined;
+    const listeners: [EventTarget, string, (event: never) => void][] = [
+      [el, "wheel", () => pause()],
+      [
+        el,
+        "touchstart",
+        (e: TouchEvent) => {
+          touch = e.touches[0]?.clientY;
+        },
+      ],
+      [
+        el,
+        "touchmove",
+        (e: TouchEvent) => {
+          const y = e.touches[0]?.clientY;
+          if (touch !== undefined && y !== undefined && Math.abs(y - touch) > DRAG_PX) pause();
+        },
+      ],
+      // Only the scrollbar is the scroller itself: the pages cover the rest of it.
+      [el, "pointerdown", (e: PointerEvent) => e.target === el && pause()],
+      [el, "keydown", (e: KeyboardEvent) => scrollKeys.has(e.key) && pause()],
+      [document, "visibilitychange", () => document.hidden && pause()],
+    ];
+    for (const [target, type, listener] of listeners)
+      target.addEventListener(type, listener as EventListener, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const [target, type, listener] of listeners)
+        target.removeEventListener(type, listener as EventListener);
+    };
+  }, [running]);
   return (
     <div
       className="absolute inset-0 overflow-y-auto overscroll-contain"

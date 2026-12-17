@@ -1,6 +1,16 @@
-import { Minus, Pause, Play, Plus, X } from "lucide-react";
+/**
+ * The controls of the automatic scroll (native `reader/AutoScroll.kt` `AutoScrollBar`): one row at the foot of the
+ * page for the whole session, so stopping never takes two taps. From the right: ✕ «إنهاء التمرير التلقائي», the
+ * name «التمرير التلقائي», the pace between «أبطأ» and «أسرع», and the filled play button at the left end, squarer
+ * while it scrolls. The reader places the row (`SessionRow`) between the rails or in place of the bottom toolbar;
+ * `Continuous` in pages.tsx does the scrolling.
+ *
+ * Large text scrolls sideways between ✕ and the play button, which always stay in reach.
+ */
+import { Pause, Play, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { formatNumber } from "@/lib/format";
+import "./auto-scroll.css";
 
 export interface AutoScrollBarProps {
   /** Pages a minute, 0.5 to 3 (the `autoSpeed` preference). */
@@ -14,10 +24,6 @@ export interface AutoScrollBarProps {
   onEnd: () => void;
 }
 
-/**
- * The controls of the automatic scroll, one row at the foot of the page that stays while the bars hide. The reader
- * places it (`.reader-session`) between the rails or in place of the bottom toolbar.
- */
 export function AutoScrollBar({
   speed,
   paused,
@@ -28,8 +34,10 @@ export function AutoScrollBar({
   onEnd,
 }: AutoScrollBarProps) {
   const t = useTranslations("AutoScroll");
+  const r = useTranslations("Reader");
+  const toggle = t(paused ? "resume" : "pause");
   return (
-    <div className="flex items-center gap-1 px-1">
+    <div className="auto-scroll">
       <button
         type="button"
         className="icon-btn"
@@ -37,41 +45,45 @@ export function AutoScrollBar({
         title={t("end")}
         onClick={onEnd}
       >
-        <X />
+        <X aria-hidden="true" />
       </button>
-      <span className="flex-1" />
+      <div className="auto-scroll-middle">
+        <span className="auto-scroll-name">{r("autoScroll")}</span>
+        <span className="auto-scroll-pace">
+          <button
+            type="button"
+            className="auto-scroll-step"
+            disabled={speed <= 0.5}
+            onClick={onSlower}
+          >
+            {t("slower")}
+          </button>
+          <output className="auto-scroll-speed" aria-live="polite">
+            {t("speed", { speed: formatNumber(speed) })}
+          </output>
+          <button
+            type="button"
+            className="auto-scroll-step"
+            disabled={speed >= 3}
+            onClick={onFaster}
+          >
+            {t("faster")}
+          </button>
+        </span>
+      </div>
       <button
         type="button"
-        className="icon-btn"
-        aria-label={t("slower")}
-        title={t("slower")}
-        disabled={speed <= 0.5}
-        onClick={onSlower}
-      >
-        <Minus />
-      </button>
-      <span className="min-w-12 text-center font-medium tabular-nums">
-        {t("speed", { speed: formatNumber(speed) })}
-      </span>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={t("faster")}
-        title={t("faster")}
-        disabled={speed >= 3}
-        onClick={onFaster}
-      >
-        <Plus />
-      </button>
-      <span className="flex-1" />
-      <button
-        type="button"
-        className="main-btn"
-        aria-label={t(paused ? "resume" : "pause")}
-        title={t(paused ? "resume" : "pause")}
+        className="main-btn auto-scroll-play"
+        data-playing={paused ? undefined : ""}
+        aria-label={toggle}
+        title={toggle}
         onClick={paused ? onResume : onPause}
       >
-        {paused ? <Play fill="currentColor" /> : <Pause fill="currentColor" />}
+        {paused ? (
+          <Play aria-hidden="true" fill="currentColor" />
+        ) : (
+          <Pause aria-hidden="true" fill="currentColor" />
+        )}
       </button>
     </div>
   );
