@@ -1,0 +1,141 @@
+/*
+ * The share page: one scrolling body over a foot that stays, as native keeps the share button at the bottom. On a
+ * phone the preview sits above the choices; from the sheet's wide breakpoint (sheet.tsx, reader.css) it takes a
+ * column of its own beside them and stays in sight while they scroll.
+ */
+.share-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.share-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+}
+.share-options {
+  padding-block-end: 0.5rem;
+}
+/* A frame of fixed height, the picture centred in it: the choices under it stay put while ayahs are added. */
+.share-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22.5rem;
+  overflow: hidden;
+}
+.share-image {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 1.25rem;
+  box-shadow:
+    0 1px 2px #0003,
+    0 2px 8px #0001;
+}
+/* Until its fonts are in, the canvas is an empty box: it shows once the picture is drawn. */
+.share-image:not([data-ready]) {
+  visibility: hidden;
+}
+.share-text {
+  height: 13.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+  font-size: 1.0625rem;
+  line-height: 1.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-script {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--card);
+  text-align: start;
+  transition: background-color 0.18s;
+}
+.share-select {
+  max-width: 60%;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-weight: 500;
+}
+.share-foot {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-block-start: 1px solid var(--border);
+  background: var(--muted);
+}
+.share-foot .pill,
+.share-foot .primary-btn {
+  min-height: 3.5rem;
+  font-size: 1rem;
+}
+.share-send {
+  flex: 1;
+  min-width: 0;
+}
+@media (width >= 640px) {
+  .share-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .share-options > h3:first-child {
+    padding-block-start: 0;
+  }
+  .share-preview {
+    position: sticky;
+    top: 0;
+  }
+  /* Beside the choices the picture moves nothing as it grows: it starts at the top and takes the height it needs. */
+  .share-frame {
+    height: auto;
+    min-height: 12rem;
+    align-items: start;
+  }
+  .share-image {
+    max-height: min(36rem, calc(90dvh - 12rem));
+  }
+  .share-text {
+    height: auto;
+    min-height: 13.25rem;
+    max-height: min(32rem, calc(90dvh - 12rem));
+  }
+}
+.share-script {
+  cursor: pointer;
+}
+.share-script:has(input:checked) {
+  background: color-mix(in srgb, var(--primary-container) 55%, var(--card));
+}
+.share-script:has(input:disabled) {
+  cursor: default;
+  opacity: 0.55;
+}
+.share-script:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+/* A phone on its side: the foot gives the page as much of the short window as it can. */
+@media (max-height: 500px) {
+  .share-foot {
+    padding-block: 0.5rem;
+  }
+  .share-foot .pill,
+  .share-foot .primary-btn {
+    min-height: 2.75rem;
+  }
+}
