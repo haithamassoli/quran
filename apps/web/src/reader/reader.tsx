@@ -26,12 +26,14 @@ import {
   loadPractice,
   loadRecitationDock,
   loadSearchSheet,
+  loadSettingsSheet,
   loadSharePage,
   loadStudySheet,
   loadTafsirPage,
   loadTafsirPicker,
   loadTajweedKey,
   loadTextMushaf,
+  loadTour,
 } from "./features";
 import { useFollowRecitation } from "./listening/follow";
 import type { Player } from "./listening/player";
@@ -39,7 +41,7 @@ import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
-import { recall, remember, SettingsSheet, Tour, usePreferences } from "./settings";
+import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
@@ -58,6 +60,10 @@ const DisplaySheet = dynamic(loadDisplaySheet);
 const AutoScrollBar = dynamic(loadAutoScrollBar);
 const RecitationDock = dynamic(loadRecitationDock);
 const SharePage = dynamic(loadSharePage);
+// Each in a Suspense boundary of its own: the tour opens with the reader on a first visit, which would otherwise
+// wait for its code too.
+const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
+const Tour = dynamic(loadTour, { loading: () => null });
 
 interface Start {
   catalog: Catalog;

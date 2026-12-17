@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * The list of surahs, which the home page shows when the reader has no data pack, with a search over it. The search
+ * runs the shared Kotlin implementation, the only use of the Kotlin core on that page: it loads when the field is
+ * focused or typed into rather than with the page, which most visits open on the reader without this list.
+ */
 import { Button } from "@aywabayan/ui/components/button";
 import { Input } from "@aywabayan/ui/components/input";
 import { Search, X } from "lucide-react";
@@ -7,9 +12,21 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { hasSearchTerm, type Surah, searchSurahNumbers } from "@/lib/quran";
-import { surahPath } from "@/lib/site";
+import { surahPath } from "@/lib/links";
+import type { Surah } from "@/lib/quran";
 import { Star } from "./star";
+
+type SurahSearch = Pick<typeof import("@/lib/quran"), "hasSearchTerm" | "searchSurahNumbers">;
+
+// One load for every mount; a failed one (offline) is tried again on the next focus or keystroke.
+let surahSearch: Promise<SurahSearch> | undefined;
+function loadSurahSearch() {
+  surahSearch ??= import("@/lib/quran").catch((error: unknown) => {
+    surahSearch = undefined;
+    throw error;
+  });
+  return surahSearch;
+}
 
 interface SurahIndexProps {
   /** All surahs in mushaf order. */
@@ -21,9 +38,16 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState<SurahSearch>();
 
-  const searching = hasSearchTerm(query);
-  const visible = searching ? pickSurahs(surahs, searchSurahNumbers(query)) : surahs;
+  // Until the search has loaded, a query shows the whole list, as an empty one does.
+  const matches = search?.hasSearchTerm(query) ? search.searchSurahNumbers(query) : undefined;
+  const searching = matches !== undefined;
+  const visible = matches ? pickSurahs(surahs, matches) : surahs;
+
+  function prepareSearch() {
+    if (!search) loadSurahSearch().then(setSearch, () => undefined);
+  }
 
   function clearSearch() {
     setQuery("");
@@ -55,7 +79,11 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
             spellCheck={false}
             dir="auto"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onFocus={prepareSearch}
+            onChange={(event) => {
+              prepareSearch();
+              setQuery(event.target.value);
+            }}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query !== "") {
                 event.preventDefault();
