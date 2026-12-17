@@ -150,6 +150,7 @@ export {
   dailyPages,
   listeningSky,
   listeningStep,
+  partialDiacritics,
   quizOrder,
   quizSimilar,
   recitationUrl,
@@ -157,5 +158,6 @@ export {
   surahAudioUrl,
   surahTimingUrl,
   weaknessDue,
+  withoutDiacritics,
 } from "@aywabayan/core";
 export { normalizeArabic, PassageIndex, passageDifferences };
