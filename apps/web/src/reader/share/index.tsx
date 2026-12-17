@@ -5,7 +5,7 @@ import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
 import type { Ayah, Catalog } from "../types";
-import { rangeTafsir, type SurahTexts, surahTexts } from "./data";
+import { partial, rangeTafsir, type SurahTexts, surahTexts } from "./data";
 import { drawShareImage, type ImageAssets, loadAssets, toPng } from "./image";
 import { loadOptions, type ShareOptions, saveOptions } from "./options";
 import { AyahStepper } from "./stepper";
@@ -100,6 +100,14 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
       current = false;
     };
   }, [ayah.surah, attempt]);
+  // The offline fallback gives way to every script as soon as the network is back.
+  const offline = texts ? partial(texts) : false;
+  useEffect(() => {
+    if (!offline) return;
+    const reconnect = () => retry((n) => n + 1);
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [offline]);
 
   // «حُفظت» and a message are about what was sent: a new choice starts over.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the range and the choices are what resets the message.
@@ -114,7 +122,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
     () => texts?.ayahs.filter((a) => a.ayah >= first && a.ayah <= last),
     [texts, first, last],
   );
-  const online = !!texts?.ayahs[0]?.imlaei;
+  const online = texts ? !partial(texts) : false;
   const script: Script = online ? options.script : "uthmani";
   const books = tafsir.available.filter((book) => book.book > 0);
   const book = books.find((b) => b.book === options.tafsir);
