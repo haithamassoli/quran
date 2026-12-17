@@ -1,9 +1,19 @@
+/**
+ * The surah dial (native `listening/SurahDial.kt`): the gold needle stays in the middle while the 114 stations move
+ * under it. Browsing never interrupts the recitation; tapping a station plays it, and the dial follows the
+ * recitation when it moves on to the next surah.
+ *
+ * A screen reader hears one choice out of 114, each station an option and the one that plays selected. With a
+ * keyboard, Tab lands on the station that plays, the arrows browse (left is the next surah, as the page reads) and
+ * Enter or Space plays the focused one.
+ */
 import { useTranslations } from "next-intl";
-import { useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Catalog } from "../types";
 
-// The needle stays put while the stations move. Browsing never interrupts playback.
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 export function Dial({
   catalog,
   current,
@@ -14,18 +24,21 @@ export function Dial({
   tune: (surah: number) => void;
 }) {
   const t = useTranslations("Listening");
-  const strip = useRef<HTMLElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
   useLayoutEffect(() => {
     const el = strip.current;
     if (!el) return;
-    const center = () =>
+    const center = (smooth: boolean) =>
       el.children[current - 1]?.scrollIntoView({
         block: "nearest",
         inline: "center",
-        behavior: "instant",
+        behavior: smooth ? "smooth" : "instant",
       });
-    center();
-    const observer = new ResizeObserver(center);
+    // The first time in place at once; then moving with the recitation, as the native dial animates.
+    center(placed.current && !reducedMotion());
+    placed.current = true;
+    const observer = new ResizeObserver(() => center(false));
     observer.observe(el);
     // On a desktop mouse, use the vertical wheel to browse the horizontal strip.
     const scroll = (e: WheelEvent) => {
@@ -39,24 +52,55 @@ export function Dial({
       el.removeEventListener("wheel", scroll);
     };
   }, [current]);
+  const browse = (e: KeyboardEvent<HTMLButtonElement>, surah: number) => {
+    const last = catalog.surahs.length;
+    const target =
+      e.key === "ArrowLeft"
+        ? surah + 1
+        : e.key === "ArrowRight"
+          ? surah - 1
+          : e.key === "Home"
+            ? 1
+            : e.key === "End"
+              ? last
+              : undefined;
+    if (target === undefined || target < 1 || target > last) return;
+    e.preventDefault();
+    const station = strip.current?.children[target - 1];
+    if (station instanceof HTMLElement) {
+      station.focus({ preventScroll: true });
+      station.scrollIntoView({
+        block: "nearest",
+        inline: "center",
+        behavior: reducedMotion() ? "instant" : "smooth",
+      });
+    }
+  };
   return (
     <div className="listen-dial">
-      <nav ref={strip} aria-label={t("stations")}>
+      <div ref={strip} role="radiogroup" aria-label={t("stations")}>
         {catalog.surahs.map(({ surah, name }) => (
+          // A native radio would play a surah at every arrow key: browsing the dial must never change the audio, so
+          // the stations are buttons that say they are options and which one plays.
+          // biome-ignore lint/a11y/useSemanticElements: see above.
           <button
             type="button"
+            role="radio"
             key={surah}
-            aria-current={current === surah}
+            aria-checked={current === surah}
+            tabIndex={current === surah ? 0 : -1}
+            onKeyDown={(e) => browse(e, surah)}
             onClick={(e) => {
               e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
               tune(surah);
             }}
           >
-            <span>{formatNumber(surah)}</span>
-            {name}
+            <span className="listen-ticks" aria-hidden="true" />
+            <span className="listen-station">{name}</span>
+            <span className="listen-number">{formatNumber(surah)}</span>
           </button>
         ))}
-      </nav>
+      </div>
     </div>
   );
 }

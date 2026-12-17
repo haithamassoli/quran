@@ -1,0 +1,150 @@
+/*
+ * «القارئ والسرعة» and «التلاوات المحفوظة»: connected speed buttons in three by two, the search field and the rows of
+ * reciters, joined like the display sheet's (.display-row in reader.css) with the chosen one filled.
+ */
+.speed-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+}
+.speed-grid button {
+  min-height: 3rem;
+  border-radius: 0.5rem;
+  background: var(--card);
+  font-size: 1.05rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s,
+    color 0.2s;
+}
+.speed-grid button:nth-child(1) {
+  border-start-start-radius: 1.25rem;
+}
+.speed-grid button:nth-child(3) {
+  border-start-end-radius: 1.25rem;
+}
+.speed-grid button:nth-child(4) {
+  border-end-start-radius: 1.25rem;
+}
+.speed-grid button:nth-child(6) {
+  border-end-end-radius: 1.25rem;
+}
+.speed-grid button:hover {
+  background: var(--accent);
+}
+.speed-grid button[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.speed-grid button:active {
+  border-radius: 0.75rem;
+}
+.reciter-search {
+  width: 100%;
+  height: 3rem;
+  padding-inline: 2.75rem 3.25rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  font-size: 1rem;
+}
+.reciter-search:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.reciter-row {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.25rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--card);
+  transition:
+    background-color 0.2s,
+    border-radius 0.2s var(--spatial);
+}
+.reciter-row:hover {
+  background: color-mix(in srgb, var(--card) 70%, var(--accent));
+}
+.reciter-row:has(> input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.reciter-row:has(> input:checked) {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.reciter-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--muted);
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: border-radius 0.25s var(--spatial);
+}
+.reciter-row:has(> input:checked) .reciter-avatar {
+  border-radius: 0.875rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.reciter-row [data-source] {
+  color: var(--muted-foreground);
+}
+.reciter-row [data-source="offline"] {
+  color: var(--primary);
+}
+.reciter-row:has(> input:checked) [data-source] {
+  color: var(--on-primary-container);
+}
+.reciter-radio {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  border: 2px solid var(--muted-foreground);
+}
+.reciter-row:has(> input:checked) .reciter-radio {
+  border-color: var(--primary);
+  background: radial-gradient(circle, var(--primary) 45%, transparent 50%);
+}
+.download-row {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+}
+.download-row progress {
+  appearance: none;
+  width: 100%;
+  height: 0.375rem;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--muted);
+}
+.download-row progress::-webkit-progress-bar {
+  background: var(--muted);
+}
+.download-row progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+.download-row progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .speed-grid button,
+  .reciter-row,
+  .reciter-avatar {
+    transition: none;
+  }
+}

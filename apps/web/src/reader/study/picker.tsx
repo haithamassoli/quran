@@ -17,7 +17,7 @@ export function TafsirPicker({
 }) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
-  const { available, selected, choose, only } = tafsir;
+  const { available, selected, choose } = tafsir;
   const ids = selected.map(({ book }) => book);
   function move(from: number, to: number) {
     const id = ids[from];
@@ -25,29 +25,20 @@ export function TafsirPicker({
     const next = [...ids];
     next.splice(from, 1);
     next.splice(to, 0, id);
-    choose(next, false);
+    choose(next);
   }
   return (
     <>
       <Sheet title={t("picker")} onClose={onClose}>
         <div className="px-4 pb-3">
-          <label className="flex min-h-14 cursor-pointer items-center gap-3 font-medium">
-            <input
-              className="size-5 accent-primary"
-              type="checkbox"
-              checked={only}
-              onChange={() => choose(ids, !only)}
-            />
-            {t("quran")}
-          </label>
-          {only && <p className="mb-2 text-sm text-muted-foreground">{t("onlyHint")}</p>}
-          <fieldset disabled={only} className="min-w-0 disabled:opacity-55">
+          {/* The Quran text alone is the text mushaf now («المصحف النصي» in the mode menu), not a row here. */}
+          <div className="min-w-0">
             {(["selected", "others"] as const).map((section) => {
               const chosen = section === "selected";
               const items = chosen ? selected : available.filter(({ book }) => !ids.includes(book));
               if (!chosen && !items.length) return null;
               return (
-                <div key={section} className="border-t py-3">
+                <div key={section} className={chosen ? "pt-2 pb-3" : "border-t py-3"}>
                   <h3 className="mb-2 text-sm font-medium text-primary">{t(section)}</h3>
                   {!items.length && <p className="text-sm text-muted-foreground">{t("none")}</p>}
                   {items.map(({ book, name }, i) => (
@@ -56,11 +47,11 @@ export function TafsirPicker({
                       key={book}
                       className="flex min-h-12 items-center"
                       onDragOver={(event) => {
-                        if (chosen && !only) event.preventDefault();
+                        if (chosen) event.preventDefault();
                       }}
                       onDrop={(event) => {
                         const source = event.dataTransfer.getData("application/x-book");
-                        if (chosen && !only && source) move(ids.indexOf(Number(source)), i);
+                        if (chosen && source) move(ids.indexOf(Number(source)), i);
                       }}
                     >
                       <label className="flex min-h-12 flex-1 cursor-pointer items-center gap-3">
@@ -69,7 +60,7 @@ export function TafsirPicker({
                           type="checkbox"
                           checked={chosen}
                           onChange={() =>
-                            choose(chosen ? ids.filter((id) => id !== book) : [...ids, book], false)
+                            choose(chosen ? ids.filter((id) => id !== book) : [...ids, book])
                           }
                         />
                         {name}
@@ -97,7 +88,7 @@ export function TafsirPicker({
                           <span
                             role="img"
                             aria-label={name}
-                            draggable={!only}
+                            draggable
                             onDragStart={(event) =>
                               event.dataTransfer.setData("application/x-book", String(book))
                             }
@@ -112,7 +103,7 @@ export function TafsirPicker({
                 </div>
               );
             })}
-          </fieldset>
+          </div>
           <button
             type="button"
             className="flex min-h-14 w-full items-center gap-3 border-t text-primary"

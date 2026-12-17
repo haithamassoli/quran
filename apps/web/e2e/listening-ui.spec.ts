@@ -1,0 +1,182 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// The listening screen over a synthetic catalog and silent clips: no data pack and no network.
+const catalog = {
+  surahs: [
+    { surah: 1, name: "الأولى", page: 1, end: 1, count: 7, title: 0, place: 0 },
+    { surah: 2, name: "الثانية", page: 2, end: 2, count: 286, title: 0, place: 1 },
+    { surah: 3, name: "الثالثة", page: 3, end: 604, count: 200, title: 0, place: 1 },
+  ],
+  juz: [
+    { juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 },
+    { juz: 2, page: 2, name: "جزء", surah: 2, ayah: 142 },
+  ],
+  quarters: [],
+  books: [],
+};
+
+function silentClip(samples: number) {
+  const clip = Buffer.alloc(44 + samples);
+  clip.write("RIFF");
+  clip.writeUInt32LE(clip.length - 8, 4);
+  clip.write("WAVEfmt ", 8);
+  clip.writeUInt32LE(16, 16);
+  clip.writeUInt16LE(1, 20);
+  clip.writeUInt16LE(1, 22);
+  clip.writeUInt32LE(8000, 24);
+  clip.writeUInt32LE(8000, 28);
+  clip.writeUInt16LE(1, 32);
+  clip.writeUInt16LE(8, 34);
+  clip.write("data", 36);
+  clip.writeUInt32LE(samples, 40);
+  clip.fill(128, 44);
+  return clip;
+}
+
+async function stub(page: Page) {
+  await page.route("**/api/mushaf/**", async (route) => {
+    const [, , , name, id] = new URL(route.request().url()).pathname.split("/");
+    if (name === "catalog") return route.fulfill({ json: catalog });
+    if (name === "lookup")
+      return route.fulfill({
+        json: [
+          { key: 1001, text: "أولى الأولى" },
+          { key: 1002, text: "ثانية الأولى" },
+          { key: 2001, text: "افتتاح الثانية" },
+          { key: 2002, text: "ثانية الثانية" },
+        ],
+      });
+    if (name === "page") {
+      const number = Number(id);
+      const surah = Math.min(3, number);
+      return route.fulfill({
+        json: {
+          page: number,
+          surahs: [surah],
+          juz: 1,
+          ayahs: [{ surah, ayah: 1, key: surah * 1000 + 1, page: number, text: "نص", section: 1 }],
+          lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
+          words: [],
+          rects: [],
+          markers: [],
+          headers: [],
+        },
+      });
+    }
+    if (name === "fonts") return route.abort();
+    return route.fulfill({ status: 404 });
+  });
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    }),
+  );
+}
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+async function enterListening(page: Page) {
+  await page.goto("/surah/1");
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await expect(button(page, "تشغيل التلاوة")).toBeVisible();
+}
+
+test("the listening screen names the surah, lists the surahs, sets a timer and keeps its background", async ({
+  page,
+}) => {
+  await stub(page);
+  await enterListening(page);
+  await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
+  await expect(page.getByText("الجزء ١ · مكية · ٧ آيات")).toBeVisible();
+  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "الأولى ١" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+
+  // «مؤقّت النوم»: the tile names the running timer in full words.
+  await button(page, "مؤقّت النوم").click();
+  await button(page, "نهاية السورة").click();
+  await expect(button(page, "مؤقّت النوم، حتى نهاية السورة")).toBeVisible();
+  await expect(page.getByText("مؤقّت · نهاية السورة")).toBeVisible();
+  await button(page, "مؤقّت النوم، حتى نهاية السورة").click();
+  await button(page, "بدون مؤقّت").click();
+  await expect(button(page, "مؤقّت النوم")).toBeVisible();
+
+  // «قائمة السور»: a number in either digits finds a surah, and choosing it plays it.
+  await button(page, "قائمة السور").click();
+  const list = page.getByRole("dialog", { name: "السور" });
+  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("٢");
+  await expect(list.getByRole("button", { name: /^الثانية/ })).toBeVisible();
+  await expect(list.getByRole("button", { name: /^الأولى/ })).toHaveCount(0);
+  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("zzz");
+  await expect(list.getByText("لا توجد سورة بهذا الاسم أو الرقم")).toBeVisible();
+  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("2");
+  await list.getByRole("button", { name: /^الثانية/ }).click();
+  await expect(page.getByRole("heading", { name: "سورة الثانية" })).toBeVisible();
+  await expect(page.locator('[data-playing="true"]')).toBeVisible();
+  await expect(page.getByText("الجزء ١ · مدنية · ٢٨٦ آية")).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => navigator.mediaSession?.metadata?.title))
+    .toBe("سورة الثانية");
+
+  // The list says where the voice is, and choosing the surah being heard only closes it.
+  await button(page, "قائمة السور").click();
+  await expect(list.getByText("تُتلى الآن · الآية ١")).toBeVisible();
+  await list.getByRole("button", { name: /^الثانية/ }).click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('[data-playing="true"]')).toBeVisible();
+  await button(page, "إيقاف مؤقّت").click();
+
+  // «الخلفية»: the choice is kept, and a former «الشفق القطبي» opens as «ألوان السورة».
+  const backdrop = page.locator(".listen-screen-backdrop");
+  await expect(backdrop).toHaveAttribute("data-scene", "surah");
+  await button(page, "الخلفية").click();
+  await button(page, "الزخرفة").click();
+  await expect(backdrop).toHaveAttribute("data-scene", "pattern");
+  await page.keyboard.press("Escape");
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await expect(backdrop).toHaveAttribute("data-scene", "pattern");
+  await page.evaluate(() => localStorage.setItem("listening-scene", "aurora"));
+  await enterListening(page);
+  await expect(backdrop).toHaveAttribute("data-scene", "surah");
+  await expect(page.getByRole("heading", { name: "سورة الثانية" })).toBeVisible();
+});
+
+test("the listening screen puts the ayah beside the controls in a wide window without overflowing", async ({
+  page,
+}) => {
+  await stub(page);
+  for (const [width, height, dial] of [
+    [390, 844, true],
+    [844, 390, false],
+    [1440, 900, true],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await enterListening(page);
+    const stage = await page.locator(".listen-stage").boundingBox();
+    const controls = await page.locator(".listen-controls").boundingBox();
+    expect(stage && controls).toBeTruthy();
+    if (!stage || !controls) return;
+    if (dial && width > height) {
+      // Two panes: the ayah on the left, the controls on the right.
+      expect(stage.x + stage.width).toBeLessThanOrEqual(controls.x + 1);
+    } else if (width > height) {
+      // A phone on its side: the header and the ayah at the right, beside the controls.
+      expect(controls.x + controls.width).toBeLessThanOrEqual(stage.x + 1);
+    } else {
+      expect(stage.y + stage.height).toBeLessThanOrEqual(controls.y + 1);
+    }
+    await expect(page.getByRole("radiogroup", { name: "مرّر واضغط على سورة للاستماع" })).toBeVisible(
+      { visible: dial },
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  }
+});

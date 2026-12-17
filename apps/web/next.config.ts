@@ -19,6 +19,7 @@ const nextConfig: NextConfig = {
   ...(env.QURAN_PACK_BUNDLE === "1" && {
     outputFileTracingIncludes: {
       "/api/mushaf/**": ["../../build/quran-pack/quran-data/quran-{core,study}.db"],
+      "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
     },
   }),
   // The site was in Arabic and English under /ar and /en; it is Arabic only now, without a language prefix.

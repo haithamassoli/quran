@@ -3,6 +3,7 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.practice.DailyPages
+import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.practice.RepeatStep
 import com.haithamassoli.aywabayan.core.practice.dailyPages as plan
 import com.haithamassoli.aywabayan.core.practice.quizOrder as order
@@ -12,13 +13,13 @@ import com.haithamassoli.aywabayan.core.practice.repeatStep as step
 import com.haithamassoli.aywabayan.core.practice.weaknessDue as due
 
 /**
- * Stable keys in picker order. The web player has one file per ayah and names these six in its messages; the rest of
- * [com.haithamassoli.aywabayan.core.practice.Reciters] is for the mobile apps for now.
+ * Stable keys of every voice in picker order, the six the apps started with first. [recitations] gives their names
+ * and how each is played.
  */
 @JsExport
-fun reciterIds(): Array<String> = arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym")
+fun reciterIds(): Array<String> = Reciters.all.map { it.id }.toTypedArray()
 
-/** HTTPS audio for one valid ayah. */
+/** HTTPS audio for one valid ayah of a reciter with a file per ayah; it throws for one with a file per surah. */
 @JsExport
 fun recitationUrl(
     reciter: String,

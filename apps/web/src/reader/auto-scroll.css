@@ -1,0 +1,64 @@
+/* The row of the automatic scroll (auto-scroll.tsx), inside the reader's `.reader-session`. */
+.auto-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: var(--toolbar);
+  padding-inline: 0.25rem;
+}
+/* What lies between ✕ and the play button: it scrolls sideways rather than push either out of reach. */
+.auto-scroll-middle {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.auto-scroll-name {
+  flex-shrink: 0;
+  padding-inline-start: 0.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.auto-scroll-pace {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+/* Material's text buttons: the primary colour, a pill only under the pointer or the finger. */
+.auto-scroll-step {
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  border-radius: 999px;
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.18s,
+    border-radius 0.2s var(--spatial);
+}
+.auto-scroll-step:hover:not(:disabled) {
+  background: var(--accent);
+}
+.auto-scroll-step:active:not(:disabled) {
+  border-radius: 0.75rem;
+}
+.auto-scroll-speed {
+  min-width: 3.25rem;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Wider than the buttons beside it, round while paused and squarer while it scrolls (native SessionPlayButton). */
+.main-btn.auto-scroll-play {
+  width: 3.5rem;
+  height: 2.75rem;
+  border-radius: 999px;
+}
+.main-btn.auto-scroll-play[data-playing] {
+  border-radius: 0.875rem;
+}

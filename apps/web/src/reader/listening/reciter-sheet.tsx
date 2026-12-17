@@ -1,0 +1,182 @@
+import { Search, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { formatNumber } from "@/lib/format";
+import { Sheet } from "../sheet";
+import type { Catalog } from "../types";
+import { type Player, recitationSpeeds } from "./player";
+import { type ReciterInfo, reciterInitial, searchReciters } from "./reciters";
+import { useTransfers, voiceSource } from "./saved";
+import "./reciter-sheet.css";
+
+/**
+ * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed as six connected buttons, three by
+ * two so «١٫٢٥×» stays whole on a phone, then the 57 reciters with a search. Neither choice closes the sheet: the
+ * voice answers at once and the reader goes on until it sounds right; «تم» closes it.
+ */
+export function ReciterSheet({
+  player,
+  catalog,
+  onClose,
+}: {
+  player: Player;
+  /** The surahs' ayah counts, for the download notes; the player's own when left out. */
+  catalog?: Catalog;
+  onClose(): void;
+}) {
+  const t = useTranslations("Audio");
+  const ids = useId();
+  const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
+  const [query, setQuery] = useState("");
+  // The voice chosen when the sheet opened leads the list and stays there while it is open: a row that jumped to
+  // the top under the reader's pointer would be lost.
+  const [opened] = useState(state.reader);
+  const reciters = useMemo(
+    () => searchReciters(query).sort((a, b) => Number(b.id === opened) - Number(a.id === opened)),
+    [query, opened],
+  );
+  const transfers = useTransfers(catalog ?? player.catalog);
+  return (
+    <Sheet
+      title={t("voice")}
+      onClose={onClose}
+      actions={
+        <button type="button" className="pill" onClick={onClose}>
+          {t("done")}
+        </button>
+      }
+    >
+      <div className="grid gap-6 p-4">
+        <section className="grid gap-2" aria-labelledby={`${ids}-speed`}>
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h3 id={`${ids}-speed`} className="font-semibold">
+              {t("speed")}
+            </h3>
+            <p className="ms-auto text-sm text-muted-foreground">{t("speedHint")}</p>
+          </div>
+          <div className="speed-grid">
+            {recitationSpeeds.map((speed) => (
+              <button
+                key={speed}
+                type="button"
+                aria-pressed={state.speed === speed}
+                onClick={() => player.setSpeed(speed)}
+              >
+                {t("speedValue", { speed: formatNumber(speed) })}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
+          <h3 id={`${ids}-reciter`} className="font-semibold">
+            {t("reciter")}
+          </h3>
+          <ReciterSearch query={query} onQuery={setQuery} />
+          {!reciters.length && (
+            <p role="status" className="py-4 text-center text-muted-foreground">
+              {t("none")}
+            </p>
+          )}
+          <div role="radiogroup" aria-labelledby={`${ids}-reciter`} className="grid gap-0.5">
+            {reciters.map((reciter) => (
+              <ReciterRow
+                key={reciter.id}
+                reciter={reciter}
+                group={`${ids}-voice`}
+                selected={reciter.id === state.reader}
+                source={voiceSource(transfers[reciter.id], catalog ?? player.catalog)}
+                onChoose={() => player.setReader(reciter.id)}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+    </Sheet>
+  );
+}
+
+function ReciterRow({
+  reciter,
+  group,
+  selected,
+  source,
+  onChoose,
+}: {
+  reciter: ReciterInfo;
+  group: string;
+  selected: boolean;
+  source: ReturnType<typeof voiceSource>;
+  onChoose(): void;
+}) {
+  const t = useTranslations("Audio");
+  // A real radio, drawn by the row: arrow keys move the choice, and the voice changes with it.
+  return (
+    <label className="reciter-row display-row">
+      <input type="radio" name={group} className="sr-only" checked={selected} onChange={onChoose} />
+      <span className="reciter-avatar" aria-hidden="true">
+        {reciterInitial(reciter.name)}
+      </span>
+      <span className="min-w-0 flex-1 text-start">
+        <span className="block font-medium">{reciter.name}</span>
+        <span className="block text-sm" data-source={source.kind}>
+          {source.kind === "offline"
+            ? t("offline")
+            : source.kind === "downloading"
+              ? t("percent", { percent: formatNumber(source.percent) })
+              : t("streaming")}
+        </span>
+      </span>
+      <span className="reciter-radio" aria-hidden="true" />
+    </label>
+  );
+}
+
+/** «ابحث عن قارئ»: any part of a name, with or without hamza and tashkeel, also in «التلاوات المحفوظة». */
+export function ReciterSearch({ query, onQuery }: { query: string; onQuery(query: string): void }) {
+  const t = useTranslations("Audio");
+  const id = useId();
+  return (
+    <search className="relative">
+      <label htmlFor={id} className="sr-only">
+        {t("search")}
+      </label>
+      <Search
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 start-3.5 my-auto size-4.5 text-muted-foreground"
+      />
+      <input
+        id={id}
+        // Not type="search": its clear control cannot be placed on the right side in a right-to-left page.
+        type="text"
+        inputMode="search"
+        enterKeyHint="search"
+        autoComplete="off"
+        spellCheck={false}
+        dir="auto"
+        value={query}
+        placeholder={t("searchHint")}
+        className="reciter-search"
+        onChange={(e) => onQuery(e.target.value)}
+        onKeyDown={(e) => {
+          // Escape empties the field first; a second one closes the sheet.
+          if (e.key === "Escape" && query) {
+            e.preventDefault();
+            e.stopPropagation();
+            onQuery("");
+          }
+        }}
+      />
+      {query && (
+        <button
+          type="button"
+          className="icon-btn absolute inset-y-0 end-1 my-auto"
+          aria-label={t("clearSearch")}
+          title={t("clearSearch")}
+          onClick={() => onQuery("")}
+        >
+          <X />
+        </button>
+      )}
+    </search>
+  );
+}

@@ -1,0 +1,76 @@
+@file:OptIn(ExperimentalJsExport::class)
+
+package com.haithamassoli.aywabayan.core.js
+
+import com.haithamassoli.aywabayan.core.practice.RecitationAudio
+import com.haithamassoli.aywabayan.core.practice.Reciter
+import com.haithamassoli.aywabayan.core.practice.Reciters
+import com.haithamassoli.aywabayan.core.practice.SurahTiming
+import com.haithamassoli.aywabayan.core.practice.ayahSpans as spans
+import com.haithamassoli.aywabayan.core.practice.surahUrl as surahFile
+import com.haithamassoli.aywabayan.core.practice.timingUrl as timing
+
+// The reciter catalog for the web player. The web app asks by id and gets plain values back: the sealed audio types
+// become a kind string and nullable URLs, which a client component can keep without holding Kotlin objects.
+
+/** One voice of the catalog, as the web lists it. */
+@JsExport
+class RecitationInfo internal constructor(
+    reciter: Reciter,
+) {
+    val id = reciter.id
+    val name = reciter.name
+
+    /** `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah, cut at each ayah by Wahy's timings. */
+    val kind = if (reciter.audio is RecitationAudio.PerAyah) "ayah" else "surah"
+
+    /** The approximate size of the whole recitation. A Double: JavaScript has no Long. */
+    val bytes = reciter.downloadBytes.toDouble()
+}
+
+/** Every voice in the native catalog's order: the six the apps started with, then the others by name. */
+@JsExport
+fun recitations(): Array<RecitationInfo> = Reciters.all.map(::RecitationInfo).toTypedArray()
+
+private fun surahAudio(reciter: String) = Reciters.find(reciter)?.audio as? RecitationAudio.PerSurah
+
+/** HTTPS audio of a whole surah, or null for an unknown reciter, one with a file per ayah, or no such surah. */
+@JsExport
+fun surahAudioUrl(
+    reciter: String,
+    surah: Int,
+): String? = surahAudio(reciter)?.let { audio -> runCatching { surahFile(audio, surah) }.getOrNull() }
+
+/** Where the ayah timings of one surah file are, or null as for [surahAudioUrl]. */
+@JsExport
+fun surahTimingUrl(
+    reciter: String,
+    surah: Int,
+): String? = surahAudio(reciter)?.let { audio -> runCatching { timing(audio, surah) }.getOrNull() }
+
+/**
+ * How the timings of a surah-file reciter are written: `wahy` (`{"ayas":[[ayah,start],…],"start":…,"end":…}`) or
+ * `qurancom` (`{"ayas":[[ayah,start,end,…],…]}`); null for any other reciter.
+ */
+@JsExport
+fun surahTimingKind(reciter: String): String? =
+    when (surahAudio(reciter)?.timing) {
+        is SurahTiming.Wahy -> "wahy"
+        is SurahTiming.QuranCom -> "qurancom"
+        null -> null
+    }
+
+/**
+ * The stretches of a surah file's ayahs from their starts, in milliseconds, flattened as `[start, end, start, end, …]`
+ * with -1 for an end that runs to the end of the file. Empty when [starts] is empty or out of order.
+ */
+@JsExport
+fun ayahSpans(
+    starts: Array<Double>,
+    start: Double?,
+    end: Double?,
+): Array<Double> =
+    runCatching { spans(starts.map { it.toLong() }, start?.toLong(), end?.toLong()) }
+        .getOrDefault(emptyList())
+        .flatMap { listOf(it.start.toDouble(), it.end?.toDouble() ?: -1.0) }
+        .toTypedArray()

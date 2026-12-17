@@ -1,0 +1,73 @@
+/*
+ * The recitation dock inside `.reader-session` (reader.css). Its own width decides what fits, not the window's: with
+ * rails or two pages it keeps to a part of the window. As in the native ListeningBar, the ⌃ goes first and then the
+ * previous ayah, so that the ayah's number always shows; with the previous ayah gone there is room for the ⌃ again.
+ */
+.recitation-dock {
+  container-type: inline-size;
+}
+.dock-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 0.25rem;
+}
+.dock-ayah {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 3rem;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  padding-inline: 0.5rem;
+  border-radius: 1rem;
+  text-align: start;
+  line-height: 1.35;
+  transition: background-color 0.2s;
+}
+.dock-ayah:hover {
+  background: var(--accent);
+}
+.dock-reference {
+  display: flex;
+  min-width: 0;
+  font-weight: 600;
+  white-space: pre;
+}
+.dock-hint {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.dock-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--foreground) 76%, transparent);
+}
+.dock-note[data-tint] {
+  color: var(--primary);
+}
+.dock-speed {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+@container (width < 21.25rem) {
+  .dock-hint {
+    display: none;
+  }
+}
+@container (width < 20rem) {
+  .dock-previous {
+    display: none;
+  }
+}
+@container (18.125rem <= width < 20rem) {
+  .dock-hint {
+    display: inline;
+  }
+}

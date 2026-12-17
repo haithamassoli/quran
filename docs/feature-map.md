@@ -283,8 +283,7 @@ progress ring and Arabic percentage show determinate progress.
     suggestion accepted after recitation. Choose «أحتاج إلى مراجعته» to keep the ayah or «أتقنته»
     to retire it. Reopen after a restart. Coloured marks remain on the page.
   - «استمع وردّد» plays per-ayah clips from [EveryAyah](https://everyayah.com/data/) or the ayah's part of a
-    surah file from [Wahy](https://web.wahy.net/mushaf), downloaded or streamed (the web keeps the six EveryAyah
-    readers). Choose one of the 57 readers, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
+    surah file from [Wahy](https://web.wahy.net/mushaf), downloaded or streamed. Choose one of the 57 readers, a surah, and an inclusive range. Try البقرة ١–٥ with two plays per ayah and two rounds.
     Check pauses for repetition, progressive hiding, pause and resume, network failure and retry.
     Dismissal stops playback. Finishing offers microphone recitation of the same passage.
   - «اختبر حفظك» takes a page range. Try completing a verse, continuing to the next, starting at a
@@ -509,45 +508,147 @@ down the settings you found and set them back when you are done.
 
 ## Web app
 
-The Arabic reader uses the same page geometry, markers, fonts and study sources as Android and iOS.
-Use a production server for the offline checks.
+The Arabic reader uses the same page geometry, markers, fonts and study sources as Android and iOS, and since the
+native redesign the same layout: check each item on a phone (390 × 844), a tablet (820 × 1180), a desktop
+(1440 × 900) and a phone on its side (844 × 390). Use a production server for the offline checks.
 
 - **Launch and links.** `/` opens the six-step «جولة في التطبيق» once, then the last page (initially 1).
   Skip it or replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
   the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
-- **Reading.** Swipe right or press the left arrow to advance. Use the two arrows or drag
-  «الانتقال إلى صفحة» for a preview. The previous arrow is disabled on 1 and the next on 604.
-  In landscape at 900 × 600 CSS pixels or larger, odd pages appear on the right and even pages
-  on the left. Arrows and swipes turn a pair at a time. Links and the slider still target an exact
-  page, which stays visible in portrait or zoom. Vertical scrolling remains single-column.
-  On touch screens the bars hide automatically. Tap the page to toggle them. On wider screens
-  «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» scrolls between pages.
-- **Index and search.** «الفهرس» opens on the right. Check surahs, quarters, juz headers, reading
-  history, bookmark editing, favorites and notes with date and page filters. «البحث» or the slash
-  key opens grouped results. Search by Arabic text, surah name, Latin spelling or a reference like
-  «٢:٢٥٥». Enter a page number and press Enter to jump. An ayah result highlights its target.
-- **Study.** Press a verse number to share, place a bookmark, star, annotate or open «المكتبة».
-  Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»، «علوم السورة».
-  «وضع التفسير» remembers the chosen books and their order. Choose Quran text alone or several
-  books. The manager can download, retry and remove 29 more books from Wahy.
+- **Bars and rails.** A compact window (a phone held upright) has a top bar, laid out as on the phones:
+  «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
+  toolbar at the foot: from the right the slider «الانتقال إلى صفحة» (it fills from page 1 at its right end; a card
+  shows the surah names and «الصفحة ٥٠ · الجزء ٣» while dragging), the page number, «التمرير التلقائي», «العرض» and
+  «استماع» filled at the left end (the tafsir mode and the text mushaf leave out «التمرير التلقائي»). A window at
+  least 600 px wide, or a phone on its side, has two floating rails instead. Right rail, top to bottom: «الإعدادات»,
+  «البحث», the mode (in tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left
+  rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «العرض» and «استماع»,
+  filled. Hovering an icon names it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
+  rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
+  move it. On touch screens they hide by themselves; tap the page to toggle them.
+- **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
+  under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
+  mushaf and tafsir survive a reload (the last two only online).
+- **Reading.** Swipe right or press the left arrow to advance. The previous arrow is disabled on 1 and the next on
+  604. In landscape at 900 × 600 CSS pixels or larger, two pages meet at the spine, odd pages on the right; arrows
+  and swipes turn a pair at a time. Links and the slider still target an exact page, which stays visible in
+  portrait or zoom. On wider screens «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» (or «عمودية»
+  in «العرض») scrolls between pages in one column. Bookmarked ayahs are tinted in their colour with the bookmark in
+  their medallion; a favorite is tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark
+  wins over both, a note over a star.
+- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي),
+  «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with
+  the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
+  النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title.
+- **Automatic scroll.** «التمرير التلقائي» starts it in reading and tajweed: the page turns vertical at the same
+  page, the bars hide and one row stays at the foot: ✕ «إنهاء التمرير التلقائي», «أبطأ», the pace (٠٫٥× to ٣× in
+  halves; ١× is one page a minute, kept for the next visit), «أسرع», and «إيقاف التمرير التلقائي» / «متابعة التمرير
+  التلقائي». The wheel, a drag, the scrollbar, a scrolling key, another tab, any sheet and the foot of page 604 pause
+  it; it never starts or resumes by itself. ✕ or Escape ends it on the page reached, in the reader's own direction.
+  Starting it pauses a recitation, and starting a recitation ends it.
+- **Tajweed.** «المصحف المجوّد» draws each page's lines with that page's QCF 4 colour font on the same word boxes,
+  so word and ayah taps, marks, the selected and the recited ayah work as on the plain page, in one page, two pages
+  and «عمودية». The first visit of a page downloads its font, checks its SHA-256 against the native index (a changed
+  font keeps the plain page) and keeps it in Cache Storage, so a page read once works offline; the neighbouring
+  pages follow. While a font loads the plain page shows with a thin bar at its foot; a failure shows «تعذّر تحميل
+  ألوان التجويد» with «إعادة المحاولة» and «إغلاق». A browser without COLRv1 fonts shows the plain page and says
+  once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the eight
+  native swatches in the current theme's colours (light and sepia take the light ones, dark and black the dark ones).
+- **Text mushaf.** «المصحف النصي» shows the page's ayahs alone in the Hafs font, each ending in its medallion,
+  under «سورة …» where a surah starts, in a column of at most 46rem. A click opens the ayah sheet; the selected and the
+  recited ayah are highlighted. Resize with two fingers, Ctrl (⌘) and the wheel, a trackpad pinch, + and − while the
+  text has the focus, or «العرض»: ٨٠٪ to ٢٥٠٪, the line under the fingers or the cursor stays in place, and the size is
+  kept. Two fingers never turn or scroll the page. A card «تلميح» explains it once (with the mouse wording on a
+  device without touch) and leaves when closed with ✕ «إغلاق التلميح» or after the first resize. In landscape at
+  900 × 600 or larger the mushaf page stays in the right half and the text in the left; a word or number of the page
+  selects its ayah on both sides.
+- **Index and search.** «الفهرس» opens on the right with its four tabs at the top on a phone, and as a rail at the
+  drawer's right edge, icon over label, where the reader has rails. Check surahs, quarters, juz headers, reading
+  history, bookmark editing, favorites and notes with date and page filters. «البحث» or the slash key opens grouped
+  results. Search by Arabic text, surah name, Latin spelling or a reference like «٢:٢٥٥». Enter a page number and
+  press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index
+  and the search fill the right half; the page stays in sight on the left under a light scrim, and a click there
+  closes them.
+- **Study.** Press a verse number for the ayah sheet: «مشاركة», a bookmark, star, note, «استمع من هنا» (not while
+  memorizing) and «المكتبة». Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
+  «علوم السورة». «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
+  the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
+  «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
+  a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
+  remove 29 more books from Wahy.
+- **Share page.** Ayah sheet › «مشاركة»: «رجوع» back to the ayah, a preview, «مشاركة كـ» (صورة | نص) and «الآيات»
+  with «من» and «إلى» steppers held within the surah (hold − or ＋ to step on). «صورة» adds «المظهر» (فاتحة | داكنة)
+  and «إظهار اسم التطبيق»; the image has the surah frame with its title, the basmala when the range starts at ayah 1
+  (never for al-Fatiha or at-Tawbah), the ayahs with their medallions and, unless hidden, the app's icon and «بواسطة
+  تطبيق آي وبيان». «نص» adds «التشكيل» (four scripts, each shown on the first words of the ayah) and «التفسير» (a
+  bundled or downloaded book, or «بلا تفسير»), and its preview scrolls. At the foot «حفظ» (image only: a PNG
+  download, then «حُفظت» for two seconds) and «مشاركة آية واحدة»/«مشاركة ٣ آيات» (the browser's share sheet with the
+  PNG file where it can take files; otherwise the clipboard, then the text to copy by hand). The choices are
+  remembered; ranges too long for an image or a text show a warning instead. A phone shows it full screen, a wider
+  window as a wide dialog with the preview beside the choices. Offline, the image and the Uthmani text still work;
+  the other scripts say «يحتاج إلى الاتصال بالإنترنت».
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
   drag reveal, ayah and word stepping, timed reveal, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «مواضع الضعف» (the native app now calls this list «الكلمات المعلَّمة») as the native app. The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
   system they change at once. Escape exits practice. The browser stores personal data locally.
-- **Listening.** «وضع القراءة» › «وضع الاستماع» has the same dial, per-surah resume, six voices,
-  sleep timer and four backgrounds as the native app, without a choice of speed. Exit with Back in the player or Escape. Check
-  lock-screen controls in a browser supporting Media Session. Downloading a reciter also prepares
-  the reader for offline use in production. Test a reload with no connection and check the recent
-  clip cache separately from the saved reciter.
+- **Listening.** «وضع القراءة» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
+  on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
+  and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;
+  the reciter card (letter, «القارئ», name, the speed golden when not ١×) opening «القارئ والسرعة»; the ayah slider
+  with «الآية ١٠» and «من ١١٠» (the heard part waves while playing, flat when paused or with reduced motion);
+  previous, play in the surah's colour, next; «مؤقّت النوم», «التنزيلات», «الخلفية»; the surah dial (scrolling it
+  changes nothing, a tap plays). The palette fades into the next surah's colours with the recitation. A tablet on its
+  side or a desktop puts the ayah in the left half; a phone on its side puts it beside the controls without the
+  dial. Back or Escape leaves the screen and the recitation keeps playing.
+  - All 57 reciters of the native catalog, the six first: eleven play one EveryAyah file per ayah, the other 46 one
+    file per surah, cut at each ayah by Wahy's or Quran.com's timings (a skipped ayah is heard within the one before
+    it). Check «ماهر المعيقلي»: it starts on the chosen ayah, runs into the next without a gap, and previous, next
+    and the slider jump to the exact ayah. Each surah remembers its ayah; a new reciter keeps it; a surah runs on
+    into the next, and the end of «الناس» stops.
+  - «القارئ والسرعة»: «سرعة التلاوة» as six connected buttons ٠٫٧٥× to ٢× (heard at once, at the same pitch, kept,
+    and chosen while paused without starting), then «ابحث عن قارئ» («اسم القارئ», with or without hamza and tashkeel;
+    «لا يوجد قارئ بهذا الاسم.») and the reciters, the chosen one first, each with its letter, a radio and «متاحة دون
+    اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت». «تم» closes it.
+  - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
+    «توقّفت عند الآية ٢٣» or «تُتلى الآن · الآية ١٠» with three moving bars. Tapping the surah being heard only closes
+    it.
+  - «مؤقّت النوم»: a ring with the minutes or ayahs left and «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة», «بدون
+    مؤقّت»; the tile turns golden, «مؤقّت · ١٥ د».
+  - «الخلفية» opens «خلفية الاستماع»: «ألوان السورة» (the default), «السماء», «الزخرفة» and «الحبر»; a saved
+    «الشفق القطبي» or «الكثبان» opens as «ألوان السورة».
+  - «التنزيلات» opens «التلاوات المحفوظة»: search, the chosen reciter, those saved or saving, then the rest with their
+    size («نحو ٧٣٦ ميغابايت»). A download checks the browser's free storage first, saves the 6,236 clips or the 114
+    surah files and their timings into Cache Storage counted in ayahs, can stop and resume (also after a restart),
+    and «حذف التنزيل» asks first. Downloading a reciter also prepares the reader for offline use in production. Test a
+    reload with no connection, and check the 100 recent clips separately from the saved reciter.
+  - The browser's media controls show «سورة …», the reciter and the surah's artwork; previous and next skip whole
+    surahs. Check them in a browser supporting Media Session.
+- **Listening in the mushaf.** «استماع» recites from the first ayah of the page, «استمع من هنا» from that ayah, on
+  into the following surahs from their first ayah. The recited ayah is highlighted and, in reading and tajweed, the
+  page turns with it without closing an open sheet. One row stays at the foot, between the rails on a wide window:
+  ✕ «إنهاء التلاوة», the ayah over its reciter with ⌃ («وضع الاستماع», the same recitation), the speed («القارئ
+  والسرعة»), «الآية السابقة», play or pause, «الآية التالية»; a narrow row drops the ⌃, then «الآية السابقة». Turn to
+  another page: the voice goes on, the page stays, and «عُد إلى موضع التلاوة» returns. The tafsir mode and the text
+  mushaf highlight the ayah without turning pages. Word audio and the automatic scroll pause it, memorization and ✕
+  end it (with its sleep timer and media controls). Without a network: «تعذّر تشغيل الصوت», and play tries again.
 - **Sharing the app.** «الإعدادات» › «أخرى» › «شارك التطبيق» opens the browser's share sheet with the site, App
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
-- **Appearance.** In «الإعدادات» test «حسب النظام»، «فاتح»، «داكن»، the black background option
-  in dark mode, and «ورقي». Check topic shading, screen wake lock and memorization defaults.
+- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن، ورقي; the switches
+  «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
+  («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
+  «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
+  window at least 1024 px wide, shows list and detail: the sections as large rows with icons on the right, the chosen
+  one filled, and its rows on the left («الواجهة» at first); «جولة في التطبيق» and «شارك التطبيق» act without changing
+  the left pane. Other windows show one centred list.
+- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, and «ورقي», in
+  the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
+  defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,
-  disconnect and reload, turn pages, search and open a surah link. Removing the download asks for
-  confirmation. Study content and word audio still need the network unless separately downloaded.
+  disconnect and reload, turn pages, search, open a surah link and the text mushaf. Removing the download asks for
+  confirmation. Study content, tajweed fonts not yet seen and word audio still need the network unless separately
+  downloaded.
 - **No pack.** The missing-data message appears above the original searchable index of 114 surahs.
   Surah pages show metadata and neighbor links. Check the first and last links and the theme menu.

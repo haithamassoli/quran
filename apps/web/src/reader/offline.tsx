@@ -3,16 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { offlineCache as cacheName, clearIndex } from "./data";
-import {
-  loadAyahSheet,
-  loadIndexDrawer,
-  loadListening,
-  loadPractice,
-  loadSearchSheet,
-  loadStudySheet,
-  loadTafsirPage,
-  loadTafsirPicker,
-} from "./features";
+import { allFeatures } from "./features";
 import { createStore } from "./store";
 
 const path = "/api/mushaf/";
@@ -20,29 +11,72 @@ type State = "idle" | "installed" | "failed" | number;
 const { subscribe, snapshot, update } = createStore<State>("idle");
 let controller: AbortController | undefined;
 
-// Keep the download alive when the sheet closes. The shell is written last as the completion flag.
-// One response per page avoids making the server handle more than nine thousand tiny image requests.
+/**
+ * What the kept shell can do offline. The shell is written last, marked with this version, as the completion flag;
+ * a shell kept by an older version reads as unfinished. Raise it when the reader gains what an older download
+ * cannot serve offline (a new kind of voice, a new feature's code): «تنزيل» then fetches the shell and the feature
+ * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
+ * its name, which public/reader-sw.js shares, so the older shell still opens offline meanwhile.
+ */
+const shellVersion = "2";
+const shellMark = "X-Aywabayan-Shell";
+
+// Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
+// nine thousand tiny image requests.
 let installation: Promise<void> | undefined;
+/** The settings row asked for this installation: only its own «إلغاء» stops it. */
+let asked = false;
+/** Saved recitations waiting for this installation, which the last of them to be cancelled stops. */
+let waiting = 0;
 function install() {
   installation ??= installReader().finally(() => {
     installation = undefined;
+    asked = false;
   });
   return installation;
+}
+
+/** Whether the reader opens offline, in this version's shell. */
+async function shellReady() {
+  const saved = await caches.match("/", { cacheName, ignoreVary: true });
+  return saved?.headers.get(shellMark) === shellVersion;
 }
 
 // A saved recitation must also be reachable on a fresh offline launch. Share the reader's
 // installation and cancellation controls instead of starting a second pack download.
 export async function hasOfflineReader() {
-  return (
-    process.env.NODE_ENV !== "production" ||
-    Boolean(await caches.match("/", { cacheName, ignoreVary: true }))
-  );
+  return process.env.NODE_ENV !== "production" || (await shellReady());
 }
 
-export async function ensureOfflineReader() {
+/**
+ * Prepares the reader for a saved recitation, sharing the installation with the settings row and other
+ * recitations. [signal] stops this recitation's wait at once, and the installation itself when nobody else wants
+ * it any more.
+ */
+export async function ensureOfflineReader(signal: AbortSignal) {
   if (await hasOfflineReader()) return;
-  await install();
+  signal.throwIfAborted();
+  waiting++;
+  let stop: (() => void) | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      stop = () => reject(signal.reason);
+      signal.addEventListener("abort", stop, { once: true });
+      install().then(resolve, reject);
+    });
+  } finally {
+    if (stop) signal.removeEventListener("abort", stop);
+    waiting--;
+    if (signal.aborted && !waiting && !asked) controller?.abort();
+  }
   if (!(await hasOfflineReader())) throw new Error("Missing reader");
+}
+
+/** Calls [listener] each time the reader download is finished, removed or failed. */
+export function watchOfflineReader(listener: () => void) {
+  return subscribe(() => {
+    if (typeof snapshot() !== "number") listener();
+  });
 }
 
 async function installReader() {
@@ -50,27 +84,24 @@ async function installReader() {
   controller = current;
   const { signal } = current;
   update(0);
+  // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
+  let previous = false;
   try {
+    // A lookup that fails counts as a shell kept: a cancel then deletes nothing it cannot see.
+    previous = await caches.match("/", { cacheName, ignoreVary: true }).then(Boolean, () => true);
     const cache = await caches.open(cacheName);
     const shell = await fetch("/", { signal });
     if (!shell.ok) throw new Error("No reader shell");
     const doc = new DOMParser().parseFromString(await shell.clone().text(), "text/html");
     performance.setResourceTimingBufferSize(2048);
-    await Promise.all([
-      loadPractice(),
-      loadStudySheet(),
-      loadTafsirPicker(),
-      loadTafsirPage(),
-      loadIndexDrawer(),
-      loadListening(),
-      loadSearchSheet(),
-      loadAyahSheet(),
-    ]);
+    await Promise.all(allFeatures.map((load) => load()));
     const urls = new Set<string>([
       `${path}catalog`,
       `${path}lookup`,
       `${path}fonts/quran_numbers.ttf`,
       `${path}fonts/Hafs_18.ttf`,
+      // The surah titles of a shared image and of the listening artwork.
+      `${path}fonts/quran_titles.ttf`,
     ]);
     for (const name of ["verse_marker", "page_marker", "chapter_header"]) {
       for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${name}${suffix}.png`);
@@ -99,11 +130,20 @@ async function installReader() {
     await navigator.serviceWorker.register("/reader-sw.js", { updateViaCache: "none" });
     await navigator.serviceWorker.ready;
     signal.throwIfAborted();
-    await cache.put("/", shell);
+    const headers = new Headers(shell.headers);
+    headers.set(shellMark, shellVersion);
+    await cache.put(
+      "/",
+      new Response(shell.body, { status: shell.status, statusText: shell.statusText, headers }),
+    );
     update("installed");
   } catch {
-    if (signal.aborted) await remove();
-    else update("failed");
+    // A cancelled first download leaves nothing behind. A cancelled upgrade keeps the older shell, its pages and its
+    // worker, which the new shell has not replaced yet (it is written last); only «إزالة» deletes them. The pages and
+    // chunks already added are the ones the next «تنزيل» skips.
+    if (!signal.aborted) update("failed");
+    else if (previous) update("idle");
+    else await remove();
   } finally {
     controller = undefined;
   }
@@ -133,9 +173,9 @@ export function Offline() {
     process.env.NODE_ENV === "production";
   useEffect(() => {
     if (!supported) return;
-    caches.match("/", { cacheName, ignoreVary: true }).then(
-      (saved) => {
-        if (saved && snapshot() === "idle") update("installed");
+    shellReady().then(
+      (ready) => {
+        if (ready && snapshot() === "idle") update("installed");
       },
       () => update("failed"),
     );
@@ -180,7 +220,11 @@ export function Offline() {
     <button
       type="button"
       className="w-full text-start flex items-center gap-4 min-h-14 justify-between py-3"
-      onClick={() => (done ? setConfirm(true) : void install())}
+      onClick={() => {
+        if (done) return setConfirm(true);
+        asked = true;
+        void install();
+      }}
     >
       <span>
         {t(done ? "offlineDone" : "offline")}

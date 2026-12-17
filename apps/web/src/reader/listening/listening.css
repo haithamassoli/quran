@@ -1,320 +1,1019 @@
-/* The horizon sits below the text. Dark foreground hills hold the controls in every sky. */
+/*
+ * «وضع الاستماع» (index.tsx). The scene is dark in every theme of the app, so the text and controls on it use the
+ * scene's own colours (native `designsystem/NightSky.kt`): pearl text, gold for what is at work, deep ink on gold,
+ * and panes of the scene's light behind the buttons. The sheets it opens keep the app's theme.
+ *
+ * The surah's palette arrives as --surah-base, --surah-mid and --surah-accent (palettes.ts). They are registered as
+ * colours so that a new surah's palette moves into place instead of switching at once, as native `animatedPalette`.
+ */
+@font-face {
+  font-family: QuranTitles;
+  src: url("/api/mushaf/fonts/quran_titles.ttf") format("truetype");
+  font-display: block;
+}
+@property --surah-base {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0b2a2e;
+}
+@property --surah-mid {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1e6a6c;
+}
+@property --surah-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #7fd6c8;
+}
+
 .reader.listening {
   --pearl: #fff7de;
   --gold: #ffda93;
+  --deep-ink: #101929;
+  /* Buttons over the scene are panes of its own light, not surfaces of the app's theme. */
+  --pane: rgb(255 247 222 / 0.16);
+  --pane-hover: rgb(255 247 222 / 0.26);
+  /* The controls keep to a phone's width on a tablet. */
+  --group: 26.25rem;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
-  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "head" "stage" "controls";
+  padding-block: calc(env(safe-area-inset-top) + 0.5rem) calc(env(safe-area-inset-bottom) + 0.5rem);
+  padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right));
   color: var(--pearl);
-  background: linear-gradient(var(--zenith), var(--sky) 48%, var(--horizon) 69%, var(--zenith) 80%);
+  background: #050a10;
+  transition:
+    --surah-base 0.8s ease-in-out,
+    --surah-mid 0.8s ease-in-out,
+    --surah-accent 0.8s ease-in-out;
 }
 .listening :focus-visible {
-  outline-color: var(--gold);
-  outline-offset: -2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
-.listen-swatch {
-  width: 3.75rem;
-  height: 2.5rem;
-  border-radius: 0.625rem;
-  background: linear-gradient(155deg, var(--zenith), var(--sky) 52%, var(--horizon));
+.listening button {
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    border-radius 0.25s var(--spatial),
+    scale 0.15s;
 }
-.listen-landscape,
-.listen-landscape::after,
-.listening::before {
+
+/* The scenes (sky.tsx). Every one keeps its lower half the darkest: the controls stand there. */
+.listen-backdrop {
+  position: relative;
+  overflow: hidden;
+}
+.listen-screen-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
+}
+.listen-backdrop > svg {
+  position: absolute;
+  inset: 0;
+}
+.listen-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  /* The girih of Islamic tiling: an eight-pointed star in every cell, a square over the same square turned. */
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23000'%3E%3Crect x='11' y='11' width='22' height='22'/%3E%3Cpath d='M22 6.42 37.58 22 22 37.58 6.42 22Z'/%3E%3C/g%3E%3C/svg%3E")
+    0 0 / 2.75rem 2.75rem repeat;
+  opacity: 0;
   pointer-events: none;
 }
-.listen-landscape::after {
-  content: "";
-  background: linear-gradient(transparent 49%, #06122144 62%, #050e20bb 80%, #03091bdb);
-}
-.listen-hills {
-  position: absolute;
-  inset: auto 0 0;
-  width: 100%;
-  height: 47%;
-}
-.listen-sun {
-  position: absolute;
-  inset-inline-start: 16%;
-  top: 60%;
-  translate: 0 -50%;
-  height: clamp(3rem, 9vmin, 6rem);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #fff1cb;
-  box-shadow:
-    0 0 2rem #fff1cba1,
-    0 0 6rem 2rem #ffde8c75;
-}
-/* Long passages can extend down to the horizon, especially on a small screen. */
-.listening:has([data-length="medium"], [data-length="long"]) .listen-sun {
-  visibility: hidden;
-}
-.listening:has([data-length="medium"], [data-length="long"]) .listen-landscape::after {
-  z-index: 0;
-  background: linear-gradient(transparent 12%, #06122173 45%, #061221a6 67%, transparent 85%);
-}
-.listening[data-scene="aurora"]::before {
-  content: "";
+.listen-backdrop[data-scene="surah"] {
   background:
-    radial-gradient(ellipse 55% 105% at 94% -16%, transparent 50%, #52edc842 60%, transparent 74%),
-    radial-gradient(ellipse 54% 90% at 6% -11%, transparent 52%, #42f9ba54 66%, transparent 82%),
-    radial-gradient(ellipse 88% 70% at 83% 3%, transparent 56%, #a398ff38 75%, transparent 90%);
+    linear-gradient(transparent 50%, rgb(0 0 0 / 0.35)),
+    radial-gradient(
+      ellipse 50% 60% at 10% 55%,
+      color-mix(in srgb, var(--surah-accent) 14%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 85% 75% at 85% 5%,
+      color-mix(in srgb, var(--surah-mid) 85%, transparent),
+      transparent
+    ),
+    linear-gradient(var(--surah-base), color-mix(in srgb, var(--surah-base) 55%, black));
 }
-.listening[data-scene="ink"]::before {
-  content: "";
-  background: radial-gradient(ellipse, transparent, #0009);
+.listen-backdrop[data-scene="surah"]::after {
+  background: var(--surah-accent);
+  opacity: 0.06;
 }
-.listening header,
-.listening button,
-.listen-transport,
-.listen-progress {
+.listen-backdrop[data-scene="sky"] {
+  background:
+    linear-gradient(transparent 50%, rgb(0 0 0 / 0.3)),
+    radial-gradient(
+      ellipse 75% 60% at 50% 100%,
+      color-mix(in srgb, var(--sky-horizon) 30%, transparent),
+      transparent
+    ),
+    linear-gradient(var(--sky-zenith), var(--sky-middle) 60%, var(--sky-floor));
+}
+.listen-backdrop[data-scene="pattern"] {
+  background:
+    radial-gradient(ellipse 80% 80% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.5)),
+    radial-gradient(ellipse 60% 50% at 50% 35%, #134636, transparent), #08211a;
+}
+.listen-backdrop[data-scene="pattern"]::after {
+  background: var(--gold);
+  opacity: 0.14;
+}
+.listen-backdrop[data-scene="ink"] {
+  background: linear-gradient(#121418, #000);
+}
+
+/* The header: «رجوع», the artwork, the surah and «قائمة السور». */
+.listen-header {
+  grid-area: head;
+  justify-self: center;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 40rem;
+  padding-inline: 0.75rem;
+  z-index: 1;
 }
-.listening button {
-  min-width: 2.75rem;
-  min-height: 2.75rem;
-  border-radius: 99rem;
-  transition:
-    background 0.2s,
-    color 0.2s;
+.listen-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.45;
 }
-.listening header {
-  justify-content: space-between;
-  padding: clamp(0.5rem, 2.5vh, 2rem) clamp(0.65rem, 4vw, 4rem);
+.listen-header p {
+  font-size: 0.875rem;
+  opacity: 0.88;
 }
-.listening :where(header) button {
-  padding-inline: 0.625rem;
-  font-size: 0.94rem;
+.listen-round {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--pane);
 }
-.listening :where(header) button:where([aria-pressed="true"]) {
-  color: var(--gold);
+.listen-round:hover {
+  background: var(--pane-hover);
 }
-.listening button:where(:enabled:hover) {
-  background-color: #ffffff16;
+.listen-round:active {
+  border-radius: 0.875rem;
 }
-.listen-title h1 {
-  font-size: clamp(2.1rem, 5vh, 3.5rem);
-  line-height: 1.6;
+.listen-artwork {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+  animation: listen-fade 0.5s ease-out;
 }
-.listen-title button {
-  margin: auto;
-  padding-inline: 0.875rem;
-  color: #ffefd5;
+@keyframes listen-fade {
+  from {
+    opacity: 0;
+  }
 }
-.listen-verse {
+
+/*
+ * The ayah's stage ends where the header and the controls begin: an ayah sliding in and its halo fade out at its
+ * edges instead of drawing over the buttons.
+ */
+.listen-stage {
+  grid-area: stage;
+  position: relative;
   min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  mask-image: linear-gradient(
+    transparent,
+    black min(0.75rem, 25%),
+    black max(calc(100% - 0.75rem), 75%),
+    transparent
+  );
+}
+.listen-ayah {
+  position: relative;
   display: flex;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-inline: max(1.2rem, 6vw);
-  scrollbar-width: thin;
-  scrollbar-color: #ffffff40 transparent;
-  color: #e0e2e8;
-  text-shadow: 0 2px 9px #0a1935a8;
-}
-.listen-verse p {
-  margin: auto;
-  max-width: 65rem;
-  font-size: clamp(2.1rem, min(6.5vh, 7vw), 4.6rem);
-  line-height: 2;
-  text-wrap: balance;
-  padding-block: 0.35em;
-  animation: listen-arrive 0.48s ease-out;
-  transition:
-    color 0.55s,
-    text-shadow 0.55s;
-}
-.listen-verse p[data-length="medium"] {
-  font-size: clamp(1.75rem, min(4.5vh, 5vw), 3rem);
-}
-.listen-verse p[data-length="long"] {
-  font-size: clamp(1.5rem, min(3.5vh, 4vw), 2.1rem);
-}
-.listening[data-playing="true"] .listen-verse p {
-  color: white;
-  text-shadow:
-    0 2px 5px #041634,
-    0 0 0.3em #ffefb8a1,
-    0 0 0.7em #ffe299bd,
-    0 0 1.4em #ffe199a8;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding-inline: 1.375rem;
+  animation: listen-arrive 0.52s var(--gentle);
 }
 @keyframes listen-arrive {
   from {
-    opacity: 0.3;
-    translate: 0 0.4em;
+    opacity: 0;
+    translate: 0 calc(var(--from, 1) * 20%);
   }
 }
-.listen-controls {
-  display: grid;
-  justify-items: center;
-  gap: clamp(0.5rem, 2vh, 1.6rem);
-  min-width: 0;
-  padding-block: 1rem clamp(0.75rem, 3vh, 2rem);
-  text-shadow: 0 1px 6px #000;
-  background: linear-gradient(transparent, #04112454 27%, #040d2190);
-}
-.listen-controls [role="alert"] {
-  background-color: #081630a8;
-  padding: 0.35rem 1rem;
-  border-radius: 0.85rem;
-}
-.listen-progress {
-  flex-direction: column;
-  font-size: 0.9rem;
-  gap: 0;
-  width: min(25rem, 76vw);
-  text-shadow:
-    0 1px 4px #000,
-    0 0 12px #06142d;
-}
-.listen-progress input {
-  width: 100%;
-  height: 1.75rem;
-  appearance: none;
-  background: linear-gradient(#ffffff78 0 0) center / 100% 2px no-repeat;
-  accent-color: var(--gold);
-}
-.listen-progress input::-webkit-slider-thumb {
-  appearance: none;
-  height: 0.85rem;
-  width: 0.85rem;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 0.28rem #ffdb932a;
-}
-.listen-transport {
-  gap: clamp(0.5rem, 2.5vw, 1.8rem);
-}
-.listen-transport button svg {
-  width: 1.45rem;
-  height: 1.45rem;
-}
-.listen-transport button.listen-play {
-  width: clamp(3.5rem, 8.5vh, 5rem);
-  aspect-ratio: 1;
-  background: var(--pearl);
-  color: #101929;
-  box-shadow:
-    0 0 0 0.35rem #fff7de1f,
-    0 8px 26px #0414244d;
-}
-.listen-transport button.listen-play:hover {
-  background: var(--gold);
-}
-.listen-dial {
-  --station: clamp(6.35rem, 17vw, 8.25rem);
-  position: relative;
-  width: min(100vw, 57rem);
-  mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent);
-}
-.listen-dial::before {
+/* The halo of the ayah being heard, fainter behind a long one. */
+.listen-ayah::before {
   content: "";
   position: absolute;
-  inset-inline-start: calc(50% - 1px);
-  top: 0.25rem;
-  width: 2px;
-  height: 1.9rem;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(255 218 147 / 0.17), transparent);
+  opacity: 0;
+  transition: opacity 0.52s;
+}
+.listen-stage:is([data-length="medium"], [data-length="long"]) .listen-ayah::before {
+  background: radial-gradient(closest-side, rgb(255 218 147 / 0.08), transparent);
+}
+.listen-ayah[data-lit="true"]::before {
+  opacity: 1;
+}
+.listen-verse {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 52rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 0.875rem;
+  font-size: clamp(1.9rem, 1.2rem + 2.2vmin, 2.9rem);
+  line-height: 1.9;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--pearl);
+  /* A quiet mark in the margin shows that more of this ayah is below the fold. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold) transparent;
+  transition:
+    color 0.52s,
+    text-shadow 0.52s;
+}
+.listen-stage[data-length="medium"] .listen-verse {
+  font-size: clamp(1.6rem, 1rem + 1.8vmin, 2.3rem);
+}
+.listen-stage[data-length="long"] .listen-verse {
+  font-size: clamp(1.4rem, 0.95rem + 1.3vmin, 1.85rem);
+}
+.listen-ayah[data-lit="true"] .listen-verse {
+  color: white;
+  text-shadow: 0 0 0.56rem rgb(255 218 147 / 0.8);
+}
+/* The neighbours reserve their room even at the ends of a surah, so the first and last ayahs stay centred. */
+.listen-neighbour {
+  flex: none;
+  width: 100%;
+  max-width: 52rem;
+  height: 3.5rem;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 1.25rem;
+  line-height: 3.5rem;
+  text-align: center;
+  color: rgb(255 247 222 / 0.76);
+  text-shadow: 0 0 3px var(--deep-ink);
+  mask-image: linear-gradient(
+    to left,
+    transparent,
+    black 2.5rem,
+    black calc(100% - 2.5rem),
+    transparent
+  );
+}
+.listen-stage[data-length="long"] .listen-neighbour {
+  display: none;
+}
+@container (height < 320px) {
+  .listen-neighbour {
+    display: none;
+  }
+}
+.listen-retry {
+  margin: auto;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--pane);
+}
+
+/* From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. */
+.listen-controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+.listen-controls > :not(.listen-dial, .listen-card) {
+  width: calc(100% - 3rem);
+  max-width: calc(var(--group) - 3rem);
+}
+.listen-error {
+  display: contents;
+}
+.listen-error button {
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.875rem;
+  background: rgb(16 25 41 / 0.7);
+  font-size: 0.9rem;
+}
+
+/* The reciter card: a darker pane than the buttons, as it can sit on the brightest part of a scene. */
+.listen-card {
+  width: calc(100% - 2rem);
+  max-width: calc(var(--group) - 2rem);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0.375rem;
+  padding-inline-end: 0.625rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 247 222 / 0.18);
+  background: rgb(16 25 41 / 0.55);
+}
+.listen-card:hover {
+  background: rgb(16 25 41 / 0.7);
+}
+.listen-card:active {
+  border-radius: 1.25rem;
+}
+.listen-initial {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
   background: var(--gold);
-  box-shadow: 0 0 12px 1px #ffc67485;
-  z-index: 1;
+  color: var(--deep-ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+.listen-speed {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 1.375rem;
+  background: var(--pane);
+  font-weight: 600;
+}
+.listen-speed[data-golden] {
+  background: var(--gold);
+  color: var(--deep-ink);
+}
+
+/*
+ * The ayah slider: the heard part from the start side (the right) to the thumb, in the surah's accent, waving while
+ * the voice is heard; the rest a faint line. A 4 px thumb, 6 px clear of either part, as Material's slider.
+ */
+.listen-track {
+  position: relative;
+  height: 2.75rem;
+}
+.listen-heard,
+.listen-unheard {
+  position: absolute;
+  top: calc(50% - 0.5rem);
+  height: 1rem;
   pointer-events: none;
 }
-.listen-dial nav {
+.listen-heard {
+  inset-inline-start: 0;
+  width: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
+}
+.listen-unheard {
+  inset-inline-end: 0;
+  width: max(0px, calc((1 - var(--fraction)) * (100% - 4px) - 6px));
+}
+.listen-heard::before,
+.listen-unheard::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 2px);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surah-accent);
+  transition: opacity 0.5s;
+}
+.listen-unheard::before {
+  background: rgb(255 255 255 / 0.24);
+}
+.listen-heard::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--surah-accent);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='16'%3E%3Cpath d='M0 8Q6 2 12 8T24 8' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E")
+    0 0 / 1.5rem 1rem repeat-x;
+  opacity: 0;
+  transition: opacity 0.5s;
+  animation: listen-wave 1s linear infinite paused;
+}
+/* Towards the thumb: the heard part grows to the left. */
+@keyframes listen-wave {
+  to {
+    mask-position: -1.5rem 0;
+  }
+}
+.listen-track[data-waving] .listen-heard::before {
+  opacity: 0;
+}
+.listen-track[data-waving] .listen-heard::after {
+  opacity: 1;
+  animation-play-state: running;
+}
+.listen-track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+.listen-track input:focus-visible {
+  outline: none;
+}
+.listen-track input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+.listen-track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 2.75rem;
+  border-radius: 2px;
+  background: var(--pearl);
+}
+.listen-track input::-moz-range-track {
+  background: transparent;
+}
+.listen-track input::-moz-range-thumb {
+  width: 4px;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 2px;
+  background: var(--pearl);
+}
+.listen-track input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.listen-track input:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.listen-pills {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.listen-pills span {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: rgb(255 247 222 / 0.1);
+}
+.listen-pills .heard {
+  background: color-mix(in srgb, var(--surah-accent) 20%, transparent);
+}
+
+/* Previous, play and next as one group; play takes the most room. */
+.listen-transport {
+  --step: 4.5rem;
+  --play: 5.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.listen-step,
+.listen-play {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.listen-step {
+  flex: 1;
+  height: var(--step);
+  border-radius: calc(var(--step) / 2);
+  background: var(--pane);
+}
+.listen-step svg {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+.listen-play {
+  flex: 1.7;
+  height: var(--play);
+  border-radius: calc(var(--play) / 2);
+  background: var(--surah-accent);
+  color: var(--surah-base);
+}
+.listen-play[data-active] {
+  border-radius: calc(var(--play) * 0.3);
+}
+.listen-play svg {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.listen-step:enabled:hover {
+  background: var(--pane-hover);
+}
+.listen-play:hover {
+  background: color-mix(in srgb, var(--surah-accent) 88%, white);
+}
+.listen-step:enabled:active,
+.listen-play:active {
+  border-radius: calc(var(--play) * 0.2);
+  scale: 0.97;
+}
+.listen-loading {
+  position: absolute;
+  width: calc(var(--play) * 0.73);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--surah-base) 22%, transparent);
+  border-top-color: var(--surah-base);
+  animation: listen-spin 0.9s linear infinite;
+}
+@keyframes listen-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* «مؤقّت النوم», «التنزيلات» and «الخلفية», each named under its icon; golden while its setting is at work. */
+.listen-tiles {
+  display: flex;
+  gap: 0.5rem;
+}
+.listen-tiles button {
+  flex: 1;
+  min-width: 0;
+  min-height: 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: 1.25rem;
+  background: var(--pane);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.listen-tiles button:hover {
+  background: var(--pane-hover);
+}
+.listen-tiles button:active {
+  border-radius: 0.75rem;
+}
+.listen-tiles button[data-active] {
+  background: var(--gold);
+  color: var(--deep-ink);
+}
+.listen-tiles svg {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+/* The surah dial: the needle stays in the middle while the stations move under it. */
+.listen-dial {
+  position: relative;
+  width: 100%;
+  margin-top: 0.375rem;
+}
+.listen-dial::before,
+.listen-dial::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--gold);
+}
+.listen-dial::before {
+  inset-inline-start: calc(50% - 1px);
+  top: 0;
+  width: 2px;
+  height: 1.625rem;
+  border-radius: 1px;
+}
+.listen-dial::after {
+  inset-inline-start: calc(50% - 3px);
+  top: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.listen-dial [role="radiogroup"] {
   display: flex;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  padding-inline: calc(50% - var(--station) / 2);
+  padding-inline: calc(50% - 2.8125rem);
+  mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
 }
-.listen-dial button {
-  position: relative;
-  flex: 0 0 var(--station);
+.listen-dial [role="radio"] {
+  flex: 0 0 5.625rem;
+  display: flex;
   flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-bottom: 0.25rem;
   scroll-snap-align: center;
-  padding-top: 2.3rem;
-  gap: 0;
-  font-size: 1rem;
-  border-radius: 0.5rem;
-  color: #e2e4ec;
+  border-radius: 0.75rem;
 }
-.listen-dial button::before {
+.listen-dial [role="radio"]:focus-visible {
+  outline-offset: -2px;
+}
+.listen-ticks {
+  position: relative;
+  width: 100%;
+  height: 1.875rem;
+  --tick: rgb(255 247 222 / 0.58);
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.5px),
+      var(--tick) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    )
+    center / calc(100% / 9) 7px repeat-x;
+}
+.listen-ticks::before {
   content: "";
   position: absolute;
-  inset: 0.6rem 0 auto;
-  height: 1.2rem;
-  background:
-    linear-gradient(currentColor 0 0) center / 1px 100% no-repeat,
-    linear-gradient(90deg, currentColor 1px, transparent 1px) center / 10% 45% repeat-x;
-  opacity: 0.47;
+  inset-inline-start: calc(50% - 0.5px);
+  top: calc(50% - 8.5px);
+  width: 1px;
+  height: 17px;
+  background: var(--tick);
 }
-.listen-dial button span {
-  font-size: 0.8rem;
-  opacity: 0.83;
+.listen-dial [aria-checked="true"] .listen-ticks::before {
+  background: var(--gold);
 }
-.listen-dial button[aria-current="true"] {
+.listen-station {
+  max-width: 100%;
+  padding-inline: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.875rem;
+}
+.listen-number {
+  font-size: 0.6875rem;
+  opacity: 0.72;
+}
+/* Bolder as well as golden: the colour is not the only sign of the surah that plays. */
+.listen-dial [aria-checked="true"] :is(.listen-station, .listen-number) {
   color: var(--gold);
+  font-weight: 700;
+  opacity: 1;
+}
+
+/* The sheets, in the app's theme. */
+.listen-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.875rem;
+  border-radius: 1.5rem;
+  background: var(--background);
+}
+.listen-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.25rem;
+  height: 5.25rem;
   font-weight: 600;
 }
-@media (height < 660px) {
-  .listening header {
-    padding-block: 0.3rem;
+.listen-ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.listen-ring circle {
+  fill: none;
+  stroke-width: 6;
+}
+.listen-ring-track {
+  stroke: var(--muted);
+}
+.listen-ring-progress {
+  stroke: var(--primary);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s;
+}
+/* Connected choices in two columns, «بدون مؤقّت» across both; the chosen one round all over and filled. */
+.listen-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+}
+.listen-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.5rem;
+  background: var(--background);
+  text-align: center;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.listen-choice:nth-child(1) {
+  border-start-start-radius: 1.5rem;
+}
+.listen-choice:nth-child(2) {
+  border-start-end-radius: 1.5rem;
+}
+.listen-choice:last-child {
+  grid-column: 1 / -1;
+  border-end-start-radius: 1.5rem;
+  border-end-end-radius: 1.5rem;
+}
+.listen-choice:hover {
+  background: var(--accent);
+}
+.listen-choice[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.listen-choice:active {
+  border-radius: 0.75rem;
+}
+.listen-choice-note {
+  opacity: 0.8;
+}
+.listen-options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.listen-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.25rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--background);
+}
+.listen-option:hover {
+  background: var(--accent);
+}
+.listen-option[aria-pressed="true"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.listen-thumb {
+  flex: none;
+  width: 4.125rem;
+  height: 3.375rem;
+  border-radius: 0.75rem;
+}
+.listen-radio {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  opacity: 0.7;
+}
+[aria-pressed="true"] > .listen-radio {
+  opacity: 1;
+  border-color: var(--primary);
+  background: radial-gradient(var(--primary) 0 38%, transparent 42%);
+}
+.listen-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--muted);
+}
+.listen-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding-inline: 1rem 0.25rem;
+  border-radius: 999px;
+  background: var(--background);
+}
+.listen-field:focus-within {
+  outline: 2px solid var(--primary);
+}
+.listen-field > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.listen-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+  outline: none;
+  font-size: 1rem;
+}
+.listen-surahs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 1rem 1rem;
+  list-style: none;
+}
+.listen-surahs li {
+  overflow: hidden;
+  flex: none;
+}
+.listen-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--background);
+  text-align: start;
+}
+.listen-row:hover {
+  background: var(--accent);
+}
+.listen-row[data-chosen] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.listen-note {
+  color: var(--muted-foreground);
+}
+.listen-note[data-accent] {
+  color: var(--primary);
+}
+.listen-row[data-chosen] .listen-note {
+  color: inherit;
+}
+.listen-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--muted);
+  font-weight: 600;
+}
+[data-chosen] > .listen-tile {
+  border-radius: 0.875rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.listen-equalizer {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+.listen-bar {
+  flex: 1;
+  height: 35%;
+  border-radius: 2px;
+  background: var(--primary);
+  animation: listen-beat 0.45s ease-in-out infinite alternate;
+}
+.listen-bar:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.listen-bar:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes listen-beat {
+  to {
+    height: 100%;
   }
-  .listen-sun {
-    visibility: hidden;
-  }
-  .listen-title h1 {
-    font-size: 1.75rem;
+}
+
+/* A phone on its side: the header and the ayah beside the controls, which scroll; no dial. */
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  .reader.listening {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "head controls" "stage controls";
   }
   .listen-controls {
-    gap: 0.5rem;
-    padding-block: 0.4rem;
+    overflow-y: auto;
+    justify-content: safe center;
+    padding-block: 0.25rem;
   }
-  .listen-dial button span {
+}
+/* Half of a split screen or a low window: the dial gives way to the ayah. */
+@media (max-height: 479.98px) {
+  .listen-dial {
     display: none;
   }
 }
-@media (height < 510px) {
-  .listen-title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1rem;
+/*
+ * A tablet on its side or a desktop: the ayah fills the left half, and the right one holds the header above the
+ * controls, held down where the thumb rests, with a larger transport; the dial when the height allows.
+ */
+@media (min-width: 840px) and (orientation: landscape) and (min-height: 480px) {
+  .reader.listening {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "head stage" "controls stage";
   }
-  .listen-title button {
-    margin: 0;
+  .listen-header {
+    max-width: calc(var(--group) + 4rem);
+    padding-top: 0.5rem;
   }
-  .listen-verse p {
-    font-size: 1.5rem;
+  /* Clear of the spine on either side. */
+  .listen-stage {
+    margin-inline-start: 1rem;
+    mask-image:
+      linear-gradient(
+        transparent,
+        black min(0.75rem, 25%),
+        black max(calc(100% - 0.75rem), 75%),
+        transparent
+      ),
+      linear-gradient(
+        to right,
+        transparent,
+        black 0.625rem,
+        black calc(100% - 0.625rem),
+        transparent
+      );
+    mask-composite: intersect;
+  }
+  /* The ayah has half a wide window to itself: it reads from across the room, as on a tablet held sideways. */
+  .listen-verse {
+    font-size: clamp(2.2rem, 0.9rem + 2.3vw, 3.6rem);
+  }
+  .listen-stage[data-length="medium"] .listen-verse {
+    font-size: clamp(1.9rem, 0.8rem + 1.9vw, 2.9rem);
+  }
+  .listen-stage[data-length="long"] .listen-verse {
+    font-size: clamp(1.6rem, 0.8rem + 1.3vw, 2.2rem);
   }
   .listen-controls {
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    padding-inline: 1rem;
+    margin-inline-end: 1rem;
+    overflow-y: auto;
+    justify-content: safe center;
+    padding-bottom: 0.5rem;
   }
-  .listen-progress {
-    width: 85%;
+  .listen-transport {
+    --step: 5.25rem;
+    --play: 6.5rem;
   }
+  .listen-play svg {
+    width: 3rem;
+    height: 3rem;
+  }
+}
+@media (min-width: 840px) and (orientation: landscape) and (max-height: 519.98px) {
   .listen-dial {
-    grid-column: 1 / -1;
-    width: min(90vw, 57rem);
-  }
-  .listen-controls [role="alert"] {
-    grid-column: 1 / -1;
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .listening *,
-  .listening ::before {
+  .listen-ayah,
+  .listen-artwork {
     animation: none;
-    transition: none;
+  }
+  /* The heard part lies flat, as while paused. */
+  .listen-track[data-waving] .listen-heard::before {
+    opacity: 1;
+  }
+  .listen-track[data-waving] .listen-heard::after {
+    opacity: 0;
+    animation: none;
+  }
+  .listening button {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  /* Still at uneven heights: the row's words already say it plays. */
+  .listen-bar {
+    animation: none;
+    height: 60%;
+  }
+  .listen-bar:nth-child(2) {
+    height: 100%;
+  }
+  .listen-bar:nth-child(3) {
+    height: 80%;
   }
 }

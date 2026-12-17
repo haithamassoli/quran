@@ -1,4 +1,6 @@
 // Registered only on an explicit download. Never cache searches, user input, RSC payloads or third-party requests.
+// The reader's offline cache (src/reader/offline.tsx). Its name stays across versions: the shell in it carries its
+// own version, so an older one still opens offline until the reader downloads the new one over it.
 const cacheName = "aywabayan-reader-v1";
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 

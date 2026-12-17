@@ -1,15 +1,50 @@
-import { Bookmark } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
+import { SavedSymbol } from "./navigation/marks";
+import { createStore } from "./store";
+import type { TajweedView } from "./tajweed/page";
+import { TajweedStatus } from "./tajweed/status";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
+
+/**
+ * The tajweed colours, their fonts and the theme they follow load with the mode, not with every page. Not
+ * React.lazy: a lazy component throws a failed import (offline on the mode's first use) to the nearest error
+ * boundary and keeps the failure for good, where the page should stay and «إعادة المحاولة» import it again.
+ */
+const tajweedCode = createStore<{
+  TajweedPage?: Awaited<ReturnType<typeof loadTajweedPage>>;
+  /** Which failure this is: a message the reader closed comes back with the next one (the mode taken again). */
+  failed?: number;
+}>({});
+let importing = false;
+let failures = 0;
+function importTajweed() {
+  if (importing || tajweedCode.snapshot().TajweedPage) return;
+  importing = true;
+  // A retry takes the message down until this import has failed again.
+  if (tajweedCode.snapshot().failed) tajweedCode.update({});
+  loadTajweedPage()
+    .then(
+      (TajweedPage) => tajweedCode.update({ TajweedPage }),
+      () => tajweedCode.update({ failed: ++failures }),
+    )
+    .finally(() => {
+      importing = false;
+    });
+}
 
 interface Props {
   page: ReaderPage;
   catalog: Catalog;
   topics?: boolean;
   selected?: number;
+  /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
+  playing?: number;
+  /** The tajweed mushaf: the page in its tajweed colours. */
+  tajweed?: boolean;
   highlight?: (key: number) => string | undefined;
   onAyah?: (ayah: Ayah, page: ReaderPage) => void;
   onWord?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
@@ -27,17 +62,45 @@ function span(left: number, right: number): CSSProperties {
   return { insetInlineEnd: `${left * 100}%`, width: `${(right - left) * 100}%` };
 }
 
-export function Mushaf({
+export function Mushaf(props: Props) {
+  const { page, tajweed, practice } = props;
+  const active = Boolean(tajweed && !practice);
+  const { TajweedPage, failed } = useSyncExternalStore(
+    tajweedCode.subscribe,
+    tajweedCode.snapshot,
+    tajweedCode.snapshot,
+  );
+  const [dismissed, dismiss] = useState<number>();
+  useEffect(() => {
+    if (active) importTajweed();
+  }, [active]);
+  if (!active) return <MushafPage {...props} />;
+  // The plain page holds the place while the tajweed code arrives (at once once it has been loaded), then each
+  // line takes its colours as its font is ready.
+  if (TajweedPage)
+    return (
+      <TajweedPage page={page}>{(view) => <MushafPage {...props} colours={view} />}</TajweedPage>
+    );
+  // Code that did not arrive is told as a font that did not: the plain page, its message and the way to retry.
+  const status = failed !== undefined && failed !== dismissed && (
+    <TajweedStatus status="failed" retry={importTajweed} dismiss={() => dismiss(failed)} />
+  );
+  return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
+}
+
+function MushafPage({
   page,
   catalog,
   topics,
   selected,
+  playing,
   highlight,
   onAyah,
   onWord,
   onToggle,
   practice,
-}: Props) {
+  colours,
+}: Props & { colours?: TajweedView }) {
   const t = useTranslations("Reader");
   const timer = useRef<number>(0);
   const held = useRef(false);
@@ -77,8 +140,10 @@ export function Mushaf({
                     const color =
                       selected === rect.key
                         ? "var(--selection)"
-                        : (highlight?.(rect.key) ??
-                          (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
+                        : playing === rect.key
+                          ? "var(--playing)"
+                          : (highlight?.(rect.key) ??
+                            (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
                     return (
                       <button
                         key={rect.key}
@@ -101,7 +166,8 @@ export function Mushaf({
                   style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
                 />
               )}
-              {!empty && (!practice || !words.length) && <span className="ink" style={mask} />}
+              {colours?.line(line - 1) ??
+                (!empty && (!practice || !words.length) && <span className="ink" style={mask} />)}
               {words.map((word, i) => {
                 const ayah = ayahs.get(word.surah * 1000 + word.ayah);
                 const look = practice?.(word);
@@ -203,11 +269,7 @@ export function Mushaf({
                       onClick={() => onAyah?.(ayah, page)}
                     >
                       {color ? (
-                        <Bookmark
-                          size="54%"
-                          fill="currentColor"
-                          style={{ color: color.replace("--highlight-", "--bookmark-") }}
-                        />
+                        <SavedSymbol tint={color} />
                       ) : (
                         String.fromCodePoint(0xe900 + ayah.ayah - 1)
                       )}
@@ -218,6 +280,7 @@ export function Mushaf({
           );
         })}
       </div>
+      {colours?.status}
       <footer className={`flex gap-3 items-center ${page.page % 2 ? "" : "flex-row-reverse"}`}>
         <span className="page-number">{formatNumber(page.page)}</span>
         <span>{quarter?.name}</span>

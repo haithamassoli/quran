@@ -6,9 +6,13 @@ import {
   findSurahByParam,
   hasSearchTerm,
   listSurahs,
-  reciterIds,
+  reciterCatalog,
   searchSurahNumbers,
+  spansFromStarts,
+  surahAudioUrl,
   surahCount,
+  surahTimingUrl,
+  timingKind,
 } from "./quran";
 
 describe("listSurahs", () => {
@@ -110,6 +114,42 @@ describe("hasSearchTerm", () => {
   });
 });
 
-it("has an Arabic display name for every reciter in the shared catalog", () => {
-  expect(Object.keys(messages.Training.readers).sort()).toEqual(reciterIds().sort());
+describe("reciterCatalog", () => {
+  it("lists the 57 voices with the six the apps started with first, by their message names", () => {
+    const all = reciterCatalog();
+    expect(all).toHaveLength(57);
+    const readers: Record<string, string> = messages.Training.readers;
+    expect(all.slice(0, 6).map(({ id }) => id)).toEqual(Object.keys(readers));
+    for (const { id, name } of all.slice(0, 6)) expect(name).toBe(readers[id]);
+    expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(11);
+  });
+
+  it("gives a surah file and its timings only to surah-file reciters", () => {
+    expect(surahAudioUrl("maher-muaiqly", 1)).toMatch(
+      /^https:\/\/mirrors\.quranicaudio\.com\/.+001\.mp3$/,
+    );
+    expect(surahTimingUrl("maher-muaiqly", 1)).toBe("https://web.wahy.net/api/verse-timing/17/1");
+    expect(timingKind("maher-muaiqly")).toBe("wahy");
+    expect(timingKind("abdulbasit-mujawwad")).toBe("qurancom");
+    expect(timingKind("husary")).toBeNull();
+    expect(surahAudioUrl("husary", 1)).toBeNull();
+  });
+});
+
+describe("spansFromStarts", () => {
+  it("runs each ayah to the next and the last to the end", () => {
+    expect(spansFromStarts([0, 5003, 8577], null, 9000)).toEqual([
+      { start: 0, end: 5003 },
+      { start: 5003, end: 8577 },
+      { start: 8577, end: 9000 },
+    ]);
+    expect(spansFromStarts([400, 900], null, null)).toEqual([
+      { start: 0, end: 900 },
+      { start: 900, end: null },
+    ]);
+  });
+
+  it("is empty for starts out of order", () => {
+    expect(spansFromStarts([5, 2], null, null)).toEqual([]);
+  });
 });

@@ -1,0 +1,123 @@
+/*
+ * The index drawer (index.tsx). Its width and scrim follow the window as on the phones (native IndexDrawerHost):
+ * up to 500 px with a 2rem margin left for the page on a phone, over a dark scrim; beside rails a light scrim; on
+ * two panes the right half. Its edge towards the page is rounded.
+ */
+.reader-sheet.drawer:has(.index-drawer) {
+  width: min(100vw - 2rem, 31.25rem);
+  border-start-end-radius: 1rem;
+  border-end-end-radius: 1rem;
+}
+.index-drawer {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.index-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.index-lists {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* The tabs at the top of a phone's drawer: icon over label, the chosen one's icon in a filled pill. */
+.index-tabs {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.index-tab {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  justify-items: center;
+  gap: 0.25rem;
+  padding-block: 0.375rem;
+  border-radius: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition:
+    background-color 0.18s,
+    color 0.18s;
+}
+.index-tab:hover {
+  background: var(--accent);
+}
+.index-tab[aria-pressed="true"] {
+  color: var(--primary);
+}
+.index-tab-icon {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 2rem;
+  border-radius: 999px;
+  transition: background-color 0.2s;
+}
+.index-tab-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.index-tab[aria-pressed="true"] .index-tab-icon {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/*
+ * The rail at the drawer's right edge, centred in its height: each tab its icon over its label, the chosen one filled
+ * whole in the selection colour of the tabs.
+ */
+.index-rail {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.375rem;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--border);
+  background: var(--card);
+}
+.index-rail .index-tab {
+  flex: none;
+  width: 4.5rem;
+  min-height: 4.5rem;
+  align-content: center;
+  padding: 0.625rem 0.25rem;
+  border-radius: 1rem;
+  color: var(--muted-foreground);
+}
+.index-rail .index-tab .index-tab-icon {
+  width: auto;
+  height: auto;
+}
+.index-rail .index-tab[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.index-rail .index-tab[aria-pressed="true"] .index-tab-icon {
+  background: none;
+}
+.index-rail .index-tab:active {
+  border-radius: 0.75rem;
+}
+/* Beside rails the page stays readable through the scrim, and a click on it closes the drawer. */
+@media (min-width: 600px), (orientation: landscape) and (max-height: 499.98px) {
+  .reader-sheet.drawer:has(.index-drawer)::backdrop {
+    background: #00000029;
+  }
+}
+/* Two panes: the right half, up to where the page beside it starts. */
+@media (min-width: 840px) and (orientation: landscape) {
+  .reader-sheet.drawer:has(.index-drawer) {
+    width: 50vw;
+  }
+}

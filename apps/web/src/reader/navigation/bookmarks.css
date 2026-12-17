@@ -28,3 +28,18 @@
   --highlight-orange: #423220;
   --highlight-purple: #422e3e;
 }
+
+/* A favorite and an ayah with a note (native `favorite` and `note` swatches): their own colours, not bookmarks'. */
+:root {
+  --bookmark-favorite: #e08a00;
+  --highlight-favorite: #fbeacb;
+  --bookmark-note: #1f7a8c;
+  --highlight-note: #dcedef;
+}
+
+[data-theme="dark"] {
+  --bookmark-favorite: #ffb547;
+  --highlight-favorite: #3f3522;
+  --bookmark-note: #4fc3d1;
+  --highlight-note: #1f3a3e;
+}

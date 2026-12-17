@@ -1,46 +1,46 @@
 "use client";
 
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@aywabayan/ui/components/dropdown-menu";
-import {
-  BookOpen,
-  BookOpenText,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
-  Headphones,
-  List,
-  Search,
-  Settings,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import {
+  BottomToolbar,
+  ModeButton,
+  PageArrows,
+  Rails,
+  type ReaderActions,
+  SessionRow,
+  TopBar,
+  useWindowShape,
+} from "./chrome";
 import { readData } from "./data";
 import {
+  loadAutoScrollBar,
   loadAyahSheet,
+  loadDisplaySheet,
   loadIndexDrawer,
   loadListening,
+  loadMediaSession,
+  loadPlayer,
   loadPractice,
+  loadRecitationDock,
   loadSearchSheet,
+  loadSharePage,
   loadStudySheet,
   loadTafsirPage,
   loadTafsirPicker,
+  loadTajweedKey,
+  loadTextMushaf,
 } from "./features";
+import { useFollowRecitation } from "./listening/follow";
+import type { Player } from "./listening/player";
+import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, SettingsSheet, Tour, usePreferences } from "./settings";
-import { useTafsir } from "./study/choices";
+import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -52,6 +52,12 @@ const TafsirPage = dynamic(loadTafsirPage);
 const IndexDrawer = dynamic(loadIndexDrawer);
 const SearchSheet = dynamic(loadSearchSheet);
 const AyahSheet = dynamic(loadAyahSheet);
+const TextMushaf = dynamic(loadTextMushaf);
+const TajweedKey = dynamic(loadTajweedKey);
+const DisplaySheet = dynamic(loadDisplaySheet);
+const AutoScrollBar = dynamic(loadAutoScrollBar);
+const RecitationDock = dynamic(loadRecitationDock);
+const SharePage = dynamic(loadSharePage);
 
 interface Start {
   catalog: Catalog;
@@ -123,34 +129,26 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   );
 }
 
-const modes = {
-  reading: BookOpen,
-  tafsir: BookOpenText,
-  practice: GraduationCap,
-  listening: Headphones,
-};
-type Mode = keyof typeof modes;
+/**
+ * What opens over the reader. Each sheet's file says what it shows; `tajweed-key` is the palette beside the tajweed
+ * mode, `display` the «العرض» button, `share` the share button of the ayah sheet.
+ */
 type Overlay =
   | "index"
   | "search"
   | "settings"
   | "picker"
   | "tour"
-  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word };
+  | "display"
+  | "tajweed-key"
+  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word }
+  | { type: "share"; ayah: Ayah; source: ReaderPage };
 
-function useWideLandscape() {
-  const [query] = useState(() =>
-    matchMedia("(orientation: landscape) and (min-width: 900px) and (min-height: 600px)"),
-  );
-  const [wide, setWide] = useState(query.matches);
-  useEffect(() => {
-    const update = () => setWide(query.matches);
-    query.addEventListener("change", update);
-    update();
-    return () => query.removeEventListener("change", update);
-  }, [query]);
-  return wide;
-}
+/** The automatic scroll while it runs; `null` when it does not. */
+type Auto = { paused: boolean } | null;
+
+const noRecitation = () => undefined;
+const noSubscription = () => () => {};
 
 function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const t = useTranslations("Reader");
@@ -162,17 +160,46 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
-  const [mode, change] = useState<Mode>(() =>
-    navigator.onLine && recall("reader-mode") === "tafsir" ? "tafsir" : "reading",
+  const [mode, change] = useState<Mode>(() => {
+    const stored = recall("reader-mode");
+    // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
+    if (stored === "tafsir" && takeQuranOnly()) {
+      remember("reader-mode", "text");
+      return savedMode("text");
+    }
+    return savedMode(stored);
+  });
+  const [overlay, setOverlay] = useState<Overlay | undefined>(tour ? "tour" : undefined);
+  const [auto, setAuto] = useState<Auto>(null);
+  // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
+  // and the dock show the same one, and it goes on while either closes.
+  const [player, setPlayer] = useState<Player>();
+  const making = useRef<Promise<Player>>(undefined);
+  const request = useRef(0);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+  const [docked, dock] = useState(false);
+  const recitation = useSyncExternalStore(
+    player?.subscribe ?? noSubscription,
+    player?.snapshot ?? noRecitation,
+    noRecitation,
   );
-  const [overlay, open] = useState<Overlay | undefined>(tour ? "tour" : undefined);
   // The page that was open when the memorization began, until another one is turned to: no page that comes later may
   // show its words first, not even this one again.
   const [entered, enter] = useState<number>();
   const preferences = usePreferences();
-  const { prefs } = preferences;
-  const wide = useWideLandscape();
-  const spread = wide && mode === "reading" && !prefs.vertical && !zoomed;
+  const { prefs, setValue } = preferences;
+  const shape = useWindowShape();
+  const paged = showsPages(mode);
+  const vertical = prefs.vertical || auto !== null;
+  const zoomable = shape.rails && paged && !vertical;
+  const isZoomed = zoomed && zoomable;
+  const spread = shape.spread && paged && !vertical && !isZoomed;
   const step = spread ? 2 : 1;
   const firstPage = (n: number) => n - ((n - 1) % step);
   const first = firstPage(page.page);
@@ -180,51 +207,164 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const tafsir = useTafsir(catalog);
   const pending = useRef<Parameters<GoTo>>([page.page]);
   const touch = useRef({ x: 0, y: 0 });
-  const visible = mode !== "reading" || bars;
+  const visible = !paged || bars;
+  const playing = docked && recitation ? recitation.surah * 1000 + recitation.ayah : undefined;
+  // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
+  const following = useFollowRecitation({
+    recitation,
+    docked,
+    page: page.page,
+    shown: (n) => firstPage(n) === first,
+    follow: paged,
+    view: `${mode}:${step}`,
+    // The voice turns the page behind whatever is open: a note being written keeps its draft.
+    goTo: (n) => turn(n),
+  });
   const toggle = () => {
     select(undefined);
     show((value) => !value);
   };
-  const close = () => open(undefined);
-  function choose(value: Mode) {
+  // Whatever opens over the page pauses the automatic scroll; it never resumes on its own.
+  const open = (next: Overlay) => {
+    setOverlay(next);
+    setAuto((current) => current && { paused: true });
+  };
+  const close = () => setOverlay(undefined);
+  // The page reached stays; the reader's own direction comes back with the bars.
+  const endAuto = () => {
+    setAuto(null);
+    show(true);
+  };
+  // The system's media controls belong to a recitation under way, docked or on the listening screen: once it ends
+  // they let go, and cannot start the hidden player again.
+  const engaged = docked || mode === "listening";
+  useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
+  // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
+  useEffect(() => {
+    if (!player || !engaged) return;
+    let leave: (() => void) | undefined;
+    let gone = false;
+    void loadMediaSession().then((connect) => {
+      if (!gone) leave = connect(player, catalog);
+    });
+    return () => {
+      gone = true;
+      leave?.();
+    };
+  }, [player, catalog, engaged]);
+  function makePlayer() {
+    if (player) return Promise.resolve(player);
+    making.current ??= loadPlayer().then(
+      (Made) => {
+        const made = new Made(catalog, page.ayahs[0]?.surah ?? 1);
+        if (live.current) setPlayer(made);
+        return made;
+      },
+      (error) => {
+        // A chunk that did not load (offline, a new deployment) is asked for again by the next action.
+        making.current = undefined;
+        throw error;
+      },
+    );
+    return making.current;
+  }
+  /**
+   * Runs [then] once the player is made, unless the reader moved on meanwhile: a later action that waits for it, a
+   * change of mode or leaving the reader voids it, so a recitation never starts behind the memorization or after
+   * the reader is gone.
+   */
+  function withPlayer(then: (made: Player) => void) {
+    const token = ++request.current;
+    makePlayer().then(
+      (made) => {
+        if (live.current && token === request.current) then(made);
+      },
+      () => {},
+    );
+  }
+  /** Recites from [ayah], the first of the page by default, in the dock at the foot of the page. */
+  function listen(ayah = page.ayahs[0]) {
+    close();
+    if (!ayah) return;
+    // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
+    // running, the scroll would hide the dock and go on turning pages.
+    if (auto) endAuto();
+    withPlayer((made) => {
+      following.start();
+      made.playFrom(ayah.surah, ayah.ayah, ayah.page);
+      dock(true);
+    });
+  }
+  function apply(value: Mode) {
+    request.current++;
+    // Memorization ends the recitation, its timer included.
+    if (value === "practice") {
+      player?.end();
+      dock(false);
+    }
     change(value);
+    setAuto(null);
     enter(value === "practice" ? page.page : undefined);
     show(true);
     close();
-    if (value === "reading" || value === "tafsir") remember("reader-mode", value);
+    if (modes[value].saved) remember("reader-mode", value);
   }
-  const goTo: GoTo = (n, key) => {
-    if (n < 1 || n > 604) return;
-    // Two searches can address different ayahs on the same page. Only the latest request may finish.
+  function choose(value: Mode) {
+    if (value === mode) return;
+    if (value === "listening") withPlayer(() => apply(value));
+    else apply(value);
+  }
+  function leaveListening() {
+    const phase = player?.snapshot().phase;
+    if (phase === "playing" || phase === "loading") dock(true);
+    apply("reading");
+  }
+  /**
+   * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.
+   * A turn the reader asks for ([explicit]) closes what is open and selects [key]; one the recitation makes in the
+   * background leaves the sheets, their drafts and the selection as they are, and a page that fails to load leaves
+   * the reader where it is, the dock offering the way back. Resolves false when this request failed.
+   */
+  function openPage(n: number, key: number | undefined, explicit: boolean): Promise<boolean> {
+    if (n < 1 || n > 604) return Promise.resolve(true);
     const target: Parameters<GoTo> = [n, key];
     pending.current = target;
-    setError(undefined);
-    close();
-    loadPage(n).then(
+    if (explicit) {
+      setError(undefined);
+      close();
+    }
+    return loadPage(n).then(
       (next) => {
-        if (pending.current !== target) return;
+        if (pending.current !== target) return true;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
         if (location.hash !== hash) window.history.replaceState(null, "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
+        if (!explicit) return true;
         select(key);
         if (key) show(false);
+        return true;
       },
       () => {
-        if (pending.current === target) setError(target);
+        // A later request replaced this one: its own outcome is what counts.
+        if (pending.current !== target) return true;
+        if (explicit) setError(target);
+        return false;
       },
     );
-  };
+  }
+  const goTo: GoTo = (n, key) => void openPage(n, key, true);
+  const turn = (n: number) => openPage(n, undefined, false);
   useEffect(() => {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
   useEffect(() => {
-    if (overlay || mode !== "reading" || !matchMedia("(pointer:coarse)").matches) return;
+    if (overlay || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [overlay, mode]);
+  }, [overlay, paged, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
@@ -237,10 +377,12 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       )
         return;
       if (e.key === "Escape") {
-        if (mode === "practice" || mode === "listening") choose("reading");
+        if (auto) endAuto();
+        else if (mode === "listening") leaveListening();
+        else if (mode === "practice") choose("reading");
         else show(true);
       }
-      if (mode === "listening") return;
+      if (mode === "listening" || auto) return;
       if (e.key === "ArrowLeft") goTo(firstPage(pending.current[0]) + step);
       if (e.key === "ArrowRight") goTo(firstPage(pending.current[0]) - step);
       if (mode !== "practice" && e.key === "/") {
@@ -260,100 +402,80 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     page,
     topics: prefs.topics,
     selected,
+    playing,
+    tajweed: mode === "tajweed",
     highlight: library.highlight,
     onAyah,
     onWord,
     onToggle: toggle,
   };
-  if (mode === "listening") {
-    return <Listening catalog={catalog} page={page} onExit={() => choose("reading")} />;
+  if (mode === "listening" && player) {
+    return <Listening catalog={catalog} page={page} player={player} onExit={leaveListening} />;
   }
-  const ModeIcon = modes[mode];
+  const actions: ReaderActions = {
+    index: () => open("index"),
+    search: () => open("search"),
+    settings: () => open("settings"),
+    display: () => open("display"),
+    listen: () => listen(),
+    scroll: paged
+      ? () => {
+          // The automatic scroll pauses the recitation, and one asked for while the player still loads never
+          // starts (native ReaderPanels): of the two, the later action wins.
+          request.current++;
+          player?.pause();
+          setAuto({ paused: false });
+          show(false);
+        }
+      : undefined,
+    zoom: zoomable ? { zoomed: isZoomed, toggle: () => zoom(!isZoomed) } : undefined,
+    running: docked || auto !== null,
+  };
+  const modeButton = (rail: boolean) => (
+    <ModeButton
+      mode={mode}
+      rail={rail}
+      tafsirTitle={tafsir.title}
+      onChoose={choose}
+      onTajweedKey={() => open("tajweed-key")}
+      onPickTafsir={() => open("picker")}
+    />
+  );
+  const speed = prefs.autoSpeed;
+  const session = auto ? (
+    <AutoScrollBar
+      speed={speed}
+      paused={auto.paused}
+      onSlower={() => setValue("autoSpeed", Math.round(speed * 2 - 1) / 2)}
+      onFaster={() => setValue("autoSpeed", Math.round(speed * 2 + 1) / 2)}
+      onPause={() => setAuto({ paused: true })}
+      onResume={() => setAuto({ paused: false })}
+      onEnd={endAuto}
+    />
+  ) : docked && player ? (
+    <RecitationDock
+      player={player}
+      catalog={catalog}
+      page={page.page}
+      away={following.away}
+      onOpenPlayer={() => choose("listening")}
+      onReturn={following.returnTo}
+      onEnd={() => {
+        player.end();
+        dock(false);
+      }}
+    />
+  ) : null;
+  const slider = { page: page.page, catalog, goTo };
   return (
-    <div className={`reader ${prefs.black ? "black-paper" : ""}`}>
+    <div
+      className={`reader ${prefs.black ? "black-paper" : ""}`}
+      data-rails={shape.rails && mode !== "practice" ? "" : undefined}
+      data-docked={docked && !auto ? "" : undefined}
+    >
       <h1 className="sr-only">
         {t("title")} · {t("page", { page: formatNumber(page.page) })}
       </h1>
-      {mode !== "practice" && (
-        <div className="reader-top text-primary" inert={!visible}>
-          <div>
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label={t("index")}
-              onClick={() => open("index")}
-            >
-              <List />
-            </button>
-          </div>
-          <div className="flex items-center min-w-0">
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label={t(mode)}
-                className="flex min-h-11 items-center gap-2 rounded-full px-2 font-medium hover:bg-card"
-              >
-                <ModeIcon size={20} className="text-primary" />
-                {mode !== "tafsir" && t(mode)}
-                <ChevronDown size={15} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-52 p-2 rounded-2xl">
-                {(Object.keys(modes) as Mode[]).map((value) => {
-                  const Icon = modes[value];
-                  return (
-                    <DropdownMenuItem
-                      key={value}
-                      className="min-h-12 gap-3"
-                      onClick={() => choose(value)}
-                    >
-                      <Icon />
-                      {t(value)}
-                      {mode === value && <Check className="ms-auto text-primary" />}
-                    </DropdownMenuItem>
-                  );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {mode === "tafsir" && (
-              <button
-                type="button"
-                aria-label={t("book")}
-                className="max-w-[34vw] truncate min-h-11 text-primary"
-                onClick={() => open("picker")}
-              >
-                {tafsir.title}
-              </button>
-            )}
-          </div>
-          <div className="flex justify-end">
-            {mode === "reading" && !prefs.vertical && (
-              <button
-                type="button"
-                aria-label={t(zoomed ? "zoomOut" : "zoomIn")}
-                className="icon-btn hidden sm:inline-flex"
-                onClick={() => zoom(!zoomed)}
-              >
-                {zoomed ? <ZoomOut /> : <ZoomIn />}
-              </button>
-            )}
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label={t("search")}
-              onClick={() => open("search")}
-            >
-              <Search />
-            </button>
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label={t("settings")}
-              onClick={() => open("settings")}
-            >
-              <Settings />
-            </button>
-          </div>
-        </div>
-      )}
       {error ? (
         <Retry retry={() => goTo(...error)} />
       ) : mode === "practice" ? (
@@ -370,13 +492,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       ) : (
         <div
           className={
-            mode === "reading"
-              ? zoomed && !prefs.vertical
-                ? "reader-stage zoomed"
-                : "reader-stage"
-              : "flex-1 min-h-0 overflow-y-auto pt-14 pb-20"
+            showsText(mode) ? "reader-text" : isZoomed ? "reader-stage zoomed" : "reader-stage"
           }
-          key={mode === "tafsir" || (zoomed && !prefs.vertical) ? page.page : "read"}
+          key={!paged || isZoomed ? page.page : "read"}
           onTouchStart={(e) => {
             const p = e.touches[0];
             if (p) touch.current = { x: p.clientX, y: p.clientY };
@@ -388,21 +506,34 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(p.clientY - touch.current.y) * 1.4)
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
-            else if (!prefs.vertical || mode === "tafsir") goTo(first + (dx > 0 ? step : -step));
+            else if (!vertical || !paged) goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
             <TafsirPage
               selected={selected}
+              playing={playing}
+              scale={prefs.tafsirScale}
+              onScale={(next) => setValue("tafsirScale", next)}
               page={page}
               catalog={catalog}
               tafsir={tafsir}
               onAyah={onAyah}
               onPick={() => open("picker")}
             />
+          ) : mode === "text" ? (
+            <TextMushaf
+              page={page}
+              catalog={catalog}
+              selected={selected}
+              playing={playing}
+              scale={prefs.textScale}
+              onScale={(next) => setValue("textScale", next)}
+              onAyah={onAyah}
+            />
           ) : (
             <>
-              {!prefs.vertical && (
+              {!vertical && (
                 <button
                   type="button"
                   aria-label={t("bars")}
@@ -410,8 +541,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
                   onClick={toggle}
                 />
               )}
-              {prefs.vertical ? (
-                <Continuous {...mushaf} onScrollTo={goTo} />
+              {vertical ? (
+                <Continuous
+                  {...mushaf}
+                  onScrollTo={goTo}
+                  auto={auto ? { speed, paused: auto.paused } : undefined}
+                  onAutoPause={() => setAuto({ paused: true })}
+                />
               ) : spread ? (
                 <Spread {...mushaf} />
               ) : (
@@ -422,14 +558,21 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         </div>
       )}
       {mode !== "practice" && (
-        <PageSlider
-          previous={first - step}
-          next={first + step}
-          page={page.page}
-          catalog={catalog}
-          visible={visible}
-          goTo={goTo}
-        />
+        <>
+          {!auto && (
+            <PageArrows previous={first - step} next={first + step} visible={visible} goTo={goTo} />
+          )}
+          {shape.rails ? (
+            <Rails {...slider} visible={visible} actions={actions} mode={modeButton(true)} />
+          ) : (
+            <TopBar visible={visible} actions={actions} mode={modeButton(false)} />
+          )}
+          {session ? (
+            <SessionRow>{session}</SessionRow>
+          ) : (
+            !shape.rails && <BottomToolbar {...slider} visible={visible} actions={actions} />
+          )}
+        </>
       )}
       {overlay === "tour" && (
         <Tour
@@ -446,16 +589,36 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           practiceOnly={mode === "practice"}
         />
       )}
+      {overlay === "display" && (
+        <DisplaySheet
+          preferences={preferences}
+          scale={mode === "text" ? "textScale" : mode === "tafsir" ? "tafsirScale" : undefined}
+          scrolling={auto !== null}
+          endScroll={endAuto}
+          onClose={close}
+        />
+      )}
+      {overlay === "tajweed-key" && <TajweedKey onClose={close} />}
       {overlay === "index" && <IndexDrawer {...nav} />}
       {overlay === "search" && <SearchSheet {...nav} />}
       {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
       {typeof overlay === "object" &&
-        (overlay.type === "ayah" ? (
+        (overlay.type === "share" ? (
+          <SharePage
+            catalog={catalog}
+            ayah={overlay.ayah}
+            tafsir={tafsir}
+            onClose={close}
+            onBack={() => open({ type: "ayah", ayah: overlay.ayah, source: overlay.source })}
+          />
+        ) : overlay.type === "ayah" ? (
           <AyahSheet
             {...nav}
             page={overlay.source}
             ayah={overlay.ayah}
             onStudy={() => open({ ...overlay, type: "study" })}
+            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
+            onListen={mode === "practice" ? undefined : listen}
           />
         ) : (
           <StudySheet
@@ -465,86 +628,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             word={overlay.word}
             tafsir={tafsir}
             onClose={close}
+            onWordAudio={() => {
+              // The word is heard alone: a recitation still waiting for its player never starts over it.
+              request.current++;
+              player?.pause();
+            }}
           />
         ))}
-    </div>
-  );
-}
-
-function PageSlider({
-  previous,
-  next,
-  page,
-  catalog,
-  visible,
-  goTo,
-}: {
-  previous: number;
-  next: number;
-  page: number;
-  catalog: Catalog;
-  visible: boolean;
-  goTo: GoTo;
-}) {
-  const t = useTranslations("Reader");
-  const [preview, setPreview] = useState<number>();
-  const current = preview ?? page;
-  const names = catalog.surahs
-    .filter((s) => s.page <= current && (s.end ?? 604) >= current)
-    .map((s) => s.name);
-  const label = t("page", { page: formatNumber(current) });
-  return (
-    <div className="reader-bottom" inert={!visible}>
-      {preview && (
-        <div className="settles absolute bottom-full mb-3 rounded-2xl bg-card border shadow-sm px-5 py-2 text-center inset-x-0 w-fit mx-auto">
-          <p>{names.join("، ")}</p>
-          <p className="text-muted-foreground text-sm">
-            {label} ·{" "}
-            {t("juz", {
-              juz: formatNumber(catalog.juz.findLast((j) => j.page <= current)?.juz ?? 1),
-            })}
-          </p>
-        </div>
-      )}
-      <button
-        type="button"
-        className="icon-btn"
-        disabled={previous < 1}
-        aria-label={t("previous")}
-        onClick={() => goTo(previous)}
-      >
-        <ChevronLeft className="rtl:rotate-180" />
-      </button>
-      <input
-        type="range"
-        min="1"
-        max="604"
-        style={{
-          background: `linear-gradient(to left, var(--primary) ${((current - 1) / 603) * 100}%,var(--track) 0) center/100% .5rem no-repeat`,
-        }}
-        value={current}
-        aria-label={t("go")}
-        aria-valuetext={label}
-        onChange={(e) => setPreview(e.target.valueAsNumber)}
-        onPointerUp={(e) => {
-          goTo(e.currentTarget.valueAsNumber);
-          setPreview(undefined);
-        }}
-        onPointerCancel={() => setPreview(undefined)}
-        onKeyUp={(e) => {
-          goTo(e.currentTarget.valueAsNumber);
-          setPreview(undefined);
-        }}
-      />
-      <button
-        type="button"
-        className="icon-btn"
-        disabled={next > 604}
-        aria-label={t("next")}
-        onClick={() => goTo(next)}
-      >
-        <ChevronRight className="rtl:rotate-180" />
-      </button>
     </div>
   );
 }

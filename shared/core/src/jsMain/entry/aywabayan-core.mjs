@@ -6,12 +6,15 @@ import { TOTAL_AYAHS as totalAyahs, TOTAL_SURAHS as totalSurahs } from "./aywaba
 
 export {
   AyahKey,
+  ayahSpans,
   dailyPages,
   quizOrder,
   quizSimilar,
   listeningSky,
   listeningStep,
   recitationUrl,
+  recitations,
+  RecitationInfo,
   reciterIds,
   repeatStep,
   weaknessDue,
@@ -21,8 +24,13 @@ export {
   PassageIndex,
   passageDifferences,
   parseAyahKey,
+  partialDiacritics,
   SurahInfo,
   searchSurahs,
+  surahAudioUrl,
+  surahTimingKind,
+  surahTimingUrl,
+  withoutDiacritics,
 } from "./aywabayan-core-kotlin.mjs";
 
 /** Number of surahs in the Quran: 114. */

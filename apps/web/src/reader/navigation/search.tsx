@@ -8,10 +8,16 @@ import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
 import { Entry, QuarterEntry, reference, rowClass, SurahEntry, surahNames } from "./common";
 import type { NavigationProps } from "./library";
+import "./search.css";
 
 type Matches = ReturnType<typeof searchAyahs>;
 type Group = "pages" | "surahs" | "juz" | "ayahs" | "quarters";
 
+/**
+ * «البحث». On a window wide enough for two panes (an open folding phone, a tablet or a phone on its side held wide)
+ * it fills the right half, and the page stays in sight on the left under a light scrim that closes it on a click
+ * (native `search/SearchScreen.kt`); elsewhere it is a sheet over the page.
+ */
 export function SearchSheet(props: NavigationProps) {
   const t = useTranslations("Navigation");
   const [query, setQuery] = useState("");
@@ -22,48 +28,50 @@ export function SearchSheet(props: NavigationProps) {
   }, []);
   return (
     <Sheet title={t("search")} onClose={props.onClose}>
-      <form
-        className="mx-3 my-2 flex shrink-0 items-center gap-2 rounded-2xl bg-card px-3 focus-within:ring-2 focus-within:ring-ring"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (search.page) props.goTo(search.page);
-        }}
-      >
-        <Search className="size-5 text-muted-foreground" aria-hidden="true" />
-        <input
-          ref={input}
-          dir="auto"
-          type="text"
-          maxLength={512}
-          enterKeyHint="search"
-          inputMode="search"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t("hint")}
-          aria-label={t("hint")}
-          className="h-12 min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
-        />
-        {query && (
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t("clear")}
-            onClick={() => {
-              setQuery("");
-              input.current?.focus();
-            }}
-          >
-            <X aria-hidden="true" />
-          </button>
+      <div className="search-pane">
+        <form
+          className="mx-3 my-2 flex shrink-0 items-center gap-2 rounded-2xl bg-card px-3 focus-within:ring-2 focus-within:ring-ring"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (search.page) props.goTo(search.page);
+          }}
+        >
+          <Search className="size-5 text-muted-foreground" aria-hidden="true" />
+          <input
+            ref={input}
+            dir="auto"
+            type="text"
+            maxLength={512}
+            enterKeyHint="search"
+            inputMode="search"
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("hint")}
+            aria-label={t("hint")}
+            className="h-12 min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t("clear")}
+              onClick={() => {
+                setQuery("");
+                input.current?.focus();
+              }}
+            >
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </form>
+        {hasSearchTerm(search.text) && (
+          <Results key={search.text} catalog={props.catalog} goTo={props.goTo} {...search} />
         )}
-      </form>
-      {hasSearchTerm(search.text) && (
-        <Results key={search.text} catalog={props.catalog} goTo={props.goTo} {...search} />
-      )}
+      </div>
     </Sheet>
   );
 }

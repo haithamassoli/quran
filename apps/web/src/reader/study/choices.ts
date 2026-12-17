@@ -5,27 +5,50 @@ import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
 import { installedBooks } from "./downloads";
 
+/**
+ * The chosen tafsirs, in the reader's order, stored as `{ books }`. An older version also stored `only: true` for
+ * «نص القرآن», the Quran text without its tafsirs; the text mushaf has replaced it, so the reader opens such a
+ * tafsir mode as the text mushaf once ([takeQuranOnly]) and the books chosen behind it stay chosen.
+ */
 const storageKey = "aywabayan.tafsir";
-interface Selection {
-  books: number[];
-  only: boolean;
-}
 
-function restore(): Selection {
+function restore(): number[] {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (Array.isArray(saved?.books) && saved.books.every(Number.isInteger)) {
-      return { books: [...new Set<number>(saved.books)], only: saved.only === true };
+      return [...new Set<number>(saved.books)];
     }
   } catch {
     // Browsers with storage disabled still support in-session selection.
   }
-  return { books: [1], only: false };
+  return [1];
+}
+
+// Read once per visit, so that the answer stays the same however often the reader asks while it starts.
+let quranOnly: boolean | undefined;
+
+/**
+ * Whether the tafsir mode was left showing the Quran text alone, the choice the text mushaf replaced: `true` once for
+ * such a selection, which loses its `only` here, so that the reader opens the text mushaf in its place.
+ */
+export function takeQuranOnly() {
+  if (quranOnly !== undefined) return quranOnly;
+  quranOnly = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    if (saved?.only === true) {
+      quranOnly = true;
+      localStorage.setItem(storageKey, JSON.stringify({ books: restore() }));
+    }
+  } catch {
+    // Without storage there is no old choice to carry over.
+  }
+  return quranOnly;
 }
 
 export function useTafsir(catalog: Catalog) {
   const t = useTranslations("Study");
-  const [selection, setSelection] = useState<Selection>({ books: [1], only: false });
+  const [selection, setSelection] = useState([1]);
   const [installed, setInstalled] = useState<number[]>([]);
   const [storageFailed, setStorageFailed] = useState(false);
   useEffect(() => {
@@ -35,10 +58,10 @@ export function useTafsir(catalog: Catalog) {
     window.addEventListener("tafsir-change", refresh);
     return () => window.removeEventListener("tafsir-change", refresh);
   }, []);
-  function choose(books: number[], only: boolean) {
-    setSelection({ books, only });
+  function choose(books: number[]) {
+    setSelection(books);
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ books, only }));
+      localStorage.setItem(storageKey, JSON.stringify({ books }));
     } catch {
       setStorageFailed(true);
     }
@@ -51,7 +74,7 @@ export function useTafsir(catalog: Catalog) {
     { book: 0, name: t("irabAyah") },
     { book: -1, name: t("nozool") },
   ];
-  const selected = selection.books.flatMap((id) => available.filter(({ book }) => book === id));
+  const selected = selection.flatMap((id) => available.filter(({ book }) => book === id));
   const name = selected[0]?.name ?? t("picker");
   return {
     available,
@@ -59,10 +82,8 @@ export function useTafsir(catalog: Catalog) {
     choose,
     storageFailed,
     installed,
-    only: selection.only,
-    title: selection.only
-      ? t("quran")
-      : selected.length > 1
+    title:
+      selected.length > 1
         ? t("titleMore", { name, count: formatNumber(selected.length - 1) })
         : name,
   };

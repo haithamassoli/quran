@@ -1,0 +1,32 @@
+/*
+ * The tajweed mushaf (page.tsx). Sizes are in cqw of the page, like the rest of .mushaf, so the coloured letters
+ * keep their place on the line images' geometry at every width, in a spread and in a scroll.
+ */
+
+/* One ayah's glyphs: the baseline at 63 % of the line image, stretched from its left edge over its words. */
+.tajweed-run {
+  position: absolute;
+  top: calc(50% + var(--baseline));
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+  direction: rtl;
+  font-size: var(--font);
+  font-synthesis: none;
+  /* A palette entry of 0xFFFF takes the text colour: the page's ink. */
+  color: var(--ink);
+  transform: scaleX(var(--stretch));
+  transform-origin: 0 50%;
+}
+
+/* The colour key (key.tsx): a swatch per rule in the page's colours, the dark ones on a dark page. */
+.tajweed-swatch {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
+  background: var(--light);
+}
+[data-theme="dark"] .tajweed-swatch {
+  background: var(--dark);
+}
