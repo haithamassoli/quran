@@ -1,4 +1,8 @@
 import { surahTimingUrl } from "@/lib/quran";
+import { readLimited } from "../../../body";
+
+// Timings hold a few numbers per ayah, or per word: far more than any real answer, and still a bound.
+const timingLimit = 2 * 1024 * 1024;
 
 // Wahy's timings allow no other origin (reader/listening/sources.ts). Only a reciter id of the shared catalog and a
 // canonical surah number cross: the upstream address comes from the catalog, never from the request.
@@ -14,8 +18,12 @@ export async function GET(
       redirect: "error",
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
     });
-    if (result.ok && result.headers.get("content-type")?.startsWith("application/json")) {
-      return new Response(result.body, {
+    const body =
+      result.ok && result.headers.get("content-type")?.startsWith("application/json")
+        ? await readLimited(result, timingLimit)
+        : null;
+    if (body) {
+      return new Response(body, {
         headers: {
           "Content-Type": "application/json",
           // An alignment changes only when the file is re-encoded, which the catalog would follow.
