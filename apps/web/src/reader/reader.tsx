@@ -212,6 +212,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
   const pending = useRef<Parameters<GoTo>>([page.page]);
+  // The latest request is a page asked for elsewhere than the continuous view's scroll, still loading.
+  const jumping = useRef(false);
+  // The jumps that arrived, which the continuous view follows even to the page the reader already has.
+  const [jumps, setJumps] = useState(0);
   const touch = useRef({ x: 0, y: 0 });
   const visible = !paged || bars;
   const playing = docked && recitation ? recitation.surah * 1000 + recitation.ayah : undefined;
@@ -327,27 +331,35 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   }
   /**
    * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.
-   * A turn the reader asks for ([explicit]) closes what is open and selects [key]; one the recitation makes in the
-   * background leaves the sheets, their drafts and the selection as they are, and a page that fails to load leaves
-   * the reader where it is, the dock offering the way back. Resolves false when this request failed.
+   * A turn the reader asks for (`jump`) closes what is open and selects [key]; one the recitation makes in the
+   * background (`follow`) leaves the sheets, their drafts and the selection as they are, and a page that fails to load
+   * leaves the reader where it is, the dock offering the way back. The continuous view reports the page its scroll
+   * settled on (`scroll`): that page failing is the view's own to show and retry (pages.tsx `Slot`), where the reader
+   * may already have scrolled on, so it never takes the whole reader over. Resolves false when this request failed.
    */
-  function openPage(n: number, key: number | undefined, explicit: boolean): Promise<boolean> {
+  function openPage(
+    n: number,
+    key: number | undefined,
+    how: "jump" | "follow" | "scroll",
+  ): Promise<boolean> {
     if (n < 1 || n > 604) return Promise.resolve(true);
     const target: Parameters<GoTo> = [n, key];
     pending.current = target;
-    if (explicit) {
-      setError(undefined);
-      close();
-    }
+    jumping.current = how === "jump";
+    if (how !== "follow") setError(undefined);
+    // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
+    if (how === "jump") close();
     return loadPage(n).then(
       (next) => {
         if (pending.current !== target) return true;
+        jumping.current = false;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
         if (location.hash !== hash) window.history.replaceState(null, "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
-        if (!explicit) return true;
+        if (how === "follow") return true;
+        if (how === "jump") setJumps((value) => value + 1);
         select(key);
         if (key) show(false);
         return true;
@@ -355,13 +367,19 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       () => {
         // A later request replaced this one: its own outcome is what counts.
         if (pending.current !== target) return true;
-        if (explicit) setError(target);
+        jumping.current = false;
+        if (how === "jump") setError(target);
         return false;
       },
     );
   }
-  const goTo: GoTo = (n, key) => void openPage(n, key, true);
-  const turn = (n: number) => openPage(n, undefined, false);
+  const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
+  const turn = (n: number) => openPage(n, undefined, "follow");
+  // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
+  // on: the scroller goes to that page once it arrives.
+  const scrolledTo = (n: number) => {
+    if (!jumping.current) void openPage(n, undefined, "scroll");
+  };
   useEffect(() => {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
@@ -550,7 +568,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               {vertical ? (
                 <Continuous
                   {...mushaf}
-                  onScrollTo={goTo}
+                  onScrollTo={scrolledTo}
+                  jump={jumps}
                   auto={auto ? { speed, paused: auto.paused } : undefined}
                   onAutoPause={() => setAuto({ paused: true })}
                 />

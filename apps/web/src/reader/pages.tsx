@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { formatNumber } from "@/lib/format";
 import { readData } from "./data";
 import { Mushaf } from "./mushaf";
 import type { ReaderPage } from "./types";
@@ -27,26 +28,51 @@ async function prepare(page: ReaderPage) {
   return page;
 }
 
-// A short window of promises coalesces simultaneous page turns, scrolling and preload.
+/**
+ * The pages read or about to be read, most recent last. A hit moves the page to the end, so scrolling back and forth
+ * over a few pages keeps them all; a page that failed leaves at once, so the next request asks for it again. [ready]
+ * holds the same pages once they are complete, so a page coming back into view is drawn in its first frame instead
+ * of after a blank one.
+ */
 const cache = new Map<number, Promise<ReaderPage>>();
+const ready = new Map<number, ReaderPage>();
+const CACHE_SIZE = 12;
 export function loadPage(number: number) {
   const pending = cache.get(number);
-  if (pending) return pending;
+  if (pending) {
+    cache.delete(number);
+    cache.set(number, pending);
+    return pending;
+  }
   const request = readData<ReaderPage>(`page/${number}`)
     .then(prepare)
+    .then((page) => {
+      if (cache.get(number) === request) ready.set(number, page);
+      return page;
+    })
     .catch((error) => {
-      cache.delete(number);
+      if (cache.get(number) === request) cache.delete(number);
       throw error;
     });
   cache.set(number, request);
-  if (cache.size > 7) cache.delete(cache.keys().next().value ?? 0);
+  if (cache.size > CACHE_SIZE) {
+    const oldest = cache.keys().next().value ?? 0;
+    cache.delete(oldest);
+    ready.delete(oldest);
+  }
   return request;
+}
+
+/** Page [number] if it is complete already, without waiting. */
+function loadedPage(number: number) {
+  return ready.get(number);
 }
 
 export function Retry({ retry }: { retry: () => void }) {
   const t = useTranslations("Reader");
   return (
-    <div className="m-auto text-center p-6">
+    // Positioned, so that it stays above a page's full-size toggle (the continuous view's slots).
+    <div className="relative m-auto text-center p-6">
       <p role="alert" className="mb-4">
         {t("error")}
       </p>
@@ -98,6 +124,53 @@ export function Spread({ page, ...props }: PageProps & { page: ReaderPage }) {
   );
 }
 
+/**
+ * One page of the continuous view: the reader's own page when [page] is it, otherwise the page loaded here. The same
+ * component draws both, so a page stays mounted as the reader scrolls onto it or past it: no fade replayed, no masks
+ * painted again. Without [load] a page that is not loaded yet waits as its number, while the reader flings past it.
+ * [onLoaded] tells the view that the page arrived here, after a retry for instance, where the reader's own request
+ * for it failed.
+ */
+function Slot({
+  number,
+  page,
+  load,
+  onLoaded,
+  ...props
+}: PageProps & { number: number; page: ReaderPage; load: boolean; onLoaded: () => void }) {
+  const arrived = useEffectEvent(onLoaded);
+  const [loaded, set] = useState(() => (page.page === number ? page : loadedPage(number)));
+  const [failed, fail] = useState(false);
+  // Keep the reader's page once the reader moves on: the slot goes on drawing it from its own state, not from a
+  // fresh load that would show the placeholder for a frame and mount the page again.
+  if (page.page === number && loaded !== page) {
+    set(page);
+    // The reader loaded it after all: whatever failed here earlier is over.
+    if (failed) fail(false);
+  }
+  const shown = page.page === number ? page : loaded;
+  useEffect(() => {
+    if (shown || failed || !load) return;
+    let current = true;
+    loadPage(number).then(
+      (p) => {
+        if (!current) return;
+        set(p);
+        arrived();
+      },
+      () => {
+        if (current) fail(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [number, shown, failed, load]);
+  if (shown) return <Mushaf {...props} page={shown} />;
+  if (failed) return <Retry retry={() => fail(false)} />;
+  return <p className="page-placeholder">{formatNumber(number)}</p>;
+}
+
 /** At 1× the automatic scroll moves one page a minute, whatever the size of the window and the frame rate. */
 const MINUTE_MS = 60_000;
 // After a stalled frame (a busy main thread, a tab coming back) the page never jumps past a line to catch up.
@@ -115,9 +188,22 @@ export function autoScrollDistance(pageHeight: number, speed: number, elapsed: n
 const scrollKeys = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "]);
 // A tap shows or hides the bars; only a finger that moves this far drags the page.
 const DRAG_PX = 8;
+// Faster than a page in this time is a fling: the pages passed are not read, so they are not loaded either.
+const FLING_PAGE_MS = 400;
+// The speed is measured over at least this long, so one uneven frame does not make a fling.
+const SAMPLE_MS = 50;
+// The fling is over once the scroll has been slower than that for this long.
+const SETTLE_MS = 150;
 
 /**
  * Scroll through 604 fixed-size slots while keeping only the current and two adjacent pages mounted.
+ *
+ * Each mounted page is a [Slot] keyed by its number, so crossing into the next page moves the window by one slot
+ * instead of drawing all three again. A fling past many pages loads none of them: the slots show their numbers, and
+ * the page reached is reported to the reader, and loaded, once the scroll slows down. Otherwise a fling over a
+ * hundred pages would queue a hundred pages of line images ahead of the one the reader stops on. Once it settles,
+ * the page after the next one in the direction of travel is loaded in advance, so a reader's own pace never meets
+ * a page that is still loading.
  *
  * The automatic scroll moves the same scroller, one animation frame at a time, so the slots, the three mounted pages
  * and the page reported to the reader stay exactly what a reader's own scrolling gives. Its position is kept as a
@@ -129,16 +215,20 @@ const DRAG_PX = 8;
  * @param auto the automatic scroll runs at `speed` pages a minute unless `paused`; the reader shows this view
  *   whatever the direction preference while it runs.
  * @param onAutoPause the reader dragged the page while it scrolled by itself, or it reached the end.
+ * @param jump counts the pages asked for elsewhere (the slider, the index, a key): each brings the scroller to [page],
+ *   even when that is the page the reader already had while the scroll had moved on.
  */
 export function Continuous({
   page,
   onScrollTo,
+  jump,
   auto,
   onAutoPause,
   ...props
 }: PageProps & {
   page: ReaderPage;
   onScrollTo: (n: number) => void;
+  jump: number;
   auto?: { speed: number; paused: boolean };
   onAutoPause?: () => void;
 }) {
@@ -146,6 +236,24 @@ export function Continuous({
   const ref = useRef<HTMLDivElement>(null);
   const [center, set] = useState(page.page);
   const target = useRef(page.page);
+  // The page last reported to the reader, which may lag behind [target] during a fling.
+  const reported = useRef(page.page);
+  const [flinging, fling] = useState(false);
+  const sample = useRef({ top: 0, time: 0 });
+  const settle = useRef(0);
+  const direction = useRef(1);
+  useEffect(() => () => clearTimeout(settle.current), []);
+  const report = useEffectEvent((n: number) => {
+    if (n === reported.current) return;
+    reported.current = n;
+    onScrollTo(n);
+  });
+  useEffect(() => {
+    if (flinging) return;
+    report(center);
+    const ahead = center + 2 * direction.current;
+    if (ahead >= 1 && ahead <= 604) loadPage(ahead).catch(() => {});
+  }, [center, flinging]);
   const running = Boolean(auto && !auto.paused);
   // Read on every frame, so a change of pace never restarts the scroll.
   const speed = useRef(auto?.speed ?? 1);
@@ -158,17 +266,26 @@ export function Continuous({
     if (!el) return;
     const observer = new ResizeObserver(() => {
       el.scrollTop = (target.current - 1) * el.clientHeight;
+      sample.current = { top: el.scrollTop, time: performance.now() };
     });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+  const jumped = useRef(jump);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || page.page === target.current) return;
+    const asked = jump !== jumped.current;
+    jumped.current = jump;
+    // The page this view reported arrives late, the reader having scrolled on meanwhile: only a page asked for
+    // elsewhere (the slider, the index, a link) moves the scroller.
+    if (!el || page.page === target.current || (!asked && page.page === reported.current)) return;
     target.current = page.page;
+    reported.current = page.page;
     el.scrollTop = (page.page - 1) * el.clientHeight;
+    // A jump is no fling: measure the speed from here.
+    sample.current = { top: el.scrollTop, time: performance.now() };
     set(page.page);
-  }, [page.page]);
+  }, [page.page, jump]);
   useEffect(() => {
     const el = ref.current;
     if (!el || !running) return;
@@ -233,11 +350,22 @@ export function Continuous({
       ref={ref}
       onScroll={(e) => {
         const el = e.currentTarget;
+        const now = performance.now();
+        const last = sample.current;
+        if (now - last.time >= SAMPLE_MS) {
+          const moved = el.scrollTop - last.top;
+          if (moved) direction.current = Math.sign(moved);
+          sample.current = { top: el.scrollTop, time: now };
+          if (Math.abs(moved) / (now - last.time) > el.clientHeight / FLING_PAGE_MS) {
+            clearTimeout(settle.current);
+            fling(true);
+            settle.current = window.setTimeout(() => fling(false), SETTLE_MS);
+          }
+        }
         const n = Math.max(1, Math.min(604, Math.round(el.scrollTop / el.clientHeight) + 1));
         if (n !== target.current) {
           target.current = n;
           set(n);
-          onScrollTo(n);
         }
       }}
     >
@@ -256,11 +384,14 @@ export function Continuous({
               className="absolute inset-0"
               onClick={props.onToggle}
             />
-            {n === page.page ? (
-              <Mushaf page={page} {...props} />
-            ) : (
-              <Neighbour number={n} {...props} />
-            )}
+            <Slot
+              number={n}
+              page={page}
+              load={!flinging}
+              // A page the reader could not load, retried here: the reader takes it once it has come.
+              onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
+              {...props}
+            />
           </div>
         ))}
     </div>

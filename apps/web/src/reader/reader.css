@@ -320,6 +320,12 @@
 .mushaf footer {
   font-size: 3cqw;
 }
+/* A page of the continuous view passed in a fling, before it loads (pages.tsx Slot): its number, where it will be. */
+.page-placeholder {
+  color: var(--muted-foreground);
+  font-size: 1.5rem;
+  opacity: 0.6;
+}
 .page-number {
   width: 13cqw;
   height: 5.5cqw;
