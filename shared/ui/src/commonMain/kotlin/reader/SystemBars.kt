@@ -48,23 +48,38 @@ internal expect val statusBarOverCoverRails: Boolean
  * The pages keep this margin inside the pager rather than around it, so a swipe that starts there still turns the
  * page.
  *
- * The widest margin seen in this window size is kept. On an open iPhone Duo the status bar is a column at the
- * right edge and iOS counts it in the side safe area, which shrinks while [SystemBarsVisibilityEffect] hides the
- * bar: following it would move and resize both facing pages each time the bars show or hide.
+ * Where the side safe area follows the system bars ([sideInsetFollowsBars]), the widest margin seen in this window
+ * size is kept. On an open iPhone Duo the status bar is a column at the right edge and iOS counts it in the side
+ * safe area, which shrinks while [SystemBarsVisibilityEffect] hides the bar: following it would move and resize both
+ * facing pages each time the bars show or hide. The cutout's top and bottom are part of what "this window size"
+ * means, as a rotation moves the cutout between the top and the sides, so a side inset measured before a rotation is
+ * not kept after it.
+ *
+ * Android's cutout inset is the cutout alone, so it is followed as it is. Keeping the widest there would keep a stale
+ * one: after a rotation Android reports the new window size a few frames before the new insets, and the portrait
+ * page kept the landscape cutout as its margin, narrower until the next rotation.
  */
 internal val cutoutSide: Dp
     @Composable get() {
         val cutout = WindowInsets.displayCutout
+        val density = LocalDensity.current
         val direction = LocalLayoutDirection.current
-        val current =
-            with(LocalDensity.current) {
-                maxOf(cutout.getLeft(this, direction), cutout.getRight(this, direction)).toDp()
-            }
+        val current = with(density) { maxOf(cutout.getLeft(this, direction), cutout.getRight(this, direction)).toDp() }
+        if (!sideInsetFollowsBars) return current
         // A plain holder, not state: the insets it follows already recompose this getter's caller.
-        val widest = remember(LocalWindowInfo.current.containerSize) { WidestMargin() }
+        val widest =
+            remember(LocalWindowInfo.current.containerSize, cutout.getTop(density), cutout.getBottom(density)) {
+                WidestMargin()
+            }
         widest.value = maxOf(widest.value, current)
         return widest.value
     }
+
+/**
+ * The side inset of [cutoutSide] also counts a status bar that stands at the side, and shrinks while the bar is
+ * hidden: iOS on an open iPhone Duo. Android reports the display cutout alone.
+ */
+internal expect val sideInsetFollowsBars: Boolean
 
 private class WidestMargin {
     var value: Dp = 0.dp
