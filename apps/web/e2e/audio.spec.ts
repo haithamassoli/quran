@@ -70,7 +70,8 @@ async function mushaf(page: Page) {
           lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
           words: [],
           rects: [],
-          markers: [],
+          // Each ayah's medallion opens its sheet.
+          markers: ayahs.map(({ key }, i) => ({ key, line: i + 1, x: 0.5, y: 0.5 })),
           headers: [],
         },
       });
@@ -85,6 +86,27 @@ async function mushaf(page: Page) {
 }
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+/** Maher Al-Muaiqly's surah file, silent, with its ayahs starting at [starts] milliseconds. */
+async function surahFile(page: Page, starts: number[]) {
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("listening-reader", "maher-muaiqly");
+  });
+  await mushaf(page);
+  await page.route("**/api/recitation/timing/**", (route) =>
+    route.fulfill({
+      json: { ayas: starts.map((start, i) => [i + 1, start]), start: null, end: null },
+    }),
+  );
+  await page.route("https://mirrors.quranicaudio.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(8000 * 30),
+    }),
+  );
+}
 
 test("a surah-file reciter recites ayah by ayah from one file, turns the page and changes speed and voice", async ({
   page,
@@ -171,4 +193,19 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect(button(page, "استماع")).toBeVisible();
   // An ended recitation leaves the system's media controls, which could otherwise start it again unseen.
   await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe("none");
+});
+
+test("the page the recitation turns to keeps an open note and its draft", async ({ page }) => {
+  // Time enough on the first page to write a note; the third ayah is on the second page.
+  await surahFile(page, [0, 3000, 6000]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  await expect(button(page, "إنهاء التلاوة")).toBeVisible();
+  await page.locator('[data-ayah="1001"]').click();
+  await button(page, "إضافة ملاحظة").click();
+  const draft = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
+  await draft.fill("ملاحظة لم تُحفظ بعد");
+  await expect(page).toHaveURL(/#page-2$/, { timeout: 15_000 });
+  await expect(draft).toHaveValue("ملاحظة لم تُحفظ بعد");
 });

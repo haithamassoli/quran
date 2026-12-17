@@ -208,7 +208,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     page: page.page,
     shown: (n) => firstPage(n) === first,
     follow: paged,
-    goTo: (n) => goTo(n),
+    // The voice turns the page behind whatever is open: a note being written keeps its draft.
+    goTo: (n) => turn(n),
   });
   const toggle = () => {
     select(undefined);
@@ -284,13 +285,20 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     if (phase === "playing" || phase === "loading") dock(true);
     apply("reading");
   }
-  const goTo: GoTo = (n, key) => {
+  /**
+   * Shows page [n]. Only the latest request may finish: two searches can address different ayahs on the same page.
+   * A turn the reader asks for ([explicit]) closes what is open and selects [key]; one the recitation makes in the
+   * background leaves the sheets, their drafts and the selection as they are, and a page that fails to load leaves
+   * the reader where it is, the dock offering the way back.
+   */
+  function openPage(n: number, key: number | undefined, explicit: boolean) {
     if (n < 1 || n > 604) return;
-    // Two searches can address different ayahs on the same page. Only the latest request may finish.
     const target: Parameters<GoTo> = [n, key];
     pending.current = target;
-    setError(undefined);
-    close();
+    if (explicit) {
+      setError(undefined);
+      close();
+    }
     loadPage(n).then(
       (next) => {
         if (pending.current !== target) return;
@@ -299,14 +307,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
+        if (!explicit) return;
         select(key);
         if (key) show(false);
       },
       () => {
-        if (pending.current === target) setError(target);
+        if (pending.current === target && explicit) setError(target);
       },
     );
-  };
+  }
+  const goTo: GoTo = (n, key) => openPage(n, key, true);
+  const turn = (n: number) => openPage(n, undefined, false);
   useEffect(() => {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
