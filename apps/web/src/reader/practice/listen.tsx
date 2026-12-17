@@ -80,8 +80,9 @@ export function Listen({
   /** The blob URL of a downloaded ayah clip in the element, released when another replaces it. */
   const clip = useRef<string | undefined>(undefined);
   const loading = useRef<AbortController | undefined>(undefined);
-  // What the device keeps of the chosen reciter, known before «ابدأ الاستماع»: a streamed clip must start within the
-  // click, and only a downloaded one waits for the device. Only a complete download listens without the network.
+  // What the device keeps of the chosen reciter, known before «ابدأ الاستماع»: a voice with nothing kept streams
+  // within the click, as Safari requires, and only a kept one waits for the device. Only a complete download
+  // listens without the network.
   const [kept, setKept] = useState<{ reader: string; any: boolean; complete: boolean }>();
   useEffect(() => {
     let current = true;
@@ -159,7 +160,7 @@ export function Listen({
     if (reciterKind(reader) !== "surah") {
       element.ontimeupdate = null;
       const url = recitationUrl(reader, surah, item.ayah);
-      if (!device?.any) {
+      if (device && !device.any) {
         // At once, still within the click that started it: Safari refuses a later start.
         release();
         element.src = url;
@@ -167,7 +168,8 @@ export function Listen({
         return;
       }
       // A downloaded voice plays from the device, offline too, as the listening player plays it; an ayah missing
-      // from a partial download streams.
+      // from a partial download streams. Before the device has answered, the clip is looked for there too: a quick
+      // start must not stream a voice that is kept, which would fail offline.
       const controller = new AbortController();
       loading.current = controller;
       savedClip(reader, url).then(

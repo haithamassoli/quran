@@ -395,6 +395,40 @@ test("listen and repeat plays a downloaded voice from the device", async ({ page
   expect(requests).toEqual([]);
 });
 
+test("listen and repeat started before the device answers still plays the downloaded voice from it", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  // The device takes its time to say which voices it keeps.
+  await page.addInitScript(() => {
+    const has = CacheStorage.prototype.has;
+    CacheStorage.prototype.has = function (this: CacheStorage, name: string) {
+      return new Promise((resolve) => setTimeout(resolve, 3000)).then(() => has.call(this, name));
+    };
+  });
+  await trainingPage(page);
+  await page.evaluate(
+    async (bytes) => {
+      const cache = await caches.open("aywabayan-audio-v1-minshawi");
+      await cache.put(
+        "https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3",
+        new Response(new Uint8Array(bytes), { headers: { "Content-Type": "audio/wav" } }),
+      );
+    },
+    [...silentClip(800)],
+  );
+  await openTool(page, "استمع وردّد");
+  await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
+  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "ابدأ الاستماع").click();
+  await expect(button(page, "ابدأ التسميع")).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
 test("listen and repeat still says it needs the network for an interrupted download", async ({
   page,
 }) => {
