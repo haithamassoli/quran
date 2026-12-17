@@ -1,0 +1,473 @@
+# The cities offered for prayer times: GeoNames name|country code(s)|Arabic name|id (when it differs from the name).
+# build.py takes the coordinates and time zone of the most populous GeoNames city with that name in that country.
+# Keep the ids of cities already chosen by readers: they are stored in their settings.
+Amman|JO|عمّان
+Zarqa|JO|الزرقاء
+Irbid|JO|إربد
+Aqaba|JO|العقبة
+As Salt|JO|السلط|Salt
+Madaba|JO|مادبا
+Al Karak|JO|الكرك|Karak
+Mafraq|JO|المفرق
+Jerash|JO|جرش
+Ma'an|JO|معان|Maan
+Mecca|SA|مكة المكرمة
+Medina|SA|المدينة المنورة
+Riyadh|SA|الرياض
+Jeddah|SA|جدة
+Dammam|SA|الدمام
+Al Khobar|SA|الخبر|Khobar
+Ta'if|SA|الطائف|Taif
+Tabuk|SA|تبوك
+Abha|SA|أبها
+Buraydah|SA|بريدة
+Ha'il|SA|حائل|Hail
+Jizan|SA|جازان|Jazan
+Najran|SA|نجران
+Al Hufuf|SA|الهفوف|Hofuf
+Khamis Mushait|SA|خميس مشيط
+Yanbu|SA|ينبع
+Al Jubayl|SA|الجبيل|Jubail
+Al Kharj|SA|الخرج|Kharj
+Arar|SA|عرعر
+Sakakah|SA|سكاكا
+Al Bahah|SA|الباحة|Bahah
+Dubai|AE|دبي
+Abu Dhabi|AE|أبوظبي
+Sharjah|AE|الشارقة
+Al Ain City|AE|العين|AlAin
+Ajman City|AE|عجمان|Ajman
+Ras Al Khaimah City|AE|رأس الخيمة|RasAlKhaimah
+Fujairah|AE|الفجيرة
+Kuwait City|KW|الكويت|Kuwait
+Al Jahra'|KW|الجهراء|Jahra
+Doha|QA|الدوحة
+Ar Rayyan|QA|الريان|Rayyan
+Manama|BH|المنامة
+Al Muharraq|BH|المحرق|Muharraq
+Muscat|OM|مسقط
+Salalah|OM|صلالة
+Sohar|OM|صحار
+Nizwa|OM|نزوى
+Sanaa|YE|صنعاء
+Aden|YE|عدن
+Taiz|YE|تعز
+Al Hudaydah|YE|الحديدة|Hudaydah
+Al Mukalla|YE|المكلا|Mukalla
+Baghdad|IQ|بغداد
+Basrah|IQ|البصرة|Basra
+Mosul|IQ|الموصل
+Erbil|IQ|أربيل
+Najaf|IQ|النجف
+Karbala|IQ|كربلاء
+Kirkuk|IQ|كركوك
+Sulaymaniyah|IQ|السليمانية|Sulaymaniyah
+Nasiriyah|IQ|الناصرية
+Ramadi|IQ|الرمادي
+Al Fallujah|IQ|الفلوجة|Fallujah
+Al Hillah|IQ|الحلة|Hillah
+Duhok|IQ|دهوك
+Damascus|SY|دمشق
+Aleppo|SY|حلب
+Homs|SY|حمص
+Hama|SY|حماة
+Latakia|SY|اللاذقية
+Tartus|SY|طرطوس
+Deir ez-Zor|SY|دير الزور|DeirEzZor
+Ar Raqqah|SY|الرقة|Raqqa
+Idlib|SY|إدلب
+Daraa|SY|درعا
+Beirut|LB|بيروت
+Tripoli|LB|طرابلس|TripoliLebanon
+Sidon|LB|صيدا
+Tyre|LB|صور
+Zahle|LB|زحلة
+Baalbek|LB|بعلبك
+Jerusalem|PS,IL|القدس
+Gaza|PS|غزة
+Hebron|PS|الخليل
+Nablus|PS|نابلس
+Ramallah|PS|رام الله
+Jenin|PS|جنين
+Bethlehem|PS|بيت لحم
+Khan Yunis|PS|خان يونس|KhanYunis
+Rafah|PS|رفح
+Tulkarm|PS|طولكرم
+Nazareth|IL|الناصرة
+Haifa|IL|حيفا
+Acre|IL|عكا
+Umm el Fahm|IL|أم الفحم|UmmAlFahm
+Cairo|EG|القاهرة
+Alexandria|EG|الإسكندرية
+Giza|EG|الجيزة
+Shubra al Khaymah|EG|شبرا الخيمة|ShubraElKheima
+Port Said|EG|بورسعيد
+Suez|EG|السويس
+Luxor|EG|الأقصر
+Aswan|EG|أسوان
+Asyut|EG|أسيوط
+Mansoura|EG|المنصورة
+Tanta|EG|طنطا
+Zagazig|EG|الزقازيق
+Ismailia|EG|الإسماعيلية
+Al Fayyum|EG|الفيوم|Faiyum
+Minya|EG|المنيا
+Sohag|EG|سوهاج
+Qena|EG|قنا
+Damanhur|EG|دمنهور
+Hurghada|EG|الغردقة
+Sharm el-Sheikh|EG|شرم الشيخ|SharmElSheikh
+Marsa Matruh|EG|مرسى مطروح|MarsaMatruh
+Beni Suef|EG|بني سويف|BeniSuef
+Damietta|EG|دمياط
+Arish|EG|العريش
+Khartoum|SD|الخرطوم
+Omdurman|SD|أم درمان
+Port Sudan|SD|بورتسودان|PortSudan
+Kassala|SD|كسلا
+Nyala|SD|نيالا
+El Obeid|SD|الأبيض|ElObeid
+Wad Medani|SD|ود مدني|WadMadani
+El Fasher|SD|الفاشر|ElFasher
+Juba|SS|جوبا
+Tripoli|LY|طرابلس|TripoliLibya
+Benghazi|LY|بنغازي
+Misratah|LY|مصراتة|Misrata
+Sabha|LY|سبها
+Al Bayda|LY|البيضاء|BaydaLibya
+Tobruk|LY|طبرق
+Az Zawiyah|LY|الزاوية|Zawiya
+Tunis|TN|تونس
+Sfax|TN|صفاقس
+Sousse|TN|سوسة
+Kairouan|TN|القيروان
+Bizerte|TN|بنزرت
+Gabes|TN|قابس
+Gafsa|TN|قفصة
+Monastir|TN|المنستير
+Nabeul|TN|نابل
+Algiers|DZ|الجزائر
+Oran|DZ|وهران
+Constantine|DZ|قسنطينة
+Annaba|DZ|عنابة
+Blida|DZ|البليدة
+Batna City|DZ|باتنة|Batna
+Setif|DZ|سطيف
+Tlemcen|DZ|تلمسان
+Biskra|DZ|بسكرة
+Bejaia|DZ|بجاية
+Ouargla|DZ|ورقلة
+Ghardaia|DZ|غرداية
+Tamanrasset|DZ|تمنراست
+Bechar|DZ|بشار
+Djelfa|DZ|الجلفة
+Tizi Ouzou|DZ|تيزي وزو|TiziOuzou
+Chlef|DZ|الشلف
+Casablanca|MA|الدار البيضاء
+Rabat|MA|الرباط
+Fes|MA|فاس
+Marrakesh|MA|مراكش
+Tangier|MA|طنجة
+Agadir|MA|أكادير
+Meknes|MA|مكناس
+Oujda-Angad|MA|وجدة|Oujda
+Kenitra|MA|القنيطرة
+Tetouan|MA|تطوان
+Laayoune|EH,MA|العيون
+Nador|MA|الناظور
+Safi|MA|آسفي
+El Jadida|MA|الجديدة|ElJadida
+Beni Mellal|MA|بني ملال|BeniMellal
+Dakhla|EH,MA|الداخلة
+Nouakchott|MR|نواكشوط
+Nouadhibou|MR|نواذيبو
+Mogadishu|SO|مقديشو
+Hargeysa|SO|هرجيسا|Hargeisa
+Bosaso|SO|بوصاصو
+Kismayo|SO|كسمايو
+Djibouti|DJ|جيبوتي
+Moroni|KM|موروني
+Istanbul|TR|إسطنبول
+Ankara|TR|أنقرة
+Izmir|TR|إزمير
+Bursa|TR|بورصة
+Antalya|TR|أنطاليا
+Konya|TR|قونية
+Gaziantep|TR|غازي عنتاب
+Adana|TR|أضنة
+Şanlıurfa|TR|شانلي أورفا|Sanliurfa
+Diyarbakır|TR|ديار بكر|Diyarbakir
+Kayseri|TR|قيصري
+Trabzon|TR|طرابزون
+Mersin|TR|مرسين
+Antakya|TR|أنطاكيا
+Erzurum|TR|أرضروم
+Eskişehir|TR|إسكي شهير|Eskisehir
+Malatya|TR|ملطية
+Van|TR|وان
+Samsun|TR|سامسون
+Kahramanmaraş|TR|قهرمان مرعش|Kahramanmaras
+Tehran|IR|طهران
+Mashhad|IR|مشهد
+Isfahan|IR|أصفهان
+Shiraz|IR|شيراز
+Tabriz|IR|تبريز
+Qom|IR|قم
+Ahvaz|IR|الأهواز
+Kermanshah|IR|كرمانشاه
+Zahedan|IR|زاهدان
+Bandar Abbas|IR|بندر عباس|BandarAbbas
+Kabul|AF|كابل
+Kandahar|AF|قندهار
+Herat|AF|هرات
+Mazar-e Sharif|AF|مزار شريف|MazarISharif
+Jalalabad|AF|جلال آباد
+Karachi|PK|كراتشي
+Lahore|PK|لاهور
+Islamabad|PK|إسلام آباد
+Rawalpindi|PK|راولبندي
+Faisalabad|PK|فيصل آباد
+Multan|PK|ملتان
+Peshawar|PK|بيشاور
+Quetta|PK|كويتا
+Hyderabad|PK|حيدر آباد (السند)|HyderabadPakistan
+Gujranwala|PK|غوجرانوالا
+Sialkot|PK|سيالكوت
+New Delhi|IN|نيودلهي|Delhi
+Mumbai|IN|مومباي
+Hyderabad|IN|حيدر آباد|HyderabadIndia
+Kolkata|IN|كولكاتا
+Chennai|IN|تشيناي
+Bengaluru|IN|بنغالور|Bangalore
+Lucknow|IN|لكناو
+Srinagar|IN|سريناغار
+Ahmedabad|IN|أحمد آباد
+Kozhikode|IN|كاليكوت
+Aligarh|IN|عليكرة
+Dhaka|BD|دكا
+Chattogram|BD|شيتاغونغ|Chittagong
+Sylhet|BD|سيلهت
+Colombo|LK|كولومبو
+Male|MV|ماليه
+Tashkent|UZ|طشقند
+Samarkand|UZ|سمرقند
+Bukhara|UZ|بخارى
+Almaty|KZ|ألماتي
+Astana|KZ|أستانا
+Bishkek|KG|بشكيك
+Dushanbe|TJ|دوشنبه
+Ashgabat|TM|عشق آباد
+Baku|AZ|باكو
+Tbilisi|GE|تبليسي
+Moscow|RU|موسكو
+Kazan|RU|قازان
+Grozny|RU|غروزني
+Makhachkala|RU|محج قلعة
+Ufa|RU|أوفا
+Saint Petersburg|RU|سانت بطرسبرغ|SaintPetersburg
+Nalchik|RU|نالتشيك
+Derbent|RU|دربند
+Beijing|CN|بكين
+Shanghai|CN|شانغهاي
+Guangzhou|CN|قوانغتشو
+Ürümqi|CN|أورومتشي|Urumqi
+Kashgar|CN|كاشغر
+Hong Kong|HK|هونغ كونغ|HongKong
+Kuala Lumpur|MY|كوالالمبور
+Johor Bahru|MY|جوهور بارو|JohorBahru
+George Town|MY|جورج تاون (بينانغ)|Penang
+Kota Kinabalu|MY|كوتا كينابالو|KotaKinabalu
+Kuching|MY|كوتشينغ
+Jakarta|ID|جاكرتا
+Surabaya|ID|سورابايا
+Bandung|ID|باندونغ
+Medan|ID|ميدان
+Banda Aceh|ID|باندا آتشيه|BandaAceh
+Makassar|ID|ماكاسار
+Yogyakarta|ID|يوغياكارتا
+Semarang|ID|سيمارانغ
+Palembang|ID|باليمبانغ
+Denpasar|ID|دينباسار
+Singapore|SG|سنغافورة
+Bandar Seri Begawan|BN|بندر سري بكاوان|BandarSeriBegawan
+Bangkok|TH|بانكوك
+Pattani|TH|فطاني
+Manila|PH|مانيلا
+Cotabato|PH|كوتاباتو
+Zamboanga|PH|زامبوانغا
+Tokyo|JP|طوكيو
+Osaka|JP|أوساكا
+Seoul|KR|سول
+Ho Chi Minh City|VN|هو تشي منه|HoChiMinh
+Yangon|MM|يانغون
+Phnom Penh|KH|بنوم بنه|PhnomPenh
+Sydney|AU|سيدني
+Melbourne|AU|ملبورن
+Brisbane|AU|بريزبن
+Perth|AU|بيرث
+Adelaide|AU|أديلايد
+Auckland|NZ|أوكلاند
+Lagos|NG|لاغوس
+Abuja|NG|أبوجا
+Kano|NG|كانو
+Kaduna|NG|كادونا
+Sokoto|NG|سوكوتو
+Maiduguri|NG|مايدوغوري
+Ibadan|NG|إبادان
+Dakar|SN|داكار
+Touba|SN|طوبى
+Bamako|ML|باماكو
+Timbuktu|ML|تمبكتو
+Niamey|NE|نيامي
+N'Djamena|TD|إنجامينا|NDjamena
+Ouagadougou|BF|واغادوغو
+Conakry|GN|كوناكري
+Banjul|GM|بانجول
+Accra|GH|أكرا
+Kumasi|GH|كوماسي
+Abidjan|CI|أبيدجان
+Yaounde|CM|ياوندي
+Douala|CM|دوالا
+Addis Ababa|ET|أديس أبابا|AddisAbaba
+Harar|ET|هرر
+Asmara|ER|أسمرة
+Nairobi|KE|نيروبي
+Mombasa|KE|مومباسا
+Dar es Salaam|TZ|دار السلام|DarEsSalaam
+Zanzibar|TZ|زنجبار
+Kampala|UG|كمبالا
+Kigali|RW|كيغالي
+Johannesburg|ZA|جوهانسبرغ
+Cape Town|ZA|كيب تاون|CapeTown
+Durban|ZA|ديربان
+Pretoria|ZA|بريتوريا
+Maputo|MZ|مابوتو
+Freetown|SL|فريتاون
+Lome|TG|لومي
+Monrovia|LR|مونروفيا
+Kinshasa|CD|كينشاسا
+Antananarivo|MG|أنتاناناريفو
+Port Louis|MU|بورت لويس|PortLouis
+Harare|ZW|هراري
+London|GB|لندن
+Birmingham|GB|برمنغهام
+Manchester|GB|مانشستر
+Bradford|GB|برادفورد
+Leicester|GB|ليستر
+Glasgow|GB|غلاسكو
+Edinburgh|GB|إدنبرة
+Leeds|GB|ليدز
+Liverpool|GB|ليفربول
+Cardiff|GB|كارديف
+Dublin|IE|دبلن
+Paris|FR|باريس
+Marseille|FR|مرسيليا
+Lyon|FR|ليون
+Toulouse|FR|تولوز
+Lille|FR|ليل
+Nice|FR|نيس
+Strasbourg|FR|ستراسبورغ
+Bordeaux|FR|بوردو
+Nantes|FR|نانت
+Montpellier|FR|مونبلييه
+Brussels|BE|بروكسل
+Antwerpen|BE|أنتويرب|Antwerp
+Liège|BE|لييج|Liege
+Amsterdam|NL|أمستردام
+Rotterdam|NL|روتردام
+The Hague|NL|لاهاي|TheHague
+Utrecht|NL|أوترخت
+Berlin|DE|برلين
+Hamburg|DE|هامبورغ
+Munich|DE|ميونخ
+Köln|DE|كولونيا|Cologne
+Frankfurt am Main|DE|فرانكفورت|Frankfurt
+Stuttgart|DE|شتوتغارت
+Düsseldorf|DE|دوسلدورف|Dusseldorf
+Dortmund|DE|دورتموند
+Essen|DE|إيسن
+Bremen|DE|بريمن
+Hannover|DE|هانوفر
+Vienna|AT|فيينا
+Zürich|CH|زيورخ|Zurich
+Geneva|CH|جنيف
+Bern|CH|برن
+Rome|IT|روما
+Milan|IT|ميلانو
+Turin|IT|تورينو
+Naples|IT|نابولي
+Palermo|IT|باليرمو
+Madrid|ES|مدريد
+Barcelona|ES|برشلونة
+Valencia|ES|فالنسيا
+Sevilla|ES|إشبيلية|Seville
+Granada|ES|غرناطة
+Córdoba|ES|قرطبة|Cordoba
+Málaga|ES|مالقة|Malaga
+Ceuta|ES|سبتة
+Melilla|ES|مليلية
+Lisbon|PT|لشبونة
+Athens|GR|أثينا
+Stockholm|SE|ستوكهولم
+Gothenburg|SE|غوتنبرغ
+Malmö|SE|مالمو|Malmo
+Oslo|NO|أوسلو
+Copenhagen|DK|كوبنهاغن
+Helsinki|FI|هلسنكي
+Reykjavik|IS|ريكيافيك
+Warsaw|PL|وارسو
+Prague|CZ|براغ
+Budapest|HU|بودابست
+Bucharest|RO|بوخارست
+Sofia|BG|صوفيا
+Belgrade|RS|بلغراد
+Sarajevo|BA|سراييفو
+Mostar|BA|موستار
+Tuzla|BA|توزلا
+Pristina|XK|بريشتينا
+Prizren|XK|بريزرن
+Tirana|AL|تيرانا
+Skopje|MK|سكوبيه
+Nicosia|CY|نيقوسيا
+Kyiv|UA|كييف
+New York City|US|نيويورك|NewYork
+Los Angeles|US|لوس أنجلوس|LosAngeles
+Chicago|US|شيكاغو
+Houston|US|هيوستن
+Dallas|US|دالاس
+Washington|US|واشنطن
+Detroit|US|ديترويت
+Dearborn|US|ديربورن
+Philadelphia|US|فيلادلفيا
+San Francisco|US|سان فرانسيسكو|SanFrancisco
+Atlanta|US|أتلانتا
+Miami|US|ميامي
+Boston|US|بوسطن
+Seattle|US|سياتل
+Phoenix|US|فينيكس
+Minneapolis|US|مينيابوليس
+Denver|US|دنفر
+San Diego|US|سان دييغو|SanDiego
+Las Vegas|US|لاس فيغاس|LasVegas
+Orlando|US|أورلاندو
+Paterson|US|باترسون
+Toronto|CA|تورونتو
+Montreal|CA|مونتريال
+Ottawa|CA|أوتاوا
+Vancouver|CA|فانكوفر
+Calgary|CA|كالغاري
+Edmonton|CA|إدمونتون
+Mississauga|CA|ميسيساغا
+Winnipeg|CA|وينيبيغ
+Mexico City|MX|مكسيكو سيتي|MexicoCity
+São Paulo|BR|ساو باولو|SaoPaulo
+Rio de Janeiro|BR|ريو دي جانيرو|RioDeJaneiro
+Foz do Iguaçu|BR|فوز دو إيغواسو|FozDoIguacu
+Buenos Aires|AR|بوينس آيرس|BuenosAires
+Santiago|CL|سانتياغو
+Bogotá|CO|بوغوتا|Bogota
+Caracas|VE|كاراكاس
+Lima|PE|ليما
+Port of Spain|TT|بورت أوف سبين|PortOfSpain
+Georgetown|GY|جورج تاون (غيانا)|Georgetown
+Paramaribo|SR|باراماريبو

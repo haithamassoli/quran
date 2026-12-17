@@ -51,7 +51,6 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_at_prayer
 import com.haithamassoli.aywabayan.ui.resources.reminders_battery
 import com.haithamassoli.aywabayan.ui.resources.reminders_before
 import com.haithamassoli.aywabayan.ui.resources.reminders_by_prayer
-import com.haithamassoli.aywabayan.ui.resources.reminders_calculation
 import com.haithamassoli.aywabayan.ui.resources.reminders_daily
 import com.haithamassoli.aywabayan.ui.resources.reminders_default
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_focus
@@ -60,18 +59,15 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_over_silent_andr
 import com.haithamassoli.aywabayan.ui.resources.reminders_dhikr_sound
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua
 import com.haithamassoli.aywabayan.ui.resources.reminders_dua_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_estimate
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening
 import com.haithamassoli.aywabayan.ui.resources.reminders_evening_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_frequency
 import com.haithamassoli.aywabayan.ui.resources.reminders_friday
 import com.haithamassoli.aywabayan.ui.resources.reminders_friday_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_hanafi
-import com.haithamassoli.aywabayan.ui.resources.reminders_hanafi_hint
-import com.haithamassoli.aywabayan.ui.resources.reminders_iqama
+import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_alert
+import com.haithamassoli.aywabayan.ui.resources.reminders_iqama_alert_hint
 import com.haithamassoli.aywabayan.ui.resources.reminders_istighfar
 import com.haithamassoli.aywabayan.ui.resources.reminders_kinds
-import com.haithamassoli.aywabayan.ui.resources.reminders_method
 import com.haithamassoli.aywabayan.ui.resources.reminders_minutes
 import com.haithamassoli.aywabayan.ui.resources.reminders_mishary
 import com.haithamassoli.aywabayan.ui.resources.reminders_morning
@@ -102,12 +98,18 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Keep timing preferences when all prayers are off, so opting back in restores the reader's choices. */
+/**
+ * Where and how the times are calculated come first, since every other row follows them. Keep timing preferences
+ * when all prayers are off, so opting back in restores the reader's choices.
+ */
 @Composable
 internal fun PrayerSettings(
     settings: ReminderSettings,
     prayers: List<PrayerTime>,
+    open: (PrayerSheet) -> Unit,
 ) {
+    CalculationSettings(settings, prayers, open)
+    IqamaSettings(settings, open)
     SettingsCategory(stringResource(Res.string.reminders_at_prayer))
     SettingsSwitchRow(
         title = stringResource(Res.string.reminders_all),
@@ -130,36 +132,13 @@ internal fun PrayerSettings(
     Unfolding(settings.prayers.isNotEmpty(), spacing = ListItemDefaults.SegmentedGap) { PrayerTiming(settings) }
     SoundSetting(settings.prayerSound, ReminderKind.ADHAN) { Reminders.save(settings.copy(prayerSound = it)) }
     PrayerOverSilent(settings)
-    SettingsCategory(stringResource(Res.string.reminders_calculation))
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-        colors = settingsItemColors(),
-        supportingContent = {
-            Choice(
-                settings.method,
-                Reminders.methods.keys,
-                { stringResource(Reminders.methods.getValue(it)).displayDigits() },
-            ) {
-                Reminders.save(settings.copy(method = it))
-            }
-        },
-    ) {
-        Text(stringResource(Res.string.reminders_method))
-    }
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_hanafi),
-        summary = stringResource(Res.string.reminders_hanafi_hint),
-        checked = settings.hanafi,
-        onCheckedChange = { Reminders.save(settings.copy(hanafi = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-    )
-    SettingsNote(Res.string.reminders_estimate)
+    DisplaySettings(settings)
 }
 
 @Composable
 private fun PrayerTiming(settings: ReminderSettings) {
     SettingsCategory(stringResource(Res.string.reminders_timing))
-    MinuteSetting(Res.string.reminders_before, settings.beforeMinutes, first = true) {
+    MinuteSetting(Res.string.reminders_before, settings.beforeMinutes) {
         Reminders.save(settings.copy(beforeMinutes = it))
     }
     SettingsSwitchRow(
@@ -168,9 +147,13 @@ private fun PrayerTiming(settings: ReminderSettings) {
         checked = settings.wasilah,
         onCheckedChange = { Reminders.save(settings.copy(wasilah = it)) },
     )
-    MinuteSetting(Res.string.reminders_iqama, settings.iqamaMinutes, first = false) {
-        Reminders.save(settings.copy(iqamaMinutes = it))
-    }
+    SettingsSwitchRow(
+        title = stringResource(Res.string.reminders_iqama_alert),
+        summary = stringResource(Res.string.reminders_iqama_alert_hint),
+        checked = settings.iqamaAlert,
+        onCheckedChange = { Reminders.save(settings.copy(iqamaAlert = it)) },
+        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+    )
 }
 
 private const val MAX_MINUTES = 30
@@ -187,11 +170,10 @@ private val dailyLabels =
 private fun MinuteSetting(
     title: StringResource,
     value: Int,
-    first: Boolean,
     update: (Int) -> Unit,
 ) {
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = if (first) 0 else 2, count = 3),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
         colors = settingsItemColors(),
         trailingContent = {
             Choice(value, 0..MAX_MINUTES, { minutes ->

@@ -72,7 +72,7 @@ class PrayerPlannerTest {
 
     @Test
     fun scheduledAlertsHaveStableOrderAndAreNotReplayed() {
-        val plan = planner(ReminderSettings(prayers = setOf(0), beforeMinutes = 10, wasilah = true, iqamaMinutes = 20))
+        val plan = planner(ReminderSettings(prayers = setOf(0), beforeMinutes = 10, wasilah = true, iqamaAlert = true))
         val fajr =
             plan
                 .days(midnight, 1)
@@ -89,7 +89,7 @@ class PrayerPlannerTest {
 
     @Test
     fun theSoundByPrayerNamesEachPrayerAndLeavesItsCompanionsAlone() {
-        val plan = planner(ReminderSettings(prayers = (0..4).toSet(), prayerSound = BY_PRAYER, iqamaMinutes = 10))
+        val plan = planner(ReminderSettings(prayers = (0..4).toSet(), prayerSound = BY_PRAYER, iqamaAlert = true))
         val events = plan.events(midnight, 1)
         val adhans = events.filter { it.kind == ReminderKind.ADHAN }.map { it.sound }
         assertEquals(listOf("fajr", "dhuhr", "asr", "maghrib", "isha").map { "prayer_$it" }, adhans)
@@ -134,7 +134,7 @@ class PrayerPlannerTest {
 
     @Test
     fun aBoundedQueueMatchesTheFirstRequestsOfTheFullSchedule() {
-        val busy = ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaMinutes = 30)
+        val busy = ReminderSettings(prayers = (0..4).toSet(), dailyCount = 32, afterPrayer = true, iqamaAlert = true)
         for (settings in listOf(busy, ReminderSettings(friday = true))) {
             val plan = planner(settings)
             val full = plan.events(midnight, 40)
@@ -170,7 +170,7 @@ class PrayerPlannerTest {
             ReminderSettings(
                 prayers = (0..4).toSet(),
                 beforeMinutes = 10,
-                iqamaMinutes = 20,
+                iqamaAlert = true,
                 wasilah = true,
                 morning = true,
                 evening = true,
@@ -215,7 +215,7 @@ class PrayerPlannerTest {
     fun theLockScreenGetsThePrayersAheadAcrossMidnight() {
         // 16:00 in Amman: Maghrib and Isha are left today.
         val ahead = planner(ReminderSettings()).upcoming(millis("2026-12-14T13:00:00Z"), 4)
-        assertEquals("label %1\$s", ahead.city)
+        assertEquals("عمّان", ahead.city)
         assertEquals(listOf("Maghrib", "Isha", "Fajr", "Dhuhr"), ahead.prayers.map { it.name })
         // A prayer that has just begun is no longer ahead.
         val next = planner(ReminderSettings()).upcoming(ahead.prayers.first().atMillis, 1)

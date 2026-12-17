@@ -375,8 +375,8 @@ progress ring and Arabic percentage show determinate progress.
   each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
-  (city, calculation method, adhan sound, reading mode) marks the chosen item the same way: the accent's light
-  container and a check.
+  (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
+  same way: the accent's light container and a check.
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
@@ -385,13 +385,41 @@ progress ring and Arabic percentage show determinate progress.
   open their screens, «شارك التطبيق» keeps one and opens the share sheet without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
   screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
-- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The five times and next prayer use a 12-hour
-  clock with ص and م for the selected city, including tomorrow’s Fajr after Isha. The default is Amman. Change the city, calculation
-  method or Asr rule and verify that the times change and survive relaunch. Times are estimates in the city’s
-  time zone. Compare them with local timetables. No location permission is needed.
+- **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes
+  next and the five times on a 12-hour clock with ص and م for the chosen place: «الصلاة القادمة» with «بعد …»
+  (tomorrow’s Fajr after Isha), «الإقامة» between the adhan and the iqama when «العدّ التنازلي للإقامة» is on, and
+  «دخل الوقت» with «مضى …» for «مدة العرض» after a prayer when «إظهار الوقت المنقضي» is on (the default, 30 minutes).
+  The card goes by time across midnight: at 00:05 it still counts down to the iqama of an Isha at 23:55.
+  The place button on the card opens the location sheet. The default is Amman. Times are estimates in the
+  place’s time zone; compare them with local timetables. Every setting below survives relaunch.
+  - «الموقع والحساب»:
+    - «الموقع» opens a sheet: «موقع الجهاز» on top, then a search field and the cities (about 470, the chosen one
+      first). Search folds hamza, taa marbuta and alif maqsura, and matches the English name and the country
+      («london», «mecca», «الاردن»). Tapping a city saves it and closes the sheet, and cancels a device location
+      still on its way. «موقع الجهاز» asks for the approximate
+      location only (Android: coarse location; iOS: when in use, reduced accuracy), shows «جارٍ تحديد الموقع…»
+      and then the nearest city within 30 km, or «موقعي». The country, and with it «تلقائي», comes from the nearest
+      city in the phone's own time zone, so a border town keeps its country. Beyond the polar circles a day
+      without sunrise or sunset takes the times of latitude 65° on the same meridian. It refreshes itself when the app opens and the fix is
+      more than six hours old, and has a refresh button. Check refusal (the row says why; tapping it again opens
+      the system settings after a permanent refusal) and location services off («خدمة الموقع متوقفة…»).
+    - «طريقة الحساب» opens a sheet with the place’s five times on top, which follow the method being tried.
+      «تلقائي» (the default) picks the method of the place’s country and says which («حسب الموقع: …»). Below it,
+      19 methods with their region, and «مخصص», which unfolds steppers for the Fajr and Isha angles (10°–20°,
+      half a degree each). «تم» saves; dismissing the sheet saves too. Each sheet saves only what it edits.
+    - «العصر حسب المذهب الحنفي» switches the Asr rule.
+    - «ضبط المواقيت» opens a sheet with − and ＋ for each prayer (±30 minutes), the adjusted time under each name
+      and «إعادة تعيين». The row then lists the changes, «الفجر +٣، المغرب −١».
+  - «أوقات الإقامة»: «أوقات الإقامة» opens the same kind of sheet for the minutes from adhan to iqama (0–60, by
+    default 20, 15, 15, 5, 15). «إظهار وقت الإقامة» adds it in small type under each time of the card;
+    «العدّ التنازلي للإقامة» is described above.
+  - «العرض»: «إظهار الوقت المنقضي» with «مدة العرض» (10–60 minutes), «صلاة الجمعة» (on by default: Dhuhr is
+    named «الجمعة» on Fridays, in the card and in alerts) and «الثواني في العدّ التنازلي» (off by default: the
+    card counts every second instead of every minute).
   - «شكل الأرقام» below the tabs selects ١٢٣ (default) or 123 for this section and its widgets only.
     Check the timetable and tasbih after relaunch. The reader, index and bookmarks keep Arabic-Indic digits.
   - «الصلاة» selects all or individual prayers. Before, Wasilah and Iqama reminders follow those prayers.
+    «تذكير بالإقامة» alerts at each prayer’s own iqama time.
     «الأذكار والأدعية» independently enables morning, evening, after all five prayers, a daily dua, bedtime,
     Friday and 1–32 daytime alerts for the selected adhkar. All notifications start off.
   - «تجربة الإشعار» requests notification access when needed and sends a local preview. Check refusal,
@@ -415,8 +443,8 @@ progress ring and Arabic percentage show determinate progress.
       stopped, and asks for alarm access. After a refusal the switch stays off, says why and opens the settings.
       Below iOS 26 it is disabled with the reason. An adhan without an alarm arrives as an ordinary notification.
     - **iOS, adhkar:** «إظهار الأذكار أثناء التركيز» only lets them through Focus. They stay mute in silent mode.
-  - «الأدوات» › «معاينة الأدوات» displays the selected city's timetable, a working tasbih, today's dhikr
-    and today's dua without requiring notification access or a home-screen installation. Change the city and
+  - «الأدوات» › «معاينة الأدوات» displays the chosen place's timetable, a working tasbih, today's dhikr
+    and today's dua without requiring notification access or a home-screen installation. Change the place and
     toggle live updates to check the Android clock or iOS countdown. The preview stops ticking out of view.
     Press ＋ in either place. The app and home-screen counter share progress and advance to a new round on
     the tap after 33. On iOS, return to the app to see taps made in the widget.
@@ -430,7 +458,8 @@ progress ring and Arabic percentage show determinate progress.
     Activities are off.
   - «الأدوات» › «الأذونات» shows notification access even with all alerts off. Check that the status updates
     on return from system settings. Android shows battery optimization, background restrictions and exact alarm
-    access. iOS shows Background App Refresh. Location and calendar should neither appear nor be requested.
+    access. iOS shows Background App Refresh. Calendar access should neither appear nor be requested; location is
+    asked for only from «موقع الجهاز».
     «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
   - «الأدوات» explains how to add the four home-screen widgets. Verify the next prayer, daily dhikr, daily dua,

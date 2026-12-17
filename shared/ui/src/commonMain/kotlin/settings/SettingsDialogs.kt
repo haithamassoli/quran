@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.about_ayah
+import com.haithamassoli.aywabayan.ui.resources.about_cities
 import com.haithamassoli.aywabayan.ui.resources.about_mushaf
 import com.haithamassoli.aywabayan.ui.resources.about_reminder_audio
 import com.haithamassoli.aywabayan.ui.resources.about_surah
@@ -97,6 +98,7 @@ internal fun AboutContent(
             Res.string.about_ayah,
             Res.string.about_surah,
             Res.string.about_reminder_audio,
+            Res.string.about_cities,
         ).forEach { credit ->
             Text(stringResource(credit))
         }

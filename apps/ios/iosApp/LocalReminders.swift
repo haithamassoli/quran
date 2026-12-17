@@ -29,6 +29,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
             WorshipActions.refill = { await Self.shared.refresh().value }
         }
         Reminders.shared.attach(host: self, json: UserDefaults.standard.string(forKey: settingsKey) ?? "")
+        Reminders.shared.location.attach(finder: DeviceLocation.shared)
     }
 
     func save(json: String) {

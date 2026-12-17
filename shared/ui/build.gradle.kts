@@ -114,3 +114,24 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     // Labels the timing lines, so a debug number is never mistaken for a release one.
     environment("SIMCTL_CHILD_AYWABAYAN_TEST_BUILD", if (name.contains("Release")) "release" else "debug")
 }
+
+// The host tests have no Android context to open assets with, so Compose resources look them up on the classpath
+// instead: give the tests the folder the Android library packs as assets. The prayer cities are such a file.
+kotlin.sourceSets.named("androidHostTest") {
+    // The Compose plugin registers that task after this script has run.
+    resources.srcDir(provider { tasks.named("copyAndroidMainComposeResourcesToAndroidAssets") })
+}
+
+// On iOS the Compose plugin copies the resources next to one test executable only, and with the release one above
+// it picks that one. The debug executable `iosSimulatorArm64Test` runs needs them as well: the prayer cities file.
+val debugTestComposeResources =
+    tasks.register<Copy>("copyComposeResourcesForDebugTestIosSimulatorArm64") {
+        // The Compose plugin registers that task after this script has run.
+        val copied = tasks.named<Copy>("copyTestComposeResourcesForIosSimulatorArm64")
+        dependsOn(copied)
+        from(copied.map { it.destinationDir })
+        into(layout.buildDirectory.dir("bin/iosSimulatorArm64/debugTest/compose-resources"))
+    }
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    if (name == "iosSimulatorArm64Test") dependsOn(debugTestComposeResources)
+}

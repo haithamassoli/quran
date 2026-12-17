@@ -47,6 +47,10 @@
 	<string>يحفظ التطبيق صور الآيات التي تختار حفظها في مكتبة الصور، ولا يطّلع على صورك.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>يحسب التطبيق مواقيت الصلاة لموقعك التقريبي حين تختار «موقع الجهاز». لا يُرسَل موقعك إلى أي جهة.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يستخدم التسميع الميكروفون لمتابعة تلاوتك وتنبيهك إلى أخطاء الحفظ. يُعالَج الصوت على جهازك فقط.</string>
 	<key>ReminderAppGroup</key>

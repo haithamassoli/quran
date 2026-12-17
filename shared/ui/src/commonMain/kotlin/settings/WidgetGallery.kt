@@ -76,6 +76,7 @@ internal fun WidgetGallery(
     settings: ReminderSettings,
     today: ReminderDay,
     next: PrayerTime,
+    openLocation: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -84,7 +85,7 @@ internal fun WidgetGallery(
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMediumEmphasized,
             )
-            CityChoice(settings)
+            LocationButton(settings, openLocation)
         }
         WidgetFrame {
             Column(
