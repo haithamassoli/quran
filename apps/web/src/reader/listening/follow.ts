@@ -41,15 +41,17 @@ export function useFollowRecitation({
   goTo,
 }: Options) {
   const [following, setFollowing] = useState(false);
-  const latest = useRef({ following, shown, goTo, follow });
-  latest.current = { following, shown, goTo, follow };
+  const recited = docked ? recitation?.page : undefined;
+  const latest = useRef({ following, shown, goTo, follow, recited });
+  latest.current = { following, shown, goTo, follow, recited };
   // A page that did not load leaves the reader on another page than the voice: they are away from it, and the dock
-  // offers the way back, which retries the page, instead of a following that turns nothing.
+  // offers the way back, which retries the page, instead of a following that turns nothing. Unless the voice is on
+  // screen by the time the turn failed (the reader went back to it themselves): they follow it there.
   const turnTo = (n: number) =>
     void latest.current.goTo(n).then((loaded) => {
-      if (!loaded) setFollowing(false);
+      const now = latest.current;
+      if (!loaded && (now.recited === undefined || !now.shown(now.recited))) setFollowing(false);
     });
-  const recited = docked ? recitation?.page : undefined;
   const phase = recitation?.phase;
   const moved = recitation?.moved;
   const ayah = recitation && recitation.surah * 1000 + recitation.ayah;
