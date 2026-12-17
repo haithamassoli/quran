@@ -1,0 +1,112 @@
+/*
+ * Settings (SettingsSheet in settings.tsx), in Material's segmented lists as on the phones: each row its own card,
+ * 2px apart, only the outer corners of a group fully round. A group's rows come from other files too (the
+ * memorization settings, the offline download), so the cards are drawn here on whatever a group holds.
+ */
+.settings-list {
+  padding: 0 1rem 1.5rem;
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-group > *,
+.settings-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--card);
+  text-align: start;
+}
+.settings-group > :first-child {
+  border-start-start-radius: 1.25rem;
+  border-start-end-radius: 1.25rem;
+}
+.settings-group > :last-child {
+  border-end-start-radius: 1.25rem;
+  border-end-end-radius: 1.25rem;
+}
+/* A row of choices named by its title: the title over them. */
+.settings-group > .column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.625rem;
+}
+.settings-group > button {
+  transition: background-color 0.18s;
+}
+.settings-group > button:hover {
+  background: color-mix(in srgb, var(--card) 86%, var(--primary));
+}
+.settings-row small {
+  margin-top: 0.125rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/*
+ * List and detail on a wide window. The list of sections at the right, where a right-to-left reader starts; the rows
+ * of the chosen one at the left under its name, which sits level with the first section. Each pane scrolls alone.
+ */
+.settings-panes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.settings-sections,
+.settings-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 1rem 1.5rem 0.75rem;
+}
+.settings-detail {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0.75rem 1.5rem 1rem;
+}
+.settings.settings-panes .settings-detail > h3 {
+  padding-block: 1.15rem 0.75rem;
+  color: var(--foreground);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+/* Taller than a settings row, as Material's list-detail lists are: here the list is the page's main control. */
+.settings-group > .settings-section {
+  min-height: 4.25rem;
+  font-size: 1.075rem;
+  font-weight: 500;
+}
+.settings-section svg:first-child {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.settings-group > .settings-section[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.settings-section[aria-pressed="true"] svg:first-child {
+  color: inherit;
+}
+.settings-group > .settings-section:active {
+  border-radius: 1rem;
+}
+/* «حسب النظام» is the longest choice: it takes the room it needs, so no choice breaks over two lines on a phone. */
+.settings .segmented button {
+  white-space: nowrap;
+}
+.settings .segmented button:first-child {
+  flex: 1.6;
+}
