@@ -94,11 +94,13 @@ async function surahFile(page: Page, starts: number[]) {
     localStorage.setItem("listening-reader", "maher-muaiqly");
   });
   await mushaf(page);
-  await page.route("**/api/recitation/timing/**", (route) =>
-    route.fulfill({
+  const timings: string[] = [];
+  await page.route("**/api/recitation/timing/**", (route) => {
+    timings.push(route.request().url());
+    return route.fulfill({
       json: { ayas: starts.map((start, i) => [i + 1, start]), start: null, end: null },
-    }),
-  );
+    });
+  });
   await page.route("https://mirrors.quranicaudio.com/**", (route) =>
     route.fulfill({
       contentType: "audio/wav",
@@ -106,6 +108,7 @@ async function surahFile(page: Page, starts: number[]) {
       body: silentClip(8000 * 30),
     }),
   );
+  return timings;
 }
 
 test("a surah-file reciter recites ayah by ayah from one file, turns the page and changes speed and voice", async ({
@@ -208,4 +211,25 @@ test("the page the recitation turns to keeps an open note and its draft", async 
   await draft.fill("ملاحظة لم تُحفظ بعد");
   await expect(page).toHaveURL(/#page-2$/, { timeout: 15_000 });
   await expect(draft).toHaveValue("ملاحظة لم تُحفظ بعد");
+});
+
+test("a recitation asked for just before the memorization never starts behind it", async ({
+  page,
+}) => {
+  const timings = await surahFile(page, [0, 800, 1600]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await expect(button(page, "استماع")).toBeVisible();
+  // From here on the code of every feature, the player's included, arrives late.
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await button(page, "استماع").click();
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(button(page, "قائمة الحفظ")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(2000);
+  expect(timings).toEqual([]);
+  await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
 });

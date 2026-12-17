@@ -175,6 +175,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // and the dock show the same one, and it goes on while either closes.
   const [player, setPlayer] = useState<Player>();
   const making = useRef<Promise<Player>>(undefined);
+  const request = useRef(0);
+  const live = useRef(true);
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   const [docked, dock] = useState(false);
   const recitation = useSyncExternalStore(
     player?.subscribe ?? noSubscription,
@@ -245,24 +253,46 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   }, [player, catalog, engaged]);
   function makePlayer() {
     if (player) return Promise.resolve(player);
-    making.current ??= loadPlayer().then((Made) => {
-      const made = new Made(catalog, page.ayahs[0]?.surah ?? 1);
-      setPlayer(made);
-      return made;
-    });
+    making.current ??= loadPlayer().then(
+      (Made) => {
+        const made = new Made(catalog, page.ayahs[0]?.surah ?? 1);
+        if (live.current) setPlayer(made);
+        return made;
+      },
+      (error) => {
+        // A chunk that did not load (offline, a new deployment) is asked for again by the next action.
+        making.current = undefined;
+        throw error;
+      },
+    );
     return making.current;
+  }
+  /**
+   * Runs [then] once the player is made, unless the reader moved on meanwhile: a later action that waits for it, a
+   * change of mode or leaving the reader voids it, so a recitation never starts behind the memorization or after
+   * the reader is gone.
+   */
+  function withPlayer(then: (made: Player) => void) {
+    const token = ++request.current;
+    makePlayer().then(
+      (made) => {
+        if (live.current && token === request.current) then(made);
+      },
+      () => {},
+    );
   }
   /** Recites from [ayah], the first of the page by default, in the dock at the foot of the page. */
   function listen(ayah = page.ayahs[0]) {
     close();
     if (!ayah) return;
-    void makePlayer().then((made) => {
+    withPlayer((made) => {
       following.start();
       made.playFrom(ayah.surah, ayah.ayah, ayah.page);
       dock(true);
     });
   }
   function apply(value: Mode) {
+    request.current++;
     // Memorization ends the recitation, its timer included.
     if (value === "practice") {
       player?.end();
@@ -277,7 +307,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   }
   function choose(value: Mode) {
     if (value === mode) return;
-    if (value === "listening") void makePlayer().then(() => apply(value));
+    if (value === "listening") withPlayer(() => apply(value));
     else apply(value);
   }
   function leaveListening() {
