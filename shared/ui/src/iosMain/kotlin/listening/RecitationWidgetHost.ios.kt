@@ -1,9 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
-import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -33,9 +31,9 @@ internal actual fun widgetSink(): WidgetSink? {
 
         override fun showArtwork(
             surah: Int,
-            image: ImageBitmap,
+            artwork: WidgetArtwork,
         ) {
-            val png = image.encodeToPng()
+            val png = artwork.png
             host.showArtwork(surah, png.usePinned { NSData.create(it.addressOf(0), png.size.toULong()) })
         }
     }

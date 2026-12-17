@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_page_slider
@@ -61,7 +62,8 @@ internal fun PageSlider(
         onPreview(value.roundToInt())
     }
     val onValueChangeFinished = {
-        if (dragging) onPageSelected(state.value.roundToInt())
+        // The start of a jump for SliderBenchmark: from here to the target page's stackLines is lift-to-drawn.
+        if (dragging) traceSection("pageSliderLift") { onPageSelected(state.value.roundToInt()) }
         dragging = false
         onPreview(null)
     }

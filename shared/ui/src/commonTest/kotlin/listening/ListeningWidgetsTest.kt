@@ -7,11 +7,14 @@ import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.ui.pack.FakeImageBitmap
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -101,15 +104,22 @@ class ListeningWidgetsTest {
                 sink,
                 { covers.getOrPut(it) { CompletableDeferred() }.await() },
                 backgroundScope,
+                ::fakeArtwork,
+                held,
             )
+            held.release()
             runCurrent()
             assertEquals(listOf(1), sink.shown.map { it.surah }.distinct())
             controller.selectSurah(2)
             runCurrent()
             covers.getValue(1).complete(FakeImageBitmap("1"))
             runCurrent()
+            held.release()
+            runCurrent()
             assertTrue(sink.covers.isEmpty())
             covers.getValue(2).complete(FakeImageBitmap("2"))
+            runCurrent()
+            held.release()
             runCurrent()
             assertEquals(listOf(2), sink.covers)
             assertEquals(2, sink.shown.last().surah)
@@ -125,6 +135,8 @@ class ListeningWidgetsTest {
                 sink,
                 { surah -> if (fail) error("No pack") else FakeImageBitmap("$surah") },
                 backgroundScope,
+                ::fakeArtwork,
+                held,
             )
             runCurrent()
             assertTrue(sink.covers.isEmpty())
@@ -132,13 +144,67 @@ class ListeningWidgetsTest {
             controller.selectSurah(2)
             controller.selectSurah(1)
             runCurrent()
+            held.release()
+            runCurrent()
             assertEquals(listOf(1), sink.covers.takeLast(1))
         }
+
+    @Test
+    fun theCoverIsEncodedOffMainAndHandedOverBackOnIt() =
+        runTest {
+            val controller = controller()
+            ListeningWidgets(controller, sink, { FakeImageBitmap("$it") }, backgroundScope, ::fakeArtwork, held)
+            runCurrent()
+            // Drawn, then waiting for the background: nothing reached the sink yet.
+            assertEquals(1, held.waiting)
+            assertTrue(sink.covers.isEmpty())
+            held.release()
+            runCurrent()
+            assertEquals(listOf(1), sink.covers)
+            assertEquals(listOf("1"), sink.pngs.map { it.decodeToString() })
+        }
+
+    @Test
+    fun aSurahLeftWhileItsCoverWasEncodedGetsNoCover() =
+        runTest {
+            val controller = controller()
+            ListeningWidgets(controller, sink, { FakeImageBitmap("$it") }, backgroundScope, ::fakeArtwork, held)
+            runCurrent()
+            controller.selectSurah(2)
+            runCurrent()
+            held.release()
+            runCurrent()
+            assertEquals(listOf(2), sink.covers)
+            assertEquals(listOf("2"), sink.pngs.map { it.decodeToString() })
+        }
+
+    private val held = HeldDispatcher()
+}
+
+/** Encoding without Skia or android.graphics: the PNG is the cover's name. */
+private fun fakeArtwork(cover: ImageBitmap) = WidgetArtwork(cover, (cover as FakeImageBitmap).name.encodeToByteArray())
+
+/** The background the widgets encode on, which runs what it was given only when the test releases it. */
+private class HeldDispatcher : CoroutineDispatcher() {
+    private val held = mutableListOf<Runnable>()
+    val waiting get() = held.size
+
+    override fun dispatch(
+        context: CoroutineContext,
+        block: Runnable,
+    ) {
+        held += block
+    }
+
+    fun release() {
+        while (held.isNotEmpty()) held.removeAt(0).run()
+    }
 }
 
 private class TestSink : WidgetSink {
     val shown = mutableListOf<RecitationSnapshot>()
     val covers = mutableListOf<Int>()
+    val pngs = mutableListOf<ByteArray>()
 
     override fun show(snapshot: RecitationSnapshot) {
         shown += snapshot
@@ -146,9 +212,10 @@ private class TestSink : WidgetSink {
 
     override fun showArtwork(
         surah: Int,
-        image: ImageBitmap,
+        artwork: WidgetArtwork,
     ) {
         covers += surah
+        pngs += artwork.png
     }
 }
 

@@ -8,11 +8,14 @@ import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
+import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.data.mushaf.SqliteMushafRepository
 import com.haithamassoli.aywabayan.data.search.SqliteSearchRepository
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
+import com.haithamassoli.aywabayan.data.sqlite.query
 import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
+import com.haithamassoli.aywabayan.data.study.loadAyahTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -244,6 +247,32 @@ class RealPackTest {
             assertEquals(148, quarterOf(AyahKey(26, 102)))
             assertEquals(148, quarterOf(AyahKey(26, 110)))
             assertEquals(149, quarterOf(AyahKey(26, 111)))
+        }
+
+    @Test
+    fun theAyahTextsOfEverySurahOnEveryPageMatchTheColumnQuery() =
+        runBlocking<Unit> {
+            databases.core.read { connection ->
+                val spans =
+                    connection.query("SELECT surah, MIN(ayah), MAX(ayah) FROM ayah GROUP BY page, surah") {
+                        getInt(0) to getInt(1)..getInt(2)
+                    }
+                assertEquals(668, spans.size)
+                for ((surah, ayahs) in spans) {
+                    // The query loadAyahTexts used before it read a range of the primary key.
+                    val expected =
+                        connection.query(
+                            "SELECT ayah, text_uthmani, text_imlaei FROM ayah " +
+                                "WHERE surah = ? AND ayah BETWEEN ? AND ? ORDER BY ayah",
+                            {
+                                bindInt(1, surah)
+                                bindInt(2, ayahs.first)
+                                bindInt(3, ayahs.last)
+                            },
+                        ) { AyahTexts(AyahKey(surah, getInt(0)), uthmani = getText(1), imlaei = getText(2)) }
+                    assertEquals(expected, connection.loadAyahTexts(surah, ayahs), "surah $surah, ayahs $ayahs")
+                }
+            }
         }
 
     private suspend fun quarterOf(ayah: AyahKey): Int? =

@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatform
 
 /**
@@ -52,6 +55,15 @@ data class RecitationSnapshot(
  */
 enum class RecitationCommand { PLAY, PAUSE, PREVIOUS, NEXT }
 
+/**
+ * A surah's cover for the widgets, scaled and encoded off the main thread: the bitmap for a platform that draws it
+ * at once, the PNG for one that keeps it on disk (Android does both, iOS only stores it).
+ */
+internal class WidgetArtwork(
+    val image: ImageBitmap,
+    val png: ByteArray,
+)
+
 /** The platform's widgets, which draw a snapshot. Called on main. */
 internal interface WidgetSink {
     fun show(snapshot: RecitationSnapshot)
@@ -59,7 +71,7 @@ internal interface WidgetSink {
     /** The cover of [surah], drawn once per surah after [show] named it. */
     fun showArtwork(
         surah: Int,
-        image: ImageBitmap,
+        artwork: WidgetArtwork,
     )
 }
 
@@ -73,13 +85,17 @@ internal expect fun widgetFonts(): FontFamily.Resolver
  * Follows the controller for as long as the process lives, independently of any screen, and hands each change the
  * widgets show to [sink]. Downloads, the background and the speed do not reach it.
  *
- * @param cover draws a surah's cover for the widgets; see [widgetCover].
+ * @param cover draws a surah's cover, on main: see [widgetCover].
+ * @param prepare turns the cover into what the sink takes, on [background]: see [widgetArtwork]. A launch
+ *   encoded it on the main thread before: 22–29 ms on a Galaxy S23, about 15 ms on an iPhone 11.
  */
 internal class ListeningWidgets(
     controller: ListeningController,
     private val sink: WidgetSink,
     private val cover: suspend (surah: Int) -> ImageBitmap,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+    private val prepare: (ImageBitmap) -> WidgetArtwork = ::widgetArtwork,
+    private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private var drawn = 0
     private var drawing: Job? = null
@@ -106,11 +122,17 @@ internal class ListeningWidgets(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val image = attempt { cover(surah) }
-                // A late cover of a surah left meanwhile must not sit beside the next one's title.
+                val artwork =
+                    attempt {
+                        // The cover stays on main, where SurahArtworks keeps its cache.
+                        val image = cover(surah)
+                        withContext(background) { prepare(image) }
+                    }
+                // Checked back on main: a late cover of a surah left meanwhile must not sit beside the next one's
+                // title.
                 if (drawn != surah) return@launch
                 // The next change of surah, or a return to this one, tries again.
-                if (image == null) drawn = 0 else sink.showArtwork(surah, image)
+                if (artwork == null) drawn = 0 else sink.showArtwork(surah, artwork)
             }
     }
 }
@@ -119,11 +141,20 @@ internal class ListeningWidgets(
 private const val WIDGET_ARTWORK_PIXELS = 360
 
 /**
- * A surah's cover for the widgets. It starts from the size the system's media controls ask for, which [SurahArtworks]
- * keeps, so the surah is drawn once for both.
+ * A surah's cover for the widgets. It is the size the system's media controls ask for, which [SurahArtworks]
+ * keeps, so the surah is drawn once for both; [widgetArtwork] scales it down.
  */
 internal suspend fun SurahArtworks.widgetCover(surah: Int): ImageBitmap =
-    image(surah, SYSTEM_ARTWORK_PIXELS, widgetFonts()).scaled(WIDGET_ARTWORK_PIXELS)
+    image(surah, SYSTEM_ARTWORK_PIXELS, widgetFonts())
+
+/**
+ * [cover] at the widgets' size, with its PNG. Off the main thread: it only reads [cover], which the caches of
+ * [SurahArtworks] never change once drawn.
+ */
+internal fun widgetArtwork(cover: ImageBitmap): WidgetArtwork {
+    val image = cover.scaled(WIDGET_ARTWORK_PIXELS)
+    return WidgetArtwork(image, image.encodeToPng())
+}
 
 private fun ImageBitmap.scaled(side: Int): ImageBitmap =
     ImageBitmap(side, side).also {

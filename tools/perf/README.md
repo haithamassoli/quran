@@ -1,8 +1,9 @@
 # Performance measurements
 
 AGENTS.md asks for numbers behind every claim that something is faster or lighter: the same device, build
-variant, data and scenario, before and after. This folder holds what measures the iOS app on a simulator. All of
-it needs macOS with Xcode and the data pack, and none of it runs in CI.
+variant, data and scenario, before and after. This folder holds what measures the apps on phones (below,
+"Phones") and the iOS app on a simulator. All of it needs the data pack, the iOS parts macOS with Xcode, and none
+of it runs in CI.
 
 **What a simulator can measure.** It renders through the Mac's GPU, so frame times, hitches and texture uploads
 measured on it say nothing about a phone: make no frame-time claim for iOS without a physical device. Memory
@@ -11,6 +12,69 @@ sizes (bitmap bytes, the app's physical footprint) and CPU timings compared on t
 **Protocol.** Run "before" on the base branch and "after" on yours, with the same simulator model, pack and
 commands, three times each, on a quiet Mac; report the median and the spread of both. Say "simulator" next to
 every number.
+
+## Phones
+
+Frame times, hitches and startup are measured on physical phones only, a release build on each, with the real
+data pack. Use phones set aside for it, not someone's daily phone, and leave their settings alone.
+
+**Conditions.** Write down with every result: the phone, its OS, battery level and temperature, whether it is
+charging, and its thermal status (`adb shell dumpsys battery`, `adb shell dumpsys thermalservice`). Run before and
+after in the same session, on the same phone and in the same conditions, and report the median and the spread of
+both. On Android, also check the display's refresh rate in the traces: a phone with an adaptive rate may run one
+session at 60 Hz and the next at 120 Hz, which changes late frames and overruns but not the frame CPU time. The
+frame timeline gives it per frame:
+
+```sql
+SELECT dur / 1e6 AS frame_ms, count(*) FROM expected_frame_timeline_slice GROUP BY 1
+```
+
+### Android: Macrobenchmark
+
+`android-bench.sh` builds `benchmarkRelease` (R8, baseline profile) as the separate `.perf` app, so a store copy
+on the phone is left alone, runs the Macrobenchmarks of `apps/benchmark` on it and prints a summary. Each test
+keeps its Perfetto traces in the output folder; open them in [ui.perfetto.dev](https://ui.perfetto.dev) or query
+them with Perfetto's trace processor.
+
+```sh
+ANDROID_SERIAL=<serial> sh tools/perf/android-bench.sh <out dir> SliderBenchmark 'PagerBenchmark#fastFling'
+ANDROID_SERIAL=<serial> sh tools/perf/android-bench.sh <out dir> StartupBenchmark
+```
+
+- 10 iterations per test, the default, for a result you report; `PERF_ITERATIONS=3` checks that a scenario still
+  runs.
+- `FrameTimingMetric` gives frame CPU time and overrun; the trace-section metrics give the time spent in a
+  section of the trace, Compose's own or one the app marks with `traceSection` (`designsystem/Performance.kt`).
+  `SliderBenchmark` reports `TextAnnotatedStringNode:measure`, Compose's text layout, most of it the slider's
+  preview card. The traces also mark each lift of the slider with `pageSliderLift`; lift-to-drawn is from that
+  section to the start of the first `stackLines` after it, when the last line of the page jumped to is decoded.
+- Startup: `StartupBenchmark` gives time to initial and to full display of cold starts. For warm and hot starts,
+  after the benchmark left the `.perf` app installed, go home and run `adb shell am start -W -n
+  com.haithamassoli.aywabayan.perf/com.haithamassoli.aywabayan.MainActivity` five to ten times (`-f 0x10008000`
+  for a warm start, which recreates the activity); `LaunchState` says which one the system saw.
+
+### iOS: Instruments
+
+Install the Release configuration, signed, with the pack (`QURAN_PACK_DIR`) on the phone; Instruments attaches
+only to an app it may debug, which a development-signed build is.
+
+- **Launch.** `xcrun xctrace record --template 'App Launch' --device <device> --time-limit 5s --output
+  <out dir>/launch1.trace --launch -- com.haithamassoli.aywabayan`, three launches. Export the tables you need
+  with `xcrun xctrace export --input <trace> --toc`, then `--xpath` on a table of the table of contents (for
+  example `life-cycle-period`, `time-profile` or `FsSyscall`).
+- **Hitches.** `ios-hitches.sh` records the Animation Hitches template, attached to the running app, while it
+  scrubs the page slider in three drags (as `SliderBenchmark` does) or swipes 20 pages, three runs by default:
+
+  ```sh
+  sh tools/perf/ios-hitches.sh <device> <out dir> scrub
+  sh tools/perf/ios-hitches.sh <device> <out dir> swipe
+  ```
+
+  `<device>` is the phone as `xcrun devicectl list devices` names it. The script finds the app's process from
+  its bundle id (`ios-hitches.py pid`), so nothing about one phone is written in it. The gesture coordinates
+  default to an iPhone 11's screen in points; on another phone set `CENTRE`, `SLIDER_X`, `SLIDER_Y` and `SWIPE`
+  (`sh tools/perf/ios-hitches.sh` lists them). Each run ends with a line `PERF hitches run=scrub1 hitches=…
+  totalMs=… maxMs=…`, and for a scrub the page the slider ended on, which should be the same in every run.
 
 ## Simulator
 

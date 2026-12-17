@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.haithamassoli.aywabayan.core.practice.quizSimilar
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -216,7 +215,7 @@ private fun questionPartner(
     val kind = deck.request.kind
     val partner by produceState<SearchableAyah?>(null, deck, index) {
         if (kind == DrillKind.SIMILAR) {
-            value = withContext(Dispatchers.Default) { deck.rows.getOrNull(quizSimilar(deck.texts, index)) }
+            value = withContext(Dispatchers.Default) { deck.rows.getOrNull(deck.partners.of(index)) }
         }
     }
     return when (kind) {

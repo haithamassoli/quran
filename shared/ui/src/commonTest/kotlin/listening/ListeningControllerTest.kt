@@ -322,6 +322,8 @@ internal class TestLibrary : ListeningLibrary {
 
     override suspend fun downloaded(reciter: String) = 0
 
+    override suspend fun reciterFolders() = emptySet<String>()
+
     override suspend fun remove(reciter: String) = Unit
 
     override suspend fun download(

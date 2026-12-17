@@ -6,9 +6,11 @@ import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.mp.KoinPlatform
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
@@ -539,7 +541,12 @@ private class NowPlayingArtwork(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val png = attempt { artworks.image(surah, SYSTEM_ARTWORK_PIXELS, fonts).encodeToPng() }
+                val png =
+                    attempt {
+                        // Drawn on main, where SurahArtworks keeps its cache; the 720 px PNG is encoded off it.
+                        val image = artworks.image(surah, SYSTEM_ARTWORK_PIXELS, fonts)
+                        withContext(Dispatchers.Default) { image.encodeToPng() }
+                    }
                 val image =
                     png?.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
                 if (this@NowPlayingArtwork.surah != surah) return@launch
