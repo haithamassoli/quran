@@ -88,7 +88,7 @@ function DownloadRow({
   const [confirm, setConfirm] = useState(false);
   const total = catalog.surahs.reduce((sum, s) => sum + s.count, 0);
   const count = job?.count ?? 0;
-  const complete = count >= total;
+  const complete = count >= total && Boolean(job?.ready);
   const running = job?.stage === "saving" || job?.stage === "preparing";
   const busy = running || job?.stage === "removing";
   const size = (bytes: number, short = false) => {

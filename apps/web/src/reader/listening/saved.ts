@@ -1,15 +1,8 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { ensureOfflineReader } from "../offline";
+import { ensureOfflineReader, hasOfflineReader } from "../offline";
 import { createStore } from "../store";
 import type { Catalog } from "../types";
-import {
-  downloadAudio,
-  downloadedReciters,
-  reciterKind,
-  removeAudio,
-  savedCount,
-  storageRoom,
-} from "./audio";
+import { downloadAudio, downloadedReciters, removeAudio, savedCount, storageRoom } from "./audio";
 import { listReciters } from "./reciters";
 
 /**
@@ -19,6 +12,11 @@ import { listReciters } from "./reciters";
 export interface Transfer {
   /** Ayahs on the device, whatever the reciter's kind. */
   count: number;
+  /**
+   * The reader itself opens offline too (offline.tsx): a complete download without it is finished by «استكمال
+   * التنزيل», which only prepares the reader.
+   */
+  ready?: boolean;
   stage: "idle" | "saving" | "preparing" | "failed" | "full" | "unsupported" | "removing";
   controller?: AbortController;
   /** For `full`: bytes the download still needs, and those the browser has left. */
@@ -26,6 +24,7 @@ export interface Transfer {
   room?: number;
 }
 
+const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0);
 const jobs = createStore<Record<string, Transfer>>({});
 let counted: Promise<void> | undefined;
 
@@ -37,7 +36,8 @@ async function refresh(reader: string, catalog: Catalog, stage: Transfer["stage"
   const before = jobs.snapshot()[reader];
   try {
     const count = await savedCount(reader, catalog);
-    if (jobs.snapshot()[reader] === before) update(reader, { count, stage });
+    const ready = count >= totalAyahs(catalog) && (await hasOfflineReader().catch(() => false));
+    if (jobs.snapshot()[reader] === before) update(reader, { count, stage, ready });
   } catch {
     update(reader, { count: 0, stage: "unsupported" });
   }
@@ -62,8 +62,6 @@ function countAll(catalog: Catalog) {
   })();
   return counted;
 }
-
-const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0);
 
 /** Starts or resumes a download after checking that the browser has room for what is left of it. */
 export async function save(reader: string, bytes: number, catalog: Catalog) {
@@ -123,8 +121,6 @@ export function voiceSource(transfer: Transfer | undefined, catalog: Catalog) {
   const count = transfer?.count ?? 0;
   if (transfer?.stage === "saving" || transfer?.stage === "preparing")
     return { kind: "downloading" as const, percent: Math.floor((count * 100) / total) };
-  if (count >= total) return { kind: "offline" as const };
+  if (count >= total && transfer?.ready) return { kind: "offline" as const };
   return { kind: "streaming" as const };
 }
-
-export { reciterKind };
