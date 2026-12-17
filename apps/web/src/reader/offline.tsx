@@ -11,8 +11,18 @@ type State = "idle" | "installed" | "failed" | number;
 const { subscribe, snapshot, update } = createStore<State>("idle");
 let controller: AbortController | undefined;
 
-// Keep the download alive when the sheet closes. The shell is written last as the completion flag.
-// One response per page avoids making the server handle more than nine thousand tiny image requests.
+/**
+ * What the kept shell can do offline. The shell is written last, marked with this version, as the completion flag;
+ * a shell kept by an older version reads as unfinished. Raise it when the reader gains what an older download
+ * cannot serve offline (a new kind of voice, a new feature's code): «تنزيل» then fetches the shell and the feature
+ * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
+ * its name, which public/reader-sw.js shares, so the older shell still opens offline meanwhile.
+ */
+const shellVersion = "2";
+const shellMark = "X-Aywabayan-Shell";
+
+// Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
+// nine thousand tiny image requests.
 let installation: Promise<void> | undefined;
 function install() {
   installation ??= installReader().finally(() => {
@@ -21,19 +31,29 @@ function install() {
   return installation;
 }
 
+/** Whether the reader opens offline, in this version's shell. */
+async function shellReady() {
+  const saved = await caches.match("/", { cacheName, ignoreVary: true });
+  return saved?.headers.get(shellMark) === shellVersion;
+}
+
 // A saved recitation must also be reachable on a fresh offline launch. Share the reader's
 // installation and cancellation controls instead of starting a second pack download.
 export async function hasOfflineReader() {
-  return (
-    process.env.NODE_ENV !== "production" ||
-    Boolean(await caches.match("/", { cacheName, ignoreVary: true }))
-  );
+  return process.env.NODE_ENV !== "production" || (await shellReady());
 }
 
 export async function ensureOfflineReader() {
   if (await hasOfflineReader()) return;
   await install();
   if (!(await hasOfflineReader())) throw new Error("Missing reader");
+}
+
+/** Calls [listener] each time the reader download is finished, removed or failed. */
+export function watchOfflineReader(listener: () => void) {
+  return subscribe(() => {
+    if (typeof snapshot() !== "number") listener();
+  });
 }
 
 async function installReader() {
@@ -83,7 +103,12 @@ async function installReader() {
     await navigator.serviceWorker.register("/reader-sw.js", { updateViaCache: "none" });
     await navigator.serviceWorker.ready;
     signal.throwIfAborted();
-    await cache.put("/", shell);
+    const headers = new Headers(shell.headers);
+    headers.set(shellMark, shellVersion);
+    await cache.put(
+      "/",
+      new Response(shell.body, { status: shell.status, statusText: shell.statusText, headers }),
+    );
     update("installed");
   } catch {
     if (signal.aborted) await remove();
@@ -117,9 +142,9 @@ export function Offline() {
     process.env.NODE_ENV === "production";
   useEffect(() => {
     if (!supported) return;
-    caches.match("/", { cacheName, ignoreVary: true }).then(
-      (saved) => {
-        if (saved && snapshot() === "idle") update("installed");
+    shellReady().then(
+      (ready) => {
+        if (ready && snapshot() === "idle") update("installed");
       },
       () => update("failed"),
     );

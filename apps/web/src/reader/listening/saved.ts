@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { ensureOfflineReader, hasOfflineReader } from "../offline";
+import { ensureOfflineReader, hasOfflineReader, watchOfflineReader } from "../offline";
 import { createStore } from "../store";
 import type { Catalog } from "../types";
 import { downloadAudio, downloadedReciters, removeAudio, savedCount, storageRoom } from "./audio";
@@ -43,9 +43,28 @@ async function refresh(reader: string, catalog: Catalog, stage: Transfer["stage"
   }
 }
 
+/**
+ * Says again which complete downloads play offline, after the reader's own download finished or was removed: a
+ * reciter is never offered as offline when the reader itself would not open.
+ */
+async function recheckReady(catalog: Catalog) {
+  const ready = await hasOfflineReader().catch(() => false);
+  const all = jobs.snapshot();
+  const next = { ...all };
+  let changed = false;
+  for (const [id, job] of Object.entries(all)) {
+    const value = ready && job.count >= totalAyahs(catalog);
+    if (Boolean(job.ready) === value) continue;
+    next[id] = { ...job, ready: value };
+    changed = true;
+  }
+  if (changed) jobs.update(next);
+}
+
 /** Counts every reciter once: those without a cache of their own have nothing yet. */
 function countAll(catalog: Catalog) {
   counted ??= (async () => {
+    watchOfflineReader(() => void recheckReady(catalog));
     let present: Set<string>;
     try {
       present = new Set(await downloadedReciters());
