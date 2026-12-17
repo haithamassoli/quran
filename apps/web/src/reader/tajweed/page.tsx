@@ -7,10 +7,19 @@
  * Until a page's font is ready, and for good when it fails, the ordinary page shows, with a thin bar while it
  * loads and a message with «إعادة المحاولة» and a close button when it fails. A browser without COLRv1 colour
  * fonts keeps the ordinary page and says so once.
+ *
+ * The mushaf loads this module only in the tajweed mode (`TajweedPage`, features.ts): an ordinary page neither
+ * carries the font code nor watches the theme.
  */
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type { ReaderPage } from "../types";
 import {
   type ColouredPage,
@@ -98,7 +107,7 @@ function useFirstHolder(active: boolean) {
   );
 }
 
-export interface Tajweed {
+interface Tajweed {
   /** The font and, per line, its runs and their widths; absent while the ordinary page shows. */
   page?: ColouredPage;
   lines?: TajweedRun[][];
@@ -109,7 +118,7 @@ export interface Tajweed {
 }
 
 /** Loads `page` in the tajweed colours of the current theme while `on`, and its neighbours after it. */
-export function useTajweed(page: ReaderPage, on: boolean): Tajweed {
+function useTajweed(page: ReaderPage, on: boolean): Tajweed {
   const theme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => "");
   const [attempt, setAttempt] = useState(0);
   const [dismissed, setDismissed] = useState("");
@@ -177,7 +186,7 @@ export function useTajweed(page: ReaderPage, on: boolean): Tajweed {
 }
 
 /** The coloured runs of one line, each stretched over its ayah's words like the native `TajweedRun`. */
-export function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajweed }) {
+function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajweed }) {
   const { page, lines } = tajweed;
   if (!page || !lines) return null;
   return (lines[index] ?? []).map((run, i) => (
@@ -202,11 +211,10 @@ export function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajwee
 }
 
 /** Whether line `index` (0-based) is drawn in colour, in place of its line image. */
-export const coloured = (tajweed: Tajweed, index: number) =>
-  Boolean(tajweed.lines?.[index]?.length);
+const coloured = (tajweed: Tajweed, index: number) => Boolean(tajweed.lines?.[index]?.length);
 
 /** The bar while a page's colours load, or the message when they could not be, over the foot of the page. */
-export function TajweedStatus({ tajweed }: { tajweed: Tajweed }) {
+function TajweedStatus({ tajweed }: { tajweed: Tajweed }) {
   const t = useTranslations("Tajweed");
   const close = useTranslations("Reader")("close");
   const { status } = tajweed;
@@ -226,4 +234,28 @@ export function TajweedStatus({ tajweed }: { tajweed: Tajweed }) {
       </button>
     </div>
   );
+}
+
+/** What the mushaf draws of the tajweed mode on a page. */
+export interface TajweedView {
+  /** The coloured runs of line `index` (0-based), or nothing where the line image stays. */
+  line: (index: number) => ReactNode;
+  /** The bar while the colours load, or the message when they could not be. */
+  status: ReactNode;
+}
+
+/** Loads `page`'s tajweed colours and hands the mushaf's drawing ([children]) what to draw with them. */
+export function TajweedPage({
+  page,
+  children,
+}: {
+  page: ReaderPage;
+  children: (view: TajweedView) => ReactNode;
+}) {
+  const tajweed = useTajweed(page, true);
+  return children({
+    line: (index) =>
+      coloured(tajweed, index) ? <TajweedLine index={index} tajweed={tajweed} /> : undefined,
+    status: <TajweedStatus tajweed={tajweed} />,
+  });
 }

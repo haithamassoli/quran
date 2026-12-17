@@ -16,6 +16,7 @@ export const loadPlayer = () => import("./listening/player").then((m) => m.Playe
 export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
   import("./listening/media").then((m) => m.connectMediaSession);
+export const loadTajweedPage = () => import("./tajweed/page").then((m) => m.TajweedPage);
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
@@ -35,4 +36,5 @@ export const allFeatures = [
   loadPlayer,
   loadSharePage,
   loadMediaSession,
+  loadTajweedPage,
 ];

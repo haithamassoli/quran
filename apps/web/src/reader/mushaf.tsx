@@ -1,10 +1,14 @@
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { type CSSProperties, lazy, Suspense, useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
+import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
 import { SavedSymbol } from "./navigation/marks";
-import { coloured, TajweedLine, TajweedStatus, useTajweed } from "./tajweed/page";
+import type { TajweedView } from "./tajweed/page";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
+
+// The tajweed colours, their fonts and the theme they follow load with the mode, not with every page.
+const TajweedPage = lazy(() => loadTajweedPage().then((TajweedPage) => ({ default: TajweedPage })));
 
 interface Props {
   page: ReaderPage;
@@ -32,19 +36,31 @@ function span(left: number, right: number): CSSProperties {
   return { insetInlineEnd: `${left * 100}%`, width: `${(right - left) * 100}%` };
 }
 
-export function Mushaf({
+export function Mushaf(props: Props) {
+  const { page, tajweed, practice } = props;
+  if (!tajweed || practice) return <MushafPage {...props} />;
+  // The plain page holds the place while the tajweed code arrives (at once once it has been loaded), then each
+  // line takes its colours as its font is ready.
+  return (
+    <Suspense fallback={<MushafPage {...props} />}>
+      <TajweedPage page={page}>{(view) => <MushafPage {...props} colours={view} />}</TajweedPage>
+    </Suspense>
+  );
+}
+
+function MushafPage({
   page,
   catalog,
   topics,
   selected,
   playing,
-  tajweed: tajweedMode,
   highlight,
   onAyah,
   onWord,
   onToggle,
   practice,
-}: Props) {
+  colours,
+}: Props & { colours?: TajweedView }) {
   const t = useTranslations("Reader");
   const timer = useRef<number>(0);
   const held = useRef(false);
@@ -53,7 +69,6 @@ export function Mushaf({
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
   );
   const ayahs = new Map(page.ayahs.map((a) => [a.key, a]));
-  const tajweed = useTajweed(page, Boolean(tajweedMode) && !practice);
   const quarter = catalog.quarters.find((q) => q.page === page.page);
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
   const pageLabel = t("page", { page: formatNumber(page.page) });
@@ -111,11 +126,8 @@ export function Mushaf({
                   style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
                 />
               )}
-              {coloured(tajweed, line - 1) ? (
-                <TajweedLine index={line - 1} tajweed={tajweed} />
-              ) : (
-                !empty && (!practice || !words.length) && <span className="ink" style={mask} />
-              )}
+              {colours?.line(line - 1) ??
+                (!empty && (!practice || !words.length) && <span className="ink" style={mask} />)}
               {words.map((word, i) => {
                 const ayah = ayahs.get(word.surah * 1000 + word.ayah);
                 const look = practice?.(word);
@@ -228,7 +240,7 @@ export function Mushaf({
           );
         })}
       </div>
-      <TajweedStatus tajweed={tajweed} />
+      {colours?.status}
       <footer className={`flex gap-3 items-center ${page.page % 2 ? "" : "flex-row-reverse"}`}>
         <span className="page-number">{formatNumber(page.page)}</span>
         <span>{quarter?.name}</span>
