@@ -27,7 +27,12 @@ export function AyahStepper({ label, value, count, change }: Props) {
       <span className="flex-1" id={id}>
         {label}
       </span>
-      <RepeatingStep label={t("previousAyah")} enabled={value > 1} step={() => change(value - 1)}>
+      {/* Each end names itself: two steppers sit one over the other, and their buttons must not share a name. */}
+      <RepeatingStep
+        label={t("previousAyah", { end: label })}
+        enabled={value > 1}
+        step={() => change(value - 1)}
+      >
         <Minus aria-hidden="true" />
       </RepeatingStep>
       <output
@@ -37,7 +42,11 @@ export function AyahStepper({ label, value, count, change }: Props) {
       >
         {formatNumber(value)}
       </output>
-      <RepeatingStep label={t("nextAyah")} enabled={value < count} step={() => change(value + 1)}>
+      <RepeatingStep
+        label={t("nextAyah", { end: label })}
+        enabled={value < count}
+        step={() => change(value + 1)}
+      >
         <Plus aria-hidden="true" />
       </RepeatingStep>
     </div>

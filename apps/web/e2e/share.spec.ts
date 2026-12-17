@@ -71,8 +71,9 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   await expect(button(page, "مشاركة آية واحدة")).toBeVisible();
 
   await button(page, "نص").click();
-  await page.getByRole("button", { name: "الآية التالية" }).last().click();
-  await page.getByRole("button", { name: "الآية التالية" }).last().click();
+  await button(page, "إلى: الآية التالية").click();
+  await button(page, "إلى: الآية التالية").click();
+  await expect(button(page, "من: الآية السابقة")).toBeDisabled();
   await expect(button(page, "مشاركة ٣ آيات")).toBeEnabled();
   // The radio itself is hidden in its row: the row is what the reader taps.
   await sheet.getByText("بلا تشكيل", { exact: true }).click();
