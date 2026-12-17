@@ -13,7 +13,8 @@ import { Panel, type Segment, segments } from "./panel";
 export { TafsirPage } from "./library";
 export { TafsirPicker } from "./picker";
 
-function AudioButton({ word }: { word: Word }) {
+/** A word's own recording. [onPlay] runs first, so the reader's recitation does not talk over it. */
+function AudioButton({ word, onPlay }: { word: Word; onPlay?: () => void }) {
   const t = useTranslations("Study");
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -35,6 +36,7 @@ function AudioButton({ word }: { word: Word }) {
     if (playing) audio.pause();
     else {
       setFailed(false);
+      onPlay?.();
       try {
         audio.currentTime = 0;
         await audio.play();
@@ -70,9 +72,11 @@ interface Props {
   word?: Word;
   onClose: () => void;
   tafsir: Tafsir;
+  /** Runs before a word's recording plays: the reader pauses its recitation. */
+  onWordAudio?: () => void;
 }
 
-export function StudySheet({ catalog, page, ayah, word, onClose, tafsir }: Props) {
+export function StudySheet({ catalog, page, ayah, word, onClose, tafsir, onWordAudio }: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
   const onManage = () => setManager(true);
@@ -85,6 +89,7 @@ export function StudySheet({ catalog, page, ayah, word, onClose, tafsir }: Props
           onClose={onClose}
           onManage={onManage}
           tafsir={tafsir}
+          onWordAudio={onWordAudio}
         />
       ) : (
         <Sheet title={t("title", { reference: ayahReference(catalog, ayah) })} onClose={onClose}>
@@ -113,12 +118,14 @@ function StudyPanel({
   onClose,
   onManage,
   tafsir,
+  onWordAudio,
 }: {
   catalog: Catalog;
   initial: Focus;
   onClose: () => void;
   onManage: () => void;
   tafsir: Tafsir;
+  onWordAudio?: () => void;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
@@ -209,7 +216,7 @@ function StudyPanel({
           {segment === "word" ? (
             <div className="flex flex-wrap items-center justify-center gap-1">
               <span className="quran-font text-3xl text-primary">{word.text}</span>
-              <AudioButton key={word.key} word={word} />
+              <AudioButton key={word.key} word={word} onPlay={onWordAudio} />
             </div>
           ) : (
             <span className="text-sm text-muted-foreground">{title}</span>

@@ -622,6 +622,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             word={overlay.word}
             tafsir={tafsir}
             onClose={close}
+            onWordAudio={() => player?.pause()}
           />
         ))}
     </div>

@@ -572,3 +572,25 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await button(page, "إنهاء التلاوة").click();
   await expect(button(page, "استماع")).toBeVisible();
 });
+
+test("a word's own recording pauses the recitation instead of talking over it", async ({
+  page,
+}) => {
+  await reader(page);
+  for (const host of ["https://everyayah.com/**", "https://resources.surahpedia.com/**"])
+    await page.route(host, (route) =>
+      route.fulfill({
+        contentType: "audio/wav",
+        headers: { "Access-Control-Allow-Origin": "*" },
+        body: silentClip(80000),
+      }),
+    );
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeVisible();
+  await page.locator("[data-page='1'] [data-word]").click();
+  await button(page, "استماع إلى الكلمة").click();
+  await expect(button(page, "إيقاف")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "متابعة التلاوة")).toBeVisible();
+});
