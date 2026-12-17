@@ -86,14 +86,27 @@ private class IosPlayer(
     /** Reciting when an interruption began: its end may resume the recitation. Any command of the reader clears it. */
     private var interrupted = false
 
+    /**
+     * A pause asked for while the interruption had already paused the recitation reaches no [pause]: the controller
+     * sees nothing to pause. It must still keep the interruption's end from starting the voice again.
+     */
+    private val pauseByReader = {
+        interrupted = false
+        remote.pause()
+    }
+
     init {
         // For the player's lifetime, not the recitation's: an interruption that began while the next ayah loaded
-        // stops the recitation, and its end must still start it again.
-        NSNotificationCenter.defaultCenter.addObserverForName(
-            AVAudioSessionInterruptionNotification,
-            session,
-            NSOperationQueue.mainQueue,
-        ) { onInterruption(it?.userInfo) }
+        // stops the recitation, and its end must still start it again, unless the headphones went meanwhile.
+        val center = NSNotificationCenter.defaultCenter
+        center.addObserverForName(AVAudioSessionInterruptionNotification, session, NSOperationQueue.mainQueue) {
+            onInterruption(it?.userInfo)
+        }
+        center.addObserverForName(AVAudioSessionRouteChangeNotification, session, NSOperationQueue.mainQueue) {
+            val reason = (it?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongLongValue
+            // The recitation must not move to the speaker.
+            if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) pauseByReader()
+        }
     }
 
     override var speed = 1f
@@ -115,7 +128,7 @@ private class IosPlayer(
         this.artist = artist
         paused = false
         interrupted = false
-        if (controls == null) controls = SystemControls(remote) { paused }
+        if (controls == null) controls = SystemControls(remote, pauseByReader) { paused }
         loading.begin()
         publish()
     }
@@ -368,6 +381,10 @@ private class IosPlayer(
             val position = CMTimeGetSeconds(audio.currentTime()) * MILLIS
             if (ticks > LOADING_TIMEOUT_TICKS) {
                 fail()
+            } else if (end != null && position >= end && paused) {
+                // Paused (by an interruption, say) right at the end: going on to the next ayah now would play it.
+                // [wake] on resume brings this tick back.
+                rest(null)
             } else if (end != null && position >= end) {
                 reachEnd()
             } else if (!waiting) {
@@ -447,33 +464,27 @@ private class BackgroundTask(
     }
 }
 
-/** The lock screen's commands, and a pause when the headphones go: the recitation must not move to the speaker. */
+/** The lock screen's commands. [pause] also cancels the resume an interruption's end would bring. */
 private class SystemControls(
     remote: RemoteControls,
+    pause: () -> Unit,
     paused: () -> Boolean,
 ) {
-    private val center = NSNotificationCenter.defaultCenter
     private val targets = mutableMapOf<MPRemoteCommand, Any>()
-    private val observers = mutableListOf<NSObjectProtocol>()
 
     init {
         with(MPRemoteCommandCenter.sharedCommandCenter()) {
             playCommand.bind(remote::play)
-            pauseCommand.bind(remote::pause)
-            togglePlayPauseCommand.bind { if (paused()) remote.play() else remote.pause() }
+            pauseCommand.bind(pause)
+            togglePlayPauseCommand.bind { if (paused()) remote.play() else pause() }
             previousTrackCommand.bind(remote::previousSurah)
             nextTrackCommand.bind(remote::nextSurah)
-        }
-        observe(AVAudioSessionRouteChangeNotification, AVAudioSessionRouteChangeReasonKey) {
-            if (it == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) remote.pause()
         }
     }
 
     fun close() {
         targets.forEach { (command, token) -> command.removeTarget(token) }
         targets.clear()
-        observers.forEach { center.removeObserver(it) }
-        observers.clear()
     }
 
     private fun MPRemoteCommand.bind(action: () -> Unit) {
@@ -484,17 +495,6 @@ private class SystemControls(
                     if (this in targets) action()
                 }
                 MPRemoteCommandHandlerStatusSuccess
-            }
-    }
-
-    private fun observe(
-        name: String?,
-        key: String?,
-        onEvent: (ULong) -> Unit,
-    ) {
-        observers +=
-            center.addObserverForName(name, AVAudioSession.sharedInstance(), NSOperationQueue.mainQueue) {
-                (it?.userInfo?.get(key) as? NSNumber)?.unsignedLongLongValue?.let(onEvent)
             }
     }
 }

@@ -32,7 +32,11 @@ internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer
  * stays playing, as Media3 does, and the service stays in the foreground so the voice may go on from the background.
  * Words matter here, so the voice waits rather than ducking under the sound. An app that takes the speaker for good
  * (a video, a music player) pauses the recitation as the pause button would.
+ *
+ * TooManyFunctions is suppressed: one MediaPlayer's lifecycle, its audio focus and the watch for a stretch's end share
+ * the same state, and split apart each piece would reach back into the others.
  */
+@Suppress("TooManyFunctions")
 private class AndroidPlayer(
     private val context: Context,
     private val remote: RemoteControls,
@@ -116,7 +120,9 @@ private class AndroidPlayer(
     override var speed = 1f
         set(value) {
             field = value
-            // A paused MediaPlayer takes a new speed for an order to play: start() applies it then.
+            // A paused MediaPlayer takes a new speed for an order to play: start() applies it then. A held one may
+            // still report playing for a moment after pause(), and a new speed would start it under the call.
+            if (interrupted) return
             val player = clip?.takeIf { it.isPlaying } ?: return
             applySpeed(player)
             session?.publish(PlaybackState.STATE_PLAYING, player, speed)
@@ -234,6 +240,7 @@ private class AndroidPlayer(
                 // A call would have the focus request refused: the stretch starts when the speaker comes back.
                 onRegained = { start(player, onStarted) }
                 if (buffering.isHeld) buffering.release()
+                streaming.release()
                 session?.publish(PlaybackState.STATE_PLAYING, player)
                 return@whenForeground
             }
