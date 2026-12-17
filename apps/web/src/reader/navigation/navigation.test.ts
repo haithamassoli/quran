@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { highlights, recordPage, upsertAyah } from "./library";
+import { highlights, recordPage, savedMark, upsertAyah } from "./library";
 
 describe("reading history", () => {
   it("turns within a session, starts another on a jump and resumes the old one", () => {
@@ -36,4 +36,24 @@ it("edits one note without changing the favorite or keeping a stale draft", () =
   const edit = { ...note, note: "new draft", at: 4 };
   const saved = upsertAyah([other, note, favorite], edit);
   expect(saved).toEqual([edit, other, favorite]);
+});
+
+it("marks a favorite gold and a note teal, a bookmark over both and a note over a star", () => {
+  const colors = highlights(
+    [{ id: 1, name: "", color: "blue", placed: { key: 1003, page: 1, at: 50 } }],
+    [
+      { key: 1001, page: 1, at: 1 },
+      { key: 1002, page: 1, at: 2 },
+      { key: 1002, page: 1, at: 3, note: "تدبّر" },
+      { key: 1003, page: 1, at: 4, note: "مراجعة" },
+    ],
+  );
+  expect(colors.get(1001)).toBe("var(--highlight-favorite)");
+  expect(colors.get(1002)).toBe("var(--highlight-note)");
+  expect(colors.get(1003)).toBe("var(--highlight-blue)");
+  expect([1001, 1002, 1003].map((key) => savedMark(colors.get(key) ?? ""))).toEqual([
+    "favorite",
+    "note",
+    "bookmark",
+  ]);
 });

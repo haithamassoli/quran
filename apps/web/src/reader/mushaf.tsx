@@ -1,8 +1,8 @@
-import { Bookmark } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
 import { useTurns, WordInk } from "./ink";
+import { SavedSymbol } from "./navigation/marks";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
 
 interface Props {
@@ -210,11 +210,7 @@ export function Mushaf({
                       onClick={() => onAyah?.(ayah, page)}
                     >
                       {color ? (
-                        <Bookmark
-                          size="54%"
-                          fill="currentColor"
-                          style={{ color: color.replace("--highlight-", "--bookmark-") }}
-                        />
+                        <SavedSymbol tint={color} />
                       ) : (
                         String.fromCodePoint(0xe900 + ayah.ayah - 1)
                       )}

@@ -92,12 +92,29 @@ export function recordPage(history: Reading[], previous: number | null, page: nu
   return [row, ...history.filter((other) => other !== existing)].slice(0, 20);
 }
 
-export function highlights(slots: Slot[]) {
+/**
+ * The colour of each marked ayah on the page, as `var(--highlight-…)`; its medallion takes the matching
+ * `var(--bookmark-…)` and the symbol of [savedMark] (native `reader/rendering/SavedMarks.kt`). A bookmark wins over
+ * a note or a star, the last placed one over the others; a note wins over a star, since it holds the reader's own
+ * words and the favorites still list the ayah.
+ */
+export function highlights(slots: Slot[], saved: Saved[] = []) {
   const result = new Map<number, string>();
+  for (const entry of saved) {
+    if (entry.note !== undefined) result.set(entry.key, "var(--highlight-note)");
+    else if (!result.has(entry.key)) result.set(entry.key, "var(--highlight-favorite)");
+  }
   for (const slot of slots.toSorted((a, b) => (a.placed?.at ?? 0) - (b.placed?.at ?? 0))) {
     if (slot.placed) result.set(slot.placed.key, `var(--highlight-${slot.color})`);
   }
   return result;
+}
+
+/** What an ayah's medallion shows for the colour [highlights] gave it. */
+export function savedMark(tint: string): "bookmark" | "favorite" | "note" {
+  if (tint === "var(--highlight-favorite)") return "favorite";
+  if (tint === "var(--highlight-note)") return "note";
+  return "bookmark";
 }
 
 // A favorite and a note for one ayah are independent rows, just like the native library.
@@ -152,7 +169,7 @@ export function useLibrary(page: number) {
     );
   }
 
-  const tints = highlights(slots.items);
+  const tints = highlights(slots.items, saved.items);
   return {
     slots: slots.items,
     saved: saved.items,
