@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.practice.QuizPartners
 import com.haithamassoli.aywabayan.core.practice.quizOrder
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -84,6 +85,9 @@ internal class Questions(
                     weak
             },
         )
+
+    /** Built at the first similar-passages question, then shared by the whole deck. */
+    val partners by lazy { QuizPartners(texts) }
 }
 
 /** Freeze the deck while practising. A manual mastery decision must not skip the following question. */

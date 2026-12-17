@@ -58,7 +58,21 @@ private fun SimilarPassages.partner(
 fun quizSimilar(
     texts: List<String>,
     index: Int,
-): Int = if (index in texts.indices) SimilarPassages(texts).partner(texts, index) ?: -1 else -1
+): Int = if (index in texts.indices) QuizPartners(texts).of(index) else -1
+
+/**
+ * [quizSimilar] for every prompt of one deck, with the index of [texts] built once. Building it over all 6,236
+ * ayahs is most of an answer's cost, about 15 ms on a desktop JVM (docs/perf/PERFORMANCE_AUDIT.md, F7). Safe to
+ * share between threads: [of] only reads the index.
+ */
+class QuizPartners(
+    private val texts: List<String>,
+) {
+    private val passages = SimilarPassages(texts)
+
+    /** The index of a contrasting ayah, or -1. */
+    fun of(index: Int): Int = if (index in texts.indices) passages.partner(texts, index) ?: -1 else -1
+}
 
 data class DailyPages(
     val fresh: List<Int>,

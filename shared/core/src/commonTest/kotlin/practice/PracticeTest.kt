@@ -41,6 +41,26 @@ class PracticeTest {
     }
 
     @Test
+    fun aDeckSharesOneIndexAndFindsTheSamePartnersAsEachAnswerAlone() {
+        val texts =
+            listOf(
+                "واحد",
+                "أ ب ج",
+                "أ ب د",
+                "أ ب ج",
+                "قل هو الله أحد الله الصمد",
+                "قل هو الله أحد لم يلد",
+                "إن الله غفور رحيم",
+                "إن الله سميع عليم",
+                "إن الله غفور رحيم",
+            )
+        val partners = QuizPartners(texts)
+        for (index in -1..texts.size) assertEquals(quizSimilar(texts, index), partners.of(index), "prompt $index")
+        assertEquals(2, partners.of(1))
+        assertEquals(-1, partners.of(0))
+    }
+
+    @Test
     fun aShortQuizSamplesWithoutReplacementButReviewKeepsEveryWeakSpot() {
         val texts = List(50) { "أ ب" }
         val pages = List(50) { 1 }
