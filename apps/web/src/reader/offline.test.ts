@@ -9,6 +9,9 @@ let download: AbortSignal | undefined;
 /** What a cancelled download removed: the cache, and the service worker. */
 let deleted: string[];
 let unregistered: boolean;
+/** Replaces the shell lookup when set, given how many lookups came before. */
+let lookup: ((count: number) => Promise<Response | undefined>) | undefined;
+let lookups: number;
 
 beforeEach(() => {
   vi.resetModules();
@@ -17,8 +20,11 @@ beforeEach(() => {
   download = undefined;
   deleted = [];
   unregistered = false;
+  lookup = undefined;
+  lookups = 0;
   vi.stubGlobal("caches", {
-    match: async (url: string) => (url === "/" ? shell?.clone() : undefined),
+    match: async (url: string) =>
+      lookup ? lookup(lookups++) : url === "/" ? shell?.clone() : undefined,
     open: async () => ({
       match: async () => undefined,
       put: async () => {},
@@ -115,6 +121,27 @@ describe("the offline reader", () => {
     recitation.abort();
     await expect(wait).rejects.toHaveProperty("name", "AbortError");
     await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+    expect(deleted).toEqual([]);
+    expect(unregistered).toBe(false);
+  });
+
+  it("deletes nothing when a cancel follows a shell lookup that failed", async () => {
+    // The first lookup says the reader is not ready; the installer's own, still under way at the cancel, fails.
+    let fail: () => void = () => {};
+    lookup = (count) =>
+      count === 0
+        ? Promise.resolve(undefined)
+        : new Promise((_resolve, reject) => (fail = () => reject(new Error("No cache"))));
+    const { ensureOfflineReader } = await import("./offline");
+    const recitation = new AbortController();
+    const wait = ensureOfflineReader(recitation.signal);
+    wait.catch(() => {});
+    await settle();
+    recitation.abort();
+    await expect(wait).rejects.toHaveProperty("name", "AbortError");
+    fail();
+    await settle();
+    await settle();
     expect(deleted).toEqual([]);
     expect(unregistered).toBe(false);
   });

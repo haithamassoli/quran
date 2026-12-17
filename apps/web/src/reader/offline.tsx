@@ -87,7 +87,8 @@ async function installReader() {
   // A shell of any version opens the reader offline: an upgrade over it must leave it working until it succeeds.
   let previous = false;
   try {
-    previous = Boolean(await caches.match("/", { cacheName, ignoreVary: true }));
+    // A lookup that fails counts as a shell kept: a cancel then deletes nothing it cannot see.
+    previous = await caches.match("/", { cacheName, ignoreVary: true }).then(Boolean, () => true);
     const cache = await caches.open(cacheName);
     const shell = await fetch("/", { signal });
     if (!shell.ok) throw new Error("No reader shell");
