@@ -147,6 +147,34 @@ test("the tajweed code that could not be loaded keeps the ordinary page, with a 
   await expect(message).toBeVisible();
 });
 
+test("the tajweed code's failure is told again after its message was closed and the mode taken again", async ({
+  page,
+}) => {
+  await reader(page);
+  let offline = false;
+  await page.route("**/_next/static/chunks/**", (route) =>
+    offline ? route.abort("internetdisconnected") : route.continue(),
+  );
+  await page.goto("/surah/1");
+  await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
+  offline = true;
+  const message = page
+    .locator("[data-page='1']")
+    .getByRole("status")
+    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
+  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
+  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await expect(message).toBeVisible();
+  await message.getByRole("button", { name: "إغلاق" }).click();
+  await expect(message).toBeHidden();
+
+  await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
+  await page.getByRole("menuitem", { name: "وضع القراءة" }).click();
+  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
+  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await expect(message).toBeVisible();
+});
+
 test("the colour key lists the eight rules in the page's colours", async ({ page }) => {
   await reader(page);
   await page.route("https://verses.quran.foundation/**", (route) => route.abort());

@@ -16,9 +16,11 @@ import type { Ayah, Catalog, ReaderPage, Word } from "./types";
  */
 const tajweedCode = createStore<{
   TajweedPage?: Awaited<ReturnType<typeof loadTajweedPage>>;
-  failed?: boolean;
+  /** Which failure this is: a message the reader closed comes back with the next one (the mode taken again). */
+  failed?: number;
 }>({});
 let importing = false;
+let failures = 0;
 function importTajweed() {
   if (importing || tajweedCode.snapshot().TajweedPage) return;
   importing = true;
@@ -27,7 +29,7 @@ function importTajweed() {
   loadTajweedPage()
     .then(
       (TajweedPage) => tajweedCode.update({ TajweedPage }),
-      () => tajweedCode.update({ failed: true }),
+      () => tajweedCode.update({ failed: ++failures }),
     )
     .finally(() => {
       importing = false;
@@ -68,7 +70,7 @@ export function Mushaf(props: Props) {
     tajweedCode.snapshot,
     tajweedCode.snapshot,
   );
-  const [dismissed, dismiss] = useState(false);
+  const [dismissed, dismiss] = useState<number>();
   useEffect(() => {
     if (active) importTajweed();
   }, [active]);
@@ -80,8 +82,8 @@ export function Mushaf(props: Props) {
       <TajweedPage page={page}>{(view) => <MushafPage {...props} colours={view} />}</TajweedPage>
     );
   // Code that did not arrive is told as a font that did not: the plain page, its message and the way to retry.
-  const status = failed && !dismissed && (
-    <TajweedStatus status="failed" retry={importTajweed} dismiss={() => dismiss(true)} />
+  const status = failed !== undefined && failed !== dismissed && (
+    <TajweedStatus status="failed" retry={importTajweed} dismiss={() => dismiss(failed)} />
   );
   return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
 }
