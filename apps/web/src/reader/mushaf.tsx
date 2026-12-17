@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useRef } from "react";
 import { formatNumber } from "@/lib/format";
 import { useTurns, WordInk } from "./ink";
 import { SavedSymbol } from "./navigation/marks";
+import { coloured, TajweedLine, TajweedStatus, useTajweed } from "./tajweed/page";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
 
 interface Props {
@@ -37,6 +38,7 @@ export function Mushaf({
   topics,
   selected,
   playing,
+  tajweed: tajweedMode,
   highlight,
   onAyah,
   onWord,
@@ -51,6 +53,7 @@ export function Mushaf({
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
   );
   const ayahs = new Map(page.ayahs.map((a) => [a.key, a]));
+  const tajweed = useTajweed(page, Boolean(tajweedMode) && !practice);
   const quarter = catalog.quarters.find((q) => q.page === page.page);
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
   const pageLabel = t("page", { page: formatNumber(page.page) });
@@ -108,7 +111,11 @@ export function Mushaf({
                   style={{ top: `calc(50% + ${(frame.y - 0.5) * 16.11}cqw)` }}
                 />
               )}
-              {!empty && (!practice || !words.length) && <span className="ink" style={mask} />}
+              {coloured(tajweed, line - 1) ? (
+                <TajweedLine index={line - 1} tajweed={tajweed} />
+              ) : (
+                !empty && (!practice || !words.length) && <span className="ink" style={mask} />
+              )}
               {words.map((word, i) => {
                 const ayah = ayahs.get(word.surah * 1000 + word.ayah);
                 const look = practice?.(word);
@@ -221,6 +228,7 @@ export function Mushaf({
           );
         })}
       </div>
+      <TajweedStatus tajweed={tajweed} />
       <footer className={`flex gap-3 items-center ${page.page % 2 ? "" : "flex-row-reverse"}`}>
         <span className="page-number">{formatNumber(page.page)}</span>
         <span>{quarter?.name}</span>
