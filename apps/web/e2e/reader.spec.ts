@@ -395,7 +395,7 @@ test("listen and repeat plays a downloaded voice from the device", async ({ page
   expect(requests).toEqual([]);
 });
 
-test("listen and repeat started before the device answers still plays the downloaded voice from it", async ({
+test("listen and repeat waits for the device to answer, then plays the downloaded voice from it", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -423,6 +423,7 @@ test("listen and repeat started before the device answers still plays the downlo
   );
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
+  await expect(button(page, "ابدأ الاستماع")).toBeDisabled();
   await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
   await button(page, "ابدأ الاستماع").click();
   await expect(button(page, "ابدأ التسميع")).toBeVisible();

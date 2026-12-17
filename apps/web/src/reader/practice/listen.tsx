@@ -80,17 +80,18 @@ export function Listen({
   /** The blob URL of a downloaded ayah clip in the element, released when another replaces it. */
   const clip = useRef<string | undefined>(undefined);
   const loading = useRef<AbortController | undefined>(undefined);
-  // What the device keeps of the chosen reciter, known before «ابدأ الاستماع»: a voice with nothing kept streams
-  // within the click, as Safari requires, and only a kept one waits for the device. Only a complete download
-  // listens without the network.
+  // What the device keeps of the chosen reciter. «ابدأ الاستماع» waits for it (a moment): a voice with nothing kept
+  // streams within the click, as Safari requires, and only a kept one waits for the device, so a quick start never
+  // streams a kept voice offline nor starts a streamed one too late for Safari. A device that cannot tell keeps
+  // nothing. Only a complete download listens without the network.
   const [kept, setKept] = useState<{ reader: string; any: boolean; complete: boolean }>();
   useEffect(() => {
     let current = true;
-    void Promise.all([hasDownload(reader), downloadComplete(reader, catalog)]).then(
-      ([any, complete]) => {
+    void Promise.all([hasDownload(reader), downloadComplete(reader, catalog)])
+      .catch(() => [false, false] as const)
+      .then(([any, complete]) => {
         if (current) setKept({ reader, any, complete });
-      },
-    );
+      });
     return () => {
       current = false;
     };
@@ -160,7 +161,7 @@ export function Listen({
     if (reciterKind(reader) !== "surah") {
       element.ontimeupdate = null;
       const url = recitationUrl(reader, surah, item.ayah);
-      if (device && !device.any) {
+      if (!device?.any) {
         // At once, still within the click that started it: Safari refuses a later start.
         release();
         element.src = url;
@@ -168,8 +169,7 @@ export function Listen({
         return;
       }
       // A downloaded voice plays from the device, offline too, as the listening player plays it; an ayah missing
-      // from a partial download streams. Before the device has answered, the clip is looked for there too: a quick
-      // start must not stream a voice that is kept, which would fail offline.
+      // from a partial download streams.
       const controller = new AbortController();
       loading.current = controller;
       savedClip(reader, url).then(
@@ -366,7 +366,12 @@ export function Listen({
         />
       </label>
       {!device?.complete && <p className="text-sm text-muted-foreground">{t("online")}</p>}
-      <button type="button" className="primary-btn w-full" onClick={() => play(0)}>
+      <button
+        type="button"
+        className="primary-btn w-full"
+        disabled={!device}
+        onClick={() => play(0)}
+      >
         <Play />
         {t("play")}
       </button>
