@@ -9,6 +9,14 @@ interface State {
   ayah: number;
   phase: "paused" | "loading" | "playing" | "error";
   timer: "off" | "end" | number;
+  /** The playback rate, kept between sessions as `listening-speed`. */
+  speed: number;
+}
+
+const speedRange = { min: 0.5, max: 2 };
+function recallSpeed() {
+  const saved = Number(recall("listening-speed") ?? Number.NaN);
+  return Number.isFinite(saved) ? Math.min(speedRange.max, Math.max(speedRange.min, saved)) : 1;
 }
 
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
@@ -34,6 +42,7 @@ export class Player {
       ayah: this.resumeAt(surah),
       phase: "paused",
       timer: "off",
+      speed: recallSpeed(),
     };
   }
 
@@ -103,6 +112,25 @@ export class Player {
     this.update({ timer });
   }
 
+  /** Faster or slower without changing the voice's pitch; applies to the ayah playing now. */
+  setSpeed(rate: number) {
+    const speed = Math.min(speedRange.max, Math.max(speedRange.min, rate));
+    remember("listening-speed", String(speed));
+    this.update({ speed });
+    if (this.audio) this.applySpeed(this.audio);
+  }
+
+  private applySpeed(audio: HTMLAudioElement) {
+    audio.preservesPitch = true;
+    audio.defaultPlaybackRate = audio.playbackRate = this.state.speed;
+  }
+
+  /** Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do. */
+  playFrom(surah: number, ayah: number) {
+    const last = this.catalog.surahs[surah - 1]?.count ?? 0;
+    if (ayah >= 1 && ayah <= last) this.move(surah, ayah, true);
+  }
+
   setReader(reader: string) {
     if (reader === this.state.reader) return;
     remember("listening-reader", reader);
@@ -148,6 +176,8 @@ export class Player {
         if (!signal.aborted) this.ended();
       };
       audio.onerror = fail;
+      // A new source resets the rate to the element's default.
+      this.applySpeed(audio);
       audio.onpause = () => {
         if (!signal.aborted && audio.paused && !audio.ended) this.pause();
       };
