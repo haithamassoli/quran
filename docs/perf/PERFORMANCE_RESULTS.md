@@ -24,7 +24,8 @@ the measuring machine and are not committed; the scripts that last are in `tools
   shorter (167–209 ms against 184–252 ms), measured in a different session than the baseline.
 - **The iOS reciter inventory (F4)** makes 0 file system calls at launch instead of 415.
 - **Correctness (F3).** A cancelled download is now awaited before it resumes, so a reciter never has two
-  writers. A unit test fails on the old code and passes on the new.
+  writers, also when a resumed download is itself cancelled while it waits. Two unit tests, one cancel and two
+  cancels in a row, fail on the old code and pass on the new.
 - **Small fixes, measured off the main UI path:**
   - Ayah texts read by key range (F6): 26–32 ms against 763–808 ms for all 668 spans on the S23.
   - The quiz builds its similarity index once per deck (F7): 17–18 ms against 146–152 ms for ten answers on the
@@ -101,7 +102,8 @@ How to read the S23 slider rows:
   met there; the frame CPU median is not.
 - At 120 Hz the late-frame percentage is not comparable (see below).
 - The iPhone 11 rows were measured before the review. They hold for the final code: at density 2 and font scale 1,
-  StepBased already returned 18 sp with one layout, so the review's change does nothing there.
+  StepBased's answer for a line that fits is exactly 18 sp, so the reviewed version already stopped after one
+  layout there, and the review's change does nothing.
 
 ## PR review: the surah line at 18 sp
 

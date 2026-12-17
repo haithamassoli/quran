@@ -235,3 +235,24 @@ before it was applied.
    the raw data were removed: the traces are not committed. The fix-up commits for the refresh rate, the iPhone
    encode count and the surah line comment were folded into the commits they correct.
 
+## Second review
+
+A second, read-only review of the whole branch found three issues the first missed and three small ones. All were
+applied:
+
+1. **Two cancels in a row could still run two writers.** A resumed download that was cancelled while it waited for
+   the old one stopped waiting and ended first, so a third download, which waited only for it, started beside the
+   first. A job now waits for the older one even when it is cancelled meanwhile, then stops. A second unit test,
+   two cancel and resume cycles while the first writer is still stopping, fails on the previous code and passes.
+2. **The Android widget could decode another surah's cover.** With the write off the main thread, a check of the
+   cover's surah could see the old record and then decode the file the disk thread had just replaced. The check
+   and the decode now hold a lock that the write takes only for its rename and its in-memory record.
+3. **`ios-hitches.py` could attach to the widget extension**, whose executable is also inside the app's folder.
+   It now takes only the executable directly in the folder. The recorded traces were checked: every one is
+   attached to the app's own process, so the hitch numbers stand.
+4. **A root that could not be listed counted as no downloads.** It now fails, and the store counts every
+   reciter, as its comment says; only a missing root means nothing is downloaded.
+5. PERFORMANCE_RESULTS.md said StepBased itself stopped after one layout on the iPhone; it was the reviewed
+   version, because StepBased's answer there is exactly 18 sp.
+6. A blank line at the end of this file.
+
