@@ -10,6 +10,7 @@ struct ReminderWidgets: WidgetBundle {
         if #available(iOSApplicationExtension 17.0, *) {
             TasbihWidget()
             WorshipActivityWidget()
+            RecitationWidget()
         }
     }
 }
