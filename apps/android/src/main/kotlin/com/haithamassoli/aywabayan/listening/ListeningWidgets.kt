@@ -74,6 +74,9 @@ internal class AndroidListeningWidgets(
      */
     private val unsaved = AtomicReference<SavedCover?>()
 
+    /** Pairs the cover's file with its surah record between the disk thread and [coverOf]. */
+    private val coverLock = Any()
+
     /** What this process's controller reported: a recitation it plays now. */
     private var live: RecitationSnapshot? = null
     private var cover: WidgetCover? = null
@@ -108,8 +111,13 @@ internal class AndroidListeningWidgets(
         try {
             saved.edit(commit = true) { remove(COVER_SURAH) }
             partial.writeBytes(png)
-            if (!partial.renameTo(coverFile)) throw IOException("Could not replace the widget cover")
-            saved.edit(commit = true) { putInt(COVER_SURAH, surah) }
+            // With [coverOf]'s read: a check that saw the old record must not decode the new file. Only the rename
+            // and an in-memory record are held, so the main thread waits no longer than a rename; the record reaches
+            // the disk after the file, as a crash needs.
+            synchronized(coverLock) {
+                if (!partial.renameTo(coverFile)) throw IOException("Could not replace the widget cover")
+                saved.edit { putInt(COVER_SURAH, surah) }
+            }
         } catch (_: IOException) {
             // Only a later process start loses it: the cover is drawn again with the next recitation.
             partial.delete()
@@ -145,9 +153,12 @@ internal class AndroidListeningWidgets(
 
     /** The cover in memory, or the one on disk after a process start; none if it shows another surah. */
     private fun coverOf(surah: Int): WidgetCover? {
-        val known = cover?.takeIf { it.surah == surah }
-        if (known != null || saved.getInt(COVER_SURAH, 0) != surah) return known
-        return BitmapFactory.decodeFile(coverFile.path)?.let { WidgetCover(surah, it) }?.also { cover = it }
+        cover?.takeIf { it.surah == surah }?.let { return it }
+        val decoded =
+            synchronized(coverLock) {
+                if (saved.getInt(COVER_SURAH, 0) == surah) BitmapFactory.decodeFile(coverFile.path) else null
+            }
+        return decoded?.let { WidgetCover(surah, it) }?.also { cover = it }
     }
 
     private fun save(snapshot: RecitationSnapshot) =
