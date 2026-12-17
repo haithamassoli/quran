@@ -4,8 +4,8 @@
   python3 ios-hitches.py summary <trace> ...        one PERF line per Animation Hitches trace
 
 The pid comes from devicectl: the app's install folder (`device info apps`), then the running process whose
-executable is inside it (`device info processes`). Neither the folder nor the pid is the same twice, so nothing
-about the phone is written down here.
+executable is directly inside it, not an extension's (`device info processes`). Neither the folder nor the pid is
+the same twice, so nothing about the phone is written down here.
 """
 
 import json
@@ -37,7 +37,12 @@ def pid(device, bundle):
         sys.exit(f"error: {bundle} is not installed on {device}")
     folder = apps[0]["url"].rstrip("/") + "/"
     processes = devicectl("device", "info", "processes", "--device", device)["runningProcesses"]
-    found = [p["processIdentifier"] for p in processes if p.get("executable", "").startswith(folder)]
+    # The app's own executable sits directly in its folder; the widget extension's is deeper, in PlugIns/.
+    found = [
+        p["processIdentifier"]
+        for p in processes
+        if p.get("executable", "").startswith(folder) and "/" not in p["executable"][len(folder) :]
+    ]
     if not found:
         sys.exit(f"error: {bundle} is not running on {device}")
     # The newest process, should an old one still be exiting.
