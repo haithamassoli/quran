@@ -6,6 +6,7 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.haithamassoli.aywabayan.listening.openListeningIfRequested
 import com.haithamassoli.aywabayan.reminders.ReminderPermissions
 import com.haithamassoli.aywabayan.reminders.openRemindersIfRequested
 import com.haithamassoli.aywabayan.ui.app.App
@@ -32,6 +33,7 @@ class MainActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.openRemindersIfRequested()
+        intent.openListeningIfRequested()
     }
 
     override fun onKeyDown(
@@ -48,7 +50,10 @@ class MainActivity :
         // Draw behind the system bars; the shared UI pads its content and styles the bar icons per theme.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) intent.openRemindersIfRequested()
+        if (savedInstanceState == null) {
+            intent.openRemindersIfRequested()
+            intent.openListeningIfRequested()
+        }
         setContent {
             App()
         }

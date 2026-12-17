@@ -33,41 +33,132 @@ private const val CHANNEL = "listening"
 private const val PREVIOUS = "previous"
 private const val TOGGLE = "toggle"
 private const val NEXT = "next"
+private const val COMMAND = "command"
+private const val WIDGET_REQUESTS = 100
 
 /**
- * Only an explicit user action starts playback. A cold process has no controller to resume, so never restart
- * the service on its own. All connections between the service and player are confined to the main looper.
+ * Only an explicit user action starts playback: a button of the app, of the system's media controls or of a home-screen
+ * widget. A cold process has no controller to resume, so never restart the service on its own. All connections
+ * between the service and player are confined to the main looper.
+ *
+ * A widget's button starts this service in the foreground itself (Android lets a widget's tap do that from the
+ * background, where the app could not), and its process may have just started for it: the controller has yet to
+ * restore where the reader left off and to open a session. Until then the service holds the foreground with a plain
+ * notification, which the session's replaces when it attaches.
  */
 internal class ListeningService : Service() {
+    private val scope = MainScope()
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        running = WeakReference(this)
+    }
 
     override fun onStartCommand(
         intent: Intent?,
         flags: Int,
         startId: Int,
     ): Int {
+        val command =
+            intent?.getStringExtra(COMMAND)?.let { name ->
+                RecitationCommand.entries.find { it.name == name }
+            }
         val session = active?.get()
-        if (session == null) {
-            stopSelf(startId)
-        } else {
-            session.attach(this)
-            when (intent?.action) {
-                PREVIOUS -> session.remote.previousSurah()
-                NEXT -> session.remote.nextSurah()
-                TOGGLE -> if (session.paused) session.remote.play() else session.remote.pause()
+        when {
+            command != null -> {
+                if (session == null) holdForeground() else session.attach(this)
+                scope.launch {
+                    attempt {
+                        RecitationRemote.perform(command)
+                        RecitationRemote.awaitLoaded()
+                    }
+                    settle(startId)
+                }
+            }
+
+            session == null -> {
+                stopSelf(startId)
+            }
+
+            else -> {
+                session.attach(this)
+                when (intent?.action) {
+                    PREVIOUS -> session.remote.previousSurah()
+                    NEXT -> session.remote.nextSurah()
+                    TOGGLE -> if (session.paused) session.remote.play() else session.remote.pause()
+                }
             }
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        scope.cancel()
+        if (running?.get() === this) running = null
         active?.get()?.detach(this)
         super.onDestroy()
     }
 
+    /**
+     * The session the command opened takes the foreground over. A pause that found nothing playing, or an ayah that
+     * failed to load, leaves none: the placeholder notification must not stay behind.
+     */
+    private fun settle(startId: Int) {
+        val session = active?.get()
+        if (session != null) {
+            session.attach(this)
+        } else {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+        }
+    }
+
+    private fun holdForeground() {
+        val notifications = getSystemService(NotificationManager::class.java)
+        notifications.createNotificationChannel(listeningChannel(this))
+        val notification =
+            Notification
+                .Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(applicationInfo.loadLabel(packageManager))
+                .setOnlyAlertOnce(true)
+                .build()
+        startForeground(NOW_PLAYING, notification)
+    }
+
     companion object {
         var active: WeakReference<AndroidSession>? = null
+
+        /** The service while it runs, so a session opened for a widget's command attaches to it directly. */
+        var running: WeakReference<ListeningService>? = null
     }
+}
+
+private fun listeningChannel(context: Context) =
+    NotificationChannel(
+        CHANNEL,
+        context.applicationInfo.loadLabel(context.packageManager),
+        NotificationManager.IMPORTANCE_LOW,
+    )
+
+/**
+ * Starts the service in the foreground with [command], for a widget's button: a tap on a widget may start a foreground
+ * service from the background.
+ */
+fun recitationCommandIntent(
+    context: Context,
+    command: RecitationCommand,
+): PendingIntent {
+    val intent = Intent(context, ListeningService::class.java).putExtra(COMMAND, command.name)
+    // One request code per command: PendingIntents that differ only in their extras would be the same one.
+    return PendingIntent.getForegroundService(
+        context,
+        WIDGET_REQUESTS + command.ordinal,
+        intent,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
 }
 
 internal class AndroidSession(
@@ -92,13 +183,7 @@ internal class AndroidSession(
         private set
 
     init {
-        val channel =
-            NotificationChannel(
-                CHANNEL,
-                context.applicationInfo.loadLabel(context.packageManager),
-                NotificationManager.IMPORTANCE_LOW,
-            )
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(listeningChannel(context))
         media.setCallback(Transport(remote))
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -213,6 +298,11 @@ internal class AndroidSession(
 
     private fun requestService() {
         if (starting) return
+        // Already in the foreground for a widget's command, which a process in the background could not start again.
+        ListeningService.running?.get()?.let {
+            attach(it)
+            return
+        }
         try {
             starting = context.startForegroundService(serviceIntent) != null
         } catch (_: IllegalStateException) {

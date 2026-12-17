@@ -1,9 +1,14 @@
 package com.haithamassoli.aywabayan
 
 import android.app.Application
+import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
 import com.haithamassoli.aywabayan.reminders.AndroidReminders
 import com.haithamassoli.aywabayan.ui.app.initKoin
+import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
+import org.koin.dsl.bind
+import org.koin.dsl.module
 
 class AyWaBayanApplication : Application() {
     internal val reminders = AndroidReminders(this)
@@ -16,6 +21,9 @@ class AyWaBayanApplication : Application() {
         initKoin {
             // The data module resolves the database and settings file locations from this context.
             androidContext(this@AyWaBayanApplication)
+            modules(module { single { AndroidListeningWidgets(get()) } bind RecitationWidgetHost::class })
         }
+        // A new process recites nothing yet: a player widget left showing «إيقاف مؤقت» by the last one shows play.
+        GlobalContext.get().get<AndroidListeningWidgets>().refresh()
     }
 }

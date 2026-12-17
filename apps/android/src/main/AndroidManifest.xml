@@ -103,6 +103,39 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasbih" />
         </receiver>
+        <receiver
+            android:name=".listening.CoverWidget"
+            android:exported="false"
+            android:label="@string/widget_listening_cover">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_listening_cover" />
+        </receiver>
+        <receiver
+            android:name=".listening.BarWidget"
+            android:exported="false"
+            android:label="@string/widget_listening_bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_listening_bar" />
+        </receiver>
+        <receiver
+            android:name=".listening.StageWidget"
+            android:exported="false"
+            android:label="@string/widget_listening_stage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_listening_stage" />
+        </receiver>
         <!--
             The window changes shape without recreating the activity: folding, unfolding, turning the device or
             resizing a split screen only recomposes what reads the window's size. Recreating it would end what lives
