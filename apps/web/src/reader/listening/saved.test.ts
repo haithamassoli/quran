@@ -100,4 +100,23 @@ describe("saved recitations", () => {
     await settle();
     expect(useTransfers(catalog).first?.stage).toBe("removing");
   });
+
+  it("keeps a removal that began while an older recount failed", async () => {
+    const { remove, save, useTransfers } = await import("./saved");
+    useTransfers(catalog);
+    let fail: () => void = () => {};
+    device.held.set(
+      "first",
+      new Promise((_resolve, reject) => (fail = () => reject(new Error("No cache")))),
+    );
+    device.readerReady = true;
+    void save("first", 100, catalog);
+    await settle();
+    device.waits.get("0")?.resolve();
+    await settle();
+    remove("first", catalog);
+    fail();
+    await settle();
+    expect(useTransfers(catalog).first?.stage).toBe("removing");
+  });
 });

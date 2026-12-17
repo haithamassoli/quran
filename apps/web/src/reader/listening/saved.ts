@@ -53,7 +53,8 @@ async function refresh(reader: string, catalog: Catalog, stage: Transfer["stage"
     const ready = count >= totalAyahs(catalog) && (await hasOfflineReader().catch(() => false));
     if (generations.get(reader) === before) update(reader, { count, stage, ready });
   } catch {
-    update(reader, { count: 0, stage: "unsupported" });
+    // Stale too when it fails: a download started meanwhile keeps its progress and its «إلغاء».
+    if (generations.get(reader) === before) update(reader, { count: 0, stage: "unsupported" });
   }
 }
 
