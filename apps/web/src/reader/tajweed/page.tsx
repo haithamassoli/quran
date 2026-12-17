@@ -11,8 +11,6 @@
  * The mushaf loads this module only in the tajweed mode (`TajweedPage`, features.ts): an ordinary page neither
  * carries the font code nor watches the theme.
  */
-import { X } from "lucide-react";
-import { useTranslations } from "next-intl";
 import {
   type CSSProperties,
   type ReactNode,
@@ -29,6 +27,7 @@ import {
   type Theme,
 } from "./fonts";
 import { BASELINE_CQW, FONT_CQW, layoutRuns, stretch, type TajweedRun } from "./layout";
+import { TajweedStatus, type TajweedStatusKind } from "./status";
 import "./tajweed.css";
 
 // The theme as a string, so React compares it by value: "1#dedfe1" is the dark page with its ink.
@@ -112,7 +111,7 @@ interface Tajweed {
   page?: ColouredPage;
   lines?: TajweedRun[][];
   /** The message over the page. */
-  status?: "loading" | "failed" | "unsupported";
+  status?: TajweedStatusKind;
   retry: () => void;
   dismiss: () => void;
 }
@@ -213,29 +212,6 @@ function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajweed }) {
 /** Whether line `index` (0-based) is drawn in colour, in place of its line image. */
 const coloured = (tajweed: Tajweed, index: number) => Boolean(tajweed.lines?.[index]?.length);
 
-/** The bar while a page's colours load, or the message when they could not be, over the foot of the page. */
-function TajweedStatus({ tajweed }: { tajweed: Tajweed }) {
-  const t = useTranslations("Tajweed");
-  const close = useTranslations("Reader")("close");
-  const { status } = tajweed;
-  if (!status) return null;
-  if (status === "loading")
-    return <div className="tajweed-progress" role="progressbar" aria-label={t("loading")} />;
-  return (
-    <div className="tajweed-status" role="status">
-      <p className="min-w-0 flex-1">{t(status === "failed" ? "failed" : "unsupported")}</p>
-      {status === "failed" && (
-        <button type="button" className="tajweed-action" onClick={tajweed.retry}>
-          {t("retry")}
-        </button>
-      )}
-      <button type="button" className="tajweed-close" aria-label={close} onClick={tajweed.dismiss}>
-        <X aria-hidden="true" className="size-5" />
-      </button>
-    </div>
-  );
-}
-
 /** What the mushaf draws of the tajweed mode on a page. */
 export interface TajweedView {
   /** The coloured runs of line `index` (0-based), or nothing where the line image stays. */
@@ -256,6 +232,8 @@ export function TajweedPage({
   return children({
     line: (index) =>
       coloured(tajweed, index) ? <TajweedLine index={index} tajweed={tajweed} /> : undefined,
-    status: <TajweedStatus tajweed={tajweed} />,
+    status: (
+      <TajweedStatus status={tajweed.status} retry={tajweed.retry} dismiss={tajweed.dismiss} />
+    ),
   });
 }

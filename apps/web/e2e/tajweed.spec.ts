@@ -112,6 +112,41 @@ test("a font that is not the reviewed one keeps the ordinary page, with a retry"
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-mode"))).toBe("tajweed");
 });
 
+test("the tajweed code that could not be loaded keeps the ordinary page, with a retry that loads it", async ({
+  page,
+}) => {
+  await reader(page);
+  let downloads = 0;
+  await page.route("https://verses.quran.foundation/**", (route) => {
+    downloads++;
+    return route.fulfill({ contentType: "font/ttf", body: "not the reviewed font" });
+  });
+  // The connection drops once the reader is open: the tajweed mode's own code cannot arrive.
+  let offline = false;
+  await page.route("**/_next/static/chunks/**", (route) =>
+    offline ? route.abort("internetdisconnected") : route.continue(),
+  );
+  await page.goto("/surah/1");
+  await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
+  offline = true;
+  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
+  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+
+  const message = page
+    .locator("[data-page='1']")
+    .getByRole("status")
+    .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
+  await expect(message).toBeVisible();
+  await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
+  expect(downloads).toBe(0);
+
+  // Back online, «إعادة المحاولة» imports the code again, which asks for the page's font.
+  offline = false;
+  await message.getByRole("button", { name: "إعادة المحاولة" }).click();
+  await expect.poll(() => downloads).toBeGreaterThan(0);
+  await expect(message).toBeVisible();
+});
+
 test("the colour key lists the eight rules in the page's colours", async ({ page }) => {
   await reader(page);
   await page.route("https://verses.quran.foundation/**", (route) => route.abort());

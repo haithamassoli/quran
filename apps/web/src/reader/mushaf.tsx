@@ -1,14 +1,38 @@
 import { useTranslations } from "next-intl";
-import { type CSSProperties, lazy, Suspense, useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
 import { SavedSymbol } from "./navigation/marks";
+import { createStore } from "./store";
 import type { TajweedView } from "./tajweed/page";
+import { TajweedStatus } from "./tajweed/status";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
 
-// The tajweed colours, their fonts and the theme they follow load with the mode, not with every page.
-const TajweedPage = lazy(() => loadTajweedPage().then((TajweedPage) => ({ default: TajweedPage })));
+/**
+ * The tajweed colours, their fonts and the theme they follow load with the mode, not with every page. Not
+ * React.lazy: a lazy component throws a failed import (offline on the mode's first use) to the nearest error
+ * boundary and keeps the failure for good, where the page should stay and «إعادة المحاولة» import it again.
+ */
+const tajweedCode = createStore<{
+  TajweedPage?: Awaited<ReturnType<typeof loadTajweedPage>>;
+  failed?: boolean;
+}>({});
+let importing = false;
+function importTajweed() {
+  if (importing || tajweedCode.snapshot().TajweedPage) return;
+  importing = true;
+  // A retry takes the message down until this import has failed again.
+  if (tajweedCode.snapshot().failed) tajweedCode.update({});
+  loadTajweedPage()
+    .then(
+      (TajweedPage) => tajweedCode.update({ TajweedPage }),
+      () => tajweedCode.update({ failed: true }),
+    )
+    .finally(() => {
+      importing = false;
+    });
+}
 
 interface Props {
   page: ReaderPage;
@@ -38,14 +62,28 @@ function span(left: number, right: number): CSSProperties {
 
 export function Mushaf(props: Props) {
   const { page, tajweed, practice } = props;
-  if (!tajweed || practice) return <MushafPage {...props} />;
+  const active = Boolean(tajweed && !practice);
+  const { TajweedPage, failed } = useSyncExternalStore(
+    tajweedCode.subscribe,
+    tajweedCode.snapshot,
+    tajweedCode.snapshot,
+  );
+  const [dismissed, dismiss] = useState(false);
+  useEffect(() => {
+    if (active) importTajweed();
+  }, [active]);
+  if (!active) return <MushafPage {...props} />;
   // The plain page holds the place while the tajweed code arrives (at once once it has been loaded), then each
   // line takes its colours as its font is ready.
-  return (
-    <Suspense fallback={<MushafPage {...props} />}>
+  if (TajweedPage)
+    return (
       <TajweedPage page={page}>{(view) => <MushafPage {...props} colours={view} />}</TajweedPage>
-    </Suspense>
+    );
+  // Code that did not arrive is told as a font that did not: the plain page, its message and the way to retry.
+  const status = failed && !dismissed && (
+    <TajweedStatus status="failed" retry={importTajweed} dismiss={() => dismiss(true)} />
   );
+  return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
 }
 
 function MushafPage({
