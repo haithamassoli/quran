@@ -1,0 +1,194 @@
+# Native performance plan
+
+The agreed plan after two review rounds with Claude Opus 5.5 (see "Review" below). The findings and the baseline
+are in [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md); results go to `PERFORMANCE_RESULTS.md`.
+
+## Principles
+
+- Fix what was measured, one concern per commit, and keep the UI identical: same sizes, colours, text and timing.
+- A change ships with the measurement that justifies it, before and after, on the device where the problem showed,
+  with the same build variant, data and scenario as the baseline.
+- No new dependency, production or test.
+
+## Work items, in order
+
+### 1. Slider preview card: fit-first auto-size (F1, both platforms, felt on Android)
+
+Replace `TextAutoSize.StepBased(13.sp, 18.sp)` on the surah line of `PagePreviewCard` with a `TextAutoSize` that
+chooses the same size with fewer layouts:
+
+1. Lay out once at 18 sp (`performLayout`). If the result overflows, return what
+   `TextAutoSize.StepBased(13.sp, 18.sp, 0.25.sp)` returns for the same scope (call it with an explicit receiver):
+   unchanged behaviour for long lines.
+2. If it fits, compute the size StepBased reaches when every probe fits, in px with the scope's own `toPx` and
+   `toSp`, using its arithmetic (bisect while `max - low >= step`, floor-snap to the step grid, one step up if it is
+   still `<= max`).
+3. If that size is not exactly 18 sp (float rounding at some densities and font scales), lay out once more at it.
+   The text node reuses the last layout only when its font size equals the returned size.
+
+Rules:
+- `didOverflow` is a complete copy of the library's check for every `TextOverflow`.
+- Make it a stateless `data object`: the text node compares `autoSize` by equality.
+- Every call lays out, and its last layout is at the returned size. Never return a remembered size without a
+  layout: the scope keeps its last layout across a change of constraints.
+- Golden tests in `commonTest` for the arithmetic, in px:
+  - (34.125, 47.25, 0.65625) → 47.25
+  - (26, 36, 0.5) → 36
+  - (11.05, 15.3, 0.2125) → 15.299999
+  - (11.29375, 15.6375, 0.2171875) → 15.420313
+
+  Add a comment naming the foundation versions it mirrors (1.14.0-alpha02 on Android, 1.13.0 on iOS), to re-check
+  on upgrades. Confirm the iOS 1.13.0 StepBased uses the same arithmetic before relying on it there.
+
+Success, S23 `SliderBenchmark#scrub` (10 iterations):
+- Sum of `TextAnnotatedStringNode:measure` per run from 278–304 ms to ≤ 100 ms.
+- Main-thread `doFrame` in surah-change frames from 9.7–10.5 ms average to ≤ 8 ms.
+- Late frames from 31.6 % to ≤ 15 %; frame CPU P50 from 12.9 ms to ≤ 10 ms.
+
+Success, iPhone 11 and both phones generally:
+- iPhone 11 scrub: still ≤ 1 hitch per run.
+- Preview card screenshots for a one-surah page and for page 595 (three surahs) match the baseline on both
+  phones.
+
+### 2. Artwork off the main thread, and no decode before the widget check (F2, both platforms)
+
+- In the common `ListeningWidgets.draw()`, keep `SurahArtworks.image()` on main (its caches are main-only). After
+  it, scale to 360 px and encode the PNG inside `withContext(Dispatchers.Default)`. Keep the `drawn != surah` check
+  after resuming on main, then hand the sink the bitmap and the PNG bytes on main.
+- **iOS:** the host receives the bytes it already received, still on main (`RecitationWidgets` is `@MainActor`).
+- **Android:** `AndroidListeningWidgets` writes the bytes to a temporary file, renames it, and only then records
+  `COVER_SURAH`, in that order on one serial background executor. `render()` looks for placed widgets (`ids()`)
+  before it calls `coverOf()`.
+- **iOS Now Playing** (`NowPlayingArtwork.show`) encodes its 720 px PNG off the main thread the same way.
+
+Success:
+- S23, 5 cold starts: no `Bitmap.compress` (was 25.5–28.7 ms in 5/5) and no `decodeFileDescriptor` (was 4.9–8.0 ms
+  in 5/5) on the main thread.
+- iPhone 11, 3 launches: no `encodeToPng` on the main thread (was 14–15 ms; the first draft's 28–30 ms counted two sample streams).
+- Cold start TTID and TTFD within ±5 % of 296.6 / 534.3 ms or better.
+- `ListeningWidgetsTest` passes. On the emulator, with a widget placed, the cover follows quick surah changes.
+
+### 3. One writer per reciter (F3, both platforms)
+
+`ListeningStore.download` waits for a cancelled previous job before downloading:
+
+```kotlin
+val previous = jobs[reciter]
+if (previous?.isActive == true) return
+jobs[reciter] = scope.launch { publish(active); previous?.join(); … }
+```
+
+This cannot deadlock: it only ever joins older jobs, on `Main.immediate`, and `join` suspends.
+
+Success: a unit test whose fake library keeps writing after cancellation records no overlapping writers, and fails
+on the current code.
+
+### 4. Small data fixes (F6, F4)
+
+- `loadAyahTexts` reads the `ayah_key` primary-key range, with the range clamped to 1..999 before encoding.
+  - S23 probe: the 668-span sweep from 763–808 ms to ≤ 40 ms.
+  - A real-pack test (skips without a pack) gets identical rows for every span.
+- iOS resolves the audio directory once. Cache the path only after it resolves, and keep the backup-exclusion retry.
+  - The inventory lists the recitations root once and counts only the reciters that have a folder. A reciter whose
+    count fails still shows `failed`.
+  - iPhone launch trace: file system calls under `downloaded` from 415 to ≤ 10 with nothing downloaded.
+  - The listening JVM tests pass.
+
+### 5. Android page reads after a jump (F5)
+
+1. Add a trace section, or use existing ones, to measure lift-to-drawn: from the slider's lift to the decode of the
+   target page's last line.
+2. Limit the asset reads, not the decodes: a small `limitedParallelism` on the IO dispatcher for `AssetPack`
+   reads, or one IO call per page.
+
+Success:
+- Lift-to-drawn median improves by ≥ 15 %, and monitor lock contention per scrub run falls from ~760 ms.
+- `PagerBenchmark#fastFling` does not regress.
+- If lift-to-drawn does not improve, revert: the `PackImageCache` KDoc's reasons stand.
+
+### 6. Quiz similarity index once per deck (F7)
+
+The native quiz reuses one `SimilarPassages` per deck. `quizSimilar(texts, index)` keeps its signature for the web.
+
+Success: the same ten partners for the saved prompts; the host time for ten answers from 167–178 ms to ≤ 30 ms.
+
+### 7. Measure first, then decide (F11, F12)
+
+- **F11:** on the emulator with a widget placed, measure the `render()` time and `RemoteViews` size per ayah.
+  - If it matters, update only the ayah text and progress with `partiallyUpdateAppWidget` while the surah is
+    unchanged.
+  - Keep full updates for a surah change, play/pause/failed and `refresh()`, since a launcher restore shows the
+    last full update.
+- **F12:** move the prayer-city parse off the main thread only if it is a small, behaviour-preserving change.
+
+### 8. Regression prevention
+
+- `SliderBenchmark` gains a `TraceSectionMetric` for the sum of `TextAnnotatedStringNode:measure`.
+- Commit the phone hitch capture as `tools/perf/ios-hitches.sh`, generalised from the audit's script, and
+  document the phone protocol in `tools/perf/README.md`: S23 Macrobenchmark plus `am start -W`, and iPhone
+  Instruments launch and hitches.
+- Unit tests for items 1, 3, 4 and 6.
+
+## Not planned
+
+| Item | Why |
+|---|---|
+| B3 "what redraws every scrub frame" | Not a separate cost: `Record View#draw()` contains the layout of item 1 |
+| A cache of auto-size answers (the first draft of item 1) | The card leaves composition on every lift, and each surah appears about once per drag, so a cache rarely hits; it cannot meet its own target. A hit without a layout would also reuse a layout made for other constraints |
+| Skipping the widget PNG when no Android widget is placed | Needs a new sink query and a change to how `refresh()` starts the controller, to save ~28 ms of background CPU once per surah change. Item 2 already removes the main-thread cost |
+| Limiting decode parallelism | Decodes suspend while reading, so it would not bound the reads, and it contradicts the documented decision not to throttle the page on screen |
+| F8 marks query, F9 saved-ayah columns | Host evidence on synthetic data only |
+| F10 texture uploads | Investigate later; the page atlas has to reach the GPU |
+| Shader compilation at cold start | A Macrobenchmark cold-mode artefact for ordinary relaunches |
+| Search and drills loading all ayahs | 8.6 ms once per sheet; the similarity features need every ayah |
+| APK size | Play serves one ABI |
+| Returning 18 sp directly when the line fits | Would differ from StepBased by up to 0.25 sp at some densities and font scales (a visible change) |
+
+## Review with Claude Opus 5.5
+
+Two independent read-only reviews by Claude Opus 5.5 (Plan agents). The second was a fresh instance given the
+first round's critique and the lead's replies, because the first agent could not be resumed. Both reviews checked
+the code, the Gradle-cached Compose bytecode and the raw traces. The lead re-checked their key trace claims before
+accepting them.
+
+**Round 1** (critique of the draft):
+- **F1.** Text auto-size is the lever, but the draft undercounted it. The real cost is the whole measure, 278–304
+  ms per run, because each probe re-shapes the text. The lead confirmed in the traces: surah-change frames average
+  9.7–10.5 ms of main thread against 2.2 ms, and they are 93–95 % of the late frames. The draft's
+  `Record View#draw()` item was the same layout counted twice; the lead confirmed 568–614 ms of layout inside it.
+  The draft's cache could not meet its target and risked reusing a layout made for other constraints.
+- **F2.** Move the work into the common `draw()`, write temp-then-rename, and keep the iOS host on main.
+- **F3.** Downgraded to Medium: a failed download, not corruption. The join design was adopted.
+- **F4.** Nothing creates reciter folders: the `mkdirat` calls are the iOS `URLForDirectory(create = true)`.
+  Downgraded to Low.
+- **F5.** The reads run on `Dispatchers.IO`, so limiting decodes would not help; limit the reads instead.
+- **F6.** The range clamp is mandatory; impact Low.
+- **F7.** The web app uses `quizSimilar`, so its signature stays.
+- **F8 and F9.** Dropped: synthetic evidence only.
+- **Missed by the audit.** The `decodeFileDescriptor` on main at startup, shader compilation in cold-start TTFD,
+  prayer cities at process start, and per-ayah widget bitmaps.
+
+**Lead's replies:**
+- Accepted the above after checking the traces.
+- Disagreed with re-implementing StepBased's arithmetic, because an equality test against real layout would need
+  a UI test dependency. Proposed instead a wrapping layout scope that makes StepBased itself compute the all-fit
+  size.
+- Proposed dropping the no-widget PNG skip.
+- Proposed measuring F11 on the emulator only.
+
+**Round 2:**
+- **The lead's A1 design cannot be built.** `TextAutoSizeLayoutScope` is a sealed interface: Kotlin metadata flags
+  0x76 on Android 1.14.0-alpha02 and on the iOS 1.13.0 klib. The exactness argument was sound, and it means the
+  all-fit arithmetic determines the answer.
+- **The agreed design** (item 1) copies about eight lines of that arithmetic and pins it with golden vectors in a
+  plain unit test, so no UI test dependency is needed.
+- **Numbers.** In float32, StepBased returns exactly 18 sp at the S23's density 2.625 and the iPhone's 2.0 at font
+  scale 1.0, so the common case costs one layout. 224 of 701 densities from 100 to 800 dpi give 17.75 or 17.999998
+  sp, so the second-layout branch is needed and "return 18 sp" was rejected.
+- **The reviewer agreed** to dropping the PNG skip and to measuring F11 on the emulator. It added the limits of
+  `partiallyUpdateAppWidget` (no partials before a full update; a launcher restore shows the last full update).
+- **Attributed the `decodeFileDescriptor`** to `AndroidListeningWidgets.render()` → `coverOf()`, through class
+  loads and the release `mapping.txt`, and the prayer-city cost to `ReminderSettings.place()` (~5 ms).
+- **Added** the 720 px Now Playing PNG on the iOS main scope.
+
+**Agreement:** items 1 to 8 above, in that order.
