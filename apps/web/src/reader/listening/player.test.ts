@@ -149,4 +149,22 @@ describe("Player", () => {
     expect(player.snapshot().page).toBe(42);
     expect(lookup).toHaveBeenCalledTimes(2);
   });
+
+  it("ends a recitation with its timer and its audio, and a new one starts without an expired timer", async () => {
+    const player = new Player(catalog, 1);
+    player.playFrom(1, 1);
+    await settle();
+    player.setTimer(Date.now() - 1);
+    player.end();
+    expect(player.snapshot()).toMatchObject({ phase: "paused", timer: "off" });
+    expect(audio().src).toBe("");
+    expect(audio().paused).toBe(true);
+
+    player.setTimer(Date.now() - 1);
+    player.playFrom(1, 1);
+    await settle();
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ ayah: 2, phase: "playing", timer: "off" });
+  });
 });

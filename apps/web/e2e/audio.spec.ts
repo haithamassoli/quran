@@ -169,4 +169,6 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();
   await button(page, "إنهاء التلاوة").click();
   await expect(button(page, "استماع")).toBeVisible();
+  // An ended recitation leaves the system's media controls, which could otherwise start it again unseen.
+  await expect.poll(() => page.evaluate(() => navigator.mediaSession.playbackState)).toBe("none");
 });

@@ -225,10 +225,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     setAuto(null);
     show(true);
   };
-  useEffect(() => player?.connect(), [player]);
+  // The system's media controls belong to a recitation under way, docked or on the listening screen: once it ends
+  // they let go, and cannot start the hidden player again.
+  const engaged = docked || mode === "listening";
+  useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
-    if (!player) return;
+    if (!player || !engaged) return;
     let leave: (() => void) | undefined;
     let gone = false;
     void loadMediaSession().then((connect) => {
@@ -238,7 +241,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       gone = true;
       leave?.();
     };
-  }, [player, catalog]);
+  }, [player, catalog, engaged]);
   function makePlayer() {
     if (player) return Promise.resolve(player);
     making.current ??= loadPlayer().then((Made) => {
@@ -259,9 +262,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     });
   }
   function apply(value: Mode) {
-    // Memorization ends the recitation.
+    // Memorization ends the recitation, its timer included.
     if (value === "practice") {
-      player?.pause();
+      player?.end();
       dock(false);
     }
     change(value);
@@ -407,7 +410,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onOpenPlayer={() => choose("listening")}
       onReturn={following.returnTo}
       onEnd={() => {
-        player.pause();
+        player.end();
         dock(false);
       }}
     />

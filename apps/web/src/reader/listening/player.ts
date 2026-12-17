@@ -302,8 +302,22 @@ export class Player {
   playFrom(surah: number, ayah: number, page?: number) {
     const last = this.catalog.surahs[surah - 1]?.count ?? 0;
     if (ayah < 1 || ayah > last) return;
+    // A timer left from an ended recitation belongs to none, and its time may be over (native playFrom).
+    const { timer } = this.state;
+    if (!this.active || (typeof timer === "number" && Date.now() >= timer))
+      this.update({ timer: "off" });
     this.continuous = true;
     this.move(surah, ayah, true, "reader", page);
+  }
+
+  /**
+   * Ends the recitation, as «إنهاء التلاوة» and the memorization do (native close): the voice stops and its file is
+   * released, the sleep timer goes, and the next start follows whatever starts it. The ayah stays where it was.
+   */
+  end() {
+    this.continuous = false;
+    this.reset();
+    this.update({ phase: "paused", timer: "off" });
   }
 
   /** Another voice for the same ayah, playing if the recitation was. */
