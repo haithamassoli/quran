@@ -17,8 +17,8 @@ interface Options {
    * asked again.
    */
   view: string;
-  /** Turns to a page. */
-  goTo: (page: number) => void;
+  /** Turns to a page; false once it could not be loaded (offline), the reader staying where they are. */
+  goTo: (page: number) => Promise<boolean>;
 }
 
 /**
@@ -43,6 +43,12 @@ export function useFollowRecitation({
   const [following, setFollowing] = useState(false);
   const latest = useRef({ following, shown, goTo, follow });
   latest.current = { following, shown, goTo, follow };
+  // A page that did not load leaves the reader on another page than the voice: they are away from it, and the dock
+  // offers the way back, which retries the page, instead of a following that turns nothing.
+  const turnTo = (n: number) =>
+    void latest.current.goTo(n).then((loaded) => {
+      if (!loaded) setFollowing(false);
+    });
   const recited = docked ? recitation?.page : undefined;
   const phase = recitation?.phase;
   const moved = recitation?.moved;
@@ -57,7 +63,7 @@ export function useFollowRecitation({
     const onScreen = now.shown(recited);
     const keeps = onScreen || (now.following && moves && now.follow);
     setFollowing(keeps);
-    if (keeps && now.follow && !onScreen) now.goTo(recited);
+    if (keeps && now.follow && !onScreen) turnTo(recited);
   }, [recited, ayah, phase, moved]);
 
   // The reader turned, or the pages show another way: following again only where the recited ayah is on screen.
@@ -72,7 +78,7 @@ export function useFollowRecitation({
     /** Back to the recited page, following from there. */
     returnTo() {
       setFollowing(true);
-      if (recited !== undefined && !latest.current.shown(recited)) latest.current.goTo(recited);
+      if (recited !== undefined && !latest.current.shown(recited)) turnTo(recited);
     },
     /** A recitation the reader starts here is followed from its first ayah. */
     start() {

@@ -260,3 +260,32 @@ test("the text mushaf stays on its page while the voice goes on, and the dock of
   await expect(page).toHaveURL(/#page-2$/);
   await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
 });
+
+test("a page the recitation could not turn to leaves the way back, which tries it again", async ({
+  page,
+}) => {
+  await surahFile(page, [0, 800, 1600]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The second page cannot be loaded until the connection comes back.
+  let offline = true;
+  let attempts = 0;
+  await page.route("**/api/mushaf/page/2", (route) => {
+    attempts++;
+    return offline ? route.abort("internetdisconnected") : route.fallback();
+  });
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  const back = button(page, "نموذج: ٣، عُد إلى موضع التلاوة");
+  await expect(back).toBeVisible({ timeout: 10_000 });
+  await expect(page).toHaveURL(/#page-1$/);
+  // A way back that fails again stays offered.
+  const before = attempts;
+  await back.click();
+  await expect.poll(() => attempts).toBeGreaterThan(before);
+  await expect(back).toBeVisible();
+  await expect(page).toHaveURL(/#page-1$/);
+  offline = false;
+  await back.click();
+  await expect(page).toHaveURL(/#page-2$/);
+  await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+});
