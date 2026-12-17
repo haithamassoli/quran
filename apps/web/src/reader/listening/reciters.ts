@@ -1,5 +1,4 @@
-import { reciterIds } from "@/lib/quran";
-import messages from "../../../messages/ar.json";
+import { normalizeArabic, reciterCatalog } from "@/lib/quran";
 
 /**
  * One voice of the listening mode and of the recitation in the mushaf.
@@ -14,24 +13,48 @@ export interface ReciterInfo {
   bytes: number;
 }
 
-// The sums of the recordings, as the native catalog counts them (shared/core practice/Reciters.kt).
-const sizes: Record<string, number> = {
-  husary: 2_515_189_002,
-  minshawi: 1_689_979_622,
-  alafasy: 1_752_422_682,
-  abdulbasit: 928_128_413,
-  sudais: 621_640_714,
-  shuraym: 1_075_384_646,
-};
-
-const names: Record<string, string> = messages.Training.readers;
-
-/** Every voice the web app can play, in the native catalog's order. Ids name saved choices and downloads. */
+/**
+ * All 57 voices of the shared catalog (shared/core practice/Reciters.kt) in its order: the six the apps started with,
+ * then the others by name. Ids name saved choices and downloads.
+ */
 export function listReciters(): ReciterInfo[] {
-  return reciterIds().map((id) => ({
-    id,
-    name: names[id] ?? id,
-    kind: "ayah",
-    bytes: sizes[id] ?? 0,
-  }));
+  return [...reciterCatalog()];
+}
+
+/** The name of a voice, or an empty string for an id that is not in the catalog. */
+export function reciterName(id: string) {
+  return reciterCatalog().find((reciter) => reciter.id === id)?.name ?? "";
+}
+
+/**
+ * The reciters whose name holds every word typed, in catalog order, however the reader spells hamza, ta marbuta or
+ * the tashkeel (native `searchReciters` in ListeningReciters.kt).
+ */
+export function searchReciters(query: string, reciters: ReciterInfo[] = listReciters()) {
+  const words = normalizeArabic(query).split(" ").filter(Boolean);
+  if (!words.length) return reciters;
+  return reciters.filter(({ name }) => {
+    const folded = normalizeArabic(name);
+    return words.every((word) => folded.includes(word));
+  });
+}
+
+/**
+ * The letter on a reciter's avatar: the first of the family name without its article, as «الحصري» gives «ح», and
+ * «محمود خليل الحصري (مجوّد)» too, since the recording's note is not part of the name (native ListeningLabels.kt).
+ */
+export function reciterInitial(name: string) {
+  const family = name.split("(")[0]?.trim().split(" ").pop() ?? "";
+  const bare = family.startsWith("ال") ? family.slice(2) || family : family;
+  return [...bare][0] ?? "";
+}
+
+/**
+ * A whole recitation's size as rough as the measure it is: «نحو ١٫٢ غيغابايت» from one up, else whole megabytes
+ * (native RecitationSize.kt).
+ */
+export function recitationSize(bytes: number): { amount: number; gigabytes: boolean } {
+  const megabytes = Math.floor(bytes / 1024 / 1024);
+  if (megabytes < 1024) return { amount: Math.max(1, megabytes), gigabytes: false };
+  return { amount: Math.floor((bytes * 10) / (1024 * 1024 * 1024)) / 10, gigabytes: true };
 }

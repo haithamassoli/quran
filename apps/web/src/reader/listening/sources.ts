@@ -1,0 +1,34 @@
+import { surahAudioUrl } from "@/lib/quran";
+
+/**
+ * Where the browser fetches a surah-file reciter's timings and files from, read by the player and by the two proxy
+ * routes under `/api/recitation`.
+ *
+ * An `<audio>` element plays any host without CORS, so streaming always goes straight to the catalog's URL. Only a
+ * `fetch` (the timings, a download into Cache Storage, whose body must be readable) needs the host to allow this
+ * origin. Checked with curl on 2026-12-17: everyayah.com, download.quranicaudio.com, mirrors.quranicaudio.com and
+ * resources.surahpedia.com send `Access-Control-Allow-Origin: *`; web.wahy.net (the timings) and audio.ayah.app
+ * (three reciters' surah files) send none, so those two go through this server.
+ */
+const closedHosts = new Set(["audio.ayah.app"]);
+
+/** A surah file that only this server can fetch for the browser. */
+export function needsProxy(url: string) {
+  try {
+    return closedHosts.has(new URL(url).host);
+  } catch {
+    return false;
+  }
+}
+
+/** The timings of one surah file, always through `/api/recitation/timing`: Wahy allows no other origin. */
+export function timingRequest(reciter: string, surah: number) {
+  return `/api/recitation/timing/${encodeURIComponent(reciter)}/${surah}`;
+}
+
+/** A surah file to fetch into Cache Storage: its own URL, or the proxy for a host without CORS. */
+export function surahFileRequest(reciter: string, surah: number) {
+  const url = surahAudioUrl(reciter, surah);
+  if (!url) return null;
+  return needsProxy(url) ? `/api/recitation/audio/${encodeURIComponent(reciter)}/${surah}` : url;
+}

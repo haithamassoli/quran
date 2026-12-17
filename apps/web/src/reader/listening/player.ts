@@ -1,9 +1,16 @@
-import { listeningStep, recitationUrl, reciterIds } from "@/lib/quran";
+import {
+  type AyahSpan,
+  listeningStep,
+  recitationUrl,
+  reciterCatalog,
+  surahAudioUrl,
+} from "@/lib/quran";
+import { readData } from "../data";
 import { recall, remember } from "../settings";
-import type { Catalog } from "../types";
-import { audioClip } from "./audio";
+import type { Ayah, Catalog } from "../types";
+import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
 
-interface State {
+export interface RecitationState {
   reader: string;
   surah: number;
   ayah: number;
@@ -11,9 +18,20 @@ interface State {
   timer: "off" | "end" | number;
   /** The playback rate, kept between sessions as `listening-speed`. */
   speed: number;
+  /** The mushaf page of the ayah, once known: the reader turns to it while it follows the recitation. */
+  page?: number;
+  /**
+   * Who moved the recitation to this ayah last: the `reader` (a start, a step, the slider, another surah) or the
+   * `voice` going on by itself. A paused recitation that the voice moved (a sleep timer back to the start of the
+   * surah) does not turn the page; one the reader stepped does.
+   */
+  moved: "reader" | "voice";
 }
 
-const speedRange = { min: 0.5, max: 2 };
+/** «سرعة التلاوة», as the native ListeningState.kt offers them. */
+export const recitationSpeeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
+
+const speedRange = { min: 0.75, max: 2 };
 function recallSpeed() {
   const saved = Number(recall("listening-speed") ?? Number.NaN);
   return Number.isFinite(saved) ? Math.min(speedRange.max, Math.max(speedRange.min, saved)) : 1;
@@ -21,13 +39,60 @@ function recallSpeed() {
 
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
 
-// The audio element and the playback cursor outlive each verse. Advance in the ended
-// callback, even if the browser suspends React rendering and timers on the lock screen.
+// The page of every ayah, from the index the search and the listening screen share; loaded once, when a
+// recitation first needs a page that the catalog alone does not give.
+let pageIndex: Promise<Map<number, number>> | undefined;
+function pageOf(
+  catalog: Catalog,
+  surah: number,
+  ayah: number,
+): number | Promise<number | undefined> {
+  const info = catalog.surahs[surah - 1];
+  // A surah starts on its page, and one that ends there has all its ayahs on it.
+  if (info && (ayah === 1 || info.end === info.page)) return info.page;
+  pageIndex ??= readData<Ayah[]>("lookup").then(
+    (rows) => new Map(rows.map((row) => [row.key, row.page])),
+    (error) => {
+      pageIndex = undefined;
+      throw error;
+    },
+  );
+  return pageIndex.then(
+    (pages) => pages.get(surah * 1000 + ayah),
+    () => undefined,
+  );
+}
+
+/** The surah file in the element, for a reciter with one file per surah. */
+interface SurahFile {
+  reader: string;
+  surah: number;
+  spans: AyahSpan[];
+  /** A blob URL of a downloaded file, released with it; a streamed file plays its catalog URL. */
+  local?: string;
+}
+
+/**
+ * The recitation of the whole reader: the listening screen and the dock in the mushaf show the same one.
+ *
+ * A reciter with one file per ayah plays each ayah's clip in turn. A reciter with one file per surah plays the
+ * surah's file in one element, seeking to an ayah's stretch (its timings) when the reader moves, and reporting each
+ * ayah as the time crosses into it: the voice runs on without a gap. Each surah remembers its ayah; a new reciter
+ * keeps the ayah; after a surah the recitation goes on into the next, and the end of «الناس» stops it.
+ *
+ * The audio element and the playback cursor outlive each ayah. Advance in the element's callbacks, which run even if
+ * the browser suspends React rendering and timers on the lock screen.
+ */
 export class Player {
-  private state: State;
-  private catalog: Catalog;
+  private state: RecitationState;
+  /** The mushaf's surahs, which the sheets of the recitation count ayahs with. */
+  readonly catalog: Catalog;
   private audio?: HTMLAudioElement;
   private clip?: string;
+  private file?: SurahFile;
+  /** The next start of a surah file seeks to the ayah's stretch even if the time is already inside it. */
+  private seek = false;
+  private boundary = 0;
   private controller?: AbortController;
   private listeners = new Set<() => void>();
 
@@ -37,13 +102,15 @@ export class Player {
     const last = Number(recall("listening-surah"));
     const surah = catalog.surahs[last - 1]?.surah ?? initial;
     this.state = {
-      reader: reader && reciterIds().includes(reader) ? reader : "husary",
+      reader: reader && reciterCatalog().some(({ id }) => id === reader) ? reader : "husary",
       surah,
       ayah: this.resumeAt(surah),
       phase: "paused",
       timer: "off",
       speed: recallSpeed(),
+      moved: "reader",
     };
+    this.locate();
   }
 
   snapshot = () => this.state;
@@ -54,7 +121,7 @@ export class Player {
     };
   };
 
-  private update(patch: Partial<State>) {
+  private update(patch: Partial<RecitationState>) {
     this.state = { ...this.state, ...patch };
     for (const listener of this.listeners) listener();
   }
@@ -65,23 +132,54 @@ export class Player {
     return Number.isInteger(saved) && saved > 0 && saved <= last ? saved : 1;
   }
 
-  private reset() {
-    this.controller?.abort();
-    if (this.audio) {
-      this.audio.onended = this.audio.onerror = this.audio.onpause = null;
-      this.audio.pause();
-      this.audio.removeAttribute("src");
-      this.audio.load();
+  /** Finds the page of the ayah now recited, at once when the catalog knows it. */
+  private locate() {
+    const { surah, ayah } = this.state;
+    const found = pageOf(this.catalog, surah, ayah);
+    if (typeof found === "number") {
+      if (found !== this.state.page) this.update({ page: found });
+      return;
     }
-    if (this.clip) URL.revokeObjectURL(this.clip);
-    this.clip = undefined;
+    void found.then((page) => {
+      if (page && this.state.surah === surah && this.state.ayah === ayah) this.update({ page });
+    });
   }
 
-  private move(surah: number, ayah: number, play: boolean) {
-    this.reset();
-    this.update({ surah, ayah, phase: "paused" });
+  private stopTracking() {
+    this.controller?.abort();
+    clearTimeout(this.boundary);
+  }
+
+  private reset() {
+    this.stopTracking();
+    if (this.audio) {
+      const audio = this.audio;
+      audio.onended = audio.onerror = audio.onpause = audio.ontimeupdate = null;
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    if (this.clip) URL.revokeObjectURL(this.clip);
+    if (this.file?.local) URL.revokeObjectURL(this.file.local);
+    this.clip = undefined;
+    this.file = undefined;
+  }
+
+  private holds(reader: string, surah: number) {
+    return this.file?.reader === reader && this.file.surah === surah;
+  }
+
+  private move(surah: number, ayah: number, play: boolean, moved: RecitationState["moved"]) {
+    if (this.holds(this.state.reader, surah)) {
+      // The same surah file stays loaded: the next start seeks within it instead of loading it again.
+      this.stopTracking();
+      if (!play) this.audio?.pause();
+      this.seek = true;
+    } else this.reset();
+    this.update({ surah, ayah, phase: "paused", moved });
     remember("listening-surah", String(surah));
     remember(positionKey(surah), String(ayah));
+    this.locate();
     if (play) this.play();
   }
 
@@ -96,23 +194,71 @@ export class Player {
     );
   }
 
+  /** The ayah is over: on to the next one, which may be in another surah or not at all. */
   private ended() {
     const { surah } = this.state;
     const next = this.next();
     if (surah !== next.surah) remember(positionKey(surah), "1");
     if (next.stop) this.update({ timer: "off" });
-    this.move(next.surah, next.ayah, !next.stop);
+    this.move(next.surah, next.ayah, !next.stop, "voice");
+  }
+
+  /**
+   * The time of a surah file reached the end of the ayah's stretch. The next ayah of the same surah is already
+   * playing: only the ayah reported changes. An ayah the timings skipped was heard within the one before it and is
+   * passed at once, as the native controller does.
+   */
+  private crossed(signal: AbortSignal, fileEnded: boolean) {
+    const spans = this.file?.spans;
+    if (!spans || signal.aborted) return;
+    const heard = spans[this.state.ayah - 1];
+    for (;;) {
+      const { surah } = this.state;
+      const next = this.next();
+      const within = !next.stop && next.surah === surah;
+      const skipped = within && spans[next.ayah - 1] === heard;
+      if (within && (skipped || !fileEnded)) {
+        this.update({ ayah: next.ayah, moved: "voice" });
+        remember(positionKey(surah), String(next.ayah));
+        this.locate();
+        if (skipped) continue;
+        break;
+      }
+      // The file ended before its timings said: start the next ayah's stretch again.
+      if (within) this.move(next.surah, next.ayah, true, "voice");
+      else this.ended();
+      return;
+    }
+    this.track(signal);
+  }
+
+  /**
+   * Follows the time of a surah file. The element reports it about four times a second; near the end of the ayah a
+   * timer catches the boundary itself, so the ayah changes with the voice.
+   */
+  private track(signal: AbortSignal) {
+    const audio = this.audio;
+    const span = this.file?.spans[this.state.ayah - 1];
+    clearTimeout(this.boundary);
+    if (!audio || !span || span.end === null || signal.aborted || audio.paused) return;
+    const left = span.end - audio.currentTime * 1000;
+    if (left <= 15) {
+      this.crossed(signal, false);
+      return;
+    }
+    if (left < 600)
+      this.boundary = window.setTimeout(() => this.track(signal), left / audio.playbackRate);
   }
 
   private get active() {
     return this.state.phase === "playing" || this.state.phase === "loading";
   }
 
-  setTimer(timer: State["timer"]) {
+  setTimer(timer: RecitationState["timer"]) {
     this.update({ timer });
   }
 
-  /** Faster or slower without changing the voice's pitch; applies to the ayah playing now. */
+  /** Faster or slower without changing the voice's pitch; heard at once, from the same word. */
   setSpeed(rate: number) {
     const speed = Math.min(speedRange.max, Math.max(speedRange.min, rate));
     remember("listening-speed", String(speed));
@@ -128,24 +274,29 @@ export class Player {
   /** Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do. */
   playFrom(surah: number, ayah: number) {
     const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    if (ayah >= 1 && ayah <= last) this.move(surah, ayah, true);
+    if (ayah >= 1 && ayah <= last) this.move(surah, ayah, true, "reader");
   }
 
+  /** Another voice for the same ayah, playing if the recitation was. */
   setReader(reader: string) {
     if (reader === this.state.reader) return;
     remember("listening-reader", reader);
+    const play = this.active;
+    this.reset();
     this.update({ reader });
-    this.move(this.state.surah, this.state.ayah, this.active);
+    this.move(this.state.surah, this.state.ayah, play, "reader");
   }
 
   tune(surah: number) {
-    if (this.catalog.surahs[surah - 1]) this.move(surah, this.resumeAt(surah), true);
+    if (this.catalog.surahs[surah - 1]) this.move(surah, this.resumeAt(surah), true, "reader");
   }
 
+  /** The ayah [delta] away in the same surah, playing if the recitation was. */
   skip(delta: number) {
     const { surah, ayah } = this.state;
     const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    if (ayah + delta >= 1 && ayah + delta <= last) this.move(surah, ayah + delta, this.active);
+    if (ayah + delta >= 1 && ayah + delta <= last)
+      this.move(surah, ayah + delta, this.active, "reader");
   }
 
   play = () => {
@@ -166,15 +317,21 @@ export class Player {
       }
     };
     try {
-      if (!this.clip) {
+      const surahFile = reciterKind(reader) === "surah";
+      if (surahFile) await this.prepareSurah(audio, signal);
+      else if (!this.clip) {
         const clip = await audioClip(reader, recitationUrl(reader, surah, ayah), signal);
         if (signal.aborted) return;
         this.clip = URL.createObjectURL(clip);
         audio.src = this.clip;
       }
+      if (signal.aborted) return;
       audio.onended = () => {
-        if (!signal.aborted) this.ended();
+        if (signal.aborted) return;
+        if (surahFile) this.crossed(signal, true);
+        else this.ended();
       };
+      audio.ontimeupdate = surahFile ? () => this.track(signal) : null;
       audio.onerror = fail;
       // A new source resets the rate to the element's default.
       this.applySpeed(audio);
@@ -185,21 +342,57 @@ export class Player {
       if (signal.aborted) return;
       this.update({ phase: "playing" });
       remember("listening-surah", String(surah));
-      const next = this.next();
-      if (!next.stop && typeof caches !== "undefined") {
-        // Warm just one clip. A failed prefetch must not interrupt the current ayah.
-        void audioClip(reader, recitationUrl(reader, next.surah, next.ayah), signal).catch(
-          () => {},
-        );
-      }
+      this.prefetch(signal);
     } catch {
       fail();
     }
   }
 
+  /** Loads the surah file (downloaded or streamed) and its timings, and places the time in the ayah's stretch. */
+  private async prepareSurah(audio: HTMLAudioElement, signal: AbortSignal) {
+    const { reader, surah, ayah } = this.state;
+    const count = this.catalog.surahs[surah - 1]?.count ?? 0;
+    const spans = await surahTiming(reader, surah, count, signal);
+    signal.throwIfAborted();
+    if (!this.holds(reader, surah)) {
+      const saved = await savedSurahFile(reader, surah);
+      signal.throwIfAborted();
+      const local = saved && URL.createObjectURL(saved);
+      const url = local ?? surahAudioUrl(reader, surah);
+      if (!url) throw new Error("No surah file");
+      if (this.file?.local) URL.revokeObjectURL(this.file.local);
+      this.file = { reader, surah, spans, local };
+      audio.src = url;
+      this.seek = true;
+    }
+    const span = spans[ayah - 1];
+    if (!span) throw new Error("No such ayah");
+    const time = audio.currentTime * 1000;
+    if (this.seek || time < span.start || (span.end !== null && time >= span.end - 15)) {
+      await seekTo(audio, span.start / 1000, signal);
+    }
+    this.seek = false;
+  }
+
+  /** Warms what comes next: one ayah clip, or the timings of the next surah near the end of this one. */
+  private prefetch(signal: AbortSignal) {
+    const next = this.next();
+    if (next.stop) return;
+    const { reader, surah } = this.state;
+    if (reciterKind(reader) === "surah") {
+      if (next.surah !== surah) {
+        const count = this.catalog.surahs[next.surah - 1]?.count ?? 0;
+        void surahTiming(reader, next.surah, count, signal).catch(() => {});
+      }
+    } else if (typeof caches !== "undefined") {
+      // A failed prefetch must not interrupt the current ayah.
+      void audioClip(reader, recitationUrl(reader, next.surah, next.ayah), signal).catch(() => {});
+    }
+  }
+
   pause = () => {
     if (!this.active) return;
-    this.controller?.abort();
+    this.stopTracking();
     this.audio?.pause();
     this.update({ phase: "paused" });
   };

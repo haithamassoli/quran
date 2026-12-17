@@ -1,15 +1,47 @@
 import type { MemorizationPassage } from "@tilawa/core";
 import { Pause, Play } from "lucide-react";
-import { useMessages, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { recitationUrl, reciterIds, repeatStep } from "@/lib/quran";
+import { type AyahSpan, recitationUrl, repeatStep, surahAudioUrl } from "@/lib/quran";
+import { reciterKind, savedSurahFile, seekTo, surahTiming } from "../listening/audio";
+import { listReciters } from "../listening/reciters";
 import { reference } from "../navigation/common";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { passages } from "./exercise";
 import { NumberField } from "./fields";
 
 type Phase = "edit" | "playing" | "gap" | "paused" | "error" | "done";
+
+/** The surah file in the element, for a reciter with one file per surah; `local` is a downloaded copy's blob URL. */
+interface Loaded {
+  reader: string;
+  surah: number;
+  url: string;
+  local?: string;
+}
+
+/**
+ * Where one ayah is heard for a reciter with one file per surah: its stretch of the surah file, downloaded or
+ * streamed, as the listening player plays it. The file stays loaded while the passage repeats within it.
+ */
+async function surahSource(
+  reader: string,
+  surah: number,
+  ayah: number,
+  count: number,
+  loaded: Loaded | undefined,
+  signal: AbortSignal,
+): Promise<{ file: Loaded; span?: AyahSpan }> {
+  const spans = await surahTiming(reader, surah, count, signal);
+  const span = spans[ayah - 1];
+  if (loaded?.reader === reader && loaded.surah === surah) return { file: loaded, span };
+  const saved = await savedSurahFile(reader, surah);
+  const local = saved && URL.createObjectURL(saved);
+  const url = local ?? surahAudioUrl(reader, surah);
+  if (!url) throw new Error("No surah file");
+  return { file: { reader, surah, url, local }, span };
+}
 
 export function Listen({
   catalog,
@@ -27,7 +59,6 @@ export function Listen({
     () => passages(page.words)[0] ?? { surah: 1, fromAyah: 1, toAyah: 1 },
   );
   const { surah, fromAyah, toAyah } = range;
-  const readers: Record<string, string> = useMessages().Training.readers;
   const [reader, setReader] = useState("husary");
   const [each, setEach] = useState(3);
   const [rounds, setRounds] = useState(1);
@@ -37,13 +68,18 @@ export function Listen({
   const [phase, setPhase] = useState<Phase>("edit");
   const audio = useRef<HTMLAudioElement | undefined>(undefined);
   const timer = useRef(0);
+  const loaded = useRef<Loaded | undefined>(undefined);
+  const loading = useRef<AbortController | undefined>(undefined);
 
   const stop = useCallback(() => {
     clearTimeout(timer.current);
+    loading.current?.abort();
     const element = audio.current;
+    if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
+    loaded.current = undefined;
     if (!element) return;
     audio.current = undefined;
-    element.onended = element.onerror = null;
+    element.onended = element.onerror = element.ontimeupdate = null;
     element.pause();
     element.removeAttribute("src");
     element.load();
@@ -80,15 +116,54 @@ export function Listen({
         setPhase("error");
       }
     };
-    element.onerror = fail;
-    element.onended = () => {
+    const finished = () => {
+      element.onended = element.ontimeupdate = null;
       if (gap) {
         setPhase("gap");
         timer.current = window.setTimeout(() => play(i + 1), gap * 1000);
       } else play(i + 1);
     };
-    element.src = recitationUrl(reader, surah, item.ayah);
-    void element.play().catch(fail);
+    element.onerror = fail;
+    element.onended = finished;
+    loading.current?.abort();
+    if (reciterKind(reader) !== "surah") {
+      // At once, still within the click that started it: Safari refuses a later start.
+      element.ontimeupdate = null;
+      element.src = recitationUrl(reader, surah, item.ayah);
+      void element.play().catch(fail);
+      return;
+    }
+    const controller = new AbortController();
+    loading.current = controller;
+    const count = catalog.surahs[surah - 1]?.count ?? 0;
+    surahSource(reader, surah, item.ayah, count, loaded.current, controller.signal).then(
+      ({ file, span }) => {
+        if (controller.signal.aborted || audio.current !== element) return;
+        if (file !== loaded.current) {
+          if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
+          loaded.current = file;
+          element.src = file.url;
+        }
+        if (span) {
+          // The ayah's stretch of the surah file ends where the next ayah starts.
+          element.ontimeupdate = () => {
+            if (span.end !== null && element.currentTime * 1000 >= span.end) {
+              element.pause();
+              finished();
+            }
+          };
+        }
+        const start = span ? seekTo(element, span.start / 1000, controller.signal) : undefined;
+        void Promise.resolve(start)
+          .then(() => element.play())
+          .catch(() => {
+            if (!controller.signal.aborted) fail();
+          });
+      },
+      () => {
+        if (!controller.signal.aborted) fail();
+      },
+    );
   }
   const item = step(index);
   if (phase === "done")
@@ -175,9 +250,9 @@ export function Listen({
       <label className="flex items-center justify-between">
         {t("reader")}
         <select className="pill bg-card" value={reader} onChange={(e) => setReader(e.target.value)}>
-          {reciterIds().map((id) => (
+          {listReciters().map(({ id, name }) => (
             <option key={id} value={id}>
-              {readers[id]}
+              {name}
             </option>
           ))}
         </select>
