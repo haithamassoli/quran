@@ -4,7 +4,14 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { type AyahSpan, recitationUrl, repeatStep, surahAudioUrl } from "@/lib/quran";
-import { reciterKind, savedSurahFile, seekTo, surahTiming } from "../listening/audio";
+import {
+  hasDownload,
+  reciterKind,
+  savedClip,
+  savedSurahFile,
+  seekTo,
+  surahTiming,
+} from "../listening/audio";
 import { listReciters } from "../listening/reciters";
 import { reference } from "../navigation/common";
 import type { Ayah, Catalog, ReaderPage } from "../types";
@@ -69,7 +76,25 @@ export function Listen({
   const audio = useRef<HTMLAudioElement | undefined>(undefined);
   const timer = useRef(0);
   const loaded = useRef<Loaded | undefined>(undefined);
+  /** The blob URL of a downloaded ayah clip in the element, released when another replaces it. */
+  const clip = useRef<string | undefined>(undefined);
   const loading = useRef<AbortController | undefined>(undefined);
+  // Whether the chosen reciter has a download, known before «ابدأ الاستماع»: a streamed clip must start within the
+  // click, and only a downloaded one waits for the device.
+  const [downloaded, setDownloaded] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    void hasDownload(reader).then((saved) => {
+      if (current) setDownloaded(saved ? reader : undefined);
+    });
+    return () => {
+      current = false;
+    };
+  }, [reader]);
+  const release = useCallback(() => {
+    if (clip.current) URL.revokeObjectURL(clip.current);
+    clip.current = undefined;
+  }, []);
 
   const stop = useCallback(() => {
     clearTimeout(timer.current);
@@ -77,13 +102,14 @@ export function Listen({
     const element = audio.current;
     if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
     loaded.current = undefined;
+    release();
     if (!element) return;
     audio.current = undefined;
     element.onended = element.onerror = element.ontimeupdate = null;
     element.pause();
     element.removeAttribute("src");
     element.load();
-  }, []);
+  }, [release]);
   useEffect(() => {
     const interrupt = () => {
       if (document.hidden && audio.current) {
@@ -127,18 +153,44 @@ export function Listen({
     element.onended = finished;
     loading.current?.abort();
     if (reciterKind(reader) !== "surah") {
-      // At once, still within the click that started it: Safari refuses a later start.
       element.ontimeupdate = null;
-      element.src = recitationUrl(reader, surah, item.ayah);
-      void element.play().catch(fail);
+      const url = recitationUrl(reader, surah, item.ayah);
+      if (downloaded !== reader) {
+        // At once, still within the click that started it: Safari refuses a later start.
+        release();
+        element.src = url;
+        void element.play().catch(fail);
+        return;
+      }
+      // A downloaded voice plays from the device, offline too, as the listening player plays it; an ayah missing
+      // from a partial download streams.
+      const controller = new AbortController();
+      loading.current = controller;
+      savedClip(reader, url).then(
+        (saved) => {
+          if (controller.signal.aborted || audio.current !== element) return;
+          release();
+          if (saved) clip.current = URL.createObjectURL(saved);
+          element.src = clip.current ?? url;
+          void element.play().catch(fail);
+        },
+        () => {
+          if (!controller.signal.aborted) fail();
+        },
+      );
       return;
     }
+    release();
     const controller = new AbortController();
     loading.current = controller;
     const count = catalog.surahs[surah - 1]?.count ?? 0;
     surahSource(reader, surah, item.ayah, count, loaded.current, controller.signal).then(
       ({ file, span }) => {
-        if (controller.signal.aborted || audio.current !== element) return;
+        if (controller.signal.aborted || audio.current !== element) {
+          // Stopped while the file was read: a copy made for this start is nobody's.
+          if (file !== loaded.current && file.local) URL.revokeObjectURL(file.local);
+          return;
+        }
         if (file !== loaded.current) {
           if (loaded.current?.local) URL.revokeObjectURL(loaded.current.local);
           loaded.current = file;
@@ -307,7 +359,7 @@ export function Listen({
           onChange={(e) => setProgressive(e.target.checked)}
         />
       </label>
-      <p className="text-sm text-muted-foreground">{t("online")}</p>
+      {downloaded !== reader && <p className="text-sm text-muted-foreground">{t("online")}</p>}
       <button type="button" className="primary-btn w-full" onClick={() => play(0)}>
         <Play />
         {t("play")}

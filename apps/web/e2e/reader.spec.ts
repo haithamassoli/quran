@@ -367,6 +367,34 @@ test("listen repeats the selected recording then offers recitation without openi
   );
 });
 
+test("listen and repeat plays a downloaded voice from the device", async ({ page }) => {
+  const requests: string[] = [];
+  await page.route("https://everyayah.com/**", (route) => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await trainingPage(page);
+  // Al-Minshawi's download, of which this test needs one ayah.
+  await page.evaluate(
+    async (bytes) => {
+      const cache = await caches.open("aywabayan-audio-v1-minshawi");
+      await cache.put(
+        "https://everyayah.com/data/Minshawy_Murattal_128kbps/001001.mp3",
+        new Response(new Uint8Array(bytes), { headers: { "Content-Type": "audio/wav" } }),
+      );
+    },
+    [...silentClip(800)],
+  );
+  await openTool(page, "استمع وردّد");
+  await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
+  await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toHaveCount(0);
+  await page.getByRole("combobox", { name: "تكرار كل آية" }).selectOption("2");
+  await page.getByRole("combobox", { name: "مهلة للترديد بالثواني" }).selectOption("0");
+  await button(page, "ابدأ الاستماع").click();
+  await expect(button(page, "ابدأ التسميع")).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
   await button(page, "وضع القراءة").click();

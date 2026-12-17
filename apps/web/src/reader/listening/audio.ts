@@ -89,6 +89,22 @@ async function keepTiming(reader: string, surah: number, text: string) {
   await cache.put(url, new Response(text, { headers: { "Content-Type": "application/json" } }));
 }
 
+/**
+ * An ayah clip of a reciter's download, to play from the device; undefined when it is not kept. The reader's
+ * service worker serves no other origin, so a downloaded voice is only heard offline through this.
+ */
+export async function savedClip(reader: string, url: string) {
+  if (typeof caches === "undefined") return undefined;
+  const saved = await caches.match(url, { cacheName: library(reader) }).catch(() => undefined);
+  return saved?.blob();
+}
+
+/** Whether anything of [reader] is downloaded, without creating its cache. */
+export async function hasDownload(reader: string) {
+  if (typeof caches === "undefined") return false;
+  return caches.has(library(reader)).catch(() => false);
+}
+
 /** The stretch of every ayah of a surah file: from memory, Cache Storage, or the network. */
 export async function surahTiming(
   reader: string,
