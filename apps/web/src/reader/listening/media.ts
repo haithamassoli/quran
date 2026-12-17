@@ -6,7 +6,8 @@
  *
  * Both the listening screen and the reader's dock may connect the same player at once; the session is set up by the
  * first and left by the last. Play, pause and the surah buttons stay bound when the last one leaves: they belong to
- * `Player.connect`, which the reader holds for its whole life and which clears them itself.
+ * `Player.connect`, which the reader holds while a recitation is under way (docked or on the listening screen) and
+ * which clears them itself when it ends, so the system's controls cannot start a recitation the reader ended.
  */
 import messages from "../../../messages/ar.json";
 import type { Catalog } from "../types";
@@ -54,24 +55,11 @@ function connect(player: Player, catalog: Catalog) {
       () => {},
     );
   };
-  const surahs = catalog.surahs.length;
   const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
     ["play", () => player.play()],
     ["pause", () => player.pause()],
-    [
-      "previoustrack",
-      () => {
-        const { surah } = player.snapshot();
-        if (surah > 1) player.tune(surah - 1);
-      },
-    ],
-    [
-      "nexttrack",
-      () => {
-        const { surah } = player.snapshot();
-        if (surah < surahs) player.tune(surah + 1);
-      },
-    ],
+    ["previoustrack", () => player.skipSurah(-1)],
+    ["nexttrack", () => player.skipSurah(1)],
     ["seekbackward", () => player.skip(-1)],
     ["seekforward", () => player.skip(1)],
   ];

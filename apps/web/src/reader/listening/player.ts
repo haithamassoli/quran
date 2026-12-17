@@ -94,6 +94,12 @@ export class Player {
   private seek = false;
   private boundary = 0;
   private controller?: AbortController;
+  /**
+   * Follows the printed mushaf, as a recitation started from the reader does (native ListeningController.kt): after
+   * a surah comes the next one from its first ayah, not where it was last left. A surah chosen in the listening
+   * screen goes back to the place each surah was left.
+   */
+  private continuous = false;
   private listeners = new Set<() => void>();
 
   constructor(catalog: Catalog, initial: number) {
@@ -188,7 +194,7 @@ export class Player {
     return listeningStep(
       surah,
       ayah,
-      this.resumeAt(surah + 1),
+      this.continuous ? 1 : this.resumeAt(surah + 1),
       timer === "end",
       typeof timer === "number" && Date.now() >= timer,
     );
@@ -271,10 +277,15 @@ export class Player {
     audio.defaultPlaybackRate = audio.playbackRate = this.state.speed;
   }
 
-  /** Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do. */
+  /**
+   * Recites from [surah]:[ayah], as «استماع» and «استمع من هنا» in the reader do, and on through the mushaf: the
+   * surahs after it start at their first ayah.
+   */
   playFrom(surah: number, ayah: number) {
     const last = this.catalog.surahs[surah - 1]?.count ?? 0;
-    if (ayah >= 1 && ayah <= last) this.move(surah, ayah, true, "reader");
+    if (ayah < 1 || ayah > last) return;
+    this.continuous = true;
+    this.move(surah, ayah, true, "reader");
   }
 
   /** Another voice for the same ayah, playing if the recitation was. */
@@ -287,8 +298,22 @@ export class Player {
     this.move(this.state.surah, this.state.ayah, play, "reader");
   }
 
+  /** A surah chosen in the listening screen, from where it was left. */
   tune(surah: number) {
-    if (this.catalog.surahs[surah - 1]) this.move(surah, this.resumeAt(surah), true, "reader");
+    if (!this.catalog.surahs[surah - 1]) return;
+    this.continuous = false;
+    this.move(surah, this.resumeAt(surah), true, "reader");
+  }
+
+  /**
+   * The surah before or after (the system's previous and next track): a recitation through the mushaf goes on from
+   * its first ayah, any other from where it was left.
+   */
+  skipSurah(delta: number) {
+    const surah = this.state.surah + delta;
+    if (!this.catalog.surahs[surah - 1]) return;
+    if (this.continuous) this.move(surah, 1, true, "reader");
+    else this.tune(surah);
   }
 
   /** The ayah [delta] away in the same surah, playing if the recitation was. */
@@ -401,8 +426,8 @@ export class Player {
     const actions = {
       play: this.play,
       pause: this.pause,
-      previoustrack: () => this.tune(this.state.surah - 1),
-      nexttrack: () => this.tune(this.state.surah + 1),
+      previoustrack: () => this.skipSurah(-1),
+      nexttrack: () => this.skipSurah(1),
     };
     const bind = (enabled: boolean) => {
       if (!navigator.mediaSession) return;
