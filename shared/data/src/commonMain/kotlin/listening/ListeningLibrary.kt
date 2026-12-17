@@ -128,13 +128,13 @@ internal class DiskListeningLibrary(
         }
 
     // Both kinds keep a reciter's recordings in root/<reciter id>; the other folders (recent clips, timings) match
-    // no reciter.
+    // no reciter. Only a missing root means nothing is downloaded: a root that cannot be listed throws, so the store
+    // counts every reciter instead.
     override suspend fun reciterFolders(): Set<String> =
         withContext(Dispatchers.IO) {
-            FileSystem.SYSTEM
-                .listOrNull(root())
-                .orEmpty()
-                .mapTo(mutableSetOf()) { it.name }
+            val root = root()
+            if (!FileSystem.SYSTEM.exists(root)) return@withContext emptySet()
+            FileSystem.SYSTEM.list(root).mapTo(mutableSetOf()) { it.name }
         }
 
     /** The timings stay: they are small, and streaming the surahs again needs them. */

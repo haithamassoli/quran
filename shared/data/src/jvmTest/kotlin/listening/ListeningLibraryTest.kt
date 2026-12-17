@@ -74,6 +74,9 @@ class ListeningLibraryTest {
                 val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
                 // Nothing downloaded yet, not even the recitations folder.
                 assertEquals(emptySet(), DiskListeningLibrary(settings, { "${root.path}/none" }).reciterFolders())
+                // A root that cannot be listed is not an empty one: the store then counts every reciter.
+                val notAFolder = File(root, "file").apply { writeText("") }
+                assertFailsWith<IOException> { DiskListeningLibrary(settings, { notAFolder.path }).reciterFolders() }
                 // A streamed clip goes to the recent clips, which are no reciter's folder.
                 library.clip("alafasy", AyahKey(1, 1))
                 assertFailsWith<IOException> {
