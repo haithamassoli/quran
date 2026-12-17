@@ -64,7 +64,7 @@ internal fun ayWaBayanDatabaseBuilder(): RoomDatabase.Builder<AyWaBayanDatabase>
 /**
  * A folder of Application Support kept out of backups, resolved once: every file the listening library touches
  * asks for its folder, and URLForDirectory with create = true makes and checks Application Support again on each
- * call (docs/perf/PERFORMANCE_AUDIT.md, F4).
+ * call.
  *
  * The path is kept once it resolved and the exclusion once it worked, so a failure is retried on the next call.
  * The callers run on threads of Dispatchers.IO, hence the volatile fields: a thread sees what another one stored.

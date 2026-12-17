@@ -29,8 +29,7 @@ internal class ListeningStore(
             // Counted first and published at once: one new state rather than one per reciter, each of which every
             // reader of the state would see (the reader screen opens with this store).
             // A reciter without a folder has nothing downloaded: one listing instead of one per reciter, which on
-            // iOS meant 415 file system calls per launch (docs/perf/PERFORMANCE_AUDIT.md, F4). Without the listing
-            // every reciter is counted, as before.
+            // iOS meant 415 file system calls per launch. Without the listing every reciter is counted, as before.
             val folders = attempt { library.reciterFolders() }
             val found =
                 Reciters.all.associateWith { reciter ->

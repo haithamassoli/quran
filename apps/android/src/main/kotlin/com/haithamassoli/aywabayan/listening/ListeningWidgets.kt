@@ -56,7 +56,7 @@ internal fun Intent.openListeningIfRequested() {
  * pause button never starts a recitation (see [RecitationCommand]).
  *
  * Nothing here touches the disk on the main thread when no widget is placed: the cover is written by [disk], and
- * read back only for a widget to draw (docs/perf/PERFORMANCE_AUDIT.md, F2).
+ * read back only for a widget to draw.
  */
 internal class AndroidListeningWidgets(
     private val context: Context,

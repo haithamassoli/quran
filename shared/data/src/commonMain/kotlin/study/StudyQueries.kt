@@ -169,7 +169,7 @@ internal fun SQLiteConnection.loadAyahText(key: AyahKey): String? =
 /**
  * The uthmani and imla'i texts of the ayahs [ayahs] of [surah] from quran-core.db, in order. Read as a range of
  * the primary key ([ayahKeys]): about 0.04 ms a call on a phone, where filtering on the unindexed `surah` and
- * `ayah` columns took 1.1 ms (docs/perf/PERFORMANCE_AUDIT.md, F6).
+ * `ayah` columns took 1.1 ms.
  */
 internal fun SQLiteConnection.loadAyahTexts(
     surah: Int,

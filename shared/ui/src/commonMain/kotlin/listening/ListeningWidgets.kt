@@ -87,8 +87,7 @@ internal expect fun widgetFonts(): FontFamily.Resolver
  *
  * @param cover draws a surah's cover, on main: see [widgetCover].
  * @param prepare turns the cover into what the sink takes, on [background]: see [widgetArtwork]. A launch
- *   encoded it on the main thread before: 22–29 ms on a Galaxy S23, about 15 ms on an iPhone 11
- *   (docs/perf/PERFORMANCE_AUDIT.md, F2).
+ *   encoded it on the main thread before: 22–29 ms on a Galaxy S23, about 15 ms on an iPhone 11.
  */
 internal class ListeningWidgets(
     controller: ListeningController,

@@ -15,13 +15,13 @@ import androidx.compose.ui.unit.sp
  *
  * StepBased bisects with six layouts per measure, and each one shapes the text again because the font size
  * changes. The line changes every time the slider's thumb crosses into another surah, and on the Galaxy S23 those
- * six layouts made most of the late frames of a scrub (docs/perf/PERFORMANCE_AUDIT.md, F1). Nearly every line fits
- * at 18 sp, so one layout is enough for it.
+ * six layouts made most of the late frames of a scrub. Nearly every line fits at 18 sp, so one layout is enough
+ * for it.
  *
  * For a line that fits, StepBased itself does not always land on 18 sp: float rounding in its bisection leaves it
  * a step lower (17.75 sp) or a hair lower at some densities and font scales, the Galaxy S23 at font scale 0.9 among
  * them. Matching that would cost a second layout there, so a line that fits gets the 18 sp the card asks for at
- * every density (docs/perf/PERFORMANCE_PLAN.md, "PR review"). A line that overflows at 18 sp gets StepBased.
+ * every density. A line that overflows at 18 sp gets StepBased.
  *
  * A stateless object, because the text node compares auto-sizes by equality and lays out again when they differ.
  * Every call lays out and returns the size of its last layout, which the text node then reuses: a size remembered

@@ -62,8 +62,8 @@ fun quizSimilar(
 
 /**
  * [quizSimilar] for every prompt of one deck, with the index of [texts] built once. Building it over all 6,236
- * ayahs is most of an answer's cost, about 15 ms on a desktop JVM (docs/perf/PERFORMANCE_AUDIT.md, F7). Safe to
- * share between threads: [of] only reads the index.
+ * ayahs is most of an answer's cost, about 15 ms on a desktop JVM. Safe to share between threads: [of] only reads
+ * the index.
  */
 class QuizPartners(
     private val texts: List<String>,
