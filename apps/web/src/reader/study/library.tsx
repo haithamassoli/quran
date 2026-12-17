@@ -8,6 +8,7 @@ import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { readInstalled } from "./downloads";
 import { present } from "./text";
+import { revealRow, TextPage } from "./text-page";
 
 export function ayahReference(catalog: Catalog, ayah: Ayah) {
   return `${catalog.surahs[ayah.surah - 1]?.name}: ${formatNumber(ayah.ayah)}`;
@@ -141,27 +142,30 @@ export function Library({
   );
 }
 
-// The highlighted button mounts after the selected books have loaded. A stable
-// callback ref runs again only when a new target mounts, not on every render.
-function revealAyah(button: HTMLButtonElement | null) {
-  button?.scrollIntoView({ block: "center", inline: "nearest" });
-}
-
+/**
+ * The tafsir mode: each ayah of the page followed by the chosen tafsirs, in the reader's order, at the size the reader
+ * sets for this mode ([TextPage]: a pinch, Ctrl/⌘ and the wheel, + and −, or «العرض»). On a wide landscape window
+ * the mushaf page stays in the right half and its tafsir in the left. The Quran text alone is the text mushaf now
+ * (text-mushaf.tsx), not a choice here.
+ */
 export function TafsirPage({
   page,
   catalog,
   tafsir,
   onAyah,
   onPick,
-  selected: target,
+  selected,
   playing,
   scale = 1,
+  onScale,
 }: {
   selected?: number;
   /** The ayah being recited (`surah * 1000 + ayah`). */
   playing?: number;
   /** The text size, a factor of the default (the `tafsirScale` preference). */
   scale?: number;
+  /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it as `tafsirScale`. */
+  onScale?: (next: number) => void;
   page: ReaderPage;
   catalog: Catalog;
   tafsir: Tafsir;
@@ -169,31 +173,40 @@ export function TafsirPage({
   onPick: () => void;
 }) {
   const t = useTranslations("Study");
-  const { selected, only } = tafsir;
-  const ids = selected.map(({ book }) => book).join(",");
-  if (!only && !ids)
+  const { selected: books } = tafsir;
+  const ids = books.map(({ book }) => book).join(",");
+  const props = { page, catalog, selected, playing, scale, onScale, onAyah };
+  if (!ids)
     return (
-      <div className="grid justify-items-center gap-4 py-12">
-        <p>{t("none")}</p>
-        <button type="button" className="primary-btn" onClick={onPick}>
-          {t("picker")}
-        </button>
-      </div>
+      <TextPage mode="tafsir" {...props}>
+        {() => (
+          <div className="grid justify-items-center gap-4 py-12">
+            <p>{t("none")}</p>
+            <button type="button" className="primary-btn" onClick={onPick}>
+              {t("picker")}
+            </button>
+          </div>
+        )}
+      </TextPage>
     );
-  function render(books: BookText[]) {
+  function render(texts: BookText[], target?: number) {
     return (
-      <div className="mx-auto max-w-3xl divide-y px-4" style={{ fontSize: `${scale}rem` }}>
+      <div
+        className="mx-auto max-w-3xl divide-y px-4"
+        style={{ fontSize: "calc(var(--text-scale) * 1rem)" }}
+      >
         {page.ayahs.map((ayah) => {
           const reference = ayahReference(catalog, ayah);
-          const texts = books.map((book) => present(book[ayah.key]));
+          const found = texts.map((book) => present(book[ayah.key]));
           return (
             <article
               key={ayah.key}
+              data-zoom-anchor=""
               className="py-5 [contain-intrinsic-size:auto_280px] [content-visibility:auto]"
             >
               <button
                 type="button"
-                ref={target === ayah.key ? revealAyah : undefined}
+                ref={target === ayah.key ? revealRow : undefined}
                 aria-current={target === ayah.key ? "location" : undefined}
                 data-playing={playing === ayah.key ? "" : undefined}
                 className="mb-1 block w-full rounded-xl p-2 text-start hover:bg-muted aria-[current=location]:bg-[var(--selection)] data-playing:bg-[var(--playing)]"
@@ -205,31 +218,31 @@ export function TafsirPage({
                 </span>
                 <span className="quran-font text-[1.8em] leading-[2]">{ayah.text}</span>
               </button>
-              {texts.map(
+              {found.map(
                 (text, i) =>
                   text && (
-                    <section key={selected[i]?.book} className="mt-3 rounded-2xl bg-card px-4 py-3">
+                    <section key={books[i]?.book} className="mt-3 rounded-2xl bg-card px-4 py-3">
                       <h3 className="mb-1 text-[0.875em] font-medium text-primary">
-                        {selected[i]?.name}
+                        {books[i]?.name}
                       </h3>
                       <Commentary text={text} />
                     </section>
                   ),
               )}
-              {!only && !texts.some(Boolean) && (
-                <p className="text-muted-foreground">{t("noText")}</p>
-              )}
+              {!found.some(Boolean) && <p className="text-muted-foreground">{t("noText")}</p>}
             </article>
           );
         })}
       </div>
     );
   }
-  return only ? (
-    render([])
-  ) : (
-    <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
-      {render}
-    </BookContent>
+  return (
+    <TextPage mode="tafsir" {...props}>
+      {(target) => (
+        <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
+          {(loaded) => render(loaded, target)}
+        </BookContent>
+      )}
+    </TextPage>
   );
 }
