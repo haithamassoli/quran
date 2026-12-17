@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.drawable.Icon
 import android.media.MediaMetadata
 import android.media.MediaPlayer
@@ -14,6 +15,7 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import androidx.core.graphics.scale
 import com.haithamassoli.aywabayan.ui.R
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
@@ -80,6 +82,11 @@ internal class AndroidSession(
     private var pending: ((Boolean) -> Unit)? = null
     private var title = ""
     private var artist = ""
+    private var duration: Long? = null
+    private var artwork: Bitmap? = null
+
+    /** The notification's own copy: Android 8.0 sends a large icon at full size, past what a binder call carries. */
+    private var icon: Bitmap? = null
     private var labels: ActionLabels? = null
     var paused = false
         private set
@@ -165,13 +172,8 @@ internal class AndroidSession(
     ) {
         pending = null
         paused = state == PlaybackState.STATE_PAUSED
-        val metadata =
-            MediaMetadata
-                .Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-        if (player != null) metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, player.duration.toLong())
-        media.setMetadata(metadata.build())
+        duration = player?.duration?.toLong()
+        media.setMetadata(nowPlaying(title, artist, duration, artwork))
         media.setPlaybackState(
             PlaybackState
                 .Builder()
@@ -182,6 +184,19 @@ internal class AndroidSession(
                     speed,
                 ).build(),
         )
+        update()
+    }
+
+    /**
+     * The surah's cover for the system's controls: the notification, the lock screen and the media player of quick
+     * settings, which on Android 13 and later fills its card with it and takes its colours from it. Null while the
+     * new surah's cover is drawn, so the previous one never sits beside the new title.
+     */
+    fun showArtwork(bitmap: Bitmap?) {
+        if (artwork === bitmap) return
+        artwork = bitmap
+        icon = bitmap?.scale(ICON_PIXELS, ICON_PIXELS)
+        media.setMetadata(nowPlaying(title, artist, duration, artwork))
         update()
     }
 
@@ -221,6 +236,7 @@ internal class AndroidSession(
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(artist)
+                .setLargeIcon(icon)
                 .setContentIntent(media.controller.sessionActivity)
                 .setStyle(style)
                 .setOnlyAlertOnce(true)
@@ -259,10 +275,31 @@ internal class AndroidSession(
     }
 
     private companion object {
+        const val ICON_PIXELS = 256
         const val ACTIONS =
             PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT
     }
+}
+
+/** What the system shows of the recitation: the surah and ayah, the reciter, and the surah's cover once drawn. */
+private fun nowPlaying(
+    title: String,
+    artist: String,
+    duration: Long?,
+    artwork: Bitmap?,
+): MediaMetadata {
+    val metadata =
+        MediaMetadata
+            .Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+    duration?.let { metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, it) }
+    artwork?.let {
+        metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, it)
+        metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
+    }
+    return metadata.build()
 }
 
 private data class ActionLabels(

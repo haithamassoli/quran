@@ -17,9 +17,11 @@ internal interface PlatformPlayer {
     /** 1 is the recorded pace. The pitch never changes, and setting it while paused starts nothing. */
     var speed: Float
 
+    /** [surah] gives the system's media controls the surah's artwork, see [SurahArtworks]. */
     fun prepare(
         title: String,
         artist: String,
+        surah: Int,
     )
 
     /**

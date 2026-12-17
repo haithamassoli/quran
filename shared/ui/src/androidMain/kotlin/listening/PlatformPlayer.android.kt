@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -14,8 +15,13 @@ import android.net.wifi.WifiManager
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.core.content.ContextCompat
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import org.koin.core.context.GlobalContext
 import java.io.IOException
 
@@ -74,6 +80,14 @@ private class AndroidPlayer(
             .apply { setReferenceCounted(false) }
 
     private val streaming = StreamingLock(context)
+    private val scope = MainScope()
+    private val artworks by lazy { GlobalContext.get().get<SurahArtworks>() }
+    private val artworkFonts by lazy { createFontFamilyResolver(context) }
+
+    /** The last cover drawn, with the surah it shows, so a cover is never given another surah's title. */
+    private var artwork: Pair<Int, Bitmap>? = null
+    private var artworkSurah = 0
+    private var drawing: Job? = null
     private val main = Handler(Looper.getMainLooper())
     private var session: AndroidSession? = null
     private var clip: MediaPlayer? = null
@@ -133,6 +147,7 @@ private class AndroidPlayer(
     override fun prepare(
         title: String,
         artist: String,
+        surah: Int,
     ) {
         buffering.acquire(BUFFER_TIMEOUT_MILLIS)
         release()
@@ -146,6 +161,24 @@ private class AndroidPlayer(
             session = AndroidSession(context, remote)
         }
         session?.prepare(title, artist)
+        showArtwork(surah)
+    }
+
+    /** Drawn off the main thread once per surah; a new session after a stop is given the same image. */
+    private fun showArtwork(surah: Int) {
+        val ready = artwork?.takeIf { it.first == surah }?.second
+        session?.showArtwork(ready)
+        if (ready != null || (artworkSurah == surah && drawing?.isActive == true)) return
+        artworkSurah = surah
+        drawing?.cancel()
+        drawing =
+            scope.launch {
+                val image = attempt { artworks.image(surah, ARTWORK_PIXELS, artworkFonts) } ?: return@launch
+                if (artworkSurah != surah) return@launch
+                val bitmap = image.asAndroidBitmap()
+                artwork = surah to bitmap
+                session?.showArtwork(bitmap)
+            }
     }
 
     override fun play(
@@ -368,6 +401,9 @@ private class AndroidPlayer(
 
     private companion object {
         const val BUFFER_TIMEOUT_MILLIS = 100_000L
+
+        /** Android scales the cover down for the notification and up to the width of the quick settings card. */
+        const val ARTWORK_PIXELS = 720
 
         /** Up to this much of the next ayah may be heard before the voice stops; it is mostly the pause between. */
         const val WATCH_MILLIS = 40L

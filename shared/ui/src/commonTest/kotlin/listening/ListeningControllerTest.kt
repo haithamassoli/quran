@@ -372,6 +372,7 @@ internal class TestPlayer : PlatformPlayer {
     override fun prepare(
         title: String,
         artist: String,
+        surah: Int,
     ) = Unit
 
     override fun play(

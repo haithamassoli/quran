@@ -1,7 +1,15 @@
 package com.haithamassoli.aywabayan.ui.listening
 
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import org.koin.mp.KoinPlatform
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
@@ -36,6 +44,7 @@ import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
+import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
@@ -44,9 +53,12 @@ import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
+import platform.Foundation.create
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.distantFuture
+import platform.MediaPlayer.MPMediaItemArtwork
 import platform.MediaPlayer.MPMediaItemPropertyArtist
+import platform.MediaPlayer.MPMediaItemPropertyArtwork
 import platform.MediaPlayer.MPMediaItemPropertyPlaybackDuration
 import platform.MediaPlayer.MPMediaItemPropertyTitle
 import platform.MediaPlayer.MPNowPlayingInfoCenter
@@ -57,6 +69,7 @@ import platform.MediaPlayer.MPRemoteCommandCenter
 import platform.MediaPlayer.MPRemoteCommandHandlerStatusSuccess
 import platform.UIKit.UIApplication
 import platform.UIKit.UIBackgroundTaskInvalid
+import platform.UIKit.UIImage
 import platform.darwin.NSObjectProtocol
 
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer = IosPlayer(remote)
@@ -82,6 +95,7 @@ private class IosPlayer(
     private var title = ""
     private var artist = ""
     private var paused = false
+    private val artwork = NowPlayingArtwork { publish() }
 
     /** Reciting when an interruption began: its end may resume the recitation. Any command of the reader clears it. */
     private var interrupted = false
@@ -122,10 +136,12 @@ private class IosPlayer(
     override fun prepare(
         title: String,
         artist: String,
+        surah: Int,
     ) {
         releaseClip()
         this.title = title
         this.artist = artist
+        artwork.show(surah)
         paused = false
         interrupted = false
         if (controls == null) controls = SystemControls(remote, pauseByReader) { paused }
@@ -197,6 +213,7 @@ private class IosPlayer(
         releaseClip()
         controls?.close()
         controls = null
+        artwork.stop()
         MPNowPlayingInfoCenter.defaultCenter().nowPlayingInfo = null
         session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
     }
@@ -264,7 +281,7 @@ private class IosPlayer(
                 MPNowPlayingInfoPropertyElapsedPlaybackTime to elapsed,
                 MPNowPlayingInfoPropertyPlaybackRate to
                     if (paused || current?.stage != Stage.PLAYING) 0.0 else speed.toDouble(),
-            )
+            ) + listOfNotNull(artwork.current?.let { MPMediaItemPropertyArtwork to it })
     }
 
     /**
@@ -498,3 +515,55 @@ private class SystemControls(
             }
     }
 }
+
+/**
+ * The surah's cover on the lock screen and in Control Centre, drawn once per surah off the main thread; [drawn] is
+ * told when it is ready, to publish it with the rest of the now-playing information.
+ */
+@OptIn(ExperimentalForeignApi::class)
+private class NowPlayingArtwork(
+    private val drawn: () -> Unit,
+) {
+    private val scope = MainScope()
+    private val artworks by lazy { KoinPlatform.getKoin().get<SurahArtworks>() }
+    private val fonts by lazy { createFontFamilyResolver() }
+    private var surah = 0
+    private var drawing: Job? = null
+    var current: MPMediaItemArtwork? = null
+        private set
+
+    fun show(surah: Int) {
+        if (this.surah == surah) return
+        this.surah = surah
+        current = null
+        drawing?.cancel()
+        drawing =
+            scope.launch {
+                val png = attempt { artworks.image(surah, ARTWORK_PIXELS, fonts).encodeToPng() }
+                val image =
+                    png?.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
+                if (this@NowPlayingArtwork.surah != surah) return@launch
+                if (image == null) {
+                    // The next prepare of this surah tries again.
+                    this@NowPlayingArtwork.surah = 0
+                    return@launch
+                }
+                current = MPMediaItemArtwork(image.size) { image }
+                drawn()
+            }
+    }
+
+    /**
+     * Playback stopped and the now-playing information is gone: a cover still being drawn must not bring it back.
+     * The images stay cached in [SurahArtworks], so the next start draws again at little cost.
+     */
+    fun stop() {
+        drawing?.cancel()
+        drawing = null
+        surah = 0
+        current = null
+    }
+}
+
+/** The lock screen shows the cover at most this wide, on the largest iPads. */
+private const val ARTWORK_PIXELS = 720

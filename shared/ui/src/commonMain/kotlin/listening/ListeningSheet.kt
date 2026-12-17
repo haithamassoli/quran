@@ -36,14 +36,14 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.listening_aurora
 import com.haithamassoli.aywabayan.ui.resources.listening_background
+import com.haithamassoli.aywabayan.ui.resources.listening_background_detail
 import com.haithamassoli.aywabayan.ui.resources.listening_done
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
-import com.haithamassoli.aywabayan.ui.resources.listening_dunes
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
+import com.haithamassoli.aywabayan.ui.resources.listening_pattern
 import com.haithamassoli.aywabayan.ui.resources.listening_sky
-import com.haithamassoli.aywabayan.ui.resources.listening_sky_detail
+import com.haithamassoli.aywabayan.ui.resources.listening_surah_colors
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs_title
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_15
@@ -86,9 +86,9 @@ internal val SleepTimer.label: StringResource
 private val ListeningBackground.label: StringResource
     get() =
         when (this) {
+            ListeningBackground.SURAH -> Res.string.listening_surah_colors
             ListeningBackground.SKY -> Res.string.listening_sky
-            ListeningBackground.AURORA -> Res.string.listening_aurora
-            ListeningBackground.DUNES -> Res.string.listening_dunes
+            ListeningBackground.PATTERN -> Res.string.listening_pattern
             ListeningBackground.INK -> Res.string.listening_ink
         }
 
@@ -345,9 +345,14 @@ private fun Backgrounds(
     choose: (ListeningBackground) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(Res.string.listening_sky_detail), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(Res.string.listening_background_detail), style = MaterialTheme.typography.bodyMedium)
         Options(ListeningBackground.entries, state.background, { it.label }, choose) {
-            ListeningBackdrop(it, state.sky, Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium))
+            ListeningBackdrop(
+                it,
+                state.sky,
+                state.key.surah,
+                Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium),
+            )
         }
     }
 }

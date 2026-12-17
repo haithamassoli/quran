@@ -122,9 +122,9 @@ progress ring and Arabic percentage show determinate progress.
   the controls. ✕ «إنهاء التمرير التلقائي», Back or another mode ends it, and a horizontal reader returns to
   horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
   reaching the bottom of page 604. It never starts or resumes on its own.
-- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah «سورة الكهف» over
-  «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah; the reciter card; the ayah
-  slider with «الآية ١٠» and «من ١١٠» under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
+- **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
+  the surah «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah;
+  the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
   «الخلفية»; the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
   long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
   voice is heard the heard part of the slider waves; paused, or with reduced motion set in the system, it lies
@@ -134,8 +134,14 @@ progress ring and Arabic percentage show determinate progress.
   next one. On a real phone, feel a light tick for each surah on the dial, along the ayah slider and on the
   buttons, and none when the audio moves on by itself.
   The end of «الناس» stops playback. Back, locking the screen or going Home keeps playing, and the reader shows the
-  recitation's controls (next item). System media controls and headphones skip whole surahs. Labels on the sky
-  stay readable over the bright horizon of «السماء» at noon and of «الشفق القطبي».
+  recitation's controls (next item). System media controls and headphones skip whole surahs.
+  - **The surah's colours and artwork.** Each surah has one of twelve calm palettes (neighbouring surahs differ):
+    the artwork, the play button, the heard part of the slider and the «ألوان السورة» background follow it, and
+    move into the next surah's colours when the recitation does. The artwork is a medallion on an eight-pointed
+    rosette with «سورة …» in the mushaf's title font (the plain name without the pack) and the surah's number. The
+    same artwork, square, is the cover of the system's media controls: the notification, the lock screen and, on
+    Android 13 and later, the quick settings player, which fills its card with it and takes its colours from it;
+    on iOS the lock screen and Control Centre.
   - The reciter card (the letter of the reciter, «القارئ», the name, the speed and a chevron) opens «القارئ
     والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة» as three by two connected buttons,
     ٠٫٧٥× to ٢×, one filled, heard at once from the same word, at the same pitch, and kept for the next ayahs and
@@ -174,8 +180,11 @@ progress ring and Arabic percentage show determinate progress.
     not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». It downloads all 6,236 ayahs of
     a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
     test offline, then confirm removal. The 100 recent clips are kept separately.
-  - «الخلفية» opens «خلفية الاستماع», which remembers «السماء»، «الشفق القطبي»، «الكثبان» or «الحبر». Sky colours
-    follow approximate prayer times for the time zone's reference city, without requesting device location.
+  - «الخلفية» opens «خلفية الاستماع», which remembers «ألوان السورة» (the default), «السماء» (the colours of the
+    hour, without sun or landscape, stars after sunset), «الزخرفة» (a faint gold star pattern on deep green) or
+    «الحبر» (almost black). A former «الشفق القطبي» or «الكثبان» opens as «ألوان السورة». Sky colours follow
+    approximate prayer times for the time zone's reference city, without requesting device location. Labels stay
+    readable on every background, the sky at noon included.
 - **Listening in the mushaf (Android and iOS).** «استماع» in the bottom bar (the left rail in a wide window) recites from the first ayah of the page,
   and «استمع من هنا» in the ayah sheet from that ayah, on into the following surahs. The recited ayah is highlighted
   and the page turns with it. One row stays at the foot of the page while the bars hide: ✕ «إنهاء التلاوة», the ayah
