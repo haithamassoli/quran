@@ -24,11 +24,13 @@ export {
   PassageIndex,
   passageDifferences,
   parseAyahKey,
+  partialDiacritics,
   SurahInfo,
   searchSurahs,
   surahAudioUrl,
   surahTimingKind,
   surahTimingUrl,
+  withoutDiacritics,
 } from "./aywabayan-core-kotlin.mjs";
 
 /** Number of surahs in the Quran: 114. */
