@@ -6,6 +6,26 @@
 import { loadSearchAyahs } from "./features";
 import type { SearchEntry } from "./search";
 
+declare global {
+  interface Window {
+    /** The requests boot.tsx started before the reader's code ran, by path. */
+    __readerBoot?: Record<string, Promise<Response> | undefined>;
+  }
+}
+
+/**
+ * The response boot.tsx already asked for, once: a body can be read only once, and a later read must be fresh. A
+ * page's path stays behind, empty, so that the script does not ask for a page the reader already has.
+ */
+function takeEarly(path: string) {
+  const boot = window.__readerBoot;
+  if (!boot) return undefined;
+  const early = boot[path];
+  if (path === "catalog" || path.startsWith("page/")) boot[path] = undefined;
+  else delete boot[path];
+  return early;
+}
+
 export const offlineCache = "aywabayan-reader-v1";
 let index: SearchEntry[] | undefined;
 export function clearIndex() {
@@ -27,7 +47,11 @@ export async function readData<T>(path: string, signal?: AbortSignal): Promise<T
       return searchAyahs(index, params.get("q") ?? "", Number(params.get("offset") ?? 0)) as T;
     }
   }
-  const response = await fetch(`/api/mushaf/${path}`, { signal });
+  const url = `/api/mushaf/${path}`;
+  const early = takeEarly(path);
+  const response = await (early
+    ? early.catch(() => fetch(url, { signal }))
+    : fetch(url, { signal }));
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
 }
