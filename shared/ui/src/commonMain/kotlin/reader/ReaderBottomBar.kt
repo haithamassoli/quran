@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.morphingShapes
@@ -339,8 +337,8 @@ internal val MaxBarWidth = 640.dp
 
 /**
  * The slider's preview of [page]: the names of its surahs over «الصفحة ٥٠ · الجزء ٣». A page holding several
- * surahs names them all («البلد · الشمس · الليل»), shrinking the line to fit; without a [guide] the card names
- * the page alone, as before the guide existed.
+ * surahs names them all («البلد · الشمس · الليل»), shrinking the line to fit ([SurahLineAutoSize]); without a
+ * [guide] the card names the page alone, as before the guide existed.
  */
 @Composable
 internal fun PagePreviewCard(
@@ -380,7 +378,7 @@ internal fun PagePreviewCard(
                     ),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 18.sp),
+                autoSize = SurahLineAutoSize,
             )
             Text(text = pageLine, color = colors.text, style = MaterialTheme.typography.bodyMedium)
         }
