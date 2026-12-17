@@ -111,6 +111,12 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
   await page.goto("/#page-1");
   await button(page, "الفهرس").click();
   const tabs = page.getByRole("navigation", { name: "أقسام الفهرس" });
+  // Measure the drawer where it settles, not while it still slides in.
+  await page
+    .getByRole("dialog", { name: "الفهرس" })
+    .evaluate((sheet) =>
+      Promise.all(sheet.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+    );
   const rail = await tabs.boundingBox();
   const drawer = await page.getByRole("dialog", { name: "الفهرس" }).boundingBox();
   // The rail is at the drawer's right edge, and the drawer leaves the left half to the page.
