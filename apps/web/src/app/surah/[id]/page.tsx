@@ -7,6 +7,7 @@ import { Star } from "@/components/star";
 import { formatNumber } from "@/lib/format";
 import { adjacentSurahs, findSurahByParam, listSurahs, type Surah } from "@/lib/quran";
 import { surahPath } from "@/lib/site";
+import { ReaderBoot } from "@/reader/boot";
 import { Reader } from "@/reader/reader";
 
 type Props = PageProps<"/surah/[id]">;
@@ -58,55 +59,58 @@ export default async function SurahPage({ params }: Props) {
   const { previous, next } = adjacentSurahs(surah.number);
 
   return (
-    <Reader key={surah.number} surah={surah.number}>
-      <article className="mx-auto max-w-3xl px-6 sm:px-8">
-        <p className="pt-6">
-          <Link
-            href="/"
-            className="-ms-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
-            {t("SurahPage.backToIndex")}
-          </Link>
-        </p>
+    <>
+      <ReaderBoot />
+      <Reader key={surah.number} surah={surah.number}>
+        <article className="mx-auto max-w-3xl px-6 sm:px-8">
+          <p className="pt-6">
+            <Link
+              href="/"
+              className="-ms-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <ChevronLeft aria-hidden="true" className="size-4 rtl:rotate-180" />
+              {t("SurahPage.backToIndex")}
+            </Link>
+          </p>
 
-        <header className="pt-8 pb-10 text-center sm:pt-12">
-          <h1>
-            <span className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]">
-              <span className="surah-frame-star surah-frame-star-start">
-                <Star className="size-9" />
+          <header className="pt-8 pb-10 text-center sm:pt-12">
+            <h1>
+              <span className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]">
+                <span className="surah-frame-star surah-frame-star-start">
+                  <Star className="size-9" />
+                </span>
+                {t("Surah.name", { name: surah.nameArabic })}
+                <span className="surah-frame-star surah-frame-star-end">
+                  <Star className="size-9" />
+                </span>
               </span>
-              {t("Surah.name", { name: surah.nameArabic })}
-              <span className="surah-frame-star surah-frame-star-end">
-                <Star className="size-9" />
-              </span>
-            </span>
-          </h1>
-        </header>
+            </h1>
+          </header>
 
-        <section aria-labelledby="surah-details">
-          <h2 id="surah-details" className="sr-only">
-            {t("SurahPage.details")}
-          </h2>
-          <dl className="grid grid-cols-3 divide-x border-y text-center">
-            <Detail term={t("SurahPage.order")}>{formatNumber(surah.number)}</Detail>
-            <Detail term={t("SurahPage.ayahCount")}>{formatNumber(surah.ayahCount)}</Detail>
-            <Detail term={t("SurahPage.revelation")}>
-              {t(`Surah.revelation.${surah.revelationPlace}`)}
-            </Detail>
-          </dl>
-        </section>
+          <section aria-labelledby="surah-details">
+            <h2 id="surah-details" className="sr-only">
+              {t("SurahPage.details")}
+            </h2>
+            <dl className="grid grid-cols-3 divide-x border-y text-center">
+              <Detail term={t("SurahPage.order")}>{formatNumber(surah.number)}</Detail>
+              <Detail term={t("SurahPage.ayahCount")}>{formatNumber(surah.ayahCount)}</Detail>
+              <Detail term={t("SurahPage.revelation")}>
+                {t(`Surah.revelation.${surah.revelationPlace}`)}
+              </Detail>
+            </dl>
+          </section>
 
-        <nav aria-label={t("SurahPage.pager")} className="mt-10 grid grid-cols-2 gap-4">
-          {previous ? (
-            <PagerLink surah={previous} label={t("SurahPage.previous")} direction="previous" />
-          ) : (
-            <span />
-          )}
-          {next ? <PagerLink surah={next} label={t("SurahPage.next")} direction="next" /> : null}
-        </nav>
-      </article>
-    </Reader>
+          <nav aria-label={t("SurahPage.pager")} className="mt-10 grid grid-cols-2 gap-4">
+            {previous ? (
+              <PagerLink surah={previous} label={t("SurahPage.previous")} direction="previous" />
+            ) : (
+              <span />
+            )}
+            {next ? <PagerLink surah={next} label={t("SurahPage.next")} direction="next" /> : null}
+          </nav>
+        </article>
+      </Reader>
+    </>
   );
 }
 

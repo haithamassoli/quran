@@ -15,12 +15,13 @@ Output, under `<out>/quran-data/`:
     quran-study.db               schema/study.sql
     lines/{page}/{line}.png      byte-identical copies of the Ayah line images (empty line slots skipped)
     ornaments/{name}[_night].png frames drawn around markers, surah titles and page numbers, and the bookmark badge
+    ornaments/chapter_header[_night].webp  the web reader's copies of the surah frame, same pixels as the PNGs
     fonts/{name}.ttf             quran_numbers, quran_titles (Ayah app), Hafs_18 (Surah app)
 
 Every count and cross-source consistency rule is checked; any failed check aborts the build with exit
 status 1 and leaves the previous pack untouched (the pack is assembled in a temporary directory first).
 
-Python 3.11+, standard library only. Run it isolated from the user's environment:
+Python 3.11+, the standard library and Pillow (for the WebP frames). Run it isolated from the user's environment:
 
     python3 -I tools/quran-data/build_data.py [--out build/quran-pack] [input overrides, see --help]
 
@@ -133,6 +134,10 @@ ORNAMENTS = (
     "verse_marker_outline",
     "verse_marker_bookmark_symbol",
 )
+# The frames the web reader loads as lossless WebP: the surah frame is the largest image a page that opens a surah
+# draws, and WebP holds its exact pixels in less than half the bytes of the PNG. The phones keep the PNGs
+# (mobile_pack.py leaves the WebP files out).
+WEB_ORNAMENTS = ("chapter_header",)
 ORNAMENT_DAY_DIR = "res/drawable-xxhdpi-v4"
 ORNAMENT_NIGHT_DIR = "res/drawable-night-xxhdpi-v8"
 # Fonts of the Ayah APK's assets/ folder.
@@ -974,6 +979,28 @@ def copy_ornaments_and_fonts(src: Sources, out: Path) -> list[str]:
     return written
 
 
+def write_web_ornaments(out: Path) -> list[str]:
+    """Writes lossless WebP copies of the WEB_ORNAMENTS frames, day and night; returns their paths."""
+    try:
+        from PIL import Image, features  # noqa: PLC0415 - only this step needs Pillow
+    except ImportError as error:
+        raise CheckFailed('the WebP frames need Pillow with WebP support (README, "Run")') from error
+    check(features.check("webp"), "this Pillow was built without WebP")
+    written = []
+    for name in WEB_ORNAMENTS:
+        for suffix in ("", "_night"):
+            png = out / "ornaments" / f"{name}{suffix}.png"
+            webp = png.with_suffix(".webp")
+            with Image.open(png) as image:
+                # exact: keeps the colour of transparent pixels too, so the check below can compare every byte.
+                image.save(webp, "WEBP", lossless=True, exact=True, quality=100, method=6)
+                pixels = image.convert("RGBA").tobytes()
+            with Image.open(webp) as copy:
+                check(copy.convert("RGBA").tobytes() == pixels, f"{webp.name} does not have the pixels of {png.name}")
+            written.append(f"ornaments/{webp.name}")
+    return written
+
+
 def sha256(path: Path) -> str:
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -1027,6 +1054,7 @@ def build_pack(src: Sources, out_root: Path, report: Report) -> None:
     empty_lines, line_count, line_bytes = copy_line_images(src, staging)
     report.ok("line images", f"{line_count} copied ({line_bytes:,} bytes), {len(empty_lines)} empty slots skipped")
     assets = copy_ornaments_and_fonts(src, staging)
+    assets += write_web_ornaments(staging)
     report.ok("ornaments and fonts", ", ".join(Path(a).name for a in assets))
 
     core = build_core(src, empty_lines, report)

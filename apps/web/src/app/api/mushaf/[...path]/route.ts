@@ -36,6 +36,7 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     /^ornaments\/(?:chapter_header|verse_marker|page_marker|quarter_marker_(?:left|right))(?:_night)?\.png$/.test(
       resource,
     ) ||
+    /^ornaments\/chapter_header(?:_night)?\.webp$/.test(resource) ||
     /^fonts\/(?:Hafs_18|quran_numbers|quran_titles)\.ttf$/.test(resource)
   ) {
     try {
@@ -43,7 +44,11 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
       return new Response(file, {
         headers: {
           ...headers,
-          "Content-Type": resource.endsWith(".png") ? "image/png" : "font/ttf",
+          "Content-Type": resource.endsWith(".png")
+            ? "image/png"
+            : resource.endsWith(".webp")
+              ? "image/webp"
+              : "font/ttf",
         },
       });
     } catch {

@@ -120,7 +120,8 @@ jobs:
       - name: Pull the Vercel project settings and environment
         run: vercel pull --yes --environment="$VERCEL_TARGET"
 
-      # The images the bundled databases point at must come from the same pack release.
+      # The images the bundled databases point at must come from the same pack release. A release built before
+      # the web reader's WebP surah frames has none, and every surah would open without its frame.
       - name: Check that QURAN_ASSETS_URL names the pack release
         run: |
           url=$(sed -n 's/^QURAN_ASSETS_URL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' ".vercel/.env.$VERCEL_TARGET.local")
@@ -131,6 +132,12 @@ jobs:
               exit 1
               ;;
           esac
+          for file in chapter_header.webp chapter_header_night.webp; do
+            if ! curl --fail --silent --show-error --head --location --retry 3 -o /dev/null "${url%/}/ornaments/$file"; then
+              echo "::error::${url%/}/ornaments/$file is missing: upload a pack built with the WebP frames (DEVELOPMENT.md)."
+              exit 1
+            fi
+          done
 
       - name: Build
         env:

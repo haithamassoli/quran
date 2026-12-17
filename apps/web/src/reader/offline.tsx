@@ -103,8 +103,10 @@ async function installReader() {
       // The surah titles of a shared image and of the listening artwork.
       `${path}fonts/quran_titles.ttf`,
     ]);
-    for (const name of ["verse_marker", "page_marker", "chapter_header"]) {
-      for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${name}${suffix}.png`);
+    // The files reader.css draws with: the surah frame is the pack's WebP copy of it.
+    for (const name of ["verse_marker.png", "page_marker.png", "chapter_header.webp"]) {
+      const [base, type] = name.split(".");
+      for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${base}${suffix}.${type}`);
     }
     function add(raw: string) {
       const url = new URL(raw, location.origin);

@@ -1,6 +1,6 @@
 /*
- * Settings (SettingsSheet in settings.tsx), in Material's segmented lists as on the phones: each row its own card,
- * 2px apart, only the outer corners of a group fully round. A group's rows come from other files too (the
+ * Settings (SettingsSheet in settings-sheet.tsx), in Material's segmented lists as on the phones: each row its own
+ * card, 2px apart, only the outer corners of a group fully round. A group's rows come from other files too (the
  * memorization settings, the offline download), so the cards are drawn here on whatever a group holds.
  */
 .settings-list {

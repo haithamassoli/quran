@@ -167,10 +167,15 @@ test("retrying a failed search jump keeps the selected ayah", async ({ page }) =
 
 test("a missing line fails the whole page until retry succeeds", async ({ page }) => {
   await reader(page);
-  await page.route("**/api/mushaf/lines/1/8.png", (route) => route.abort(), { times: 1 });
+  // Missing until the retry: the page's own script (boot.tsx) asks for the line before the reader does.
+  const line = "**/api/mushaf/lines/1/8.png";
+  await page.route(line, (route) => route.abort());
   await page.goto("/surah/1");
+  const retry = button(page, "إعادة المحاولة");
+  await expect(retry).toBeVisible();
   await expect(page.locator(".mushaf")).toHaveCount(0);
-  await button(page, "إعادة المحاولة").click();
+  await page.unroute(line);
+  await retry.click();
   await expect(page.locator("[data-page='1']")).toBeVisible();
 });
 

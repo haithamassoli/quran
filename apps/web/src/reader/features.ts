@@ -17,6 +17,11 @@ export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
   import("./listening/media").then((m) => m.connectMediaSession);
 export const loadTajweedPage = () => import("./tajweed/page").then((m) => m.TajweedPage);
+// Settings brings Zod and the Kotlin core with its memorization rows; the tour shows once (settings.tsx).
+export const loadSettingsSheet = () => import("./settings-sheet").then((m) => m.SettingsSheet);
+export const loadTour = () => import("./tour").then((m) => m.Tour);
+// The search of an installed mushaf normalizes with the Kotlin core, which only a search needs (data.ts).
+export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyahs);
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
@@ -37,4 +42,7 @@ export const allFeatures = [
   loadSharePage,
   loadMediaSession,
   loadTajweedPage,
+  loadSettingsSheet,
+  loadTour,
+  loadSearchAyahs,
 ];

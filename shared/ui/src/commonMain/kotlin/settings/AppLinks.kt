@@ -12,7 +12,7 @@ import org.jetbrains.compose.resources.stringResource
  * person it reaches may read on another one.
  *
  * The App Store link names no storefront (the one the app was first published from is Jordan's), so Apple opens
- * the store of whoever taps it. The web app keeps the same links in `apps/web/src/lib/site.ts`.
+ * the store of whoever taps it. The web app keeps the same links in `apps/web/src/lib/links.ts`.
  */
 internal object AppLinks {
     const val WEB = "https://quran.assoli.site"

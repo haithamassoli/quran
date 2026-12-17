@@ -21,7 +21,7 @@
   --bars: #f2e9dd;
   --slider: #f5ede4;
   --track: #e4d8ca;
-  --chapter: url("/api/mushaf/ornaments/chapter_header.png");
+  --chapter: url("/api/mushaf/ornaments/chapter_header.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker.png");
   --frame: url("/api/mushaf/ornaments/page_marker.png");
 }
@@ -33,7 +33,7 @@
   --bars: #272829;
   --slider: #252527;
   --track: #3a3a3d;
-  --chapter: url("/api/mushaf/ornaments/chapter_header_night.png");
+  --chapter: url("/api/mushaf/ornaments/chapter_header_night.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
 }
@@ -319,6 +319,12 @@
 }
 .mushaf footer {
   font-size: 3cqw;
+}
+/* A page of the continuous view passed in a fling, before it loads (pages.tsx Slot): its number, where it will be. */
+.page-placeholder {
+  color: var(--muted-foreground);
+  font-size: 1.5rem;
+  opacity: 0.6;
 }
 .page-number {
   width: 13cqw;
