@@ -1,0 +1,150 @@
+name: Deploy web
+
+# Builds the web app here and uploads the result to Vercel ("vercel deploy --prebuilt"). Vercel's own build
+# cannot run it: @aywabayan/core is compiled by Gradle, which needs a JDK and the Android SDK of this runner.
+# The Vercel project has Git deployments turned off (apps/web/vercel.json), so this is its only way in.
+#
+# Pushes to main deploy production. Pull requests from this repository get a preview; forks have no access to
+# the token and are skipped. A manual run deploys production from main and a preview from any other branch.
+#
+# The pack's databases go into the server bundle (QURAN_PACK_BUNDLE). Its line images, ornaments and fonts are
+# served from R2 at QURAN_ASSETS_URL, a Vercel environment variable that names the same release as PACK_RELEASE
+# below; DEVELOPMENT.md ("Deploying to Vercel") lists the steps for a new pack.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy-web.yml
+      - apps/web/**
+      - packages/**
+      - shared/core/**
+      - gradle/**
+      - build-logic/**
+      - "**/*.gradle.kts"
+      - gradle.properties
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - .node-version
+  # The same list as above: zizmor reads YAML anchors only in part.
+  pull_request:
+    paths:
+      - .github/workflows/deploy-web.yml
+      - apps/web/**
+      - packages/**
+      - shared/core/**
+      - gradle/**
+      - build-logic/**
+      - "**/*.gradle.kts"
+      - gradle.properties
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - turbo.json
+      - .node-version
+  workflow_dispatch:
+
+# One deployment per ref at a time. A new push to a pull request replaces its running preview; production
+# deployments queue instead of cancelling each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "21"
+  # The data pack release whose databases are bundled. Its images must be in R2 under the same name.
+  PACK_RELEASE: data-2026-12-13
+  PACK_SHA256: daefc72b3be43bcadf93ebb0e64a9910c9edf507da2df4d0e9fba61b63443174
+  # Node.js 26 functions need Vercel CLI 65.8.0 or later for prebuilt deployments.
+  # renovate: datasource=npm depName=vercel
+  VERCEL_CLI_VERSION: "68.2.0"
+  DO_NOT_TRACK: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  deploy:
+    name: Deploy to Vercel
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'preview' }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+    # No caches: what this job builds is published, so it starts from nothing a pull request could have written.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs the pnpm version named by "packageManager" in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      # The build of @aywabayan/core runs Gradle, which also configures the Android projects; the runner image
+      # ships an Android SDK and sets ANDROID_HOME.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Verify and extract the pack databases
+        run: |
+          curl --fail --location --retry 3 -o pack.zip \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$PACK_RELEASE/quran-pack.zip"
+          echo "$PACK_SHA256  pack.zip" | sha256sum --check
+          mkdir -p build/quran-pack
+          unzip -q pack.zip 'quran-data/quran-core.db' 'quran-data/quran-study.db' -d build/quran-pack
+          rm pack.zip
+
+      - run: pnpm install --frozen-lockfile
+
+      # The CLI is a deployment tool of this workflow only, so it stays out of the workspace lockfile, which every
+      # checkout installs; it is pinned to an exact version instead (VERCEL_CLI_VERSION).
+      - name: Install the Vercel CLI
+        run: npm install --global "vercel@$VERCEL_CLI_VERSION" # zizmor: ignore[adhoc-packages]
+
+      - name: Pull the Vercel project settings and environment
+        run: vercel pull --yes --environment="$VERCEL_TARGET"
+
+      # The images the bundled databases point at must come from the same pack release.
+      - name: Check that QURAN_ASSETS_URL names the pack release
+        run: |
+          url=$(sed -n 's/^QURAN_ASSETS_URL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' ".vercel/.env.$VERCEL_TARGET.local")
+          case "${url%/}" in
+            */"$PACK_RELEASE") echo "QURAN_ASSETS_URL: $url" ;;
+            *)
+              echo "::error::QURAN_ASSETS_URL in the Vercel $VERCEL_TARGET environment is '$url'; it must end in /$PACK_RELEASE."
+              exit 1
+              ;;
+          esac
+
+      - name: Build
+        env:
+          QURAN_PACK_BUNDLE: "1"
+        run: |
+          if [ "$VERCEL_TARGET" = production ]; then vercel build --prod; else vercel build; fi
+
+      - name: Deploy
+        id: deploy
+        run: |
+          if [ "$VERCEL_TARGET" = production ]; then
+            url=$(vercel deploy --prebuilt --prod)
+          else
+            url=$(vercel deploy --prebuilt)
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
