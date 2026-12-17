@@ -53,6 +53,8 @@ async function installReader() {
       `${path}lookup`,
       `${path}fonts/quran_numbers.ttf`,
       `${path}fonts/Hafs_18.ttf`,
+      // The surah titles of a shared image and of the listening artwork.
+      `${path}fonts/quran_titles.ttf`,
     ]);
     for (const name of ["verse_marker", "page_marker", "chapter_header"]) {
       for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${name}${suffix}.png`);
