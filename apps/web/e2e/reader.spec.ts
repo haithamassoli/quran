@@ -428,7 +428,11 @@ test("listening follows the selected reciter and resumes each station at its own
   await button(page, "الآية التالية").click();
   await expect(page.getByText("محفوظة")).toBeVisible();
   await page.getByRole("button", { name: /^القارئ / }).click();
-  await button(page, "مشاري راشد العفاسي").click();
+  await page
+    .getByRole("radiogroup", { name: "القارئ" })
+    .getByText("مشاري راشد العفاسي", { exact: true })
+    .click();
+  await button(page, "تم").click();
   await expect.poll(() => urls).toContain("https://everyayah.com/data/Alafasy_128kbps/002002.mp3");
   await expect(slider).toHaveValue("2");
   await page
