@@ -1,7 +1,7 @@
 # Native performance plan
 
 The agreed plan after two review rounds with Claude Opus 5.5 (see "Review" below). The findings and the baseline
-are in [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md); results go to `PERFORMANCE_RESULTS.md`.
+are in [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md); results are in [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md).
 
 ## Principles
 
@@ -13,6 +13,9 @@ are in [PERFORMANCE_AUDIT.md](PERFORMANCE_AUDIT.md); results go to `PERFORMANCE_
 ## Work items, in order
 
 ### 1. Slider preview card: fit-first auto-size (F1, both platforms, felt on Android)
+
+> Changed after the pull request review: a line that fits at 18 sp now gets 18 sp with one layout, and the copy
+> of StepBased's arithmetic below is gone. See "PR review" at the end.
 
 Replace `TextAutoSize.StepBased(13.sp, 18.sp)` on the surah line of `PagePreviewCard` with a `TextAutoSize` that
 chooses the same size with fewer layouts:
@@ -142,7 +145,6 @@ Success: the same ten partners for the saved prompts; the host time for ten answ
 | Shader compilation at cold start | A Macrobenchmark cold-mode artefact for ordinary relaunches |
 | Search and drills loading all ayahs | 8.6 ms once per sheet; the similarity features need every ayah |
 | APK size | Play serves one ABI |
-| Returning 18 sp directly when the line fits | Would differ from StepBased by up to 0.25 sp at some densities and font scales (a visible change) |
 
 ## Review with Claude Opus 5.5
 
@@ -192,3 +194,44 @@ accepting them.
 - **Added** the 720 px Now Playing PNG on the iOS main scope.
 
 **Agreement:** items 1 to 8 above, in that order.
+
+## PR review
+
+Review of pull request #88, after the results were in. Each comment was checked against the code and the traces
+before it was applied.
+
+1. **Return 18 sp when the surah line fits (applied; it reverses a decision above).** The plan rejected it
+   because StepBased does not always land on 18 sp for a line that fits. Float rounding in its bisection leaves
+   it a whole step lower at some densities and font scales. The Galaxy S23 at its font scale of 0.9 is one: in
+   float32, StepBased returns 17.75 sp there. So on that phone, the main branch draws the surah name at 17.75 sp.
+   Matching that cost a second layout per surah change, and that second layout is why the 60 Hz targets were
+   narrowly missed.
+
+   The review's point holds. The card asks for 18 sp, and 17.75 sp is a rounding artefact of the library, not a
+   design choice. Returning 18 sp also removes the copy of the library's arithmetic and its golden tests, which
+   would have to be checked again on each Compose upgrade.
+
+   The cost is a change of look. On those combinations of density and font scale, a line that fits is 0.25 sp
+   (1.4 %) larger than on main. It is never larger than 18 sp, and it is never cut, because it fits at 18 sp by
+   definition. Lines that overflow, and the phones where StepBased already returned 18 sp (the iPhone 11 at font
+   scale 1, the S23 at 1), look the same as before.
+
+   The overflow check stays a copy of the library's, so "fits" means what it means to StepBased. Measured in
+   PERFORMANCE_RESULTS.md.
+2. **Volatile fields for the iOS storage folders (applied).** The recitations folder's path and the backup
+   exclusion of both folders were captured local `var`s, read and written from threads of `Dispatchers.IO`.
+   Resolving twice only repeats the same work, but a thread was not guaranteed to see another's write.
+   `@Volatile` cannot mark a captured local, so both folders now go through one small class with volatile fields.
+   The tafsir folder is resolved once too, as the recitations folder already was.
+3. **Coalesce the Android widget cover writes and name the thread (applied).** The disk executor now takes the
+   newest pending cover, so covers drawn faster than the disk keeps up skip to the last one. Before, every
+   intermediate PNG was kept and written, with two synchronous preference commits each. The thread is named
+   `widget-cover-disk` for traces. The impact is small: a queue only forms when the surah changes several times
+   within one write.
+4. **Read the hitches table by column name (applied).** `ios-hitches.py` finds the duration and issue columns
+   by their schema names, and stops with a clear error if a later Xcode renames them. Checked on the recorded
+   traces: the same counts as before.
+5. **Move these documents to `docs/perf/` and fold the fix-up commits (applied).** The machine-local paths of
+   the raw data were removed: the traces are not committed. The fix-up commits for the refresh rate, the iPhone
+   encode count and the surah line comment were folded into the commits they correct.
+
