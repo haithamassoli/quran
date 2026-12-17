@@ -142,7 +142,8 @@ outside the public web root. Point `QURAN_PACK_DIR` at its absolute path, either
 `quran-data` or that directory itself. The default is the checkout's `build/quran-pack/quran-data`.
 Restart the process after switching packs. The server returns only reader resources through
 `/api/mushaf` and never serves the SQLite files. A deployment without the mount shows the missing-pack
-message, searchable surah index and surah metadata. Keep the pack out of build artifacts and PRs.
+message, searchable surah index and surah metadata. Keep the pack out of PRs and out of build artifacts,
+except the Vercel build below, which bundles the two databases.
 
 Use HTTPS for the microphone, wake lock and optional offline download. The download stores a copy
 of the reader, pages, fonts and search index in this browser. Bump the cache name in
@@ -151,6 +152,39 @@ format. An installed copy keeps its snapshot until removed and downloaded again.
 use IndexedDB separately. The six server books, study panels and word audio require a connection.
 The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
 downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.
+
+#### Deploying to Vercel
+
+The site runs on Vercel as the project `aywabayan`. Vercel cannot build it: `@aywabayan/core` needs Gradle,
+a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHub Actions with
+`vercel build` and uploads the result with `vercel deploy --prebuilt`. Pushes to `main` deploy production;
+pull requests from this repository get a preview. Git deployments are off in `apps/web/vercel.json`.
+
+A Vercel function has no pack mount and a size limit, so the pack is split:
+
+- The two databases go into the function of `/api/mushaf`. The workflow downloads them from the release named
+  by `PACK_RELEASE` and builds with `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
+- The line images, ornaments and fonts are in the R2 bucket `aywabayan-pack`, one folder per pack release.
+  `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites
+  `/api/mushaf/{lines,ornaments,fonts}/…` to it, so pages, the stylesheet and the offline copy keep their
+  same-origin URLs. Vercel's CDN caches the responses.
+
+The workflow needs the secret `VERCEL_TOKEN` and the variables `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`.
+
+For a new pack release, upload its images with an R2 token limited to the bucket (an rclone remote `r2`
+of type `s3`, provider `Cloudflare`, on the account's R2 endpoint). Then update both places; the workflow
+checks that they match:
+
+```sh
+rclone copy build/quran-pack/quran-data r2:aywabayan-pack/<release> \
+  --include '/lines/**' --include '/ornaments/**' --include '/fonts/**' \
+  --header-upload 'Cache-Control: public, max-age=86400, s-maxage=604800, stale-while-revalidate=3600'
+vercel env add QURAN_ASSETS_URL --environment production --value <public URL>/<release> --no-sensitive --force
+vercel env add QURAN_ASSETS_URL --environment preview --value <public URL>/<release> --no-sensitive --force
+```
+
+Then set `PACK_RELEASE` and `PACK_SHA256` in the workflow. Without `QURAN_ASSETS_URL` and
+`QURAN_PACK_BUNDLE`, the build reads the pack from disk as described above.
 
 ### Data pack
 
@@ -409,6 +443,8 @@ CI runs without a data pack: the `kotlin` and `ios` jobs build and test without 
 A change to the workflow file runs every job. So does starting the workflow by hand.
 
 Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `main` and only read elsewhere.
+
+`.github/workflows/deploy-web.yml` deploys the web app to Vercel ("Deploying to Vercel" above).
 
 `.github/workflows/codeql.yml` runs CodeQL on the same events and once a week, for the TypeScript, Python and workflow code. Its results are code scanning alerts in the Security tab. Kotlin is not analysed yet: CodeQL does not support Kotlin 2.5.
 

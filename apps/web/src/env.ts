@@ -2,6 +2,20 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const env = createEnv({
+  server: {
+    /**
+     * Public base URL of the pack's line images, ornaments and fonts, for a deployment that cannot mount the pack
+     * (Vercel): /api/mushaf rewrites those files to it and the print route fetches its line images from it. One
+     * folder per pack release, e.g. https://pub-<id>.r2.dev/data-2026-12-13 (no trailing slash). Unset, the server
+     * reads them from the pack on disk.
+     */
+    QURAN_ASSETS_URL: z
+      .url()
+      .optional()
+      .transform((url) => url?.replace(/\/+$/, "")),
+    /** "1" copies the two pack databases into the server bundle at build time, for hosts without a pack mount. */
+    QURAN_PACK_BUNDLE: z.enum(["0", "1"]).default("0"),
+  },
   client: {
     /** Public origin of the site, e.g. https://aywabayan.example.com (no trailing slash). */
     NEXT_PUBLIC_SITE_URL: z
@@ -10,6 +24,8 @@ export const env = createEnv({
       .transform((url) => url.replace(/\/+$/, "")),
   },
   runtimeEnv: {
+    QURAN_ASSETS_URL: process.env.QURAN_ASSETS_URL,
+    QURAN_PACK_BUNDLE: process.env.QURAN_PACK_BUNDLE,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
   },
   emptyStringAsUndefined: true,

@@ -6,7 +6,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"],
-      "env": ["NEXT_PUBLIC_SITE_URL"]
+      "env": ["NEXT_PUBLIC_SITE_URL", "QURAN_ASSETS_URL", "QURAN_PACK_BUNDLE"]
     },
     "typecheck": {
       "dependsOn": ["^build"],

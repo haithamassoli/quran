@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { env } from "@/env";
 import { Pack, packRoot } from "@/reader/pack";
 import { searchAyahs } from "@/reader/search";
 
@@ -8,6 +9,16 @@ let pack: Pack | undefined;
 const headers = { "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600" };
 const missing = () => new Response(null, { status: 404 });
 const json = (body: unknown) => (body === undefined ? missing() : Response.json(body, { headers }));
+
+// A line image of the print view, from the asset host when the deployment has one (next.config.ts rewrites the
+// other image requests there), otherwise from the pack on disk.
+async function lineImage(root: string, page: number, line: number) {
+  const file = `lines/${page}/${line}.png`;
+  if (!env.QURAN_ASSETS_URL) return readFile(join(root, file));
+  const response = await fetch(`${env.QURAN_ASSETS_URL}/${file}`);
+  if (!response.ok) throw new Error(`${file}: ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
+}
 
 // Only explicitly listed assets and bounded numeric identifiers cross the filesystem boundary.
 export async function GET(request: Request, context: RouteContext<"/api/mushaf/[...path]">) {
@@ -48,7 +59,7 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
       await Promise.all(
         page.lines.map(async (line) => {
           if (line.empty) return;
-          const png = await readFile(join(root, "lines", String(page.page), `${line.line}.png`));
+          const png = await lineImage(root, page.page, line.line);
           line.image = `data:image/png;base64,${png.toString("base64")}`;
         }),
       );
