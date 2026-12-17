@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.study.SurahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.study.wordAudioUrl
+import com.haithamassoli.aywabayan.data.sqlite.ayahKeys
 import com.haithamassoli.aywabayan.data.sqlite.dbKey
 import com.haithamassoli.aywabayan.data.sqlite.getIntOrNull
 import com.haithamassoli.aywabayan.data.sqlite.getTextOrNull
@@ -165,16 +166,22 @@ internal fun SQLiteConnection.loadTafsirTexts(
 internal fun SQLiteConnection.loadAyahText(key: AyahKey): String? =
     queryFirst("SELECT text_uthmani FROM ayah WHERE ayah_key = ?", { bindInt(1, key.dbKey) }) { getText(0) }
 
-/** The uthmani and imla'i texts of the ayahs [ayahs] of [surah] from quran-core.db, in order. */
+/**
+ * The uthmani and imla'i texts of the ayahs [ayahs] of [surah] from quran-core.db, in order. Read as a range of
+ * the primary key ([ayahKeys]): about 0.04 ms a call on a phone, where filtering on the unindexed `surah` and
+ * `ayah` columns took 1.1 ms (docs/perf/PERFORMANCE_AUDIT.md, F6).
+ */
 internal fun SQLiteConnection.loadAyahTexts(
     surah: Int,
     ayahs: IntRange,
-): List<AyahTexts> =
-    query(
-        "SELECT ayah, text_uthmani, text_imlaei FROM ayah WHERE surah = ? AND ayah BETWEEN ? AND ? ORDER BY ayah",
+): List<AyahTexts> {
+    val keys = ayahKeys(surah, ayahs)
+    if (keys.isEmpty()) return emptyList()
+    return query(
+        "SELECT ayah, text_uthmani, text_imlaei FROM ayah WHERE ayah_key BETWEEN ? AND ? ORDER BY ayah_key",
         {
-            bindInt(1, surah)
-            bindInt(2, ayahs.first)
-            bindInt(3, ayahs.last)
+            bindInt(1, keys.first)
+            bindInt(2, keys.last)
         },
     ) { AyahTexts(AyahKey(surah, getInt(0)), uthmani = getText(1), imlaei = getText(2)) }
+}
