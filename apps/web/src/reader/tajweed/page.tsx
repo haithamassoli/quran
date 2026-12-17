@@ -137,8 +137,11 @@ export function useTajweed(page: ReaderPage, on: boolean): Tajweed {
         setResult({ key, page: coloured });
         neighbours();
       },
-      () => {
-        if (live) setResult({ key });
+      (error) => {
+        if (!live) return;
+        // Evicted by the pages a fast scroll passed while it loaded: this page, still on screen, asks again.
+        if (error instanceof DOMException && error.name === "AbortError") setAttempt((n) => n + 1);
+        else setResult({ key });
       },
     );
     return () => {

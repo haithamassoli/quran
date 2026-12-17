@@ -67,7 +67,7 @@ function readIndex() {
   return index;
 }
 
-async function verifiedFont(row: TajweedRow) {
+async function verifiedFont(row: TajweedRow, signal: AbortSignal) {
   const url = fontUrl(row.page);
   const cache = await open();
   const saved = await cache?.match(url).catch(() => undefined);
@@ -75,7 +75,10 @@ async function verifiedFont(row: TajweedRow) {
     const bytes = await saved.arrayBuffer();
     if ((await sha256(bytes)) === row.digest) return bytes;
   }
-  const response = await fetch(url, { mode: "cors", signal: AbortSignal.timeout(20_000) });
+  const response = await fetch(url, {
+    mode: "cors",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  });
   if (!response.ok) throw new Error(`QCF download failed: ${response.status}`);
   const bytes = await response.arrayBuffer();
   if ((await sha256(bytes)) !== row.digest)
@@ -108,6 +111,8 @@ interface Entry {
   promise?: Promise<ColouredPage>;
   value?: ColouredPage;
   face?: FontFace;
+  /** Aborted when the entry is evicted: its download stops, and a font that loads after is never registered. */
+  controller: AbortController;
 }
 const pages = new Map<string, Entry>();
 const keyOf = (page: number, theme: Theme) =>
@@ -125,23 +130,31 @@ export function cachedPage(page: number, theme: Theme) {
 }
 
 async function load(entry: Entry, page: number, theme: Theme, family: string) {
+  const { signal } = entry.controller;
   const row = findRow(await readIndex(), page);
-  const bytes = new Uint8Array(await verifiedFont(row));
+  signal.throwIfAborted();
+  const bytes = new Uint8Array(await verifiedFont(row, signal));
+  signal.throwIfAborted();
   applyPalette(bytes, row.palette, theme.night, theme.ink);
   const face = new FontFace(family, bytes);
   await face.load();
+  // Evicted while it loaded: registered now, the face would stay in the document with nothing left to delete it.
+  signal.throwIfAborted();
   document.fonts.add(face);
   entry.face = face;
   entry.value = { row, family, ...measure(row, family, bytes) };
   return entry.value;
 }
 
-/** Loads page `page` in `theme`; a failure is forgotten, so the next call tries again. */
+/**
+ * Loads page `page` in `theme`; a failure is forgotten, so the next call tries again. A load evicted before it ends,
+ * by newer pages, rejects with an `AbortError`.
+ */
 export function loadColouredPage(page: number, theme: Theme): Promise<ColouredPage> {
   const key = keyOf(page, theme);
   const kept = pages.get(key)?.promise;
   if (kept) return kept;
-  const entry: Entry = {};
+  const entry: Entry = { controller: new AbortController() };
   const promise = load(entry, page, theme, `qcf4-${key}`);
   entry.promise = promise;
   promise.catch(() => {
@@ -153,6 +166,7 @@ export function loadColouredPage(page: number, theme: Theme): Promise<ColouredPa
     const [oldest, old] = pages.entries().next().value ?? [];
     if (!oldest || !old) break;
     pages.delete(oldest);
+    old.controller.abort();
     if (old.face) document.fonts.delete(old.face);
   }
   return promise;
