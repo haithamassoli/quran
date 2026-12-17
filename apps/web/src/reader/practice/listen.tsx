@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { type AyahSpan, recitationUrl, repeatStep, surahAudioUrl } from "@/lib/quran";
 import {
+  downloadComplete,
   hasDownload,
   reciterKind,
   savedClip,
@@ -79,18 +80,21 @@ export function Listen({
   /** The blob URL of a downloaded ayah clip in the element, released when another replaces it. */
   const clip = useRef<string | undefined>(undefined);
   const loading = useRef<AbortController | undefined>(undefined);
-  // Whether the chosen reciter has a download, known before «ابدأ الاستماع»: a streamed clip must start within the
-  // click, and only a downloaded one waits for the device.
-  const [downloaded, setDownloaded] = useState<string>();
+  // What the device keeps of the chosen reciter, known before «ابدأ الاستماع»: a streamed clip must start within the
+  // click, and only a downloaded one waits for the device. Only a complete download listens without the network.
+  const [kept, setKept] = useState<{ reader: string; any: boolean; complete: boolean }>();
   useEffect(() => {
     let current = true;
-    void hasDownload(reader).then((saved) => {
-      if (current) setDownloaded(saved ? reader : undefined);
-    });
+    void Promise.all([hasDownload(reader), downloadComplete(reader, catalog)]).then(
+      ([any, complete]) => {
+        if (current) setKept({ reader, any, complete });
+      },
+    );
     return () => {
       current = false;
     };
-  }, [reader]);
+  }, [reader, catalog]);
+  const device = kept?.reader === reader ? kept : undefined;
   const release = useCallback(() => {
     if (clip.current) URL.revokeObjectURL(clip.current);
     clip.current = undefined;
@@ -155,7 +159,7 @@ export function Listen({
     if (reciterKind(reader) !== "surah") {
       element.ontimeupdate = null;
       const url = recitationUrl(reader, surah, item.ayah);
-      if (downloaded !== reader) {
+      if (!device?.any) {
         // At once, still within the click that started it: Safari refuses a later start.
         release();
         element.src = url;
@@ -359,7 +363,7 @@ export function Listen({
           onChange={(e) => setProgressive(e.target.checked)}
         />
       </label>
-      {downloaded !== reader && <p className="text-sm text-muted-foreground">{t("online")}</p>}
+      {!device?.complete && <p className="text-sm text-muted-foreground">{t("online")}</p>}
       <button type="button" className="primary-btn w-full" onClick={() => play(0)}>
         <Play />
         {t("play")}

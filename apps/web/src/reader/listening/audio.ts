@@ -105,6 +105,21 @@ export async function hasDownload(reader: string) {
   return caches.has(library(reader)).catch(() => false);
 }
 
+export const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0);
+
+/**
+ * Whether every ayah of [reader] is on the device, as «التلاوات المحفوظة» counts it: only then does it play without
+ * the network. A cache left by an interrupted download holds some of it, or nothing.
+ */
+export async function downloadComplete(reader: string, catalog: Catalog) {
+  if (typeof caches === "undefined") return false;
+  try {
+    return (await savedCount(reader, catalog)) >= totalAyahs(catalog);
+  } catch {
+    return false;
+  }
+}
+
 /** The stretch of every ayah of a surah file: from memory, Cache Storage, or the network. */
 export async function surahTiming(
   reader: string,

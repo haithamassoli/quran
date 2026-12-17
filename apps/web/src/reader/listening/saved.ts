@@ -2,7 +2,14 @@ import { useEffect, useSyncExternalStore } from "react";
 import { ensureOfflineReader, hasOfflineReader, watchOfflineReader } from "../offline";
 import { createStore } from "../store";
 import type { Catalog } from "../types";
-import { downloadAudio, downloadedReciters, removeAudio, savedCount, storageRoom } from "./audio";
+import {
+  downloadAudio,
+  downloadedReciters,
+  removeAudio,
+  savedCount,
+  storageRoom,
+  totalAyahs,
+} from "./audio";
 import { listReciters } from "./reciters";
 
 /**
@@ -24,7 +31,6 @@ export interface Transfer {
   room?: number;
 }
 
-const totalAyahs = (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0);
 const jobs = createStore<Record<string, Transfer>>({});
 let counted: Promise<void> | undefined;
 

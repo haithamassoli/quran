@@ -395,6 +395,19 @@ test("listen and repeat plays a downloaded voice from the device", async ({ page
   expect(requests).toEqual([]);
 });
 
+test("listen and repeat still says it needs the network for an interrupted download", async ({
+  page,
+}) => {
+  await trainingPage(page);
+  // A download stopped before its first ayah leaves an empty cache behind.
+  await page.evaluate(() => caches.open("aywabayan-audio-v1-minshawi"));
+  await openTool(page, "استمع وردّد");
+  await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
+  // The device is asked before the note may go, so give it the time to answer.
+  await page.waitForTimeout(500);
+  await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toBeVisible();
+});
+
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
   await button(page, "وضع القراءة").click();

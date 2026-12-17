@@ -30,6 +30,7 @@ vi.mock("./audio", () => ({
   removeAudio: () => new Promise(() => {}),
   savedCount: (reader: string) => device.held.get(reader) ?? Promise.resolve(2),
   storageRoom: async () => undefined,
+  totalAyahs: (catalog: Catalog) => catalog.surahs.reduce((sum, s) => sum + s.count, 0),
 }));
 vi.mock("../offline", () => ({
   hasOfflineReader: async () => device.readerReady,
