@@ -18,6 +18,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -37,6 +38,14 @@ internal fun AyWaBayanNavDisplay() {
         if (openReminders) {
             if (backStack.lastOrNull() != RemindersRoute) backStack.add(RemindersRoute)
             Reminders.consumeOpen()
+        }
+    }
+
+    val openListening by ListeningLink.openRequested.collectAsStateWithLifecycle()
+    LaunchedEffect(openListening) {
+        if (openListening) {
+            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+            ListeningLink.consumeOpen()
         }
     }
 

@@ -1,0 +1,68 @@
+import Shared
+import WidgetKit
+
+/// The app's side of the player widget. The shared listening code reports each change of the recitation here; this
+/// writes it to the App Group for the extension and asks WidgetKit to redraw only the player. While the voice plays
+/// the app holds an audio session, and WidgetKit does not count those reloads against the widget's budget.
+@MainActor
+final class RecitationWidgets: @preconcurrency RecitationWidgetHost {
+    static let shared = RecitationWidgets()
+
+    /// Call once Koin has started.
+    func start() {
+        RecitationActions.perform = { action in
+            do {
+                try await RecitationRemote.shared.perform(command: action.command)
+            } catch {
+                // The command is lost with its process; the widget shows what the controller reports next.
+            }
+        }
+        if let card = RecitationStore.load() {
+            // A process that just started recites nothing. A card the last one left on «playing» would offer a
+            // pause button that does nothing.
+            if card.playing {
+                RecitationStore.save(card.paused())
+                reload()
+            }
+        } else {
+            // Nothing to show yet: the controller restores where the reader left off and reports it.
+            RecitationRemote.shared.start()
+        }
+    }
+
+    func show(snapshot: RecitationSnapshot) {
+        RecitationStore.save(
+            RecitationCard(
+                surah: Int(snapshot.surah),
+                ayah: Int(snapshot.ayah),
+                ayahCount: Int(snapshot.ayahCount),
+                surahName: snapshot.surahName,
+                reciter: snapshot.reciter,
+                playing: snapshot.playing,
+                failed: snapshot.failed,
+                written: .now
+            )
+        )
+        reload()
+    }
+
+    func showArtwork(surah: Int32, png: Data) {
+        RecitationStore.saveCover(png, of: Int(surah))
+        reload()
+    }
+
+    private func reload() {
+        WidgetCenter.shared.reloadTimelines(ofKind: RecitationStore.kind)
+    }
+}
+
+private extension RecitationAction {
+    var command: RecitationCommand {
+        switch self {
+        case .play: .play
+        case .pause: .pause
+        case .previous: .previous
+        case .next: .next
+        }
+    }
+}

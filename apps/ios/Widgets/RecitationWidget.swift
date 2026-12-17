@@ -1,0 +1,330 @@
+import AppIntents
+import SwiftUI
+import UIKit
+import WidgetKit
+
+/// The Quran player on the home screen, in three sizes: «غلاف» (the surah's cover), «شريط» (the cover beside the
+/// controls) and «مسرح» (the cover large over its own colours). Its buttons run in the app, which plays the voice;
+/// tapping elsewhere opens the listening screen.
+@available(iOSApplicationExtension 17.0, *)
+struct RecitationWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: RecitationStore.kind, provider: RecitationProvider()) { entry in
+            RecitationView(entry: entry)
+        }
+        .configurationDisplayName("مشغّل التلاوة")
+        .description("استمع إلى القرآن الكريم وتنقّل بين السور من الشاشة الرئيسية")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct RecitationEntry: TimelineEntry {
+    let date: Date
+    let card: RecitationCard?
+    let cover: UIImage?
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct RecitationProvider: TimelineProvider {
+    /// The app redraws the widget at every ayah while it plays. A card that still says «playing» long after that
+    /// was left by an app that ended, and its pause button would do nothing.
+    private static let playingFor: TimeInterval = 10 * 60
+
+    func placeholder(in context: Context) -> RecitationEntry {
+        RecitationEntry(date: .now, card: nil, cover: nil)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (RecitationEntry) -> Void) {
+        completion(entry(at: .now, RecitationStore.load()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<RecitationEntry>) -> Void) {
+        let card = RecitationStore.load()
+        var entries = [entry(at: .now, card)]
+        if let card, card.playing {
+            let end = max(.now, card.written.addingTimeInterval(Self.playingFor))
+            entries.append(entry(at: end, card.paused()))
+        }
+        completion(Timeline(entries: entries, policy: .never))
+    }
+
+    private func entry(at date: Date, _ card: RecitationCard?) -> RecitationEntry {
+        let cover = card.flatMap { RecitationStore.cover(of: $0.surah) }.flatMap { UIImage(contentsOfFile: $0.path) }
+        return RecitationEntry(date: date, card: card, cover: cover)
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct RecitationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: RecitationEntry
+
+    var body: some View {
+        Group {
+            switch family {
+            case .systemSmall: CoverCard(entry: entry)
+            case .systemLarge: StageCard(entry: entry)
+            default: BarCard(entry: entry)
+            }
+        }
+        .foregroundStyle(.white)
+        .environment(\.colorScheme, .dark)
+        .environment(\.layoutDirection, .rightToLeft)
+        .environment(\.locale, Locale(identifier: "ar"))
+        .widgetURL(RecitationStore.url)
+    }
+}
+
+// MARK: - Sizes
+
+/// «غلاف»: the cover fills the widget, with the title and the play button over its lower edge.
+@available(iOSApplicationExtension 17.0, *)
+private struct CoverCard: View {
+    let entry: RecitationEntry
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            HStack(alignment: .center, spacing: 8) {
+                // The cover names the surah in its calligraphy.
+                Titles(
+                    card: entry.card,
+                    text: entry.card.map { "الآية \($0.ayah.arabicDigits)" },
+                    title: .subheadline,
+                    subtitle: .caption2
+                )
+                ToggleButton(card: entry.card, size: 40)
+            }
+            .padding(12)
+            .background(alignment: .bottom) {
+                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -36)
+            }
+        }
+        .containerBackground(for: .widget) {
+            Artwork(cover: entry.cover)
+        }
+    }
+}
+
+/// «شريط»: the cover beside the title, the progress through the surah and the three buttons.
+@available(iOSApplicationExtension 17.0, *)
+private struct BarCard: View {
+    let entry: RecitationEntry
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Artwork(cover: entry.cover)
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+            VStack(alignment: .leading, spacing: 8) {
+                Titles(
+                    card: entry.card,
+                    // Not «البقرة · ٢٥٥» as on the lock screen: beside a number, the dot reads as a zero.
+                    text: entry.card.map { "\($0.surahName) · الآية \($0.ayah.arabicDigits)" },
+                    title: .headline,
+                    subtitle: .caption
+                )
+                Progress(card: entry.card)
+                Controls(card: entry.card, toggle: 40, step: 32)
+            }
+        }
+        .padding(14)
+        .containerBackground(for: .widget) {
+            Glass(cover: entry.cover)
+        }
+    }
+}
+
+/// «مسرح»: the cover large over its own colours, the surah and reciter, the ayah count and the three buttons.
+@available(iOSApplicationExtension 17.0, *)
+private struct StageCard: View {
+    let entry: RecitationEntry
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Artwork(cover: entry.cover)
+                .aspectRatio(1, contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .shadow(color: .black.opacity(0.35), radius: 10, y: 5)
+                .frame(maxHeight: .infinity)
+            // The ayah is counted under the progress.
+            Titles(
+                card: entry.card,
+                text: entry.card?.surahName,
+                title: .title3,
+                subtitle: .subheadline,
+                alignment: .center
+            )
+            VStack(spacing: 4) {
+                Progress(card: entry.card)
+                if let card = entry.card {
+                    HStack {
+                        Text("الآية \(card.ayah.arabicDigits)")
+                        Spacer()
+                        Text("من \(card.ayahCount.arabicDigits)")
+                    }
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                }
+            }
+            Controls(card: entry.card, toggle: 54, step: 42)
+        }
+        .padding(18)
+        .containerBackground(for: .widget) {
+            Glass(cover: entry.cover)
+        }
+    }
+}
+
+// MARK: - Parts
+
+/// The surah's cover, or the app icon's green before the first recitation.
+private struct Artwork: View {
+    let cover: UIImage?
+
+    var body: some View {
+        if let cover {
+            Image(uiImage: cover)
+                .resizable()
+                .scaledToFill()
+                .accessibilityHidden(true)
+        } else {
+            LinearGradient(
+                colors: [Color(red: 0.18, green: 0.55, blue: 0.40), Color(red: 0.05, green: 0.23, blue: 0.17)],
+                startPoint: .topTrailing,
+                endPoint: .bottomLeading
+            )
+        }
+    }
+}
+
+/// The cover blurred into its own colours, under a dark glass that keeps white text readable on any surah.
+private struct Glass: View {
+    let cover: UIImage?
+
+    var body: some View {
+        ZStack {
+            Artwork(cover: cover)
+                .scaleEffect(1.4)
+                .blur(radius: 28)
+            Color.black.opacity(0.38)
+        }
+    }
+}
+
+private struct Titles: View {
+    let card: RecitationCard?
+    let text: String?
+    let title: Font
+    let subtitle: Font
+    var alignment: HorizontalAlignment = .leading
+
+    var body: some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(text ?? "استمع إلى القرآن الكريم")
+                .font(title.weight(.bold))
+            if let card {
+                Text(card.failed ? "تعذّر التشغيل. اضغط للمحاولة مجددًا" : card.reciter)
+                    .font(subtitle)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity, alignment: Alignment(horizontal: alignment, vertical: .center))
+    }
+}
+
+/// How far into the surah the recitation is, filling from the right as the page is read.
+private struct Progress: View {
+    let card: RecitationCard?
+
+    var body: some View {
+        GeometryReader { space in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.25))
+                Capsule().fill(.white).frame(width: space.size.width * (card?.progress ?? 0))
+            }
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct Controls: View {
+    let card: RecitationCard?
+    let toggle: CGFloat
+    let step: CGFloat
+
+    var body: some View {
+        HStack(spacing: 18) {
+            StepButton(
+                action: .previous, symbol: "backward.fill", label: "السورة السابقة",
+                enabled: card?.hasPrevious ?? false, size: step
+            )
+            ToggleButton(card: card, size: toggle)
+            StepButton(
+                action: .next, symbol: "forward.fill", label: "السورة التالية",
+                enabled: card?.hasNext ?? false, size: step
+            )
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct ToggleButton: View {
+    let card: RecitationCard?
+    let size: CGFloat
+
+    var body: some View {
+        let playing = card?.playing ?? false
+        Button(intent: ControlRecitation(playing ? .pause : .play)) {
+            Image(systemName: playing ? "pause.fill" : "play.fill")
+                .font(.system(size: size * 0.4, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(width: size, height: size)
+                .background(.white, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(playing ? "إيقاف مؤقت" : "تشغيل التلاوة")
+    }
+}
+
+@available(iOSApplicationExtension 17.0, *)
+private struct StepButton: View {
+    let action: RecitationAction
+    let symbol: String
+    let label: String
+    let enabled: Bool
+    let size: CGFloat
+
+    var body: some View {
+        Button(intent: ControlRecitation(action)) {
+            // Previous points right and sits on the right in the right-to-left layout, as in the app.
+            Image(systemName: symbol)
+                .flipsForRightToLeftLayoutDirection(true)
+                .font(.system(size: size * 0.42, weight: .semibold))
+                .frame(width: size, height: size)
+                .background(.white.opacity(0.18), in: Circle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .opacity(enabled ? 1 : 0.35)
+        .accessibilityLabel(label)
+    }
+}
+
+private extension Int {
+    /// The mushaf's digits, whatever the reader chose for the prayer widgets.
+    var arabicDigits: String {
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "ar@numbers=arab")
+        return formatter.string(from: NSNumber(value: self)) ?? String(self)
+    }
+}

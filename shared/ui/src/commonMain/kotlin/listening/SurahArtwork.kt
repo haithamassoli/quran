@@ -49,6 +49,13 @@ import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
+ * The side of the cover for the system's media controls, which the widgets scale down. Android scales it down for the
+ * notification and up to the width of the quick settings card; the iOS lock screen shows it at most this wide, on the
+ * largest iPads.
+ */
+internal const val SYSTEM_ARTWORK_PIXELS = 720
+
+/**
  * How a surah is named on its artwork: the mushaf's calligraphic «سورة …» from the pack's title font, or, without the
  * pack, the plain name in the system's bold face.
  */

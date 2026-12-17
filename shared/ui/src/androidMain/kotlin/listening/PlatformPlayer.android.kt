@@ -173,7 +173,7 @@ private class AndroidPlayer(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val image = attempt { artworks.image(surah, ARTWORK_PIXELS, artworkFonts) } ?: return@launch
+                val image = attempt { artworks.image(surah, SYSTEM_ARTWORK_PIXELS, artworkFonts) } ?: return@launch
                 if (artworkSurah != surah) return@launch
                 val bitmap = image.asAndroidBitmap()
                 artwork = surah to bitmap
@@ -401,9 +401,6 @@ private class AndroidPlayer(
 
     private companion object {
         const val BUFFER_TIMEOUT_MILLIS = 100_000L
-
-        /** Android scales the cover down for the notification and up to the width of the quick settings card. */
-        const val ARTWORK_PIXELS = 720
 
         /** Up to this much of the next ayah may be heard before the voice stops; it is mostly the pause between. */
         const val WATCH_MILLIS = 40L
