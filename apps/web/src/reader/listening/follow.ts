@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from "react";
+import type { RecitationState } from "./player";
+
+interface Options {
+  /** The player's snapshot, which the reader already holds; undefined before the first recitation. */
+  recitation: RecitationState | undefined;
+  /** The dock shows: a recitation runs in the mushaf. */
+  docked: boolean;
+  /** The first page on screen: a change the reader made, or the turn this hook asked for. */
+  page: number;
+  /** Whether a page is on screen, either of two facing pages included. */
+  shown: (page: number) => boolean;
+  /** False where the reader studies at their own pace (tafsir, the text mushaf): the ayah is marked, never turned to. */
+  follow: boolean;
+  /** Turns to a page. */
+  goTo: (page: number) => void;
+}
+
+/**
+ * The page follows the recitation while the reader stays on the page being recited (native ReaderListening.kt).
+ * Turning away never stops the voice and it never pulls the reader back: the dock offers the way back instead
+ * (`away`). Wherever the voice and the reader meet again, on the page the reader opened or the one the voice reached,
+ * the page follows once more. A paused recitation that the voice moved (a sleep timer back to the start of a surah)
+ * leaves the page; one the reader stepped turns it.
+ *
+ * Kept apart from the player and the dock, which load on first use, so the reader can call it from the start.
+ */
+export function useFollowRecitation({ recitation, docked, page, shown, follow, goTo }: Options) {
+  const [following, setFollowing] = useState(false);
+  const latest = useRef({ following, shown, goTo, follow });
+  latest.current = { following, shown, goTo, follow };
+  const recited = docked ? recitation?.page : undefined;
+  const phase = recitation?.phase;
+  const moved = recitation?.moved;
+  const ayah = recitation && recitation.surah * 1000 + recitation.ayah;
+
+  // The voice moved: follow it if the reader was following and the move was heard or asked for.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each ayah reached counts, even on the same page.
+  useEffect(() => {
+    if (recited === undefined) return;
+    const now = latest.current;
+    const moves = phase === "playing" || phase === "loading" || moved === "reader";
+    const onScreen = now.shown(recited);
+    const keeps = onScreen || (now.following && moves);
+    setFollowing(keeps);
+    if (keeps && now.follow && !onScreen) now.goTo(recited);
+  }, [recited, ayah, phase, moved]);
+
+  // The reader turned: following again only where the recited ayah is on screen.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a turn of the page counts, not the recitation.
+  useEffect(() => {
+    if (recited !== undefined) setFollowing(latest.current.shown(recited));
+  }, [page]);
+
+  return {
+    /** The reader is on another page than the voice. */
+    away: recited !== undefined && !following,
+    /** Back to the recited page, following from there. */
+    returnTo() {
+      setFollowing(true);
+      if (recited !== undefined && !latest.current.shown(recited)) latest.current.goTo(recited);
+    },
+    /** A recitation the reader starts here is followed from its first ayah. */
+    start() {
+      setFollowing(true);
+      latest.current = { ...latest.current, following: true };
+    },
+  };
+}

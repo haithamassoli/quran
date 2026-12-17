@@ -1,0 +1,172 @@
+import { expect, type Page, test } from "@playwright/test";
+
+// The recitation in the mushaf with a reciter that has one file per surah, without a data pack or the network: a
+// synthetic surah of three ayahs on two pages, one silent surah file and its timings.
+
+function silentClip(samples: number) {
+  // An 8 kHz, 8-bit silent WAV: 8000 samples a second.
+  const clip = Buffer.alloc(44 + samples);
+  clip.write("RIFF");
+  clip.writeUInt32LE(clip.length - 8, 4);
+  clip.write("WAVEfmt ", 8);
+  clip.writeUInt32LE(16, 16);
+  clip.writeUInt16LE(1, 20);
+  clip.writeUInt16LE(1, 22);
+  clip.writeUInt32LE(8000, 24);
+  clip.writeUInt32LE(8000, 28);
+  clip.writeUInt16LE(1, 32);
+  clip.writeUInt16LE(8, 34);
+  clip.write("data", 36);
+  clip.writeUInt32LE(samples, 40);
+  clip.fill(128, 44);
+  return clip;
+}
+
+const pageOf: Record<number, number> = { 1001: 1, 1002: 1, 1003: 2 };
+
+async function mushaf(page: Page) {
+  await page.route("**/api/mushaf/**", async (route) => {
+    const url = new URL(route.request().url());
+    const [, , , name, id] = url.pathname.split("/");
+    if (name === "catalog")
+      return route.fulfill({
+        json: {
+          surahs: [{ surah: 1, page: 1, end: 2, name: "نموذج", count: 3, title: 0, place: 0 }],
+          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
+          quarters: [],
+          books: [],
+        },
+      });
+    if (name === "lookup")
+      return route.fulfill({
+        json: Object.entries(pageOf).map(([key, number]) => ({
+          key: Number(key),
+          surah: 1,
+          ayah: Number(key) % 1000,
+          page: number,
+          text: "نص",
+          section: 1,
+          normalized: "نص",
+        })),
+      });
+    if (name === "page") {
+      const number = Number(id);
+      const ayahs = Object.entries(pageOf)
+        .filter(([, at]) => at === number)
+        .map(([key]) => ({
+          surah: 1,
+          ayah: Number(key) % 1000,
+          key: Number(key),
+          page: number,
+          text: `آية ${key}`,
+          section: 1,
+        }));
+      return route.fulfill({
+        json: {
+          page: number,
+          surahs: [1],
+          juz: 1,
+          ayahs,
+          lines: Array.from({ length: 15 }, (_, i) => ({ line: i + 1, type: 3, empty: 1 })),
+          words: [],
+          rects: [],
+          markers: [],
+          headers: [],
+        },
+      });
+    }
+    if (name === "ornaments")
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"/>',
+      });
+    return route.fulfill({ status: 404 });
+  });
+}
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+
+test("a surah-file reciter recites ayah by ayah from one file, turns the page and changes speed and voice", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("reader-tour", "1");
+    localStorage.setItem("listening-reader", "maher-muaiqly");
+  });
+  await mushaf(page);
+  const timings: string[] = [];
+  await page.route("**/api/recitation/timing/**", (route) => {
+    timings.push(new URL(route.request().url()).pathname);
+    return route.fulfill({
+      json: {
+        ayas: [
+          [1, 0],
+          [2, 800],
+          [3, 1600],
+        ],
+        start: null,
+        end: null,
+      },
+    });
+  });
+  const files: string[] = [];
+  await page.route("https://mirrors.quranicaudio.com/**", (route) => {
+    files.push(route.request().url());
+    return route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(8000 * 30),
+    });
+  });
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    }),
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  await expect(button(page, "نموذج: ١، وضع الاستماع")).toBeVisible();
+  // The voice crosses into the next ayahs of the same file, and the third one is on the next page.
+  await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+  await expect(button(page, "نموذج: ٣، وضع الاستماع")).toBeVisible();
+  await expect(page).toHaveURL(/#page-2$/);
+  expect(timings).toEqual(["/api/recitation/timing/maher-muaiqly/1"]);
+  expect(new Set(files)).toEqual(
+    new Set(["https://mirrors.quranicaudio.com/tvquran/maher_al_mu3aiqly/001.mp3"]),
+  );
+
+  // A step back turns the page even while paused; turning away then leaves the voice and offers the way back.
+  await button(page, "إيقاف التلاوة مؤقّتًا").click();
+  await button(page, "الآية السابقة").click();
+  await expect(button(page, "نموذج: ٢، وضع الاستماع")).toBeVisible();
+  await expect(page).toHaveURL(/#page-1$/);
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/#page-2$/);
+  await expect(button(page, "نموذج: ٢، عُد إلى موضع التلاوة")).toBeVisible();
+  await button(page, "نموذج: ٢، عُد إلى موضع التلاوة").click();
+  await expect(page).toHaveURL(/#page-1$/);
+
+  await button(page, "القارئ والسرعة، ١×").click();
+  const sheet = page.getByRole("dialog", { name: "القارئ والسرعة" });
+  await sheet.getByRole("button", { name: "١٫٥×" }).click();
+  await expect(sheet.getByRole("button", { name: "١٫٥×" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("listening-speed"))).toBe("1.5");
+  await expect(sheet.getByRole("radio")).toHaveCount(57);
+  await sheet.getByRole("textbox", { name: "ابحث عن قارئ" }).fill("العفاسي");
+  await expect(sheet.getByRole("radio")).toHaveCount(2);
+  await sheet.getByRole("textbox", { name: "ابحث عن قارئ" }).fill("لا أحد");
+  await expect(sheet.getByText("لا يوجد قارئ بهذا الاسم.")).toBeVisible();
+  await sheet.getByRole("button", { name: "مسح البحث" }).click();
+  // The radio is drawn by its row, which is what a pointer clicks.
+  await sheet.getByText("مشاري راشد العفاسي", { exact: true }).click();
+  await expect(sheet.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ })).toBeChecked();
+  await sheet.getByRole("button", { name: "تم" }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(button(page, "القارئ والسرعة، ١٫٥×")).toBeVisible();
+  await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();
+  await button(page, "إنهاء التلاوة").click();
+  await expect(button(page, "استماع")).toBeVisible();
+});
