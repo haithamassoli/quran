@@ -239,7 +239,7 @@ internal class ListeningController(
             scope.launch {
                 val artist = artistName(reciter)
                 if (token != generation) return@launch
-                player.prepare(title(key), artist)
+                player.prepare(title(key), artist, key.surah)
                 val clip = attempt { library.clip(reciter, key) }
                 if (token != generation) return@launch
                 if (clip == null) {
