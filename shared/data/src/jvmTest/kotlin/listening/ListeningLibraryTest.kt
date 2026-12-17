@@ -66,6 +66,31 @@ class ListeningLibraryTest {
         }
 
     @Test
+    fun theReciterFoldersAreTheRecitersWithRecordingsOfTheirOwn() =
+        runTest {
+            val root = createTempDirectory().toFile()
+            try {
+                val settings = createSettingsDataStore { File(root, "listening.preferences_pb").path }
+                val library = DiskListeningLibrary(settings, { root.path }, fetch = { it.encodeToByteArray() })
+                // Nothing downloaded yet, not even the recitations folder.
+                assertEquals(emptySet(), DiskListeningLibrary(settings, { "${root.path}/none" }).reciterFolders())
+                // A streamed clip goes to the recent clips, which are no reciter's folder.
+                library.clip("alafasy", AyahKey(1, 1))
+                assertFailsWith<IOException> {
+                    library.download("husary") { if (it == 3) throw IOException("Disconnected") }
+                }
+                val folders = library.reciterFolders()
+                assertTrue("husary" in folders)
+                assertFalse("alafasy" in folders)
+                assertEquals(3, library.downloaded("husary"))
+                library.remove("husary")
+                assertFalse("husary" in library.reciterFolders())
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+
+    @Test
     fun recentClipsHaveABoundAndDoNotMixReciters() =
         runTest {
             val root = createTempDirectory().toFile()

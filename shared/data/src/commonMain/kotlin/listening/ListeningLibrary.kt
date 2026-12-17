@@ -56,6 +56,12 @@ interface ListeningLibrary {
     /** How many ayahs of this reciter play without a connection. */
     suspend fun downloaded(reciter: String): Int
 
+    /**
+     * The reciters with a folder of their own on the device, from one listing. Only they can have downloads, so an
+     * inventory counts those alone instead of listing a missing folder for each of the 57 reciters.
+     */
+    suspend fun reciterFolders(): Set<String>
+
     suspend fun remove(reciter: String)
 
     /** [progress] counts ayahs, the same for a reciter with a file per ayah and one with a file per surah. */
@@ -119,6 +125,16 @@ internal class DiskListeningLibrary(
                 is RecitationAudio.PerAyah -> ayahs.downloaded(reciter)
                 is RecitationAudio.PerSurah -> surahs.downloaded(reciter)
             }
+        }
+
+    // Both kinds keep a reciter's recordings in root/<reciter id>; the other folders (recent clips, timings) match
+    // no reciter.
+    override suspend fun reciterFolders(): Set<String> =
+        withContext(Dispatchers.IO) {
+            FileSystem.SYSTEM
+                .listOrNull(root())
+                .orEmpty()
+                .mapTo(mutableSetOf()) { it.name }
         }
 
     /** The timings stay: they are small, and streaming the surahs again needs them. */

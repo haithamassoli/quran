@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ListeningStoreTest {
@@ -55,6 +56,39 @@ class ListeningStoreTest {
                     .active,
             )
         }
+
+    @Test
+    fun theInventoryCountsOnlyTheRecitersWithAFolder() =
+        runTest {
+            val husary = Reciters.require("husary")
+            val alafasy = Reciters.require("alafasy")
+            val disk =
+                InventoryLibrary(folders = setOf("husary", "alafasy", "recent", "timing"), failing = setOf("alafasy"))
+            val state = MutableStateFlow(ListeningState())
+            ListeningStore(disk, backgroundScope, state)
+            runCurrent()
+            assertEquals(listOf("alafasy", "husary"), disk.counted.sorted())
+            val downloads = state.value.downloads
+            assertEquals(Reciters.all.size, downloads.size)
+            assertEquals(DownloadState(count = 12), downloads.getValue(husary))
+            // A count that fails still shows as failed.
+            assertEquals(DownloadState(failed = true), downloads.getValue(alafasy))
+            assertTrue((Reciters.all - husary - alafasy).all { downloads.getValue(it) == DownloadState() })
+        }
+
+    @Test
+    fun withoutTheListingEveryReciterIsCounted() =
+        runTest {
+            val disk = InventoryLibrary(folders = null, failing = emptySet())
+            val state = MutableStateFlow(ListeningState())
+            ListeningStore(disk, backgroundScope, state)
+            runCurrent()
+            assertEquals(Reciters.all.map { it.id }.sorted(), disk.counted.sorted())
+            assertTrue(
+                state.value.downloads.values
+                    .all { it == DownloadState(count = 12) },
+            )
+        }
 }
 
 private const val STOPPING_MS = 1_000L
@@ -86,5 +120,21 @@ private class SlowToStopLibrary(
             withContext(NonCancellable) { delay(STOPPING_MS) }
             writers--
         }
+    }
+}
+
+/** A disk with the reciter folders [folders] (null: the listing fails), where counting [failing] fails. */
+private class InventoryLibrary(
+    private val folders: Set<String>?,
+    private val failing: Set<String>,
+) : ListeningLibrary by TestLibrary() {
+    val counted = mutableListOf<String>()
+
+    override suspend fun reciterFolders(): Set<String> = folders ?: error("No listing")
+
+    override suspend fun downloaded(reciter: String): Int {
+        counted += reciter
+        check(reciter !in failing) { "Unreadable" }
+        return 12
     }
 }

@@ -27,9 +27,14 @@ internal class ListeningStore(
         scope.launch {
             // Counted first and published at once: one new state rather than one per reciter, each of which every
             // reader of the state would see (the reader screen opens with this store).
+            // A reciter without a folder has nothing downloaded: one listing instead of one per reciter, which on
+            // iOS meant 415 file system calls per launch (docs/perf/PERFORMANCE_AUDIT.md, F4). Without the listing
+            // every reciter is counted, as before.
+            val folders = attempt { library.reciterFolders() }
             val found =
                 Reciters.all.associateWith { reciter ->
-                    val count = attempt { library.downloaded(reciter.id) }
+                    val count =
+                        if (folders != null && reciter.id !in folders) 0 else attempt { library.downloaded(reciter.id) }
                     DownloadState(count ?: 0, failed = count == null)
                 }
             state.update { it.copy(downloads = it.downloads + (found - jobs.keys)) }
