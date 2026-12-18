@@ -564,7 +564,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   least 600 px wide, or a phone on its side, has two floating rails instead. Right rail, top to bottom: «الإعدادات»,
   «البحث», the mode (in tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left
   rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «العرض» and «استماع»,
-  filled. Hovering an icon names it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
+  filled. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
+  only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
 - **Page slider (web).** Only letting go goes to the page. A finger does not jump the thumb to where it presses:

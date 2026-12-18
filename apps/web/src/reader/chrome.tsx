@@ -27,6 +27,7 @@ import {
   SliderTrack,
   type SliderValueChangeDetails,
 } from "@ui-sdk/react/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   Check,
   ChevronDown,
@@ -46,8 +47,11 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  createContext,
   type KeyboardEvent,
+  type ReactElement,
   type ReactNode,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -99,6 +103,29 @@ export interface ReaderActions {
   running: boolean;
 }
 
+/**
+ * Which side the tooltips of a bar or a rail open on: away from the edge of the screen it stands at, so a tooltip
+ * covers the page rather than the buttons beside its own.
+ */
+const TipSide = createContext<"top" | "bottom" | "inline-start" | "inline-end">("top");
+
+/**
+ * The name of an icon button, shown in a tooltip when a mouse rests on it or the keyboard reaches it. A tap only
+ * presses the button. The tooltip names the button for screen readers too (`type="label"`), in place of its
+ * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates.
+ */
+function Tip({ label, children }: { label: string; children: ReactElement }) {
+  const side = useContext(TipSide);
+  return (
+    <Tooltip type="label">
+      <TooltipTrigger render={children} />
+      <TooltipContent side={side} sideOffset={6} className="chrome-tooltip">
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** An icon alone with its name as a tooltip and for screen readers. */
 function ChromeButton({
   icon: Icon,
@@ -113,15 +140,16 @@ function ChromeButton({
   tint?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className={tint ? "icon-btn" : "icon-btn plain"}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    <Tip label={label}>
+      <button
+        type="button"
+        className={tint ? "icon-btn" : "icon-btn plain"}
+        aria-label={label}
+        onClick={onClick}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+    </Tip>
   );
 }
 
@@ -138,16 +166,17 @@ function MainButton({
   running?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className="main-btn"
-      data-running={running ? "" : undefined}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    <Tip label={label}>
+      <button
+        type="button"
+        className="main-btn"
+        data-running={running ? "" : undefined}
+        aria-label={label}
+        onClick={onClick}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+    </Tip>
   );
 }
 
@@ -197,15 +226,16 @@ export function ModeButton({
   return (
     <>
       <Menu onOpenChange={(open) => onMenu?.(open)}>
-        <MenuTrigger
-          aria-label={name}
-          title={name}
-          className={rail ? "icon-btn tonal" : "mode-title"}
-        >
-          <ModeIcon mode={mode} className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"} />
-          {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
-          {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
-        </MenuTrigger>
+        <Tip label={name}>
+          <MenuTrigger aria-label={name} className={rail ? "icon-btn tonal" : "mode-title"}>
+            <ModeIcon
+              mode={mode}
+              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
+            />
+            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
+            {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
+          </MenuTrigger>
+        </Tip>
         <AppMenuContent
           side={rail ? "inline-end" : "bottom"}
           align={rail ? "center" : "start"}
@@ -267,10 +297,12 @@ export function TopBar({
   const t = useTranslations("Reader");
   return (
     <div className="reader-top" inert={!visible}>
-      <ChromeButton icon={List} label={t("index")} onClick={actions.index} tint />
-      <div className="flex min-w-0 flex-1 items-center gap-1">{mode}</div>
-      <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
-      <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+      <TipSide value="bottom">
+        <ChromeButton icon={List} label={t("index")} onClick={actions.index} tint />
+        <div className="flex min-w-0 flex-1 items-center gap-1">{mode}</div>
+        <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
+        <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+      </TipSide>
     </div>
   );
 }
@@ -535,35 +567,39 @@ export function Rails({
   return (
     <>
       <div className="reader-rail start" inert={!visible}>
-        <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
-        <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
-        {mode}
-        <MainButton icon={List} label={t("index")} onClick={actions.index} />
+        <TipSide value="inline-end">
+          <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+          <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
+          {mode}
+          <MainButton icon={List} label={t("index")} onClick={actions.index} />
+        </TipSide>
       </div>
-      <PageSlider {...slider} vertical>
-        {(input, card, shown) => (
-          <div className="reader-rail end" inert={!visible}>
-            {card}
-            <PageNumber page={shown} />
-            {input}
-            <span className="toolbar-divider" />
-            {actions.zoom && (
-              <ChromeButton
-                icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
-                label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
-                onClick={actions.zoom.toggle}
+      <TipSide value="inline-start">
+        <PageSlider {...slider} vertical>
+          {(input, card, shown) => (
+            <div className="reader-rail end" inert={!visible}>
+              {card}
+              <PageNumber page={shown} />
+              {input}
+              <span className="toolbar-divider" />
+              {actions.zoom && (
+                <ChromeButton
+                  icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
+                  label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
+                  onClick={actions.zoom.toggle}
+                />
+              )}
+              <Runs actions={actions} />
+              <MainButton
+                icon={Headphones}
+                label={t("recite")}
+                onClick={actions.listen}
+                running={actions.running}
               />
-            )}
-            <Runs actions={actions} />
-            <MainButton
-              icon={Headphones}
-              label={t("recite")}
-              onClick={actions.listen}
-              running={actions.running}
-            />
-          </div>
-        )}
-      </PageSlider>
+            </div>
+          )}
+        </PageSlider>
+      </TipSide>
     </>
   );
 }
@@ -586,28 +622,30 @@ export function PageArrows({
   const t = useTranslations("Reader");
   return (
     <>
-      <button
-        type="button"
-        className="page-arrow start"
-        inert={!visible}
-        disabled={previous < 1}
-        aria-label={t("previous")}
-        title={t("previous")}
-        onClick={() => goTo(previous)}
-      >
-        <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="page-arrow end"
-        inert={!visible}
-        disabled={next > 604}
-        aria-label={t("next")}
-        title={t("next")}
-        onClick={() => goTo(next)}
-      >
-        <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
-      </button>
+      <Tip label={t("previous")}>
+        <button
+          type="button"
+          className="page-arrow start"
+          inert={!visible}
+          disabled={previous < 1}
+          aria-label={t("previous")}
+          onClick={() => goTo(previous)}
+        >
+          <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+        </button>
+      </Tip>
+      <Tip label={t("next")}>
+        <button
+          type="button"
+          className="page-arrow end"
+          inert={!visible}
+          disabled={next > 604}
+          aria-label={t("next")}
+          onClick={() => goTo(next)}
+        >
+          <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
+        </button>
+      </Tip>
     </>
   );
 }

@@ -1000,3 +1000,23 @@ body:has(.reader) > footer {
   border-end-start-radius: 1.25rem;
   border-end-end-radius: 1.25rem;
 }
+
+/* The name of a bar's icon button, on hover and keyboard focus (chrome.tsx `Tip`): the notice's dark pill, smaller. */
+.chrome-tooltip {
+  padding: 0.3rem 0.65rem;
+  border-radius: 0.5rem;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.12s ease-out;
+}
+.chrome-tooltip[data-starting-style],
+.chrome-tooltip[data-ending-style] {
+  opacity: 0;
+}
+.chrome-tooltip[data-instant] {
+  transition: none;
+}
