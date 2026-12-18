@@ -55,13 +55,14 @@ import org.koin.dsl.module
  * an ayah number. A tip teaches both gestures once ([StudyTip]).
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
- * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`.
+ * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`,
+ *   and on the reader's annotation there that the collection opened, if any.
  */
 @Composable
 fun ReaderScreen(
     initialPage: Int?,
     onOpenSettings: () -> Unit,
-    onOpenTafsir: (AyahKey, String?) -> Unit,
+    onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     modifier: Modifier = Modifier,
@@ -81,7 +82,7 @@ private fun Reader(
     viewModel: ReaderViewModel,
     startPage: Int,
     onOpenSettings: () -> Unit,
-    onOpenTafsir: (AyahKey, String?) -> Unit,
+    onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
 ) {
@@ -153,11 +154,11 @@ private fun Reader(
                 // The page turns to the ayah too, so that back from the tafsir finds the reader there. The drawer
                 // snaps shut before the tafsir opens: an animated close would be cancelled as the reader leaves the
                 // screen, and back would find the drawer still open.
-                onOpenTafsir = { page, key, source ->
+                onOpenTafsir = { page, key, source, annotation ->
                     navigateToPage(page)
                     scope.launch {
                         drawerState.snapTo(DrawerValue.Closed)
-                        onOpenTafsir(key, source)
+                        onOpenTafsir(key, source, annotation)
                     }
                 },
             )
@@ -235,7 +236,7 @@ private fun Reader(
     SelectionSheet(
         longPressed,
         viewModel::clearSelection,
-        { key -> onOpenTafsir(key, null) },
+        { key -> onOpenTafsir(key, null, null) },
         sessions::listen.takeUnless { practicing },
     )
 }
