@@ -99,7 +99,8 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   await page.mouse.wheel(0, -100);
   await page.keyboard.up("Control");
   await expect.poll(() => stored(page, "reader-textScale")).toBe("1.1");
-  expect(await size()).not.toBe(before);
+  // The scale is stored before the text is drawn at it.
+  await expect.poll(size).not.toBe(before);
   // The first resize sends the tip away for good.
   await expect(page.getByText("تلميح", { exact: true })).toHaveCount(0);
   expect(await stored(page, "reader-tip-text")).toBe("1");
