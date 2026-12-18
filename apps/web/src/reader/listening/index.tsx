@@ -14,6 +14,8 @@
  * Its [player] belongs to the reader, so the recitation goes on when this screen closes and the reader shows it in
  * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
  */
+
+import { Slider, SliderControl, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import {
   ArrowLeft,
   ChevronDown,
@@ -31,6 +33,7 @@ import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
+import { afterRelease, primaryPress } from "../pointers";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { SurahArtwork } from "./artwork";
@@ -167,7 +170,8 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
 
 /**
  * A drag previews the destination; only letting go moves the recitation. The part already heard waves while the
- * voice is heard and lies flat while paused or with reduced motion (listening.css).
+ * voice is heard and lies flat while paused or with reduced motion (listening.css). A `Slider` of @ui-sdk/react: the
+ * arrows step an ayah, Page Up and Page Down ten, Home and End go to the first and the last.
  */
 function AyahSlider({ state, count, player }: { state: State; count: number; player: Player }) {
   const t = useTranslations("ListeningUi");
@@ -175,34 +179,44 @@ function AyahSlider({ state, count, player }: { state: State; count: number; pla
   const [preview, seek] = useState<number>();
   const value = preview ?? state.ayah;
   const fraction = count > 1 ? (value - 1) / (count - 1) : 0;
-  const position = l("position", { ayah: formatNumber(value), count: formatNumber(count) });
   const go = (target: number) => {
     if (target !== state.ayah) player.skip(target - state.ayah);
     seek(undefined);
   };
   return (
     <div className="listen-slider">
-      <div
+      <Slider
         className="listen-track"
         style={{ "--fraction": fraction } as CSSProperties}
         data-waving={(state.phase === "playing" && preview === undefined) || undefined}
+        thumbAlignment="edge"
+        min={1}
+        max={count}
+        value={value}
+        format={(ayah) => l("position", { ayah: formatNumber(ayah), count: formatNumber(count) })}
+        onValueChange={seek}
+        onValueCommit={go}
+        // The slider reports no commit for a move back to where it started, nor for Escape: the preview ends with
+        // the pointer, the key or the focus all the same. After the slider has heard them: it ends a drag with
+        // the move it was holding, and Escape puts its value back as a change, past which the key goes no further.
+        onPointerDownCapture={(e) => {
+          if (primaryPress(e.nativeEvent)) afterRelease(e.nativeEvent, () => seek(undefined));
+        }}
+        onKeyDownCapture={(e) => {
+          if (e.key === "Escape") setTimeout(() => seek(undefined));
+        }}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) seek(undefined);
+        }}
       >
-        <span className="listen-heard" aria-hidden="true" />
-        <span className="listen-unheard" aria-hidden="true" />
-        <input
-          type="range"
-          min={1}
-          max={count}
-          value={value}
-          aria-label={l("seek")}
-          aria-valuetext={position}
-          onChange={(e) => seek(e.target.valueAsNumber)}
-          onPointerCancel={() => seek(undefined)}
-          onBlur={() => seek(undefined)}
-          onPointerUp={(e) => go(e.currentTarget.valueAsNumber)}
-          onKeyUp={(e) => go(e.currentTarget.valueAsNumber)}
-        />
-      </div>
+        <SliderControl className="listen-control">
+          <SliderTrack className="listen-rail">
+            <span className="listen-heard" aria-hidden="true" />
+            <span className="listen-unheard" aria-hidden="true" />
+            <SliderThumb className="listen-knob" aria-label={l("seek")} />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
       {/* The slider says both numbers already. */}
       <div className="listen-pills" aria-hidden="true">
         <span className="heard">{t("ayah", { ayah: formatNumber(value) })}</span>
