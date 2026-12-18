@@ -164,6 +164,35 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
   expect(await body.evaluate((element) => element.scrollTop)).toBe(top);
 });
 
+test("Escape steps back from the share page and the ayah actions, then closes the panel", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  await button(sheet, "خيارات الآية").click();
+  await button(sheet, "مشاركة").click();
+  const share = page.getByRole("dialog", { name: "مشاركة" });
+  await expect(share).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(share).toHaveCount(0);
+  const back = button(sheet, "العودة إلى دراسة الكلمة");
+  await expect(back).toBeVisible();
+  await expect(button(sheet, "نسخ الآية")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(back).toHaveCount(0);
+  await expect(button(sheet, "خيارات الآية")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // The close button closes the whole sheet from the actions.
+  await openWord(page);
+  await button(page.getByRole("dialog"), "خيارات الآية").click();
+  await button(page.getByRole("dialog"), "إغلاق").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
   page,
 }) => {

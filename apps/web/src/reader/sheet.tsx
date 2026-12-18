@@ -16,7 +16,10 @@ interface SheetProps {
   size?: "wide" | "full";
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
-  /** A way back inside the sheet, before its title: the word panel's ayah actions return to the panel. */
+  /**
+   * A way back, before the title: the word panel's ayah actions return to the panel, the share page to what it was
+   * opened from. Escape takes it too, as the phones' system back does; the close button still closes the sheet.
+   */
   back?: { label: string; onBack: () => void; ref?: Ref<HTMLButtonElement> };
   /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
   bodyRef?: Ref<HTMLDivElement>;
@@ -73,6 +76,14 @@ export function Sheet({
       className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
       aria-label={title}
       data-leaving={leaving ? "" : undefined}
+      onKeyDown={(e) => {
+        // Cancelling the key keeps the dialog from turning it into a cancel, which would close the whole sheet. A
+        // sheet opened inside this one (a note's editor) gets its own Escape: React bubbles it here through the portal.
+        if (e.key !== "Escape" || !back || !e.currentTarget.contains(e.target as Node)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        back.onBack();
+      }}
       onCancel={(e) => {
         e.stopPropagation();
         e.preventDefault();
