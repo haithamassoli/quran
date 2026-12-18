@@ -83,7 +83,10 @@ progress ring and Arabic percentage show determinate progress.
 ### Screens
 
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
-  bars, except on an ayah number, which opens the ayah sheet. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  bars, except on an ayah number, which opens the ayah sheet. On Android and iOS a screen reader finds each ayah
+  number of the page, in the order of the Quran, named «البقرة: ٦٢», whose action «خيارات الآية» opens the ayah
+  sheet and whose action «دراسة الكلمات» the word study on its first word (not while memorizing, beside the tafsir
+  or in the text mushaf). Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
   A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
   wins over both, and a note over a star. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.

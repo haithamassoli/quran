@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -76,7 +77,8 @@ import kotlinx.coroutines.CoroutineScope
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
  * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
- *   only toggles the bars (the page beside the tafsir mode or the text mushaf).
+ *   only toggles the bars (the page beside the tafsir mode or the text mushaf). Where it is set, screen readers
+ *   reach the same actions, and the study of the ayah's words, on a node over each number ([AyahNumberNodes]).
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -184,6 +186,14 @@ internal fun MushafPageView(
                             }
                         }
                     },
+            )
+            AyahNumberNodes(
+                page = page?.page,
+                geometry = geometry,
+                practicing = practice != null,
+                onActions = onTapMarker,
+                onStudy = { currentOnLongPress(PageHit.Word(WordRef(it, 1))) },
+                modifier = Modifier.fillMaxWidth().height(contentHeight),
             )
         }
 
