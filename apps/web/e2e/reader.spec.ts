@@ -125,6 +125,12 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.getByRole("slider")).toHaveValue("51");
   // The pages around the one on screen, and no more (the measuring probe is outside the scroller).
   await expect(page.locator("[data-continuous] .mushaf")).toHaveCount(3);
+  // Near the end, a window that makes the pages taller keeps the page read, not the old scroll position.
+  await page.goto("/surah/1#page-600");
+  await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole("slider")).toHaveValue("600");
 });
 
 test("sharing the app sends the site and both store links in one message", async ({ page }) => {

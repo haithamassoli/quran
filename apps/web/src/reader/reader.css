@@ -271,6 +271,35 @@
   align-items: start;
 }
 /*
+ * The vertical pages (pages.tsx Continuous): slots as high as a page and a thin gap, the page as large as the stage
+ * lays out a page alone, which the invisible probe measures.
+ */
+.continuous-probe {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  pointer-events: none;
+}
+.continuous-probe > .mushaf {
+  width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
+}
+.reader[data-rails][data-docked] .continuous-probe {
+  padding-bottom: calc(var(--toolbar) + var(--float-margin));
+}
+.continuous-slot {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+  touch-action: pan-y pinch-zoom;
+}
+.continuous-slot > .mushaf {
+  width: var(--page-width);
+}
+/*
  * The turning pages (pager.tsx): a carousel that fills the stage, each slide a stage of its own for one page or
  * two. The carousel writes the scroll snapping inline; the slides only take the whole width.
  */

@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import {
   type ComponentProps,
+  type CSSProperties,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -237,6 +238,32 @@ export function Slot({
   return <p className="page-placeholder">{formatNumber(number)}</p>;
 }
 
+// The room between two pages of the vertical view, as a fraction of the page's width: a thin margin, as in a
+// bound mushaf, rather than a window's height.
+const GAP = 0.03;
+
+/**
+ * The vertical view's slots: each as high as its page and a small gap, and no higher than the window, the page as
+ * large as the stage would lay it out alone ([page], the probe's box, in a window [window] pixels high). [room] is
+ * what a slot leaves of the window, shared above the first page and below the last.
+ */
+export function pageSize(window: number, page: { width: number; height: number }) {
+  const slot = Math.max(1, Math.min(window, Math.round(page.height + page.width * GAP)));
+  return { slot, width: page.width, room: Math.max(0, window - slot) };
+}
+
+/**
+ * The pages a window [window] pixels high shows at [top] over slots [slot] pixels high: the first and the last,
+ * partly or whole, and the one at its middle, which is the page the reader is on.
+ */
+export function pagesInView(top: number, window: number, slot: number) {
+  const clamp = (n: number) => Math.max(1, Math.min(604, n));
+  const room = Math.max(0, window - slot);
+  // Slot n spans [room / 2 + (n - 1) * slot, room / 2 + n * slot) of the content.
+  const at = (y: number) => Math.floor((y - room / 2) / slot) + 1;
+  return [clamp(at(top + 1)), clamp(at(top + window - 1)), clamp(at(top + window / 2))] as const;
+}
+
 /** At 1× the automatic scroll moves one page a minute, whatever the size of the window and the frame rate. */
 const MINUTE_MS = 60_000;
 // After a stalled frame (a busy main thread, a tab coming back) the page never jumps past a line to catch up.
@@ -300,7 +327,19 @@ export function Continuous({
 }) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  // The height of a slot and the width of its page, measured on the probe (pageSize): 0 until then.
+  const [size, setSize] = useState({ slot: 0, width: 0, room: 0 });
+  const slot = useRef(0);
+  const restore = useRef<number | null>(null);
+  // The reader's place in pages from the first, the part of a page scrolled included, and the scroller's height it
+  // was read at. A scroller that grows taller near the end has its position cut short by the browser before the
+  // resize is measured: the scroll that reports it is not the reader's, and leaves this place alone.
+  const place = useRef({ at: page.page - 1, height: 0 });
   const [center, set] = useState(page.page);
+  // The pages in view, partly or whole: the others are inert, so the keyboard never reaches, and scrolls to, a page
+  // above or below the window. A page partly in view keeps its words for the pointer and the keyboard alike.
+  const [inView, setInView] = useState<[number, number]>([page.page, page.page]);
   const target = useRef(page.page);
   // The page last reported to the reader, which may lag behind [target] during a fling.
   const reported = useRef(page.page);
@@ -329,14 +368,31 @@ export function Continuous({
   const pause = useEffectEvent(() => onAutoPause?.());
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => {
-      el.scrollTop = (target.current - 1) * el.clientHeight;
-      sample.current = { top: el.scrollTop, time: performance.now() };
-    });
+    const page = probe.current;
+    if (!el || !page) return;
+    const measure = () => {
+      const next = pageSize(el.clientHeight, page.getBoundingClientRect());
+      // The page read stays in place whatever the new size of the slots. Restored once the spacer has its new
+      // height (below): set here, against the old one, a position past it would be cut short as well.
+      restore.current = place.current.at;
+      place.current.height = el.clientHeight;
+      slot.current = next.slot;
+      setSize(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(el);
+    observer.observe(page);
     return () => observer.disconnect();
   }, []);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const at = restore.current;
+    if (!el || at === null || !size.slot) return;
+    restore.current = null;
+    el.scrollTop = at * size.slot;
+    sample.current = { top: el.scrollTop, time: performance.now() };
+  }, [size]);
   const jumped = useRef(jump);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -347,7 +403,7 @@ export function Continuous({
     if (!el || page.page === target.current || (!asked && page.page === reported.current)) return;
     target.current = page.page;
     reported.current = page.page;
-    el.scrollTop = (page.page - 1) * el.clientHeight;
+    el.scrollTop = (page.page - 1) * slot.current;
     // A jump is no fling: measure the speed from here.
     sample.current = { top: el.scrollTop, time: performance.now() };
     set(page.page);
@@ -370,7 +426,7 @@ export function Continuous({
       if (previous !== undefined)
         position = Math.min(
           end,
-          position + autoScrollDistance(el.clientHeight, speed.current, now - previous),
+          position + autoScrollDistance(slot.current, speed.current, now - previous),
         );
       previous = now;
       el.scrollTop = position;
@@ -410,56 +466,79 @@ export function Continuous({
         target.removeEventListener(type, listener as EventListener);
     };
   }, [running]);
+  const { slot: height, width, room } = size;
   return (
-    <div
-      className="absolute inset-0 overflow-y-auto overscroll-contain"
-      ref={ref}
-      onScroll={(e) => {
-        const el = e.currentTarget;
-        const now = performance.now();
-        const last = sample.current;
-        if (now - last.time >= SAMPLE_MS) {
-          const moved = el.scrollTop - last.top;
-          if (moved) direction.current = Math.sign(moved);
-          sample.current = { top: el.scrollTop, time: now };
-          if (Math.abs(moved) / (now - last.time) > el.clientHeight / FLING_PAGE_MS) {
-            clearTimeout(settle.current);
-            fling(true);
-            settle.current = window.setTimeout(() => fling(false), SETTLE_MS);
+    <>
+      {/* A page as the stage would lay it out alone, invisible: its size sets the slots' (pageSize). */}
+      <div aria-hidden="true" className="continuous-probe">
+        <div className="mushaf" ref={probe} />
+      </div>
+      <div
+        className="absolute inset-0 overflow-y-auto overscroll-contain"
+        data-continuous=""
+        ref={ref}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          // A resize not measured yet (place): the measure puts the reader back where they were.
+          if (!slot.current || el.clientHeight !== place.current.height) return;
+          place.current.at = el.scrollTop / slot.current;
+          const now = performance.now();
+          const last = sample.current;
+          if (now - last.time >= SAMPLE_MS) {
+            const moved = el.scrollTop - last.top;
+            if (moved) direction.current = Math.sign(moved);
+            sample.current = { top: el.scrollTop, time: now };
+            if (Math.abs(moved) / (now - last.time) > slot.current / FLING_PAGE_MS) {
+              clearTimeout(settle.current);
+              fling(true);
+              settle.current = window.setTimeout(() => fling(false), SETTLE_MS);
+            }
           }
-        }
-        const n = Math.max(1, Math.min(604, Math.round(el.scrollTop / el.clientHeight) + 1));
-        if (n !== target.current) {
-          target.current = n;
-          set(n);
-        }
-      }}
-    >
-      <div style={{ height: "60400%" }} />
-      {[center - 1, center, center + 1]
-        .filter((n) => n > 0 && n <= 604)
-        .map((n) => (
-          <div
-            key={n}
-            className="reader-stage inset-x-0 h-full"
-            style={{ position: "absolute", top: `${(n - 1) * 100}%`, margin: 0 }}
-          >
-            <button
-              type="button"
-              aria-label={t("bars")}
-              className="absolute inset-0"
-              onClick={props.onToggle}
-            />
-            <Slot
-              number={n}
-              page={page}
-              load={!flinging}
-              // A page the reader could not load, retried here: the reader takes it once it has come.
-              onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
-              {...props}
-            />
-          </div>
-        ))}
-    </div>
+          const [lo, hi, n] = pagesInView(el.scrollTop, el.clientHeight, slot.current);
+          if (lo !== inView[0] || hi !== inView[1]) setInView([lo, hi]);
+          if (n !== target.current) {
+            target.current = n;
+            set(n);
+          }
+        }}
+      >
+        {/* The 604 slots, and half the room a page leaves in the window above the first and below the last, so that
+          every page, the first and the last too, can stand in the middle of the window. */}
+        <div style={{ height: 604 * height + room }} />
+        {height > 0 &&
+          [center - 1, center, center + 1]
+            .filter((n) => n > 0 && n <= 604)
+            .map((n) => (
+              <div
+                key={n}
+                className="continuous-slot"
+                style={
+                  {
+                    top: room / 2 + (n - 1) * height,
+                    height,
+                    "--page-width": `${width}px`,
+                  } as CSSProperties
+                }
+                inert={n < inView[0] || n > inView[1]}
+              >
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={t("bars")}
+                  className="absolute inset-0"
+                  onClick={props.onToggle}
+                />
+                <Slot
+                  number={n}
+                  page={page}
+                  load={!flinging}
+                  // A page the reader could not load, retried here: the reader takes it once it has come.
+                  onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
+                  {...props}
+                />
+              </div>
+            ))}
+      </div>
+    </>
   );
 }
