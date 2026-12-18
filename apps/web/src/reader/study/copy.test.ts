@@ -28,3 +28,19 @@ it("puts the reference alone where the ayah's text is unknown", () => {
     "[البقرة: ٦٧]\n\nإعراب الآية:\n\nالواو استئنافية",
   );
 });
+
+it("flattens a quotation inside a footnote as the text's own, the braces gone", () => {
+  // al-Saadi on al-Fatiha ٧ quotes an ayah in braces inside a footnote.
+  const raw = "{اهدنا الصراط المستقيم} أي دلنا¬كما في {وإياك نستعين} و_الهداية_¥ وأرشدنا";
+  expect(tafsirCopyText(undefined, "الفاتحة: ٦", "تفسير السعدي", raw)).toBe(
+    [
+      "[الفاتحة: ٦]",
+      "",
+      "تفسير السعدي:",
+      "",
+      "﴿اهدنا الصراط المستقيم﴾ أي دلنا[١] وأرشدنا",
+      "",
+      "[١] كما في ﴿وإياك نستعين﴾ والهداية",
+    ].join("\n"),
+  );
+});

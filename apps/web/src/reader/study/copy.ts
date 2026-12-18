@@ -27,7 +27,7 @@ export function tafsirCopyText(
 /**
  * Study text as plain text: the markup gone, quotations kept between their ornate brackets, and each footnote a
  * numbered marker «[١]» where it stands, with the notes listed under the text in the same order, as the page shows
- * them.
+ * them. A note's own markup («{وإياك نستعين}» in a footnote of al-Saadi) is flattened the same way as the text's.
  */
 export function copiedStudyText(raw: string) {
   const { runs, notes } = parseStudyText(raw);
@@ -35,6 +35,15 @@ export function copiedStudyText(raw: string) {
     .map((run) => (run.kind === "footnote" ? `[${run.text}]` : run.text))
     .join("")
     .trim();
-  const listed = notes.map((note, index) => `[${formatNumber(index + 1)}] ${note}`).join("\n");
+  const listed = notes
+    .map((note, index) => `[${formatNumber(index + 1)}] ${plainText(note)}`)
+    .join("\n");
   return listed ? `${text}\n\n${listed}` : text;
+}
+
+/** A footnote's text without its markup; a footnote holds none of its own. */
+export function plainText(raw: string) {
+  return parseStudyText(raw)
+    .runs.map((run) => run.text)
+    .join("");
 }
