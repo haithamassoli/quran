@@ -79,6 +79,8 @@ test("the tour runs once, page search and arrows persist across visits", async (
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-page='603']")).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-page"))).toBe("603");
+  // The tour comes in its own chunk, after the page: no dialog at first proves nothing, the stored skip does.
+  expect(await page.evaluate(() => localStorage.getItem("reader-tour"))).toBe("1");
   await page.goto("/");
   await expect(page.locator("[data-page='603']")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
