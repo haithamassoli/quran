@@ -66,7 +66,7 @@ test("a tafsir's star is listed with its book and opens that book again", async 
   await reader(page);
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
-  await page.getByRole("button", { name: /^المكتبة/ }).click();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   const study = page.getByRole("dialog").last();
   await study.getByRole("button", { name: "إعراب الآية", exact: true }).click();
   await expect(study.getByText("تفسير تجريبي")).toBeVisible();
@@ -110,7 +110,7 @@ test("copying the ayah and a tafsir puts their text on the clipboard and says so
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("﴿نص تجريبي﴾ [نموذج: ١]");
 
   await page.locator("[data-page='1'] [data-ayah]").click();
-  await page.getByRole("button", { name: /^المكتبة/ }).click();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   const study = page.getByRole("dialog").last();
   await study.getByRole("button", { name: "نسخ النص" }).click();
   await expect(page.locator("[popover]")).toHaveText("نُسخ النص");
@@ -200,7 +200,7 @@ test("a tafsir's star that cannot be saved says so", async ({ page }) => {
   await reader(page);
   await page.goto("/surah/1");
   await page.locator("[data-page='1'] [data-ayah]").click();
-  await page.getByRole("button", { name: /^المكتبة/ }).click();
+  await page.getByRole("button", { name: /^تفسير الآية/ }).click();
   const study = page.getByRole("dialog").last();
   const star = study.getByRole("button", { name: "إضافة إلى المفضلة", exact: true });
   await star.click();

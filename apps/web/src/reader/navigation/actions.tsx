@@ -1,6 +1,7 @@
 import {
   Bookmark,
   ChevronLeft,
+  ChevronRight,
   Copy,
   Headphones,
   Library,
@@ -140,10 +141,11 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, o
             >
               <span className="flex items-center gap-3">
                 <Library aria-hidden="true" className="text-primary" />
-                <span>
-                  {t("library")}
-                  <span className="block text-sm text-muted-foreground">{t("subtitle")}</span>
-                </span>
+                <span className="flex-1 font-medium">{t("library")}</span>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-5 text-muted-foreground rtl:rotate-180"
+                />
               </span>
               <Preview ayah={ayah} title={catalog.books[0]?.name} />
             </button>
