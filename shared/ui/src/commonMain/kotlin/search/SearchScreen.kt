@@ -45,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -314,10 +315,21 @@ private fun MessageText(text: String) {
  */
 private val BesidePageScrim = Color.Black.copy(alpha = 0.16f)
 
-/** Consumes every touch that reaches it, after its children had theirs. */
+/**
+ * Ends every touch that lands on the search, after its children had theirs. Being a pointer input is most of it:
+ * the page and the scrim beside the pane are siblings under the search, and a touch goes to the topmost sibling
+ * it hits. Consuming the press tells an ancestor's detector that waits for an unconsumed down to leave the touch
+ * alone; a drag detector can take a consumed down anyway, which is why the reader also turns off the index
+ * drawer's swipe while the search is open.
+ *
+ * Only the press: a tap on a result or a filter is cancelled once its detector sees a move consumed after it,
+ * and a finger often moves a little between down and up, so consuming the moves made results ignore most taps.
+ */
 private fun Modifier.consumeTouches(): Modifier =
     pointerInput(Unit) {
         awaitPointerEventScope {
-            while (true) awaitPointerEvent().changes.forEach { it.consume() }
+            while (true) {
+                awaitPointerEvent().changes.forEach { if (it.changedToDown()) it.consume() }
+            }
         }
     }
