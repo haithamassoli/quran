@@ -86,17 +86,19 @@ fun Test.readsThePack() {
 
 // `*Timing` classes assert a wall-clock budget, which a busy machine or a shared CI runner can miss on correct
 // code, so the correctness gate leaves them out and `jvmPackTiming` runs them by hand (tools/perf/README.md).
-val jvmTest =
-    tasks.named<Test>("jvmTest") {
-        readsThePack()
-        filter.excludeTestsMatching("*Timing")
-    }
+tasks.named<Test>("jvmTest") {
+    readsThePack()
+    filter.excludeTestsMatching("*Timing")
+}
 
+// The classes and classpath come from the JVM test compilation, not from jvmTest: taking them from that task
+// would make this one depend on it and run the whole correctness suite first.
+val jvmTestCompilation = kotlin.jvm().compilations.getByName("test")
 tasks.register<Test>("jvmPackTiming") {
     description = "Times page loads on the real data pack; not part of check (tools/perf/README.md)."
     group = "verification"
-    testClassesDirs = files(jvmTest.map { it.testClassesDirs })
-    classpath = files(jvmTest.map { it.classpath })
+    testClassesDirs = jvmTestCompilation.output.classesDirs
+    classpath = files(jvmTestCompilation.output.allOutputs, jvmTestCompilation.runtimeDependencyFiles)
     useJUnit()
     readsThePack()
     filter.includeTestsMatching("*Timing")
