@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
 import { fontVariables } from "@/lib/fonts";
+import { openGraph } from "@/lib/metadata";
 import "./globals.css";
 
 /**
@@ -25,7 +26,15 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: name, template: `%s | ${name}` },
     description: t("description"),
     applicationName: name,
-    openGraph: { type: "website", siteName: name, locale: "ar" },
+    // Pages without metadata of their own (not found, offline) still share as the site. Pages that set `openGraph`
+    // build it from the same helper, since theirs replaces this one whole.
+    openGraph: await openGraph({ title: name, url: "/" }),
+    // X reads the title, description and image from Open Graph; it only needs to be told to show the image large.
+    twitter: { card: "summary_large_image" },
+    // An iPhone or iPad home screen: the short name under the icon, and a status bar in the page's colour.
+    appleWebApp: { title: name, statusBarStyle: "default" },
+    // Indexing stays the default; this only lets Google show the large share image and whole snippets.
+    robots: { googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
     formatDetection: { telephone: false },
   };
 }

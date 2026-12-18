@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { JsonLd } from "@/components/json-ld";
 import { Star } from "@/components/star";
 import { formatNumber } from "@/lib/format";
+import { openGraph } from "@/lib/metadata";
 import { adjacentSurahs, findSurahByParam, listSurahs, type Surah } from "@/lib/quran";
-import { surahPath } from "@/lib/site";
+import { absoluteUrl, surahPath } from "@/lib/site";
 import { ReaderBoot } from "@/reader/boot";
 import { Reader } from "@/reader/reader";
 
@@ -44,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: pathname },
-    openGraph: { title, description, url: pathname },
+    openGraph: await openGraph({ title, description, url: pathname }),
   };
 }
 
@@ -58,8 +60,25 @@ export default async function SurahPage({ params }: Props) {
   const t = await getTranslations();
   const { previous, next } = adjacentSurahs(surah.number);
 
+  const title = t("Surah.name", { name: surah.nameArabic });
+
   return (
     <>
+      {/* The trail search results show above the title: the index, then this surah. */}
+      <JsonLd
+        data={{
+          "@type": "BreadcrumbList",
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: t("Home.title"), item: absoluteUrl("/") },
+            {
+              "@type": "ListItem",
+              position: 2,
+              name: title,
+              item: absoluteUrl(surahPath(surah.number)),
+            },
+          ],
+        }}
+      />
       <ReaderBoot />
       <Reader key={surah.number} surah={surah.number}>
         <article className="mx-auto max-w-3xl px-6 sm:px-8">
@@ -79,7 +98,7 @@ export default async function SurahPage({ params }: Props) {
                 <span className="surah-frame-star surah-frame-star-start">
                   <Star className="size-9" />
                 </span>
-                {t("Surah.name", { name: surah.nameArabic })}
+                {title}
                 <span className="surah-frame-star surah-frame-star-end">
                   <Star className="size-9" />
                 </span>
