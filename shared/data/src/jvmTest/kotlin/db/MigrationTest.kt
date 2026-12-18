@@ -142,7 +142,7 @@ class MigrationTest {
             val note = star.copy(isNote = true, note = "first")
             withDatabase { database ->
                 val dao = database.savedAyahDao()
-                assertEquals(emptyList(), dao.observe(2, 1).first())
+                assertEquals(emptyList(), dao.observe(2, 1, AYAH_SOURCE).first())
                 dao.save(star)
                 dao.save(note)
                 dao.save(note.copy(note = "edited", updatedAt = 2000))
@@ -159,10 +159,66 @@ class MigrationTest {
                         .single()
                         .note,
                 )
-                dao.remove(2, 1, true)
-                assertEquals(listOf(star), dao.observe(2, 1).first())
-                dao.remove(2, 1, false)
+                dao.remove(2, 1, true, AYAH_SOURCE)
+                assertEquals(listOf(star), dao.observe(2, 1, AYAH_SOURCE).first())
+                dao.remove(2, 1, false, AYAH_SOURCE)
                 assertEquals(emptyList(), dao.observeAll(false).first())
+            }
+        }
+
+    @Test
+    fun version5KeepsStarsNotesAndPlacementsAsTheAyahsOwn() =
+        runTest {
+            writeDatabase(version = 5, identityHash = "832b914b05ddd2767cb2496625f5b71b") {
+                execSQL(
+                    "CREATE TABLE bookmarks (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "name TEXT, color TEXT NOT NULL, surah INTEGER, ayah INTEGER, placed_at INTEGER)",
+                )
+                execSQL(
+                    "CREATE TABLE reading_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "start_page INTEGER NOT NULL, page INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+                )
+                execSQL(
+                    "CREATE TABLE saved_ayahs (surah INTEGER NOT NULL, ayah INTEGER NOT NULL, " +
+                        "isNote INTEGER NOT NULL, page INTEGER NOT NULL, updatedAt INTEGER NOT NULL, " +
+                        "note TEXT, PRIMARY KEY(surah, ayah, isNote))",
+                )
+                execSQL(
+                    "INSERT INTO bookmarks VALUES (1, 'الحفظ', 'red', 2, 67, 1000), (2, NULL, 'blue', NULL, NULL, NULL)",
+                )
+                execSQL("INSERT INTO reading_sessions VALUES (1, 1, 42, 1000)")
+                execSQL("INSERT INTO saved_ayahs VALUES (2, 67, 0, 10, 1000, NULL), (2, 67, 1, 10, 2000, 'تدبّر')")
+            }
+            withDatabase { database ->
+                val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
+                assertEquals(
+                    BookmarkPlacement(AyahKey(2, 67), Instant.fromEpochMilliseconds(1000)),
+                    bookmarks.bookmarks.first()[0].placement,
+                )
+                val dao = database.savedAyahDao()
+                val star = SavedAyahEntity(2, 67, false, 10, 1000, null)
+                val note = SavedAyahEntity(2, 67, true, 10, 2000, "تدبّر")
+                assertEquals(setOf(star, note), dao.observeAyahs().first().toSet())
+                assertEquals(emptyList(), dao.observeTafsirs(10).first())
+
+                // The ayah and its tafsir now keep a star and a note each.
+                val tafsirNote = note.copy(note = "عند السعدي", source = "saadi")
+                dao.save(tafsirNote)
+                dao.save(star.copy(source = "saadi"))
+                assertEquals(setOf(star, note), dao.observeAyahs().first().toSet())
+                assertEquals(listOf(tafsirNote), dao.observeAll(true).first().filter { it.source == "saadi" })
+                bookmarks.place(2, AyahKey(2, 67), "saadi")
+                assertEquals(
+                    "saadi",
+                    bookmarks.bookmarks
+                        .first()[1]
+                        .placement
+                        ?.source,
+                )
+                assertEquals(
+                    listOf(42),
+                    RoomReadingHistoryRepository(database.readingSessionDao()).sessions.first().map { it.page },
+                )
             }
         }
 

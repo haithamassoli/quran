@@ -26,9 +26,11 @@ internal class FakeBookmarkDao(
         surah: Int,
         ayah: Int,
         placedAt: Long,
-    ) = change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt) }
+        source: String?,
+    ) = change(id) { it.copy(surah = surah, ayah = ayah, placedAt = placedAt, source = source) }
 
-    override suspend fun unplace(id: Long) = change(id) { it.copy(surah = null, ayah = null, placedAt = null) }
+    override suspend fun unplace(id: Long) =
+        change(id) { it.copy(surah = null, ayah = null, placedAt = null, source = null) }
 
     override suspend fun edit(
         id: Long,

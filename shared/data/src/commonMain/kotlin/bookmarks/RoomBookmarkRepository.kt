@@ -18,8 +18,10 @@ internal class RoomBookmarkRepository(
     override suspend fun place(
         id: Long,
         key: AyahKey,
+        source: String?,
     ) {
-        dao.place(id, key.surah, key.ayah, clock.now().toEpochMilliseconds())
+        require(source == null || source.isNotBlank())
+        dao.place(id, key.surah, key.ayah, clock.now().toEpochMilliseconds(), source)
     }
 
     override suspend fun unplace(id: Long) {
@@ -51,7 +53,7 @@ internal class RoomBookmarkRepository(
         val color = BookmarkColor.fromStorageId(color) ?: return null
         val key = if (surah != null && ayah != null) AyahKey.of(surah, ayah) else null
         val placedAt = placedAt?.let(Instant::fromEpochMilliseconds)
-        val placement = if (key != null && placedAt != null) BookmarkPlacement(key, placedAt) else null
+        val placement = if (key != null && placedAt != null) BookmarkPlacement(key, placedAt, source) else null
         return Bookmark(id, name, color, placement)
     }
 }

@@ -56,8 +56,30 @@ internal val MIGRATION_4_5 =
         )
     }
 
+/**
+ * Version 6 lets the reader star, annotate and bookmark a tafsir of an ayah apart from the ayah. SQLite cannot change
+ * a primary key in place, so the stars and notes move to a table keyed by their source too, all as the ayah's own.
+ * The bookmarks keep their placements, as the ayah's own as well.
+ */
+internal val MIGRATION_5_6 =
+    Migration(5, 6) { connection ->
+        connection.execSQL(
+            "CREATE TABLE `saved_ayahs_v6` (`surah` INTEGER NOT NULL, `ayah` INTEGER NOT NULL, " +
+                "`isNote` INTEGER NOT NULL, `page` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                "`note` TEXT, `source` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`surah`, `ayah`, `source`, `isNote`))",
+        )
+        connection.execSQL(
+            "INSERT INTO `saved_ayahs_v6` (`surah`, `ayah`, `isNote`, `page`, `updatedAt`, `note`, `source`) " +
+                "SELECT `surah`, `ayah`, `isNote`, `page`, `updatedAt`, `note`, '' FROM `saved_ayahs`",
+        )
+        connection.execSQL("DROP TABLE `saved_ayahs`")
+        connection.execSQL("ALTER TABLE `saved_ayahs_v6` RENAME TO `saved_ayahs`")
+        connection.execSQL("ALTER TABLE `bookmarks` ADD COLUMN `source` TEXT")
+    }
+
 /** Every migration, oldest first; [buildAyWaBayanDatabase] registers them all. */
-internal val QURAN_DATABASE_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+internal val QURAN_DATABASE_MIGRATIONS =
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
 internal object DefaultBookmarksCallback : RoomDatabase.Callback() {

@@ -15,15 +15,18 @@ internal interface BookmarkDao {
     @Insert
     suspend fun insert(bookmark: BookmarkEntity): Long
 
-    @Query("UPDATE bookmarks SET surah = :surah, ayah = :ayah, placed_at = :placedAt WHERE id = :id")
+    @Query(
+        "UPDATE bookmarks SET surah = :surah, ayah = :ayah, placed_at = :placedAt, source = :source WHERE id = :id",
+    )
     suspend fun place(
         id: Long,
         surah: Int,
         ayah: Int,
         placedAt: Long,
+        source: String?,
     )
 
-    @Query("UPDATE bookmarks SET surah = NULL, ayah = NULL, placed_at = NULL WHERE id = :id")
+    @Query("UPDATE bookmarks SET surah = NULL, ayah = NULL, placed_at = NULL, source = NULL WHERE id = :id")
     suspend fun unplace(id: Long)
 
     @Query("UPDATE bookmarks SET name = :name, color = :color WHERE id = :id")

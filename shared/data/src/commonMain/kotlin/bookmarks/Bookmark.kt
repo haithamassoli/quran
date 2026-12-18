@@ -14,8 +14,12 @@ data class Bookmark(
     val placement: BookmarkPlacement?,
 )
 
-/** The ayah [key] a bookmark marks since [placedAt]. */
+/**
+ * The ayah [key] a bookmark marks since [placedAt], or the tafsir [source] of it (a book's slug, `@irab` or
+ * `@nozool`). A bookmark on a tafsir still marks its ayah on the page: it is where the reader stopped.
+ */
 data class BookmarkPlacement(
     val key: AyahKey,
     val placedAt: Instant,
+    val source: String? = null,
 )

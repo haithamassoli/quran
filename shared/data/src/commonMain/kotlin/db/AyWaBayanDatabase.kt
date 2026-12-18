@@ -12,7 +12,7 @@ internal const val DATABASE_FILE_NAME = "aywabayan.db"
 
 @Database(
     entities = [BookmarkEntity::class, ReadingSessionEntity::class, SavedAyahEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 @ConstructedBy(AyWaBayanDatabaseConstructor::class)
