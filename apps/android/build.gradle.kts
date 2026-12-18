@@ -83,8 +83,8 @@ android {
 
     defaultConfig {
         applicationId = "com.haithamassoli.aywabayan"
-        versionCode = 4
-        versionName = "1.2.0"
+        versionCode = 5
+        versionName = "1.3.0"
     }
 
     // Only release keeps the store's application ID. Every other build gets an ID suffix, so it installs next to
