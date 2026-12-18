@@ -448,7 +448,7 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, the Android app's unit tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
 | `real-pack` | Ubuntu | as `kotlin` | `RealPackTest` against the released data pack (`PACK_RELEASE`, cached, checksum verified) |
 | `ios-kotlin` | macOS with Xcode 27 | `shared`, Gradle setup | iOS simulator tests of the shared modules, next to the `ios` job |
-| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | unsigned simulator build with `xcodebuild` |
+| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | unsigned simulator build and the Swift tests (`iosAppTests`) with `xcodebuild test` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
 
 Apart from the `real-pack` job, CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves there, and the apps they build report the pack as missing.

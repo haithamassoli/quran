@@ -14,8 +14,8 @@
 //   pnpm check:changed --dry-run        print the checks without running them
 //
 // The fast set runs the shared Kotlin tests on the JVM (shared/ui on the Android host, it has no JVM target),
-// the Android app's unit tests and a compile of the app, the web typecheck, unit tests and lint, and the iOS
-// checks only when apps/ios changed (pnpm test runs the Kotlin/JS tests of shared/core, which the web app
+// the Android app's unit tests and a compile of the app, the web typecheck, unit tests and lint, and the app
+// build and Swift tests only when apps/ios changed (pnpm test runs the Kotlin/JS tests of shared/core, which the web app
 // imports). It leaves to CI (and --full) Android Lint, the Android host and iOS runs of the shared tests, the
 // APK, the benchmarks and the web production build: they take minutes and fail rarely once the fast set passes.
 // The summary lists what it left out.
@@ -295,26 +295,35 @@ export function plan(areas, files, options, machine) {
         skip,
       );
     }
-    // A generic destination needs no simulator. ARCHS=arm64: the shared modules have no x86_64 simulator target.
-    add(
-      "xcode build",
-      [
-        "xcodebuild",
-        "-quiet",
-        "-project",
-        "apps/ios/iosApp.xcodeproj",
-        "-scheme",
-        "iosApp",
-        "-configuration",
-        "Debug",
-        "-destination",
-        "generic/platform=iOS Simulator",
-        "ARCHS=arm64",
-        "CODE_SIGNING_ALLOWED=NO",
-        "build",
-      ],
-      skip,
-    );
+    // The app with its widgets, and the Swift tests (iosAppTests), which need a simulator: "test" builds
+    // everything once and runs them. Without a simulator, a generic destination builds the app alone.
+    // ARCHS=arm64: the shared modules have no x86_64 simulator target.
+    const xcodebuild = (destination, action) => [
+      "xcodebuild",
+      "-quiet",
+      "-project",
+      "apps/ios/iosApp.xcodeproj",
+      "-scheme",
+      "iosApp",
+      "-configuration",
+      "Debug",
+      "-destination",
+      destination,
+      "ARCHS=arm64",
+      "CODE_SIGNING_ALLOWED=NO",
+      action,
+    ];
+    if (machine.simulator || machine.has("simpilot")) {
+      add("xcode build and swift tests", onSimulator(xcodebuild("id={udid}", "test")), skip);
+    } else {
+      add("xcode build", xcodebuild("generic/platform=iOS Simulator", "build"), skip);
+      add("swift tests", [], {
+        ...skip,
+        ...(skip.optional || skip.requested
+          ? {}
+          : { missing: "needs a simulator: export SIMPILOT_UDID=<UDID of a booted simulator>" }),
+      });
+    }
   }
 
   if (areas.tools) {

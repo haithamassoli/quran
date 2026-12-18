@@ -441,7 +441,8 @@ jobs:
           path: ~/.konan
           key: ${{ steps.konan.outputs.cache-primary-key }}
 
-  # The iOS app: its build, which compiles the Kotlin framework too.
+  # The iOS app: its build, which compiles the Kotlin framework too, and the
+  # unit tests of its Swift code.
   ios:
     name: iOS
     needs: changes
@@ -479,24 +480,41 @@ jobs:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
-      # The Xcode project's build phase calls
+      # The Swift tests (iosAppTests) need a concrete simulator: the iPhone of
+      # the newest iOS runtime the image has.
+      - name: Pick a simulator
+        id: simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))]
+            | sort_by(.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))
+            | last | .value | map(select(.name | startswith("iPhone"))) | first | .udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::No available iPhone simulator on this image"
+            exit 1
+          fi
+          xcrun simctl list devices | grep "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # "test" builds the app, its widgets and the Swift tests once, then runs
+      # the tests. The Xcode project's build phase calls
       # ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
-      # ARCHS=arm64: a generic simulator destination builds every standard
-      # simulator architecture, which in Xcode 27 still includes x86_64, and the
-      # shared modules have no iosX64 target to link against.
+      # ARCHS=arm64: the shared modules have no x86_64 simulator target.
       # The raw log goes to a file because xcbeautify hides most of the output
       # of the Gradle build phase.
-      - name: Build iOS app (simulator, unsigned)
+      - name: Build iOS app and run the Swift tests (simulator, unsigned)
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
         run: |
           set -o pipefail
           xcodebuild \
             -project apps/ios/iosApp.xcodeproj \
             -scheme iosApp \
             -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "id=$SIMULATOR" \
             ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
+            test 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
 
       - name: Upload xcodebuild log
         if: failure()

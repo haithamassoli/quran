@@ -151,6 +151,17 @@ describe("plan", () => {
     assert.match(labelled(list, "xcode build").optional, /pass --ios/);
   });
 
+  test("the Swift tests run with the app build on a simulator, and are missing without one", () => {
+    const swift = ["apps/ios/iosApp/ReminderPlan.swift"];
+    const pooled = labelled(checks({ ios: true }, swift), "xcode build and swift tests").command;
+    assert.deepEqual([pooled[0], pooled.at(-1)], ["simpilot", "test"]);
+    assert.ok(pooled.includes("id={udid}"));
+    const own = { ...machine, has: (tool) => tool !== "simpilot" };
+    const alone = checks({ ios: true }, swift, [], own);
+    assert.equal(labelled(alone, "xcode build").command.at(-1), "build");
+    assert.match(labelled(alone, "swift tests").missing, /needs a simulator/);
+  });
+
   test("--full runs the commands of the CI jobs, the Android app's unit tests included", () => {
     const list = checks({ kotlin: true, ios: true, web: true }, SHARED, ["--full"]);
     const kotlin = labelled(list, "kotlin").command;
@@ -170,6 +181,7 @@ describe("plan", () => {
   test("a change in apps/ios builds the app without the Kotlin simulator tests", () => {
     const list = checks({ ios: true, swift: true }, ["apps/ios/iosApp/ReminderPlan.swift"]);
     assert.equal(labelled(list, "xcode build").optional, undefined);
+    assert.equal(labelled(list, "xcode build").missing, undefined);
     assert.equal(labelled(list, "ios unit tests"), undefined);
     assert.equal(
       labelled(checks({ ios: true }, ["apps/ios/x.swift"], ["--no-ios"]), "xcode build").requested,
