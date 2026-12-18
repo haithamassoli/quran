@@ -1,6 +1,15 @@
 import { ArrowLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  createContext,
+  type ReactNode,
+  type Ref,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { pointerDown } from "./pointers";
 
@@ -41,6 +50,16 @@ const LEAVE_MS = 180;
  */
 const sheets: HTMLDialogElement[] = [];
 
+/**
+ * A look for every sheet opened inside it, the ones those sheets open included: a class and custom properties on the
+ * dialog. The sheet is portalled to the body, out of reach of the CSS of the screen that opened it. The listening
+ * screen gives its sheets the surah's colours this way (listening.css), and the same sheet opened from the reader
+ * keeps the app's theme.
+ */
+export const SheetLook = createContext<{ className: string; style?: CSSProperties } | undefined>(
+  undefined,
+);
+
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
 export function Sheet({
   title,
@@ -55,6 +74,7 @@ export function Sheet({
   bodyRef,
 }: SheetProps) {
   const t = useTranslations("Reader");
+  const look = useContext(SheetLook);
   const ref = useRef<HTMLDialogElement>(null);
   const [held, setHeld] = useState(pointerDown);
   useEffect(() => {
@@ -143,7 +163,8 @@ export function Sheet({
   return createPortal(
     <dialog
       ref={ref}
-      className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
+      className={`reader-sheet ${side ? "drawer" : (size ?? "")} ${look?.className ?? ""}`}
+      style={look?.style}
       aria-label={title}
       // Focusable from script only, for the focus that its controls drop.
       tabIndex={-1}

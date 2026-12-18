@@ -1,7 +1,7 @@
 /*
  * «وضع الاستماع» (index.tsx). The scene is dark in every theme of the app, so the text and controls on it use the
  * scene's own colours (native `designsystem/NightSky.kt`): pearl text, gold for what is at work, deep ink on gold,
- * and panes of the scene's light behind the buttons. The sheets it opens keep the app's theme.
+ * and panes of the scene's light behind the buttons. The sheets it opens wear the same colours (.listening-sheet).
  *
  * The surah's palette arrives as --surah-base, --surah-mid and --surah-accent (palettes.ts). They are registered as
  * colours so that a new surah's palette moves into place instead of switching at once, as native `animatedPalette`.
@@ -25,6 +25,60 @@
   syntax: "<color>";
   inherits: true;
   initial-value: #7fd6c8;
+}
+
+/*
+ * The sheets of the listening screen (sheet.tsx `SheetLook`): the theme's own variables, set again from the surah's
+ * palette, so every control in them, shared with the reader's sheets, takes the scene's colours. A surface of the
+ * surah's darkest colour lifted a little towards its light, pearl text, rows of pearl glass, the accent for what is
+ * chosen and gold for focus. Opaque, so the sky at noon behind it never weakens the text. The same reciter sheet
+ * opened from the reader keeps the app's theme. Native: listening/ListeningSheetTheme.kt.
+ */
+.reader-sheet.listening-sheet {
+  --pearl: #fff7de;
+  --gold: #ffda93;
+  --sheet: color-mix(in srgb, var(--surah-base) 86%, var(--surah-mid));
+  --muted: var(--sheet);
+  --popover: var(--sheet);
+  --foreground: var(--pearl);
+  --card-foreground: var(--pearl);
+  --popover-foreground: var(--pearl);
+  --secondary-foreground: var(--pearl);
+  --accent-foreground: var(--pearl);
+  --muted-foreground: color-mix(in srgb, var(--pearl) 76%, var(--sheet));
+  --card: color-mix(in srgb, var(--sheet) 91%, var(--pearl));
+  /* Raised over the sheet, as the theme's background is over its muted sheets (the timer's choices). */
+  --background: var(--card);
+  --secondary: var(--card);
+  --accent: color-mix(in srgb, var(--sheet) 82%, var(--pearl));
+  --primary: var(--surah-accent);
+  --primary-foreground: var(--surah-base);
+  --primary-container: color-mix(in srgb, var(--sheet) 74%, var(--surah-accent));
+  --on-primary-container: var(--pearl);
+  --destructive: #ffb4ab;
+  --border: rgb(255 247 222 / 0.14);
+  --input: rgb(255 247 222 / 0.32);
+  --track: rgb(255 247 222 / 0.16);
+  --ring: var(--gold);
+  --gilt: var(--gold);
+  color-scheme: dark;
+  background: var(--sheet);
+  color: var(--pearl);
+}
+.reader-sheet.listening-sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+/* Into the next surah's colours with the scene behind it. Not while leaving: reader.css fades the sheet out then. */
+.reader-sheet.listening-sheet:not([data-leaving]) {
+  transition:
+    --surah-base 0.8s ease-in-out,
+    --surah-mid 0.8s ease-in-out,
+    --surah-accent 0.8s ease-in-out;
+}
+/* The library's placeholder is half the text's colour: too faint on pearl glass. */
+.reader-sheet.listening-sheet ::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
 }
 
 .reader.listening {
