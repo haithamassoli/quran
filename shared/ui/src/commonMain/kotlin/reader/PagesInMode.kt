@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -51,13 +52,11 @@ internal fun PagesInMode(
     // Only the mushaf page draws these: the tafsir alone would decode about 12 MB of ornaments for nothing.
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = pageShown, logger)
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
-    val longPress: (PageSelection) -> Unit = { target ->
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-        viewModel.select(target)
-    }
+    val longPress = viewModel.selectWithBuzz(haptics, fromPage = false)
+    val pageLongPress = viewModel.selectWithBuzz(haptics, fromPage = true)
     // A tap on an ayah number opens the same actions as a long press on it, without the long press's buzz: a tap
     // gives none anywhere else in the reader.
-    val tapMarker: (PageSelection) -> Unit = viewModel::select
+    val tapMarker: (PageSelection) -> Unit = { viewModel.select(it, fromPage = true) }
     val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
@@ -92,14 +91,24 @@ internal fun PagesInMode(
             selectedAyah = selection?.hit?.ayah,
             foundAyah = foundAyah?.hit?.ayah,
             onLongPressAyah = { page, ayah -> longPress(PageSelection(page, PageHit.Ayah(ayah))) },
-            onLongPressPage = longPress,
+            onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
             page = mushaf,
         )
     } else {
-        mushaf(Modifier, longPress)
+        mushaf(Modifier, pageLongPress)
     }
 }
+
+/** A long press: it buzzes, then selects its target ([ReaderViewModel.select]). */
+private fun ReaderViewModel.selectWithBuzz(
+    haptics: HapticFeedback,
+    fromPage: Boolean,
+): (PageSelection) -> Unit =
+    { target ->
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        select(target, fromPage)
+    }
 
 /**
  * The ornaments of the current theme; `null` until decoded (or when they cannot be). Nothing is decoded while not

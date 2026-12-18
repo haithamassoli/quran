@@ -68,6 +68,11 @@ progress ring and Arabic percentage show determinate progress.
   first step has a back button and Back returns to Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
+- **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
+  still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
+  لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet or the
+  auto-scroll is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
+  good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.

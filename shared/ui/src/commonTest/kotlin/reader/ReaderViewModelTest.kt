@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.settings.PageMode
@@ -140,6 +141,58 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
             assertFalse(viewModel.barsVisible.value)
             runCurrent()
             assertTrue(settings.barsIntroduced.value)
+        }
+
+    @Test
+    fun theStudyTipShowsUntilClosedAndNeverAgain() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            assertTrue(viewModel.studyTip.pending.value)
+
+            viewModel.studyTip.close()
+            assertFalse(viewModel.studyTip.pending.value)
+            runCurrent()
+            assertTrue(settings.studyTipSeen.value)
+            assertFalse(viewModel().studyTip.pending.value)
+        }
+
+    @Test
+    fun aSeenStudyTipNeverShows() =
+        runTest {
+            settings.studyTipSeen.value = true
+            val viewModel = viewModel()
+            runCurrent()
+            assertFalse(viewModel.studyTip.pending.value)
+        }
+
+    @Test
+    fun aSelectionFromThePageRetiresTheStudyTip() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            // The tafsir list's long press is not the page's gesture.
+            viewModel.select(PageSelection(10, PageHit.Ayah(AyahKey(2, 62))))
+            runCurrent()
+            assertTrue(viewModel.studyTip.pending.value)
+
+            val word = PageSelection(10, PageHit.Word(WordRef(AyahKey(2, 62), 3)))
+            viewModel.select(word, fromPage = true)
+            assertEquals(word, viewModel.selection.value)
+            assertFalse(viewModel.studyTip.pending.value)
+            runCurrent()
+            assertTrue(settings.studyTipSeen.value)
+        }
+
+    @Test
+    fun aTapOnANumberRetiresTheStudyTipToo() =
+        runTest {
+            val viewModel = viewModel()
+            runCurrent()
+            viewModel.select(PageSelection(10, PageHit.Ayah(AyahKey(2, 62))), fromPage = true)
+            runCurrent()
+            assertFalse(viewModel.studyTip.pending.value)
+            assertTrue(settings.studyTipSeen.value)
         }
 
     @Test

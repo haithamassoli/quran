@@ -292,4 +292,20 @@ class DataStoreSettingsRepositoryTest {
                 DataStoreSettingsRepository(store).pinchTipsSeen.first(),
             )
         }
+
+    @Test
+    fun theStudyTipIsSeenOnceAndApartFromThePinchTips() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store)
+            assertEquals(false, repository.studyTipSeen.first())
+
+            repository.markPinchTipSeen(PageMode.TEXT)
+            assertEquals(false, repository.studyTipSeen.first())
+
+            repository.markStudyTipSeen()
+            val reopened = DataStoreSettingsRepository(store)
+            assertEquals(true, reopened.studyTipSeen.first())
+            assertEquals(setOf(PageMode.TEXT), reopened.pinchTipsSeen.first())
+        }
 }

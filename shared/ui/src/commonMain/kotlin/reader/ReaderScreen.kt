@@ -52,7 +52,7 @@ import org.koin.dsl.module
  * opening from the right edge, the search ([ReaderSearch]) opening over the page from the top bar, and the study
  * sheets ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet],
  * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press, the ayah actions also on a tap on
- * an ayah number.
+ * an ayah number. A tip teaches both gestures once ([StudyTip]).
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
  * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`.
@@ -215,6 +215,12 @@ private fun Reader(
                     },
                     endPractice = { panels.practicing = false },
                     navigateToPage,
+                )
+                val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
+                StudyTip(
+                    visible = studyTipShown(studyTip, mode, overlays.obscured, scrolling = scroll.active),
+                    barsVisible = barsVisible,
+                    onClose = viewModel.studyTip::close,
                 )
             }
             SearchOverPage(search, close = { panels.searching = false }, openSearchHit)
