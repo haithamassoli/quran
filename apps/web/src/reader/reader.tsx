@@ -417,17 +417,25 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
+  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet that closes leaves them be:
+  // the reader closed it to reach for another button, which the page would otherwise take for a tap on itself.
+  const sheetWasOpen = useRef(false);
   useEffect(() => {
-    if (overlay || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
+    const closedSheet = sheetWasOpen.current && !overlay;
+    sheetWasOpen.current = Boolean(overlay);
+    if (overlay || closedSheet || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
   }, [overlay, paged, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
+        // The keys the turning pages took already (pager.tsx): the arrows, Home and End on the focused pages.
+        e.defaultPrevented ||
         overlay ||
         document.querySelector('[role="menu"],dialog[open]') ||
         e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
         e.ctrlKey ||
         e.altKey ||
         e.metaKey
