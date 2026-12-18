@@ -368,8 +368,9 @@ progress ring and Arabic percentage show determinate progress.
     «سؤال»، «مراجعة» (one at a time). Each row: its colour, reference, the passage on its tint, the book in the tint
     and the note under a rule. A row opens «تفسير الآية» on that book, scrolled to the passage, which flashes (a
     steady tint with reduced motion). A passage the book no longer reads the same shows «تغيّر النص», greyed, with a
-    «حذف التظليل»; a book removed from the device shows «الكتاب غير محمّل». Nothing yet: «لا تظليلات بعد» and
-    «معاني الألوان»; a colour with none: «لا تظليلات بهذا اللون.».
+    «حذف التظليل»; a book removed from the device shows «الكتاب غير محمّل», and one that could not be read
+    «تعذّرت قراءة الكتاب». Nothing yet: «لا تظليلات بعد» and «معاني الألوان»; a colour with none: «لا تظليلات بهذا
+    اللون.».
 - **Bookmark dialog.** From the drawer's edit mode, or from the ayah sheet's «فاصل آخر…» › «فاصل جديد…». «فاصل جديد»
   and «تعديل الفاصل» show «اسم الفاصل» inside the field. A blank name previews the chosen colour's name.
   Pick one of six colours and save with «تم» or the keyboard, or dismiss with «إلغاء».
