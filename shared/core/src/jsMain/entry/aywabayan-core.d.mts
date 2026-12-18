@@ -13,6 +13,7 @@ export {
   RecitationInfo,
   reciterIds,
   repeatStep,
+  resolveTafsirSegments,
   weaknessDue,
   getSurah,
   getSurahs,
@@ -26,6 +27,8 @@ export {
   surahAudioUrl,
   surahTimingKind,
   surahTimingUrl,
+  tafsirSegmentKey,
+  tafsirSegments,
   withoutDiacritics,
 } from "./aywabayan-core-kotlin.mjs";
 

@@ -55,4 +55,14 @@ class AyWaBayanCoreTest {
         assertNull(parseAyahKey("2:287"))
         assertNull(parseAyahKey("nope"))
     }
+
+    @Test
+    fun tafsirSegmentsAreFlatExclusiveRanges() {
+        val text = " قال الله لهم. إني أعلم"
+        val ends = tafsirSegments(text)
+        assertEquals(listOf(1, 14, 15, text.length), ends.toList())
+        val keys = arrayOf(tafsirSegmentKey(text.substring(1, 14)), tafsirSegmentKey(text.substring(15)))
+        assertEquals(1, resolveTafsirSegments(keys, 0, 1, tafsirSegmentKey("إني أعلم"), "", ""))
+        assertNull(resolveTafsirSegments(keys, 0, 1, "غيره", "", ""))
+    }
 }
