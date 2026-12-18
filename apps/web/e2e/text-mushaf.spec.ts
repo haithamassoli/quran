@@ -86,6 +86,8 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
+  // The tip waits 700 ms before it comes: a fake clock lets the test run that wait after the reload below.
+  await page.clock.install();
   await reader(page);
   await openText(page);
   await expect(page.getByText("تلميح", { exact: true })).toBeVisible();
@@ -111,7 +113,8 @@ test("the text mushaf sizes its text with Ctrl and the wheel, and teaches it onc
   await page.keyboard.press("Escape");
   await page.reload();
   await expect(page.getByText("سورة نموذج")).toBeVisible();
-  await page.waitForTimeout(1000);
+  // Past the moment a tip not yet learned would come (tip.tsx), with every timer due by then fired.
+  await page.clock.runFor(1000);
   await expect(page.getByText("تلميح", { exact: true })).toHaveCount(0);
 });
 

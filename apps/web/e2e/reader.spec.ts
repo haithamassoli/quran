@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { watchRecitation } from "./watch-recitation";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 async function reader(page: Page) {
@@ -443,8 +444,8 @@ test("listen and repeat still says it needs the network for an interrupted downl
   await page.evaluate(() => caches.open("aywabayan-audio-v1-minshawi"));
   await openTool(page, "استمع وردّد");
   await page.getByRole("combobox", { name: "القارئ" }).selectOption("minshawi");
-  // The device is asked before the note may go, so give it the time to answer.
-  await page.waitForTimeout(500);
+  // The device is asked before the note may go: «ابدأ الاستماع» waits for its answer.
+  await expect(button(page, "ابدأ الاستماع")).toBeEnabled();
   await expect(page.getByText("يحتاج الاستماع إلى اتصال بالإنترنت.")).toBeVisible();
 });
 
@@ -680,6 +681,7 @@ test("a word's recording played while the player loads keeps the recitation from
   page,
 }) => {
   await reader(page);
+  const recitation = await watchRecitation(page);
   const recitations: string[] = [];
   await page.route("https://everyayah.com/**", (route) => {
     recitations.push(route.request().url());
@@ -716,7 +718,9 @@ test("a word's recording played while the player loads keeps the recitation from
   await expect(button(page, "إيقاف")).toBeVisible();
   holding = false;
   for (const go of held.splice(0)) go();
-  await page.waitForTimeout(2000);
+  // The player arrived, and the «استماع» that waited for it has been dropped.
+  await expect.poll(recitation.made).toBe(true);
+  expect(await recitation.started()).toBe(false);
   expect(recitations).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
 });
