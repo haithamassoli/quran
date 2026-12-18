@@ -66,7 +66,7 @@ export function Notices() {
  * it falls back to copying a hidden text field, placed in the open sheet: a modal dialog makes the rest of the page
  * inert, and an inert field cannot be selected.
  */
-export async function copyText(text: string) {
+async function copyText(text: string) {
   try {
     await navigator.clipboard.writeText(text);
     return true;

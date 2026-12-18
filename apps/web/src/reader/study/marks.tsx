@@ -16,7 +16,7 @@ import { tafsirCopyText } from "./copy";
  * them all in a row under the book's name; the tafsir mode, where a card follows every ayah, shows only what the
  * card holds already, the star and «…» for the rest, since four buttons under every card would crowd the page.
  */
-export interface TafsirTarget {
+interface TafsirTarget {
   ayah: Ayah;
   /** The tafsir's id, as `useTafsir` gives it. */
   book: number;
