@@ -1,6 +1,5 @@
 import Foundation
 import Shared
-import UserNotifications
 
 /// Keep capacity for a preview and any other pending notifications. Generate beyond the busiest day so
 /// a change late in the evening, or enabling only Friday reminders, still fills the rolling window.
@@ -16,13 +15,10 @@ struct ReminderPlan: Sendable {
         await Task.detached(priority: .utility) {
             let now = Int64(Date.now.timeIntervalSince1970 * 1000)
             let events = enabled ? Reminders.shared.events(nowMillis: now, days: 40, limit: Int32(limit)) : []
-            var counts = [Int64: Int]()
-            let alerts = events.map { event in
-                // Two reminders can fall on the same minute. Keep the keys stable as earlier events expire.
-                let index = counts[event.atMillis, default: 0]
-                counts[event.atMillis] = index + 1
-                return ReminderAlert(
-                    identifier: ReminderAlert.prefix + "\(event.atMillis).\(index)",
+            let identifiers = ReminderAlert.identifiers(at: events.map { $0.atMillis })
+            let alerts = zip(events, identifiers).map { event, identifier in
+                ReminderAlert(
+                    identifier: identifier,
                     date: Date(milliseconds: event.atMillis),
                     title: event.title,
                     body: event.body,
@@ -71,67 +67,13 @@ private extension WidgetDay {
     }
 }
 
-/// How far past a silenced phone a reminder goes. Only alarms are heard in silent mode. Time-sensitive
-/// notifications pass through Focus and stay mute, so the settings promise no more than that for adhkar.
-enum ReminderDelivery: Sendable {
-    case notification, timeSensitive, alarm
-
+extension ReminderDelivery {
+    /// The delivery the reader's settings ask for. Only an adhan with a sound can ring as an alarm.
     init(sound: String, kind: ReminderKind, overSilent: Bool) {
         self = switch kind {
         case .adhan where overSilent && sound != "silent": .alarm
         case .dhikr where overSilent: .timeSensitive
         default: .notification
         }
-    }
-
-    /// An alarm that cannot be scheduled falls back to an ordinary notification.
-    var level: UNNotificationInterruptionLevel { self == .timeSensitive ? .timeSensitive : .active }
-}
-
-struct ReminderAlert: Sendable {
-    static let prefix = "reminders.event."
-    let identifier: String
-    let date: Date
-    let title: String
-    let body: String
-    let sound: String
-    let delivery: ReminderDelivery
-
-    func matches(_ request: UNNotificationRequest) -> Bool {
-        request.identifier == identifier && request.content.title == title &&
-            request.content.body == body && request.content.userInfo["sound"] as? String == sound &&
-            request.content.interruptionLevel == delivery.level
-    }
-
-    var request: UNNotificationRequest {
-        // Use UTC calendar components, so travel doesn't shift an alert away from the configured city's prayer.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let fields: Set<Calendar.Component> = [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second]
-        let components = calendar.dateComponents(fields, from: date)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        let content = Self.content(title: title, body: body, sound: sound, delivery: delivery)
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    static func file(_ sound: String) -> String { sound + ".caf" }
-
-    static func content(
-        title: String,
-        body: String,
-        sound: String,
-        delivery: ReminderDelivery
-    ) -> UNMutableNotificationContent {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = body
-        content.userInfo = ["sound": sound]
-        switch sound {
-        case "silent": content.sound = nil
-        case "default": content.sound = .default
-        default: content.sound = UNNotificationSound(named: UNNotificationSoundName(file(sound)))
-        }
-        content.interruptionLevel = delivery.level
-        return content
     }
 }

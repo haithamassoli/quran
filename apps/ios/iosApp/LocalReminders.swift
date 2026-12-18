@@ -173,7 +173,7 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         let pending = await center.pendingNotificationRequests()
         guard !Task.isCancelled else { return }
         let own = pending.filter { $0.identifier.hasPrefix(ReminderAlert.prefix) }
-        let upcoming = alerts.prefix(max(0, ReminderPlan.limit - (pending.count - own.count)))
+        let upcoming = alerts.prefix(ReminderAlert.room(within: ReminderPlan.limit, pending: pending.map(\.identifier)))
         // Settle the alarms first. An adhan that rings gets no notification, and one that cannot ring keeps its own.
         // Drop the replaced notifications even if this pass was cancelled meanwhile, so no adhan arrives twice.
         var ringing = Set<String>()
