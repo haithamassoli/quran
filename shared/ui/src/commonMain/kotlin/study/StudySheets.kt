@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
@@ -206,7 +207,7 @@ internal fun TafsirActionsSheet(
  * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
  */
 @Composable
-fun StudyPanelSheet(
+internal fun StudyPanelSheet(
     word: WordRef,
     page: Int,
     onDismiss: () -> Unit,
@@ -262,32 +263,57 @@ fun StudyPanelSheet(
                 }
             }
 
-            PanelPage.ACTIONS -> {
-                // As tall as the panel, so the sheet does not jump when the reader goes in and out.
-                Column(Modifier.fillMaxHeight(PANEL_HEIGHT_FRACTION).fadesInOn(shown)) {
-                    AyahActionsBody(
-                        ayah = ayah,
-                        state = actionsState,
-                        viewModel = ayahActions,
-                        onDismiss = onDismiss,
-                        onOpenTafsir = onOpenTafsir,
-                        onListen = onListen,
-                        onShare = { shown = PanelPage.SHARE },
-                        onBack = { shown = PanelPage.STUDY },
-                    )
-                }
+            PanelPage.ACTIONS, PanelPage.SHARE -> {
+                PanelAyahPages(
+                    sharing = shown == PanelPage.SHARE,
+                    ayah = ayah,
+                    owner = actionsOwner,
+                    onDismiss = onDismiss,
+                    onOpenTafsir = onOpenTafsir,
+                    onListen = onListen,
+                    onShow = { shown = it },
+                )
             }
+        }
+    }
+}
 
-            PanelPage.SHARE -> {
-                Column(Modifier.fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
-                    AyahSharePage(
-                        ayah = ayah,
-                        owner = actionsOwner,
-                        shareText = rememberTextSharer(),
-                        onBack = { shown = PanelPage.ACTIONS },
-                    )
-                }
-            }
+/**
+ * The actions of the panel's [ayah] in its place, or that ayah's share page ([sharing]), as tall as the panel. Their
+ * view model is the one the panel's bar uses, kept by [owner].
+ */
+@Composable
+private fun PanelAyahPages(
+    sharing: Boolean,
+    ayah: AyahKey,
+    owner: ViewModelStoreOwner,
+    onDismiss: () -> Unit,
+    onOpenTafsir: (AyahKey) -> Unit,
+    onListen: ((AyahKey) -> Unit)?,
+    onShow: (PanelPage) -> Unit,
+) {
+    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    // As tall as the panel, so the sheet does not jump when the reader goes in and out.
+    Column(Modifier.fillMaxHeight(PANEL_HEIGHT_FRACTION).fadesInOn(sharing)) {
+        if (sharing) {
+            AyahSharePage(
+                ayah = ayah,
+                owner = owner,
+                shareText = rememberTextSharer(),
+                onBack = { onShow(PanelPage.ACTIONS) },
+            )
+        } else {
+            AyahActionsBody(
+                ayah = ayah,
+                state = state,
+                viewModel = viewModel,
+                onDismiss = onDismiss,
+                onOpenTafsir = onOpenTafsir,
+                onListen = onListen,
+                onShare = { onShow(PanelPage.SHARE) },
+                onBack = { onShow(PanelPage.STUDY) },
+            )
         }
     }
 }

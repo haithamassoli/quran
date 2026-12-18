@@ -91,24 +91,14 @@ internal fun AyahActionsContent(
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
     var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
-    // The system back gesture follows the arrow: out of the list first, then back to the word.
-    NavigationBackHandler(
-        state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = allBookmarks,
-        onBackCompleted = { allBookmarks = false },
+    AyahActionsTop(
+        state = state,
+        inList = allBookmarks,
+        closeList = { allBookmarks = false },
+        onBack = onBack,
+        onShare = onShare,
+        onCopy = onCopy,
     )
-    AyahActionsHeader(
-        title = state.ayah.arabicReference(),
-        onBack = if (allBookmarks) ({ allBookmarks = false }) else onBack,
-        // Out of the word study panel the arrow leaves the actions, not a list in them: it says where it leads.
-        backLabel = if (allBookmarks) null else stringResource(Res.string.study_back_to_word),
-    ) {
-        // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
-        if (state.ayahText != null) {
-            HeaderAction(Res.drawable.ic_copy, stringResource(Res.string.study_copy_ayah), onCopy)
-        }
-        HeaderAction(Res.drawable.ic_study_share, stringResource(Res.string.study_share), onShare)
-    }
     Column(
         modifier =
             Modifier
@@ -243,6 +233,39 @@ private fun QuickBookmarkRows(
     val quick = bookmarks.lastUsed()
     if (quick != null) BookmarkRow(slot = quick, title = quick.fullTitle(), onClick = { onToggleBookmark(quick.id) })
     BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
+}
+
+/**
+ * The header of [AyahActionsContent]: the ayah, copy and share, and a back arrow out of the list of every bookmark
+ * ([inList]) or, from the word study panel, back to it ([onBack]).
+ */
+@Composable
+private fun AyahActionsTop(
+    state: AyahActionsUiState,
+    inList: Boolean,
+    closeList: () -> Unit,
+    onBack: (() -> Unit)?,
+    onShare: () -> Unit,
+    onCopy: () -> Unit,
+) {
+    // The system back gesture follows the arrow: out of the list first, then back to the word.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = inList,
+        onBackCompleted = closeList,
+    )
+    AyahActionsHeader(
+        title = state.ayah.arabicReference(),
+        onBack = if (inList) closeList else onBack,
+        // Out of the word study panel the arrow leaves the actions, not a list in them: it says where it leads.
+        backLabel = if (inList) null else stringResource(Res.string.study_back_to_word),
+    ) {
+        // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
+        if (state.ayahText != null) {
+            HeaderAction(Res.drawable.ic_copy, stringResource(Res.string.study_copy_ayah), onCopy)
+        }
+        HeaderAction(Res.drawable.ic_study_share, stringResource(Res.string.study_share), onShare)
+    }
 }
 
 @Composable
