@@ -2,6 +2,7 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { ReaderSwitch } from "../switch";
 
 import { type Action, record, type Training, training } from "./progress";
 
@@ -187,14 +188,7 @@ export function PracticeSettings() {
           {t("byWord")}
           <span className="block text-sm text-muted-foreground">{t("byWordSummary")}</span>
         </span>
-        <input
-          type="checkbox"
-          role="switch"
-          aria-checked={byWord}
-          className="size-5 accent-primary"
-          checked={byWord}
-          onChange={(e) => update({ byWord: e.target.checked })}
-        />
+        <ReaderSwitch checked={byWord} onChange={(on) => update({ byWord: on })} />
       </label>
     </>
   );

@@ -6,6 +6,7 @@ import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { ReaderSwitch } from "./switch";
 
 /** The sizes a step of «تكبير النص» and «تصغير النص» goes through, as on Android and iOS. */
 const textSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5];
@@ -165,13 +166,7 @@ function Switch({
   return (
     <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4">
       {label}
-      <input
-        role="switch"
-        aria-checked={checked}
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-      />
+      <ReaderSwitch checked={checked} onChange={onChange} />
     </label>
   );
 }

@@ -551,31 +551,32 @@
 .settings section > * + * {
   border-block-start: 1px solid var(--border);
 }
-.settings input[role="switch"] {
-  appearance: none;
+/* A setting's switch (switch.tsx): a pill, the thumb at the start while off and at the end, filled, while on. */
+.reader-switch {
+  flex-shrink: 0;
   width: 2.75rem;
   height: 1.65rem;
   border-radius: 2rem;
   padding: 0.2rem;
   background: var(--border);
-  cursor: pointer;
-  flex-shrink: 0;
   transition: background-color 0.18s;
 }
-.settings input[role="switch"]::after {
-  content: "";
+.reader-switch[data-checked] {
+  background: var(--primary);
+}
+.reader-switch-thumb {
   display: block;
   block-size: 100%;
   aspect-ratio: 1;
   background: white;
   border-radius: 50%;
-  transition: transform 0.18s;
+  transition: translate 0.18s;
 }
-.settings input[role="switch"]:checked {
-  background: var(--primary);
+.reader-switch[data-checked] .reader-switch-thumb {
+  translate: 1.1rem;
 }
-.settings input[role="switch"]:checked::after {
-  transform: translateX(-1.1rem);
+.reader-switch[data-checked] .reader-switch-thumb:dir(rtl) {
+  translate: -1.1rem;
 }
 body:has(.reader) > header,
 body:has(.reader) > footer {

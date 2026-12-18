@@ -22,6 +22,7 @@ import { Offline } from "./offline";
 import { PracticeSettings } from "./practice/settings";
 import type { BooleanKey, Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { ReaderSwitch } from "./switch";
 import { Tour } from "./tour";
 
 /**
@@ -286,12 +287,9 @@ function SwitchRow({
           {summary}
         </small>
       </span>
-      <input
-        role="switch"
-        aria-checked={checked}
+      <ReaderSwitch
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-summary`}
-        type="checkbox"
         checked={checked}
         onChange={onChange}
       />

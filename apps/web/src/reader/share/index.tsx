@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalSt
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
+import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog } from "../types";
 import { partial, rangeTafsir, type SurahTexts, surahTexts } from "./data";
 import { drawShareImage, type ImageAssets, loadAssets, toPng } from "./image";
@@ -377,12 +378,9 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
                         {s("showAppNameSummary")}
                       </small>
                     </span>
-                    <input
-                      role="switch"
-                      aria-checked={options.showAppName}
-                      type="checkbox"
+                    <ReaderSwitch
                       checked={options.showAppName}
-                      onChange={() => update({ showAppName: !options.showAppName })}
+                      onChange={(on) => update({ showAppName: on })}
                     />
                   </label>
                 </div>
