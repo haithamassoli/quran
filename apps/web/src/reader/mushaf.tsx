@@ -179,9 +179,13 @@ function MushafPage({
                         key={rect.key}
                         type="button"
                         tabIndex={-1}
-                        aria-label={t("bars")}
+                        // One per stretch of an ayah on a line: for the pointer only, as the page's own toggle is.
+                        // A screen reader would read a dozen of them a page; Escape shows the bars from the keyboard.
+                        aria-hidden="true"
                         className="absolute inset-y-0 transition-colors duration-300"
                         style={{ ...span(rect.left, rect.right), backgroundColor: color }}
+                        // Nor does a press focus it: the focus would rest on a control hidden from screen readers.
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={onToggle}
                         onContextMenu={(e) => {
                           e.preventDefault();

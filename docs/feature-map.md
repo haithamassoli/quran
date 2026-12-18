@@ -570,21 +570,27 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
   under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
   mushaf and tafsir survive a reload (the last two only online).
-- **Reading.** Swipe right or press the left arrow to advance. The previous arrow is disabled on 1 and the next on
-  604. In landscape at 900 × 600 CSS pixels or larger, two pages meet at the spine, odd pages on the right; arrows
-  and swipes turn a pair at a time. Links and the slider still target an exact page, which stays visible in
-  portrait or zoom. On wider screens «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» (or «عمودية»
-  in «العرض») scrolls between pages in one column. Bookmarked ayahs are tinted in their colour with the bookmark in
-  their medallion; a favorite is tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark
-  wins over both, a note over a star. In reading and tajweed an ayah number answers a click, a tap or a long press
-  in the free space beside it too (about 48 px on a phone), up to the nearest word on each side and halfway to the
-  next number; the words keep their own taps. A card «تلميح» with a hand teaches it once: «اضغط مطوّلًا على كلمة
-  لدراستها، والمس رقم الآية لخياراتها.» (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It
-  shows only on the ordinary page with nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح»
-  or once a word or an ayah number has been opened from the page.
-- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي),
-  «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with
-  the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
+- **Reading.** A first visit scrolls the pages in one column («عمودية»; «التمرير العمودي» in the settings), each page
+  as high as itself with a thin margin to the next: the wheel, a finger, PageDown, Space and the arrows up and down
+  scroll (PageDown and Space a window at a time), and the left arrow goes to the next page. Tab reaches the words of
+  the pages in the window only. «أفقية» in «العرض» turns the pages instead: the page follows the finger and settles on
+  the next one (swipe right to advance), a mouse can drag it, and the wheel, the left arrow, PageDown, Space and the
+  down arrow turn forward (the right arrow, PageUp, Shift+Space and the up arrow back); Home and End go to pages 1 and
+  604. The pages beside the one on screen are ready before the turn: a turn never waits for the network at a reader's
+  own pace. The previous arrow is disabled on 1 and the next on 604. In landscape at 900 × 600 CSS pixels or larger,
+  two pages meet at the spine, odd pages on the right; arrows and swipes turn a pair at a time. Links and the slider
+  still target an exact page, which stays visible in portrait or zoom. On wider screens «تكبير الصفحة» enlarges the
+  page for scrolling. Bookmarked ayahs are tinted in their colour with the bookmark in their medallion; a favorite is
+  tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark wins over both, a note over a
+  star. In reading and tajweed an ayah number answers a click, a tap or a long press in the free space beside it too
+  (about 48 px on a phone), up to the nearest word on each side and halfway to the next number; the words keep their
+  own taps. A card «تلميح» with a hand teaches it once: «اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.»
+  (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page with
+  nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
+  been opened from the page.
+- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي), «خلفية
+  سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+  with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title.
 - **Automatic scroll.** «التمرير التلقائي» starts it in reading and tajweed: the page turns vertical at the same
   page, the bars hide and one row stays at the foot: ✕ «إنهاء التمرير التلقائي», «أبطأ», the pace (٠٫٥× to ٣× in
