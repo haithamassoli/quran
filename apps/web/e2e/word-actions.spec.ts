@@ -179,6 +179,9 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
   await button(sheet, "خيارات الآية").click();
   const back = button(sheet, "العودة إلى دراسة الكلمة");
   await expect(back).toBeFocused();
+  const target = await back.boundingBox();
+  expect(target?.width).toBeGreaterThanOrEqual(48);
+  expect(target?.height).toBeGreaterThanOrEqual(48);
   await expect(sheet.getByRole("heading", { name: "نموذج: ١" })).toBeVisible();
   await expect(button(sheet, "نسخ الآية")).toBeVisible();
   await expect(sheet.getByRole("button", { name: /^تفسير الآية/ })).toBeVisible();

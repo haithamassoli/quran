@@ -104,7 +104,8 @@ export function Sheet({
         {back && (
           <button
             ref={back.ref}
-            className="icon-btn"
+            // 48px, the touch target of the native back button: the way back is pressed often, at the sheet's corner.
+            className="icon-btn size-12 min-h-12"
             aria-label={back.label}
             title={back.label}
             type="button"
