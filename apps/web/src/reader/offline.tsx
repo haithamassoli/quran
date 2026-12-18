@@ -2,6 +2,7 @@ import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { registerServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
 import { allFeatures } from "./features";
 import { createStore } from "./store";
@@ -16,7 +17,7 @@ let controller: AbortController | undefined;
  * a shell kept by an older version reads as unfinished. Raise it when the reader gains what an older download
  * cannot serve offline (a new kind of voice, a new feature's code): «تنزيل» then fetches the shell and the feature
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
- * its name, which public/reader-sw.js shares, so the older shell still opens offline meanwhile.
+ * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
 const shellVersion = "2";
 const shellMark = "X-Aywabayan-Shell";
@@ -129,7 +130,8 @@ async function installReader() {
       update(Math.floor((n * 100) / 604));
     }
     signal.throwIfAborted();
-    await navigator.serviceWorker.register("/reader-sw.js", { updateViaCache: "none" });
+    // Every visitor has the worker already; registering again makes sure of it before the shell counts as kept.
+    await registerServiceWorker();
     await navigator.serviceWorker.ready;
     signal.throwIfAborted();
     const headers = new Headers(shell.headers);
@@ -155,9 +157,8 @@ async function remove() {
   try {
     await caches.delete(cacheName);
     clearIndex();
-    const registration = await navigator.serviceWorker.getRegistration("/");
-    if (registration?.active?.scriptURL === new URL("/reader-sw.js", location.origin).href)
-      await registration.unregister();
+    // The worker stays: it serves the offline page to every visitor, and without this cache it no longer opens the
+    // reader offline.
     update("idle");
   } catch {
     update("failed");

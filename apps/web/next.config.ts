@@ -22,6 +22,19 @@ const nextConfig: NextConfig = {
       "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
     },
   }),
+  // The service worker must reach every visitor as soon as it changes: no cache along the way may keep an old one.
+  // Its scope is the whole site, which a worker at the root has without a Service-Worker-Allowed header.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
   // The site was in Arabic and English under /ar and /en; it is Arabic only now, without a language prefix.
   // Old links and search results keep working.
   async redirects() {

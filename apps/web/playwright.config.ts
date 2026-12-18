@@ -21,6 +21,9 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    // The site's service worker fetches pack and chunk requests itself, and page.route() does not see a worker's
+    // requests: the specs that stub the network would reach the server instead. pwa.spec.ts allows it.
+    serviceWorkers: "block",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
