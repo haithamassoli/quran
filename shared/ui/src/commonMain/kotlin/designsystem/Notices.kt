@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -41,6 +43,23 @@ internal class Notices(
         scope.launch {
             host.currentSnackbarData?.dismiss()
             host.showSnackbar(message)
+        }
+    }
+
+    /**
+     * Shows [message] with a button named [action], which calls [onAction] while the message is on screen. It goes
+     * after a while like the others: a message with a button would otherwise stay until tapped, over the controls
+     * under it.
+     */
+    fun say(
+        message: String,
+        action: String,
+        onAction: () -> Unit,
+    ) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            val result = host.showSnackbar(message, actionLabel = action, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) onAction()
         }
     }
 }
