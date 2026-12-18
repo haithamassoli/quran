@@ -97,11 +97,12 @@ fun segmentKey(text: String): String =
  * now, given the [keys] of the entry's segments, or `null` when it cannot be told: the passage is gone or changed, or
  * it now reads the same in several places. The highlight is then kept apart, never moved somewhere it might not
  * belong. It is found
- * - at [start] when the text there still reads the same;
- * - else at the one run of segments that reads the same;
- * - else, of several, at the one between the same neighbours: the segment [before] it and the one [after] it, by
+ * - at the one run of segments that reads the same, wherever it moved;
+ * - else, when several do, at the one between the same neighbours: the segment [before] it and the one [after] it, by
  *   key, empty at the start or end of the entry. الطبري repeats «وبنحو الذي قلنا في ذلك قال أهل التأويل.» five times in
- *   one entry, so a note must not slide from one to another.
+ *   one entry, so a note must not slide from one to another, even onto the ordinal it had: a passage inserted above
+ *   can bring another copy there;
+ * - else, when the same neighbours surround several copies too, at [start] if it is one of them.
  */
 fun resolveSegments(
     keys: List<String>,
@@ -111,7 +112,7 @@ fun resolveSegments(
     before: String,
     after: String,
 ): Int? {
-    val valid = count >= 1 && key.isNotEmpty() && count <= keys.size
+    if (count < 1 || key.isEmpty() || count > keys.size) return null
 
     fun readsAt(index: Int): Boolean {
         var offset = 0
@@ -123,24 +124,10 @@ fun resolveSegments(
         return offset == key.length
     }
 
-    fun between(index: Int) =
-        keys.getOrNull(index - 1).orEmpty() == before && keys.getOrNull(index + count).orEmpty() == after
-    return when {
-        !valid -> {
-            null
-        }
-
-        start in 0..keys.size - count && readsAt(start) -> {
-            start
-        }
-
-        else -> {
-            (0..keys.size - count).filter(::readsAt).let { found ->
-                found.singleOrNull()
-                    ?: found.singleOrNull(::between)
-            }
-        }
-    }
+    val found = (0..keys.size - count).filter(::readsAt)
+    val between =
+        found.filter { keys.getOrNull(it - 1).orEmpty() == before && keys.getOrNull(it + count).orEmpty() == after }
+    return found.singleOrNull() ?: between.singleOrNull() ?: start.takeIf { it in between }
 }
 
 /**

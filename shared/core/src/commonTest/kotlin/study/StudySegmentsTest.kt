@@ -90,7 +90,13 @@ class StudySegmentsTest {
         val moved = listOf("س") + keys
         assertEquals(4, resolveSegments(moved, start = 3, count = 1, key = repeated, before = "ب", after = "ج"))
         assertEquals(2, resolveSegments(moved, start = 1, count = 1, key = repeated, before = "أ", after = "ب"))
-        // Neighbours that match neither, or both, cannot tell which one the note was on.
+        // A copy inserted above brings the same text to the note's old ordinal: the neighbours still tell them apart.
+        val inserted = listOf("أ", repeated, "س", repeated, "ب", repeated, "ج")
+        assertEquals(5, resolveSegments(inserted, start = 3, count = 1, key = repeated, before = "ب", after = "ج"))
+        // Copies between the same neighbours: the note stays on its own ordinal.
+        val twins = listOf("أ", repeated, "ب", "أ", repeated, "ب")
+        assertEquals(4, resolveSegments(twins, start = 4, count = 1, key = repeated, before = "أ", after = "ب"))
+        // Neighbours that match none of the copies cannot tell which one the note was on.
         assertNull(resolveSegments(moved, start = 0, count = 1, key = repeated, before = "د", after = "ج"))
     }
 
