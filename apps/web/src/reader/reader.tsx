@@ -38,7 +38,16 @@ import {
 } from "./features";
 import { useFollowRecitation } from "./listening/follow";
 import type { Player } from "./listening/player";
-import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
+import {
+  isSession,
+  type Mode,
+  modes,
+  reopenedSession,
+  type SessionMode,
+  savedMode,
+  showsPages,
+  showsText,
+} from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices } from "./notice";
@@ -73,10 +82,18 @@ const SharePage = dynamic(loadSharePage);
 const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
 const Tour = dynamic(loadTour, { loading: () => null });
 
+/**
+ * Marks the history entries whose address the reader wrote itself ([reopenedSession]). A new object each time: Next.js
+ * copies its router state into the one it is given, and skips its own bookkeeping for an object that already has it.
+ */
+const ownAddress = () => ({ reader: true });
+
 interface Start {
   catalog: Catalog;
   page: ReaderPage;
   selected?: number;
+  /** Memorization or listening, left open by the last visit. */
+  reopen?: SessionMode;
 }
 async function start(surah?: number): Promise<Start | null> {
   const catalog = await readData<Catalog | null>("catalog");
@@ -100,7 +117,14 @@ async function start(surah?: number): Promise<Start | null> {
   const page = await loadPage(
     number && Number.isInteger(number) && number >= 1 && number <= 604 ? number : 1,
   );
-  return { catalog, page, selected };
+  // The reader writes its page into the address as it turns them: a reload of that address is the same visit going
+  // on, not a link.
+  const own = (window.history.state as { reader?: unknown } | null)?.reader === true;
+  const linked = location.pathname !== "/" || (location.hash !== "" && !own);
+  const reopen = reopenedSession(recall("reader-session"), linked);
+  // A link ends the session it did not open: reading on from it and reloading must not bring memorization back.
+  if (linked) remember("reader-session", "");
+  return { catalog, page, selected, reopen };
 }
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
@@ -189,6 +213,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
   const [mode, change] = useState<Mode>(() => {
+    if (initial.reopen === "practice") return "practice";
     const stored = recall("reader-mode");
     // «نص القرآن» of the tafsir picker is the text mushaf now: a tafsir mode left on it opens as the text mushaf.
     if (stored === "tafsir" && takeQuranOnly()) {
@@ -213,6 +238,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     };
   }, []);
   const [docked, dock] = useState(false);
+  // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
+  // for the mushaf, which would otherwise flash between the two.
+  const [reopening, setReopening] = useState(initial.reopen === "listening");
   const recitation = useSyncExternalStore(
     player?.subscribe ?? noSubscription,
     player?.snapshot ?? noRecitation,
@@ -317,6 +345,22 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       () => {},
     );
   }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, on the first render; a later one must not open the listening screen again.
+  useEffect(() => {
+    if (!reopening) return;
+    // Nothing else can ask for the player behind the loading line, so no later request voids this one. A player that
+    // does not load (offline, a new deployment) leaves the reader in its view.
+    makePlayer()
+      .then(
+        () => {
+          if (live.current) apply("listening");
+        },
+        () => {},
+      )
+      .finally(() => {
+        if (live.current) setReopening(false);
+      });
+  }, []);
   /** Recites from [ayah], the first of the page by default, in the dock at the foot of the page. */
   function listen(ayah = page.ayahs[0]) {
     close();
@@ -343,6 +387,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     show(true);
     close();
     if (modes[value].saved) remember("reader-mode", value);
+    remember("reader-session", isSession(value) ? value : "");
   }
   function choose(value: Mode) {
     if (value === mode) return;
@@ -379,7 +424,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         if (pending.current !== target) return true;
         jumping.current = false;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
-        if (location.hash !== hash) window.history.replaceState(null, "", `/${hash}`);
+        if (location.hash !== hash) window.history.replaceState(ownAddress(), "", `/${hash}`);
         document.title = `${t("page", { page: formatNumber(n) })} · ${next.surahs.map((id) => catalog.surahs[id - 1]?.name).join("، ")}`;
         setPage(next);
         enter(undefined);
@@ -530,6 +575,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     onToggle: toggle,
     reach: true,
   };
+  if (reopening) {
+    return (
+      <div className="reader items-center justify-center">
+        <p role="status">{t("loading")}</p>
+      </div>
+    );
+  }
   if (mode === "listening" && player) {
     return <Listening catalog={catalog} page={page} player={player} onExit={leaveListening} />;
   }

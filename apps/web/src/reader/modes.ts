@@ -10,12 +10,13 @@ import {
 
 /**
  * The reader's modes in the order of the mode menu, as on Android and iOS (native `reader/ReaderMode.kt`): four views
- * the next visit opens again, then the memorization and listening sessions, which are never saved.
+ * the next visit opens again, then the memorization and listening sessions, which the next visit to the home page
+ * opens again too ([reopenedSession]). Unlike the native app, leaving a session here returns to the reading view.
  *
  * - `label`: its key in `Reader` of ar.json, also the accessible name of the mode button.
  * - `summary`: a line under the name in the menu, for a mode whose name does not say what it does.
  * - `directional`: the icon reads like text and turns in the RTL layout.
- * - `saved`: stored in `reader-mode`.
+ * - `saved`: stored in `reader-mode`; the sessions are stored in `reader-session` instead.
  */
 export type Mode = "reading" | "tajweed" | "text" | "tafsir" | "practice" | "listening";
 interface ModeInfo {
@@ -48,4 +49,18 @@ export function savedMode(saved: string | null): Mode {
   if (saved === "tajweed") return "tajweed";
   if ((saved === "tafsir" || saved === "text") && navigator.onLine) return saved;
   return "reading";
+}
+
+/** Memorization or listening: a session rather than a view, stored in `reader-session`. */
+export type SessionMode = "practice" | "listening";
+export const isSession = (mode: Mode): mode is SessionMode =>
+  mode === "practice" || mode === "listening";
+
+/**
+ * The session the last visit left open, which a visit to the home page opens again (native `OpenSessions`). A link to
+ * a surah, a page or an ayah opens that instead, and ends the session: memorization would hide the ayah it points to.
+ */
+export function reopenedSession(saved: string | null, linked: boolean): SessionMode | undefined {
+  if (linked) return undefined;
+  return saved === "practice" || saved === "listening" ? saved : undefined;
 }
