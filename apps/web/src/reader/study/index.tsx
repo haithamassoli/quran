@@ -191,6 +191,9 @@ function QuickBookmark({
   const name = slot.name || n("bookmark", { color: n(`color.${slot.color}`) });
   const label = t(on ? "quickBookmarkRemove" : "quickBookmarkPlace", { name });
   const color = `var(--bookmark-${slot.color})`;
+  // The bookmark's hue in both states, so the reader knows which bookmark a tap moves: outlined while it is
+  // elsewhere, filled once it marks this ayah. The icon's shade is the one that keeps 3:1 (navigation/bookmarks.css).
+  const ink = `var(--bookmark-${slot.color}-ink)`;
   return (
     <button
       type="button"
@@ -208,11 +211,7 @@ function QuickBookmark({
         library.saveSlot(toggledOn(slot, ayah));
       }}
     >
-      <Bookmark
-        aria-hidden="true"
-        color={on ? color : "var(--muted-foreground)"}
-        fill={on ? color : "none"}
-      />
+      <Bookmark aria-hidden="true" color={ink} fill={on ? ink : "none"} />
     </button>
   );
 }
