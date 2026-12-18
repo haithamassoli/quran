@@ -31,6 +31,8 @@ internal class Placed(
     val id: String get() = annotation.id
 
     operator fun contains(segment: Int): Boolean = segment in first..last
+
+    fun overlaps(selection: AnnotationSelection): Boolean = first <= selection.last && selection.first <= last
 }
 
 /** The annotations of one entry that were found in its text, in text order, never overlapping. */
@@ -106,6 +108,9 @@ internal data class AnnotationSelection(
     val last: Int get() = first + count - 1
 
     operator fun contains(segment: Int): Boolean = segment in first..last
+
+    /** Whether [other] shares a segment with this selection, in the same entry or not. */
+    fun overlaps(other: AnnotationSelection): Boolean = first <= other.last && other.first <= last
 }
 
 /** [this] annotation as a selection. */

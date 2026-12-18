@@ -86,24 +86,14 @@ internal class TafsirAnnotator(
 
     private val writes = Mutex()
 
-    /** The annotation each passage written so far became, for a write queued before the one that made it ended. */
-    private val written = mutableMapOf<Triple<EntryKey, Int, Int>, String?>()
-
     /**
-     * How far below the top of chunk [chunk] of [entry] the line of [segment] starts, once that chunk is laid out;
-     * `null` while it is not on screen.
+     * The annotations this annotator wrote, by id, as they are now: a write queued before the one that made or moved
+     * an annotation ended finds it here, before the page's annotations are read again.
      */
-    fun topOf(
-        entry: AnnotatedEntry,
-        chunk: Int,
-        segment: Int,
-    ): Float? {
-        val layout = layouts[entry.key to chunk]?.layout ?: return null
-        val pieces = entry.segments.chunks[chunk]
-        val index = pieces.indexOf(segment).takeIf { it >= 0 } ?: 0
-        val offset = pieces.start(index, hafs = false).coerceAtMost(layout.layoutInput.text.length)
-        return layout.getLineTop(layout.getLineForOffset(offset))
-    }
+    private val written = mutableMapOf<String, AnnotationSelection>()
+
+    /** The annotations this annotator removed: a write queued with one of them makes a new one. */
+    private val removed = mutableSetOf<String>()
 
     /** A tap on [segment] of [entry] ([tapSegment]); extending an annotation saves its new passage at once. */
     fun tap(
@@ -114,9 +104,12 @@ internal class TafsirAnnotator(
         val before = selection
         val next = tapSegment(before, entry, segment, marks)
         selection = next
+        // A coloured passage whose first save is still on its way is an annotation all the same.
+        val annotated = next != null && (next.id != null || next.color != null || next.note != null)
         val extended =
-            next?.id != null && before?.id == next.id && (before.first != next.first || before.count != next.count)
-        if (extended && next != null) write(next, next.color, next.note, previous = before)
+            annotated && before?.entry == next.entry && before.id == next.id &&
+                (before.first != next.first || before.count != next.count)
+        if (extended && next != null) write(next, next.color, next.note)
     }
 
     /** Selects [segment] of [entry] alone, or the annotation over it: for a screen reader's custom action. */
@@ -146,7 +139,7 @@ internal class TafsirAnnotator(
         val next = if (current.color == color) null else color
         val updated = current.copy(color = next)
         selection = updated
-        write(updated, next, current.note)
+        write(updated, next, current.note, colorChosen = true)
     }
 
     /** Opens the note of [target], the selection by default. */
@@ -224,36 +217,71 @@ internal class TafsirAnnotator(
         }
     }
 
-    /** Saves [target] with [color] and [note]; returns the write, `null` for an entry gone from the screen. */
+    /**
+     * Saves [target] with [color] and [note]; [colorChosen] when the reader chose that colour, which then replaces
+     * the one of an annotation the passage turns out to overlap. Returns the write, `null` for an entry gone from the
+     * screen.
+     */
     private fun write(
         target: AnnotationSelection,
         color: AnnotationColor?,
         note: String?,
-        previous: AnnotationSelection? = null,
+        colorChosen: Boolean = false,
     ): Job? {
-        val entry = entries[target.entry] ?: return null
-        val passage = entry.segments.passage(target.first, target.count)
-        val anchor = Triple(target.entry, target.first, target.count)
-        val previousAnchor = previous?.let { Triple(it.entry, it.first, it.count) }
+        if (entries[target.entry] == null) return null
         return scope.launch {
             writes.withLock {
-                val id = if (anchor in written) written[anchor] else target.id
+                // Read now, not when the write was queued: the annotations on screen may have been read again since.
+                val entry = entries[target.entry] ?: return@withLock
+                val own = target.copy(id = target.id?.takeUnless { it in removed })
+                val other = if (own.id == null) overlapping(target, entry.marks) else null
+                val merged = merged(own, color, note, colorChosen, other)
+                val passage = entry.segments.passage(merged.first, merged.count)
                 attempt(failed) {
-                    val saved = repository.save(id, target.entry.ayah, target.entry.source, passage, color, note)
-                    written[anchor] = saved
-                    previousAnchor?.let { written[it] = saved }
+                    val saved =
+                        repository.save(
+                            merged.id,
+                            target.entry.ayah,
+                            target.entry.source,
+                            passage,
+                            merged.color,
+                            merged.note,
+                        )
+                    merged.id?.let {
+                        written.remove(it)
+                        if (saved == null) removed += it
+                    }
+                    if (saved != null) written[saved] = merged.copy(id = saved)
                     // The selection now is that annotation, unless the reader moved on meanwhile.
                     selection?.let { current ->
                         if (current.entry == target.entry && current.first == target.first &&
                             current.count == target.count
                         ) {
-                            selection = current.copy(id = saved, color = color, note = note)
+                            selection =
+                                if (saved == null) {
+                                    current.copy(id = null, color = null, note = null)
+                                } else {
+                                    merged.copy(id = saved)
+                                }
                         }
                     }
                 }
             }
         }
     }
+
+    /**
+     * The annotation a passage that is none yet overlaps all the same: one whose first save was still on its way
+     * when the reader extended the selection, or one made a moment ago that the screen has not read back yet.
+     */
+    private fun overlapping(
+        target: AnnotationSelection,
+        marks: EntryMarks,
+    ): AnnotationSelection? =
+        written.values.firstOrNull { it.entry == target.entry && it.overlaps(target) }
+            ?: marks.placed
+                .firstOrNull { it.id !in removed && it.id !in written && it.overlaps(target) }
+                ?.selected(target.entry)
 
     private companion object {
         const val FLASH_ALPHA = 0.4f
@@ -271,6 +299,30 @@ internal fun rememberTafsirAnnotator(): TafsirAnnotator {
     val failed = stringResource(Res.string.saved_error)
     return remember(repository, scope) { TafsirAnnotator(repository, scope) { notices?.say(failed) } }
 }
+
+/**
+ * [target] with [color] and [note], as it is written. Over an annotation it [overlapping] (it is none yet, see
+ * [TafsirAnnotator.overlapping]), it is written over that one, grown to cover both, so two annotations never overlap;
+ * what the reader did not change (the note, the colour unless [colorChosen]) is kept.
+ */
+private fun merged(
+    target: AnnotationSelection,
+    color: AnnotationColor?,
+    note: String?,
+    colorChosen: Boolean,
+    overlapping: AnnotationSelection?,
+): AnnotationSelection =
+    if (overlapping == null) {
+        target.copy(color = color, note = note)
+    } else {
+        val first = minOf(target.first, overlapping.first)
+        overlapping.copy(
+            first = first,
+            count = maxOf(target.last, overlapping.last) - first + 1,
+            color = if (colorChosen) color else color ?: overlapping.color,
+            note = note ?: overlapping.note,
+        )
+    }
 
 /** Runs a change of the store, and calls [failed] when it fails. */
 private suspend fun attempt(

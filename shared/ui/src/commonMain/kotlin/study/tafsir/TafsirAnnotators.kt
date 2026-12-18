@@ -103,6 +103,22 @@ internal fun RevealFocus(
     }
 }
 
+/**
+ * How far below the top of chunk [chunk] of [entry] the line of [segment] starts, once that chunk is laid out; `null`
+ * while it is not on screen.
+ */
+private fun TafsirAnnotator.topOf(
+    entry: AnnotatedEntry,
+    chunk: Int,
+    segment: Int,
+): Float? {
+    val layout = layouts[entry.key to chunk]?.layout ?: return null
+    val pieces = entry.segments.chunks[chunk]
+    val index = pieces.indexOf(segment).takeIf { it >= 0 } ?: 0
+    val offset = pieces.start(index, hafs = false).coerceAtMost(layout.layoutInput.text.length)
+    return layout.getLineTop(layout.getLineForOffset(offset))
+}
+
 private const val FOCUS_WAIT_MILLIS = 3_000L
 
 /** The pinned tabs and a line of room above the flashed passage. */

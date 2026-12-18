@@ -117,6 +117,30 @@ internal class TafsirAnnotatorTest {
         }
 
     @Test
+    fun aPassageNeverBecomesTwoOverlappingAnnotations() =
+        runTest {
+            val annotator = annotator()
+            // Extended while its first save is on its way.
+            annotator.tap(key, 0)
+            annotator.choose(AnnotationColor.Benefit)
+            annotator.tap(key, 1)
+            advanceUntilIdle()
+            val first = repository.rows.value.single()
+            assertEquals(0 to 2, first.passage.segment to first.passage.count)
+            assertEquals(first.id, annotator.selection?.id)
+            // A new passage over it, before the screen read it back (its marks still say nothing is there).
+            annotator.dismiss()
+            annotator.tap(key, 2)
+            annotator.tap(key, 1)
+            annotator.choose(AnnotationColor.Question)
+            advanceUntilIdle()
+            val grown = repository.rows.value.single()
+            assertEquals(first.id, grown.id)
+            assertEquals(0 to 3, grown.passage.segment to grown.passage.count)
+            assertEquals(AnnotationColor.Question, grown.color)
+        }
+
+    @Test
     fun aDeletedNoteComesBackWithUndoAfterTheReaderMovedOn() =
         runTest {
             val screen = CoroutineScope(coroutineContext + Job())
