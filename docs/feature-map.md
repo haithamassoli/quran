@@ -17,9 +17,10 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../designsystem/components` | the screens that use the component (search for its name) |
 | `shared/ui/.../listening` | listening mode, system playback controls, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
-| `shared/ui/.../index`, `bookmarks` | index drawer: all four tabs, date and page filters, edit mode, bookmark dialog |
+| `shared/ui/.../index`, `bookmarks` | index drawer: all five tabs, date and page filters, edit mode, bookmark dialog |
 | `shared/ui/.../search` | search overlay, opening each kind of result |
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
+| `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
@@ -348,11 +349,11 @@ progress ring and Arabic percentage show determinate progress.
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim and closes once a row is chosen. On a wide or short window (an open folding
-  phone, its cover screen, a phone on its side, a tablet) the four tabs are a rail at the right edge, icon over
+  phone, its cover screen, a phone on its side, a tablet) the five tabs are a rail at the right edge, icon over
   label, the selected one filled; under a horizontal fold the rail sits below it. On two panes the drawer fills the
   right half up to the fold, over a light scrim: the page stays readable beside it, and a tap on it closes the
   drawer. Its button and the «السور» tab share one list
-  icon, bullets on the right. Four tabs with icons sit at its top, with room under them before each tab's switch:
+  icon, bullets on the right. Five tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current
     page; the current surah has a filled badge. Each row and each juz header opens its page.
   - «الفواصل»: the six bookmarks (a placed one opens its page; an empty one does nothing), then «آخر القراءات».
@@ -363,6 +364,12 @@ progress ring and Arabic percentage show determinate progress.
     change. «الصفحات» lists in mushaf order and filters by page. Tap the dropdown to pick a value or show all.
     Tap a row to read its page, the star to unstar, or the note icon to edit or confirm deletion.
     In the multi-line note field, a blank draft disables «حفظ». Cancelling deletion keeps the draft.
+  - «التظليلات»: the tafsir highlights and notes (below), newest first, under the chips «الكل»، «فائدة»، «تدبّر»،
+    «سؤال»، «مراجعة» (one at a time). Each row: its colour, reference, the passage on its tint, the book in the tint
+    and the note under a rule. A row opens «تفسير الآية» on that book, scrolled to the passage, which flashes (a
+    steady tint with reduced motion). A passage the book no longer reads the same shows «تغيّر النص», greyed, with a
+    «حذف التظليل»; a book removed from the device shows «الكتاب غير محمّل». Nothing yet: «لا تظليلات بعد» and
+    «معاني الألوان»; a colour with none: «لا تظليلات بهذا اللون.».
 - **Bookmark dialog.** From the drawer's edit mode, or from the ayah sheet's «فاصل آخر…» › «فاصل جديد…». «فاصل جديد»
   and «تعديل الفاصل» show «اسم الفاصل» inside the field. A blank name previews the chosen colour's name.
   Pick one of six colours and save with «تم» or the keyboard, or dismiss with «إلغاء».
@@ -427,6 +434,19 @@ progress ring and Arabic percentage show determinate progress.
   name, its bookmark and note once it has them, the star and «…» («خيارات المختصر في التفسير»): a sheet with the
   bookmarks, the star, the note and «نسخ النص». The card's text can be selected, and its note shows as on the tafsir
   screen.
+- **Tafsir highlights and notes (Android and iOS).** In «وضع التفسير» and on «تفسير الآية», a tap on a passage of a
+  tafsir (a segment, about a clause) selects it: a tint with an outline, and a toolbar floating at the bottom with
+  «فائدة» (yellow), «تدبّر» (green), «سؤال» (blue), «مراجعة» (rose), «حاشية», «اقتباس» and «إغلاق». A tap on another
+  passage of the same tafsir extends the selection, never across a highlight; a tap on a highlight selects all of
+  it, and a tap inside the selection closes it. A colour saves at once (its swatch ticked) and the current one,
+  tapped again, takes it off. A highlight is a rounded tint behind each of its lines, in each theme's colours (light,
+  dark, black); one with a note ends in a small note circle («حاشيتك على هذه الجملة») that opens it. «حاشية» opens a
+  sheet with the passage on its tint, «حاشيتك», «حذف» (then «حُذفت الحاشية» with «تراجع»), «إلغاء» and «حفظ».
+  «اقتباس» shows ««…» — المختصر في التفسير [الفاتحة: ١]» with «نسخ» and «مشاركة». «إغلاق», a page turn, another tab
+  or a tap elsewhere in the list lets go. A drag scrolls, a swipe turns the page, two fingers size the text and a
+  long press still selects text to copy; the tap that ends that text selection selects nothing. A screen reader
+  finds «تحديد الجملة التالية للتظليل» and «مدّ التحديد إلى الجملة التالية» among each text's actions. Kept on the
+  device with the other marks.
 - **Tafsir picker.** The title button of tafsir mode. «التفاسير المختارة» (checkboxes, drag handles) and «تفاسير
   أخرى», and «تحميل المزيد من التفاسير» at the end. The Quran text alone is the text mushaf now, not a row here.
 - **Tafsir manager.** «التفاسير الإضافية» lists 34 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to download one from Wahy. The circle shows
