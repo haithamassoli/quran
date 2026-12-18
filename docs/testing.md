@@ -85,7 +85,8 @@ tests would miss, in behaviour a reader would notice. Proving a fix once is not 
   happen passes just as well when the code is broken: run the clock past the moment instead. Biome reports
   `waitForTimeout` in `apps/web/e2e` (`config/biome/no-wait-for-timeout.grit`).
 - **No wall-clock budgets in correctness tests.** A shared CI runner misses them on correct code. Timing checks
-  are classes named `*Timing`, which `jvmTest` leaves out (`:shared:data:jvmPackTiming` runs them), or live in
+  are classes named `*Timing`, which `jvmTest` and `testAndroidHostTest` leave out (`:shared:data:jvmPackTiming`
+  and `:shared:ui:testAndroidHostTest -Paywabayan.timing` run them), or live in
   [tools/perf](../tools/perf/README.md).
 - **Real data.** Tests that need the data pack skip themselves without one and fail when a pack is named
   (`-Paywabayan.packDir`, `QURAN_PACK_DIR`) but missing. The other tests use the frozen schemas in

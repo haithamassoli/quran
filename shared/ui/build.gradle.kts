@@ -115,6 +115,26 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
     environment("SIMCTL_CHILD_AYWABAYAN_TEST_BUILD", if (name.contains("Release")) "release" else "debug")
 }
 
+// The host tests read the same pack (src/androidHostTest/kotlin/study/TafsirSegmentTiming.kt). `*Timing` classes
+// assert a wall-clock budget, which a busy machine or a shared CI runner can miss on correct code, so the
+// correctness run leaves them out and `-Paywabayan.timing` runs them alone (tools/perf/README.md).
+val timingOnly = providers.gradleProperty("aywabayan.timing").isPresent
+tasks.withType<Test>().configureEach {
+    if (name == "testAndroidHostTest") {
+        inputs.property("packDirectory", packDirectory)
+        inputs.property("packRequired", packRequired)
+        systemProperty("QURAN_PACK_DIR", packDirectory.get())
+        systemProperty("aywabayan.packRequired", packRequired.toString())
+        if (timingOnly) {
+            filter.includeTestsMatching("*Timing")
+            // A timing is a measurement, not a result to reuse: every run measures again.
+            outputs.upToDateWhen { false }
+        } else {
+            filter.excludeTestsMatching("*Timing")
+        }
+    }
+}
+
 // The host tests have no Android context to open assets with, so Compose resources look them up on the classpath
 // instead: give the tests the folder the Android library packs as assets. The prayer cities are such a file.
 kotlin.sourceSets.named("androidHostTest") {
