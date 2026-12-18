@@ -33,25 +33,44 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.recite_added
+import com.haithamassoli.aywabayan.ui.resources.recite_ain_hamza
 import com.haithamassoli.aywabayan.ui.resources.recite_at
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
+import com.haithamassoli.aywabayan.ui.resources.recite_dad_dal
+import com.haithamassoli.aywabayan.ui.resources.recite_dhal_zay
 import com.haithamassoli.aywabayan.ui.resources.recite_finishing
 import com.haithamassoli.aywabayan.ui.resources.recite_free_intro
 import com.haithamassoli.aywabayan.ui.resources.recite_from
+import com.haithamassoli.aywabayan.ui.resources.recite_ghunna
+import com.haithamassoli.aywabayan.ui.resources.recite_h_ha
 import com.haithamassoli.aywabayan.ui.resources.recite_intro
+import com.haithamassoli.aywabayan.ui.resources.recite_kha_ha
 import com.haithamassoli.aywabayan.ui.resources.recite_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_loading
+import com.haithamassoli.aywabayan.ui.resources.recite_long_vowel
+import com.haithamassoli.aywabayan.ui.resources.recite_madd
 import com.haithamassoli.aywabayan.ui.resources.recite_missing
 import com.haithamassoli.aywabayan.ui.resources.recite_place
 import com.haithamassoli.aywabayan.ui.resources.recite_preparing
 import com.haithamassoli.aywabayan.ui.resources.recite_privacy
+import com.haithamassoli.aywabayan.ui.resources.recite_qaf_kaf
+import com.haithamassoli.aywabayan.ui.resources.recite_qalqalah
+import com.haithamassoli.aywabayan.ui.resources.recite_sad_sin
 import com.haithamassoli.aywabayan.ui.resources.recite_searching
+import com.haithamassoli.aywabayan.ui.resources.recite_shadda
+import com.haithamassoli.aywabayan.ui.resources.recite_shin_sin
+import com.haithamassoli.aywabayan.ui.resources.recite_short_vowel
 import com.haithamassoli.aywabayan.ui.resources.recite_skipped
 import com.haithamassoli.aywabayan.ui.resources.recite_start
 import com.haithamassoli.aywabayan.ui.resources.recite_surah
+import com.haithamassoli.aywabayan.ui.resources.recite_ta_ta
+import com.haithamassoli.aywabayan.ui.resources.recite_tafkheem
+import com.haithamassoli.aywabayan.ui.resources.recite_tha_sin
 import com.haithamassoli.aywabayan.ui.resources.recite_title
 import com.haithamassoli.aywabayan.ui.resources.recite_to
+import com.haithamassoli.aywabayan.ui.resources.recite_vowel_length
 import com.haithamassoli.aywabayan.ui.resources.recite_wrong
+import com.haithamassoli.aywabayan.ui.resources.recite_zha_dhal
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -191,12 +210,39 @@ internal fun status(state: Recitation): String {
     }
 }
 
-internal fun warningLabel(kind: String) =
-    when (kind) {
-        "skipped_passage" -> Res.string.recite_skipped
-        "omitted_word" -> Res.string.recite_missing
-        "added_word" -> Res.string.recite_added
-        else -> Res.string.recite_wrong
-    }
+/** An error class this table does not know, from a later engine, still reads as a difference in the word. */
+internal fun warningLabel(kind: String) = WARNING_LABELS[kind] ?: Res.string.recite_wrong
+
+/**
+ * Tilawa's error classes. The consonant classes name groups of letters from neighbouring makharij, and any two of a
+ * group heard for each other share the class, so each label lists the whole group. A `short_vowel` can also be a
+ * missing vowel, not only a different one.
+ */
+private val WARNING_LABELS =
+    mapOf(
+        "wrong_word" to Res.string.recite_wrong,
+        "skipped_passage" to Res.string.recite_skipped,
+        "omitted_word" to Res.string.recite_missing,
+        "added_word" to Res.string.recite_added,
+        "short_vowel" to Res.string.recite_short_vowel,
+        "long_vowel" to Res.string.recite_long_vowel,
+        "vowel_length" to Res.string.recite_vowel_length,
+        "consonant_qaf_kaf" to Res.string.recite_qaf_kaf,
+        "consonant_sad_sin" to Res.string.recite_sad_sin,
+        "consonant_dad_dal" to Res.string.recite_dad_dal,
+        "consonant_ta_ta" to Res.string.recite_ta_ta,
+        "consonant_h_ha" to Res.string.recite_h_ha,
+        "consonant_ain_hamza" to Res.string.recite_ain_hamza,
+        "consonant_dhal_zay" to Res.string.recite_dhal_zay,
+        "consonant_tha_sin" to Res.string.recite_tha_sin,
+        "consonant_zha_dhal" to Res.string.recite_zha_dhal,
+        "consonant_kha_ha" to Res.string.recite_kha_ha,
+        "consonant_shin_sin" to Res.string.recite_shin_sin,
+        "missing_shadda" to Res.string.recite_shadda,
+        "madd_natural" to Res.string.recite_madd,
+        "tafkheem" to Res.string.recite_tafkheem,
+        "ghunna" to Res.string.recite_ghunna,
+        "qalqalah" to Res.string.recite_qalqalah,
+    )
 
 private const val PERCENT = 100

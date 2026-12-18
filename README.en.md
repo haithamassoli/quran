@@ -111,9 +111,10 @@ The [Arabic guide](README.md) lists every title.
 On Android and iOS, tap the microphone in memorization mode. Start anywhere to follow the recitation
 across pages or select a passage on the current page. Swipe over hidden words for a two-second hint.
 Tap the ayah number to keep it visible or hide it again.
-[Tilawa](https://github.com/yazinsai/tilawa) 2.4.0 with v3 Lite downloads about 34 MB on first use.
-It runs on device with telemetry and recording disabled. Review flagged words and similar ayahs
-at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
+[Tilawa](https://github.com/yazinsai/tilawa) 2.5.1 with v3 Lite and the v5 word verifier downloads
+about 36 MB on first use. It runs on device with telemetry and recording disabled. Turn on
+«التحقّق من النطق والتجويد» in the memorization settings to also get notes on harakat, shadda,
+makharij, madd and tajweed. Review flagged words and similar ayahs at the end. The model can miss mistakes or flag correct words. Consult a teacher for tajwid.
 
 ## Building from source
 

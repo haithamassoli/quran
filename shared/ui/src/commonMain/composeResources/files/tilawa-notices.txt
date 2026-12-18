@@ -1,8 +1,9 @@
-Tilawa 2.4.0 — https://github.com/yazinsai/tilawa
-On-device recitation recognition. The unmodified v3 lite model and reference are
-downloaded from tilawa.dev. Reference text derived from Tanzil (https://tanzil.net).
+Tilawa 2.5.1 — https://github.com/yazinsai/tilawa
+On-device recitation recognition. The unmodified v3 lite model, v5 word verifier
+and reference are downloaded from tilawa.dev. The MIT licence below covers the
+weights of both models. Reference text derived from Tanzil (https://tanzil.net).
 Model credits include Tarteel's tlog (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
-Full credits and data notices: https://github.com/yazinsai/tilawa/blob/v2.4.0/NOTICE.md
+Full credits and data notices: https://github.com/yazinsai/tilawa/blob/v2.5.1/NOTICE.md
 
 MIT License
 

@@ -15,7 +15,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var model: Double = 0
     private var reference: Double = 0
 
-    func start(passage: RecitationPassage?, events: RecitationEvents) {
+    func start(passage: RecitationPassage?, pronunciation: Bool, events: RecitationEvents) {
         cancel()
         let range = passage.map {
             Passage(surah: Int($0.surah), fromAyah: Int($0.fromAyah), toAyah: Int($0.toAyah))
@@ -30,7 +30,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             do {
                 let tilawa = try await load(events)
                 try Task.checkCancellation()
-                try await listen(tilawa, range, events)
+                try await listen(tilawa, range, pronunciation: pronunciation, events)
                 if !Task.isCancelled { events.ended() }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -79,7 +79,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         return tilawa
     }
 
-    // The model and reference load independently. Weight their progress by the size of each download.
+    // The model and reference load independently. Weight their progress by the size of each download. The SDK reports
+    // the small v5 word verifier as a model too, after the tracker: keeping the maximum stops the bar running back.
     private func report(_ progress: LoadProgress) {
         guard let loading else { return }
         let previous = percent
@@ -93,8 +94,13 @@ final class TilawaReciter: @preconcurrency RecitationHost {
 
     private var percent: Int { Int(model * 75 + reference * 25) }
 
-    private func listen(_ engine: Tilawa, _ passage: Passage?, _ events: RecitationEvents) async throws {
-        let policy = SessionPolicy(confirm: .nextWord)
+    private func listen(
+        _ engine: Tilawa,
+        _ passage: Passage?,
+        pronunciation: Bool,
+        _ events: RecitationEvents
+    ) async throws {
+        let policy = SessionPolicy(confirm: .nextWord, pronunciation: pronunciation ? .all : nil)
         let session: TilawaSession
         if let passage {
             session = try await engine.startMemorization(passage, policy: policy)

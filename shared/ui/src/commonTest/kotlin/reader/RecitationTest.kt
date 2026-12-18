@@ -7,6 +7,10 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.recite_shadda
+import com.haithamassoli.aywabayan.ui.resources.recite_short_vowel
+import com.haithamassoli.aywabayan.ui.resources.recite_wrong
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -324,6 +328,32 @@ class RecitationTest {
         assertTrue(practice.weakSpots().isEmpty())
     }
 
+    @Test
+    fun eachTakeAsksForPronunciationChecksOnlyWhenTheReaderTurnedThemOn() {
+        take.choose()
+        take.start(engine, passage)
+        assertEquals(false, engine.pronunciation)
+        take.close()
+        practice.configure(practice.options.copy(pronunciation = true))
+        take.choose()
+        take.start(engine, passage)
+        assertEquals(true, engine.pronunciation)
+    }
+
+    @Test
+    fun pronunciationNotesAreKeptAndNamedByTheirClass() {
+        take.choose()
+        take.start(engine, passage)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Check("vowel", 113, 2, 1, "short_vowel", true))
+        engine.emit(Check("shadda", 113, 2, 2, "missing_shadda", true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(listOf("short_vowel", "missing_shadda"), take.report?.warnings?.map { it.kind })
+        assertEquals(Res.string.recite_short_vowel, warningLabel("short_vowel"))
+        assertEquals(Res.string.recite_shadda, warningLabel("missing_shadda"))
+        assertEquals(Res.string.recite_wrong, warningLabel("a_later_class"))
+    }
+
     private fun words(
         surah: Int,
         ayah: Int,
@@ -336,14 +366,17 @@ class RecitationTest {
 private class FakeReciter : Reciter {
     lateinit var emit: (RecitationEvent) -> Unit
     var passage: Passage? = null
+    var pronunciation: Boolean? = null
     var stops = 0
     var cancels = 0
 
     override fun start(
         passage: Passage?,
+        pronunciation: Boolean,
         emit: (RecitationEvent) -> Unit,
     ) {
         this.passage = passage
+        this.pronunciation = pronunciation
         this.emit = emit
     }
 
