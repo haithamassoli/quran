@@ -1,8 +1,10 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { hasSearchTerm, searchSurahNumbers } from "@/lib/quran";
+import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { parseSearchQuery, type searchAyahs } from "../search";
 import { Sheet } from "../sheet";
@@ -147,19 +149,22 @@ function Results({
   return (
     <>
       {active.length > 1 && (
-        <div className="flex shrink-0 gap-1.5 overflow-x-auto px-3 py-2">
+        <ChoiceGroup
+          className="flex shrink-0 gap-1.5 overflow-x-auto px-3 py-2"
+          aria-label={t("resultKinds")}
+          value={filter}
+          onChange={(key) => setFilter(key as typeof filter)}
+        >
           {(["all", ...active] as const).map((key) => (
-            <button
+            <Toggle
               key={key}
-              type="button"
-              aria-pressed={filter === key}
+              value={key}
               className="min-h-10 shrink-0 rounded-full bg-card px-4 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              onClick={() => setFilter(key)}
             >
               {key === "all" ? t("all") : label(key)}
-            </button>
+            </Toggle>
           ))}
-        </div>
+        </ChoiceGroup>
       )}
       <div className="settles min-h-0 overflow-y-auto p-2" key={filter}>
         {active

@@ -597,7 +597,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
-  (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go.
+  (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
+  single choices of the reader (the index tabs, «سرعة التلاوة», the search filters, the bookmark colours, the tafsir
+  books and the study tabs) are one stop too, but there the arrows only move and Space or Enter chooses.
 - **Automatic scroll.** «التمرير التلقائي» starts it in reading and tajweed: the page turns vertical at the same
   page, the bars hide and one row stays at the foot: ✕ «إنهاء التمرير التلقائي», «أبطأ», the pace (٠٫٥× to ٣× in
   halves; ١× is one page a minute, kept for the next visit), «أسرع», and «إيقاف التمرير التلقائي» / «متابعة التمرير

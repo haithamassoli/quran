@@ -1,6 +1,8 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Bookmark, List, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
+import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
@@ -49,34 +51,31 @@ export function IndexDrawer(props: NavigationProps) {
   const s = useTranslations("ScrollNav");
   const [tab, setTab] = useState<Tab>("surahs");
   const rail = useRail();
-  const choices = tabs.map(([name, Icon]) => (
-    <button
-      key={name}
-      type="button"
-      className="index-tab"
-      onClick={() => setTab(name)}
-      aria-pressed={tab === name}
+  // A group of its own in each place, so that its arrows run the way its tabs do: across, or down the rail.
+  const choices = (className: string) => (
+    <ChoiceGroup
+      className={className}
+      aria-label={s("indexTabs")}
+      orientation={rail ? "vertical" : "horizontal"}
+      value={tab}
+      onChange={(name) => setTab(name as Tab)}
     >
-      <span className="index-tab-icon">
-        <Icon aria-hidden="true" />
-      </span>
-      {t(name)}
-    </button>
-  ));
+      {tabs.map(([name, Icon]) => (
+        <Toggle key={name} value={name} className="index-tab">
+          <span className="index-tab-icon">
+            <Icon aria-hidden="true" />
+          </span>
+          {t(name)}
+        </Toggle>
+      ))}
+    </ChoiceGroup>
+  );
   return (
     <Sheet title={t("index")} side onClose={props.onClose}>
       <div className="index-drawer" data-rail={rail ? "" : undefined}>
-        {!rail && (
-          <nav className="index-tabs" aria-label={s("indexTabs")}>
-            {choices}
-          </nav>
-        )}
+        {!rail && choices("index-tabs")}
         <div className="index-body">
-          {rail && (
-            <nav className="index-rail" aria-label={s("indexTabs")}>
-              {choices}
-            </nav>
-          )}
+          {rail && choices("index-rail")}
           <div className="index-lists">
             {props.library.error && <StorageError />}
             {tab === "surahs" && <IndexLists {...props} />}

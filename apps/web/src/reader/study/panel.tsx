@@ -1,6 +1,8 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import type { Ayah, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
@@ -195,19 +197,22 @@ export function Panel(props: PanelProps) {
   if (!selected) return <p>{t("unavailable")}</p>;
   return (
     <>
-      <div className="mb-3 flex gap-3 overflow-x-auto border-b p-1 pb-0">
+      <ChoiceGroup
+        className="mb-3 flex gap-3 overflow-x-auto border-b p-1 pb-0"
+        aria-label={t(segment)}
+        value={selected}
+        onChange={(label) => onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: label } })}
+      >
         {[...tabs.keys()].map((label) => (
-          <button
-            type="button"
+          <Toggle
             key={label}
+            value={label}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
-            aria-pressed={label === selected}
-            onClick={() => onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: label } })}
           >
             {label}
-          </button>
+          </Toggle>
         ))}
-      </div>
+      </ChoiceGroup>
       <div className="settles" key={selected}>
         {tabs.get(selected)}
       </div>

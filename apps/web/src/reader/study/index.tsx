@@ -1,7 +1,9 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Bookmark, ChevronLeft, ChevronRight, Ellipsis, Square, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { AyahActions, AyahHeaderActions } from "../navigation/actions";
 import { StorageError } from "../navigation/common";
@@ -349,20 +351,23 @@ function StudyPanel({
       <div className="p-4 pt-0" hidden={!!actions}>
         {/* The segments and the ayah's actions stay at hand however far the reader has scrolled. */}
         <div className="sticky top-0 z-10 -mx-4 bg-muted px-4 pt-4 pb-1">
-          <div className="flex items-center gap-0.5 rounded-full bg-secondary p-1">
+          <ChoiceGroup
+            className="flex items-center gap-0.5 rounded-full bg-secondary p-1"
+            aria-label={t("segments")}
+            disabled={busy}
+            value={segment}
+            onChange={(item) => setSegment(item as typeof segment)}
+          >
             {segments.map((item) => (
-              <button
-                type="button"
+              <Toggle
                 key={item}
+                value={item}
                 className="min-h-10 flex-1 rounded-full px-1 text-xs font-medium whitespace-nowrap aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:text-sm"
-                aria-pressed={segment === item}
-                disabled={busy}
-                onClick={() => setSegment(item)}
               >
                 {t(item)}
-              </button>
+              </Toggle>
             ))}
-          </div>
+          </ChoiceGroup>
           {bridged && (
             <div className="mt-3 flex min-h-12 items-center gap-2">
               <span className="min-w-0 flex-1 truncate ps-1 font-semibold text-primary">
