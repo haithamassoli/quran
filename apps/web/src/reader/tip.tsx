@@ -13,6 +13,13 @@ import "./tip.css";
 export type TipState = "hidden" | "shown" | "leaving";
 
 /**
+ * The tips dismissed in this visit. A browser that refuses to store (private browsing, a full disk) would otherwise
+ * bring a closed tip back the next time a sheet over the page closes.
+ */
+const dismissed = new Set<string>();
+const learned = (key: string) => dismissed.has(key) || Boolean(recall(key));
+
+/**
  * The state of the tip remembered as [key]: shown a moment after [enabled] turns true, as long as it was never
  * dismissed, and away again while [enabled] is false. [dismiss] sends it away for good, the close button or what the
  * tip teaches having been done.
@@ -24,10 +31,10 @@ export function useTip(key: string, enabled: boolean) {
       setState((now) => (now === "shown" ? "leaving" : now));
       return;
     }
-    if (recall(key)) return;
+    if (learned(key)) return;
     // Long enough to see the page first, short enough that the tip still belongs to what was just opened.
     const timer = setTimeout(() => {
-      if (!recall(key)) setState("shown");
+      if (!learned(key)) setState("shown");
     }, 700);
     return () => clearTimeout(timer);
   }, [key, enabled]);
@@ -38,6 +45,7 @@ export function useTip(key: string, enabled: boolean) {
   }, [state]);
   // Stable, so that an effect can dismiss the tip once what it teaches was done (study/pinch-tip.tsx).
   const dismiss = useCallback(() => {
+    dismissed.add(key);
     remember(key, "1");
     setState((now) => (now === "shown" ? "leaving" : now));
   }, [key]);

@@ -399,6 +399,26 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
 });
 
+test("a closed study tip stays away when the browser cannot remember it", async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+      if (key === "reader-tip-study") throw new DOMException("denied", "SecurityError");
+      setItem.call(this, key, value);
+    };
+  });
+  await reader(page);
+  await page.goto("/surah/1");
+  const tip = page.getByRole("complementary", { name: "تلميح" });
+  await button(tip, "إغلاق التلميح").click();
+  await expect(tip).toHaveCount(0);
+  await button(page, "البحث").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await expect(tip).toHaveCount(0);
+});
+
 test("the study tip goes for good once a word is studied from the page", async ({ page }) => {
   await reader(page);
   await page.goto("/surah/1");
