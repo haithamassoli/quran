@@ -73,7 +73,7 @@ val packRequired: Boolean =
     providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
         providers.gradleProperty("aywabayan.packDir").isPresent
 
-tasks.named<Test>("jvmTest") {
+fun Test.readsThePack() {
     inputs.dir(schemaDirectory).withPropertyName("schemaDirectory")
     inputs.property("packDirectory", packDirectory)
     inputs.property("packRequired", packRequired)
@@ -82,4 +82,24 @@ tasks.named<Test>("jvmTest") {
     systemProperty("aywabayan.schemaDir", schemaDirectory.asFile.absolutePath)
     systemProperty("QURAN_PACK_DIR", packDirectory.get())
     systemProperty("aywabayan.packRequired", packRequired.toString())
+}
+
+// `*Timing` classes assert a wall-clock budget, which a busy machine or a shared CI runner can miss on correct
+// code, so the correctness gate leaves them out and `jvmPackTiming` runs them by hand (tools/perf/README.md).
+val jvmTest =
+    tasks.named<Test>("jvmTest") {
+        readsThePack()
+        filter.excludeTestsMatching("*Timing")
+    }
+
+tasks.register<Test>("jvmPackTiming") {
+    description = "Times page loads on the real data pack; not part of check (tools/perf/README.md)."
+    group = "verification"
+    testClassesDirs = files(jvmTest.map { it.testClassesDirs })
+    classpath = files(jvmTest.map { it.classpath })
+    useJUnit()
+    readsThePack()
+    filter.includeTestsMatching("*Timing")
+    // A timing is a measurement, not a result to reuse: every run measures again.
+    outputs.upToDateWhen { false }
 }

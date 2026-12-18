@@ -2,8 +2,8 @@
 
 AGENTS.md asks for numbers behind every claim that something is faster or lighter: the same device, build
 variant, data and scenario, before and after. This folder holds what measures the apps on phones (below,
-"Phones") and the iOS app on a simulator. All of it needs the data pack, the iOS parts macOS with Xcode, and none
-of it runs in CI.
+"Phones"), the iOS app on a simulator and the page queries on the JVM. All of it needs the data pack, the iOS parts
+macOS with Xcode, and none of it runs in CI.
 
 **What a simulator can measure.** It renders through the Mac's GPU, so frame times, hitches and texture uploads
 measured on it say nothing about a phone: make no frame-time claim for iOS without a physical device. Memory
@@ -175,3 +175,25 @@ It alternates both paths on the same date in Amman with 32 daily reminders, all 
 Iqama and after-prayer adhkar. It checks that the requests match before reporting 11 samples
 in microseconds after three warmups. The measurement excludes resource loading, OS delivery and
 audio playback. Use a physical phone to measure power consumption.
+
+## Page loads on the JVM
+
+`shared/data/src/jvmTest/kotlin/pack/PageLoadTiming.kt` loads the 604 pages of the real pack once to warm up,
+then times each `page()` of a fresh `SqliteMushafRepository`, the queries without its cache. It fails when the
+95th percentile reaches 20 ms or the slowest page 250 ms, and prints one `PERF` line.
+
+A wall-clock budget fails on a busy machine as easily as on slow code, so `jvmTest`, and with it CI and
+`pnpm check:changed`, leaves out every `*Timing` class; the `jvmPackTiming` task runs them and nothing else, on
+every call:
+
+```sh
+./gradlew :shared:data:jvmPackTiming -Paywabayan.packDir=<main checkout>/build/quran-pack
+grep -ho 'PERF [^<]*' shared/data/build/test-results/jvmPackTiming/*.xml
+```
+
+Without `-Paywabayan.packDir` (or `QURAN_PACK_DIR`) it looks in `build/quran-pack` and skips itself when no pack is
+there. The correctness checks of the pack stay in `RealPackTest`, under `jvmTest`:
+`./gradlew :shared:data:jvmTest --tests '*RealPackTest' -Paywabayan.packDir=<main checkout>/build/quran-pack`.
+
+Sample line (M-series Mac, JDK 21): `PERF platform=jvm test=pageLoad pages=604 averageMs=0.107 p95Ms=0.139
+maxMs=0.586`.

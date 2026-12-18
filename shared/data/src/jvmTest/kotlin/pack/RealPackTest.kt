@@ -16,17 +16,12 @@ import com.haithamassoli.aywabayan.data.sqlite.query
 import com.haithamassoli.aywabayan.data.sqlite.queryFirst
 import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
 import com.haithamassoli.aywabayan.data.study.loadAyahTexts
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import org.junit.Assume.assumeTrue
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.AfterTest
@@ -36,55 +31,25 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.measureTimedValue
 
 /**
- * Checks the repositories against the real data pack built by `tools/quran-data/build_data.py`, wired the way
- * the app wires them.
- *
- * Gradle passes the pack folder as the `QURAN_PACK_DIR` system property: the `QURAN_PACK_DIR` environment
- * variable, which names the `quran-data` folder itself, else `<aywabayan.packDir>/quran-data` for the Gradle property
- * `-Paywabayan.packDir`, which names its parent, else `build/quran-pack/quran-data`. The tests are skipped when the
- * default folder holds no pack (CI), and fail when a pack was named explicitly but is not there.
+ * Checks the repositories against the real data pack ([RealPack] says where it comes from), wired the way the app
+ * wires them. These are correctness checks only, safe on a shared CI runner: how fast a page loads is
+ * [PageLoadTiming], which `jvmTest` leaves out.
  */
 class RealPackTest {
-    private val directory: File? = DirectoryPack.configuredDirectory()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    private val dataPack by lazy { DirectoryPack(requireNotNull(directory)).let { InstallingDataPack(it, it, scope) } }
-    private val databases by lazy { PackDatabases(dataPack) }
+    private val pack = RealPack()
+    private val directory get() = pack.directory
+    private val dataPack get() = pack.dataPack
+    private val databases get() = pack.databases
     private val mushaf by lazy { SqliteMushafRepository(databases.core) }
     private val study by lazy { SqliteStudyRepository(study = databases.study, core = databases.core) }
 
     @BeforeTest
-    fun requirePack() {
-        val present = directory != null && File(directory, MANIFEST_FILE_NAME).isFile
-        // An IDE run gets no system property from Gradle, but may set the environment variable.
-        val explicit =
-            System.getProperty(PACK_REQUIRED_KEY) == "true" ||
-                !System.getenv(DirectoryPack.PACK_DIR_KEY).isNullOrBlank()
-        if (explicit) {
-            require(present) {
-                "QURAN_PACK_DIR/aywabayan.packDir was set but $directory has no $MANIFEST_FILE_NAME " +
-                    "(QURAN_PACK_DIR names the quran-data folder; aywabayan.packDir names its parent)"
-            }
-        } else {
-            assumeTrue("No data pack at $directory; build it or set QURAN_PACK_DIR", present)
-        }
-    }
+    fun requirePack() = pack.requirePresent()
 
     @AfterTest
-    fun close() =
-        runBlocking<Unit> {
-            if (directory != null && File(directory, MANIFEST_FILE_NAME).isFile) {
-                databases.core.close()
-                databases.coreSearch.close()
-                databases.study.close()
-            }
-            scope.cancel()
-        }
+    fun close() = pack.close()
 
     @Test
     fun theInstallerAcceptsTheBuiltPack() =
@@ -283,25 +248,6 @@ class RealPackTest {
         }
 
     @Test
-    fun aPageLoadsInWellUnderTwentyMilliseconds() =
-        runBlocking<Unit> {
-            // Warm-up: JIT, SQLite page cache, the cached index lists.
-            for (number in 1..Mushaf.PAGE_COUNT) mushaf.page(number)
-
-            // A fresh repository has an empty page cache, so every call below runs the queries.
-            val cold = SqliteMushafRepository(databases.core)
-            val times =
-                (1..Mushaf.PAGE_COUNT).map { number -> measureTimedValue { cold.page(number) }.duration }.sorted()
-            val p95 = times[times.size * 95 / 100]
-            val slowest = times.last()
-            val average = times.fold(Duration.ZERO) { sum, time -> sum + time } / times.size
-            println("page(): average $average, p95 $p95, slowest $slowest over ${times.size} pages")
-            // The 95th percentile, not the maximum: one GC pause or a busy machine must not fail the build.
-            assertTrue(p95 < 20.milliseconds, "95 % of the pages took up to $p95")
-            assertTrue(slowest < 250.milliseconds, "slowest page took $slowest")
-        }
-
-    @Test
     fun wordStudy() =
         runBlocking<Unit> {
             val bismillah = assertNotNull(study.word(WordRef(AyahKey(1, 1), 1)))
@@ -486,8 +432,4 @@ class RealPackTest {
                 assertTrue(ayah in search.search(ayah.plainText).ayahs, "${ayah.key} is not found by its text")
             }
         }
-
-    private companion object {
-        const val PACK_REQUIRED_KEY = "aywabayan.packRequired"
-    }
 }
