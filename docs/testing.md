@@ -82,14 +82,17 @@ tests would miss, in behaviour a reader would notice. Proving a fix once is not 
 
 - **No fixed sleeps in Playwright tests.** Wait for what the user would see (`expect(locator).toBeVisible()`,
   `expect.poll`), for a response, or drive time with `page.clock`. A sleep before a check that something did *not*
-  happen passes just as well when the code is broken: run the clock past the moment instead.
+  happen passes just as well when the code is broken: run the clock past the moment instead. Biome reports
+  `waitForTimeout` in `apps/web/e2e` (`config/biome/no-wait-for-timeout.grit`).
 - **No wall-clock budgets in correctness tests.** A shared CI runner misses them on correct code. Timing checks
   are classes named `*Timing`, which `jvmTest` leaves out (`:shared:data:jvmPackTiming` runs them), or live in
   [tools/perf](../tools/perf/README.md).
 - **Real data.** Tests that need the data pack skip themselves without one and fail when a pack is named
   (`-Paywabayan.packDir`, `QURAN_PACK_DIR`) but missing. The other tests use the frozen schemas in
   `tools/quran-data/schema` and build their own small databases.
-- **Flaky tests are fixed, not retried.** Find the race and wait for the state that ends it.
+- **Flaky tests are fixed, not retried.** Find the race and wait for the state that ends it. In CI Playwright
+  retries a failed test only to record its trace: a test that passes on a retry fails the run
+  (`failOnFlakyTests`).
 - **iOS simulators are shared** (AGENTS.md): `check:changed` leases one through simpilot when it is installed, or
   uses `SIMPILOT_UDID`.
 
