@@ -231,8 +231,8 @@ fun StudyPanelSheet(
         koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = actionsOwner) { parametersOf(ayah, null) }
     val actionsState by ayahActions.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf(PanelPage.STUDY) }
-    // The word's audio belongs to the panel: it stops when the reader turns to the ayah's actions.
-    LaunchedEffect(shown) { if (shown != PanelPage.STUDY) viewModel.stopWord() }
+    // The word's audio and its steps belong to the panel: they stop when the reader turns to the ayah's actions.
+    LaunchedEffect(shown) { if (shown != PanelPage.STUDY) viewModel.leavePanel() }
 
     StudySheet(
         onDismiss = onDismiss,
@@ -254,7 +254,10 @@ fun StudyPanelSheet(
                         actions = viewModel,
                         onClose = onDismiss,
                         ayahActions =
-                            rememberPanelAyahActions(ayah, actionsState, ayahActions) { shown = PanelPage.ACTIONS },
+                            rememberPanelAyahActions(ayah, actionsState, ayahActions) {
+                                viewModel.leavePanel()
+                                shown = PanelPage.ACTIONS
+                            },
                     )
                 }
             }

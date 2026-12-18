@@ -15,6 +15,8 @@ import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.testAyahWords
 import com.haithamassoli.aywabayan.ui.testing.testSurahStudy
 import com.haithamassoli.aywabayan.ui.testing.testWordStudy
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -195,6 +197,22 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             assertEquals(WordRef(AyahKey(89, 30), 2), state.focus.word)
             assertEquals(593, state.focus.page)
             assertEquals(89, assertIs<Loadable.Ready<SurahPart>>(state.surah).value.study.surah)
+        }
+
+    @Test
+    fun aStepStillReadingWhereItGoesIsDroppedWhenTheActionsOpen() =
+        runTest {
+            // «السابق» on a first word reads the previous ayah's words first; «خيارات الآية» tapped meanwhile opens
+            // the actions of the ayah on screen, and they must not move to another ayah under the reader.
+            val viewModel = viewModel(start = StudyFocus(WordRef(ayah, 1), page = 594))
+            study.wordsGate = CompletableDeferred()
+
+            viewModel.goBack()
+            viewModel.leavePanel()
+            study.wordsGate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(WordRef(ayah, 1), viewModel.state.value.focus.word)
         }
 
     @Test
