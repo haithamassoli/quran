@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,10 +24,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -39,19 +36,11 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
-import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_touch
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_alafasy
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_husary
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_minshawi
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_position
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_privacy
-import com.haithamassoli.aywabayan.ui.resources.tour_listen_recite
 import com.haithamassoli.aywabayan.ui.resources.tour_memorize_next
 import com.haithamassoli.aywabayan.ui.resources.tour_read_place
 import com.haithamassoli.aywabayan.ui.resources.tour_read_surah
@@ -102,8 +91,9 @@ internal fun ReadScene(verses: Map<Int, String>) {
                         .fillMaxWidth()
                         .border(1.5.dp, colors.quranHeaderText, RoundedCornerShape(10.dp))
                         .padding(vertical = 4.dp),
+                    // The gilt frames the name, as in the mushaf; the name itself is in the text colour, so it reads.
                     style = quranStyle(17.sp).copy(lineHeight = 1.6.em),
-                    color = colors.quranHeaderText,
+                    color = colors.quranText,
                 )
                 // Three ayahs leave the page's lower corner free for the search result that floats over it.
                 QuranLines(

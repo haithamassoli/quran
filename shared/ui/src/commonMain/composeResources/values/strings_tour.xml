@@ -7,6 +7,7 @@
     <string name="tour_done">إنهاء الجولة</string>
     <string name="tour_skip">تخطَّ</string>
     <string name="tour_progress">الخطوة %1$s من %2$s</string>
+    <string name="tour_progress_named">%1$s · %2$s</string>
 
     <string name="tour_welcome">أهلًا بك في آي وبيان</string>
     <string name="tour_welcome_body">مصحفك للقراءة والتدبّر والحفظ والاستماع، في صفحة هادئة لا يشغلك فيها شيء.</string>
@@ -31,7 +32,7 @@
     <string name="tour_memorize_next">أظهر الآية التالية</string>
 
     <string name="tour_listen">استمع، ثم سمّع من حفظك</string>
-    <string name="tour_listen_body">أكثر من خمسين قارئًا بالسرعة التي تناسبك، وفي التسميع يتابع المصحف صوتك ويُريك الكلمة التي تركتها.</string>
+    <string name="tour_listen_body">خمسون قارئًا بالسرعة التي تناسبك، وفي التسميع يتابع المصحف صوتك ويُريك الكلمة التي تركتها.</string>
     <string name="tour_listen_husary">الحصري</string>
     <string name="tour_listen_minshawi">المنشاوي</string>
     <string name="tour_listen_alafasy">العفاسي</string>

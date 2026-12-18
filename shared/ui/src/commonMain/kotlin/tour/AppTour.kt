@@ -34,9 +34,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -61,6 +63,8 @@ import com.haithamassoli.aywabayan.ui.resources.tour_done
 import com.haithamassoli.aywabayan.ui.resources.tour_next
 import com.haithamassoli.aywabayan.ui.resources.tour_previous
 import com.haithamassoli.aywabayan.ui.resources.tour_progress
+import com.haithamassoli.aywabayan.ui.resources.tour_progress_named
+import com.haithamassoli.aywabayan.ui.resources.tour_setup
 import com.haithamassoli.aywabayan.ui.resources.tour_skip
 import com.haithamassoli.aywabayan.ui.resources.tour_start
 import kotlinx.coroutines.CoroutineScope
@@ -86,8 +90,9 @@ internal fun AppTour(
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
     val verses = rememberFatiha()
-    // The page the reader is heading to, so the buttons change as soon as a swipe or a tap commits to a page.
-    val page = pager.targetPage
+    // The page the pager rests on. Leaving, going back and finishing wait for it, so a second tap on «التالي» while
+    // the setup is still sliding in cannot close the tour before the reader has seen the settings.
+    val page = pager.settledPage
     val isFirst = page == 0
     val isLast = page == steps.lastIndex
     val go = { to: Int -> scope.goTo(pager, to, reduced) }
@@ -115,15 +120,21 @@ internal fun AppTour(
                 pageSpacing = 20.dp,
             ) { index ->
                 when (val step = steps[index]) {
-                    TourStep.SETUP -> SetupStep()
+                    TourStep.SETUP -> SetupStep(verses)
                     else -> FeaturePage(step, verses, reduced)
                 }
             }
-            PageDots(page, steps.size)
+            PageDots(page, steps)
             TourButton(
                 label = buttonLabel(page, steps.lastIndex, replay),
                 opensMushaf = isLast && !replay,
-                onClick = { if (isLast) onClose() else go(page + 1) },
+                onClick = {
+                    when {
+                        pager.isScrollInProgress -> Unit
+                        isLast -> onClose()
+                        else -> go(page + 1)
+                    }
+                },
             )
         }
     }
@@ -251,21 +262,26 @@ private fun TourTop(
 
 /**
  * One dot per page; the current one is three times as wide, so the place shows without relying on colour. Screen
- * readers get the position as a progress value.
+ * readers get the position as a progress value, and hear the new page's name and place when a page settles: the
+ * focus stays on «التالي», which does not change.
  */
 @Composable
 private fun PageDots(
     index: Int,
-    count: Int,
+    steps: List<TourStep>,
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
+    val count = steps.size
+    val title = (steps[index].title ?: Res.string.tour_setup).let { stringResource(it) }
     val position =
         stringResource(Res.string.tour_progress, (index + 1).toArabicIndicDigits(), count.toArabicIndicDigits())
+    val announcement = stringResource(Res.string.tour_progress_named, position, title)
     Row(
         Modifier.fillMaxWidth().padding(top = 20.dp).clearAndSetSemantics {
             progressBarRangeInfo = ProgressBarRangeInfo((index + 1).toFloat(), 1f..count.toFloat(), count - 2)
-            stateDescription = position
+            stateDescription = announcement
+            liveRegion = LiveRegionMode.Polite
         },
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
