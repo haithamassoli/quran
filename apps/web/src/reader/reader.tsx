@@ -1,5 +1,6 @@
 "use client";
 
+import { Pointer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -45,6 +46,7 @@ import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
+import { TipCard, useCoarsePointer, useTip } from "./tip";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -446,6 +448,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
   const onWord = (word: Word, ayah: Ayah, source: ReaderPage) =>
     open({ type: "study", ayah, word, source });
+  /**
+   * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
+   * with nothing over it. Closing it, or doing what it says, sends it away for good.
+   */
+  const studyTip = useTip(
+    "reader-tip-study",
+    (mode === "reading" || mode === "tajweed") && !overlay && !error && !auto,
+  );
+  const coarse = useCoarsePointer();
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
   // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
   const study =
@@ -464,8 +475,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     playing,
     tajweed: mode === "tajweed",
     highlight: library.highlight,
-    onAyah,
-    onWord,
+    onAyah: (ayah: Ayah, source: ReaderPage) => {
+      studyTip.dismiss();
+      onAyah(ayah, source);
+    },
+    onWord: (word: Word, ayah: Ayah, source: ReaderPage) => {
+      studyTip.dismiss();
+      onWord(word, ayah, source);
+    },
     onToggle: toggle,
     reach: true,
   };
@@ -718,6 +735,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
           }
         />
+      )}
+      {studyTip.state !== "hidden" && (
+        <TipCard
+          state={studyTip.state}
+          onClose={studyTip.dismiss}
+          icon={<Pointer aria-hidden="true" className="size-7" />}
+        >
+          {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
+        </TipCard>
       )}
       <Notices />
     </div>

@@ -1,10 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
- * The word panel's way to the ayah actions, the tabs it remembers and the ayah number's wider target
- * (study/index.tsx, study/tabs.ts, marker-target.ts).
- * Synthetic pages, no data pack: two ayahs on line 8, the first number at 30% from the left between a word
- * that nearly touches it and one further away.
+ * The word panel's way to the ayah actions, the tabs it remembers, the ayah number's wider target and the tip that
+ * teaches both (study/index.tsx, study/tabs.ts, marker-target.ts, tip.tsx). Synthetic pages, no data pack: two ayahs
+ * on line 8, the first number at 30% from the left between a word that nearly touches it and one further away.
  */
 const long = Array.from({ length: 60 }, (_, i) => `سطر ${i + 1} من معنى طويل.`).join("\n");
 
@@ -87,6 +86,9 @@ async function reader(page: Page) {
 const button = (scope: Page | Locator, name: string) =>
   scope.getByRole("button", { name, exact: true });
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+/** The tip is learned already: most cases here are about something else. */
+const tipSeen = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("reader-tip-study", "1"));
 
 async function openWord(page: Page, key = 1001001) {
   await page.locator(`[data-page='1'] [data-word='${key}']`).click();
@@ -98,6 +100,7 @@ async function openWord(page: Page, key = 1001001) {
 test("the quick bookmark places, removes and moves the last used bookmark without closing the panel", async ({
   page,
 }) => {
+  await tipSeen(page);
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
@@ -127,6 +130,7 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
 test("«خيارات الآية» turns the panel into the ayah actions, shares over it and comes back as it was", async ({
   page,
 }) => {
+  await tipSeen(page);
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
@@ -163,6 +167,7 @@ test("«خيارات الآية» turns the panel into the ayah actions, shares 
 test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
   page,
 }) => {
+  await tipSeen(page);
   await reader(page);
   await page.goto("/surah/1");
   let sheet = await openWord(page);
@@ -182,6 +187,7 @@ test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a boo
 test("a quick bookmark that cannot be saved says so and does not show as placed", async ({
   page,
 }) => {
+  await tipSeen(page);
   await page.addInitScript(() => {
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
@@ -203,6 +209,7 @@ test("a quick bookmark that cannot be saved says so and does not show as placed"
 test("each panel opens on «الكلمة», and the tabs chosen in each segment come back", async ({
   page,
 }) => {
+  await tipSeen(page);
   await reader(page);
   await page.goto("/surah/1");
   let sheet = await openWord(page);
@@ -241,6 +248,7 @@ test.describe("the ayah number", () => {
   test("opens the ayah actions from either side of its drawing, while the words keep theirs", async ({
     page,
   }) => {
+    await tipSeen(page);
     await reader(page);
     await page.goto("/surah/1");
     await expect(page.locator("[data-page='1'] [data-ayah='1001']")).toHaveAccessibleName(
@@ -270,6 +278,7 @@ test.describe("the ayah number", () => {
   });
 
   test("opens from the keyboard and gives the focus back", async ({ page }) => {
+    await tipSeen(page);
     await reader(page);
     await page.goto("/surah/1");
     const marker = page.locator("[data-page='1'] [data-ayah='1001']");
@@ -285,5 +294,49 @@ test.describe("the ayah number", () => {
     await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(word).toBeFocused();
+  });
+});
+
+test("the study tip shows once on the page, with a mouse's words, until it is closed", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  const tip = page.getByRole("complementary", { name: "تلميح" });
+  await expect(tip).toContainText("انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.");
+  // Not over another sheet.
+  await button(page, "البحث").click();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeVisible();
+  await button(tip, "إغلاق التلميح").click();
+  await expect(tip).toHaveCount(0);
+  expect(await stored(page, "reader-tip-study")).toBe("1");
+  await page.reload();
+  await expect(page.locator("[data-page='1']")).toBeVisible();
+  await page.waitForTimeout(1000);
+  await expect(tip).toHaveCount(0);
+});
+
+test("the study tip goes for good once a word is studied from the page", async ({ page }) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  await expect(page.getByRole("complementary", { name: "تلميح" })).toBeVisible();
+  await openWord(page);
+  expect(await stored(page, "reader-tip-study")).toBe("1");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("complementary", { name: "تلميح" })).toHaveCount(0);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("the study tip speaks of a long press and a touch", async ({ page }) => {
+    await reader(page);
+    await page.goto("/surah/1");
+    await expect(page.getByRole("complementary", { name: "تلميح" })).toContainText(
+      "اضغط مطوّلًا على كلمة لدراستها، والمس رقم الآية لخياراتها.",
+    );
   });
 });

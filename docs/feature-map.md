@@ -571,7 +571,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   their medallion; a favorite is tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark
   wins over both, a note over a star. In reading and tajweed an ayah number answers a click, a tap or a long press
   in the free space beside it too (about 48 px on a phone), up to the nearest word on each side and halfway to the
-  next number; the words keep their own taps.
+  next number; the words keep their own taps. A card «تلميح» with a hand teaches it once: «اضغط مطوّلًا على كلمة
+  لدراستها، والمس رقم الآية لخياراتها.» (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It
+  shows only on the ordinary page with nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح»
+  or once a word or an ayah number has been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي),
   «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with
   the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
