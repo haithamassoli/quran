@@ -144,7 +144,8 @@
     "placedBookmark": "عليه {name}",
     "yourNote": "ملاحظتك",
     "notInstalled": "{name} ليس على هذا الجهاز.",
-    "download": "تحميل"
+    "download": "تحميل",
+    "highlights": "التظليلات"
   },
   "Study": {
     "book49": "تفسير القُرْطبي",
@@ -266,6 +267,35 @@
     "quickBookmarkPlace": "وضع {name} على هذه الآية",
     "quickBookmarkRemove": "إزالة {name} من هذه الآية",
     "returnToWord": "العودة إلى دراسة الكلمة"
+  },
+  "Annotations": {
+    "benefit": "فائدة",
+    "reflection": "تدبّر",
+    "question": "سؤال",
+    "review": "مراجعة",
+    "note": "حاشية",
+    "quote": "اقتباس",
+    "yourNote": "حاشيتك",
+    "delete": "حذف",
+    "noteDeleted": "حُذفت الحاشية",
+    "undo": "تراجع",
+    "quoteHint": "يُنسخ النص كما يظهر هنا.",
+    "copy": "نسخ",
+    "quoteCopied": "نُسخ الاقتباس",
+    "changed": "تغيّر النص",
+    "remove": "حذف التظليل",
+    "empty": "لا تظليلات بعد",
+    "emptyHint": "المس جملة في التفسير ثم اختر لونًا لتظهر هنا.",
+    "emptyFilter": "لا تظليلات بهذا اللون.",
+    "tools": "أدوات الجملة",
+    "noteMarker": "حاشيتك على هذه الجملة",
+    "filter": "تصفية حسب اللون",
+    "highlight": "تظليل «{color}»",
+    "highlightActive": "تظليل «{color}»، محدد. المس لإزالته",
+    "removeHighlight": "إزالة التظليل",
+    "noteOn": "حاشية على الجملة",
+    "quoteOn": "اقتباس الجملة",
+    "textHint": "المس جملة لتحديدها، أو استخدم السهمين الأيمن والأيسر، وShift لتوسيع التحديد، ثم Enter لأدواتها."
   },
   "Similar": {
     "title": "المتشابهات ومعينات الحفظ",

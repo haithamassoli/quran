@@ -1,0 +1,384 @@
+/*
+ * The reader's highlights on a tafsir and their toolbar (layer.tsx, text.tsx), in the colours of the design: each
+ * highlight a background behind the text (body text at least 7.4:1 on it, Quran quotations 4.6:1) and a marker for
+ * its swatch and its dot (3.4:1 on the card). Light, dark and sepia each have their own pair, as the bookmarks do
+ * (navigation/bookmarks.css).
+ */
+:root {
+  --mark-benefit: #fbe3a0;
+  --mark-benefit-ink: #a87800;
+  --mark-reflection: #d6ebc8;
+  --mark-reflection-ink: #3b8a22;
+  --mark-question: #d2e6f5;
+  --mark-question-ink: #1d78b8;
+  --mark-review: #fadde4;
+  --mark-review-ink: #be3a64;
+  /* A selected segment with no colour yet, and the outline of any selection. */
+  --mark-selected: #e6d3b3;
+  --mark-outline: #007330;
+  /* The reader's note marker: the note swatch of the bookmarks. */
+  --mark-note: #dcedef;
+  --mark-note-ink: #1f7a8c;
+  --mark-tonal: #dbebd3;
+  --mark-tonal-ink: #007330;
+}
+[data-theme="dark"] {
+  --mark-benefit: #423719;
+  --mark-benefit-ink: #ffc93d;
+  --mark-reflection: #233f27;
+  --mark-reflection-ink: #6cc04f;
+  --mark-question: #1e3a50;
+  --mark-question-ink: #5cb8ff;
+  --mark-review: #4c2534;
+  --mark-review-ink: #ff86aa;
+  --mark-selected: #303540;
+  --mark-outline: #00b8b8;
+  --mark-note: #1f3a3e;
+  --mark-note-ink: #4fc3d1;
+  --mark-tonal: #203b1e;
+  --mark-tonal-ink: #62ba46;
+}
+[data-theme="sepia"] {
+  --mark-benefit: #f0d98c;
+  --mark-benefit-ink: #8e6a00;
+  --mark-reflection: #d5dfb4;
+  --mark-reflection-ink: #55721f;
+  --mark-question: #cfdde0;
+  --mark-question-ink: #2d6a87;
+  --mark-review: #efd0c6;
+  --mark-review-ink: #a33f4e;
+  --mark-selected: #e4d5b3;
+  --mark-outline: #6f4a14;
+  --mark-note: #d6e4de;
+  --mark-note-ink: #2b6560;
+}
+
+[data-color="benefit"] {
+  --mark: var(--mark-benefit);
+  --mark-ink: var(--mark-benefit-ink);
+}
+[data-color="reflection"] {
+  --mark: var(--mark-reflection);
+  --mark-ink: var(--mark-reflection-ink);
+}
+[data-color="question"] {
+  --mark: var(--mark-question);
+  --mark-ink: var(--mark-question-ink);
+}
+[data-color="review"] {
+  --mark: var(--mark-review);
+  --mark-ink: var(--mark-review-ink);
+}
+
+/* The text: a pointer over a segment says it can be picked, without underlining a page of tafsir. */
+.annotated {
+  border-radius: 0.5rem;
+}
+.annotated [data-segment] {
+  cursor: pointer;
+}
+.annotated:focus-visible {
+  outline-offset: 4px;
+}
+
+/* A highlight: a rounded box behind each of its lines, not one box around the paragraph. */
+.annotation {
+  padding-block: 2px;
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition:
+    background-color 0.2s ease-out,
+    outline-color 0.1s ease-out;
+}
+.annotation[data-color] {
+  background: var(--mark);
+}
+.annotation[data-selected] {
+  outline: 2px solid var(--mark-outline);
+  outline-offset: 0;
+}
+.annotation[data-selected]:not([data-color]) {
+  background: var(--mark-selected);
+}
+/* From the collection: the passage flashes twice, or holds a steady tint for a second when motion is reduced. */
+.annotation[data-flash=""] {
+  animation: annotation-flash 0.4s ease-in-out 2;
+}
+.annotation[data-flash="still"] {
+  box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--mark-outline) 40%, transparent) inset;
+}
+@keyframes annotation-flash {
+  50% {
+    box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--mark-outline) 40%, transparent) inset;
+  }
+}
+
+/* The reader's own note, after the passage: never a numbered footnote. 24px, a 48px target. */
+.annotation-note {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: var(--mark-note);
+  color: var(--mark-note-ink);
+}
+.annotation-note::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+.annotation-note svg {
+  width: 14px;
+  height: 14px;
+}
+
+/*
+ * The toolbar: a pill at the bottom, over the page (fixed) or inside the study sheet's dialog (absolute: the dialog is
+ * its box, and it stays put while the sheet scrolls).
+ */
+.annotation-toolbar,
+.annotation-undo {
+  position: fixed;
+  z-index: 40;
+  inset-inline: 0;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  margin-inline: auto;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  border-radius: 999px;
+  background: var(--bars);
+  color: var(--foreground);
+  box-shadow:
+    0 6px 12px -2px #0000002e,
+    0 3px 6px -3px #0000002e;
+  animation: annotation-in 0.3s var(--spatial);
+}
+.annotation-toolbar {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  padding-inline: 4px;
+}
+@keyframes annotation-in {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.92;
+  }
+}
+.annotation-tool {
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 44px;
+  width: 64px;
+  height: 56px;
+  border-radius: 999px;
+  color: var(--foreground);
+  transition: background-color 0.18s;
+}
+.annotation-tool:hover {
+  background: var(--accent);
+}
+.annotation-tool > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--primary);
+}
+.annotation-tool-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+/* A colour at rest: a circle of its highlight ringed in its marker; chosen: a squarer tile of the marker, checked. */
+.annotation-swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-block: -1px;
+  border-radius: 999px;
+  background: var(--mark);
+  box-shadow: inset 0 0 0 2px var(--mark-ink);
+  transition:
+    width 0.2s var(--spatial),
+    height 0.2s var(--spatial),
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.annotation-swatch[data-active] {
+  width: 28px;
+  height: 28px;
+  margin-block: -3px;
+  border-radius: 9px;
+  background: var(--mark-ink);
+  color: #fff;
+}
+.annotation-swatch svg {
+  width: 18px;
+  height: 18px;
+}
+.annotation-divider {
+  flex: none;
+  width: 1px;
+  height: 32px;
+  margin-inline: 2px;
+  background: var(--border);
+}
+/* A narrow window: the names go, the titles stay as tooltips. */
+@media (width < 320px) {
+  .annotation-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.annotation-undo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  padding-inline: 1.25rem 0.25rem;
+  background: var(--foreground);
+  color: var(--background);
+}
+/* «تراجع»: the text button of a snackbar, in the light tint that reads on its inverted surface. */
+.annotation-undo button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  color: var(--mark-tonal);
+  font-weight: 600;
+}
+.annotation-undo button:hover {
+  background: color-mix(in srgb, var(--background) 12%, transparent);
+}
+/* Inside the study sheet the dialog is the toolbar's box: it stays put while the sheet scrolls. */
+dialog > .annotation-toolbar,
+dialog > .annotation-undo {
+  position: absolute;
+}
+
+/* The sheets: the passage on its highlight, the quotation's preview card, «نسخ» tonal beside «مشاركة». */
+.annotation-passage {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  background: var(--mark, var(--mark-selected));
+  font-family: var(--font-naskh);
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+.annotation-quote-card {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  font-size: 1.125rem;
+  line-height: 1.9;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.annotation-copy {
+  flex: 1;
+  min-height: 3.5rem;
+  border-radius: 999px;
+  background: var(--mark-tonal);
+  color: var(--mark-tonal-ink);
+  font-weight: 500;
+  transition: filter 0.18s;
+}
+.annotation-copy:hover {
+  filter: brightness(0.96);
+}
+
+/* «التظليلات» (navigation/highlights.tsx): the colour chips, then a card per annotation. */
+.annotation-chip {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2rem;
+  margin-block: 0.5rem;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.18s;
+}
+/* A 48px target around the 32px chip. */
+.annotation-chip::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem 0;
+}
+.annotation-chip:hover {
+  background: var(--accent);
+}
+.annotation-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--mark-tonal);
+  color: var(--mark-tonal-ink);
+}
+.annotation-row {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 1rem;
+  background: var(--card);
+}
+.annotation-row-open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  text-align: start;
+  transition: background-color 0.18s;
+}
+.annotation-row-open:hover {
+  background: var(--accent);
+}
+.annotation-row-quote {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  line-height: 1.9;
+}
+.annotation-row-quote:not([data-plain]) > span {
+  padding-block: 2px;
+  border-radius: 6px;
+  background: var(--mark);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* While the toolbar shows, the text can scroll its last lines clear of it. */
+body:has(> .annotation-toolbar) .reader-text {
+  padding-block-end: calc(var(--reader-foot) + 6rem);
+}
+dialog:has(> .annotation-toolbar) > .overflow-y-auto {
+  padding-block-end: 6rem;
+}
+/* Beside the mushaf page the tafsir has the left half: the toolbar is centred over it, not over the spine. */
+body:has([data-panes]) > :is(.annotation-toolbar, .annotation-undo) {
+  inset-inline: 50% 0;
+}
