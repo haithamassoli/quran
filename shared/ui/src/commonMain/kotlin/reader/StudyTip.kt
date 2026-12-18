@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -102,3 +105,25 @@ internal class StudyTipState(
 
 /** Between the tip and the top bar, and the sides of the window. */
 private val TipGap = 12.dp
+
+/**
+ * The menus and dialogs the top bar opens over the page (the mode menu, the key of the tajweed colours). They are
+ * the bar's own state, out of the reader's sight, so each says here while it is open: the study tip stands where the
+ * mode menu drops and must give way to them.
+ */
+internal class ReaderPopups {
+    private var open by mutableIntStateOf(0)
+
+    val any: Boolean get() = open > 0
+
+    /** Counts this popup as open while [open] holds. */
+    @Composable
+    fun Track(open: Boolean) {
+        if (open) {
+            DisposableEffect(Unit) {
+                this@ReaderPopups.open++
+                onDispose { this@ReaderPopups.open-- }
+            }
+        }
+    }
+}

@@ -116,6 +116,7 @@ private fun Reader(
     val scope = rememberCoroutineScope()
     val search = openSearch(panels.searching)
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
+    val popups = remember { ReaderPopups() }
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -181,6 +182,7 @@ private fun Reader(
                     volumeButtons =
                         viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.playing,
                     obscured = overlays.obscured,
+                    popups = popups,
                     session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
                     actions =
                         ReaderActions(
@@ -218,7 +220,7 @@ private fun Reader(
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
                 StudyTip(
-                    visible = studyTipShown(studyTip, mode, overlays.obscured, scrolling = scroll.active),
+                    visible = studyTipShown(studyTip, mode, overlays.obscured || popups.any, scrolling = scroll.active),
                     barsVisible = barsVisible,
                     onClose = viewModel.studyTip::close,
                 )

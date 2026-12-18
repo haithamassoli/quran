@@ -133,8 +133,10 @@ internal fun ModeTitle(
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
     onOpenMenu: () -> Unit,
+    popups: ReaderPopups,
 ) {
     var open by remember { mutableStateOf(false) }
+    popups.Track(open)
     val tint = MaterialTheme.colorScheme.onPrimaryContainer
     val rotation by animateFloatAsState(if (open) -DOWN else DOWN, MaterialTheme.motionScheme.fastSpatialSpec())
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -170,7 +172,7 @@ internal fun ModeTitle(
                 if (choice != mode) select(choice)
             }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu, popups)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
     }
 }
@@ -186,8 +188,10 @@ internal fun ModeRailButton(
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
     onOpenMenu: () -> Unit,
+    popups: ReaderPopups,
 ) {
     var open by remember { mutableStateOf(false) }
+    popups.Track(open)
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(mode.label)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -213,7 +217,7 @@ internal fun ModeRailButton(
                 if (choice != mode) select(choice)
             }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu)
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu, popups)
         if (mode == ReaderMode.TAFSIR) {
             val picker = stringResource(Res.string.study_tafsir_picker_title)
             LabelledOnLongPress(picker) {
