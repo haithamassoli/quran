@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,9 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What the ayah sheet shows besides its fixed rows. Loaded parts stay `null` until they arrive (or on failure). */
 internal data class AyahActionsUiState(
@@ -81,8 +84,9 @@ internal class AyahActionsViewModel(
     /**
      * Places the bookmark [id] on this ayah or tafsir, or takes it off when it marks it already, then calls [onDone].
      * A bookmark on the ayah moves to its tafsir, and the other way round.
-     * The sheet closes in [onDone], which clears this view model: it must not be called before the write is done,
-     * or closing the sheet would cancel it.
+     * The sheet closes in [onDone], which clears this view model. The write itself is not cancelled when that happens
+     * earlier (only [onDone] is skipped): the word study panel keeps one of these per ayah it shows, and a reader who
+     * sets the bookmark and at once steps to the next ayah clears it mid-write.
      */
     fun toggleBookmark(
         id: Long,
@@ -123,8 +127,9 @@ internal class AyahActionsViewModel(
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch {
-            attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } }
-            onDone()
+            withContext(NonCancellable) { attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } } }
+            // A cleared view model's sheet is gone already, or shows another ayah: nothing is left to close.
+            if (isActive) onDone()
         }
     }
 }

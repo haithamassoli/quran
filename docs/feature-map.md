@@ -380,7 +380,13 @@ progress ring and Arabic percentage show determinate progress.
   ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». It always opens on «الكلمة»; the tabs picked last
-  inside each segment are kept until the app closes. Word audio («استماع إلى الكلمة») needs the network.
+  inside each segment are kept until the app closes. Word audio («استماع إلى الكلمة») needs the network. In
+  «الكلمة» and «الآية» a bar under the segments names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
+  bookmark used last, in its colour: outlined, or filled on its swatch with a rounder-square shape once it marks the
+  ayah; a tap places it there or takes it off, and the panel stays open) and «خيارات الآية», which turns the sheet
+  into the ayah sheet's actions with a back arrow («مشاركة» goes one page further). The arrow, or the system back,
+  returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
+  plain caption.
 - **Tafsir screen.** Ayah sheet › «تفسير الآية». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
   note dialog titled «المختصر في التفسير · البقرة: ٦٧»), the bookmark (a sheet of every bookmark; once placed it is

@@ -2,8 +2,10 @@ package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ButtonDefaults
@@ -15,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,9 +30,11 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.ui.bookmarks.lastUsed
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -38,8 +43,11 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
+import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsUiState
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
 import com.haithamassoli.aywabayan.ui.study.actions.TafsirActionsContent
+import com.haithamassoli.aywabayan.ui.study.panel.PANEL_HEIGHT_FRACTION
+import com.haithamassoli.aywabayan.ui.study.panel.PanelAyahActions
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
@@ -70,7 +78,7 @@ import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
- * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧» with the share
+ * Modal bottom sheet shown on a tap or long-press of an ayah's number, in the Ayah app style: title «البقرة: ٦٧» with the share
  * action, the bookmark card (الفواصل), and the «تفسير الآية» card opening [onOpenTafsir].
  * The share action turns the sheet into the share page ([AyahSharePage]), with a back arrow to these actions.
  * Placing or removing a bookmark closes the sheet, so the reader sees the ayah take the bookmark's colour.
@@ -88,37 +96,65 @@ fun AyahActionsSheet(
     val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shareText = rememberTextSharer()
-    val copy = rememberCopier()
-    val copied = stringResource(Res.string.study_copied_ayah)
     var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
-    StudySheet(onDismiss = onDismiss) {
+    StudySheet(onDismiss = onDismiss, onBack = if (sharing) ({ sharing = false }) else null) {
         if (sharing) {
             AyahSharePage(ayah = ayah, owner = owner, shareText = shareText, onBack = { sharing = false })
             return@StudySheet
         }
-        AyahActionsContent(
+        AyahActionsBody(
+            ayah = ayah,
             state = state,
-            onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
-            onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
+            viewModel = viewModel,
+            onDismiss = onDismiss,
+            onOpenTafsir = onOpenTafsir,
+            onListen = onListen,
             onShare = { sharing = true },
-            onCopy = {
-                state.ayahText?.let { copy(ayahCopyText(ayah, it), copied) }
-                // The message shows over the page, which the sheet would hide.
-                onDismiss()
-            },
-            onListen =
-                onListen?.let { listen ->
-                    {
-                        onDismiss()
-                        listen(ayah)
-                    }
-                },
-            onOpenLibrary = {
-                onDismiss()
-                onOpenTafsir(ayah)
-            },
         )
     }
+}
+
+/**
+ * [AyahActionsContent] wired to [viewModel], for the ayah sheet and for the word study panel that opens the same
+ * actions. Placing a bookmark, copying, listening and opening the tafsir close the sheet: the reader then sees the
+ * ayah take the bookmark's colour, the copy's message over the page, the recitation or the tafsir screen.
+ */
+@Composable
+private fun AyahActionsBody(
+    ayah: AyahKey,
+    state: AyahActionsUiState,
+    viewModel: AyahActionsViewModel,
+    onDismiss: () -> Unit,
+    onOpenTafsir: (AyahKey) -> Unit,
+    onListen: ((AyahKey) -> Unit)?,
+    onShare: () -> Unit,
+    onBack: (() -> Unit)? = null,
+) {
+    val copy = rememberCopier()
+    val copied = stringResource(Res.string.study_copied_ayah)
+    AyahActionsContent(
+        state = state,
+        onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
+        onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
+        onShare = onShare,
+        onCopy = {
+            state.ayahText?.let { copy(ayahCopyText(ayah, it), copied) }
+            // The message shows over the page, which the sheet would hide.
+            onDismiss()
+        },
+        onListen =
+            onListen?.let { listen ->
+                {
+                    onDismiss()
+                    listen(ayah)
+                }
+            },
+        onOpenLibrary = {
+            onDismiss()
+            onOpenTafsir(ayah)
+        },
+        onBack = onBack,
+    )
 }
 
 /**
@@ -159,12 +195,23 @@ internal fun TafsirActionsSheet(
 /**
  * Modal bottom sheet shown on long-press of a word: the study panel (الكلمة، الآية، الصفحة، علوم السورة) opened
  * on [word], which lies on [page]. The word's audio stops when the sheet closes.
+ *
+ * The panel reaches the ayah it shows without leaving the sheet: its bar places the bookmark used last in one tap,
+ * and «خيارات الآية» turns the sheet into the actions a long press on the ayah's number opens ([AyahActionsContent]),
+ * then the share page, each with a back arrow (and the system back) to the page before. The panel keeps its
+ * segment, tab and scroll position meanwhile. The actions follow the ayah the panel shows, which the arrows move:
+ * they have a view model per ayah, in an owner of that ayah, so the share page's range belongs to it too.
+ *
+ * @param onOpenTafsir «تفسير الآية» of the actions; the sheet closes first.
+ * @param onListen «استمع من هنا»; null while memorizing, whose page must not turn with a recitation.
  */
 @Composable
 fun StudyPanelSheet(
     word: WordRef,
     page: Int,
     onDismiss: () -> Unit,
+    onOpenTafsir: (AyahKey) -> Unit,
+    onListen: ((AyahKey) -> Unit)? = null,
 ) {
     val start = StudyFocus(word, page)
     val viewModel =
@@ -177,9 +224,102 @@ fun StudyPanelSheet(
     val listening = koinInject<ListeningController>()
     val speaking = playback == PlaybackState.LOADING || playback == PlaybackState.PLAYING
     LaunchedEffect(speaking) { if (speaking) listening.pause() }
-    StudySheet(onDismiss = onDismiss) {
-        StudyPanelContent(state = state, playback = playback, actions = viewModel, onClose = onDismiss)
+
+    val ayah = state.focus.ayah
+    val actionsOwner = rememberSheetViewModelStoreOwner(ayah)
+    val ayahActions =
+        koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = actionsOwner) { parametersOf(ayah, null) }
+    val actionsState by ayahActions.state.collectAsStateWithLifecycle()
+    var shown by rememberSaveable { mutableStateOf(PanelPage.STUDY) }
+    // The word's audio belongs to the panel: it stops when the reader turns to the ayah's actions.
+    LaunchedEffect(shown) { if (shown != PanelPage.STUDY) viewModel.stopWord() }
+
+    StudySheet(
+        onDismiss = onDismiss,
+        onBack =
+            when (shown) {
+                PanelPage.STUDY -> null
+                PanelPage.ACTIONS -> ({ shown = PanelPage.STUDY })
+                PanelPage.SHARE -> ({ shown = PanelPage.ACTIONS })
+            },
+    ) {
+        val panel = rememberSaveableStateHolder()
+        when (shown) {
+            PanelPage.STUDY -> {
+                // Keeps the panel's scroll positions while the actions are shown in its place.
+                panel.SaveableStateProvider(PanelPage.STUDY) {
+                    StudyPanelContent(
+                        state = state,
+                        playback = playback,
+                        actions = viewModel,
+                        onClose = onDismiss,
+                        ayahActions =
+                            rememberPanelAyahActions(ayah, actionsState, ayahActions) { shown = PanelPage.ACTIONS },
+                    )
+                }
+            }
+
+            PanelPage.ACTIONS -> {
+                // As tall as the panel, so the sheet does not jump when the reader goes in and out.
+                Column(Modifier.fillMaxHeight(PANEL_HEIGHT_FRACTION).fadesInOn(shown)) {
+                    AyahActionsBody(
+                        ayah = ayah,
+                        state = actionsState,
+                        viewModel = ayahActions,
+                        onDismiss = onDismiss,
+                        onOpenTafsir = onOpenTafsir,
+                        onListen = onListen,
+                        onShare = { shown = PanelPage.SHARE },
+                        onBack = { shown = PanelPage.STUDY },
+                    )
+                }
+            }
+
+            PanelPage.SHARE -> {
+                Column(Modifier.fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
+                    AyahSharePage(
+                        ayah = ayah,
+                        owner = actionsOwner,
+                        shareText = rememberTextSharer(),
+                        onBack = { shown = PanelPage.ACTIONS },
+                    )
+                }
+            }
+        }
     }
+}
+
+/** Where the word study sheet is: the panel, the actions of the ayah it shows, or that ayah's share page. */
+private enum class PanelPage { STUDY, ACTIONS, SHARE }
+
+/**
+ * The panel bar's bookmark and way into the actions of [ayah].
+ *
+ * The bar offers one bookmark for the whole panel: the one used last when it opened. Asking again after each tap
+ * would swap it: taking the yellow bookmark off this ayah makes another one the last placed, and a second tap would
+ * move that one here instead of putting the yellow one back. While the next ayah's bookmarks load, the last list
+ * known shows (the bookmarks do not depend on the ayah) but the button waits, as it could not tell on from off.
+ */
+@Composable
+private fun rememberPanelAyahActions(
+    ayah: AyahKey,
+    state: AyahActionsUiState,
+    viewModel: AyahActionsViewModel,
+    onOpen: () -> Unit,
+): PanelAyahActions {
+    var known by remember { mutableStateOf(state.bookmarks) }
+    state.bookmarks?.let { known = it }
+    var pinned by rememberSaveable { mutableStateOf<Long?>(null) }
+    val bookmarks = known
+    val quick = bookmarks?.let { list -> list.firstOrNull { it.id == pinned } ?: list.lastUsed() }
+    LaunchedEffect(quick?.id) { if (pinned == null) pinned = quick?.id }
+    val ready = state.bookmarks != null
+    return PanelAyahActions(
+        bookmark = quick,
+        bookmarked = quick?.placed?.marks(ayah, null) == true,
+        onToggleBookmark = { if (ready && quick != null) viewModel.toggleBookmark(quick.id, onDone = {}) },
+        onOpen = onOpen,
+    )
 }
 
 /**

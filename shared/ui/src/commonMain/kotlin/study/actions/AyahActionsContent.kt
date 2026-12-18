@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
@@ -70,6 +73,9 @@ import org.jetbrains.compose.resources.stringResource
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
  * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
  * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
+ *
+ * @param onBack back to the word study panel, when the actions were opened from it; the list of every bookmark
+ *   goes back to these actions first.
  */
 @Composable
 internal fun AyahActionsContent(
@@ -80,12 +86,19 @@ internal fun AyahActionsContent(
     onCopy: () -> Unit,
     onListen: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
     var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
+    // The system back gesture follows the arrow: out of the list first, then back to the word.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = allBookmarks,
+        onBackCompleted = { allBookmarks = false },
+    )
     AyahActionsHeader(
         title = state.ayah.arabicReference(),
-        onBack = if (allBookmarks) ({ allBookmarks = false }) else null,
+        onBack = if (allBookmarks) ({ allBookmarks = false }) else onBack,
     ) {
         // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
         if (state.ayahText != null) {

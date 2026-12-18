@@ -1,5 +1,9 @@
 package com.haithamassoli.aywabayan.ui.study.actions
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor.BLUE
@@ -14,6 +18,8 @@ import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.Y
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -77,6 +83,28 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             assertEquals(mapOf(GREEN_ID to ayah), bookmarks.placed)
             assertEquals(1, done)
+        }
+
+    @Test
+    fun aBookmarkWriteOutlivesItsViewModel() =
+        runTest {
+            // The word panel clears the actions of an ayah as soon as the reader steps to the next one.
+            val bookmarks = FakeBookmarkRepository().apply { gate = CompletableDeferred() }
+            val store = ViewModelStore()
+            val viewModel =
+                ViewModelProvider.create(
+                    store,
+                    viewModelFactory { initializer { viewModel(bookmarks = bookmarks) } },
+                )[AyahActionsViewModel::class]
+            var done = 0
+
+            viewModel.toggleBookmark(GREEN_ID) { done++ }
+            store.clear()
+            bookmarks.gate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(mapOf(GREEN_ID to ayah), bookmarks.placed)
+            assertEquals(0, done)
         }
 
     @Test

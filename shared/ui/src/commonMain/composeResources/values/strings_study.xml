@@ -144,6 +144,8 @@
     <string name="study_tafsir_mode_title_more">%1$s +%2$s</string>
     <string name="study_tafsir_mode_none_chosen">لم تختر أي تفسير بعد.</string>
     <string name="study_tafsir_mode_ayah_actions">خيارات الآية</string>
+    <string name="study_quick_bookmark_place">وضع %1$s على هذه الآية</string>
+    <string name="study_quick_bookmark_remove">إزالة %1$s من هذه الآية</string>
     <string name="study_tafsir_mode_no_text">لا يوجد تفسير لهذه الآية في التفاسير المختارة.</string>
     <string name="study_tafsir_mode_page_failed">تعذّرت قراءة هذه الصفحة.</string>
     <string name="study_tafsir_mode_surah">سورة %1$s</string>

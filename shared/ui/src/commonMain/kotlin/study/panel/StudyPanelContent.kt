@@ -82,7 +82,9 @@ internal interface StudyPanelActions {
 /**
  * The body of [StudyPanelSheet], the Surah app's study panel in the Ayah design system: a segmented control
  * (الكلمة، الآية، الصفحة، علوم السورة), a caption naming what is studied, the segment's tabs, the scrolling text of
- * the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah.
+ * the selected tab, and a toolbar that steps to the previous or next word, ayah, page or surah. In الكلمة and الآية
+ * the caption is the ayah's bar ([PanelAyahBar]) when [ayahActions] are given; the page and the surah have no single
+ * ayah to act on, so they keep the plain caption.
  *
  * The panel keeps a fixed height, so switching tabs does not resize the sheet.
  */
@@ -92,6 +94,7 @@ internal fun ColumnScope.StudyPanelContent(
     playback: PlaybackState,
     actions: StudyPanelActions,
     onClose: () -> Unit,
+    ayahActions: PanelAyahActions? = null,
 ) {
     Column(Modifier.fillMaxWidth().fillMaxHeight(PANEL_HEIGHT_FRACTION)) {
         Spacer(Modifier.height(16.dp))
@@ -101,13 +104,18 @@ internal fun ColumnScope.StudyPanelContent(
             selectedIndex = state.segment.ordinal,
             onSelect = { actions.selectSegment(StudySegment.entries[it]) },
         )
-        Text(
-            text = caption(state),
-            fontSize = 14.sp,
-            color = AyWaBayanThemeTokens.colors.tint,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
-        )
+        val aboutTheAyah = state.segment == StudySegment.WORD || state.segment == StudySegment.AYAH
+        if (aboutTheAyah && ayahActions != null) {
+            PanelAyahBar(state.focus.ayah, ayahActions, Modifier.padding(top = 8.dp))
+        } else {
+            Text(
+                text = caption(state),
+                fontSize = 14.sp,
+                color = AyWaBayanThemeTokens.colors.tint,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp, start = 16.dp, end = 16.dp),
+            )
+        }
         Box(Modifier.weight(1f).fillMaxWidth().fadesInOn(state.segment)) {
             when (state.segment) {
                 StudySegment.WORD -> WordSegment(state.word, playback, actions)
@@ -268,5 +276,8 @@ private val StudySegment.title: StringResource
             StudySegment.SURAH -> Res.string.study_segment_surah
         }
 
-/** Most of the screen: tall enough for long texts, short enough to show it is a sheet over the page. */
-private const val PANEL_HEIGHT_FRACTION = 0.9f
+/**
+ * Most of the screen: tall enough for long texts, short enough to show it is a sheet over the page. The ayah's
+ * actions and share page take the same height when the panel opens them, so the sheet does not jump.
+ */
+internal const val PANEL_HEIGHT_FRACTION = 0.9f

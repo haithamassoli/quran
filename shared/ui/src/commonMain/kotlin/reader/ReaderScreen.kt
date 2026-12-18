@@ -259,7 +259,16 @@ private fun SelectionSheet(
         null -> {}
 
         is PageHit.Word -> {
-            StudyPanelSheet(word = hit.word, page = selection.page, onDismiss = dismiss)
+            StudyPanelSheet(
+                word = hit.word,
+                page = selection.page,
+                onDismiss = dismiss,
+                onOpenTafsir = { key ->
+                    dismiss()
+                    onOpenTafsir(key)
+                },
+                onListen = onListen,
+            )
         }
 
         is PageHit.Ayah -> {

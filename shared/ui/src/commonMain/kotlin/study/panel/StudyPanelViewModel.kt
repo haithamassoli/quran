@@ -89,6 +89,9 @@ internal class StudyPanelViewModel(
         player.toggle(word.value.study.audioUrl)
     }
 
+    /** Stops the word's recitation, if it plays: the panel's sheet has turned to something else. */
+    fun stopWord() = stopPlayback()
+
     /** Steps back by one unit of the open segment: word, ayah, page or surah. */
     override fun goBack() = step(forward = false)
 
