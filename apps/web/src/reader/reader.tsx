@@ -192,6 +192,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   });
   const [overlay, setOverlay] = useState<Overlay | undefined>(tour ? "tour" : undefined);
   const [auto, setAuto] = useState<Auto>(null);
+  const [modeMenu, setModeMenu] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
   // and the dock show the same one, and it goes on while either closes.
   const [player, setPlayer] = useState<Player>();
@@ -450,11 +451,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     open({ type: "study", ayah, word, source });
   /**
    * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
-   * with nothing over it. Closing it, or doing what it says, sends it away for good.
+   * with nothing over it, the menu of the modes included. Closing it, or doing what it says, sends it away for good.
    */
   const studyTip = useTip(
     "reader-tip-study",
-    (mode === "reading" || mode === "tajweed") && !overlay && !error && !auto,
+    (mode === "reading" || mode === "tajweed") && !overlay && !modeMenu && !error && !auto,
   );
   const coarse = useCoarsePointer();
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
@@ -516,6 +517,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onChoose={choose}
       onTajweedKey={() => open("tajweed-key")}
       onPickTafsir={() => open("picker")}
+      onMenu={setModeMenu}
     />
   );
   const speed = prefs.autoSpeed;

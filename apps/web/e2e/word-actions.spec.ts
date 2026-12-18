@@ -390,6 +390,13 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
+  // Nor over the menu of the modes.
+  await button(page, "وضع القراءة").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(tip).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(tip).toBeVisible();
   await button(tip, "إغلاق التلميح").click();
   await expect(tip).toHaveCount(0);
   expect(await stored(page, "reader-tip-study")).toBe("1");

@@ -161,6 +161,7 @@ export function ModeButton({
   onChoose,
   onTajweedKey,
   onPickTafsir,
+  onMenu,
 }: {
   mode: Mode;
   rail?: boolean;
@@ -169,12 +170,14 @@ export function ModeButton({
   onChoose: (mode: Mode) => void;
   onTajweedKey: () => void;
   onPickTafsir: () => void;
+  /** Whether the menu of the modes is open: the reader keeps its tip out of the way meanwhile. */
+  onMenu?: (open: boolean) => void;
 }) {
   const t = useTranslations("Reader");
   const name = t(mode);
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => onMenu?.(open)}>
         <DropdownMenuTrigger
           aria-label={name}
           title={name}
