@@ -321,7 +321,7 @@ jobs:
         run: ./gradlew detekt
 
       # The unit tests that run on Linux. "./gradlew check" would add the
-      # iOS-simulator tests, which need macOS and run in the ios job.
+      # iOS-simulator tests, which need macOS and run in the ios-kotlin job.
       #   jvmTest             JVM target (shared/core, shared/data)
       #   jsTest              Kotlin/JS target on Node.js (shared/core)
       #   testAndroidHostTest Android host tests of the
@@ -368,10 +368,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  ios:
-    name: iOS
+  # The shared Kotlin tests on the iOS simulator. The longest job of the
+  # workflow (compiling and linking the test binaries of three modules), so
+  # it runs next to the app build (the ios job) instead of before it, and only
+  # when Kotlin code or the build changed: a Swift-only change cannot change
+  # its result.
+  ios-kotlin:
+    name: iOS (Kotlin tests)
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    if: needs.changes.outputs.ios == 'true' && needs.changes.outputs.kotlin == 'true'
     # Xcode 27 is only on the "xcode-27" image (macOS 27, arm64). "macos-latest"
     # is macOS 26 and has Xcode 26.x only. See the image table in
     # https://github.com/actions/runner-images and images/macos/xcode-27-arm64-Readme.md.
@@ -403,7 +408,8 @@ jobs:
 
       # The Kotlin/Native compiler, its LLVM toolchain and the precompiled
       # platform libraries live in ~/.konan, outside the Gradle user home, so
-      # setup-gradle does not cache them. Restored everywhere, saved on main only.
+      # setup-gradle does not cache them. Restored everywhere, saved on main
+      # only, by this job (the ios job restores the same entry).
       - name: Restore Kotlin/Native cache
         id: konan
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -415,6 +421,62 @@ jobs:
       # (shared/core, shared/data, shared/ui).
       - name: Unit tests (iOS simulator)
         run: ./gradlew iosSimulatorArm64Test --continue
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-test-reports
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Save Kotlin/Native cache
+        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+
+  # The iOS app: its build, which compiles the Kotlin framework too.
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    # See the ios-kotlin job for the image and the Xcode version.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      XCODE_VERSION: "27.2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # See the web job for the cache-provider and cache-read-only choices.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The entry the ios-kotlin job saves on main.
+      - name: Restore Kotlin/Native cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
       # The Xcode project's build phase calls
       # ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
@@ -444,30 +506,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Upload test reports
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-test-reports
-          path: |
-            **/build/reports/tests/
-            **/build/test-results/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Save Kotlin/Native cache
-        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: ${{ steps.konan.outputs.cache-primary-key }}
-
   # The one check to require in branch protection. It fails when any job above
   # failed or was cancelled; a job skipped by the path filters counts as fine.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, public-files, rtl, tools, swiftlint, workflows, web, kotlin, ios]
+    needs: [changes, public-files, rtl, tools, swiftlint, workflows, web, kotlin, ios-kotlin, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
