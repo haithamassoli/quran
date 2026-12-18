@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.ui.app.AppViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -68,76 +69,25 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
             viewModel.topicSections.test { assertTrue(expectMostRecentItem()) }
         }
 
+    // One case per opt-in switch: a setter wired to another setting fails its own row.
     @Test
-    fun blackBackgroundAndTopicSectionsAreOffByDefault() =
+    fun eachOptInSwitchStartsOffAndStoresBothWays() =
         runTest {
-            val viewModel = SettingsViewModel(FakeSettingsRepository(), logger)
+            for (switch in optInSwitches) {
+                val repository = FakeSettingsRepository()
+                val viewModel = SettingsViewModel(repository, logger)
 
-            viewModel.blackBackground.test { assertFalse(expectMostRecentItem()) }
-            viewModel.topicSections.test { assertFalse(expectMostRecentItem()) }
-        }
+                switch.state(viewModel).test(name = switch.name) {
+                    assertFalse(expectMostRecentItem(), switch.name)
 
-    @Test
-    fun togglingTheBlackBackgroundStoresIt() =
-        runTest {
-            val repository = FakeSettingsRepository()
-            val viewModel = SettingsViewModel(repository, logger)
+                    switch.set(viewModel, true)
+                    assertTrue(awaitItem(), switch.name)
+                    assertTrue(switch.stored(repository), switch.name)
 
-            viewModel.blackBackground.test {
-                assertFalse(expectMostRecentItem())
-
-                viewModel.setBlackBackground(true)
-                assertTrue(awaitItem())
-                assertTrue(repository.blackBackgroundState.value)
-
-                viewModel.setBlackBackground(false)
-                assertFalse(awaitItem())
-                assertFalse(repository.blackBackgroundState.value)
-            }
-        }
-
-    @Test
-    fun verticalScrollIsOptInAndCanBeTurnedOff() =
-        runTest {
-            val repository = FakeSettingsRepository()
-            val viewModel = SettingsViewModel(repository, logger)
-            viewModel.verticalScroll.test {
-                assertFalse(expectMostRecentItem())
-                viewModel.setVerticalScroll(true)
-                assertTrue(awaitItem())
-                assertTrue(repository.verticalScroll.value)
-                viewModel.setVerticalScroll(false)
-                assertFalse(awaitItem())
-            }
-        }
-
-    @Test
-    fun compactSpreadIsOptInAndCanBeTurnedOff() =
-        runTest {
-            val repository = FakeSettingsRepository()
-            val viewModel = SettingsViewModel(repository, logger)
-            viewModel.compactSpread.test {
-                assertFalse(expectMostRecentItem())
-                viewModel.setCompactSpread(true)
-                assertTrue(awaitItem())
-                assertTrue(repository.compactSpread.value)
-                viewModel.setCompactSpread(false)
-                assertFalse(awaitItem())
-            }
-        }
-
-    @Test
-    fun togglingTopicSectionsStoresIt() =
-        runTest {
-            val repository = FakeSettingsRepository()
-            val viewModel = SettingsViewModel(repository, logger)
-
-            viewModel.topicSections.test {
-                assertFalse(expectMostRecentItem())
-
-                viewModel.setTopicSections(true)
-                assertTrue(awaitItem())
-                assertTrue(repository.topicSectionsState.value)
+                    switch.set(viewModel, false)
+                    assertFalse(awaitItem(), switch.name)
+                    assertFalse(switch.stored(repository), switch.name)
+                }
             }
         }
 
@@ -154,4 +104,28 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
 
             assertTrue(appViewModel.blackBackground.value)
         }
+
+    /** A switch of the settings screen: what it shows, how it is set and what the repository then holds. */
+    private class Switch(
+        val name: String,
+        val state: (SettingsViewModel) -> StateFlow<Boolean>,
+        val set: (SettingsViewModel, Boolean) -> Unit,
+        val stored: (FakeSettingsRepository) -> Boolean,
+    )
+
+    private val optInSwitches =
+        listOf(
+            Switch("black background", { it.blackBackground }, { vm, on -> vm.setBlackBackground(on) }) {
+                it.blackBackgroundState.value
+            },
+            Switch("topic sections", { it.topicSections }, { vm, on -> vm.setTopicSections(on) }) {
+                it.topicSectionsState.value
+            },
+            Switch("vertical scroll", { it.verticalScroll }, { vm, on -> vm.setVerticalScroll(on) }) {
+                it.verticalScroll.value
+            },
+            Switch("compact spread", { it.compactSpread }, { vm, on -> vm.setCompactSpread(on) }) {
+                it.compactSpread.value
+            },
+        )
 }

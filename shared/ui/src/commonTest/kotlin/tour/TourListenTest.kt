@@ -5,17 +5,16 @@ import kotlin.test.assertEquals
 
 internal class TourListenTest {
     @Test
-    fun thePositionMovesByOneStep() {
-        assertEquals(0.5f, advancePosition(0.25f, 0.25f))
-    }
-
-    @Test
-    fun thePositionStartsOverAfterTheEnd() {
-        assertEquals(0f, advancePosition(0.9f, 1f / 7))
-    }
-
-    @Test
-    fun thePositionCanReachTheEnd() {
-        assertEquals(1f, advancePosition(0.75f, 0.25f))
+    fun thePositionMovesByOneStepReachesTheEndAndStartsOverPastIt() {
+        // progress, step, position after the tick
+        val ticks =
+            listOf(
+                Triple(0.25f, 0.25f, 0.5f),
+                Triple(0.75f, 0.25f, 1f),
+                Triple(0.9f, 1f / 7, 0f),
+            )
+        for ((progress, step, expected) in ticks) {
+            assertEquals(expected, advancePosition(progress, step), "$progress + $step")
+        }
     }
 }

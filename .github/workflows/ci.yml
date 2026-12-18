@@ -321,19 +321,19 @@ jobs:
         run: ./gradlew detekt
 
       # The unit tests that run on Linux. "./gradlew check" would add the
-      # iOS-simulator tests, which need macOS and run in the ios job.
-      #   jvmTest             JVM target (shared/core)
+      # iOS-simulator tests, which need macOS and run in the ios-kotlin job.
+      #   jvmTest             JVM target (shared/core, shared/data)
       #   jsTest              Kotlin/JS target on Node.js (shared/core)
       #   testAndroidHostTest Android host tests of the
       #                       com.android.kotlin.multiplatform.library modules
       #                       (withHostTest {} in build-logic)
-      # CI has no data pack: the
-      # real-pack tests of shared/data skip themselves and the debug APK
-      # reports the pack as missing.
-      # TODO(owner): confirm the Android host-test task name after the first run.
-      # A task name that no project has fails the build with "Task ... not found".
-      - name: Unit tests (JVM, JS, Android host)
-        run: ./gradlew jvmTest jsTest testAndroidHostTest --continue
+      #   testDebugUnitTest   apps/android/src/test: the application module is
+      #                       not a KMP library, so the tasks above miss it
+      # This job has no data pack: the real-pack tests of shared/data skip
+      # themselves (the real-pack job runs them) and the debug APK reports the
+      # pack as missing.
+      - name: Unit tests (JVM, JS, Android host, Android app)
+        run: ./gradlew jvmTest jsTest testAndroidHostTest :apps:android:testDebugUnitTest --continue
 
       - name: Build debug APK
         run: ./gradlew :apps:android:assembleDebug
@@ -369,10 +369,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  ios:
-    name: iOS
+  # The shared Kotlin tests on the iOS simulator. The longest job of the
+  # workflow (compiling and linking the test binaries of three modules), so
+  # it runs next to the app build (the ios job) instead of before it, and only
+  # when Kotlin code or the build changed: a Swift-only change cannot change
+  # its result.
+  ios-kotlin:
+    name: iOS (Kotlin tests)
     needs: changes
-    if: needs.changes.outputs.ios == 'true'
+    if: needs.changes.outputs.ios == 'true' && needs.changes.outputs.kotlin == 'true'
     # Xcode 27 is only on the "xcode-27" image (macOS 27, arm64). "macos-latest"
     # is macOS 26 and has Xcode 26.x only. See the image table in
     # https://github.com/actions/runner-images and images/macos/xcode-27-arm64-Readme.md.
@@ -404,7 +409,8 @@ jobs:
 
       # The Kotlin/Native compiler, its LLVM toolchain and the precompiled
       # platform libraries live in ~/.konan, outside the Gradle user home, so
-      # setup-gradle does not cache them. Restored everywhere, saved on main only.
+      # setup-gradle does not cache them. Restored everywhere, saved on main
+      # only, by this job (the ios job restores the same entry).
       - name: Restore Kotlin/Native cache
         id: konan
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -416,34 +422,6 @@ jobs:
       # (shared/core, shared/data, shared/ui).
       - name: Unit tests (iOS simulator)
         run: ./gradlew iosSimulatorArm64Test --continue
-
-      # The Xcode project's build phase calls
-      # ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
-      # ARCHS=arm64: a generic simulator destination builds every standard
-      # simulator architecture, which in Xcode 27 still includes x86_64, and the
-      # shared modules have no iosX64 target to link against.
-      # The raw log goes to a file because xcbeautify hides most of the output
-      # of the Gradle build phase.
-      - name: Build iOS app (simulator, unsigned)
-        run: |
-          set -o pipefail
-          xcodebuild \
-            -project apps/ios/iosApp.xcodeproj \
-            -scheme iosApp \
-            -configuration Debug \
-            -destination 'generic/platform=iOS Simulator' \
-            ARCHS=arm64 \
-            CODE_SIGNING_ALLOWED=NO \
-            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
-
-      - name: Upload xcodebuild log
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: xcodebuild-log
-          path: ${{ runner.temp }}/xcodebuild.log
-          if-no-files-found: ignore
-          retention-days: 14
 
       - name: Upload test reports
         if: failure()
@@ -463,12 +441,184 @@ jobs:
           path: ~/.konan
           key: ${{ steps.konan.outputs.cache-primary-key }}
 
+  # The iOS app: its build, which compiles the Kotlin framework too, and the
+  # unit tests of its Swift code.
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    # See the ios-kotlin job for the image and the Xcode version.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      XCODE_VERSION: "27.2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # See the web job for the cache-provider and cache-read-only choices.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # The entry the ios-kotlin job saves on main.
+      - name: Restore Kotlin/Native cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      # The Swift tests (iosAppTests) need a concrete simulator: the iPhone of
+      # the newest iOS runtime the image has one for.
+      - name: Pick a simulator
+        id: simulator
+        run: |
+          udid=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+              | {version: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)),
+                 iphone: (.value | map(select(.name | startswith("iPhone"))) | first)}
+              | select(.iphone != null)]
+            | sort_by(.version) | last | .iphone.udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error::No available iPhone simulator on this image"
+            exit 1
+          fi
+          xcrun simctl list devices | grep "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      # "test" builds the app, its widgets and the Swift tests once, then runs
+      # the tests. The Xcode project's build phase calls
+      # ./gradlew :shared:ui:embedAndSignAppleFrameworkForXcode.
+      # ARCHS=arm64: the shared modules have no x86_64 simulator target.
+      # The raw log goes to a file because xcbeautify hides most of the output
+      # of the Gradle build phase.
+      - name: Build iOS app and run the Swift tests (simulator, unsigned)
+        env:
+          SIMULATOR: ${{ steps.simulator.outputs.udid }}
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project apps/ios/iosApp.xcodeproj \
+            -scheme iosApp \
+            -configuration Debug \
+            -destination "id=$SIMULATOR" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            test 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | xcbeautify --renderer github-actions
+
+      - name: Upload xcodebuild log
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The real-pack tests of shared/data (RealPackTest) against the released data
+  # pack: every ayah, word, page and search index checked against the
+  # repositories, which the other jobs cannot do without a pack. Same trigger
+  # as the kotlin job, which it runs next to.
+  real-pack:
+    name: Real data pack
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The release that deploy-web.yml and android-release.yml use; change the
+      # three together.
+      PACK_RELEASE: data-2026-12-13
+      PACK_SHA256: daefc72b3be43bcadf93ebb0e64a9910c9edf507da2df4d0e9fba61b63443174
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # See the web job for the cache-provider and cache-read-only choices.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # 200 MB that never change for a release name, so kept in the cache
+      # instead of downloaded on every run. The checksum is verified either way.
+      - name: Restore the pack
+        id: pack
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pack.zip
+          key: quran-pack-${{ env.PACK_RELEASE }}
+
+      - name: Download the pack
+        if: steps.pack.outputs.cache-hit != 'true'
+        run: |
+          curl --fail --location --retry 3 -o pack.zip \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$PACK_RELEASE/quran-pack.zip"
+
+      - name: Verify and extract the pack
+        run: |
+          echo "$PACK_SHA256  pack.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/pack"
+          unzip -q pack.zip -d "$RUNNER_TEMP/pack"
+
+      # A pack named explicitly that is not there fails the tests instead of
+      # skipping them, so this cannot pass by testing nothing.
+      - name: Real-pack tests
+        run: ./gradlew :shared:data:jvmTest --tests '*.RealPackTest' "-Paywabayan.packDir=$RUNNER_TEMP/pack"
+
+      - name: Save the pack
+        if: github.ref == 'refs/heads/main' && steps.pack.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pack.zip
+          key: ${{ steps.pack.outputs.cache-primary-key }}
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-pack-test-reports
+          path: |
+            shared/data/build/reports/tests/
+            shared/data/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The one check to require in branch protection. It fails when any job above
   # failed or was cancelled; a job skipped by the path filters counts as fine.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, public-files, rtl, tools, swiftlint, workflows, web, kotlin, ios]
+    needs:
+      - changes
+      - public-files
+      - rtl
+      - tools
+      - swiftlint
+      - workflows
+      - web
+      - kotlin
+      - real-pack
+      - ios-kotlin
+      - ios
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

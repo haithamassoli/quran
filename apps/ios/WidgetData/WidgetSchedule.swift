@@ -27,7 +27,13 @@ struct WidgetDay: Codable, Equatable, Sendable {
 
     static func load() -> [Self] {
         guard let file, let data = try? Data(contentsOf: file) else { return [] }
-        return (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+        return decode(data)
+    }
+
+    /// A file this version cannot read counts as no days: the widgets ask the reader to open the app, which then
+    /// writes a new one. Apart from `load()` so the unit tests can read a file as the extension does.
+    static func decode(_ data: Data) -> [Self] {
+        (try? JSONDecoder().decode([Self].self, from: data)) ?? []
     }
 }
 

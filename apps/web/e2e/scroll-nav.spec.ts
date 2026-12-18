@@ -60,6 +60,8 @@ test("the automatic scroll moves by itself until the reader takes the page back"
 }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.addInitScript(() => localStorage.setItem("reader-autoSpeed", "3"));
+  // The scroll moves on animation frames: a fake clock lets the test run the frames that follow the pause.
+  await page.clock.install();
   await reader(page);
   await page.goto("/#page-10");
   await button(page, "التمرير التلقائي").click();
@@ -72,7 +74,8 @@ test("the automatic scroll moves by itself until the reader takes the page back"
   await page.mouse.wheel(0, 40);
   await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
   const paused = await scrolled(page);
-  await page.waitForTimeout(600);
+  // Every frame of the next 600 ms runs, about 23 px of scroll had it gone on.
+  await page.clock.runFor(600);
   expect(await scrolled(page)).toBe(paused);
   await button(page, "إنهاء التمرير التلقائي").click();
   await expect(button(page, "التمرير التلقائي")).toBeVisible();

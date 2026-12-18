@@ -1,0 +1,9 @@
+// A fixed sleep in an end-to-end test (Playwright's waitForTimeout) is slow when what it waits for comes sooner, and
+// flaky when it comes later on a busier machine. Before a check that something did not happen it is worse: a sleep
+// too short lets the check pass without proving anything. Wait for what the sleep stood for instead: a web-first
+// assertion or expect.poll on the settled state, a response or an event, or page.clock for what a timer drives.
+language js
+
+`$page.waitForTimeout($_)` as $sleep where {
+  register_diagnostic(span=$sleep, message="Wait for the state, response or event the sleep stands for, or drive timers with page.clock, instead of a fixed sleep.", severity="error")
+}

@@ -56,7 +56,7 @@ shared/data/                            Room 3 database, DataStore, Koin modules
 shared/ui/                              Compose Multiplatform UI for Android and iOS
 apps/android/                           Android application (Gradle project :apps:android)
 apps/benchmark/                         Android Macrobenchmarks of the app (Gradle project :apps:benchmark)
-apps/ios/                               iosApp.xcodeproj, scheme iosApp
+apps/ios/                               iosApp.xcodeproj, scheme iosApp; Swift unit tests in iosAppTests/
 apps/web/                               Next.js web app
 packages/ui/                            React components (shadcn) for the web app
 packages/typescript-config/             shared tsconfig files
@@ -196,7 +196,7 @@ python3 -I tools/quran-data/build_data.py     # writes build/quran-pack/quran-da
 
 Without a pack the apps still build, and then report the pack as missing.
 
-`-Paywabayan.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there.
+`-Paywabayan.packDir=<dir containing quran-data/>` points Gradle at a pack elsewhere, for example the one of the main checkout when building from a git worktree. It defaults to `build/quran-pack` and is used by the Android asset packing and by the `shared/data` JVM tests. The `QURAN_PACK_DIR` environment variable names the `quran-data` folder itself; it overrides the property for the `shared/data` JVM tests and the JVM app, not for the APK, and Xcode reads it too (from the environment or a build setting). The real-pack tests skip themselves when the default folder holds no pack, as in CI, and fail when a pack named with either setting is not there. The page-load timing on the pack is not among them: `:shared:data:jvmPackTiming` runs it by hand ([tools/perf/README.md](tools/perf/README.md)).
 
 #### Downloadable tafsirs
 
@@ -291,6 +291,17 @@ xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debu
 
 `ARCHS=arm64` is there because a generic simulator destination also asks for an x86_64 build, and the shared modules only have the `iosSimulatorArm64` target.
 
+The Swift code has unit tests in `apps/ios/iosAppTests` (Swift Testing), part of the scheme's test action. The test
+bundle has no host app and does not link `Shared`: it compiles the few app and widget files it tests itself, so those
+files must not import `Shared` (`ReminderAlert.swift` holds the Kotlin-free part of the reminders for that reason).
+To test another file, tick `iosAppTests` under Target Membership in Xcode's File inspector. The tests need a concrete
+simulator, by its UDID (a SimPilot lease) or by name:
+
+```sh
+xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination "id=<UDID>" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test -only-testing:iosAppTests
+```
+
 The Debug configuration is a separate app from the App Store one: bundle ID `com.haithamassoli.aywabayan.debug`
 (its widgets and App Group follow), the name «آي وبيان (تطوير)» and the orange icon `AppIcon-Debug`, all set in
 `apps/ios/Configuration/Config.xcconfig`. It keeps its own data and schedules its own reminders: turn them off in
@@ -311,7 +322,7 @@ Web (pnpm, run from the repository root):
 | `pnpm e2e` | Playwright end-to-end tests against the production build, on port 3100 or `PLAYWRIGHT_E2E_PORT` (to run next to another worktree) |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
-| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`) |
+| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows, each on one target (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`); `--full` runs what the CI jobs run, `--compact` prints only failures. See [docs/testing.md](docs/testing.md) |
 | `pnpm check:deps` | sherif: consistency of dependencies across the workspace |
 | `pnpm knip` | knip: unused files, exports and dependencies |
 
@@ -325,7 +336,7 @@ Kotlin (Gradle, run from the repository root):
 | `./gradlew lint` | Android Lint of the app and of the shared modules' Android and JVM sources; warnings fail too, except those in `lint-baseline.xml` |
 | `./gradlew detektBaseline` / `./gradlew updateLintBaseline` | Rewrite the baselines, after fixing old findings or to record the findings of a new check |
 | `./gradlew check` | All unit tests (JVM, Android host, JS, iOS simulator; the last one needs macOS), detekt and Android Lint |
-| `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
+| `./gradlew jvmTest jsTest testAndroidHostTest :apps:android:testDebugUnitTest` | The unit tests that run on any OS (the last task is the Android app's own, which the KMP tasks do not reach) |
 | `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only); `-Paywabayan.iosTestDevice=<UDID>` runs them on a simulator that is already booted (a SimPilot lease) instead of letting Gradle boot one |
 | `./gradlew :shared:ui:iosSimulatorArm64ReleaseTest` | The same tests with an optimised binary, for timings: see [tools/perf/README.md](tools/perf/README.md) |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
@@ -434,11 +445,13 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
 | `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
-| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
-| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
+| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, the Android app's unit tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
+| `real-pack` | Ubuntu | as `kotlin` | `RealPackTest` against the released data pack (`PACK_RELEASE`, cached, checksum verified) |
+| `ios-kotlin` | macOS with Xcode 27 | `shared`, Gradle setup | iOS simulator tests of the shared modules, next to the `ios` job |
+| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | unsigned simulator build and the Swift tests (`iosAppTests`) with `xcodebuild test` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
 
-CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves, and the apps they build report the pack as missing.
+Apart from the `real-pack` job, CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves there, and the apps they build report the pack as missing.
 
 A change to the workflow file runs every job. So does starting the workflow by hand.
 

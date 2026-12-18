@@ -296,11 +296,17 @@ test("the word's recording stops when the ayah actions open, also while it is st
   await page.addInitScript(() => {
     const Native = window.Audio;
     const players: HTMLAudioElement[] = [];
-    Object.assign(window, { players });
+    // Whether each player has its whole file: the moment one still asked to play would start.
+    const loaded: boolean[] = [];
+    Object.assign(window, { players, loaded });
     window.Audio = new Proxy(Native, {
       construct(target, args) {
         const audio = Reflect.construct(target, args);
-        players.push(audio);
+        const index = players.push(audio) - 1;
+        loaded[index] = false;
+        audio.addEventListener("canplaythrough", () => {
+          loaded[index] = true;
+        });
         return audio;
       },
     });
@@ -337,6 +343,8 @@ test("the word's recording stops when the ayah actions open, also while it is st
       const audio = (window as unknown as { players: HTMLAudioElement[] }).players[i];
       return audio ? !audio.paused : undefined;
     }, n);
+  const loaded = (n: number) =>
+    page.evaluate((i) => (window as unknown as { loaded: boolean[] }).loaded[i], n);
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
@@ -349,7 +357,8 @@ test("the word's recording stops when the ayah actions open, also while it is st
   await button(sheet, "خيارات الآية").click();
   await expect.poll(() => playing(0)).toBe(false);
   release();
-  await page.waitForTimeout(300);
+  // The file has arrived and the element could play it through, its handlers having run: it stays paused.
+  await expect.poll(() => loaded(0)).toBe(true);
   expect(await playing(0)).toBe(false);
   await back.click();
   await expect(sheet.getByRole("alert")).toHaveCount(0);
@@ -547,6 +556,8 @@ test.describe("the ayah number", () => {
 test("the study tip shows once on the page, with a mouse's words, until it is closed", async ({
   page,
 }) => {
+  // The tip waits 700 ms before it comes (tip.tsx): a fake clock lets the test run that wait after the reload.
+  await page.clock.install();
   await reader(page);
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
@@ -568,7 +579,7 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   expect(await stored(page, "reader-tip-study")).toBe("1");
   await page.reload();
   await expect(page.locator("[data-page='1']")).toBeVisible();
-  await page.waitForTimeout(1000);
+  await page.clock.runFor(1000);
   await expect(tip).toHaveCount(0);
 });
 
@@ -594,6 +605,7 @@ test("a closed study tip stays away when the browser cannot remember it", async 
       setItem.call(this, key, value);
     };
   });
+  await page.clock.install();
   await reader(page);
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
@@ -602,18 +614,22 @@ test("a closed study tip stays away when the browser cannot remember it", async 
   await button(page, "البحث").click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.waitForTimeout(1000);
+  // The page is bare again: past the 700 ms a tip not yet closed would wait before it comes back (tip.tsx).
+  await page.clock.runFor(1000);
   await expect(tip).toHaveCount(0);
 });
 
 test("the study tip goes for good once a word is studied from the page", async ({ page }) => {
+  await page.clock.install();
   await reader(page);
   await page.goto("/surah/1");
   await expect(page.getByRole("complementary", { name: "تلميح" })).toBeVisible();
   await openWord(page);
   expect(await stored(page, "reader-tip-study")).toBe("1");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // The page is bare again: past the 700 ms a tip not yet learned would wait before it comes back (tip.tsx).
+  await page.clock.runFor(1000);
   await expect(page.getByRole("complementary", { name: "تلميح" })).toHaveCount(0);
 });
 

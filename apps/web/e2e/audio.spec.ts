@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { watchRecitation } from "./watch-recitation";
 
 // The recitation in the mushaf with a reciter that has one file per surah, without a data pack or the network: a
 // synthetic surah of three ayahs on two pages, one silent surah file and its timings.
@@ -217,6 +218,7 @@ test("a recitation asked for just before the memorization never starts behind it
   page,
 }) => {
   const timings = await surahFile(page, [0, 800, 1600]);
+  const recitation = await watchRecitation(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#page-1");
   await expect(button(page, "استماع")).toBeVisible();
@@ -229,7 +231,9 @@ test("a recitation asked for just before the memorization never starts behind it
   await button(page, "وضع القراءة").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
   await expect(button(page, "قائمة الحفظ")).toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(2000);
+  // The player arrived, and the «استماع» that waited for it has been dropped.
+  await expect.poll(recitation.made, { timeout: 15_000 }).toBe(true);
+  expect(await recitation.started()).toBe(false);
   expect(timings).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
 });
@@ -317,6 +321,7 @@ test("the automatic scroll started while the player loads keeps the recitation f
   page,
 }) => {
   const timings = await surahFile(page, [0, 800, 1600]);
+  const recitation = await watchRecitation(page);
   const chunks = await holdChunks(page);
   await page.goto("/#page-1");
   // The scroll's own bar loads now, so only the player waits below.
@@ -329,7 +334,9 @@ test("the automatic scroll started while the player loads keeps the recitation f
   await button(page, "التمرير التلقائي").click();
   await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
   chunks.release();
-  await page.waitForTimeout(2000);
+  // The player arrived, and the «استماع» that waited for it has been dropped.
+  await expect.poll(recitation.made).toBe(true);
+  expect(await recitation.started()).toBe(false);
   expect(timings).toEqual([]);
   await expect(button(page, "إنهاء التلاوة")).toHaveCount(0);
   await expect(button(page, "إنهاء التمرير التلقائي")).toBeVisible();
