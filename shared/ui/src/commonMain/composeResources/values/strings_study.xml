@@ -2,8 +2,7 @@
 <resources>
     <!-- Ayah sheet -->
     <string name="study_share">مشاركة</string>
-    <string name="study_library">المكتبة</string>
-    <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
+    <string name="study_ayah_tafsir">تفسير الآية</string>
 
     <!-- Sharing ayahs -->
     <string name="share_as">مشاركة كـ</string>

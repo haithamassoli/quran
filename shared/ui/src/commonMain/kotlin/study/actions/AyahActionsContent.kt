@@ -49,9 +49,8 @@ import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
+import com.haithamassoli.aywabayan.ui.resources.study_ayah_tafsir
 import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
-import com.haithamassoli.aywabayan.ui.resources.study_library
-import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
 import com.haithamassoli.aywabayan.ui.resources.study_share
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copy
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
@@ -65,7 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, then the
- * library card.
+ * «تفسير الآية» card.
  *
  * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
@@ -264,7 +263,10 @@ private fun HeaderAction(
     }
 }
 
-/** «المكتبة» and, below it, the first lines of المختصر as a teaser for the tafsir screen. */
+/**
+ * «تفسير الآية» and, below it, the first lines of المختصر as a teaser for the tafsir screen. The row names where it
+ * leads: the word meanings its old subtitle promised are in the word study panel, not on that screen.
+ */
 @Composable
 private fun LibraryRows(
     preview: TafsirEntry?,
@@ -273,8 +275,7 @@ private fun LibraryRows(
     val colors = AyWaBayanThemeTokens.colors
     CardRow(
         icon = painterResource(Res.drawable.ic_study_library),
-        title = stringResource(Res.string.study_library),
-        subtitle = stringResource(Res.string.study_library_subtitle),
+        title = stringResource(Res.string.study_ayah_tafsir),
         onClick = onOpenLibrary,
     )
     if (preview == null) return

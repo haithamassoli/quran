@@ -71,7 +71,7 @@ import org.koin.dsl.module
 
 /**
  * Modal bottom sheet shown on long-press of an ayah, in the Ayah app style: title «البقرة: ٦٧» with the share
- * action, the bookmark card (الفواصل), and the «المكتبة — التفسير ومعاني الكلمات» card opening [onOpenTafsir].
+ * action, the bookmark card (الفواصل), and the «تفسير الآية» card opening [onOpenTafsir].
  * The share action turns the sheet into the share page ([AyahSharePage]), with a back arrow to these actions.
  * Placing or removing a bookmark closes the sheet, so the reader sees the ayah take the bookmark's colour.
  *
