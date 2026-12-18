@@ -2,8 +2,7 @@
 <resources>
     <!-- Ayah sheet -->
     <string name="study_share">مشاركة</string>
-    <string name="study_library">المكتبة</string>
-    <string name="study_library_subtitle">التفسير ومعاني الكلمات</string>
+    <string name="study_ayah_tafsir">تفسير الآية</string>
 
     <!-- Sharing ayahs -->
     <string name="share_as">مشاركة كـ</string>
@@ -48,6 +47,7 @@
     <string name="study_page_caption">الصفحة %1$s</string>
     <string name="study_surah_caption">سورة %1$s</string>
     <string name="study_back">السابق</string>
+    <string name="study_back_to_word">العودة إلى دراسة الكلمة</string>
     <string name="study_forward">التالي</string>
     <string name="study_close">إغلاق</string>
     <string name="study_unavailable">لا توجد بيانات هنا.</string>
@@ -145,6 +145,8 @@
     <string name="study_tafsir_mode_title_more">%1$s +%2$s</string>
     <string name="study_tafsir_mode_none_chosen">لم تختر أي تفسير بعد.</string>
     <string name="study_tafsir_mode_ayah_actions">خيارات الآية</string>
+    <string name="study_quick_bookmark_place">وضع %1$s على هذه الآية</string>
+    <string name="study_quick_bookmark_remove">إزالة %1$s من هذه الآية</string>
     <string name="study_tafsir_mode_no_text">لا يوجد تفسير لهذه الآية في التفاسير المختارة.</string>
     <string name="study_tafsir_mode_page_failed">تعذّرت قراءة هذه الصفحة.</string>
     <string name="study_tafsir_mode_surah">سورة %1$s</string>

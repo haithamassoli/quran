@@ -81,6 +81,12 @@ internal class FakeSettingsRepository(
         barsIntroduced.value = true
     }
 
+    override val studyTipSeen = MutableStateFlow(false)
+
+    override suspend fun markStudyTipSeen() {
+        studyTipSeen.value = true
+    }
+
     override val topicSections: Flow<Boolean> = topicSectionsState
 
     override suspend fun setTopicSections(enabled: Boolean) {

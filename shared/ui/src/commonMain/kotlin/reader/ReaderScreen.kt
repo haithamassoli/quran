@@ -51,7 +51,8 @@ import org.koin.dsl.module
  * the top/bottom bars toggled by a tap, the index drawer ([com.haithamassoli.aywabayan.ui.index.IndexDrawerContent])
  * opening from the right edge, the search ([ReaderSearch]) opening over the page from the top bar, and the study
  * sheets ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet],
- * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press.
+ * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press, the ayah actions also on a tap on
+ * an ayah number. A tip teaches both gestures once ([StudyTip]).
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
  * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`.
@@ -115,6 +116,7 @@ private fun Reader(
     val scope = rememberCoroutineScope()
     val search = openSearch(panels.searching)
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
+    val popups = remember { ReaderPopups() }
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -180,6 +182,7 @@ private fun Reader(
                     volumeButtons =
                         viewModel.volumeButtons.collectAsStateWithLifecycle().value && !listening.playing,
                     obscured = overlays.obscured,
+                    popups = popups,
                     session = sessions.controls(position.autoScroll, navigateToPage, onOpenListening),
                     actions =
                         ReaderActions(
@@ -214,6 +217,12 @@ private fun Reader(
                     },
                     endPractice = { panels.practicing = false },
                     navigateToPage,
+                )
+                val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
+                StudyTip(
+                    visible = studyTipShown(studyTip, mode, overlays.obscured || popups.any, scrolling = scroll.active),
+                    barsVisible = barsVisible,
+                    onClose = viewModel.studyTip::close,
                 )
             }
             SearchOverPage(search, close = { panels.searching = false }, openSearchHit)
@@ -259,7 +268,16 @@ private fun SelectionSheet(
         null -> {}
 
         is PageHit.Word -> {
-            StudyPanelSheet(word = hit.word, page = selection.page, onDismiss = dismiss)
+            StudyPanelSheet(
+                word = hit.word,
+                page = selection.page,
+                onDismiss = dismiss,
+                onOpenTafsir = { key ->
+                    dismiss()
+                    onOpenTafsir(key)
+                },
+                onListen = onListen,
+            )
         }
 
         is PageHit.Ayah -> {

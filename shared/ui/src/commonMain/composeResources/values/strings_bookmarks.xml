@@ -35,7 +35,7 @@
     <!-- Bookmarks tab of the index -->
     <string name="bookmarks_edit">تحرير</string>
     <string name="bookmarks_done">تم</string>
-    <string name="bookmarks_empty">اضغط مطولًا على آية ثم اختر فاصلًا ليظهر هنا.</string>
+    <string name="bookmarks_empty">المس رقم آية ثم اختر فاصلًا ليظهر هنا.</string>
 
     <!-- Recently read (آخر القراءات), in the bookmarks tab -->
     <string name="recent_title">آخر القراءات</string>

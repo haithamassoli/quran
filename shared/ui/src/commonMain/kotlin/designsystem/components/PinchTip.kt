@@ -39,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +70,36 @@ internal fun PinchTip(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ArrivingTip(visible, stringResource(Res.string.text_tip_body), onClose, modifier) { tint ->
+        PinchFingers(tint, Modifier.size(30.dp))
+    }
+}
+
+/**
+ * A tip like [PinchTip] for a gesture that does not move: the same card, arrival, departure, close button and polite
+ * announcement, with a still [icon] on the tonal circle and its own [body].
+ */
+@Composable
+internal fun GestureTip(
+    visible: Boolean,
+    body: String,
+    icon: Painter,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ArrivingTip(visible, body, onClose, modifier) { tint ->
+        Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp), tint = tint)
+    }
+}
+
+@Composable
+private fun ArrivingTip(
+    visible: Boolean,
+    body: String,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable (tint: Color) -> Unit,
+) {
     val shown = remember { MutableTransitionState(false) }
     LaunchedEffect(visible) {
         if (visible && !shown.currentState) delay(ARRIVAL_DELAY_MS)
@@ -87,12 +118,16 @@ internal fun PinchTip(
                 slideOutVertically(motion.fastSpatialSpec()) { -it / SLIDE_FRACTION } +
                 scaleOut(motion.fastSpatialSpec(), targetScale = 0.96f),
     ) {
-        TipCard(onClose)
+        TipCard(body, onClose, icon)
     }
 }
 
 @Composable
-private fun TipCard(onClose: () -> Unit) {
+private fun TipCard(
+    body: String,
+    onClose: () -> Unit,
+    icon: @Composable (tint: Color) -> Unit,
+) {
     val colors = AyWaBayanThemeTokens.colors
     val scheme = MaterialTheme.colorScheme
     Surface(
@@ -108,9 +143,7 @@ private fun TipCard(onClose: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Surface(shape = CircleShape, color = scheme.primaryContainer, modifier = Modifier.size(48.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    PinchFingers(scheme.onPrimaryContainer, Modifier.size(30.dp))
-                }
+                Box(contentAlignment = Alignment.Center) { icon(scheme.onPrimaryContainer) }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -119,7 +152,7 @@ private fun TipCard(onClose: () -> Unit) {
                     color = colors.text,
                 )
                 Text(
-                    text = stringResource(Res.string.text_tip_body),
+                    text = body,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.secondaryText,
                 )

@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, Download, Share2 } from "lucide-react";
+import { Check, Download, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
@@ -33,7 +33,7 @@ export interface SharePageProps {
   /** The reader's tafsirs, the bundled and the downloaded books, to send one with the ayahs. */
   tafsir: Tafsir;
   onClose: () => void;
-  /** The back arrow: the reader returns to the ayah's sheet. Without it the arrow is not shown. */
+  /** The back arrow and Escape: the reader returns to what the page was opened from. Without it no arrow is shown. */
   onBack?: () => void;
 }
 
@@ -273,19 +273,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
       title={s("page")}
       onClose={onClose}
       size={wide ? "wide" : "full"}
-      actions={
-        onBack && (
-          <button
-            type="button"
-            className="icon-btn order-first"
-            aria-label={s("back")}
-            title={s("back")}
-            onClick={onBack}
-          >
-            <ArrowLeft aria-hidden="true" className="rtl:rotate-180" />
-          </button>
-        )
-      }
+      back={onBack && { label: s("back"), onBack }}
     >
       <div className="share-page">
         <div className="share-body">

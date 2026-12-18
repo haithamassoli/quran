@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.core.study.WordStudy
 import com.haithamassoli.aywabayan.core.study.wordAudioUrl
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import kotlinx.coroutines.CompletableDeferred
 
 /** In-memory [StudyRepository]. With [failure] set, every call throws it, like a pack that cannot be read. */
 internal class FakeStudyRepository(
@@ -26,8 +27,13 @@ internal class FakeStudyRepository(
 ) : StudyRepository {
     override suspend fun word(ref: WordRef): WordStudy? = checked { words[ref] }
 
-    override suspend fun wordsOf(ayah: AyahKey): List<WordStudy> =
-        checked { words.values.filter { it.ref.ayah == ayah }.sortedBy { it.ref.word } }
+    /** While set, [wordsOf] waits for it: a step to the previous ayah still reading where it lands. */
+    var wordsGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun wordsOf(ayah: AyahKey): List<WordStudy> {
+        wordsGate?.await()
+        return checked { words.values.filter { it.ref.ayah == ayah }.sortedBy { it.ref.word } }
+    }
 
     override suspend fun surah(number: Int): SurahStudy? = checked { surahs[number] }
 

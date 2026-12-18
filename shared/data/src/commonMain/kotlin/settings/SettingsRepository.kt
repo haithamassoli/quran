@@ -53,6 +53,14 @@ interface ReaderNavigationSettings {
     val barsIntroduced: Flow<Boolean>
 
     suspend fun introduceBars()
+
+    /**
+     * The reader has closed the tip that teaches the word and ayah gestures of the page, or used one of them: it never
+     * shows again. Kept apart from [ReadingTextSettings.pinchTipsSeen], which teach another gesture.
+     */
+    val studyTipSeen: Flow<Boolean>
+
+    suspend fun markStudyTipSeen()
 }
 
 /** The reader's preferences, persisted on the device. */

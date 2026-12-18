@@ -6,6 +6,7 @@ import type { Ayah, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { Library, Retry } from "./library";
+import { type Segment, type StudyChoices, shownTab } from "./tabs";
 import { localDigits, present, readings } from "./text";
 
 const wordStats = [
@@ -78,9 +79,6 @@ function Statistics({ data, keys }: { data: Row; keys: typeof wordStats | typeof
   );
 }
 
-export const segments = ["word", "ayah", "page", "surah"] as const;
-export type Segment = (typeof segments)[number];
-
 interface PanelProps {
   page: ReaderPage;
   ayah: Ayah;
@@ -88,10 +86,13 @@ interface PanelProps {
   segment: Segment;
   tafsir: Tafsir;
   onManage: () => void;
+  /** The tabs chosen so far, which outlive the panel (tabs.ts). */
+  choices: StudyChoices;
+  onChoices: (choices: StudyChoices) => void;
 }
 
 function buildTabs(
-  { page, ayah, tafsir, onManage }: PanelProps,
+  { page, ayah, tafsir, onManage, choices, onChoices }: PanelProps,
   data: Details,
   t: ReturnType<typeof useTranslations<"Study">>,
 ) {
@@ -130,7 +131,15 @@ function buildTabs(
   } else if ("words" in data) {
     const props = { page, ayah, tafsir, onManage };
     tabs.set(t("mukhtasar"), <Library {...props} mukhtasar />);
-    tabs.set(t("tafsir"), <Library {...props} otherBooks />);
+    tabs.set(
+      t("tafsir"),
+      <Library
+        {...props}
+        otherBooks
+        chosen={choices.book}
+        onChoose={(book) => onChoices({ ...choices, book })}
+      />,
+    );
     text(t("tajweed_notes"), data.ayah?.tajweed_notes);
     byWord(data.words, "qiraat", t("qiraat"));
     byWord(data.words, "sarf", t("sarf"));
@@ -154,9 +163,8 @@ function buildTabs(
 }
 
 export function Panel(props: PanelProps) {
-  const { word, ayah, page, segment } = props;
+  const { word, ayah, page, segment, choices, onChoices } = props;
   const t = useTranslations("Study");
-  const [choices, setChoices] = useState<Partial<Record<Segment, string>>>({});
   const [response, setResponse] = useState<{ key: string; data: Details | null }>();
   const id = { word: word.key, ayah: ayah.key, page: page.page, surah: ayah.surah }[segment];
   const key = `study/${segment}/${id}`;
@@ -183,8 +191,7 @@ export function Panel(props: PanelProps) {
     );
   if (!response.data) return <Retry onRetry={() => setResponse(undefined)} />;
   const tabs = buildTabs(props, response.data, t);
-  const choice = choices[segment];
-  const selected = choice && tabs.has(choice) ? choice : tabs.keys().next().value;
+  const selected = shownTab(tabs.keys(), choices.tabs[segment]);
   if (!selected) return <p>{t("unavailable")}</p>;
   return (
     <>
@@ -195,7 +202,7 @@ export function Panel(props: PanelProps) {
             key={label}
             className="min-h-11 shrink-0 border-b-2 border-transparent px-2 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-primary"
             aria-pressed={label === selected}
-            onClick={() => setChoices({ ...choices, [segment]: label })}
+            onClick={() => onChoices({ ...choices, tabs: { ...choices.tabs, [segment]: label } })}
           >
             {label}
           </button>

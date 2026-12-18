@@ -43,7 +43,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
 import type { Catalog, GoTo } from "./types";
@@ -161,6 +161,7 @@ export function ModeButton({
   onChoose,
   onTajweedKey,
   onPickTafsir,
+  onMenu,
 }: {
   mode: Mode;
   rail?: boolean;
@@ -169,12 +170,21 @@ export function ModeButton({
   onChoose: (mode: Mode) => void;
   onTajweedKey: () => void;
   onPickTafsir: () => void;
+  /** Whether the menu of the modes is open: the reader keeps its tip out of the way meanwhile. */
+  onMenu?: (open: boolean) => void;
 }) {
   const t = useTranslations("Reader");
   const name = t(mode);
+  // The button, its menu with it, goes when the window crosses between the bars and the rails, and an open menu
+  // does not say it closed then: the reader would keep its tip away for good.
+  const latestOnMenu = useRef(onMenu);
+  useEffect(() => {
+    latestOnMenu.current = onMenu;
+  });
+  useEffect(() => () => latestOnMenu.current?.(false), []);
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(open) => onMenu?.(open)}>
         <DropdownMenuTrigger
           aria-label={name}
           title={name}

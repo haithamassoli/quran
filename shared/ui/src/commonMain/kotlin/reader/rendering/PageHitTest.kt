@@ -3,10 +3,11 @@ package com.haithamassoli.aywabayan.ui.reader.rendering
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.IntRect
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.AyahMarker
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 
-/** What a long-press on the page landed on. */
+/** What a long-press on the page landed on, or a tap on an ayah number ([markerTapAt]). */
 @Immutable
 internal sealed interface PageHit {
     /** The ayah to highlight while the sheet is open. */
@@ -42,19 +43,75 @@ internal fun MushafPage.hitTest(
         .firstOrNull { geometry.markerRect(it).contains(x, y) }
         ?.let { return PageHit.Ayah(it.ayah) }
 
+    wordAt(geometry, x, y)?.let { return PageHit.Word(it) }
+
     val line = geometry.lineAt(y) ?: return null
     val fraction = x / geometry.imageWidth
-    lines
-        .firstOrNull { it.number == line }
-        ?.words
-        ?.firstOrNull { fraction >= it.left && fraction <= it.right }
-        ?.let { return PageHit.Word(it.word) }
-
     // A missed hint must never give away the entire ayah in memorization mode.
     if (!includeAyahGaps) return null
     return ayahs
         .firstOrNull { ayah -> ayah.segments.any { it.line == line && fraction >= it.left && fraction <= it.right } }
         ?.let { PageHit.Ayah(it.key) }
+}
+
+/**
+ * The ayah whose number a tap at ([x], [y]) meant, in px relative to the top-left corner of the image area, or `null`
+ * when the tap was not for a number and toggles the bars as before.
+ *
+ * The drawn frame is small, so each marker also takes the free space around it, up to [touchSize] px across
+ * ([PageGeometry.markerTouchRect]). Words always win over that space: a tap on the frame itself opens the ayah, a
+ * tap on a word box does not, and only then does the space around the frames count, the nearest marker where two
+ * of them reach the same point. The practice mode keeps [hitTest], which never takes a tap for a number.
+ */
+internal fun MushafPage.markerTapAt(
+    geometry: PageGeometry,
+    x: Float,
+    y: Float,
+    touchSize: Int,
+): AyahKey? {
+    val drawn = markers.firstOrNull { geometry.markerRect(it).contains(x, y) }
+    return when {
+        drawn != null -> {
+            drawn.ayah
+        }
+
+        wordAt(geometry, x, y) != null -> {
+            null
+        }
+
+        else -> {
+            markers
+                .filter { geometry.markerTouchRect(it, touchSize).contains(x, y) }
+                .minByOrNull { geometry.distanceToMarker(it, x, y) }
+                ?.ayah
+        }
+    }
+}
+
+private fun MushafPage.wordAt(
+    geometry: PageGeometry,
+    x: Float,
+    y: Float,
+): WordRef? {
+    val line = geometry.lineAt(y) ?: return null
+    val fraction = x / geometry.imageWidth
+    return lines
+        .firstOrNull { it.number == line }
+        ?.words
+        ?.firstOrNull { fraction >= it.left && fraction <= it.right }
+        ?.word
+}
+
+/** Squared distance from ([x], [y]) to the centre of the frame of [marker]. */
+private fun PageGeometry.distanceToMarker(
+    marker: AyahMarker,
+    x: Float,
+    y: Float,
+): Float {
+    val frame = markerRect(marker)
+    val dx = x - (frame.left + frame.right) / 2f
+    val dy = y - (frame.top + frame.bottom) / 2f
+    return dx * dx + dy * dy
 }
 
 private fun IntRect.contains(

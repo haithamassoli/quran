@@ -97,6 +97,8 @@ export function Library({
   library,
   catalog,
   initialBook,
+  chosen: kept,
+  onChoose,
 }: {
   page: ReaderPage;
   ayah: Ayah;
@@ -107,10 +109,18 @@ export function Library({
   library?: ReturnType<typeof useLibrary>;
   catalog?: Catalog;
   initialBook?: number;
+  /** The book chosen, kept by the caller: the word panel's «التفسير» remembers it for the session. */
+  chosen?: number;
+  onChoose?: (book: number) => void;
 }) {
   const t = useTranslations("Study");
   const n = useTranslations("Navigation");
-  const [chosen, setChosen] = useState(initialBook ?? 1);
+  const [own, setOwn] = useState(initialBook ?? 1);
+  const chosen = kept ?? own;
+  const setChosen = (book: number) => {
+    setOwn(book);
+    onChoose?.(book);
+  };
   const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);

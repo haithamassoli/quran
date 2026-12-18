@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface SheetProps {
@@ -16,20 +16,102 @@ interface SheetProps {
   size?: "wide" | "full";
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
+  /**
+   * A way back, before the title: the word panel's ayah actions return to the panel, the share page to what it was
+   * opened from. Escape takes it too, as the phones' system back does; the close button still closes the sheet.
+   */
+  back?: { label: string; onBack: () => void; ref?: Ref<HTMLButtonElement> };
+  /**
+   * The title is shown by the content already: the heading is left to screen readers, and the dialog keeps it as its
+   * name. The word panel's ayah reference, in its bar under the segments.
+   */
+  hideTitle?: boolean;
+  /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
+  bodyRef?: Ref<HTMLDivElement>;
 }
 
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
 
+/**
+ * The open sheets, the top one last. The browser sends Escape to the focused element, and once that element is
+ * gone (a share stepper disabled at its end, «فاصل آخر…» replaced by the full list) the focus is on the body,
+ * outside every sheet: only this order then says which sheet the key belongs to.
+ */
+const sheets: HTMLDialogElement[] = [];
+
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
-export function Sheet({ title, onClose, children, actions, side, size, stays }: SheetProps) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  actions,
+  side,
+  size,
+  stays,
+  back,
+  hideTitle,
+  bodyRef,
+}: SheetProps) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
+    // A dialog gives the focus back when it closes, but React removes this one before closing it: the button that
+    // opened it (a word or an ayah number of the page) gets it back here, unless something else has taken it.
+    const opener = document.activeElement;
     dialog?.showModal();
-    return () => dialog?.close();
+    if (dialog) sheets.push(dialog);
+    return () => {
+      if (dialog && sheets.includes(dialog)) sheets.splice(sheets.indexOf(dialog), 1);
+      dialog?.close();
+      const now = document.activeElement;
+      if (opener instanceof HTMLElement && opener.isConnected && (!now || now === document.body))
+        opener.focus({ preventScroll: true });
+    };
   }, []);
+  // Escape takes the way back of the top sheet wherever the focus is. Cancelling the key keeps the dialog from
+  // turning it into a cancel: Chrome lets a page cancel that only once per user activation, and Escape is not one,
+  // so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a note's editor) is on
+  // top and takes its own Escape. Listening on the window lets a field that empties itself on Escape go first.
+  const latestBack = useRef(back);
+  useEffect(() => {
+    latestBack.current = back;
+  });
+  useEffect(() => {
+    function stepBack(e: KeyboardEvent) {
+      const way = latestBack.current;
+      if (e.key !== "Escape" || e.defaultPrevented || !way || sheets.at(-1) !== ref.current) return;
+      e.preventDefault();
+      way.onBack();
+    }
+    window.addEventListener("keydown", stepBack);
+    return () => window.removeEventListener("keydown", stepBack);
+  }, []);
+  // A control that is disabled or removed under the focus (a share stepper at its end, «التالي» while the next word
+  // loads) drops it on the body, outside every sheet, where Tab starts over and a screen reader loses its place.
+  // The sheet takes it instead; a control that knows a better place (the stepper's other step) has moved it already.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    let timer = 0;
+    function keep(e: FocusEvent) {
+      if (e.relatedTarget) return;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && dialog?.open && sheets.at(-1) === dialog) dialog.focus({ preventScroll: true });
+      });
+    }
+    dialog.addEventListener("focusout", keep);
+    return () => {
+      clearTimeout(timer);
+      dialog.removeEventListener("focusout", keep);
+    };
+  }, []);
+  // A press on the backdrop closes the whole sheet; any other close request (a phone's system back) steps back when
+  // there is a way back, as Escape does.
+  const pressedBackdrop = useRef(false);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -50,11 +132,22 @@ export function Sheet({ title, onClose, children, actions, side, size, stays }: 
       ref={ref}
       className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
       aria-label={title}
+      // Focusable from script only, for the focus that its controls drop.
+      tabIndex={-1}
       data-leaving={leaving ? "" : undefined}
+      onPointerDown={(e) => {
+        pressedBackdrop.current = e.target === e.currentTarget;
+      }}
+      onKeyDown={() => {
+        pressedBackdrop.current = false;
+      }}
       onCancel={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        leave();
+        const light = pressedBackdrop.current;
+        pressedBackdrop.current = false;
+        if (back && !light) back.onBack();
+        else leave();
       }}
       closedby="any"
       onClose={(e) => {
@@ -62,13 +155,40 @@ export function Sheet({ title, onClose, children, actions, side, size, stays }: 
       }}
     >
       <div className="flex items-center gap-2 px-3 py-2 border-b">
-        <h2 className="min-w-0 flex-1 truncate ps-2 font-semibold text-lg">{title}</h2>
+        {back && (
+          <button
+            ref={back.ref}
+            // 48px, the touch target of the native back button: the way back is pressed often, at the sheet's corner.
+            className="icon-btn size-12 min-h-12"
+            aria-label={back.label}
+            title={back.label}
+            type="button"
+            onClick={back.onBack}
+          >
+            <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
+          </button>
+        )}
+        {/* Hidden, the heading takes no other class: its padding would outweigh sr-only's and show a sliver of it. */}
+        <h2
+          className={
+            hideTitle
+              ? "sr-only"
+              : `min-w-0 flex-1 truncate font-semibold text-lg ${back ? "" : "ps-2"}`
+          }
+        >
+          {title}
+        </h2>
+        {/* Holds the place of the hidden title, so the buttons stay at the end. */}
+        {hideTitle && <div className="flex-1" />}
         {actions}
         <button className="icon-btn" aria-label={t("close")} type="button" onClick={leave}>
           <X />
         </button>
       </div>
-      <div className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={bodyRef}
+        className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {children}
       </div>
       {/* Where a notice is read out while this sheet is on top: a modal dialog hides the rest from assistive tech. */}

@@ -189,11 +189,19 @@ private class DataStoreNavigationSettings(
         dataStore.edit { it[BARS_INTRODUCED] = true }
     }
 
+    override val studyTipSeen: Flow<Boolean> =
+        preferences.map { it[STUDY_TIP_SEEN] ?: false }.distinctUntilChanged()
+
+    override suspend fun markStudyTipSeen() {
+        dataStore.edit { it[STUDY_TIP_SEEN] = true }
+    }
+
     private companion object {
         val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
         val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
         val COMPACT_SPREAD = booleanPreferencesKey("compact_spread")
         val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
+        val STUDY_TIP_SEEN = booleanPreferencesKey("study_tip_seen")
     }
 }
 

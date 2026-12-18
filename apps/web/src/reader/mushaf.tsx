@@ -3,6 +3,7 @@ import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore }
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
+import { markerTarget } from "./marker-target";
 import { SavedSymbol } from "./navigation/marks";
 import { createStore } from "./store";
 import type { TajweedView } from "./tajweed/page";
@@ -49,6 +50,12 @@ interface Props {
   onAyah?: (ayah: Ayah, page: ReaderPage) => void;
   onWord?: (word: Word, ayah: Ayah, page: ReaderPage) => void;
   onToggle?: () => void;
+  /**
+   * Ordinary reading and tajweed: each ayah number gets a target that reaches into the free space beside it
+   * (marker-target.ts), and the page's buttons say what they open. Memorization and the page beside the text mushaf
+   * keep the number's own small target.
+   */
+  reach?: boolean;
   practice?: (word: Word) => {
     hidden: boolean;
     highlight?: string;
@@ -98,6 +105,7 @@ function MushafPage({
   onAyah,
   onWord,
   onToggle,
+  reach,
   practice,
   colours,
 }: Props & { colours?: TajweedView }) {
@@ -112,11 +120,13 @@ function MushafPage({
   const quarter = catalog.quarters.find((q) => q.page === page.page);
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
   const pageLabel = t("page", { page: formatNumber(page.page) });
+  const reaching = Boolean(reach && !practice);
   return (
     <article
       className={practice ? "mushaf" : "mushaf reading-page"}
       aria-label={pageLabel}
       data-page={page.page}
+      data-reach={reaching ? "" : undefined}
     >
       <header className="flex items-center justify-between">
         <span>{catalog.juz[page.juz - 1]?.name}</span>
@@ -129,6 +139,7 @@ function MushafPage({
             maskImage: `url("${image ?? `/api/mushaf/lines/${page.page}/${line}.png`}")`,
           };
           const frame = page.headers.find((h) => h.line === line);
+          const markers = page.markers.filter((m) => m.line === line);
           return (
             <div className="mushaf-row" key={line}>
               {!practice &&
@@ -168,6 +179,33 @@ function MushafPage({
               )}
               {colours?.line(line - 1) ??
                 (!empty && (!practice || !words.length) && <span className="ink" style={mask} />)}
+              {reaching &&
+                markers.map((m) => {
+                  const ayah = ayahs.get(m.key);
+                  if (!ayah) return null;
+                  const target = markerTarget(
+                    m.x,
+                    words,
+                    markers.map((other) => other.x),
+                  );
+                  return (
+                    // A wider target for the ayah number just below (marker-target.ts), for a pointer only: the
+                    // number itself is the button that keyboards and screen readers use, so this one stays out of
+                    // their way. Placed before the words, which win over it at the same z-index.
+                    <span
+                      key={m.key}
+                      aria-hidden="true"
+                      className="verse-reach"
+                      data-reach={m.key}
+                      style={span(target.left, target.right)}
+                      onClick={() => onAyah?.(ayah, page)}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        onAyah?.(ayah, page);
+                      }}
+                    />
+                  );
+                })}
               {words.map((word, i) => {
                 const ayah = ayahs.get(word.surah * 1000 + word.ayah);
                 const look = practice?.(word);
@@ -199,7 +237,9 @@ function MushafPage({
                       aria-label={
                         look?.hidden
                           ? t("PracticeWord", { number: formatNumber(word.word) })
-                          : t("word", { word: word.text })
+                          : reaching
+                            ? t("word", { word: word.text })
+                            : word.text
                       }
                       onPointerDown={(e) => {
                         if (practice) return;
@@ -246,36 +286,41 @@ function MushafPage({
                   </div>
                 );
               })}
-              {page.markers
-                .filter((m) => m.line === line)
-                .map((m) => {
-                  const ayah = ayahs.get(m.key);
-                  if (!ayah) return null;
-                  const color = !practice && highlight?.(m.key);
-                  return (
-                    <button
-                      type="button"
-                      key={m.key}
-                      className="verse"
-                      data-ayah={m.key}
-                      aria-label={t("ayah", {
-                        surah: name(ayah.surah),
-                        ayah: formatNumber(ayah.ayah),
-                      })}
-                      style={{
-                        insetInlineEnd: `${m.x * 100}%`,
-                        top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
-                      }}
-                      onClick={() => onAyah?.(ayah, page)}
-                    >
-                      {color ? (
-                        <SavedSymbol tint={color} />
-                      ) : (
-                        String.fromCodePoint(0xe900 + ayah.ayah - 1)
-                      )}
-                    </button>
-                  );
-                })}
+              {markers.map((m) => {
+                const ayah = ayahs.get(m.key);
+                if (!ayah) return null;
+                const color = !practice && highlight?.(m.key);
+                const reference = { surah: name(ayah.surah), ayah: formatNumber(ayah.ayah) };
+                return (
+                  <button
+                    type="button"
+                    key={m.key}
+                    className="verse"
+                    data-ayah={m.key}
+                    aria-label={t(practice ? "ayah" : "ayahActions", reference)}
+                    style={{
+                      insetInlineEnd: `${m.x * 100}%`,
+                      top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
+                    }}
+                    onClick={() => onAyah?.(ayah, page)}
+                    // A long press opens the actions too, as it does on the phone apps.
+                    onContextMenu={
+                      reaching
+                        ? (e) => {
+                            e.preventDefault();
+                            onAyah?.(ayah, page);
+                          }
+                        : undefined
+                    }
+                  >
+                    {color ? (
+                      <SavedSymbol tint={color} />
+                    ) : (
+                      String.fromCodePoint(0xe900 + ayah.ayah - 1)
+                    )}
+                  </button>
+                );
+              })}
             </div>
           );
         })}

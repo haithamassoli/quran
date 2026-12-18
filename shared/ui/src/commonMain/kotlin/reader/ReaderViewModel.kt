@@ -123,6 +123,9 @@ internal class ReaderViewModel(
      */
     val foundAyah: StateFlow<PageSelection?> = mutableFoundAyah.asStateFlow()
 
+    /** The tip that teaches a long press on a word and a tap on an ayah number ([StudyTip]). */
+    val studyTip = StudyTipState(settings, viewModelScope, logger)
+
     private val mutablePageGuide = MutableStateFlow<PageGuide?>(null)
 
     /** The surahs and juz of every page, for the page slider's preview; `null` until the indexes are read. */
@@ -254,9 +257,18 @@ internal class ReaderViewModel(
         mutableFoundAyah.value = PageSelection(page, PageHit.Ayah(ayah))
     }
 
-    fun select(selection: PageSelection) {
+    /**
+     * Opens the study of a word or the actions of an ayah. [fromPage] when the reader did it on the mushaf page
+     * itself, with a long press or a tap on a number: they know the gestures now, and the tip that teaches them goes
+     * for good. The tafsir list's long press is not one of them.
+     */
+    fun select(
+        selection: PageSelection,
+        fromPage: Boolean = false,
+    ) {
         mutableFoundAyah.value = null
         mutableSelection.value = selection
+        if (fromPage) studyTip.close()
     }
 
     fun clearSelection() {

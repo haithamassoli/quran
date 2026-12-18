@@ -1,0 +1,60 @@
+/*
+ * «تلميح» (tip.tsx): under the top bar, as wide as a short paragraph. The text pages put it at the top of the text
+ * pane beside the page (study/text-pages.css). Loaded with the reader, whose study tip shows over the mushaf.
+ */
+.tip-card {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--reader-top) + 0.5rem);
+  inset-inline: calc(max(var(--float-margin), var(--side-room)) + 0.25rem);
+  max-width: 35rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding-block: 0.75rem;
+  padding-inline: 1rem 0.25rem;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  color: var(--foreground);
+  box-shadow:
+    0 4px 18px #00000024,
+    0 1px 4px #00000014;
+  animation: tip-in 0.45s var(--spatial) both;
+}
+.tip-card[data-leaving] {
+  animation: tip-out 0.2s ease-in both;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 -33%;
+    scale: 0.94;
+  }
+}
+@keyframes tip-out {
+  to {
+    opacity: 0;
+    translate: 0 -33%;
+    scale: 0.96;
+  }
+}
+.tip-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tip-card,
+  .tip-card[data-leaving] {
+    animation: none;
+  }
+  .tip-card[data-leaving] {
+    opacity: 0;
+  }
+}

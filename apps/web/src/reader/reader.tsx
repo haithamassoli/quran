@@ -1,5 +1,6 @@
 "use client";
 
+import { Pointer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -44,6 +45,8 @@ import { Notices } from "./notice";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
+import type { StudyChoices } from "./study/tabs";
+import { TipCard, useCoarsePointer, useTip } from "./tip";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -136,9 +139,19 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   );
 }
 
+/** The ayah sheet, or the study sheet: the word panel with a [word], the ayah's tafsirs without. */
+type AyahOverlay = {
+  type: "ayah" | "study";
+  ayah: Ayah;
+  source: ReaderPage;
+  word?: Word;
+  book?: number;
+};
+
 /**
  * What opens over the reader. Each sheet's file says what it shows; `tajweed-key` is the palette beside the tajweed
- * mode, `display` the «العرض» button, `share` the share button of the ayah sheet.
+ * mode, `display` the «العرض» button, `share` the share button of the ayah actions. Shared from the word panel's
+ * «خيارات الآية», the share sheet opens over the panel, which stays [over] it as it was for the way back.
  */
 type Overlay =
   | "index"
@@ -148,8 +161,8 @@ type Overlay =
   | "tour"
   | "display"
   | "tajweed-key"
-  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word; book?: number }
-  | { type: "share"; ayah: Ayah; source: ReaderPage };
+  | AyahOverlay
+  | { type: "share"; ayah: Ayah; source: ReaderPage; over?: AyahOverlay };
 
 /** The automatic scroll while it runs; `null` when it does not. */
 type Auto = { paused: boolean } | null;
@@ -179,6 +192,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   });
   const [overlay, setOverlay] = useState<Overlay | undefined>(tour ? "tour" : undefined);
   const [auto, setAuto] = useState<Auto>(null);
+  const [modeMenu, setModeMenu] = useState(false);
   // One recitation for the whole reader, made on first use so that its code loads only then. The listening screen
   // and the dock show the same one, and it goes on while either closes.
   const [player, setPlayer] = useState<Player>();
@@ -213,6 +227,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const first = firstPage(page.page);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
+  // The word panel's tabs outlive the panel: the next one opens on the tabs chosen in this one (study/tabs.ts).
+  const [studyChoices, setStudyChoices] = useState<StudyChoices>({ tabs: {} });
   const pending = useRef<Parameters<GoTo>>([page.page]);
   // The latest request is a page asked for elsewhere than the continuous view's scroll, still loading.
   const jumping = useRef(false);
@@ -433,7 +449,25 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
   const onWord = (word: Word, ayah: Ayah, source: ReaderPage) =>
     open({ type: "study", ayah, word, source });
+  /**
+   * The tip that teaches the page's two gestures, once: on the ordinary page (the tajweed one too) once it is ready,
+   * with nothing over it, the menu of the modes included. Closing it, or doing what it says, sends it away for good.
+   */
+  const studyTip = useTip(
+    "reader-tip-study",
+    (mode === "reading" || mode === "tajweed") && !overlay && !modeMenu && !error && !auto,
+  );
+  const coarse = useCoarsePointer();
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
+  // The study sheet stays mounted under the share sheet opened from its «خيارات الآية».
+  const study =
+    typeof overlay !== "object"
+      ? undefined
+      : overlay.type === "study"
+        ? overlay
+        : overlay.type === "share"
+          ? overlay.over
+          : undefined;
   const mushaf = {
     catalog,
     page,
@@ -442,9 +476,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     playing,
     tajweed: mode === "tajweed",
     highlight: library.highlight,
-    onAyah,
-    onWord,
+    onAyah: (ayah: Ayah, source: ReaderPage) => {
+      studyTip.dismiss();
+      onAyah(ayah, source);
+    },
+    onWord: (word: Word, ayah: Ayah, source: ReaderPage) => {
+      studyTip.dismiss();
+      onWord(word, ayah, source);
+    },
     onToggle: toggle,
+    reach: true,
   };
   if (mode === "listening" && player) {
     return <Listening catalog={catalog} page={page} player={player} onExit={leaveListening} />;
@@ -476,6 +517,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onChoose={choose}
       onTajweedKey={() => open("tajweed-key")}
       onPickTafsir={() => open("picker")}
+      onMenu={setModeMenu}
     />
   );
   const speed = prefs.autoSpeed;
@@ -651,41 +693,60 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {overlay === "index" && <IndexDrawer {...nav} />}
       {overlay === "search" && <SearchSheet {...nav} />}
       {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
-      {typeof overlay === "object" &&
-        (overlay.type === "share" ? (
-          <SharePage
-            catalog={catalog}
-            ayah={overlay.ayah}
-            tafsir={tafsir}
-            onClose={close}
-            onBack={() => open({ type: "ayah", ayah: overlay.ayah, source: overlay.source })}
-          />
-        ) : overlay.type === "ayah" ? (
-          <AyahSheet
-            {...nav}
-            page={overlay.source}
-            ayah={overlay.ayah}
-            onStudy={() => open({ ...overlay, type: "study" })}
-            onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
-            onListen={mode === "practice" ? undefined : listen}
-          />
-        ) : (
-          <StudySheet
-            page={overlay.source}
-            catalog={catalog}
-            ayah={overlay.ayah}
-            word={overlay.word}
-            book={overlay.book}
-            library={library}
-            tafsir={tafsir}
-            onClose={close}
-            onWordAudio={() => {
-              // The word is heard alone: a recitation still waiting for its player never starts over it.
-              request.current++;
-              player?.pause();
-            }}
-          />
-        ))}
+      {study && (
+        <StudySheet
+          page={study.source}
+          catalog={catalog}
+          ayah={study.ayah}
+          word={study.word}
+          book={study.book}
+          library={library}
+          tafsir={tafsir}
+          choices={studyChoices}
+          onChoices={setStudyChoices}
+          onClose={close}
+          onWordAudio={() => {
+            // The word is heard alone: a recitation still waiting for its player never starts over it.
+            request.current++;
+            player?.pause();
+          }}
+          bridge={{
+            onShare: (ayah, source) => open({ type: "share", ayah, source, over: study }),
+            onStudy: (ayah, source) => open({ type: "study", ayah, source }),
+            onListen: mode === "practice" ? undefined : listen,
+          }}
+        />
+      )}
+      {typeof overlay === "object" && overlay.type === "ayah" && (
+        <AyahSheet
+          {...nav}
+          page={overlay.source}
+          ayah={overlay.ayah}
+          onStudy={() => open({ ...overlay, type: "study" })}
+          onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}
+          onListen={mode === "practice" ? undefined : listen}
+        />
+      )}
+      {typeof overlay === "object" && overlay.type === "share" && (
+        <SharePage
+          catalog={catalog}
+          ayah={overlay.ayah}
+          tafsir={tafsir}
+          onClose={close}
+          onBack={() =>
+            open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
+          }
+        />
+      )}
+      {studyTip.state !== "hidden" && (
+        <TipCard
+          state={studyTip.state}
+          onClose={studyTip.dismiss}
+          icon={<Pointer aria-hidden="true" className="size-7" />}
+        >
+          {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
+        </TipCard>
+      )}
       <Notices />
     </div>
   );

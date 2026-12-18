@@ -52,9 +52,9 @@ progress ring and Arabic percentage show determinate progress.
   2. «ماذا تريد من المصحف؟»: four cards, any number selectable (القراءة اليومية، الحفظ والتسميع، الاستماع، التدبّر
      والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
   3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
-  4. «الفواصل والأوضاع»: hold the ayah number (or use the screen reader action «أضف فاصلًا») for four bookmark
-     colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; «وضع القراءة» lists the six
-     modes.
+  4. «الفواصل والأوضاع»: tap or hold the ayah number (a screen reader names the action «أضف فاصلًا») for four
+     bookmark colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; a tap on the ayah's
+     words shows «المس رقم الآية». «وضع القراءة» lists the six modes.
   5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
      number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
   6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line (flat, and stepping once per ayah,
@@ -68,6 +68,11 @@ progress ring and Arabic percentage show determinate progress.
   first step has a back button and Back returns to Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
+- **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
+  still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
+  لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet or the
+  auto-scroll is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
+  good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
@@ -78,7 +83,10 @@ progress ring and Arabic percentage show determinate progress.
 ### Screens
 
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
-  bars. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  bars, except on an ayah number, which opens the ayah sheet. On Android and iOS a screen reader finds each ayah
+  number of the page, in the order of the Quran, named «البقرة: ٦٢», whose action «خيارات الآية» opens the ayah
+  sheet and whose action «دراسة الكلمات» the word study on its first word (not while memorizing, beside the tafsir
+  or in the text mushaf). Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
   A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
   wins over both, and a note over a star. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.
@@ -366,9 +374,12 @@ progress ring and Arabic percentage show determinate progress.
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it. On two panes (an open folding phone, a
   tablet or a phone on its side) the search fills the right half only; the page stays in sight on the left under a
   light scrim, and a tap there closes the search.
-- **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
+- **Ayah sheet.** Tap or long-press an ayah's number medallion, or long-press a part of the ayah outside a word.
+  The tap works in the reading and tajweed modes (not beside the tafsir, in the text mushaf or while memorizing)
+  and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
+  still takes its own tap. The title
   («البقرة: ٦٧») with «نسخ الآية» (the ayah in ﴿﴾ and its reference; «نُسخت الآية» below Android 13, where the
-  system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «المكتبة». The star and note actions save independently, with one editable note per ayah; the star is outlined
+  system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «تفسير الآية» with the first lines of المختصر. The star and note actions save independently, with one editable note per ayah; the star is outlined
   until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.
 - **Share page.** Ayah sheet › «مشاركة». A back arrow, a preview, «مشاركة كـ» (صورة | نص) and «الآيات» with
   «من» and «إلى» steppers held within the surah (hold − or ＋ to step on). «صورة» adds «المظهر» (فاتحة | داكنة) and
@@ -379,8 +390,15 @@ progress ring and Arabic percentage show determinate progress.
   asks for add-only access the first time) and «مشاركة آية واحدة»/«مشاركة ٣ آيات». The choices are remembered;
   ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
-  sections that have content, and «السابق»، «التالي»، «إغلاق». Word audio («استماع إلى الكلمة») needs the network.
-- **Tafsir screen.** Ayah sheet › «المكتبة». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
+  sections that have content, and «السابق»، «التالي»، «إغلاق». It always opens on «الكلمة»; the tabs picked last
+  inside each segment are kept until the app closes. Word audio («استماع إلى الكلمة») needs the network. In
+  «الكلمة» and «الآية» a bar under the segments names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
+  bookmark used last, in its colour: outlined, or filled on its swatch with a rounder-square shape once it marks the
+  ayah; a tap places it there or takes it off, and the panel stays open) and «خيارات الآية», which turns the sheet
+  into the ayah sheet's actions with a back arrow («العودة إلى دراسة الكلمة»; «مشاركة» goes one page further). The
+  arrow, or the system back, returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
+  plain caption.
+- **Tafsir screen.** Ayah sheet › «تفسير الآية». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
   note dialog titled «المختصر في التفسير · البقرة: ٦٧»), the bookmark (a sheet of every bookmark; once placed it is
   filled in that bookmark's colour) and «نسخ النص» (the ayah, the book's name and its text, footnotes last). A note
@@ -551,7 +569,12 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   portrait or zoom. On wider screens «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» (or «عمودية»
   in «العرض») scrolls between pages in one column. Bookmarked ayahs are tinted in their colour with the bookmark in
   their medallion; a favorite is tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark
-  wins over both, a note over a star.
+  wins over both, a note over a star. In reading and tajweed an ayah number answers a click, a tap or a long press
+  in the free space beside it too (about 48 px on a phone), up to the nearest word on each side and halfway to the
+  next number; the words keep their own taps. A card «تلميح» with a hand teaches it once: «اضغط مطوّلًا على كلمة
+  لدراستها، والمس رقم الآية لخياراتها.» (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It
+  shows only on the ordinary page with nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح»
+  or once a word or an ayah number has been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي),
   «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with
   the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
@@ -587,11 +610,22 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   and the search fill the right half; the page stays in sight on the left under a light scrim, and a click there
   closes them.
 - **Study.** Press a verse number for the ayah sheet: «نسخ الآية», «مشاركة», a bookmark, star, note, «استمع من هنا»
-  (not while memorizing) and «المكتبة». Under each book's author in «المكتبة», and in each card of «وضع التفسير»
-  (there the star and «…», with the bookmark and note once they exist), a tafsir has its own star, note, bookmark and
+  (not while memorizing) and «تفسير الآية» with the start of «المختصر في التفسير». Each number and each word of the
+  page names its action for screen readers («خيارات الآية ٢ من سورة البقرة», «دراسة الكلمة …»), opens with Enter and
+  takes the focus back when the sheet closes. Under each book's author in «تفسير الآية», and in each card of
+  «وضع التفسير» (there the star and «…», with the bookmark and note once they exist), a tafsir has its own star, note,
+  bookmark and
   «نسخ النص», as on the phones; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
   ayah. Copying shows «نُسخت الآية» or «نُسخ النص» above the bottom bar. Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
-  «علوم السورة». «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
+  «علوم السورة». Each word opens on «الكلمة»; the tab chosen in each segment and the book of «التفسير» come back for
+  the rest of the visit. In «الكلمة» and «الآية» a row under the segments, which stays in sight while the panel
+  scrolls, holds the ayah's reference, the last used bookmark (outlined, «وضع الفاصل … على هذه الآية»; filled in its
+  colour on a squircle once on the ayah, «إزالة … من هذه الآية»; hidden without bookmarks) and «خيارات الآية». The
+  bookmark toggles in place, moving from another ayah or from one of the ayah's tafsirs; a failed save says so
+  and the button keeps the state last saved. While the arrows move to another page both buttons wait. «خيارات
+  الآية» turns the panel into the ayah sheet's cards for the ayah shown, with a back arrow pointing right («العودة
+  إلى دراسة الكلمة»); it, or Escape, finds the segment, the tab and the scroll as they were, and «مشاركة» opens over
+  it, its «رجوع» or Escape coming back to the actions. The close button closes the whole sheet. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and

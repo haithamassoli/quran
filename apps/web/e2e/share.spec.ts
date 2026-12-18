@@ -90,11 +90,10 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
     url: expect.stringMatching(/\/#ayah-1001$/),
   });
 
-  // The choices of how are remembered; the range starts again from the ayah.
+  // Escape steps back to the ayah's sheet. The choices of how are remembered; the range starts again from the ayah.
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
-  await page.locator("[data-page='1'] [data-ayah]").click();
-  await button(page, "مشاركة").click();
+  await page.getByRole("dialog").getByRole("button", { name: "مشاركة", exact: true }).click();
   await expect(button(page, "مشاركة آية واحدة")).toBeEnabled();
   await expect(button(page, "نص")).toHaveAttribute("aria-pressed", "true");
   await expect(sheet.getByRole("radio", { name: /بلا تشكيل/ })).toBeChecked();

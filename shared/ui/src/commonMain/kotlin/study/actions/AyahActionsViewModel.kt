@@ -15,15 +15,21 @@ import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** What the ayah sheet shows besides its fixed rows. Loaded parts stay `null` until they arrive (or on failure). */
 internal data class AyahActionsUiState(
@@ -81,20 +87,24 @@ internal class AyahActionsViewModel(
     /**
      * Places the bookmark [id] on this ayah or tafsir, or takes it off when it marks it already, then calls [onDone].
      * A bookmark on the ayah moves to its tafsir, and the other way round.
-     * The sheet closes in [onDone], which clears this view model: it must not be called before the write is done,
-     * or closing the sheet would cancel it.
+     * The sheet closes in [onDone], which clears this view model. The write itself is not cancelled when that happens
+     * earlier (only [onDone] is skipped): the word study panel keeps one of these per ayah it shows, and a reader who
+     * sets the bookmark and at once steps to the next ayah clears it mid-write.
+     *
+     * Whether the bookmark marks the ayah is read from the repository when the write starts, not from [state]: two
+     * quick taps would otherwise both see it off and place it twice, where the second tap means to take it off.
      */
     fun toggleBookmark(
         id: Long,
         onDone: () -> Unit,
     ) {
-        val here =
-            state.value.bookmarks
-                ?.firstOrNull { it.id == id }
-                ?.placed
-                ?.marks(ayah, source) == true
         write("change bookmark $id", onDone) {
-            if (here) {
+            val placement =
+                bookmarkRepository.bookmarks
+                    .first()
+                    .firstOrNull { it.id == id }
+                    ?.placement
+            if (placement?.key == ayah && placement.source == source) {
                 bookmarkRepository.unplace(id)
                 log.d { "Took bookmark $id off $ayah ${source.orEmpty()}" }
             } else {
@@ -123,8 +133,20 @@ internal class AyahActionsViewModel(
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch {
-            attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } }
-            onDone()
+            withContext(NonCancellable) {
+                writes.withLock { attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } } }
+            }
+            // A cleared view model's sheet is gone already, or shows another ayah: nothing is left to close.
+            if (isActive) onDone()
         }
+    }
+
+    private companion object {
+        /**
+         * One bookmark write at a time across every ayah, in the order of the taps, so a toggle decides from what the
+         * one before it committed. Shared, not one per view model: the word panel keeps a view model per ayah, and a
+         * write still running on one ayah must not land after a newer tap on the next ayah has moved the bookmark.
+         */
+        val writes = Mutex()
     }
 }

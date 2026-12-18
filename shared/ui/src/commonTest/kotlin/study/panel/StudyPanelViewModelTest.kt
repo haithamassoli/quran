@@ -15,6 +15,8 @@ import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.testAyahWords
 import com.haithamassoli.aywabayan.ui.testing.testSurahStudy
 import com.haithamassoli.aywabayan.ui.testing.testWordStudy
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,13 +69,14 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     fun theAyahWaitsForTheWordsBeforeReportingMissingContent() {
         val raw = AyahRaw(ayah, null, emptyList(), emptyList())
         val content = StudyPanelContent(StudyFocus(word, page = 594), ayah = Loadable.Ready(raw))
-        val pending = studyPanelUiState(content, StudyPanelChoices())
+        val pending = studyPanelUiState(content, StudyPanelChoices(), StudySegment.WORD)
         assertEquals(Loadable.Loading, pending.ayah)
         assertEquals(Loadable.Loading, pending.word)
         assertEquals(Loadable.Loading, pending.page)
         assertEquals(Loadable.Loading, pending.surah)
 
-        val missing = studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices())
+        val missing =
+            studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices(), StudySegment.WORD)
         assertEquals(Loadable.Unavailable, missing.ayah)
     }
 
@@ -111,7 +114,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun choicesCarryOverToTheNextPanelAndFallBackWhereMissing() =
+    fun tabsCarryOverToTheNextPanelAndFallBackWhereMissing() =
         runTest {
             val first = viewModel()
             first.selectSegment(StudySegment.SURAH)
@@ -121,9 +124,19 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
             val second = viewModel(withoutRasm).state.value
 
-            assertEquals(StudySegment.SURAH, second.segment)
             assertEquals(WordTab.MEANING, assertIs<Loadable.Ready<WordPart>>(second.word).value.selected)
             assertEquals(WordTab.RASM, session.panelChoices.value.wordTab)
+            assertEquals(SurahTab.GOALS, session.panelChoices.value.surahTab)
+        }
+
+    @Test
+    fun everyPanelOpensOnTheWordWhicheverSegmentTheLastOneShowed() =
+        runTest {
+            val first = viewModel()
+            first.selectSegment(StudySegment.SURAH)
+            assertEquals(StudySegment.SURAH, first.state.value.segment)
+
+            assertEquals(StudySegment.WORD, viewModel().state.value.segment)
         }
 
     @Test
@@ -184,6 +197,22 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             assertEquals(WordRef(AyahKey(89, 30), 2), state.focus.word)
             assertEquals(593, state.focus.page)
             assertEquals(89, assertIs<Loadable.Ready<SurahPart>>(state.surah).value.study.surah)
+        }
+
+    @Test
+    fun aStepStillReadingWhereItGoesIsDroppedWhenTheActionsOpen() =
+        runTest {
+            // «السابق» on a first word reads the previous ayah's words first; «خيارات الآية» tapped meanwhile opens
+            // the actions of the ayah on screen, and they must not move to another ayah under the reader.
+            val viewModel = viewModel(start = StudyFocus(WordRef(ayah, 1), page = 594))
+            study.wordsGate = CompletableDeferred()
+
+            viewModel.goBack()
+            viewModel.leavePanel()
+            study.wordsGate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(WordRef(ayah, 1), viewModel.state.value.focus.word)
         }
 
     @Test

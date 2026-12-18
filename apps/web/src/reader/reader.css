@@ -119,6 +119,11 @@
   padding-bottom: env(safe-area-inset-bottom);
   animation: rise 0.28s var(--gentle);
 }
+/* The sheet itself takes the focus only when a control drops it (sheet.tsx); a ring around the whole sheet would say
+   nothing more than the sheet does. */
+.reader-sheet:focus-visible {
+  outline: none;
+}
 .reader-sheet[open] {
   display: flex;
   flex-direction: column;
@@ -413,6 +418,23 @@
   content: "";
   position: absolute;
   inset: -1.5cqw -0.5cqw;
+}
+/*
+ * In ordinary reading and tajweed the number's target reaches into the free space beside it instead (marker-target.ts):
+ * the whole height of its line, under the words, over the bars' toggle. The number's own overhang would cover the
+ * edge of a neighbouring word.
+ */
+[data-reach] .verse::after {
+  content: none;
+}
+.verse-reach {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  /* Unlike the rest of .reading-page, which lets taps through to the bars' toggle. */
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
   .word:hover,

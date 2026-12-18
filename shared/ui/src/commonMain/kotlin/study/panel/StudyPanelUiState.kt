@@ -105,17 +105,18 @@ internal data class AyahRaw(
 internal fun studyPanelUiState(
     content: StudyPanelContent,
     choices: StudyPanelChoices,
+    segment: StudySegment,
 ): StudyPanelUiState {
     val focus = content.focus
     return StudyPanelUiState(
-        segment = choices.segment,
+        segment = segment,
         focus = focus,
         word = content.ayahWords.wordPart(focus.word, choices),
         ayah = content.ayah.ayahPart(content.ayahWords, choices),
         page = content.page.mapReady { PagePart(focus.page, it) },
         surah = content.surah.surahPart(choices),
-        canGoBack = canStep(choices.segment, focus, content.ayahWords, forward = false),
-        canGoForward = canStep(choices.segment, focus, content.ayahWords, forward = true),
+        canGoBack = canStep(segment, focus, content.ayahWords, forward = false),
+        canGoForward = canStep(segment, focus, content.ayahWords, forward = true),
     )
 }
 

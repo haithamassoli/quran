@@ -88,8 +88,12 @@ internal fun ByteArray.applyTajweedPalette(
 }
 
 @Composable
-internal fun TajweedKeyButton(onOpen: () -> Unit) {
+internal fun TajweedKeyButton(
+    onOpen: () -> Unit,
+    popups: ReaderPopups,
+) {
     var open by remember { mutableStateOf(false) }
+    popups.Track(open)
     val title = stringResource(Res.string.tajweed_key)
     val colors = AyWaBayanThemeTokens.colors
     IconButton(onClick = {

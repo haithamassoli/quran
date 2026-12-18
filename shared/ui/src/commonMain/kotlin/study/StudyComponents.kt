@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
@@ -40,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
@@ -50,10 +54,16 @@ import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
-/** A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background, without a drag handle. */
+/**
+ * A full-height modal sheet on [AyWaBayanThemeTokens.colors]' grouped background, without a drag handle.
+ *
+ * @param onBack the page before, while the sheet shows one of its inner pages (the share page, the actions opened
+ *   from the word study panel): the system back then goes there instead of closing the sheet, as the arrow does.
+ */
 @Composable
 internal fun StudySheet(
     onDismiss: () -> Unit,
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bodyFling = remember { BodyFlingToSheet() }
@@ -64,7 +74,13 @@ internal fun StudySheet(
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
         dragHandle = null,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = onBack == null),
     ) {
+        NavigationBackHandler(
+            state = rememberNavigationEventState(NavigationEventInfo.None),
+            isBackEnabled = onBack != null,
+            onBackCompleted = { onBack?.invoke() },
+        )
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
         Column(Modifier.nestedScroll(bodyFling), content = content)
     }

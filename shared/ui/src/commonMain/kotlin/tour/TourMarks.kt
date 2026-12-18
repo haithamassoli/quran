@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,17 +37,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -94,7 +95,7 @@ private val swatches =
         Swatch(BookmarkColor.ORANGE, Res.string.bookmark_color_orange),
     )
 
-/** Hold the ayah number for a bookmark colour, then open the modes from «وضع القراءة». */
+/** Tap or hold the ayah number for a bookmark colour, then open the modes from «وضع القراءة». */
 @Composable
 internal fun MarksLesson(
     done: Set<TourTask>,
@@ -131,8 +132,8 @@ private fun MarksCard(complete: (TourTask) -> Unit) {
             BookmarkedAyah(
                 verses,
                 color,
-                onTap = { hint = true },
-                onHold = {
+                onMissNumber = { hint = true },
+                onOpenNumber = {
                     picking = true
                     modes = false
                     hint = false
@@ -168,13 +169,16 @@ private fun MarksCard(complete: (TourTask) -> Unit) {
     }
 }
 
-/** The ayah takes the light colour of its bookmark, and its number the strong one. */
+/**
+ * The ayah takes the light colour of its bookmark, and its number the strong one. A tap on the words instead of the
+ * number points to the number ([onMissNumber]), as the page would give them to the study of a word.
+ */
 @Composable
 private fun BookmarkedAyah(
     verses: Map<Int, String>,
     color: BookmarkColor?,
-    onTap: () -> Unit,
-    onHold: () -> Unit,
+    onMissNumber: () -> Unit,
+    onOpenNumber: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     Column(
@@ -194,7 +198,13 @@ private fun BookmarkedAyah(
         ) {
             val ayah = verses[BOOKMARKED_AYAH]
             if (ayah != null) {
-                Text(ayah, Modifier.clearAndSetSemantics {}, style = quranStyle())
+                val missed by rememberUpdatedState(onMissNumber)
+                Text(
+                    ayah,
+                    // Screen readers go straight to the number, which names its action.
+                    Modifier.clearAndSetSemantics {}.pointerInput(Unit) { detectTapGestures { missed() } },
+                    style = quranStyle(),
+                )
             } else {
                 SampleLines(1, Modifier.width(150.dp).height(34.dp))
             }
@@ -202,8 +212,7 @@ private fun BookmarkedAyah(
             AyahNumberButton(
                 ring = color?.let { colors.bookmark(it).icon },
                 state = colorName?.let { stringResource(Res.string.tour_marks_bookmarked, it) },
-                onTap = onTap,
-                onHold = onHold,
+                onOpen = onOpenNumber,
             )
         }
         QuranLines(verses, from = BOOKMARKED_AYAH + 1, to = BOOKMARKED_AYAH + 2, Modifier.clearAndSetSemantics {})
@@ -259,15 +268,14 @@ private fun ModeToggle(
 }
 
 /**
- * The ayah number takes a long press, as on the page. A tap explains that; screen readers get the long press as
- * an action of their own, and hear the bookmark's colour as the number's [state], since the ring only shows it.
+ * The ayah number opens the colours on a tap or a long press, as on the page. Screen readers hear the bookmark's
+ * colour as the number's [state], since the ring only shows it.
  */
 @Composable
 private fun AyahNumberButton(
     ring: Color?,
     state: String?,
-    onTap: () -> Unit,
-    onHold: () -> Unit,
+    onOpen: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val add = stringResource(Res.string.tour_marks_add)
@@ -280,20 +288,13 @@ private fun AyahNumberButton(
             .border(2.dp, ring ?: colors.separator, CircleShape)
             .combinedClickable(
                 role = Role.Button,
-                onClickLabel = null,
+                onClickLabel = add,
                 onLongClickLabel = add,
-                onLongClick = onHold,
-                onClick = onTap,
+                onLongClick = onOpen,
+                onClick = onOpen,
             ).semantics {
                 contentDescription = label
                 if (state != null) stateDescription = state
-                customActions =
-                    listOf(
-                        CustomAccessibilityAction(add) {
-                            onHold()
-                            true
-                        },
-                    )
             },
         contentAlignment = Alignment.Center,
     ) {

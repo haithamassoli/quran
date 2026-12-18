@@ -23,6 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
@@ -49,9 +52,9 @@ import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
+import com.haithamassoli.aywabayan.ui.resources.study_ayah_tafsir
+import com.haithamassoli.aywabayan.ui.resources.study_back_to_word
 import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
-import com.haithamassoli.aywabayan.ui.resources.study_library
-import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
 import com.haithamassoli.aywabayan.ui.resources.study_share
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copy
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
@@ -65,12 +68,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The body of [AyahActionsSheet]: header with share (which opens the share page), the bookmark card, then the
- * library card.
+ * «تفسير الآية» card.
  *
  * As in the Ayah app, the bookmark card offers the bookmark placed last («الفاصل الأصفر») and «فاصل آخر…», which
  * turns the sheet into the list of every bookmark, with a back arrow in the header. Tapping a bookmark places it
  * on the ayah (or takes it off when it marks this ayah already) through [onToggleBookmark]. The list ends with
  * «فاصل جديد…», which names and colours a new bookmark in [BookmarkDialog] and places it through [onCreateBookmark].
+ *
+ * @param onBack back to the word study panel, when the actions were opened from it; the list of every bookmark
+ *   goes back to these actions first.
  */
 @Composable
 internal fun AyahActionsContent(
@@ -81,19 +87,18 @@ internal fun AyahActionsContent(
     onCopy: () -> Unit,
     onListen: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
     var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
-    AyahActionsHeader(
-        title = state.ayah.arabicReference(),
-        onBack = if (allBookmarks) ({ allBookmarks = false }) else null,
-    ) {
-        // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
-        if (state.ayahText != null) {
-            HeaderAction(Res.drawable.ic_copy, stringResource(Res.string.study_copy_ayah), onCopy)
-        }
-        HeaderAction(Res.drawable.ic_study_share, stringResource(Res.string.study_share), onShare)
-    }
+    AyahActionsTop(
+        state = state,
+        inList = allBookmarks,
+        closeList = { allBookmarks = false },
+        onBack = onBack,
+        onShare = onShare,
+        onCopy = onCopy,
+    )
     Column(
         modifier =
             Modifier
@@ -230,16 +235,56 @@ private fun QuickBookmarkRows(
     BookmarkActionRow(title = stringResource(Res.string.bookmark_other), onClick = onOther)
 }
 
+/**
+ * The header of [AyahActionsContent]: the ayah, copy and share, and a back arrow out of the list of every bookmark
+ * ([inList]) or, from the word study panel, back to it ([onBack]).
+ */
+@Composable
+private fun AyahActionsTop(
+    state: AyahActionsUiState,
+    inList: Boolean,
+    closeList: () -> Unit,
+    onBack: (() -> Unit)?,
+    onShare: () -> Unit,
+    onCopy: () -> Unit,
+) {
+    // The system back gesture follows the arrow: out of the list first, then back to the word.
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = inList,
+        onBackCompleted = closeList,
+    )
+    AyahActionsHeader(
+        title = state.ayah.arabicReference(),
+        onBack = if (inList) closeList else onBack,
+        // Out of the word study panel the arrow leaves the actions, not a list in them: it says where it leads.
+        backLabel = if (inList) null else stringResource(Res.string.study_back_to_word),
+    ) {
+        // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
+        if (state.ayahText != null) {
+            HeaderAction(Res.drawable.ic_copy, stringResource(Res.string.study_copy_ayah), onCopy)
+        }
+        HeaderAction(Res.drawable.ic_study_share, stringResource(Res.string.study_share), onShare)
+    }
+}
+
 @Composable
 private fun AyahActionsHeader(
     title: String,
     onBack: (() -> Unit)?,
+    backLabel: String? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
         title = {
-            if (onBack != null) BackButton(onClick = onBack, tint = tint)
+            if (onBack != null) {
+                if (backLabel != null) {
+                    BackButton(onClick = onBack, tint = tint, label = backLabel)
+                } else {
+                    BackButton(onClick = onBack, tint = tint)
+                }
+            }
             Text(
                 text = title,
                 fontSize = 22.sp,
@@ -264,7 +309,10 @@ private fun HeaderAction(
     }
 }
 
-/** «المكتبة» and, below it, the first lines of المختصر as a teaser for the tafsir screen. */
+/**
+ * «تفسير الآية» and, below it, the first lines of المختصر as a teaser for the tafsir screen. The row names where it
+ * leads: the word meanings its old subtitle promised are in the word study panel, not on that screen.
+ */
 @Composable
 private fun LibraryRows(
     preview: TafsirEntry?,
@@ -273,8 +321,7 @@ private fun LibraryRows(
     val colors = AyWaBayanThemeTokens.colors
     CardRow(
         icon = painterResource(Res.drawable.ic_study_library),
-        title = stringResource(Res.string.study_library),
-        subtitle = stringResource(Res.string.study_library_subtitle),
+        title = stringResource(Res.string.study_ayah_tafsir),
         onClick = onOpenLibrary,
     )
     if (preview == null) return

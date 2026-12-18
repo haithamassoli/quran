@@ -43,3 +43,40 @@
   --bookmark-note: #4fc3d1;
   --highlight-note: #1f3a3e;
 }
+
+/*
+ * A bookmark's colour as an icon on the word panel's quick bookmark (study/index.tsx), which must stand out from its
+ * container by 3:1 at least (WCAG non-text contrast) in both states: the secondary fill while the bookmark is
+ * elsewhere, and the bookmark's own 20% tint over the panel once it marks the ayah. The container stays as it is;
+ * each swatch is darkened toward black on the light themes and lightened toward white on the dark one by just enough
+ * for the weaker of the two (with a little room for rounding), the rule the native panel follows too. Swatches that
+ * reach 3:1 as they are stay the same. Every theme names all six: a var() here resolves on <html>, where the dark
+ * theme's swatches would otherwise be mixed with the light theme's amounts. Measured before: yellow 1.77:1 in light,
+ * 1.55:1 in sepia, purple 2.50:1 in dark.
+ */
+:root {
+  --bookmark-red-ink: var(--bookmark-red);
+  --bookmark-yellow-ink: color-mix(in srgb, var(--bookmark-yellow), black 26%);
+  --bookmark-green-ink: color-mix(in srgb, var(--bookmark-green), black 12%);
+  --bookmark-blue-ink: color-mix(in srgb, var(--bookmark-blue), black 6%);
+  --bookmark-orange-ink: color-mix(in srgb, var(--bookmark-orange), black 12%);
+  --bookmark-purple-ink: var(--bookmark-purple);
+}
+
+[data-theme="sepia"] {
+  --bookmark-red-ink: var(--bookmark-red);
+  --bookmark-yellow-ink: color-mix(in srgb, var(--bookmark-yellow), black 31%);
+  --bookmark-green-ink: color-mix(in srgb, var(--bookmark-green), black 19%);
+  --bookmark-blue-ink: color-mix(in srgb, var(--bookmark-blue), black 14%);
+  --bookmark-orange-ink: color-mix(in srgb, var(--bookmark-orange), black 19%);
+  --bookmark-purple-ink: var(--bookmark-purple);
+}
+
+[data-theme="dark"] {
+  --bookmark-red-ink: var(--bookmark-red);
+  --bookmark-yellow-ink: var(--bookmark-yellow);
+  --bookmark-green-ink: var(--bookmark-green);
+  --bookmark-blue-ink: var(--bookmark-blue);
+  --bookmark-orange-ink: var(--bookmark-orange);
+  --bookmark-purple-ink: color-mix(in srgb, var(--bookmark-purple), white 12%);
+}

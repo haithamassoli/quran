@@ -1,15 +1,18 @@
-import { ChevronLeft, ChevronRight, Square, Volume2 } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, Ellipsis, Square, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
-import type { useLibrary } from "../navigation/library";
+import { AyahActions, AyahHeaderActions } from "../navigation/actions";
+import { StorageError } from "../navigation/common";
+import { isOnAyah, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { ayahReference, Library } from "./library";
 import { Manager } from "./manager";
-import { Panel, type Segment, segments } from "./panel";
+import { Panel } from "./panel";
+import { type Segment, type StudyChoices, segments } from "./tabs";
 
 export { TafsirPage } from "./library";
 export { TafsirPicker } from "./picker";
@@ -66,6 +69,18 @@ function AudioButton({ word, onPlay }: { word: Word; onPlay?: () => void }) {
   );
 }
 
+/**
+ * What the reader does for the word panel's «خيارات الآية» (navigation/actions.tsx): each takes the ayah the panel
+ * shows and the page it is on, which may be another than the one the panel opened on.
+ */
+interface Bridge {
+  onShare: (ayah: Ayah, source: ReaderPage) => void;
+  /** «تفسير الآية»: the study sheet of the ayah. */
+  onStudy: (ayah: Ayah, source: ReaderPage) => void;
+  /** «استمع من هنا». */
+  onListen?: (ayah: Ayah) => void;
+}
+
 interface Props {
   catalog: Catalog;
   page: ReaderPage;
@@ -79,6 +94,11 @@ interface Props {
   library?: ReturnType<typeof useLibrary>;
   /** The tafsir to open on: the one a mark in the index names. */
   book?: number;
+  /** The word panel's tabs, which the reader keeps from one panel to the next (tabs.ts). */
+  choices: StudyChoices;
+  onChoices: (choices: StudyChoices) => void;
+  /** The word panel's way to the ayah actions; without it the panel offers none. */
+  bridge?: Bridge;
 }
 
 export function StudySheet({
@@ -91,6 +111,9 @@ export function StudySheet({
   onWordAudio,
   library,
   book,
+  choices,
+  onChoices,
+  bridge,
 }: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
@@ -105,6 +128,10 @@ export function StudySheet({
           onManage={onManage}
           tafsir={tafsir}
           onWordAudio={onWordAudio}
+          library={library}
+          choices={choices}
+          onChoices={onChoices}
+          bridge={bridge}
         />
       ) : (
         <Sheet title={t("title", { reference: ayahReference(catalog, ayah) })} onClose={onClose}>
@@ -135,6 +162,60 @@ interface Focus {
   word: Word;
 }
 
+/**
+ * The last used bookmark, put on the ayah or taken off it in one press (navigation/library.ts [toggledOn]); the panel
+ * stays open. Once pressed, the panel keeps offering that same bookmark, even when taking it off makes another one
+ * the last used: [pinned] is that bookmark's id, which the panel holds for its whole visit (native pins it the same
+ * way), since this button leaves with the segments that have no ayah of their own. Its state is what was saved: a
+ * save that failed leaves it as it was, and the panel says why.
+ */
+function QuickBookmark({
+  ayah,
+  library,
+  disabled,
+  pinned,
+  onPin,
+}: {
+  ayah: Ayah;
+  library: ReturnType<typeof useLibrary>;
+  disabled: boolean;
+  pinned?: number;
+  onPin: (id: number) => void;
+}) {
+  const t = useTranslations("Study");
+  const n = useTranslations("Navigation");
+  const slot = library.slots.find((item) => item.id === pinned) ?? lastUsedSlot(library.slots);
+  // No bookmark at all: «فاصل آخر…» of «خيارات الآية» makes one.
+  if (!slot) return null;
+  const on = isOnAyah(slot, ayah.key);
+  const name = slot.name || n("bookmark", { color: n(`color.${slot.color}`) });
+  const label = t(on ? "quickBookmarkRemove" : "quickBookmarkPlace", { name });
+  const color = `var(--bookmark-${slot.color})`;
+  // The bookmark's hue in both states, so the reader knows which bookmark a tap moves: outlined while it is
+  // elsewhere, filled once it marks this ayah. The icon's shade is the one that keeps 3:1 (navigation/bookmarks.css).
+  const ink = `var(--bookmark-${slot.color}-ink)`;
+  return (
+    <button
+      type="button"
+      className="icon-btn size-12 min-h-12 data-on:rounded-[0.9rem]"
+      data-on={on ? "" : undefined}
+      aria-pressed={on}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      style={{
+        backgroundColor: on ? `color-mix(in srgb, ${color} 20%, transparent)` : "var(--secondary)",
+      }}
+      onClick={() => {
+        onPin(slot.id);
+        library.saveSlot(toggledOn(slot, ayah));
+      }}
+    >
+      <Bookmark aria-hidden="true" color={ink} fill={on ? ink : "none"} />
+    </button>
+  );
+}
+
 function StudyPanel({
   catalog,
   initial,
@@ -142,6 +223,10 @@ function StudyPanel({
   onManage,
   tafsir,
   onWordAudio,
+  library,
+  choices,
+  onChoices,
+  bridge,
 }: {
   catalog: Catalog;
   initial: Focus;
@@ -149,12 +234,37 @@ function StudyPanel({
   onManage: () => void;
   tafsir: Tafsir;
   onWordAudio?: () => void;
+  library?: ReturnType<typeof useLibrary>;
+  choices: StudyChoices;
+  onChoices: (choices: StudyChoices) => void;
+  bridge?: Bridge;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
   const [segment, setSegment] = useState<Segment>("word");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [pinned, pin] = useState<number>();
+  // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the
+  // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand,
+  // since both share the sheet's body. The actions keep the ayah and page they were opened for: a note being written
+  // there must be saved on that ayah whatever the panel underneath does.
+  const [actions, showActions] = useState<{ ayah: Ayah; page: ReaderPage }>();
+  const body = useRef<HTMLDivElement>(null);
+  const scrolled = useRef<number>(undefined);
+  const backButton = useRef<HTMLButtonElement>(null);
+  const optionsButton = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const scroller = body.current;
+    if (actions) {
+      scroller?.scrollTo({ top: 0 });
+      backButton.current?.focus();
+    } else if (scrolled.current !== undefined) {
+      if (scroller) scroller.scrollTop = scrolled.current;
+      scrolled.current = undefined;
+      optionsButton.current?.focus({ preventScroll: true });
+    }
+  }, [actions]);
   const { page, ayah, word } = focus;
   const reference = ayahReference(catalog, ayah);
   const surah = catalog.surahs[ayah.surah - 1];
@@ -164,6 +274,7 @@ function StudyPanel({
       : segment === "surah"
         ? t("surahTitle", { name: surah?.name ?? "" })
         : reference;
+  const bridged = bridge && library && (segment === "word" || segment === "ayah");
 
   // Try within the current page before loading the neighboring page. At a
   // surah boundary the first word can still be on the page already open.
@@ -209,22 +320,79 @@ function StudyPanel({
       setBusy(false);
     }
   }
+  const actionProps = bridge &&
+    library &&
+    actions && {
+      catalog,
+      ayah: actions.ayah,
+      library,
+      onClose,
+      onStudy: () => bridge.onStudy(actions.ayah, actions.page),
+      onShare: (shared: Ayah) => bridge.onShare(shared, actions.page),
+      onListen: bridge.onListen,
+    };
   return (
-    <Sheet title={title} onClose={onClose}>
-      <div className="p-4">
-        <div className="flex items-center gap-0.5 rounded-full bg-secondary p-1">
-          {segments.map((item) => (
-            <button
-              type="button"
-              key={item}
-              className="min-h-10 flex-1 rounded-full px-1 text-xs font-medium whitespace-nowrap aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:text-sm"
-              aria-pressed={segment === item}
-              disabled={busy}
-              onClick={() => setSegment(item)}
-            >
-              {t(item)}
-            </button>
-          ))}
+    <Sheet
+      title={actions ? ayahReference(catalog, actions.ayah) : title}
+      // The bar under the segments shows the reference: the header would say it a second time.
+      hideTitle={!actions && !!bridged}
+      onClose={onClose}
+      bodyRef={body}
+      back={
+        actions
+          ? { label: t("returnToWord"), onBack: () => showActions(undefined), ref: backButton }
+          : undefined
+      }
+      actions={actionProps ? <AyahHeaderActions {...actionProps} /> : undefined}
+    >
+      {actionProps && <AyahActions {...actionProps} />}
+      <div className="p-4 pt-0" hidden={!!actions}>
+        {/* The segments and the ayah's actions stay at hand however far the reader has scrolled. */}
+        <div className="sticky top-0 z-10 -mx-4 bg-muted px-4 pt-4 pb-1">
+          <div className="flex items-center gap-0.5 rounded-full bg-secondary p-1">
+            {segments.map((item) => (
+              <button
+                type="button"
+                key={item}
+                className="min-h-10 flex-1 rounded-full px-1 text-xs font-medium whitespace-nowrap aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:text-sm"
+                aria-pressed={segment === item}
+                disabled={busy}
+                onClick={() => setSegment(item)}
+              >
+                {t(item)}
+              </button>
+            ))}
+          </div>
+          {bridged && (
+            <div className="mt-3 flex min-h-12 items-center gap-2">
+              <span className="min-w-0 flex-1 truncate ps-1 font-semibold text-primary">
+                {reference}
+              </span>
+              {/* While a move is pending, the ayah shown is about to change: neither may act on it meanwhile. */}
+              <QuickBookmark
+                ayah={ayah}
+                library={library}
+                disabled={busy}
+                pinned={pinned}
+                onPin={pin}
+              />
+              <button
+                ref={optionsButton}
+                type="button"
+                disabled={busy}
+                className="pill min-h-12 bg-(--primary-container) text-(--on-primary-container) hover:bg-(--primary-container) hover:brightness-95"
+                onClick={() => {
+                  scrolled.current = body.current?.scrollTop ?? 0;
+                  showActions({ ayah, page });
+                }}
+              >
+                {/* "More", as on Android and iOS: a list would read as the index. */}
+                <Ellipsis aria-hidden="true" />
+                {t("actions")}
+              </button>
+            </div>
+          )}
+          {bridged && library.error && <StorageError />}
         </div>
         <div className="my-3 flex items-center justify-between gap-1">
           <button
@@ -239,10 +407,13 @@ function StudyPanel({
           {segment === "word" ? (
             <div className="flex flex-wrap items-center justify-center gap-1">
               <span className="quran-font text-3xl text-primary">{word.text}</span>
-              <AudioButton key={word.key} word={word} onPlay={onWordAudio} />
+              {/* Gone while the ayah actions take the panel's place, so that its recording stops there, playing or
+                  still loading, as on Android and iOS: the panel stays mounted underneath, its player with it. */}
+              {!actions && <AudioButton key={word.key} word={word} onPlay={onWordAudio} />}
             </div>
           ) : (
-            <span className="text-sm text-muted-foreground">{title}</span>
+            // The ayah's reference is in the row above when the panel offers its actions.
+            !bridged && <span className="text-sm text-muted-foreground">{title}</span>
           )}
           <button
             className="icon-btn shrink-0"
@@ -267,6 +438,8 @@ function StudyPanel({
           segment={segment}
           tafsir={tafsir}
           onManage={onManage}
+          choices={choices}
+          onChoices={onChoices}
         />
       </div>
     </Sheet>

@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkPlacement
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -37,13 +38,25 @@ internal class FakeBookmarkRepository(
 
     var failing = false
 
+    /**
+     * While set, the next [place] waits for it, and only that one: a write still running when its view model is
+     * cleared, or when a newer write comes.
+     */
+    var gate: CompletableDeferred<Unit>? = null
+
     override val bookmarks: Flow<List<Bookmark>> = state
 
     override suspend fun place(
         id: Long,
         key: AyahKey,
         source: String?,
-    ) = change(id) { it.copy(placement = BookmarkPlacement(key, tick(), source)) }
+    ) {
+        gate?.let {
+            gate = null
+            it.await()
+        }
+        change(id) { it.copy(placement = BookmarkPlacement(key, tick(), source)) }
+    }
 
     override suspend fun unplace(id: Long) = change(id) { it.copy(placement = null) }
 

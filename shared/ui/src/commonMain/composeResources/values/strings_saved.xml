@@ -14,6 +14,6 @@
     <string name="saved_page">الصفحات</string>
     <string name="saved_all_days">كل التواريخ</string>
     <string name="saved_all_pages">كل الصفحات</string>
-    <string name="saved_empty_notes">اضغط مطوّلًا على رقم آية لإضافة ملاحظة.</string>
-    <string name="saved_empty_favorites">اضغط مطوّلًا على رقم آية لإضافتها إلى المفضلة.</string>
+    <string name="saved_empty_notes">المس رقم آية لإضافة ملاحظة.</string>
+    <string name="saved_empty_favorites">المس رقم آية لإضافتها إلى المفضلة.</string>
 </resources>

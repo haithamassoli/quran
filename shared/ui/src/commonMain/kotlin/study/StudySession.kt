@@ -15,6 +15,6 @@ internal class StudySession {
     /** The tafsir section picked last in [TafsirViewModel]. */
     val lastTafsirSection = MutableStateFlow<TafsirSectionKey?>(null)
 
-    /** The segment and tabs picked last in [StudyPanelViewModel]. */
+    /** The tabs picked last in [StudyPanelViewModel]. */
     val panelChoices = MutableStateFlow(StudyPanelChoices())
 }

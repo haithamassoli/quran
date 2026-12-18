@@ -37,6 +37,7 @@ internal fun BoxScope.ReaderControls(
     pageGuide: PageGuide?,
     volumeButtons: Boolean,
     obscured: Boolean,
+    popups: ReaderPopups,
     session: (@Composable () -> Unit)?,
     actions: ReaderActions,
     openSearch: () -> Unit,
@@ -49,7 +50,7 @@ internal fun BoxScope.ReaderControls(
     val shape = LocalWindowShape.current
     val chrome = readerChrome(shape)
     val stopScroll: () -> Unit = { position.autoScroll?.stop() }
-    val title: @Composable () -> Unit = { ModeTitle(mode, onOpenTafsirPicker, selectMode, stopScroll) }
+    val title: @Composable () -> Unit = { ModeTitle(mode, onOpenTafsirPicker, selectMode, stopScroll, popups) }
     val shown = barsVisible && practice == null
     if (chrome == ReaderChrome.BARS) {
         ReaderTopBar(shown, actions.index, openSearch, onOpenSettings, Modifier.align(Alignment.TopCenter), title)
@@ -65,7 +66,7 @@ internal fun BoxScope.ReaderControls(
             openSearch = openSearch,
             openSettings = onOpenSettings,
             onNavigateToPage = navigateToPage,
-        ) { ModeRailButton(mode, onOpenTafsirPicker, selectMode, stopScroll) }
+        ) { ModeRailButton(mode, onOpenTafsirPicker, selectMode, stopScroll, popups) }
     }
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)
