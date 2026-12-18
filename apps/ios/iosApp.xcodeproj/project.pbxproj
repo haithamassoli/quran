@@ -41,6 +41,7 @@
 		A1B2C3D40000000000000051 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1B2C3D40000000000000055 /* Reminders.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Reminders.entitlements; sourceTree = "<group>"; };
 		A1B2C3D40000000000000066 /* Widgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widgets.entitlements; sourceTree = "<group>"; };
+		A1B2C3D40000000000000070 /* iosAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -58,6 +59,27 @@
 			);
 			target = A1B2C3D40000000000000053 /* Widgets */;
 		};
+		A1B2C3D40000000000000079 /* Exceptions for "iosApp" folder in "iosAppTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ReminderAlert.swift,
+			);
+			target = A1B2C3D40000000000000072 /* iosAppTests */;
+		};
+		A1B2C3D4000000000000007A /* Exceptions for "Widgets" folder in "iosAppTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PrayerTimeline.swift,
+			);
+			target = A1B2C3D40000000000000072 /* iosAppTests */;
+		};
+		A1B2C3D4000000000000007B /* Exceptions for "WidgetData" folder in "iosAppTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				WidgetSchedule.swift,
+			);
+			target = A1B2C3D40000000000000072 /* iosAppTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -65,6 +87,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				A1B2C3D40000000000000003 /* Exceptions for "iosApp" folder in "iosApp" target */,
+				A1B2C3D40000000000000079 /* Exceptions for "iosApp" folder in "iosAppTests" target */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -73,13 +96,22 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				A1B2C3D40000000000000056 /* Exceptions for "Widgets" folder in "Widgets" target */,
+				A1B2C3D4000000000000007A /* Exceptions for "Widgets" folder in "iosAppTests" target */,
 			);
 			path = Widgets;
 			sourceTree = "<group>";
 		};
 		A1B2C3D40000000000000058 /* WidgetData */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A1B2C3D4000000000000007B /* Exceptions for "WidgetData" folder in "iosAppTests" target */,
+			);
 			path = WidgetData;
+			sourceTree = "<group>";
+		};
+		A1B2C3D40000000000000071 /* iosAppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = iosAppTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -100,6 +132,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1B2C3D40000000000000074 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -110,6 +149,7 @@
 				A1B2C3D40000000000000004 /* iosApp */,
 				A1B2C3D40000000000000057 /* Widgets */,
 				A1B2C3D40000000000000058 /* WidgetData */,
+				A1B2C3D40000000000000071 /* iosAppTests */,
 				A1B2C3D40000000000000008 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -129,6 +169,7 @@
 			children = (
 				A1B2C3D40000000000000051 /* Widgets.appex */,
 				A1B2C3D40000000000000001 /* AyWaBayan.app */,
+				A1B2C3D40000000000000070 /* iosAppTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -186,6 +227,26 @@
 			productReference = A1B2C3D40000000000000051 /* Widgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A1B2C3D40000000000000072 /* iosAppTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1B2C3D40000000000000076 /* Build configuration list for PBXNativeTarget "iosAppTests" */;
+			buildPhases = (
+				A1B2C3D40000000000000073 /* Sources */,
+				A1B2C3D40000000000000074 /* Frameworks */,
+				A1B2C3D40000000000000075 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1B2C3D40000000000000071 /* iosAppTests */,
+			);
+			name = iosAppTests;
+			productName = iosAppTests;
+			productReference = A1B2C3D40000000000000070 /* iosAppTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -197,6 +258,9 @@
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					A1B2C3D40000000000000010 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A1B2C3D40000000000000072 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -220,6 +284,7 @@
 			targets = (
 				A1B2C3D40000000000000053 /* Widgets */,
 				A1B2C3D40000000000000010 /* iosApp */,
+				A1B2C3D40000000000000072 /* iosAppTests */,
 			);
 		};
 /* End PBXProject section */
@@ -233,6 +298,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1B2C3D40000000000000060 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000075 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -310,6 +382,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1B2C3D40000000000000061 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1B2C3D40000000000000073 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -556,6 +635,34 @@
 			};
 			name = Release;
 		};
+		A1B2C3D40000000000000077 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A1B2C3D40000000000000078 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID).tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -582,6 +689,15 @@
 			buildConfigurations = (
 				A1B2C3D40000000000000064 /* Debug */,
 				A1B2C3D40000000000000065 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1B2C3D40000000000000076 /* Build configuration list for PBXNativeTarget "iosAppTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1B2C3D40000000000000077 /* Debug */,
+				A1B2C3D40000000000000078 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -56,7 +56,7 @@ shared/data/                            Room 3 database, DataStore, Koin modules
 shared/ui/                              Compose Multiplatform UI for Android and iOS
 apps/android/                           Android application (Gradle project :apps:android)
 apps/benchmark/                         Android Macrobenchmarks of the app (Gradle project :apps:benchmark)
-apps/ios/                               iosApp.xcodeproj, scheme iosApp
+apps/ios/                               iosApp.xcodeproj, scheme iosApp; Swift unit tests in iosAppTests/
 apps/web/                               Next.js web app
 packages/ui/                            React components (shadcn) for the web app
 packages/typescript-config/             shared tsconfig files
@@ -290,6 +290,17 @@ xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debu
 ```
 
 `ARCHS=arm64` is there because a generic simulator destination also asks for an x86_64 build, and the shared modules only have the `iosSimulatorArm64` target.
+
+The Swift code has unit tests in `apps/ios/iosAppTests` (Swift Testing), part of the scheme's test action. The test
+bundle has no host app and does not link `Shared`: it compiles the few app and widget files it tests itself, so those
+files must not import `Shared` (`ReminderAlert.swift` holds the Kotlin-free part of the reminders for that reason).
+To test another file, tick `iosAppTests` under Target Membership in Xcode's File inspector. The tests need a concrete
+simulator, by its UDID (a SimPilot lease) or by name:
+
+```sh
+xcodebuild -project apps/ios/iosApp.xcodeproj -scheme iosApp -configuration Debug \
+  -destination "id=<UDID>" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO test -only-testing:iosAppTests
+```
 
 The Debug configuration is a separate app from the App Store one: bundle ID `com.haithamassoli.aywabayan.debug`
 (its widgets and App Group follow), the name «آي وبيان (تطوير)» and the orange icon `AppIcon-Debug`, all set in
