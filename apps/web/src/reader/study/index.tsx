@@ -9,7 +9,8 @@ import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { ayahReference, Library } from "./library";
 import { Manager } from "./manager";
-import { Panel, type Segment, segments } from "./panel";
+import { Panel } from "./panel";
+import { type Segment, type StudyChoices, segments } from "./tabs";
 
 export { TafsirPage } from "./library";
 export { TafsirPicker } from "./picker";
@@ -79,6 +80,9 @@ interface Props {
   library?: ReturnType<typeof useLibrary>;
   /** The tafsir to open on: the one a mark in the index names. */
   book?: number;
+  /** The word panel's tabs, which the reader keeps from one panel to the next (tabs.ts). */
+  choices: StudyChoices;
+  onChoices: (choices: StudyChoices) => void;
 }
 
 export function StudySheet({
@@ -91,6 +95,8 @@ export function StudySheet({
   onWordAudio,
   library,
   book,
+  choices,
+  onChoices,
 }: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
@@ -105,6 +111,8 @@ export function StudySheet({
           onManage={onManage}
           tafsir={tafsir}
           onWordAudio={onWordAudio}
+          choices={choices}
+          onChoices={onChoices}
         />
       ) : (
         <Sheet title={t("title", { reference: ayahReference(catalog, ayah) })} onClose={onClose}>
@@ -142,6 +150,8 @@ function StudyPanel({
   onManage,
   tafsir,
   onWordAudio,
+  choices,
+  onChoices,
 }: {
   catalog: Catalog;
   initial: Focus;
@@ -149,6 +159,8 @@ function StudyPanel({
   onManage: () => void;
   tafsir: Tafsir;
   onWordAudio?: () => void;
+  choices: StudyChoices;
+  onChoices: (choices: StudyChoices) => void;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
@@ -267,6 +279,8 @@ function StudyPanel({
           segment={segment}
           tafsir={tafsir}
           onManage={onManage}
+          choices={choices}
+          onChoices={onChoices}
         />
       </div>
     </Sheet>

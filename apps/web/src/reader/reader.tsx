@@ -44,6 +44,7 @@ import { Notices } from "./notice";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
+import type { StudyChoices } from "./study/tabs";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -213,6 +214,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const first = firstPage(page.page);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
+  // The word panel's tabs outlive the panel: the next one opens on the tabs chosen in this one (study/tabs.ts).
+  const [studyChoices, setStudyChoices] = useState<StudyChoices>({ tabs: {} });
   const pending = useRef<Parameters<GoTo>>([page.page]);
   // The latest request is a page asked for elsewhere than the continuous view's scroll, still loading.
   const jumping = useRef(false);
@@ -678,6 +681,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             book={overlay.book}
             library={library}
             tafsir={tafsir}
+            choices={studyChoices}
+            onChoices={setStudyChoices}
             onClose={close}
             onWordAudio={() => {
               // The word is heard alone: a recitation still waiting for its player never starts over it.

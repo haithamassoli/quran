@@ -610,7 +610,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   exist), a tafsir has its own star, note, bookmark and
   «نسخ النص», as on the phones; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
   ayah. Copying shows «نُسخت الآية» or «نُسخ النص» above the bottom bar. Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
-  «علوم السورة». «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
+  «علوم السورة». Each word opens on «الكلمة»; the tab chosen in each segment and the book of «التفسير» come back for
+  the rest of the visit. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
