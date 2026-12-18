@@ -1,6 +1,7 @@
 import {
   Bookmark,
   ChevronLeft,
+  Copy,
   Headphones,
   Library,
   NotebookPen,
@@ -10,12 +11,14 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { readData } from "../data";
+import { useCopy } from "../notice";
 import { Sheet } from "../sheet";
+import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
 import type { Ayah } from "../types";
 import { NewSlot, SlotButton, SlotEditor } from "./bookmarks";
 import { reference, rowClass, StorageError } from "./common";
-import type { NavigationProps, Slot } from "./library";
+import { marksOf, type NavigationProps, placeOn, type Slot } from "./library";
 import { NoteEditor } from "./saved";
 
 interface Props extends NavigationProps {
@@ -31,18 +34,16 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, o
   const t = useTranslations("Navigation");
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
+  const copy = useCopy();
   const title = reference(catalog, ayah.key);
-  const selected = library.saved.filter((row) => row.key === ayah.key);
-  const favorite = selected.find((row) => row.note === undefined);
-  const note = selected.find((row) => row.note !== undefined);
+  const { favorite, note } = marksOf(library.saved, ayah.key);
   const slots = all
     ? library.slots
     : library.slots.toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0)).slice(0, 1);
+  // A bookmark on one of the ayah's tafsirs moves to the ayah itself instead of coming off.
   function place(slot: Slot) {
     const placed =
-      slot.placed?.key === ayah.key
-        ? undefined
-        : { key: ayah.key, page: ayah.page, at: Date.now() };
+      slot.placed?.key === ayah.key && slot.placed.book === undefined ? undefined : placeOn(ayah);
     if (library.saveSlot({ ...slot, placed })) onClose();
   }
 
@@ -51,15 +52,30 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, o
       title={title}
       onClose={onClose}
       actions={
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onShare(ayah)}
-          aria-label={t("share")}
-          title={t("share")}
-        >
-          <Share2 aria-hidden="true" />
-        </button>
+        <>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={async () => {
+              // The sheet closes, so the message shows over the page as it does in the native app.
+              await copy(ayahCopyText(ayah.text, title), t("copiedAyah"));
+              onClose();
+            }}
+            aria-label={t("copyAyah")}
+            title={t("copyAyah")}
+          >
+            <Copy aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => onShare(ayah)}
+            aria-label={t("share")}
+            title={t("share")}
+          >
+            <Share2 aria-hidden="true" />
+          </button>
+        </>
       }
     >
       <div className="grid min-w-0 grid-cols-1 gap-3 p-3">

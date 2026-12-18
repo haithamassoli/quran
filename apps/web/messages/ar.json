@@ -117,7 +117,19 @@
     "library": "المكتبة",
     "subtitle": "التفسير ومعاني الكلمات",
     "back": "رجوع",
-    "listenHere": "استمع من هنا"
+    "listenHere": "استمع من هنا",
+    "copyAyah": "نسخ الآية",
+    "copiedAyah": "نُسخت الآية",
+    "copyText": "نسخ النص",
+    "copiedText": "نُسخ النص",
+    "copyFailed": "تعذّر النسخ. حاول مرة أخرى.",
+    "tafsirHeading": "{name} · {reference}",
+    "tafsirActions": "خيارات {name}",
+    "placeBookmark": "وضع فاصل",
+    "placedBookmark": "عليه {name}",
+    "yourNote": "ملاحظتك",
+    "notInstalled": "{name} ليس على هذا الجهاز.",
+    "download": "تحميل"
   },
   "Study": {
     "book49": "تفسير القُرْطبي",

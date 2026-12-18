@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
+import type { useLibrary } from "../navigation/library";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
@@ -74,9 +75,23 @@ interface Props {
   tafsir: Tafsir;
   /** Runs before a word's recording plays: the reader pauses its recitation. */
   onWordAudio?: () => void;
+  /** The reader's marks, which the tafsirs carry too. */
+  library?: ReturnType<typeof useLibrary>;
+  /** The tafsir to open on: the one a mark in the index names. */
+  book?: number;
 }
 
-export function StudySheet({ catalog, page, ayah, word, onClose, tafsir, onWordAudio }: Props) {
+export function StudySheet({
+  catalog,
+  page,
+  ayah,
+  word,
+  onClose,
+  tafsir,
+  onWordAudio,
+  library,
+  book,
+}: Props) {
   const t = useTranslations("Study");
   const [manager, setManager] = useState(false);
   const onManage = () => setManager(true);
@@ -97,7 +112,15 @@ export function StudySheet({ catalog, page, ayah, word, onClose, tafsir, onWordA
             <p className="quran-font mb-4 rounded-2xl bg-card p-4 text-2xl leading-[2]">
               {ayah.text}
             </p>
-            <Library page={page} ayah={ayah} tafsir={tafsir} onManage={onManage} />
+            <Library
+              page={page}
+              ayah={ayah}
+              tafsir={tafsir}
+              onManage={onManage}
+              library={library}
+              catalog={catalog}
+              initialBook={book}
+            />
           </div>
         </Sheet>
       )}

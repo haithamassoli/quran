@@ -46,6 +46,20 @@ export function takeQuranOnly() {
   return quranOnly;
 }
 
+/**
+ * The name of any tafsir by its id, installed or not: a mark on a book the reader has since deleted still says which
+ * one it was.
+ */
+export function useBookName(catalog: Catalog) {
+  const t = useTranslations("Study");
+  return (book: number) => {
+    if (book === 0) return t("irabAyah");
+    if (book === -1) return t("nozool");
+    const extra = extraBooks.find((item) => item.book === book);
+    return extra ? t(extra.title) : (catalog.books.find((item) => item.book === book)?.name ?? "");
+  };
+}
+
 export function useTafsir(catalog: Catalog) {
   const t = useTranslations("Study");
   const [selection, setSelection] = useState([1]);

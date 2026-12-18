@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { highlights, recordPage, savedMark, upsertAyah } from "./library";
+import {
+  highlights,
+  marksOf,
+  placeOn,
+  recordPage,
+  savedMark,
+  slotOn,
+  upsertAyah,
+  validSaved,
+} from "./library";
 
 describe("reading history", () => {
   it("turns within a session, starts another on a jump and resumes the old one", () => {
@@ -56,4 +65,53 @@ it("marks a favorite gold and a note teal, a bookmark over both and a note over 
     "note",
     "bookmark",
   ]);
+});
+
+describe("marks on a tafsir", () => {
+  const ayah = { key: 2067, page: 10 };
+
+  it("loads rows saved before tafsirs had marks as the ayah's own, and refuses a malformed book", () => {
+    const old = { key: 2067, page: 10, at: 5, note: "قديمة" };
+    expect(validSaved(old)).toBe(true);
+    expect(marksOf([old], 2067).note).toBe(old);
+    expect(marksOf([old], 2067, 1).note).toBeUndefined();
+    expect(validSaved({ ...old, book: 1.5 })).toBe(false);
+    expect(validSaved({ ...old, book: -1 })).toBe(true);
+  });
+
+  it("keeps a tafsir's star and note apart from the ayah's, and from another tafsir's", () => {
+    const own = { ...ayah, at: 1 };
+    const tafsir = { ...placeOn(ayah, 1, 2), note: "على المختصر" };
+    const irab = placeOn(ayah, 0, 3);
+    let saved = upsertAyah(upsertAyah(upsertAyah([], own), tafsir), irab);
+    expect(saved).toHaveLength(3);
+    saved = upsertAyah(saved, { ...tafsir, note: "تعديل", at: 4 });
+    expect(saved).toHaveLength(3);
+    expect(marksOf(saved, 2067)).toEqual({ favorite: own, note: undefined });
+    expect(marksOf(saved, 2067, 1).note?.note).toBe("تعديل");
+    expect(marksOf(saved, 2067, 0)).toEqual({ favorite: irab, note: undefined });
+  });
+
+  it("writes a book only on a tafsir's place", () => {
+    expect(JSON.parse(JSON.stringify(placeOn(ayah, undefined, 7)))).toEqual({ ...ayah, at: 7 });
+    expect(placeOn(ayah, -1, 7)).toEqual({ ...ayah, at: 7, book: -1 });
+  });
+
+  it("leaves the ayah untinted for a tafsir's star or note, but tints it for a bookmark on the tafsir", () => {
+    const placed = placeOn(ayah, 1, 9);
+    const slots = [
+      { id: 1, name: "", color: "blue" as const, placed },
+      { id: 2, name: "", color: "red" as const },
+    ];
+    const tints = highlights(slots, [
+      { key: 2068, page: 10, at: 1, book: 1 },
+      { key: 2069, page: 10, at: 2, book: 1, note: "ملاحظة" },
+    ]);
+    expect(tints.get(2067)).toBe("var(--highlight-blue)");
+    expect(tints.has(2068)).toBe(false);
+    expect(tints.has(2069)).toBe(false);
+    expect(slotOn(slots, 2067, 1)?.id).toBe(1);
+    expect(slotOn(slots, 2067)).toBeUndefined();
+    expect(JSON.parse(JSON.stringify(slots[0]))).toEqual(slots[0]);
+  });
 });

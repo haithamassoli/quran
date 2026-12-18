@@ -40,6 +40,7 @@ import type { Player } from "./listening/player";
 import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
+import { Notices } from "./notice";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
@@ -147,7 +148,7 @@ type Overlay =
   | "tour"
   | "display"
   | "tajweed-key"
-  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word }
+  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word; book?: number }
   | { type: "share"; ayah: Ayah; source: ReaderPage };
 
 /** The automatic scroll while it runs; `null` when it does not. */
@@ -374,6 +375,15 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     );
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
+  // A mark on a tafsir, from the index: the page turns to its ayah, so that closing the tafsir finds the reader
+  // there, and the study sheet opens on that tafsir once the page is in.
+  const openTafsir = (n: number, key: number, book: number) =>
+    void openPage(n, key, "jump").then(async (opened) => {
+      if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
+      const source = await loadPage(n);
+      const ayah = source.ayahs.find((item) => item.key === key);
+      if (ayah) open({ type: "study", ayah, source, book });
+    });
   const turn = (n: number) => openPage(n, undefined, "follow");
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
   // on: the scroller goes to that page once it arrives.
@@ -420,7 +430,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
   const onWord = (word: Word, ayah: Ayah, source: ReaderPage) =>
     open({ type: "study", ayah, word, source });
-  const nav = { catalog, page, library, goTo, onClose: close };
+  const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
   const mushaf = {
     catalog,
     page,
@@ -542,6 +552,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               page={page}
               catalog={catalog}
               tafsir={tafsir}
+              library={library}
               onAyah={onAyah}
               onPick={() => open("picker")}
             />
@@ -651,6 +662,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             catalog={catalog}
             ayah={overlay.ayah}
             word={overlay.word}
+            book={overlay.book}
+            library={library}
             tafsir={tafsir}
             onClose={close}
             onWordAudio={() => {
@@ -660,6 +673,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             }}
           />
         ))}
+      <Notices />
     </div>
   );
 }

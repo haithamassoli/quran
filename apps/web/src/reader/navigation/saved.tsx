@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
+import { useBookName } from "../study/choices";
 import type { Ayah } from "../types";
 import { Choice, reference, rowClass, StorageError } from "./common";
 import type { NavigationProps, Saved } from "./library";
@@ -19,15 +20,21 @@ export function NoteEditor({
   catalog,
   item,
   note,
+  book,
+  heading,
   onClose,
 }: Pick<NavigationProps, "library" | "catalog" | "onClose"> & {
   item: Saved | Ayah;
   note?: Saved;
+  /** The tafsir the note is on; the ayah's own note without one. */
+  book?: number;
+  /** What the note is on, «المختصر في التفسير · البقرة: ٦٧» for a tafsir; the ayah's reference otherwise. */
+  heading?: string;
 }) {
   const t = useTranslations("Navigation");
   const [draft, setDraft] = useState(note?.note ?? "");
   const [deleting, setDeleting] = useState(false);
-  const title = reference(catalog, item.key);
+  const title = heading ?? reference(catalog, item.key);
   return (
     <Sheet
       title={t(note ? "editNote" : "addNote")}
@@ -40,7 +47,7 @@ export function NoteEditor({
           event.preventDefault();
           if (deleting && note) {
             if (library.removeAyah(note)) onClose();
-          } else if (draft.trim() && library.saveAyah(item, draft.trim())) onClose();
+          } else if (draft.trim() && library.saveAyah(item, draft.trim(), book)) onClose();
         }}
       >
         {library.error && <StorageError />}
@@ -89,8 +96,19 @@ export function NoteEditor({
   );
 }
 
-export function SavedList({ library, catalog, goTo, notes }: NavigationProps & { notes: boolean }) {
+/**
+ * «المفضلة» or «الملاحظات»: the ayahs and the tafsirs starred or noted. A tafsir's row names it, and opens the study
+ * sheet on that tafsir instead of the page.
+ */
+export function SavedList({
+  library,
+  catalog,
+  goTo,
+  openTafsir,
+  notes,
+}: NavigationProps & { notes: boolean }) {
   const t = useTranslations("Navigation");
+  const bookName = useBookName(catalog);
   const [pages, setPages] = useState(false);
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState<Saved>();
@@ -131,14 +149,21 @@ export function SavedList({ library, catalog, goTo, notes }: NavigationProps & {
         {entries
           .filter((row) => !active || group(row) === active)
           .map((row) => (
-            <div key={row.key} className="flex items-center gap-1 border-b">
+            <div key={`${row.key}:${row.book ?? ""}`} className="flex items-center gap-1 border-b">
               <button
                 className={`${rowClass} min-w-0`}
                 type="button"
-                onClick={() => goTo(row.page, row.key)}
+                onClick={() =>
+                  row.book !== undefined && openTafsir
+                    ? openTafsir(row.page, row.key, row.book)
+                    : goTo(row.page, row.key)
+                }
               >
                 <span className="min-w-0">
                   <span className="block font-medium">{reference(catalog, row.key)}</span>
+                  {row.book !== undefined && (
+                    <span className="block text-sm text-primary">{bookName(row.book)}</span>
+                  )}
                   {row.note && (
                     <bdi className="my-1 line-clamp-4 wrap-anywhere whitespace-pre-wrap">
                       {row.note}
@@ -170,6 +195,15 @@ export function SavedList({ library, catalog, goTo, notes }: NavigationProps & {
           catalog={catalog}
           item={editing}
           note={editing}
+          book={editing.book}
+          heading={
+            editing.book === undefined
+              ? undefined
+              : t("tafsirHeading", {
+                  name: bookName(editing.book),
+                  reference: reference(catalog, editing.key),
+                })
+          }
           onClose={() => setEditing(undefined)}
         />
       )}
