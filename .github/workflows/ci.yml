@@ -481,14 +481,16 @@ jobs:
           key: konan-${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-${{ hashFiles('gradle/libs.versions.toml') }}
 
       # The Swift tests (iosAppTests) need a concrete simulator: the iPhone of
-      # the newest iOS runtime the image has.
+      # the newest iOS runtime the image has one for.
       - name: Pick a simulator
         id: simulator
         run: |
           udid=$(xcrun simctl list devices available --json | jq -r '
-            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))]
-            | sort_by(.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))
-            | last | .value | map(select(.name | startswith("iPhone"))) | first | .udid // empty')
+            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+              | {version: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)),
+                 iphone: (.value | map(select(.name | startswith("iPhone"))) | first)}
+              | select(.iphone != null)]
+            | sort_by(.version) | last | .iphone.udid // empty')
           if [ -z "$udid" ]; then
             echo "::error::No available iPhone simulator on this image"
             exit 1
