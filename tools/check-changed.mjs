@@ -206,9 +206,12 @@ export function plan(areas, files, options, machine) {
     ]);
   }
 
-  const iosWanted =
+  // The app build and its Swift tests are the only check of a change in apps/ios, so that change selects them;
+  // the Kotlin tests on the simulator follow --ios and --full only.
+  const kotlinOnIos = options.ios ?? options.full;
+  const appOnIos =
     options.ios ?? (options.full || files.some((file) => file.startsWith("apps/ios/")));
-  const needsGradle = areas.web || areas.kotlin || (areas.ios && iosWanted);
+  const needsGradle = areas.web || areas.kotlin || (areas.ios && (kotlinOnIos || appOnIos));
   const noGradle = needsGradle ? machine.gradle : undefined;
 
   if (areas.web) {
@@ -255,12 +258,13 @@ export function plan(areas, files, options, machine) {
   }
 
   if (areas.ios) {
-    let skip = {};
-    if (options.ios === false) skip = { requested: "--no-ios" };
-    else if (!iosWanted)
-      skip = { optional: "CI runs it; pass --ios after a change to shared code" };
-    else if (!machine.xcode) skip = { missing: "needs macOS with Xcode" };
-    else if (noGradle) skip = { missing: noGradle };
+    const skipUnless = (wanted) => {
+      if (options.ios === false) return { requested: "--no-ios" };
+      if (!wanted) return { optional: "CI runs it; pass --ios after a change to shared code" };
+      if (!machine.xcode) return { missing: "needs macOS with Xcode" };
+      if (noGradle) return { missing: noGradle };
+      return {};
+    };
     // A shared simulator pool (SimPilot): SIMPILOT_UDID names the simulator leased for this run, and the tests
     // use it instead of booting one of their own. Without a lease but with simpilot installed, each check
     // leases one for its run.
@@ -292,12 +296,13 @@ export function plan(areas, files, options, machine) {
           "--continue",
           "-Paywabayan.iosTestDevice={udid}",
         ]),
-        skip,
+        skipUnless(kotlinOnIos),
       );
     }
     // The app with its widgets, and the Swift tests (iosAppTests), which need a simulator: "test" builds
     // everything once and runs them. Without a simulator, a generic destination builds the app alone.
     // ARCHS=arm64: the shared modules have no x86_64 simulator target.
+    const skip = skipUnless(appOnIos);
     const xcodebuild = (destination, action) => [
       "xcodebuild",
       "-quiet",

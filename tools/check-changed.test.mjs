@@ -182,6 +182,10 @@ describe("plan", () => {
     const list = checks({ ios: true, swift: true }, ["apps/ios/iosApp/ReminderPlan.swift"]);
     assert.equal(labelled(list, "xcode build").optional, undefined);
     assert.equal(labelled(list, "xcode build").missing, undefined);
+    // With shared code changed too, the Kotlin simulator tests still wait for --ios.
+    const both = checks({ kotlin: true, ios: true }, [...SHARED, "apps/ios/x.swift"]);
+    assert.match(labelled(both, "ios unit tests").optional, /pass --ios/);
+    assert.equal(labelled(both, "xcode build").optional, undefined);
     assert.equal(labelled(list, "ios unit tests"), undefined);
     assert.equal(
       labelled(checks({ ios: true }, ["apps/ios/x.swift"], ["--no-ios"]), "xcode build").requested,

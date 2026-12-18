@@ -46,7 +46,7 @@ Then, before you say the change is done, `pnpm check:changed --compact` (AGENTS.
   the Android app's unit tests; a compile of the app.
 - Web: Biome, sherif, typecheck, the unit tests (Vitest, and the Kotlin/JS tests of `shared/core` through `pnpm
   test`), knip.
-- iOS: the Xcode build, only when `apps/ios` changed.
+- iOS: the Xcode build and the Swift tests (`apps/ios/iosAppTests`), only when `apps/ios` changed.
 - Python, Swift and workflow linters when their files changed.
 
 CI runs the rest, and `pnpm check:changed --full` runs it here: Android Lint, the JS and Android host runs of the
