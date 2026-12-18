@@ -45,6 +45,12 @@ internal interface TafsirAnnotationDao {
     @Query("SELECT * FROM tafsir_annotations WHERE page = :page")
     fun observePage(page: Int): Flow<List<TafsirAnnotationEntity>>
 
+    @Query("SELECT * FROM tafsir_annotations WHERE surah = :surah AND ayah = :ayah")
+    fun observeAyah(
+        surah: Int,
+        ayah: Int,
+    ): Flow<List<TafsirAnnotationEntity>>
+
     @Query("SELECT * FROM tafsir_annotations WHERE id = :id")
     suspend fun get(id: String): TafsirAnnotationEntity?
 

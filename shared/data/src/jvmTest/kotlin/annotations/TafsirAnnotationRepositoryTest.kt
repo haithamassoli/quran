@@ -44,6 +44,8 @@ class TafsirAnnotationRepositoryTest {
             assertEquals("لماذا؟", saved.note)
             assertEquals(1_000L, saved.createdAt.toEpochMilliseconds())
             assertEquals(2_000L, saved.updatedAt.toEpochMilliseconds())
+            assertEquals(listOf(saved), repository.forAyah(key).first())
+            assertEquals(emptyList(), repository.forAyah(AyahKey(2, 31)).first())
         }
 
     @Test

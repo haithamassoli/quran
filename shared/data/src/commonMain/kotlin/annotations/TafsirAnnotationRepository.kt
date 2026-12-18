@@ -52,6 +52,9 @@ interface TafsirAnnotationRepository {
     /** The annotations of the tafsirs of the ayahs on mushaf [page], in no order. */
     fun onPage(page: Int): Flow<List<TafsirAnnotation>>
 
+    /** The annotations of the tafsirs of the ayah [key], in no order: the tafsir screen shows one ayah. */
+    fun forAyah(key: AyahKey): Flow<List<TafsirAnnotation>>
+
     /**
      * Saves the [color] and [note] of a passage, as a new annotation when [id] is `null`, else over that one (its
      * passage too, which a reader may have extended); returns the id, or `null` when the annotation was removed because
@@ -78,6 +81,9 @@ internal class RoomTafsirAnnotationRepository(
 
     override fun onPage(page: Int): Flow<List<TafsirAnnotation>> =
         dao.observePage(page).map { rows -> rows.map { it.toAnnotation() } }
+
+    override fun forAyah(key: AyahKey): Flow<List<TafsirAnnotation>> =
+        dao.observeAyah(key.surah, key.ayah).map { rows -> rows.map { it.toAnnotation() } }
 
     @OptIn(ExperimentalUuidApi::class)
     override suspend fun save(
