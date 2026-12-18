@@ -38,7 +38,10 @@ internal class FakeBookmarkRepository(
 
     var failing = false
 
-    /** While set, [place] waits for it: a write still running when its view model is cleared. */
+    /**
+     * While set, the next [place] waits for it, and only that one: a write still running when its view model is
+     * cleared, or when a newer write comes.
+     */
     var gate: CompletableDeferred<Unit>? = null
 
     override val bookmarks: Flow<List<Bookmark>> = state
@@ -48,7 +51,10 @@ internal class FakeBookmarkRepository(
         key: AyahKey,
         source: String?,
     ) {
-        gate?.await()
+        gate?.let {
+            gate = null
+            it.await()
+        }
         change(id) { it.copy(placement = BookmarkPlacement(key, tick(), source)) }
     }
 

@@ -61,9 +61,6 @@ internal class AyahActionsViewModel(
     private val log = logger.withTag("AyahActions")
     private val loaded = MutableStateFlow(AyahActionsUiState(ayah))
 
-    /** One write at a time, so a toggle decides from what the one before it committed. */
-    private val writes = Mutex()
-
     private val bookmarks =
         bookmarkRepository.bookmarks
             .mapLatest { list ->
@@ -142,5 +139,14 @@ internal class AyahActionsViewModel(
             // A cleared view model's sheet is gone already, or shows another ayah: nothing is left to close.
             if (isActive) onDone()
         }
+    }
+
+    private companion object {
+        /**
+         * One bookmark write at a time across every ayah, in the order of the taps, so a toggle decides from what the
+         * one before it committed. Shared, not one per view model: the word panel keeps a view model per ayah, and a
+         * write still running on one ayah must not land after a newer tap on the next ayah has moved the bookmark.
+         */
+        val writes = Mutex()
     }
 }

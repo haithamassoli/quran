@@ -89,7 +89,8 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
     fun aBookmarkWriteOutlivesItsViewModel() =
         runTest {
             // The word panel clears the actions of an ayah as soon as the reader steps to the next one.
-            val bookmarks = FakeBookmarkRepository().apply { gate = CompletableDeferred() }
+            val gate = CompletableDeferred<Unit>()
+            val bookmarks = FakeBookmarkRepository().apply { this.gate = gate }
             val store = ViewModelStore()
             val viewModel =
                 ViewModelProvider.create(
@@ -100,7 +101,7 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             viewModel.toggleBookmark(GREEN_ID) { done++ }
             store.clear()
-            bookmarks.gate?.complete(Unit)
+            gate.complete(Unit)
             advanceUntilIdle()
 
             assertEquals(mapOf(GREEN_ID to ayah), bookmarks.placed)
@@ -112,15 +113,35 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
         runTest {
             // Two quick taps on the quick bookmark: the second must see what the first placed, not the list shown
             // before either, or it would place the bookmark a second time.
-            val bookmarks = FakeBookmarkRepository().apply { gate = CompletableDeferred() }
+            val gate = CompletableDeferred<Unit>()
+            val bookmarks = FakeBookmarkRepository().apply { this.gate = gate }
             val viewModel = viewModel(bookmarks = bookmarks)
 
             viewModel.toggleBookmark(GREEN_ID) {}
             viewModel.toggleBookmark(GREEN_ID) {}
-            bookmarks.gate?.complete(Unit)
+            gate.complete(Unit)
             advanceUntilIdle()
 
             assertEquals(emptyMap(), bookmarks.placed)
+        }
+
+    @Test
+    fun aTapOnTheNextAyahLandsAfterAWriteStillRunningOnThisOne() =
+        runTest {
+            // The panel steps to the next ayah while the bookmark is still being placed here; the tap there is the
+            // newer one, so the bookmark must end on the next ayah.
+            val gate = CompletableDeferred<Unit>()
+            val bookmarks = FakeBookmarkRepository().apply { this.gate = gate }
+            val next = AyahKey(2, 68)
+            val here = viewModel(bookmarks = bookmarks)
+            val there = AyahActionsViewModel(next, null, FakeStudyRepository(), mushaf, bookmarks, logger)
+
+            here.toggleBookmark(GREEN_ID) {}
+            there.toggleBookmark(GREEN_ID) {}
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(mapOf(GREEN_ID to next), bookmarks.placed)
         }
 
     @Test
