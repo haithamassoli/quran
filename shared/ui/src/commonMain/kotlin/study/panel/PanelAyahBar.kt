@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.ui.bookmarks.fullTitle
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.designsystem.theme.legibleOn
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
@@ -127,9 +128,9 @@ private fun BookmarkToggle(
         colors =
             IconButtonDefaults.filledTonalIconToggleButtonColors(
                 containerColor = colors.controlFill,
-                contentColor = swatch.icon,
+                contentColor = swatch.icon.legibleOn(colors.controlFill),
                 checkedContainerColor = swatch.selection,
-                checkedContentColor = swatch.icon,
+                checkedContentColor = swatch.icon.legibleOn(swatch.selection),
             ),
     ) {
         Icon(
