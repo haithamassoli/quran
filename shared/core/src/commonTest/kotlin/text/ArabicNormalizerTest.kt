@@ -14,11 +14,7 @@ class ArabicNormalizerTest {
         assertEquals("محمد", normalize("مُحَمَّدٌ"))
         assertEquals("الفرقان", normalize("الْفُرْقَانِ"))
         assertEquals("يوسف", normalize("يُوسُفَ"))
-    }
-
-    @Test
-    fun stripsEveryHarakaAndTanween() {
-        // fathatan .. sukun, then the extended vowel signs up to U+065F
+        // Every haraka and tanween: fathatan .. sukun, then the extended vowel signs up to U+065F
         val marks = ('ً'..'ٟ').joinToString("")
         assertEquals("بت", normalize("ب${marks}ت"))
     }
