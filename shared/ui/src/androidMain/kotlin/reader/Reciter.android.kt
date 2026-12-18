@@ -40,6 +40,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import kotlin.math.roundToInt
 import dev.tilawa.Passage as TilawaPassage
 
 @Composable
@@ -214,15 +215,14 @@ private val cacheLock = Mutex()
  * who already has the model sees only the small verifier download. Called on the SDK's download thread.
  */
 private class Downloads {
-    private val files = mutableMapOf<String, Float>()
+    private val files = mutableMapOf<String, Double>()
 
     @Synchronized
     fun fraction(progress: DownloadProgress): Float {
-        files[progress.key] = progress.loaded.toFloat() / progress.total
-        return files.entries
-            .sumOf { (key, done) -> (done * share(key)).toDouble() }
-            .toFloat()
-            .coerceAtMost(1f)
+        files[progress.key] = progress.loaded.toDouble() / progress.total
+        val done = files.entries.sumOf { (key, fraction) -> fraction * share(key) }
+        // Rounded to a whole percent: the shares add up to 1 only approximately in floating point.
+        return (done * PERCENT).roundToInt().coerceAtMost(PERCENT) / PERCENT.toFloat()
     }
 
     private fun share(key: String) =
@@ -233,8 +233,9 @@ private class Downloads {
         }
 }
 
-private const val REFERENCE_SHARE = 0.24f
-private const val VERIFIER_SHARE = 0.06f
+private const val REFERENCE_SHARE = 0.24
+private const val VERIFIER_SHARE = 0.06
+private const val PERCENT = 100
 private const val MIC_CHECK_MS = 1000L
 
 private suspend fun Tilawa.startSession(
