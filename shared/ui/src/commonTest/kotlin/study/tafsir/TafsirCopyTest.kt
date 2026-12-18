@@ -33,6 +33,18 @@ internal class TafsirCopyTest {
     }
 
     @Test
+    fun aQuotationInsideAFootnoteKeepsItsBracketsAndLosesItsMarkup() {
+        assertEquals(
+            """
+            نعبد[١]
+
+            [١] أي: ﴿وإياك نستعين﴾ على عبادتك
+            """.trimIndent(),
+            copiedStudyText("نعبد¬أي: {وإياك نستعين} على _عبادتك_¥"),
+        )
+    }
+
+    @Test
     fun withoutTheAyahsTextItsReferenceStandsAlone() {
         assertEquals(
             """

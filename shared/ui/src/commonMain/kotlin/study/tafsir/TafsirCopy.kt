@@ -26,13 +26,7 @@ internal fun tafsirCopyText(
     raw: String,
 ): String =
     buildString {
-        if (ayahText !=
-            null
-        ) {
-            append(ayahCopyText(key, ayahText))
-        } else {
-            append('[').append(key.arabicReference()).append(']')
-        }
+        append(if (ayahText != null) ayahCopyText(key, ayahText) else "[${key.arabicReference()}]")
         append("\n\n").append(title).append(":\n\n")
         append(copiedStudyText(raw))
     }
@@ -47,7 +41,8 @@ internal fun copiedStudyText(raw: String): String {
     val text =
         parseStudyText(raw).joinToString("") { span ->
             if (span.kind == StudySpanKind.FOOTNOTE) {
-                notes += span.text
+                // A note has markup of its own (a quotation, a key term), parsed as the screen does (studyDocument).
+                notes += parseStudyText(span.text).joinToString("") { it.text }.trim()
                 "[${notes.size.toArabicIndicDigits()}]"
             } else {
                 span.text
