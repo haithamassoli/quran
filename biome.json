@@ -43,6 +43,12 @@
       }
     }
   },
+  "plugins": [
+    {
+      "path": "./config/biome/no-wait-for-timeout.grit",
+      "includes": ["apps/web/e2e/**"]
+    }
+  ],
   "linter": {
     "domains": {
       "next": "recommended",
