@@ -16,6 +16,9 @@ export default defineConfig({
   outputDir: "./test-results",
   fullyParallel: true,
   forbidOnly: isCI,
+  // A test that passes only on a retry fails CI instead of hiding in the report: a flaky test is a bug, in the test
+  // or in the app. The retries stay, so that the failing run records its trace (`on-first-retry` below).
+  failOnFlakyTests: isCI,
   retries: isCI ? 2 : 0,
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
