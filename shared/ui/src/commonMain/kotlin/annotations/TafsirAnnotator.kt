@@ -301,6 +301,16 @@ internal fun rememberTafsirAnnotator(): TafsirAnnotator {
 }
 
 /**
+ * Where [segment] starts in the text chunk [chunk] of [entry] lays out, as that chunk maps it: quotations spelled for
+ * the Hafs font and note markers move it. `null` while the chunk is not composed.
+ */
+internal fun TafsirAnnotator.offsetOf(
+    entry: EntryKey,
+    chunk: Int,
+    segment: Int,
+): Int? = layouts[entry to chunk]?.offsetOf(segment)
+
+/**
  * [target] with [color] and [note], as it is written. Over an annotation it [overlapping] (it is none yet, see
  * [TafsirAnnotator.overlapping]), it is written over that one, grown to cover both, so two annotations never overlap;
  * what the reader did not change (the note, the colour unless [colorChosen]) is kept.

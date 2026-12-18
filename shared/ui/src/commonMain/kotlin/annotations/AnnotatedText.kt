@@ -10,7 +10,6 @@ import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -105,32 +104,29 @@ private fun AnnotatedChunk(
     }
     val base = remember(part.chunk, styles) { part.chunk.styled(styles) }
     val notes = remember(entry.marks, pieces, entry.segments) { notesEndingIn(entry, part.index, pieces) }
-    val markers = remember(notes, pieces, hafs) { NoteMarkers(notes.map { pieces.end(pieces.indexOf(it.last), hafs) }) }
-    val highlights =
-        remember(entry.marks, selected, pieces, hafs, colors, markers) {
-            chunkHighlights(entry.marks, selected, pieces, hafs, markers) { colors.highlight(it).selection }
+    val offsets =
+        remember(notes, pieces, hafs) {
+            ChunkOffsets(pieces, hafs, NoteMarkers(notes.map { pieces.end(pieces.indexOf(it.last), hafs) }))
         }
-    val flash =
-        remember(flashed, pieces, hafs, markers) { flashed?.let { rangeOf(it.first, it.last, pieces, hafs, markers) } }
-    val layout = remember { ChunkLayout() }
-    DisposableEffect(annotator, key, part.index) {
-        annotator.layouts[key to part.index] = layout
-        onDispose { annotator.layouts.remove(key to part.index) }
-    }
+    val highlights =
+        remember(entry.marks, selected, offsets, colors) {
+            chunkHighlights(entry.marks, selected, offsets) { colors.highlight(it).selection }
+        }
+    val flash = remember(flashed, offsets) { flashed?.let { offsets.range(it.first, it.last) } }
+    // Registered with the annotator while composed, for the collection's scroll to a passage (TafsirAnnotator.topOf).
+    val layout = remember(annotator, key, part.index) { ChunkLayout(annotator.layouts, key to part.index) }
+    layout.offsets = offsets
     val fade = rememberHighlightFade(highlights)
     val drawn = highlights.isNotEmpty() || fade.previous.isNotEmpty() || flash != null
     val font = StudyBodyFontSize * scale
-    val tap =
-        remember(annotator, key, pieces, hafs, markers, notes) {
-            ChunkTap(annotator, key, pieces, hafs, layout, markers, notes)
-        }
+    val tap = remember(annotator, key, offsets, layout, notes) { ChunkTap(annotator, key, offsets, layout, notes) }
     Text(
-        text = remember(base, markers) { markers.insertInto(base) },
+        text = remember(base, offsets) { offsets.markers.insertInto(base) },
         fontSize = font,
         lineHeight = StudyBodyLineHeight * scale,
         color = colors.text,
         inlineContent = rememberNoteMarkers(notes, key, annotator),
-        onTextLayout = { layout.layout = it },
+        onTextLayout = layout::update,
         modifier =
             modifier
                 .then(
@@ -150,10 +146,8 @@ private fun AnnotatedChunk(
 private class ChunkTap(
     val annotator: TafsirAnnotator,
     val key: EntryKey,
-    val pieces: ChunkSegments,
-    val hafs: Boolean,
+    val offsets: ChunkOffsets,
     val layout: ChunkLayout,
-    val markers: NoteMarkers,
     val notes: List<Placed>,
 ) {
     /** Handles a tap at [position], within [touch] of a marker's centre for the marker; `false` before a layout. */
@@ -162,8 +156,8 @@ private class ChunkTap(
         touch: Float,
     ): Boolean {
         val result = layout.layout ?: return false
-        val marker = markers.at(result, position, touch)
-        val segment = segmentAt(result, position, pieces, hafs, markers)
+        val marker = offsets.markers.at(result, position, touch)
+        val segment = offsets.segmentAt(result, position)
         when {
             marker != null -> annotator.openNote(notes[marker].selected(key))
             segment != null -> annotator.tap(key, segment)
@@ -265,11 +259,10 @@ internal data class Highlight(
 private fun chunkHighlights(
     marks: EntryMarks,
     selection: AnnotationSelection?,
-    pieces: ChunkSegments,
-    hafs: Boolean,
-    markers: NoteMarkers,
+    offsets: ChunkOffsets,
     background: (AnnotationColor) -> Color,
 ): List<Highlight> {
+    val pieces = offsets.pieces
     val chunk = ChunkSpan(pieces.ordinals.first(), pieces.ordinals.last())
     val marked =
         marks.placed.mapNotNull { mark ->
@@ -278,31 +271,59 @@ private fun chunkHighlights(
                     mark.id != selection?.id &&
                         chunk.overlaps(mark.first, mark.last)
                 }
-            color?.let { rangeOf(mark.first, mark.last, pieces, hafs, markers) }?.let { range ->
+            color?.let { offsets.range(mark.first, mark.last) }?.let { range ->
                 Highlight(range.first, range.second, background(color), outlined = false)
             }
         }
     val selected =
-        selection?.let { rangeOf(it.first, it.last, pieces, hafs, markers) }?.let { range ->
+        selection?.let { offsets.range(it.first, it.last) }?.let { range ->
             Highlight(range.first, range.second, selection.color?.let(background), outlined = true)
         }
     return if (selected == null) marked else marked + selected
 }
 
-/** The display range (end exclusive, as a pair) of segments [from] to [to] in this chunk; `null` when none shows. */
-private fun rangeOf(
-    from: Int,
-    to: Int,
-    pieces: ChunkSegments,
-    hafs: Boolean,
-    markers: NoteMarkers,
-): Pair<Int, Int>? {
-    val first = pieces.ordinals.indexOfFirst { it >= from }
-    val last = pieces.ordinals.indexOfLast { it <= to }
-    return if (first < 0 || last < first) {
-        null
-    } else {
-        markers.shift(pieces.start(first, hafs), end = false) to markers.shift(pieces.end(last, hafs), end = true)
+/**
+ * Where the segments of one chunk are in the text it lays out: the display offsets of its [pieces], spelled for the
+ * Hafs font or not ([hafs]), moved by the note [markers] inserted into the text.
+ */
+@Immutable
+internal class ChunkOffsets(
+    val pieces: ChunkSegments,
+    val hafs: Boolean,
+    val markers: NoteMarkers,
+) {
+    /** The display range (end exclusive, as a pair) of segments [from] to [to]; `null` when none shows here. */
+    fun range(
+        from: Int,
+        to: Int,
+    ): Pair<Int, Int>? {
+        val first = pieces.ordinals.indexOfFirst { it >= from }
+        val last = pieces.ordinals.indexOfLast { it <= to }
+        return if (first < 0 || last < first) {
+            null
+        } else {
+            markers.shift(pieces.start(first, hafs), end = false) to markers.shift(pieces.end(last, hafs), end = true)
+        }
+    }
+
+    /** The segment at display [offset], or `null` between segments. */
+    fun segmentAt(offset: Int): Int? {
+        val plain = markers.unshift(offset)
+        // The offset is a caret position: next to the last letter of a segment it is that segment's end.
+        val index = pieces.indexAt(plain, hafs).takeIf { it >= 0 } ?: pieces.indexAt(plain - 1, hafs)
+        return pieces.ordinals.getOrNull(index)
+    }
+
+    /** The segment at [position] of [layout], or `null` off the text (beside a short line, under the last one). */
+    fun segmentAt(
+        layout: TextLayoutResult,
+        position: Offset,
+    ): Int? {
+        val line = layout.getLineForVerticalPosition(position.y)
+        val onText =
+            position.y in layout.getLineTop(line)..layout.getLineBottom(line) &&
+                position.x in layout.getLineLeft(line)..layout.getLineRight(line)
+        return if (onText) segmentAt(layout.getOffsetForPosition(position)) else null
     }
 }
 
@@ -318,31 +339,12 @@ private fun notesEndingIn(
     }
 }
 
-/** The segment at [position], or `null` off the text (beside a short line, under the last one) or between segments. */
-private fun segmentAt(
-    layout: TextLayoutResult,
-    position: Offset,
-    pieces: ChunkSegments,
-    hafs: Boolean,
-    markers: NoteMarkers,
-): Int? {
-    val line = layout.getLineForVerticalPosition(position.y)
-    val onText =
-        position.y in layout.getLineTop(line)..layout.getLineBottom(line) &&
-            position.x in layout.getLineLeft(line)..layout.getLineRight(line)
-    if (!onText) return null
-    val offset = markers.unshift(layout.getOffsetForPosition(position))
-    // The offset is a caret position: next to the last letter of a segment it is that segment's end.
-    val index = pieces.indexAt(offset, hafs).takeIf { it >= 0 } ?: pieces.indexAt(offset - 1, hafs)
-    return pieces.ordinals.getOrNull(index)
-}
-
 /**
  * Where the note markers go in a chunk's text: after the display offsets [positions] of its plain styled string, in
  * order. Inserting them moves the offsets after them, which [shift] and [unshift] account for.
  */
 @Immutable
-private class NoteMarkers(
+internal class NoteMarkers(
     positions: List<Int>,
 ) {
     private val positions = positions.sorted()

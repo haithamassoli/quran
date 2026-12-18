@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,9 +67,36 @@ internal fun rememberHighlightFade(highlights: List<Highlight>): HighlightFade {
     return HighlightFade(shown, previous, progress)
 }
 
-/** The last layout of a chunk, and the boxes of its highlights in that layout, kept until the layout changes. */
-internal class ChunkLayout {
+/**
+ * The last layout of a chunk, and the boxes of its highlights in that layout, kept until the layout changes. While
+ * remembered, it is in [registry] under [key], where the annotator looks a passage up on screen.
+ */
+internal class ChunkLayout(
+    private val registry: MutableMap<Pair<EntryKey, Int>, ChunkLayout>,
+    private val key: Pair<EntryKey, Int>,
+) : RememberObserver {
     var layout: TextLayoutResult? = null
+        private set
+
+    /** Where the chunk's segments are in the text it lays out. */
+    var offsets: ChunkOffsets? = null
+
+    fun update(result: TextLayoutResult) {
+        layout = result
+    }
+
+    /** The display offset where [segment] starts in this chunk's text, or `null` when it shows none of it. */
+    fun offsetOf(segment: Int): Int? = offsets?.range(segment, segment)?.first
+
+    override fun onRemembered() {
+        registry[key] = this
+    }
+
+    override fun onForgotten() {
+        if (registry[key] === this) registry.remove(key)
+    }
+
+    override fun onAbandoned() = Unit
 
     private var boxesOf: TextLayoutResult? = null
     private val boxes = HashMap<Pair<Int, Int>, List<Rect>>()

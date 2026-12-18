@@ -167,6 +167,27 @@ internal class TafsirAnnotatorTest {
             )
         }
 
+    @Test
+    fun aPassageIsLookedUpWhereItsChunkShowsIt() =
+        runTest {
+            // The quotation is shorter in the Hafs font (its end sign goes), and a note marker sits after segment 0.
+            val text =
+                "الحمد لله هو الثناء على الله. ﴿رَبِّ ٱلۡعَٰلَمِينَ ۝٢﴾ أي خالقهم ومالكهم. " +
+                    "وبنعمه الظاهرة والباطنة."
+            val document = requireNotNull(studyDocument(text, segmented = true).segments)
+            val pieces = document.chunks.single()
+            val annotator = annotator()
+            val layout = ChunkLayout(annotator.layouts, key to 0)
+            layout.offsets = ChunkOffsets(pieces, hafs = true, NoteMarkers(listOf(pieces.end(0, hafs = true))))
+            layout.onRemembered()
+            val last = pieces.size - 1
+            // One character less for the end sign, one more for the marker before it.
+            assertEquals(pieces.start(last, hafs = false), annotator.offsetOf(key, 0, pieces.ordinals[last]))
+            assertEquals(pieces.start(last, hafs = true) + 1, annotator.offsetOf(key, 0, pieces.ordinals[last]))
+            layout.onForgotten()
+            assertNull(annotator.offsetOf(key, 0, pieces.ordinals[last]))
+        }
+
     private class MemoryAnnotations : TafsirAnnotationRepository {
         val rows = MutableStateFlow(emptyList<TafsirAnnotation>())
         private var next = 0

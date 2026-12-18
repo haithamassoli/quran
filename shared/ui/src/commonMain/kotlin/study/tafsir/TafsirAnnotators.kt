@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedEntry
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
+import com.haithamassoli.aywabayan.ui.annotations.offsetOf
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotatedEntries
 import com.haithamassoli.aywabayan.ui.annotations.rememberTafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.selected
@@ -112,11 +113,13 @@ private fun TafsirAnnotator.topOf(
     chunk: Int,
     segment: Int,
 ): Float? {
-    val layout = layouts[entry.key to chunk]?.layout ?: return null
-    val pieces = entry.segments.chunks[chunk]
-    val index = pieces.indexOf(segment).takeIf { it >= 0 } ?: 0
-    val offset = pieces.start(index, hafs = false).coerceAtMost(layout.layoutInput.text.length)
-    return layout.getLineTop(layout.getLineForOffset(offset))
+    val result = layouts[entry.key to chunk]?.layout
+    val offset = offsetOf(entry.key, chunk, segment)
+    return if (result == null || offset == null) {
+        null
+    } else {
+        result.getLineTop(result.getLineForOffset(offset.coerceAtMost(result.layoutInput.text.length)))
+    }
 }
 
 private const val FOCUS_WAIT_MILLIS = 3_000L
