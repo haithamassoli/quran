@@ -108,6 +108,22 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aSecondTapWhileTheFirstStillWritesTakesTheBookmarkOffAgain() =
+        runTest {
+            // Two quick taps on the quick bookmark: the second must see what the first placed, not the list shown
+            // before either, or it would place the bookmark a second time.
+            val bookmarks = FakeBookmarkRepository().apply { gate = CompletableDeferred() }
+            val viewModel = viewModel(bookmarks = bookmarks)
+
+            viewModel.toggleBookmark(GREEN_ID) {}
+            viewModel.toggleBookmark(GREEN_ID) {}
+            bookmarks.gate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(emptyMap(), bookmarks.placed)
+        }
+
+    @Test
     fun tappingTheBookmarkThatMarksThisAyahTakesItOff() =
         runTest {
             val bookmarks = FakeBookmarkRepository(initial = mapOf(RED_ID to ayah, YELLOW_ID to ayah))

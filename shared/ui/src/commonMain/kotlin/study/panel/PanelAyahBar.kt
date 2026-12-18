@@ -43,10 +43,13 @@ import org.jetbrains.compose.resources.stringResource
  *
  * @param bookmark the bookmark the button places, `null` while the bookmarks load or when there are none.
  * @param bookmarked whether [bookmark] marks this ayah itself (not one of its tafsirs).
+ * @param canToggle the bookmarks of this ayah have loaded: after a step to the next ayah [bookmark] still shows the
+ *   last ayah's state for a moment, and a tap then would decide from it.
  */
 internal class PanelAyahActions(
     val bookmark: BookmarkSlot?,
     val bookmarked: Boolean,
+    val canToggle: Boolean,
     val onToggleBookmark: () -> Unit,
     val onOpen: () -> Unit,
 )
@@ -84,7 +87,7 @@ internal fun PanelAyahBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        actions.bookmark?.let { BookmarkToggle(it, actions.bookmarked, actions.onToggleBookmark) }
+        actions.bookmark?.let { BookmarkToggle(it, actions.bookmarked, actions.canToggle, actions.onToggleBookmark) }
         FilledTonalButton(
             onClick = actions.onOpen,
             shapes = ButtonDefaults.shapes(),
@@ -110,6 +113,7 @@ internal fun PanelAyahBar(
 private fun BookmarkToggle(
     bookmark: BookmarkSlot,
     bookmarked: Boolean,
+    enabled: Boolean,
     onToggle: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -118,6 +122,7 @@ private fun BookmarkToggle(
     FilledTonalIconToggleButton(
         checked = bookmarked,
         onCheckedChange = { onToggle() },
+        enabled = enabled,
         shapes = IconButtonDefaults.toggleableShapes(),
         colors =
             IconButtonDefaults.filledTonalIconToggleButtonColors(

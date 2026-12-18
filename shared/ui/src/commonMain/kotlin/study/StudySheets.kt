@@ -317,6 +317,7 @@ private fun rememberPanelAyahActions(
     return PanelAyahActions(
         bookmark = quick,
         bookmarked = quick?.placed?.marks(ayah, null) == true,
+        canToggle = ready,
         onToggleBookmark = { if (ready && quick != null) viewModel.toggleBookmark(quick.id, onDone = {}) },
         onOpen = onOpen,
     )

@@ -20,12 +20,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What the ayah sheet shows besides its fixed rows. Loaded parts stay `null` until they arrive (or on failure). */
@@ -58,6 +61,9 @@ internal class AyahActionsViewModel(
     private val log = logger.withTag("AyahActions")
     private val loaded = MutableStateFlow(AyahActionsUiState(ayah))
 
+    /** One write at a time, so a toggle decides from what the one before it committed. */
+    private val writes = Mutex()
+
     private val bookmarks =
         bookmarkRepository.bookmarks
             .mapLatest { list ->
@@ -87,18 +93,21 @@ internal class AyahActionsViewModel(
      * The sheet closes in [onDone], which clears this view model. The write itself is not cancelled when that happens
      * earlier (only [onDone] is skipped): the word study panel keeps one of these per ayah it shows, and a reader who
      * sets the bookmark and at once steps to the next ayah clears it mid-write.
+     *
+     * Whether the bookmark marks the ayah is read from the repository when the write starts, not from [state]: two
+     * quick taps would otherwise both see it off and place it twice, where the second tap means to take it off.
      */
     fun toggleBookmark(
         id: Long,
         onDone: () -> Unit,
     ) {
-        val here =
-            state.value.bookmarks
-                ?.firstOrNull { it.id == id }
-                ?.placed
-                ?.marks(ayah, source) == true
         write("change bookmark $id", onDone) {
-            if (here) {
+            val placement =
+                bookmarkRepository.bookmarks
+                    .first()
+                    .firstOrNull { it.id == id }
+                    ?.placement
+            if (placement?.key == ayah && placement.source == source) {
                 bookmarkRepository.unplace(id)
                 log.d { "Took bookmark $id off $ayah ${source.orEmpty()}" }
             } else {
@@ -127,7 +136,9 @@ internal class AyahActionsViewModel(
         block: suspend () -> Unit,
     ) {
         viewModelScope.launch {
-            withContext(NonCancellable) { attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } } }
+            withContext(NonCancellable) {
+                writes.withLock { attemptOrNull(block) { e -> log.e(e) { "Could not $what for $ayah" } } }
+            }
             // A cleared view model's sheet is gone already, or shows another ayah: nothing is left to close.
             if (isActive) onDone()
         }
