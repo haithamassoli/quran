@@ -322,18 +322,17 @@ jobs:
 
       # The unit tests that run on Linux. "./gradlew check" would add the
       # iOS-simulator tests, which need macOS and run in the ios job.
-      #   jvmTest             JVM target (shared/core)
+      #   jvmTest             JVM target (shared/core, shared/data)
       #   jsTest              Kotlin/JS target on Node.js (shared/core)
       #   testAndroidHostTest Android host tests of the
       #                       com.android.kotlin.multiplatform.library modules
       #                       (withHostTest {} in build-logic)
-      # CI has no data pack: the
-      # real-pack tests of shared/data skip themselves and the debug APK
-      # reports the pack as missing.
-      # TODO(owner): confirm the Android host-test task name after the first run.
-      # A task name that no project has fails the build with "Task ... not found".
-      - name: Unit tests (JVM, JS, Android host)
-        run: ./gradlew jvmTest jsTest testAndroidHostTest --continue
+      #   testDebugUnitTest   apps/android/src/test: the application module is
+      #                       not a KMP library, so the tasks above miss it
+      # This job has no data pack: the real-pack tests of shared/data skip
+      # themselves and the debug APK reports the pack as missing.
+      - name: Unit tests (JVM, JS, Android host, Android app)
+        run: ./gradlew jvmTest jsTest testAndroidHostTest :apps:android:testDebugUnitTest --continue
 
       - name: Build debug APK
         run: ./gradlew :apps:android:assembleDebug
