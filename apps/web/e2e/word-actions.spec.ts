@@ -572,6 +572,20 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
 });
 
+test("the study tip comes back when the menu of the modes goes with its rail", async ({ page }) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  const tip = page.getByRole("complementary", { name: "تلميح" });
+  await expect(tip).toBeVisible();
+  await button(page, "وضع القراءة").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(tip).toHaveCount(0);
+  // Narrower than the rails: the top bar takes the mode, and the open menu goes with the rail.
+  await page.setViewportSize({ width: 400, height: 800 });
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(tip).toBeVisible();
+});
+
 test("a closed study tip stays away when the browser cannot remember it", async ({ page }) => {
   await page.addInitScript(() => {
     const setItem = Storage.prototype.setItem;
