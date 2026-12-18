@@ -11,8 +11,13 @@ import kotlinx.coroutines.IO
 internal const val DATABASE_FILE_NAME = "aywabayan.db"
 
 @Database(
-    entities = [BookmarkEntity::class, ReadingSessionEntity::class, SavedAyahEntity::class],
-    version = 6,
+    entities = [
+        BookmarkEntity::class,
+        ReadingSessionEntity::class,
+        SavedAyahEntity::class,
+        TafsirAnnotationEntity::class,
+    ],
+    version = 7,
     exportSchema = true,
 )
 @ConstructedBy(AyWaBayanDatabaseConstructor::class)
@@ -22,6 +27,8 @@ internal abstract class AyWaBayanDatabase : RoomDatabase() {
     abstract fun bookmarkDao(): BookmarkDao
 
     abstract fun readingSessionDao(): ReadingSessionDao
+
+    abstract fun tafsirAnnotationDao(): TafsirAnnotationDao
 }
 
 // The Room compiler generates the `actual` object for every target.

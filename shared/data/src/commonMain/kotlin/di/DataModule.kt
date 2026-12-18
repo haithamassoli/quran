@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.data.di
 
 import androidx.room3.RoomDatabase
+import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
+import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
@@ -53,6 +55,9 @@ val dataModule: Module =
         single { get<AyWaBayanDatabase>().bookmarkDao() }
         single<SavedAyahRepository> { RoomSavedAyahRepository(get<AyWaBayanDatabase>().savedAyahDao(), get()) }
         single<BookmarkRepository> { RoomBookmarkRepository(dao = get()) }
+        single<TafsirAnnotationRepository> {
+            RoomTafsirAnnotationRepository(get<AyWaBayanDatabase>().tafsirAnnotationDao(), get())
+        }
         single { get<AyWaBayanDatabase>().readingSessionDao() }
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
