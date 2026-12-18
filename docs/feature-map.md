@@ -549,6 +549,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   Skip it or replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
   the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
+- **Status pages.** One layout: the status in the eight-pointed star, a heading, a line and the way out. 404
+  «الصفحة غير موجودة» with «افتح فهرس السور». A page that fails to render shows 500 «حدث خطأ غير متوقع» under the
+  site header, with «أعد المحاولة» and «افتح فهرس السور» (and «رمز الخطأ» for a server error); when the root layout
+  itself fails, the same page fills the window alone, in the chosen theme.
+- **Install and sharing.** In production every visitor gets the service worker and Chrome offers to install the
+  site (`/manifest.webmanifest`: name, Arabic and right to left, any and maskable icons). A shared link shows the
+  1200 × 630 card (the canvas "Ay wa Bayan OG image"), with the surah's own title and description on `/surah/N`.
 - **Bars and rails.** A compact window (a phone held upright) has a top bar, laid out as on the phones:
   «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
   toolbar at the foot: from the right the slider «الانتقال إلى صفحة» (it fills from page 1 at its right end; a card
@@ -701,7 +708,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,
   disconnect and reload, turn pages, search, open a surah link and the text mushaf. Removing the download asks for
-  confirmation. Study content, tajweed fonts not yet seen and word audio still need the network unless separately
-  downloaded.
+  confirmation, and leaves the worker in place. Study content, tajweed fonts not yet seen and word audio still need
+  the network unless separately downloaded. Without the download, a page opened offline shows «لا يوجد اتصال
+  بالإنترنت» at its own address, with the hint to download and «أعد المحاولة».
 - **No pack.** The missing-data message appears above the original searchable index of 114 surahs.
   Surah pages show metadata and neighbor links. Check the first and last links and the theme menu.
