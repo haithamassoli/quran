@@ -50,19 +50,25 @@ internal class HighlightFade(
     val progress: Animatable<Float, *>,
 )
 
+/**
+ * The fade of a chunk's [highlights]. Most chunks never have one: they get no effect, which would start a coroutine
+ * for each chunk a fling brings on screen.
+ */
 @Composable
 internal fun rememberHighlightFade(highlights: List<Highlight>): HighlightFade {
     val progress = remember { Animatable(1f) }
     var shown by remember { mutableStateOf(highlights) }
     var previous by remember { mutableStateOf(emptyList<Highlight>()) }
-    val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    LaunchedEffect(highlights) {
-        if (highlights == shown) return@LaunchedEffect
-        previous = shown
-        shown = highlights
-        progress.snapTo(0f)
-        progress.animateTo(1f, spec)
-        previous = emptyList()
+    if (highlights.isNotEmpty() || shown.isNotEmpty() || previous.isNotEmpty()) {
+        val spec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        LaunchedEffect(highlights) {
+            if (highlights == shown) return@LaunchedEffect
+            previous = shown
+            shown = highlights
+            progress.snapTo(0f)
+            progress.animateTo(1f, spec)
+            previous = emptyList()
+        }
     }
     return HighlightFade(shown, previous, progress)
 }

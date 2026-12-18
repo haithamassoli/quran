@@ -16,6 +16,9 @@ import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.annotation_extend
+import com.haithamassoli.aywabayan.ui.resources.annotation_note_marker
+import com.haithamassoli.aywabayan.ui.resources.annotation_select_next
 import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.study.DocumentSegments
 import kotlinx.coroutines.CancellationException
@@ -64,6 +67,7 @@ internal sealed interface AnnotationSheet {
 internal class TafsirAnnotator(
     private val repository: TafsirAnnotationRepository,
     private val scope: CoroutineScope,
+    val labels: AnnotationLabels = AnnotationLabels(),
     private val failed: () -> Unit,
 ) {
     /** The entries on screen, with their annotations as found today; set by the screen as they load. */
@@ -290,6 +294,17 @@ internal class TafsirAnnotator(
     }
 }
 
+/**
+ * What a screen reader hears on the annotated text: read once for the screen, not by each of the dozens of chunks a
+ * page composes.
+ */
+@Immutable
+internal data class AnnotationLabels(
+    val selectNext: String = "",
+    val extend: String = "",
+    val noteMarker: String = "",
+)
+
 /** A [TafsirAnnotator] for one screen, which says in a snackbar when a change could not be saved. */
 @Composable
 internal fun rememberTafsirAnnotator(): TafsirAnnotator {
@@ -297,7 +312,13 @@ internal fun rememberTafsirAnnotator(): TafsirAnnotator {
     val scope = rememberCoroutineScope()
     val notices = LocalNotices.current
     val failed = stringResource(Res.string.saved_error)
-    return remember(repository, scope) { TafsirAnnotator(repository, scope) { notices?.say(failed) } }
+    val labels =
+        AnnotationLabels(
+            selectNext = stringResource(Res.string.annotation_select_next),
+            extend = stringResource(Res.string.annotation_extend),
+            noteMarker = stringResource(Res.string.annotation_note_marker),
+        )
+    return remember(repository, scope, labels) { TafsirAnnotator(repository, scope, labels) { notices?.say(failed) } }
 }
 
 /**

@@ -40,9 +40,6 @@ import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.annotation_extend
-import com.haithamassoli.aywabayan.ui.resources.annotation_note_marker
-import com.haithamassoli.aywabayan.ui.resources.annotation_select_next
 import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.study.ChunkSegments
 import com.haithamassoli.aywabayan.ui.study.StudyBodyFontSize
@@ -52,7 +49,6 @@ import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.styled
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 
 /**
  * One [part] of a tafsir's card, as [StudyCardPartText] shows it, where the reader can highlight and annote the
@@ -125,7 +121,7 @@ private fun AnnotatedChunk(
         fontSize = font,
         lineHeight = StudyBodyLineHeight * scale,
         color = colors.text,
-        inlineContent = rememberNoteMarkers(notes, key, annotator),
+        inlineContent = remember(notes, key, annotator) { noteMarkers(notes, key, annotator) },
         onTextLayout = layout::update,
         modifier =
             modifier
@@ -181,24 +177,21 @@ private fun Modifier.segmentTaps(
     }
 
 /** A screen reader's way to select and extend, in place of the taps: one action each, not a stop per segment. */
-@Composable
 private fun Modifier.segmentActions(
     annotator: TafsirAnnotator,
     key: EntryKey,
     chunk: ChunkSpan,
     count: Int,
-): Modifier {
-    val selectNext = stringResource(Res.string.annotation_select_next)
-    val extend = stringResource(Res.string.annotation_extend)
-    return semantics {
+): Modifier =
+    semantics {
         customActions =
             listOf(
-                CustomAccessibilityAction(selectNext) {
+                CustomAccessibilityAction(annotator.labels.selectNext) {
                     val current = annotator.selection?.takeIf { it.entry == key }
                     annotator.select(key, current?.let { it.last + 1 }?.takeIf { it in chunk } ?: chunk.first)
                     true
                 },
-                CustomAccessibilityAction(extend) {
+                CustomAccessibilityAction(annotator.labels.extend) {
                     val next =
                         annotator.selection
                             ?.takeIf { it.entry == key }
@@ -208,25 +201,23 @@ private fun Modifier.segmentActions(
                 },
             )
     }
-}
 
-/** The inline markers of [notes], each opening its note. */
-@Composable
-private fun rememberNoteMarkers(
+/** The inline markers of [notes], each opening its note; none for most chunks. */
+private fun noteMarkers(
     notes: List<Placed>,
     key: EntryKey,
     annotator: TafsirAnnotator,
-): Map<String, InlineTextContent> {
-    val label = stringResource(Res.string.annotation_note_marker)
-    return remember(notes, key, annotator, label) {
+): Map<String, InlineTextContent> =
+    if (notes.isEmpty()) {
+        emptyMap()
+    } else {
         notes.withIndex().associate { (index, note) ->
             MARKER_PREFIX + index to
                 InlineTextContent(Placeholder(MarkerWidth, MarkerHeight, PlaceholderVerticalAlign.Center)) {
-                    NoteMarker(label) { annotator.openNote(note.selected(key)) }
+                    NoteMarker(annotator.labels.noteMarker) { annotator.openNote(note.selected(key)) }
                 }
         }
     }
-}
 
 /** The first and last segment a chunk shows some of. */
 @Immutable
@@ -262,6 +253,7 @@ private fun chunkHighlights(
     offsets: ChunkOffsets,
     background: (AnnotationColor) -> Color,
 ): List<Highlight> {
+    if (marks.placed.isEmpty() && selection == null) return emptyList()
     val pieces = offsets.pieces
     val chunk = ChunkSpan(pieces.ordinals.first(), pieces.ordinals.last())
     val marked =
