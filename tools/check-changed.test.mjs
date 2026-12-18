@@ -211,7 +211,8 @@ describe("plan", () => {
       checks({ kotlin: true, ios: true }, SHARED, ["--ios"], own),
       "ios unit tests",
     );
-    assert.deepEqual(plain.command, ["./gradlew", "iosSimulatorArm64Test", "--continue"]);
+    // Never a simulator of its own: without a lease or simpilot the check cannot run.
+    assert.match(plain.missing, /needs a simulator/);
   });
 
   test("quick checks run side by side, builds one after the other", () => {

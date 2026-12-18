@@ -276,9 +276,14 @@ export function plan(areas, files, options, machine) {
       if (noGradle) return { missing: noGradle };
       return {};
     };
-    // A shared simulator pool (SimPilot): SIMPILOT_UDID names the simulator leased for this run, and the tests
-    // use it instead of booting one of their own. Without a lease but with simpilot installed, each check
-    // leases one for its run.
+    // Simulators may be shared (AGENTS.md), so no check boots one of its own. SIMPILOT_UDID names the simulator
+    // leased for this run (or any booted simulator handed over); without it but with simpilot installed, each
+    // check leases one for its run; with neither, the checks that need a simulator cannot run.
+    const simulator = Boolean(machine.simulator || machine.has("simpilot"));
+    const noSimulator = (skip) =>
+      skip.optional || skip.requested || skip.missing
+        ? skip
+        : { missing: "needs a simulator: export SIMPILOT_UDID=<UDID of a booted simulator>" };
     const onSimulator = (command) => {
       if (machine.simulator)
         return command.map((arg) => arg.replaceAll("{udid}", machine.simulator));
@@ -295,7 +300,7 @@ export function plan(areas, files, options, machine) {
         ];
         return [...lease, "--", ...command];
       }
-      return command.filter((arg) => !arg.includes("{udid}"));
+      return command;
     };
     // The Kotlin tests on the simulator matter only when Kotlin or the build changed, not for Swift alone.
     if (areas.kotlin) {
@@ -307,7 +312,7 @@ export function plan(areas, files, options, machine) {
           "--continue",
           "-Paywabayan.iosTestDevice={udid}",
         ]),
-        skipUnless(kotlinOnIos),
+        simulator ? skipUnless(kotlinOnIos) : noSimulator(skipUnless(kotlinOnIos)),
       );
     }
     // The app with its widgets, and the Swift tests (iosAppTests), which need a simulator: "test" builds
@@ -329,16 +334,11 @@ export function plan(areas, files, options, machine) {
       "CODE_SIGNING_ALLOWED=NO",
       action,
     ];
-    if (machine.simulator || machine.has("simpilot")) {
+    if (simulator) {
       add("xcode build and swift tests", onSimulator(xcodebuild("id={udid}", "test")), skip);
     } else {
       add("xcode build", xcodebuild("generic/platform=iOS Simulator", "build"), skip);
-      add("swift tests", [], {
-        ...skip,
-        ...(skip.optional || skip.requested
-          ? {}
-          : { missing: "needs a simulator: export SIMPILOT_UDID=<UDID of a booted simulator>" }),
-      });
+      add("swift tests", [], noSimulator(skip));
     }
   }
 
