@@ -76,11 +76,62 @@ function entryId(key: number, book: number) {
   return `${key}:${book}`;
 }
 
+/**
+ * What a write leaves in storage: the row kept, the row removed, nothing (the change had nothing to do), or nothing
+ * because the new row would overlap another of its entry.
+ */
+export type Written = { put: Annotation } | { remove: string } | { none: true } | { overlap: true };
+
 /** Where the rows are kept: IndexedDB in the browser, memory in a test. */
 export interface Backend {
   readAll(): Promise<unknown[]>;
-  put(row: Annotation): Promise<void>;
-  remove(id: string): Promise<void>;
+  /**
+   * Reads the rows as stored and writes what [decide] makes of them in the same transaction, so that no other write,
+   * from this tab or another, comes between the read and the write.
+   */
+  write(decide: (stored: unknown[]) => Written): Promise<Written>;
+}
+
+/**
+ * A change to the annotation [id] as it is stored when the write runs, not as this tab last read it: two quick clicks
+ * build on each other, and a colour another tab chose is kept. `undefined` leaves the row as it is.
+ */
+export type Edit = (current: Annotation | undefined) => Annotation | undefined;
+
+/** How a write went: kept, refused because the new row would overlap another of its entry, or failed. */
+export type Saved = "kept" | "overlap" | "failed";
+
+/**
+ * What [edit] makes of the stored rows. A row left with neither a colour nor a note is removed: nothing would show
+ * it. A new row that [clashes] with the others of its entry is refused: the reader draws only one of two that
+ * overlap, so the other could never be selected again.
+ */
+function decide(
+  id: string,
+  edit: Edit,
+  clashes?: (others: Annotation[]) => boolean,
+): (stored: unknown[]) => Written {
+  return (stored) => {
+    const rows = stored.filter(validAnnotation);
+    const current = rows.find((row) => row.id === id);
+    const next = edit(current);
+    if (!next) return { none: true };
+    if (next.color === null && !next.note?.trim()) return current ? { remove: id } : { none: true };
+    if (!current && clashes) {
+      const others = rows.filter((row) => row.key === next.key && row.book === next.book);
+      if (others.length && clashes(others)) return { overlap: true };
+    }
+    return { put: next };
+  };
+}
+
+/** The annotation without its note, and the row as it was, for «تراجع». */
+export function withoutNote(now: number, deleted: (row: Annotation) => void): Edit {
+  return (current) => {
+    if (!current?.note) return undefined;
+    deleted(current);
+    return { ...current, note: null, updatedAt: now };
+  };
 }
 
 /** How tabs tell each other that the rows changed. */
@@ -124,7 +175,8 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
   }
 
   async function load() {
-    state = "loading";
+    // Read again after a write elsewhere, the rows stay loaded: the collection does not blink.
+    if (state === "idle") state = "loading";
     try {
       const read = await backend.readAll();
       // Rows read again after another tab's write: those that did not change keep their objects.
@@ -154,23 +206,29 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
     return () => listeners.delete(listener);
   }
 
-  /** Keeps [row], or removes the annotation [id]; the memory follows only once the write is done. */
-  async function write(change: { put: Annotation } | { remove: string }) {
+  /** Runs [change] in storage; the memory follows only once the write is done. */
+  async function write(change: (stored: unknown[]) => Written): Promise<Saved> {
+    let written: Written;
     try {
-      if ("put" in change) await backend.put(change.put);
-      else await backend.remove(change.remove);
+      written = await backend.write(change);
     } catch {
       failed = true;
       publish();
-      return false;
+      return "failed";
     }
-    if ("put" in change) rows.set(change.put.id, change.put);
-    else rows.delete(change.remove);
+    // Another tab's row was in the way: read the rows again, so that the reader sees it.
+    if ("overlap" in written) {
+      await load();
+      return "overlap";
+    }
+    if ("none" in written) return "kept";
+    if ("put" in written) rows.set(written.put.id, written.put);
+    else rows.delete(written.remove);
     failed = false;
     index();
     publish();
     channel?.post();
-    return true;
+    return "kept";
   }
 
   return {
@@ -183,12 +241,12 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
     /** Whether the last read or write failed: the collection and the sheets say so. */
     failed: () => failed,
     /**
-     * Keeps [row]. One with neither a colour nor a note is removed instead: nothing would show it. Resolves to
-     * whether it was kept.
+     * Changes the annotation [id] as it is stored ([Edit]); [clashes] says whether a new one would overlap the others
+     * of its entry.
      */
-    save: (row: Annotation) =>
-      row.color === null && !row.note?.trim() ? write({ remove: row.id }) : write({ put: row }),
-    remove: (id: string) => write({ remove: id }),
+    edit: (id: string, edit: Edit, clashes?: (others: Annotation[]) => boolean) =>
+      write(decide(id, edit, clashes)),
+    remove: (id: string) => write(() => ({ remove: id })),
   };
 }
 
@@ -228,22 +286,39 @@ function openDatabase() {
 /** Runs [run] in one transaction and resolves once it has completed, not when its last request succeeded. */
 async function transaction<T>(
   mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>,
+  run: (store: IDBObjectStore, done: (value: T) => void) => void,
 ) {
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction(STORE, mode);
-    const request = run(tx.objectStore(STORE));
-    tx.oncomplete = () => resolve(request.result);
+    let value: T;
+    run(tx.objectStore(STORE), (result) => {
+      value = result;
+    });
+    tx.oncomplete = () => resolve(value);
     tx.onabort = () => reject(tx.error);
     tx.onerror = () => reject(tx.error);
   });
 }
 
 const indexedBackend: Backend = {
-  readAll: () => transaction("readonly", (store) => store.getAll()),
-  put: (row) => transaction("readwrite", (store) => store.put(row)).then(() => undefined),
-  remove: (id) => transaction("readwrite", (store) => store.delete(id)).then(() => undefined),
+  readAll: () =>
+    transaction("readonly", (store, done) => {
+      const request = store.getAll();
+      request.onsuccess = () => done(request.result);
+    }),
+  // Every row is read: an entry's rows are found by their ayah and tafsir, which no index of version 1 holds, and a
+  // reader's annotations are a few thousand at most.
+  write: (change) =>
+    transaction<Written>("readwrite", (store, done) => {
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const written = change(request.result);
+        if ("put" in written) store.put(written.put);
+        else if ("remove" in written) store.delete(written.remove);
+        done(written);
+      };
+    }),
 };
 
 function broadcastChannel(): Channel | undefined {

@@ -17,6 +17,7 @@ import {
   annotationState,
   clearSelection,
   type EntryTarget,
+  overlaps,
   placeAnnotations,
   type Selection,
   selectSegment,
@@ -357,15 +358,20 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
   }, [here, drawn, loaded]);
 
   // A selection that is an annotation no longer drawn (its colour taken off, its passage gone) is its segments alone.
+  // Segments another tab has annotated since are that annotation when it covers them exactly, and are drawn as that
+  // annotation alone otherwise: two marks over one segment would wrap nothing after them.
+  const own = selection && placed.find((item) => item.annotation.id === selection.annotation);
+  const under = selection && !own ? placed.filter((item) => overlaps(item, selection)) : [];
+  const same = under.find(
+    (item) => item.start === selection?.start && item.count === selection.count,
+  );
   const selected = selection && {
     start: selection.start,
     count: selection.count,
-    annotation: placed.some((item) => item.annotation.id === selection.annotation)
-      ? selection.annotation
-      : undefined,
+    annotation: (own ?? same)?.annotation.id,
   };
   const marks: { start: number; count: number; annotation?: Annotation }[] = [...placed];
-  if (selected && !selected.annotation)
+  if (selected && !selected.annotation && !under.length)
     marks.push({ start: selected.start, count: selected.count });
   marks.sort((a, b) => a.start - b.start);
 

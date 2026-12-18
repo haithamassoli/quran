@@ -60,7 +60,16 @@ export function placeAnnotations(text: Segmented, annotations: readonly Annotati
   return placed.sort((a, b) => a.start - b.start);
 }
 
-function overlaps(a: Span, b: Span) {
+/**
+ * Whether a new annotation of [span] would overlap one of [others] as the reader draws them in [text]: the store
+ * refuses it (store.ts `decide`), since only one of the two would be drawn and the other could not be selected again.
+ */
+export function clashesWith(text: Segmented, span: Span) {
+  return (others: readonly Annotation[]) =>
+    placeAnnotations(text, others).some((placed) => overlaps(placed, span));
+}
+
+export function overlaps(a: Span, b: Span) {
   return a.start < b.start + b.count && b.start < a.start + a.count;
 }
 

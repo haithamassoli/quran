@@ -1,13 +1,15 @@
 import { Check, NotebookPen, Quote, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { notify, useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import { anchorOf, segmentsText } from "../study/segments";
 import {
   annotationState,
+  clashesWith,
   clearSelection,
+  placeAnnotations,
   quotation,
   type Selection,
   type Sheet as SheetState,
@@ -20,7 +22,9 @@ import {
   type AnnotationColor,
   annotationColors,
   annotationStore,
+  type Saved,
   useEntryAnnotations,
+  withoutNote,
 } from "./store";
 import { AnnotationSurface } from "./text";
 import "./annotations.css";
@@ -104,33 +108,58 @@ function newId() {
 }
 
 /**
- * The annotation [span] of [target] becomes, with [change] on what it was: the one [annotation] names, or a new one.
- * Its anchor is taken again from the text as it reads now, so an annotation found elsewhere after an edit of the
- * source stays found there.
+ * The annotation [id] over [span] of [target], with [change] on [current], the row as stored when the write runs
+ * (store.ts `Edit`). Its anchor is taken again from the text as it reads now, so an annotation found elsewhere after
+ * an edit of the source stays found there.
  */
 function annotationFor(
-  { target, span, annotation }: Pick<SheetState, "target" | "span" | "annotation">,
+  { target, span }: Pick<SheetState, "target" | "span">,
+  id: string,
+  current: Annotation | undefined,
   change: Partial<Pick<Annotation, "color" | "note">>,
 ): Annotation {
   const now = Date.now();
-  const old = annotation ? annotationStore().get(annotation) : undefined;
   return {
-    id: old?.id ?? newId(),
+    id,
     key: target.key,
     page: target.page,
     book: target.book,
     ...anchorOf(target.text, span.start, span.count),
-    color: old?.color ?? null,
-    note: old?.note ?? null,
-    createdAt: old?.createdAt ?? now,
+    color: current?.color ?? null,
+    note: current?.note ?? null,
+    createdAt: current?.createdAt ?? now,
     ...change,
     updatedAt: now,
   };
 }
 
+/**
+ * After a write of the annotation [id] the selection of its passage follows: it is that annotation while the row is
+ * kept, its segments alone once the row went. A row refused because another tab's annotation took the passage
+ * meanwhile hands the selection to that one when it covers the same segments, and lets go of it otherwise.
+ */
+function followSelection(id: string, saved: Saved) {
+  const selection = annotationState().selection;
+  if (selection?.annotation !== id) return;
+  const { key, book, text } = selection.target;
+  if (saved === "overlap") {
+    const placed = placeAnnotations(text, annotationStore().entry(key, book));
+    const same = placed.find(
+      (item) => item.start === selection.start && item.count === selection.count,
+    );
+    if (same) setAnnotationState({ selection: { ...selection, annotation: same.annotation.id } });
+    else clearSelection(selection.surface);
+    return;
+  }
+  if (!annotationStore().get(id))
+    setAnnotationState({ selection: { ...selection, annotation: undefined } });
+}
+
 function useStorageError() {
   const n = useTranslations("Navigation");
-  return () => notify(n("storageError"));
+  return (saved: Saved) => {
+    if (saved === "failed") notify(n("storageError"));
+  };
 }
 
 function Toolbar({ selection }: { selection: Selection }) {
@@ -139,24 +168,42 @@ function Toolbar({ selection }: { selection: Selection }) {
   const storageError = useStorageError();
   // Subscribed, so that the swatches follow a colour chosen here or in another tab.
   const entry = useEntryAnnotations(selection.target.key, selection.target.book);
-  const current = entry.find((row) => row.id === selection.annotation);
+  // Segments another tab has annotated since, exactly, are that annotation, as the text draws them (text.tsx).
+  const current = useMemo(
+    () =>
+      selection.annotation
+        ? entry.find((row) => row.id === selection.annotation)
+        : placeAnnotations(selection.target.text, entry).find(
+            (item) => item.start === selection.start && item.count === selection.count,
+          )?.annotation,
+    [entry, selection],
+  );
   const sheetOf = (kind: SheetState["kind"]) => ({
     kind,
     surface: selection.surface,
     target: selection.target,
     span: { start: selection.start, count: selection.count },
-    annotation: current?.id,
+    annotation: current?.id ?? selection.annotation,
   });
 
   async function paint(chosen: AnnotationColor) {
-    const row = annotationFor(sheetOf("note"), { color: toggledColor(current?.color, chosen) });
-    const kept = await annotationStore().save(row);
-    if (!kept) return storageError();
-    // The selection is now the annotation, or its segments alone once the annotation went with its colour.
-    if (annotationState().selection === selection) {
-      const stays = row.color !== null || !!row.note;
-      setAnnotationState({ selection: { ...selection, annotation: stays ? row.id : undefined } });
-    }
+    // A passage not annotated yet gets its id now, before the write: a second click while the first is being kept
+    // changes the same row instead of adding another over the same passage.
+    // The selection as it is now, not as this render saw it: a click right after another may come before React
+    // renders the id the first one gave.
+    const live = annotationState().selection;
+    const same = live?.target === selection.target && live.start === selection.start;
+    const pending = same ? live.annotation : selection.annotation;
+    const id = current?.id ?? pending ?? newId();
+    if (same && !live.annotation) setAnnotationState({ selection: { ...live, annotation: id } });
+    const sheet = sheetOf("note");
+    const saved = await annotationStore().edit(
+      id,
+      (stored) => annotationFor(sheet, id, stored, { color: toggledColor(stored?.color, chosen) }),
+      clashesWith(sheet.target.text, sheet.span),
+    );
+    storageError(saved);
+    followSelection(id, saved);
   }
 
   return (
@@ -254,7 +301,9 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
   const t = useTranslations("Annotations");
   const n = useTranslations("Navigation");
   const storageError = useStorageError();
-  const old = sheet.annotation ? annotationStore().get(sheet.annotation) : undefined;
+  // A note on a passage not annotated yet keeps the id it gets here: a second «حفظ» saves the same row again.
+  const [id, setId] = useState(() => sheet.annotation ?? newId());
+  const old = annotationStore().get(id);
   const [draft, setDraft] = useState(old?.note ?? "");
   const { target } = sheet;
   return (
@@ -263,10 +312,24 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
         className="grid gap-4 p-5"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!draft.trim()) return;
-          if (await annotationStore().save(annotationFor(sheet, { note: draft.trim() })))
-            closeSheet();
-          else storageError();
+          const note = draft.trim();
+          if (!note) return;
+          const saved = await annotationStore().edit(
+            id,
+            (stored) => annotationFor(sheet, id, stored, { note }),
+            clashesWith(target.text, sheet.span),
+          );
+          storageError(saved);
+          if (saved === "kept") return closeSheet();
+          if (saved !== "overlap") return;
+          // Another tab annotated the passage meanwhile: the sheet stays, with the draft, on that annotation when it
+          // covers the same segments, and «حفظ» then keeps the note there.
+          const same = placeAnnotations(
+            target.text,
+            annotationStore().entry(target.key, target.book),
+          ).find((item) => item.start === sheet.span.start && item.count === sheet.span.count);
+          if (same) setId(same.annotation.id);
+          else closeSheet();
         }}
       >
         <p className="-mt-2 text-sm text-muted-foreground">
@@ -289,11 +352,21 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
               type="button"
               className="pill text-destructive"
               onClick={async () => {
-                const row = { ...old, note: null, updatedAt: Date.now() };
-                if (!(await annotationStore().save(row))) return storageError();
+                let deleted: Annotation | undefined;
+                const saved = await annotationStore().edit(
+                  id,
+                  withoutNote(Date.now(), (row) => {
+                    deleted = row;
+                  }),
+                );
+                if (saved !== "kept") return storageError(saved);
                 setAnnotationState({
                   sheet: undefined,
-                  undo: { surface: sheet.surface, row: old, serial: Date.now() },
+                  undo: deleted && {
+                    surface: sheet.surface,
+                    row: deleted,
+                    serial: Date.now(),
+                  },
                 });
               }}
             >
@@ -383,7 +456,9 @@ function UndoNotice({ row }: { row: Annotation }) {
         type="button"
         onClick={async () => {
           setAnnotationState({ undo: undefined });
-          if (!(await annotationStore().save({ ...row, updatedAt: Date.now() }))) storageError();
+          storageError(
+            await annotationStore().edit(row.id, () => ({ ...row, updatedAt: Date.now() })),
+          );
         }}
       >
         {t("undo")}

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
 // A long tafsir, so that the highlighted passage is far below the top of the study sheet that opens it again.
 const sentences = Array.from({ length: 40 }, (_, i) => `هذه الجملة رقم ${i + 1} من التفسير.`);
@@ -82,4 +82,58 @@ test("a highlighted passage is listed in the index and its row reveals it", asyn
   const revealed = study.locator(".annotation[data-color='reflection']");
   await expect(revealed).toHaveText("هذه الجملة رقم ٣٥ من التفسير.");
   await expect(revealed).toBeInViewport();
+});
+
+/**
+ * A tab on the tafsir mode of the synthetic page, with its annotation toolbar. The first tab chooses the mode; a
+ * later one opens in it, as the reader left it.
+ */
+async function tafsirTab(context: BrowserContext, { later = false } = {}) {
+  const tab = await context.newPage();
+  await reader(tab);
+  await tab.goto("/surah/1");
+  if (!later) {
+    await tab.getByRole("button", { name: "وضع القراءة", exact: true }).click();
+    await tab.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  }
+  const passage = tab.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" });
+  const toolbar = tab.getByRole("toolbar", { name: "أدوات الجملة" });
+  const colour = (name: string) => toolbar.getByRole("button", { name: `تظليل «${name}»` });
+  return { tab, passage, toolbar, colour };
+}
+
+/** The highlights the collection of [tab] lists. */
+async function listed(tab: Page) {
+  await tab.getByRole("button", { name: "الفهرس", exact: true }).click();
+  await tab.getByRole("button", { name: "التظليلات", exact: true }).click();
+  return tab.locator(".annotation-row");
+}
+
+/**
+ * A passage selected in two tabs before either chose a colour is one annotation: the second tab's colour changes the
+ * first tab's highlight instead of adding another over it, which the reader could never reach again.
+ */
+test("two tabs that highlight the same passage keep one annotation", async ({ context }) => {
+  const first = await tafsirTab(context);
+  const second = await tafsirTab(context, { later: true });
+  await first.passage.click();
+  await second.passage.click();
+  await first.colour("تدبّر").click();
+  await expect(second.tab.locator(".annotation[data-color='reflection']")).toHaveText(
+    "هذه الجملة رقم ٣٥ من التفسير.",
+  );
+  await second.colour("سؤال").click();
+  await expect(first.tab.locator(".annotation[data-color='question']")).toHaveText(
+    "هذه الجملة رقم ٣٥ من التفسير.",
+  );
+  await expect(first.tab.locator(".annotation")).toHaveCount(1);
+
+  // Two colours chosen one right after the other, without waiting for the first to be kept: one annotation still.
+  await first.tab.locator("[data-segment]").filter({ hasText: "رقم ٣٦ من" }).click();
+  await Promise.all([first.colour("فائدة").click(), first.colour("مراجعة").click()]);
+  await expect(first.tab.locator(".annotation[data-color='review']")).toHaveText(
+    "هذه الجملة رقم ٣٦ من التفسير.",
+  );
+  await first.tab.keyboard.press("Escape");
+  await expect(await listed(first.tab)).toHaveCount(2);
 });
