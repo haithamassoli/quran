@@ -56,6 +56,7 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_unavailable
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_download
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_not_installed
+import com.haithamassoli.aywabayan.ui.saved.rememberSavedMarks
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
@@ -226,6 +227,9 @@ private fun ColumnScope.SectionHeader(
     author: String?,
     target: TafsirTarget?,
 ) {
+    // Read once for the buttons and the note.
+    val marks = target?.let { rememberSavedMarks(it.key, it.source) }
+    val bookmark = target?.let { rememberBookmarkOn(it.key, it.source) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = author.orEmpty(),
@@ -234,9 +238,9 @@ private fun ColumnScope.SectionHeader(
             modifier = Modifier.weight(1f),
         )
         // Pulled out to the card's edge, so the icons line up with its text rather than with their touch targets.
-        if (target != null) TafsirMarkButtons(target, Modifier.offset(x = 12.dp))
+        if (target != null) TafsirMarkButtons(target, marks, bookmark, Modifier.offset(x = 12.dp))
     }
-    if (target != null) TafsirNote(target, Modifier.padding(top = 8.dp))
+    if (target != null) TafsirNote(target, marks, Modifier.padding(top = 8.dp))
 }
 
 /** A saved mark opened its tafsir, which is no longer on the device: the way to download it again. */

@@ -62,16 +62,19 @@ internal class SavedEdits(
         key: AyahKey,
         note: String?,
         source: String? = null,
+        failed: () -> Unit = {},
         done: () -> Unit = {},
-    ) = write(done) { repository.save(key, note, source) }
+    ) = write(done, failed) { repository.save(key, note, source) }
 
     fun remove(
         entry: SavedAyah,
+        failed: () -> Unit = {},
         done: () -> Unit = {},
-    ) = write(done) { repository.remove(entry) }
+    ) = write(done, failed) { repository.remove(entry) }
 
     private fun write(
         done: () -> Unit,
+        onFailure: () -> Unit,
         action: suspend () -> Unit,
     ) {
         if (busy) return
@@ -85,6 +88,7 @@ internal class SavedEdits(
                 throw e
             } catch (_: Exception) {
                 failed = true
+                onFailure()
             } finally {
                 busy = false
             }
@@ -115,7 +119,7 @@ internal fun SavedActions(
             // Filled while the ayah is a favorite, like its marker on the page; outlined while the row would add it.
             icon = painterResource(if (marks.star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star),
             title = stringResource(if (marks.star == null) Res.string.saved_star else Res.string.saved_unstar),
-            onClick = marks::toggleStar,
+            onClick = { marks.toggleStar() },
         )
         CardDivider()
         CardRow(
@@ -136,8 +140,12 @@ internal class SavedMarks(
     val note: SavedAyah?,
     val edits: SavedEdits,
 ) {
-    fun toggleStar() {
-        if (star == null) edits.save(key, null, source) else edits.remove(star)
+    /**
+     * Stars or unstars. [failed] is told when that could not be saved, for a control with no room to show
+     * [SavedEdits.failed].
+     */
+    fun toggleStar(failed: () -> Unit = {}) {
+        if (star == null) edits.save(key, null, source, failed) else edits.remove(star, failed)
     }
 }
 

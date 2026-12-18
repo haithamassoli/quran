@@ -211,6 +211,7 @@ private fun TafsirPageContent(
 
         is PageLoad.Loaded -> {
             TafsirRows(
+                page = number,
                 rows = loaded.rows,
                 largeAyahs = loaded.largeAyahs,
                 zoom = zoom,
@@ -227,6 +228,7 @@ private fun TafsirPageContent(
 
 @Composable
 private fun TafsirRows(
+    page: Int,
     rows: List<TafsirRow>,
     largeAyahs: Boolean,
     zoom: TextZoom,
@@ -249,6 +251,7 @@ private fun TafsirRows(
     // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
     val hafs = rememberPackFont(PackFont.HAFS)
     val styles = rememberStudyTextStyles(hafs)
+    val marks = rememberTafsirPageMarks(page)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -271,7 +274,7 @@ private fun TafsirRows(
                 }
 
                 is TafsirRow.TafsirName -> {
-                    TafsirSlice(first = true, last = false) { TafsirHeader(row, scale) }
+                    TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
                 }
 
                 is TafsirRow.TafsirPart -> {
@@ -313,8 +316,10 @@ private fun TafsirRows(
 @Composable
 private fun TafsirHeader(
     row: TafsirRow.TafsirName,
+    pageMarks: TafsirPageMarks,
     scale: Float,
 ) {
+    val marks = pageMarks.saved(row.ayah, row.source.id)
     val title = row.source.title()
     val target =
         remember(row, title) { TafsirTarget(row.ayah, row.source.id, title, row.text, row.ayahText) }
@@ -322,9 +327,11 @@ private fun TafsirHeader(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { TafsirName(row.source, scale) }
             // Pulled out to the card's edge, so the icons line up with its text rather than with their touch targets.
-            Row(Modifier.offset(x = 12.dp), verticalAlignment = Alignment.CenterVertically) { TafsirCardMarks(target) }
+            Row(Modifier.offset(x = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TafsirCardMarks(target, marks, pageMarks.bookmark(row.ayah, row.source.id))
+            }
         }
-        TafsirNote(target, Modifier.padding(bottom = 4.dp), scale)
+        TafsirNote(target, marks, Modifier.padding(bottom = 4.dp), scale)
     }
 }
 

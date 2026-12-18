@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,7 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.saved.SavedAyah
+import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
+import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -46,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_star
 import com.haithamassoli.aywabayan.ui.resources.ic_star_outline
 import com.haithamassoli.aywabayan.ui.resources.saved_add_note
 import com.haithamassoli.aywabayan.ui.resources.saved_edit_note
+import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.resources.saved_star
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_actions
@@ -55,8 +60,9 @@ import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copy
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_note
 import com.haithamassoli.aywabayan.ui.saved.NoteDialog
+import com.haithamassoli.aywabayan.ui.saved.SavedEdits
 import com.haithamassoli.aywabayan.ui.saved.SavedMarks
-import com.haithamassoli.aywabayan.ui.saved.rememberSavedMarks
+import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
 import com.haithamassoli.aywabayan.ui.study.TafsirActionsSheet
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.DrawableResource
@@ -72,10 +78,10 @@ import org.koin.compose.koinInject
 @Composable
 internal fun TafsirMarkButtons(
     target: TafsirTarget,
+    marks: SavedMarks?,
+    bookmark: Bookmark?,
     modifier: Modifier = Modifier,
 ) {
-    val marks = rememberSavedMarks(target.key, target.source)
-    val bookmark = rememberBookmarkOn(target.key, target.source)
     val copy = rememberCopier()
     val copied = stringResource(Res.string.tafsir_mark_copied)
     var editing by rememberSaveable(target.key, target.source) { mutableStateOf(false) }
@@ -114,9 +120,11 @@ internal fun TafsirMarkButtons(
  * «نسخ النص» in [TafsirActionsSheet]). Four buttons under every card would crowd the page.
  */
 @Composable
-internal fun RowScope.TafsirCardMarks(target: TafsirTarget) {
-    val marks = rememberSavedMarks(target.key, target.source)
-    val bookmark = rememberBookmarkOn(target.key, target.source)
+internal fun RowScope.TafsirCardMarks(
+    target: TafsirTarget,
+    marks: SavedMarks?,
+    bookmark: Bookmark?,
+) {
     var editing by rememberSaveable(target.key, target.source) { mutableStateOf(false) }
     var actions by rememberSaveable(target.key, target.source) { mutableStateOf(false) }
     if (bookmark != null) BookmarkButton(bookmark) { actions = true }
@@ -148,10 +156,11 @@ internal fun RowScope.TafsirCardMarks(target: TafsirTarget) {
 @Composable
 internal fun TafsirNote(
     target: TafsirTarget,
+    marks: SavedMarks?,
     modifier: Modifier = Modifier,
     scale: Float = 1f,
 ) {
-    val marks = rememberSavedMarks(target.key, target.source) ?: return
+    if (marks == null) return
     val note = marks.note?.note ?: return
     var editing by rememberSaveable(target.key, target.source) { mutableStateOf(false) }
     val colors = AyWaBayanThemeTokens.colors
@@ -183,9 +192,63 @@ internal fun TafsirNote(
     if (editing) NoteDialog(target.key, marks.note, marks.edits, target.source, target.title) { editing = false }
 }
 
+/**
+ * The marks of every tafsir on a page of the tafsir mode, read once for the page (a query for their stars and notes,
+ * one for the bookmarks) instead of once for each card: a page shows dozens of cards, and the pager composes the
+ * pages beside it too.
+ */
+@Stable
+internal class TafsirPageMarks(
+    private val saved: Map<Pair<AyahKey, String>, List<SavedAyah>>?,
+    private val placed: Map<Pair<AyahKey, String>, Bookmark>,
+    private val edits: SavedEdits,
+) {
+    /** The star and note of the tafsir [source] of [key]; `null` until the page's marks are read. */
+    fun saved(
+        key: AyahKey,
+        source: String,
+    ): SavedMarks? {
+        val entries = saved?.let { it[key to source].orEmpty() } ?: return null
+        return SavedMarks(
+            key,
+            source,
+            entries.firstOrNull { it.note == null },
+            entries.firstOrNull { it.note != null },
+            edits,
+        )
+    }
+
+    /** The bookmark placed last on the tafsir [source] of [key]. */
+    fun bookmark(
+        key: AyahKey,
+        source: String,
+    ): Bookmark? = placed[key to source]
+}
+
+/** The [TafsirPageMarks] of the mushaf [page]. */
+@Composable
+internal fun rememberTafsirPageMarks(page: Int): TafsirPageMarks {
+    val savedRepository = koinInject<SavedAyahRepository>()
+    val bookmarkRepository = koinInject<BookmarkRepository>()
+    val edits = rememberSavedEdits(savedRepository)
+    val saved by remember(savedRepository, page) {
+        savedRepository.tafsirMarks(page).map { all -> all.groupBy { it.key to it.source.orEmpty() } }
+    }.collectAsStateWithLifecycle(null)
+    val placed by remember(bookmarkRepository) {
+        bookmarkRepository.bookmarks.map { all ->
+            // Placed last wins: associateBy keeps the last of each tafsir.
+            all
+                .filter { it.placement?.source != null }
+                .sortedBy { it.placement!!.placedAt }
+                .associateBy { it.placement!!.key to it.placement!!.source!! }
+        }
+    }.collectAsStateWithLifecycle(emptyMap())
+    return remember(saved, placed, edits) { TafsirPageMarks(saved, placed, edits) }
+}
+
 /** The bookmark that marks the tafsir [source] of [key], the one placed last; `null` when none does. */
 @Composable
-private fun rememberBookmarkOn(
+internal fun rememberBookmarkOn(
     key: AyahKey,
     source: String,
 ): Bookmark? {
@@ -204,9 +267,12 @@ private fun rememberBookmarkOn(
 @Composable
 private fun StarToggle(marks: SavedMarks?) {
     val starred = marks?.star != null
+    // A lone icon has no room for the error a card shows under its rows: the snackbar says it instead.
+    val notices = LocalNotices.current
+    val failed = stringResource(Res.string.saved_error)
     IconToggleButton(
         checked = starred,
-        onCheckedChange = { marks?.toggleStar() },
+        onCheckedChange = { marks?.toggleStar { notices?.say(failed) } },
         enabled = marks != null && !marks.edits.busy,
         shapes = IconButtonDefaults.toggleableShapes(),
     ) {

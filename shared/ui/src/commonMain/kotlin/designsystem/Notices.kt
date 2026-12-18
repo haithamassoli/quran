@@ -35,7 +35,15 @@ import org.jetbrains.compose.resources.stringResource
 internal class Notices(
     val host: SnackbarHostState,
     val scope: CoroutineScope,
-)
+) {
+    /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
+    fun say(message: String) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            host.showSnackbar(message)
+        }
+    }
+}
 
 /** Provided by [ProvideNotices]; `null` in previews and tests, where nothing is shown. */
 internal val LocalNotices = staticCompositionLocalOf<Notices?> { null }
