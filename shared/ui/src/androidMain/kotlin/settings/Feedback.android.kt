@@ -3,11 +3,11 @@ package com.haithamassoli.aywabayan.ui.settings
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.ui.designsystem.findActivity
 
 internal actual fun deviceDetails(): DeviceDetails {
@@ -29,7 +29,7 @@ internal actual fun rememberMailComposer(): (mail: Mail, failed: () -> Unit) -> 
  */
 private fun Context.compose(mail: Mail): Boolean {
     val intent =
-        Intent(Intent.ACTION_SENDTO, Uri.parse(mail.toUri()))
+        Intent(Intent.ACTION_SENDTO, mail.toUri().toUri())
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(mail.to))
             .putExtra(Intent.EXTRA_SUBJECT, mail.subject)
             .putExtra(Intent.EXTRA_TEXT, mail.body)
