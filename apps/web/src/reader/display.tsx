@@ -4,6 +4,7 @@ import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
+import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { ReaderSwitch } from "./switch";
@@ -82,37 +83,28 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
         ) : (
           <Row column>
             <Legend>{t("direction")}</Legend>
-            <div className="segmented">
-              {[false, true].map((vertical) => (
-                <button
-                  key={String(vertical)}
-                  type="button"
-                  aria-pressed={(prefs.vertical || scrolling) === vertical}
-                  onClick={() => {
-                    endScroll();
-                    if (prefs.vertical !== vertical) toggle("vertical");
-                  }}
-                >
-                  {t(vertical ? "verticalChoice" : "horizontal")}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={t("direction")}
+              value={prefs.vertical || scrolling ? "vertical" : "horizontal"}
+              choices={[
+                { value: "horizontal", label: t("horizontal") },
+                { value: "vertical", label: t("verticalChoice") },
+              ]}
+              onChange={(choice) => {
+                endScroll();
+                if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
+              }}
+            />
           </Row>
         )}
         <Row column>
           <Legend>{h("theme")}</Legend>
-          <div className="segmented">
-            {THEME_OPTIONS.map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={theme === value}
-                onClick={() => setTheme(value)}
-              >
-                {h(`themeOptions.${value}`)}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label={h("theme")}
+            value={theme ?? "system"}
+            choices={THEME_OPTIONS.map((value) => ({ value, label: h(`themeOptions.${value}`) }))}
+            onChange={setTheme}
+          />
         </Row>
         {resolvedTheme === "dark" && (
           <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />

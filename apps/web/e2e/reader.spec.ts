@@ -715,8 +715,8 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await expect(page.getByRole("dialog", { name: "مفتاح ألوان التجويد" })).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "العرض").click();
-  await expect(button(page, "عمودية")).toHaveAttribute("aria-pressed", "true");
-  await button(page, "أفقية").click();
+  await expect(page.getByRole("radio", { name: "عمودية" })).toBeChecked();
+  await page.getByRole("radio", { name: "أفقية" }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-vertical"))).toBe("0");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

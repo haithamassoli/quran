@@ -2,6 +2,7 @@ import { Check, Download, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
 import { ReaderSwitch } from "../switch";
@@ -322,18 +323,15 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
           </section>
           <div className="share-options settings">
             <h3>{s("as")}</h3>
-            <div className="segmented">
-              {(["image", "text"] as const).map((format) => (
-                <button
-                  key={format}
-                  type="button"
-                  aria-pressed={options.format === format}
-                  onClick={() => update({ format })}
-                >
-                  {s(format === "image" ? "formatImage" : "formatText")}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={s("as")}
+              value={options.format}
+              choices={[
+                { value: "image", label: s("formatImage") },
+                { value: "text", label: s("formatText") },
+              ]}
+              onChange={(format) => update({ format })}
+            />
             <h3>{s("range")}</h3>
             <div className="grid gap-0.5">
               <AyahStepper
@@ -358,18 +356,16 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
                     <span aria-hidden="true" className="flex-1">
                       {s("theme")}
                     </span>
-                    <div className="segmented min-w-44">
-                      {(["light", "dark"] as const).map((theme) => (
-                        <button
-                          key={theme}
-                          type="button"
-                          aria-pressed={options.imageTheme === theme}
-                          onClick={() => update({ imageTheme: theme })}
-                        >
-                          {s(theme === "light" ? "themeLight" : "themeDark")}
-                        </button>
-                      ))}
-                    </div>
+                    <Segmented
+                      className="min-w-44"
+                      label={s("theme")}
+                      value={options.imageTheme}
+                      choices={[
+                        { value: "light", label: s("themeLight") },
+                        { value: "dark", label: s("themeDark") },
+                      ]}
+                      onChange={(imageTheme) => update({ imageTheme })}
+                    />
                   </fieldset>
                   <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4 py-3">
                     <span>

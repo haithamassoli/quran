@@ -951,8 +951,12 @@ body:has(.reader) > footer {
 .page-arrow[inert] {
   opacity: 0;
 }
-/* Connected choices with one filled selection (the display sheet). */
+/*
+ * Connected choices with one filled selection (segmented.tsx). Each choice is followed by the hidden radio of its
+ * form, out of the flow: the first and the last choice are the first and the last button of their type.
+ */
 .segmented {
+  position: relative;
   display: flex;
   gap: 2px;
 }
@@ -967,15 +971,15 @@ body:has(.reader) > footer {
     border-radius 0.2s var(--spatial),
     background-color 0.2s;
 }
-.segmented button:first-child {
+.segmented button:first-of-type {
   border-start-start-radius: 999px;
   border-end-start-radius: 999px;
 }
-.segmented button:last-child {
+.segmented button:last-of-type {
   border-start-end-radius: 999px;
   border-end-end-radius: 999px;
 }
-.segmented button[aria-pressed="true"] {
+.segmented button[data-checked] {
   border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);
