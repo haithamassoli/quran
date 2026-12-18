@@ -12,29 +12,66 @@ const readerCache = "aywabayan-reader-v1";
 const pageCache = "aywabayan-offline-v1";
 const offlinePage = "/offline";
 
+/**
+ * Copies the offline page and the files it links into [pageCache], over the older copy, which stays whole if this
+ * one fails half way. Answers whether the cache holds a good copy afterwards.
+ */
+async function keepOfflinePage() {
+  const response = await fetch(offlinePage, { cache: "reload" });
+  // A redirect (a host's login or maintenance page) or another kind of file must never replace a good copy.
+  if (
+    !response.ok ||
+    response.redirected ||
+    new URL(response.url).pathname !== offlinePage ||
+    !response.headers.get("Content-Type")?.startsWith("text/html")
+  )
+    return false;
+  const html = await response.clone().text();
+  // Next.js writes the stylesheets and preloaded faces as <link href="/_next/static/…">, hashed and immutable.
+  const assets = new Set(
+    [...html.matchAll(/<link[^>]*\shref="(\/_next\/static\/[^"?#]+\.(?:css|woff2))"/g)].map(
+      (match) => match[1],
+    ),
+  );
+  const cache = await caches.open(pageCache);
+  await cache.addAll([...assets]);
+  await cache.put(offlinePage, response);
+  for (const key of await cache.keys()) {
+    const path = new URL(key.url).pathname;
+    if (path !== offlinePage && !assets.has(path)) await cache.delete(key);
+  }
+  return true;
+}
+
+/** Whether this worker has seen a good copy of the offline page; it starts over when the browser restarts it. */
+let offlineKept = false;
+let keeping;
+
+/**
+ * Takes the offline page again when the copy is missing, as after an install that met a server error or no
+ * connection: the install does not run again until this file changes.
+ */
+function ensureOfflinePage() {
+  if (offlineKept) return Promise.resolve();
+  keeping ??= (async () => {
+    try {
+      offlineKept =
+        Boolean(await caches.match(offlinePage, { cacheName: pageCache })) ||
+        (await keepOfflinePage());
+    } catch {
+    } finally {
+      keeping = undefined;
+    }
+  })();
+  return keeping;
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      // A failed copy must not fail the worker: the reader's download depends on it, not on this page.
-      try {
-        const response = await fetch(offlinePage, { cache: "reload" });
-        if (!response.ok) return;
-        const html = await response.clone().text();
-        // Next.js writes the stylesheets and preloaded faces as <link href="/_next/static/…">, hashed and immutable.
-        const assets = new Set(
-          [...html.matchAll(/<link[^>]*\shref="(\/_next\/static\/[^"?#]+\.(?:css|woff2))"/g)].map(
-            (match) => match[1],
-          ),
-        );
-        // Written over the older copy, which stays whole if this one fails half way; then its leftovers go.
-        const cache = await caches.open(pageCache);
-        await cache.addAll([...assets]);
-        await cache.put(offlinePage, response);
-        for (const key of await cache.keys()) {
-          const path = new URL(key.url).pathname;
-          if (path !== offlinePage && !assets.has(path)) await cache.delete(key);
-        }
-      } catch {}
+      // A failed copy must not fail the worker: the reader's download depends on it, not on this page. Pages
+      // opened later take it again (ensureOfflinePage).
+      offlineKept = await keepOfflinePage().catch(() => false);
       // Everything this worker does is network first, so it can take over the open pages at once.
       await self.skipWaiting();
     })(),
@@ -63,12 +100,12 @@ async function navigate(event, url) {
     const preloaded = await event.preloadResponse;
     return preloaded ?? (await fetch(event.request));
   } catch (error) {
-    if (readerPath(url.pathname)) {
-      const shell = await caches.match("/", { cacheName: readerCache, ignoreVary: true });
-      if (shell) return shell;
-    }
-    const offline = await caches.match(offlinePage, { cacheName: pageCache });
-    if (offline) return offline;
+    const shell = readerPath(url.pathname)
+      ? await caches.match("/", { cacheName: readerCache, ignoreVary: true }).catch(() => undefined)
+      : undefined;
+    const fallback =
+      shell ?? (await caches.match(offlinePage, { cacheName: pageCache }).catch(() => undefined));
+    if (fallback) return fallback;
     throw error;
   }
 }
@@ -79,6 +116,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     event.respondWith(navigate(event, url));
+    event.waitUntil(ensureOfflinePage());
     return;
   }
   // Immutable chunks may sit in either cache: the reader's, or the offline page's.
@@ -87,10 +125,10 @@ self.addEventListener("fetch", (event) => {
   if (!immutable && !pack) return;
   event.respondWith(
     (async () => {
-      const cached = await caches.match(request, {
-        cacheName: immutable ? undefined : readerCache,
-        ignoreVary: true,
-      });
+      // Storage that cannot be read (full, blocked, broken) must not stop a page that is online.
+      const cached = await caches
+        .match(request, { cacheName: immutable ? undefined : readerCache, ignoreVary: true })
+        .catch(() => undefined);
       return cached ?? fetch(request);
     })(),
   );
