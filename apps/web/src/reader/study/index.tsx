@@ -1,4 +1,4 @@
-import { Bookmark, ChevronLeft, ChevronRight, List, Square, Volume2 } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, Ellipsis, Square, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -386,7 +386,8 @@ function StudyPanel({
                   showActions({ ayah, page });
                 }}
               >
-                <List aria-hidden="true" />
+                {/* "More", as on Android and iOS: a list would read as the index. */}
+                <Ellipsis aria-hidden="true" />
                 {t("actions")}
               </button>
             </div>
