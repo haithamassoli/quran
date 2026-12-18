@@ -113,7 +113,7 @@ test("the index tabs stand as a rail beside a wide page and at the top on a phon
   await reader(page);
   await page.goto("/#page-1");
   await button(page, "الفهرس").click();
-  const tabs = page.getByRole("navigation", { name: "أقسام الفهرس" });
+  const tabs = page.getByRole("group", { name: "أقسام الفهرس" });
   // Measure the drawer where it settles, not while it still slides in.
   await page
     .getByRole("dialog", { name: "الفهرس" })

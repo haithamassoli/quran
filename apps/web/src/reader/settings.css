@@ -107,6 +107,6 @@
 .settings .segmented button {
   white-space: nowrap;
 }
-.settings .segmented button:first-child {
+.settings .segmented button:first-of-type {
   flex: 1.6;
 }

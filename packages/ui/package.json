@@ -19,7 +19,6 @@
     "@base-ui/react": "catalog:",
     "class-variance-authority": "catalog:",
     "cn": "catalog:",
-    "lucide-react": "catalog:",
     "tw-animate-css": "catalog:"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import type { Catalog } from "../types";
 
 export const rowClass =
@@ -27,19 +29,21 @@ export function Choice({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <div className="m-3 flex shrink-0 gap-1 rounded-full bg-card p-1">
+    <ChoiceGroup
+      className="m-3 flex shrink-0 gap-1 rounded-full bg-card p-1"
+      value={second ? "1" : "0"}
+      onChange={(i) => onChange(i === "1")}
+    >
       {labels.map((label, i) => (
-        <button
+        <Toggle
           key={label}
-          type="button"
-          aria-pressed={second === (i === 1)}
+          value={String(i)}
           className="min-h-10 flex-1 rounded-full font-medium transition-colors hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-          onClick={() => onChange(i === 1)}
         >
           {label}
-        </button>
+        </Toggle>
       ))}
-    </div>
+    </ChoiceGroup>
   );
 }
 

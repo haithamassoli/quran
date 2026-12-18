@@ -1,3 +1,6 @@
+/* First: it declares the layer of @ui-sdk's own rules (the hidden inputs of its controls, which way a thumb leans in
+   an RTL page) below every other, so any style of the app wins over them. */
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@aywabayan/ui/theme.css";
 
@@ -29,6 +32,19 @@
 }
 
 @layer components {
+  /* The dropdown menus (src/components/menu.tsx) grow from their trigger and fade, as they did before. */
+  .app-menu {
+    transform-origin: var(--transform-origin);
+    transition:
+      opacity 0.1s ease-out,
+      scale 0.1s ease-out;
+  }
+  .app-menu[data-starting-style],
+  .app-menu[data-ending-style] {
+    opacity: 0;
+    scale: 0.95;
+  }
+
   /*
    * The surah title frame: a ruled double border with a star medallion sitting on each end,
    * after the heading panels that open every surah in a printed mushaf.
@@ -84,3 +100,27 @@
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: the reader's unlayered classes outrank a universal selector. */
+
+/*
+ * No focus ring after a tap or a click (src/components/focus-modality.tsx says which came last); Tab or an arrow
+ * brings it back. Text fields keep theirs: it is where the typing goes. Unlayered, so it outranks the rings of every
+ * layer, the shared Button's included, and the reader's rings that sit on a control's box rather than on the focused
+ * input inside it.
+ */
+:root[data-modality="pointer"]
+  :focus-visible:not(
+    textarea,
+    select,
+    [contenteditable],
+    input:not([type="checkbox"], [type="radio"], [type="range"])
+  ) {
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+}
+:root[data-modality="pointer"]
+  :is(.page-slider-thumb, .reciter-row, .share-script):has(:focus-visible) {
+  outline: none;
+}
+:root[data-modality="pointer"] .listen-knob:has(:focus-visible) {
+  box-shadow: none;
+}

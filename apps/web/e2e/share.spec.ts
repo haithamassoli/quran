@@ -70,7 +70,7 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   const sheet = page.getByRole("dialog", { name: "مشاركة" });
   await expect(button(page, "مشاركة آية واحدة")).toBeVisible();
 
-  await button(page, "نص").click();
+  await sheet.getByRole("radio", { name: "نص", exact: true }).click();
   await button(page, "إلى: الآية التالية").click();
   await button(page, "إلى: الآية التالية").click();
   await expect(button(page, "من: الآية السابقة")).toBeDisabled();
@@ -95,6 +95,6 @@ test("an ayah range is shared as text in the chosen script, with its tafsir and 
   await expect(sheet).toHaveCount(0);
   await page.getByRole("dialog").getByRole("button", { name: "مشاركة", exact: true }).click();
   await expect(button(page, "مشاركة آية واحدة")).toBeEnabled();
-  await expect(button(page, "نص")).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("radio", { name: "نص", exact: true })).toBeChecked();
   await expect(sheet.getByRole("radio", { name: /بلا تشكيل/ })).toBeChecked();
 });

@@ -564,9 +564,15 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   least 600 px wide, or a phone on its side, has two floating rails instead. Right rail, top to bottom: «الإعدادات»,
   «البحث», the mode (in tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left
   rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «العرض» and «استماع»,
-  filled. Hovering an icon names it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
+  filled. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
+  only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
+- **Page slider (web).** Only letting go goes to the page. A finger does not jump the thumb to where it presses:
+  the thumb follows the finger's movement from where it was, the whole Quran along the track, and more slowly as the
+  finger moves off the track (a finger's width away half as fast, then a quarter, then a tenth), to land on one
+  page. A mouse presses where it wants. Focused, the arrows step one page, «Page Down» goes to the next juz and
+  «Page Up» back to the start of the juz, then to the one before; «Home» and «End» go to the first and last page.
 - **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
   under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
   mushaf and tafsir survive a reload (the last two only online).
@@ -591,7 +597,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي), «خلفية
   سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
-  النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title.
+  النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
+  (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
+  single choices of the reader (the index tabs, «سرعة التلاوة», the search filters, the bookmark colours, the tafsir
+  books and the study tabs) are one stop too, but there the arrows only move and Space or Enter chooses.
 - **Automatic scroll.** «التمرير التلقائي» starts it in reading and tajweed: the page turns vertical at the same
   page, the bars hide and one row stays at the foot: ✕ «إنهاء التمرير التلقائي», «أبطأ», the pace (٠٫٥× to ٣× in
   halves; ١× is one page a minute, kept for the next visit), «أسرع», and «إيقاف التمرير التلقائي» / «متابعة التمرير

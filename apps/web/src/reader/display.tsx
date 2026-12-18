@@ -4,8 +4,10 @@ import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
+import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { ReaderSwitch } from "./switch";
 
 /** The sizes a step of «تكبير النص» and «تصغير النص» goes through, as on Android and iOS. */
 const textSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5];
@@ -81,37 +83,28 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
         ) : (
           <Row column>
             <Legend>{t("direction")}</Legend>
-            <div className="segmented">
-              {[false, true].map((vertical) => (
-                <button
-                  key={String(vertical)}
-                  type="button"
-                  aria-pressed={(prefs.vertical || scrolling) === vertical}
-                  onClick={() => {
-                    endScroll();
-                    if (prefs.vertical !== vertical) toggle("vertical");
-                  }}
-                >
-                  {t(vertical ? "verticalChoice" : "horizontal")}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={t("direction")}
+              value={prefs.vertical || scrolling ? "vertical" : "horizontal"}
+              choices={[
+                { value: "horizontal", label: t("horizontal") },
+                { value: "vertical", label: t("verticalChoice") },
+              ]}
+              onChange={(choice) => {
+                endScroll();
+                if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
+              }}
+            />
           </Row>
         )}
         <Row column>
           <Legend>{h("theme")}</Legend>
-          <div className="segmented">
-            {THEME_OPTIONS.map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-pressed={theme === value}
-                onClick={() => setTheme(value)}
-              >
-                {h(`themeOptions.${value}`)}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label={h("theme")}
+            value={theme ?? "system"}
+            choices={THEME_OPTIONS.map((value) => ({ value, label: h(`themeOptions.${value}`) }))}
+            onChange={setTheme}
+          />
         </Row>
         {resolvedTheme === "dark" && (
           <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
@@ -165,13 +158,7 @@ function Switch({
   return (
     <label className="display-row flex min-h-16 cursor-pointer items-center justify-between gap-4 bg-card px-4">
       {label}
-      <input
-        role="switch"
-        aria-checked={checked}
-        type="checkbox"
-        checked={checked}
-        onChange={onChange}
-      />
+      <ReaderSwitch checked={checked} onChange={onChange} />
     </label>
   );
 }

@@ -1,7 +1,9 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { type Player, recitationSpeeds } from "./player";
@@ -54,18 +56,18 @@ export function ReciterSheet({
             </h3>
             <p className="ms-auto text-sm text-muted-foreground">{t("speedHint")}</p>
           </div>
-          <div className="speed-grid">
+          <ChoiceGroup
+            className="speed-grid"
+            aria-labelledby={`${ids}-speed`}
+            value={String(state.speed)}
+            onChange={(speed) => player.setSpeed(Number(speed))}
+          >
             {recitationSpeeds.map((speed) => (
-              <button
-                key={speed}
-                type="button"
-                aria-pressed={state.speed === speed}
-                onClick={() => player.setSpeed(speed)}
-              >
+              <Toggle key={speed} value={String(speed)}>
                 {t("speedValue", { speed: formatNumber(speed) })}
-              </button>
+              </Toggle>
             ))}
-          </div>
+          </ChoiceGroup>
         </section>
         <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
           <h3 id={`${ids}-reciter`} className="font-semibold">

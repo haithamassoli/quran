@@ -20,11 +20,14 @@
  * compact window) and `--rail-room` (the room a rail takes at its edge), which text pages use as their padding.
  */
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@aywabayan/ui/components/dropdown-menu";
+  Slider,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+  type SliderValueChangeDetails,
+} from "@ui-sdk/react/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   Check,
   ChevronDown,
@@ -43,9 +46,22 @@ import {
   ZoomOut,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  createContext,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
+import { afterRelease, primaryPress } from "./pointers";
+import { juzStep } from "./turns";
 import type { Catalog, GoTo } from "./types";
 
 const railsQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
@@ -87,6 +103,29 @@ export interface ReaderActions {
   running: boolean;
 }
 
+/**
+ * Which side the tooltips of a bar or a rail open on: away from the edge of the screen it stands at, so a tooltip
+ * covers the page rather than the buttons beside its own.
+ */
+const TipSide = createContext<"top" | "bottom" | "inline-start" | "inline-end">("top");
+
+/**
+ * The name of an icon button, shown in a tooltip when a mouse rests on it or the keyboard reaches it. A tap only
+ * presses the button. The tooltip names the button for screen readers too (`type="label"`), in place of its
+ * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates.
+ */
+function Tip({ label, children }: { label: string; children: ReactElement }) {
+  const side = useContext(TipSide);
+  return (
+    <Tooltip type="label">
+      <TooltipTrigger render={children} />
+      <TooltipContent side={side} sideOffset={6} className="chrome-tooltip">
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** An icon alone with its name as a tooltip and for screen readers. */
 function ChromeButton({
   icon: Icon,
@@ -101,15 +140,16 @@ function ChromeButton({
   tint?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className={tint ? "icon-btn" : "icon-btn plain"}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    <Tip label={label}>
+      <button
+        type="button"
+        className={tint ? "icon-btn" : "icon-btn plain"}
+        aria-label={label}
+        onClick={onClick}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+    </Tip>
   );
 }
 
@@ -126,16 +166,17 @@ function MainButton({
   running?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className="main-btn"
-      data-running={running ? "" : undefined}
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-    >
-      <Icon aria-hidden="true" />
-    </button>
+    <Tip label={label}>
+      <button
+        type="button"
+        className="main-btn"
+        data-running={running ? "" : undefined}
+        aria-label={label}
+        onClick={onClick}
+      >
+        <Icon aria-hidden="true" />
+      </button>
+    </Tip>
   );
 }
 
@@ -184,17 +225,18 @@ export function ModeButton({
   useEffect(() => () => latestOnMenu.current?.(false), []);
   return (
     <>
-      <DropdownMenu onOpenChange={(open) => onMenu?.(open)}>
-        <DropdownMenuTrigger
-          aria-label={name}
-          title={name}
-          className={rail ? "icon-btn tonal" : "mode-title"}
-        >
-          <ModeIcon mode={mode} className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"} />
-          {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
-          {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
+      <Menu onOpenChange={(open) => onMenu?.(open)}>
+        <Tip label={name}>
+          <MenuTrigger aria-label={name} className={rail ? "icon-btn tonal" : "mode-title"}>
+            <ModeIcon
+              mode={mode}
+              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
+            />
+            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
+            {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
+          </MenuTrigger>
+        </Tip>
+        <AppMenuContent
           side={rail ? "inline-end" : "bottom"}
           align={rail ? "center" : "start"}
           className="w-64 rounded-3xl p-2"
@@ -203,11 +245,11 @@ export function ModeButton({
             const { summary } = modes[value];
             const chosen = mode === value;
             return (
-              <DropdownMenuItem
+              <AppMenuItem
                 key={value}
                 data-chosen={chosen ? "" : undefined}
                 className="mode-item"
-                onClick={() => onChoose(value)}
+                onSelect={() => onChoose(value)}
               >
                 <ModeIcon mode={value} className="size-5" />
                 <span className="flex-1">
@@ -215,11 +257,11 @@ export function ModeButton({
                   {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
                 </span>
                 {chosen && <Check aria-hidden="true" className="size-5" />}
-              </DropdownMenuItem>
+              </AppMenuItem>
             );
           })}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </AppMenuContent>
+      </Menu>
       {mode === "tajweed" && (
         <ChromeButton icon={Palette} label={t("tajweedKey")} onClick={onTajweedKey} tint />
       )}
@@ -255,10 +297,12 @@ export function TopBar({
   const t = useTranslations("Reader");
   return (
     <div className="reader-top" inert={!visible}>
-      <ChromeButton icon={List} label={t("index")} onClick={actions.index} tint />
-      <div className="flex min-w-0 flex-1 items-center gap-1">{mode}</div>
-      <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
-      <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+      <TipSide value="bottom">
+        <ChromeButton icon={List} label={t("index")} onClick={actions.index} tint />
+        <div className="flex min-w-0 flex-1 items-center gap-1">{mode}</div>
+        <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
+        <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+      </TipSide>
     </div>
   );
 }
@@ -269,9 +313,30 @@ interface SliderProps {
   goTo: GoTo;
 }
 
+// How far one pixel of a finger's drag moves the page slider, as a share of the pages the track holds per pixel: the
+// whole Quran along a track of a few hundred pixels, at first; less once the finger has moved off the track, as far
+// as it went (by about a finger's width each time), so that it can land on the page it wants.
+function scrubGain(off: number) {
+  if (off < 48) return 1;
+  if (off < 96) return 1 / 2;
+  if (off < 144) return 1 / 4;
+  return 1 / 10;
+}
+
 /**
  * The page slider, page 1 at its right end (at the top when [vertical]), with a card naming the surahs, page and
  * juz while it is dragged. [children] are laid out around it by the bar or the rail that holds it.
+ *
+ * A `Slider` of @ui-sdk/react. Its vertical axis grows upward, and the rail's runs from page 1 at the top as on
+ * Android and iOS: the vertical slider holds the page negated, and says the page itself to a screen reader. Its
+ * range runs one step past each end, so that a screen reader's step can leave page 1 and page 604 there (see
+ * `onValueChange`); the slider's own values past the ends stand for the end pages. Only
+ * letting go goes to the page. Its keys: the arrows step one page, Page Up and Page Down a juz (back to the start
+ * of the juz first), Home and End to the first and the last page.
+ *
+ * A finger does not move the thumb to where it presses: the track holds 604 pages in a few hundred pixels, so the
+ * thumb follows the finger's movement instead, from where it was, and more slowly once the finger moves off the
+ * track ([scrubGain]), as a phone's media slider does. A mouse presses where it wants.
  */
 function PageSlider({
   page,
@@ -286,11 +351,24 @@ function PageSlider({
   const t = useTranslations("Reader");
   const [preview, setPreview] = useState<number>();
   const current = preview ?? page;
+  // The preview as it is now, set with it: a key, a pointer or a screen reader can end the move before the preview
+  // has rendered, and letting go must go to the page it reached, not to the one of the last render.
+  const pending = useRef<number | undefined>(undefined);
+  const show = (next: number | undefined) => {
+    if (next !== undefined) next = Math.min(604, Math.max(1, next));
+    pending.current = next;
+    setPreview(next);
+  };
+  const track = useRef<HTMLDivElement>(null);
+  // A finger's drag: the page it has reached, unrounded, and where the finger was along the track.
+  const scrub = useRef<{ page: number; along: number } | undefined>(undefined);
+  // The key that moved the slider by our own steps, whose release goes to the page.
+  const stepping = useRef<string | undefined>(undefined);
+  const sign = vertical ? -1 : 1;
   const names = catalog.surahs
     .filter((s) => s.page <= current && (s.end ?? 604) >= current)
     .map((s) => s.name);
   const label = t("page", { page: formatNumber(current) });
-  const filled = `${((current - 1) / 603) * 100}%`;
   const card = preview && (
     <div className="page-card settles" aria-hidden="true">
       <p className="truncate font-medium">{names.join(" · ")}</p>
@@ -302,30 +380,122 @@ function PageSlider({
       </p>
     </div>
   );
-  const commit = (value: number) => {
-    goTo(value);
-    setPreview(undefined);
+  // Letting go, however the move ends: the slider reports no commit when the value is back where it started, and
+  // its own keys and pointer are not the only ways to move it (the juz keys, a finger's scrub). Once per move.
+  const commit = () => {
+    scrub.current = undefined;
+    stepping.current = undefined;
+    const target = pending.current;
+    if (target === undefined) return;
+    show(undefined);
+    // A step past an end, which comes back to the page shown, goes nowhere.
+    if (target !== page) goTo(target);
+  };
+  const cancel = () => {
+    scrub.current = undefined;
+    stepping.current = undefined;
+    show(undefined);
+  };
+  const onValueChange = (value: number, details: SliderValueChangeDetails) => {
+    const { event, reason } = details;
+    if (reason === "accessibility-adjust") {
+      // A screen reader's step, committed at once. The rail holds the page negated: its increment, which says the
+      // next page, raises the value towards page 1, so the step is turned around before it goes to a page. The
+      // input it comes through stops at its range, which is why the rail's goes one step past page 1 and 604.
+      details.cancel();
+      const from = pending.current ?? page;
+      show(vertical ? 2 * from - value * sign : value);
+      commit();
+      return;
+    }
+    const box = track.current?.getBoundingClientRect();
+    if (
+      !(event instanceof PointerEvent) ||
+      event.pointerType !== "touch" ||
+      (reason !== "track-press" && reason !== "drag") ||
+      !box
+    ) {
+      show(value * sign);
+      return;
+    }
+    details.cancel();
+    const along = vertical ? event.clientY : event.clientX;
+    const off = vertical
+      ? Math.abs(event.clientX - (box.left + box.width / 2))
+      : Math.abs(event.clientY - (box.top + box.height / 2));
+    const last = scrub.current;
+    if (!last) {
+      // The press, on the track or on the thumb: it moves nothing.
+      scrub.current = { page: pending.current ?? page, along };
+      return;
+    }
+    // Down the rail, and to the left along the bar that reads from the right, are the later pages.
+    const moved = vertical ? along - last.along : last.along - along;
+    const perPixel = 603 / (vertical ? box.height : box.width);
+    const reached = Math.min(604, Math.max(1, last.page + moved * perPixel * scrubGain(off)));
+    scrub.current = { page: reached, along };
+    show(Math.round(reached));
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    const starts = catalog.juz.map((j) => j.page);
+    const target =
+      e.key === "Home"
+        ? 1
+        : e.key === "End"
+          ? 604
+          : e.key === "PageDown" || e.key === "PageUp"
+            ? juzStep(starts, pending.current ?? page, e.key === "PageDown")
+            : undefined;
+    if (e.key === "Escape" && pending.current !== undefined) {
+      // The slider puts its own value back, after this, as a change of the drag it ends: the preview it would
+      // show is cleared once it has.
+      cancel();
+      setTimeout(cancel);
+      return;
+    }
+    if (target === undefined) return;
+    // Before the slider's own keys, which would step ten pages and, on the rail, take Home to the bottom.
+    e.preventDefault();
+    e.stopPropagation();
+    stepping.current = e.key;
+    show(target);
   };
   const slider = (
-    <input
-      type="range"
-      min="1"
-      max="604"
-      className={vertical ? "page-slider vertical" : "page-slider"}
-      style={{
-        background: vertical
-          ? `linear-gradient(to bottom, var(--primary) ${filled}, var(--track) 0) center/.375rem 100% no-repeat`
-          : `linear-gradient(to left, var(--primary) ${filled}, var(--track) 0) center/100% .375rem no-repeat`,
+    <Slider
+      className="page-slider"
+      orientation={vertical ? "vertical" : "horizontal"}
+      thumbAlignment="edge"
+      min={vertical ? -605 : 1}
+      max={vertical ? 0 : 604}
+      value={current * sign}
+      format={(value) =>
+        t("page", { page: formatNumber(Math.min(604, Math.max(1, Math.abs(value)))) })
+      }
+      onValueChange={onValueChange}
+      onValueCommit={commit}
+      // A move ends with the pointer, wherever it goes up, after the slider has taken its last move.
+      onPointerDownCapture={(e) => {
+        // A second finger, which the slider ignores, ends nothing: the first is still dragging.
+        if (!primaryPress(e.nativeEvent)) return;
+        scrub.current = undefined;
+        afterRelease(e.nativeEvent, commit);
       }}
-      value={current}
-      aria-label={t("go")}
-      aria-valuetext={label}
-      aria-orientation={vertical ? "vertical" : undefined}
-      onChange={(e) => setPreview(e.target.valueAsNumber)}
-      onPointerUp={(e) => commit(e.currentTarget.valueAsNumber)}
-      onPointerCancel={() => setPreview(undefined)}
-      onKeyUp={(e) => commit(e.currentTarget.valueAsNumber)}
-    />
+      onKeyDownCapture={onKeyDown}
+      onKeyUp={(e) => {
+        if (e.key === stepping.current) commit();
+      }}
+      // Or with the focus: a key held while Tab leaves is never released here.
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) commit();
+      }}
+    >
+      <SliderControl className="page-slider-control">
+        <SliderTrack ref={track} className="page-slider-track">
+          <SliderIndicator className="page-slider-fill" />
+          <SliderThumb className="page-slider-thumb" aria-label={t("go")} />
+        </SliderTrack>
+      </SliderControl>
+    </Slider>
   );
   return children(slider, card, current);
 }
@@ -397,35 +567,39 @@ export function Rails({
   return (
     <>
       <div className="reader-rail start" inert={!visible}>
-        <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
-        <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
-        {mode}
-        <MainButton icon={List} label={t("index")} onClick={actions.index} />
+        <TipSide value="inline-end">
+          <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+          <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
+          {mode}
+          <MainButton icon={List} label={t("index")} onClick={actions.index} />
+        </TipSide>
       </div>
-      <PageSlider {...slider} vertical>
-        {(input, card, shown) => (
-          <div className="reader-rail end" inert={!visible}>
-            {card}
-            <PageNumber page={shown} />
-            {input}
-            <span className="toolbar-divider" />
-            {actions.zoom && (
-              <ChromeButton
-                icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
-                label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
-                onClick={actions.zoom.toggle}
+      <TipSide value="inline-start">
+        <PageSlider {...slider} vertical>
+          {(input, card, shown) => (
+            <div className="reader-rail end" inert={!visible}>
+              {card}
+              <PageNumber page={shown} />
+              {input}
+              <span className="toolbar-divider" />
+              {actions.zoom && (
+                <ChromeButton
+                  icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
+                  label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
+                  onClick={actions.zoom.toggle}
+                />
+              )}
+              <Runs actions={actions} />
+              <MainButton
+                icon={Headphones}
+                label={t("recite")}
+                onClick={actions.listen}
+                running={actions.running}
               />
-            )}
-            <Runs actions={actions} />
-            <MainButton
-              icon={Headphones}
-              label={t("recite")}
-              onClick={actions.listen}
-              running={actions.running}
-            />
-          </div>
-        )}
-      </PageSlider>
+            </div>
+          )}
+        </PageSlider>
+      </TipSide>
     </>
   );
 }
@@ -448,28 +622,30 @@ export function PageArrows({
   const t = useTranslations("Reader");
   return (
     <>
-      <button
-        type="button"
-        className="page-arrow start"
-        inert={!visible}
-        disabled={previous < 1}
-        aria-label={t("previous")}
-        title={t("previous")}
-        onClick={() => goTo(previous)}
-      >
-        <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        className="page-arrow end"
-        inert={!visible}
-        disabled={next > 604}
-        aria-label={t("next")}
-        title={t("next")}
-        onClick={() => goTo(next)}
-      >
-        <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
-      </button>
+      <Tip label={t("previous")}>
+        <button
+          type="button"
+          className="page-arrow start"
+          inert={!visible}
+          disabled={previous < 1}
+          aria-label={t("previous")}
+          onClick={() => goTo(previous)}
+        >
+          <ChevronLeft className="rtl:rotate-180" aria-hidden="true" />
+        </button>
+      </Tip>
+      <Tip label={t("next")}>
+        <button
+          type="button"
+          className="page-arrow end"
+          inert={!visible}
+          disabled={next > 604}
+          aria-label={t("next")}
+          onClick={() => goTo(next)}
+        >
+          <ChevronRight className="rtl:rotate-180" aria-hidden="true" />
+        </button>
+      </Tip>
     </>
   );
 }

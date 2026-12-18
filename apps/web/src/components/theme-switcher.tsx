@@ -1,18 +1,18 @@
 "use client";
 
-import { Button } from "@aywabayan/ui/components/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@aywabayan/ui/components/dropdown-menu";
+import { buttonVariants } from "@aywabayan/ui/components/button";
 import { SunMoon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
+import {
+  AppMenuContent,
+  AppMenuLabel,
+  AppMenuRadioItem,
+  Menu,
+  MenuGroup,
+  MenuRadioGroup,
+  MenuTrigger,
+} from "./menu";
 import { isThemeOption, THEME_OPTIONS } from "./theme-provider";
 
 export function ThemeSwitcher() {
@@ -20,17 +20,18 @@ export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-lg" aria-label={t("theme")} />}
+    <Menu>
+      <MenuTrigger
+        className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
+        aria-label={t("theme")}
       >
         <SunMoon aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{t("theme")}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup
-            value={theme}
+      </MenuTrigger>
+      <AppMenuContent align="end" className="w-44">
+        <MenuGroup>
+          <AppMenuLabel>{t("theme")}</AppMenuLabel>
+          <MenuRadioGroup
+            value={theme ?? null}
             onValueChange={(value) => {
               if (isThemeOption(value)) {
                 setTheme(value);
@@ -38,13 +39,13 @@ export function ThemeSwitcher() {
             }}
           >
             {THEME_OPTIONS.map((option) => (
-              <DropdownMenuRadioItem key={option} value={option} className="py-1.5">
+              <AppMenuRadioItem key={option} value={option} className="py-1.5">
                 {t(`themeOptions.${option}`)}
-              </DropdownMenuRadioItem>
+              </AppMenuRadioItem>
             ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </MenuRadioGroup>
+        </MenuGroup>
+      </AppMenuContent>
+    </Menu>
   );
 }

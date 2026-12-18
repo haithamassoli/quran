@@ -424,43 +424,19 @@
   opacity: 1;
   animation-play-state: running;
 }
-.listen-track input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+/* The library's parts fill the track: presses land anywhere on it, and the thumb travels its width. */
+.listen-control,
+.listen-rail {
   height: 100%;
-  margin: 0;
-  appearance: none;
-  background: transparent;
 }
-.listen-track input:focus-visible {
-  outline: none;
-}
-.listen-track input::-webkit-slider-runnable-track {
-  height: 100%;
-  background: transparent;
-}
-.listen-track input::-webkit-slider-thumb {
-  appearance: none;
+.listen-knob {
   width: 4px;
   height: 2.75rem;
   border-radius: 2px;
   background: var(--pearl);
 }
-.listen-track input::-moz-range-track {
-  background: transparent;
-}
-.listen-track input::-moz-range-thumb {
-  width: 4px;
-  height: 2.75rem;
-  border: 0;
-  border-radius: 2px;
-  background: var(--pearl);
-}
-.listen-track input:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px var(--gold);
-}
-.listen-track input:focus-visible::-moz-range-thumb {
+/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
+.listen-knob:has(:focus-visible) {
   box-shadow: 0 0 0 3px var(--gold);
 }
 .listen-pills {

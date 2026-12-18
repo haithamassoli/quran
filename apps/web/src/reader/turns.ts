@@ -31,3 +31,13 @@ export function readingKey(e: Pick<KeyboardEvent, "key" | "shiftKey">) {
 /** The views of [step] pages each, from 0: the view that holds page [n], and the first page of view [view]. */
 export const viewOf = (n: number, step: number) => Math.floor((n - 1) / step);
 export const firstOf = (view: number, step: number) => view * step + 1;
+
+/**
+ * The page a juz's step of the page slider goes to from page [n], given the first page of every juz in order:
+ * forward, the start of the next juz; back, the start of the juz [n] is in, or of the one before when [n] is that
+ * start already, as a player's «previous» goes to the start of the track first.
+ */
+export function juzStep(starts: readonly number[], n: number, forward: boolean): number {
+  if (forward) return starts.find((start) => start > n) ?? 604;
+  return starts.findLast((start) => start < n) ?? 1;
+}

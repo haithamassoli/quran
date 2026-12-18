@@ -1,7 +1,9 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import type { useLibrary } from "../navigation/library";
 import type { Ayah, Catalog, ReaderPage } from "../types";
@@ -143,19 +145,22 @@ export function Library({
     <>
       {!mukhtasar && (
         <div className="mb-4 flex min-w-0 items-center gap-2">
-          <div className="flex flex-1 gap-1 overflow-x-auto p-1">
+          <ChoiceGroup
+            className="flex flex-1 gap-1 overflow-x-auto p-1"
+            aria-label={t("tafsir")}
+            value={String(book)}
+            onChange={(chosen) => setChosen(Number(chosen))}
+          >
             {choices.map((item) => (
-              <button
-                type="button"
+              <Toggle
                 key={item.book}
-                aria-pressed={item.book === book}
+                value={String(item.book)}
                 className={`shrink-0 ${item.book === book ? "primary-btn" : "pill"}`}
-                onClick={() => setChosen(item.book)}
               >
                 {item.name}
-              </button>
+              </Toggle>
             ))}
-          </div>
+          </ChoiceGroup>
           <button
             className="icon-btn shrink-0"
             type="button"

@@ -20,8 +20,10 @@ import { THEME_OPTIONS } from "@/components/theme-provider";
 import { APP_LINKS } from "@/lib/links";
 import { Offline } from "./offline";
 import { PracticeSettings } from "./practice/settings";
+import { Segmented } from "./segmented";
 import type { BooleanKey, Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { ReaderSwitch } from "./switch";
 import { Tour } from "./tour";
 
 /**
@@ -210,18 +212,15 @@ function SectionRows({
           <fieldset className="settings-row column">
             <legend className="sr-only">{t("Header.theme")}</legend>
             <span aria-hidden="true">{t("Header.theme")}</span>
-            <div className="segmented">
-              {THEME_OPTIONS.map((value) => (
-                <button
-                  type="button"
-                  key={value}
-                  aria-pressed={theme === value}
-                  onClick={() => setTheme(value)}
-                >
-                  {t(`Header.themeOptions.${value}`)}
-                </button>
-              ))}
-            </div>
+            <Segmented
+              label={t("Header.theme")}
+              value={theme ?? "system"}
+              choices={THEME_OPTIONS.map((value) => ({
+                value,
+                label: t(`Header.themeOptions.${value}`),
+              }))}
+              onChange={setTheme}
+            />
           </fieldset>
           {option("black", "blackSummary")}
           {option("wake", "wakeSummary")}
@@ -286,12 +285,9 @@ function SwitchRow({
           {summary}
         </small>
       </span>
-      <input
-        role="switch"
-        aria-checked={checked}
+      <ReaderSwitch
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-summary`}
-        type="checkbox"
         checked={checked}
         onChange={onChange}
       />

@@ -1,7 +1,9 @@
+import { Toggle } from "@ui-sdk/react/toggle";
 import { Bookmark, Check, CircleMinus, History, Info, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { useBookName } from "../study/choices";
 import type { Ayah, Catalog } from "../types";
@@ -51,25 +53,23 @@ export function SlotEditor({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <div className="flex flex-wrap justify-evenly">
+        <ChoiceGroup
+          className="flex flex-wrap justify-evenly"
+          aria-label={t("bookmarkColor")}
+          value={color}
+          onChange={(c) => setColor(c as typeof color)}
+        >
           {colors.map((c) => (
-            <button
-              className="icon-btn"
-              key={c}
-              type="button"
-              aria-label={t(`color.${c}`)}
-              aria-pressed={c === color}
-              onClick={() => setColor(c)}
-            >
+            <Toggle className="icon-btn" key={c} value={c} aria-label={t(`color.${c}`)}>
               <span
                 className="grid size-8 place-items-center rounded-full text-white"
                 style={{ backgroundColor: `var(--bookmark-${c})` }}
               >
                 {color === c && <Check aria-hidden="true" />}
               </span>
-            </button>
+            </Toggle>
           ))}
-        </div>
+        </ChoiceGroup>
         <div className="flex justify-end gap-2">
           <button type="button" className="pill" onClick={onClose}>
             {t("cancel")}
