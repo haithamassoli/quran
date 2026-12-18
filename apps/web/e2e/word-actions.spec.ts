@@ -85,6 +85,11 @@ async function reader(page: Page) {
 
 const button = (scope: Page | Locator, name: string) =>
   scope.getByRole("button", { name, exact: true });
+/** How many of [scope]'s elements show [text] in sight: a visually hidden heading (sr-only) is a pixel wide. */
+const shown = (scope: Locator, text: string) =>
+  scope
+    .getByText(text, { exact: true })
+    .evaluateAll((all) => all.filter((item) => item.getBoundingClientRect().width > 1).length);
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
 /** The tip is learned already: most cases here are about something else. */
 const tipSeen = (page: Page) =>
@@ -104,7 +109,9 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await reader(page);
   await page.goto("/surah/1");
   const sheet = await openWord(page);
-  await expect(sheet.getByText("نموذج: ١", { exact: true })).toHaveCount(2);
+  // The reference shows once, in the bar; the heading is left to screen readers and names the dialog.
+  await expect.poll(() => shown(sheet, "نموذج: ١")).toBe(1);
+  await expect(sheet).toHaveAccessibleName("نموذج: ١");
   const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
   await expect(place).toHaveAttribute("aria-pressed", "false");
   await place.click();
@@ -118,7 +125,7 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   // Placed here, then the next word is in the second ayah: the same bookmark moves there.
   await place.click();
   await button(sheet, "التالي").click();
-  await expect(sheet.getByText("نموذج: ٢", { exact: true })).toHaveCount(2);
+  await expect.poll(() => shown(sheet, "نموذج: ٢")).toBe(1);
   await button(sheet, "وضع الفاصل الأحمر على هذه الآية").click();
   await expect(button(sheet, "إزالة الفاصل الأحمر من هذه الآية")).toBeVisible();
   const slots = JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]");

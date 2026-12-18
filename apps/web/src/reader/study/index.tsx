@@ -334,6 +334,8 @@ function StudyPanel({
   return (
     <Sheet
       title={actions ? ayahReference(catalog, actions.ayah) : title}
+      // The bar under the segments shows the reference: the header would say it a second time.
+      hideTitle={!actions && !!bridged}
       onClose={onClose}
       bodyRef={body}
       back={

@@ -21,6 +21,11 @@ interface SheetProps {
    * opened from. Escape takes it too, as the phones' system back does; the close button still closes the sheet.
    */
   back?: { label: string; onBack: () => void; ref?: Ref<HTMLButtonElement> };
+  /**
+   * The title is shown by the content already: the heading is left to screen readers, and the dialog keeps it as its
+   * name. The word panel's ayah reference, in its bar under the segments.
+   */
+  hideTitle?: boolean;
   /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
   bodyRef?: Ref<HTMLDivElement>;
 }
@@ -38,6 +43,7 @@ export function Sheet({
   size,
   stays,
   back,
+  hideTitle,
   bodyRef,
 }: SheetProps) {
   const t = useTranslations("Reader");
@@ -107,9 +113,18 @@ export function Sheet({
             <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
           </button>
         )}
-        <h2 className={`min-w-0 flex-1 truncate font-semibold text-lg ${back ? "" : "ps-2"}`}>
+        {/* Hidden, the heading takes no other class: its padding would outweigh sr-only's and show a sliver of it. */}
+        <h2
+          className={
+            hideTitle
+              ? "sr-only"
+              : `min-w-0 flex-1 truncate font-semibold text-lg ${back ? "" : "ps-2"}`
+          }
+        >
           {title}
         </h2>
+        {/* Holds the place of the hidden title, so the buttons stay at the end. */}
+        {hideTitle && <div className="flex-1" />}
         {actions}
         <button className="icon-btn" aria-label={t("close")} type="button" onClick={leave}>
           <X />
