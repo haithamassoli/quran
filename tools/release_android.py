@@ -28,7 +28,8 @@ def stage_pack(target: Path) -> set[str]:
     # Local downloads can sit beside the pack. Include only the manifest's assets and page images.
     source = BUILD / "quran-pack/quran-data"
     manifest = json.loads((source / "manifest.json").read_text())
-    files = manifest["files"]
+    # The WebP frames are the web reader's. The phone pack drops them (mobile_pack.py), so the APK holds none.
+    files = {name: entry for name, entry in manifest["files"].items() if not name.endswith(".webp")}
     if not {"quran-core.db", "quran-study.db"} <= files.keys():
         raise ValueError("Missing Quran databases")
     for name, entry in files.items():
