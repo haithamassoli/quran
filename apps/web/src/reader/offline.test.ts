@@ -6,7 +6,7 @@ vi.mock("./features", () => ({ allFeatures: [] }));
 let shell: Response | undefined;
 /** The signal of the shell's download, which never answers until it is aborted. */
 let download: AbortSignal | undefined;
-/** What a cancelled download removed: the cache, and the service worker. */
+/** What a cancelled download removed: the cache, and never the service worker, which serves the offline page. */
 let deleted: string[];
 let unregistered: boolean;
 /** Replaces the shell lookup when set, given how many lookups came before. */
@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal("navigator", {
     serviceWorker: {
       getRegistration: async () => ({
-        active: { scriptURL: "https://quran.test/reader-sw.js" },
+        active: { scriptURL: "https://quran.test/sw.js" },
         unregister: async () => {
           unregistered = true;
           return true;
@@ -95,7 +95,7 @@ describe("the offline reader", () => {
     expect(download?.aborted).toBe(true);
   });
 
-  it("removes a cancelled first download", async () => {
+  it("removes a cancelled first download but keeps the service worker", async () => {
     const { ensureOfflineReader } = await import("./offline");
     const recitation = new AbortController();
     const wait = ensureOfflineReader(recitation.signal);
@@ -104,7 +104,7 @@ describe("the offline reader", () => {
     recitation.abort();
     await expect(wait).rejects.toHaveProperty("name", "AbortError");
     await vi.waitFor(() => expect(deleted).toEqual(["aywabayan-reader-v1"]));
-    expect(unregistered).toBe(true);
+    expect(unregistered).toBe(false);
   });
 
   it("keeps the older reader when its upgrade is cancelled", async () => {

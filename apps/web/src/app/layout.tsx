@@ -1,38 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { ServiceWorker } from "@/components/service-worker";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
+import { fontVariables } from "@/lib/fonts";
+import { openGraph } from "@/lib/metadata";
 import "./globals.css";
-
-/*
- * Both faces are under the SIL Open Font License.
- * Amiri: a revival of the Bulaq Press naskh, used for surah names and headings.
- * IBM Plex Sans Arabic: the interface face; one design covers Arabic and Latin.
- */
-/*
- * Preloads compete with the reader's own first requests (boot.tsx), so only the interface face's Arabic files are
- * preloaded: the reader's bars and sheets are written in it. Amiri is not on the reader's first screen (the site
- * header that uses it is hidden there, and the mushaf has its own face), so it loads when a heading needs it. The
- * Latin files load the same way, for the rare Latin text. `subsets` only chooses what is preloaded: every subset's
- * @font-face rule is still in the stylesheet.
- */
-const naskh = Amiri({
-  variable: "--font-naskh-face",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  preload: false,
-});
-
-const ui = IBM_Plex_Sans_Arabic({
-  variable: "--font-ui",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
 
 /**
  * Every route must be completely prerendered: nothing on this site depends on the request.
@@ -51,7 +26,15 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: name, template: `%s | ${name}` },
     description: t("description"),
     applicationName: name,
-    openGraph: { type: "website", siteName: name, locale: "ar" },
+    // Pages without metadata of their own (not found, offline) still share as the site. Pages that set `openGraph`
+    // build it from the same helper, since theirs replaces this one whole.
+    openGraph: await openGraph({ title: name, url: "/" }),
+    // X reads the title, description and image from Open Graph; it only needs to be told to show the image large.
+    twitter: { card: "summary_large_image" },
+    // An iPhone or iPad home screen: the short name under the icon, and a status bar in the page's colour.
+    appleWebApp: { title: name, statusBarStyle: "default" },
+    // Indexing stays the default; this only lets Google show the large share image and whole snippets.
+    robots: { googleBot: { "max-image-preview": "large", "max-snippet": -1 } },
     formatDetection: { telephone: false },
   };
 }
@@ -70,7 +53,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ar"
       dir="rtl"
-      className={`${ui.variable} ${naskh.variable}`}
+      className={fontVariables}
       // next-themes sets data-theme on <html> before hydration.
       suppressHydrationWarning
     >
@@ -94,6 +77,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             </footer>
           </ThemeProvider>
         </NextIntlClientProvider>
+        <ServiceWorker />
       </body>
     </html>
   );
