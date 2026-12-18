@@ -25,6 +25,8 @@ import com.haithamassoli.aywabayan.ui.resources.practice_pace
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_longer
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_shorter
 import com.haithamassoli.aywabayan.ui.resources.practice_pace_summary
+import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation
+import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation_summary
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -42,7 +44,7 @@ internal fun MemorizationSettings(
 ) {
     // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
         colors = settingsItemColors(),
         supportingContent = {
             MarkSwatches(options.defaultColor, choose = { color ->
@@ -71,11 +73,17 @@ internal fun MemorizationSettings(
         Text(stringResource(Res.string.practice_pace))
     }
     SettingsSwitchRow(
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
         title = stringResource(Res.string.practice_by_word),
         summary = stringResource(Res.string.practice_by_word_summary),
         checked = options.byWord,
         onCheckedChange = { enabled -> update { it.copy(byWord = enabled) } },
+    )
+    SettingsSwitchRow(
+        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+        title = stringResource(Res.string.recite_pronunciation),
+        summary = stringResource(Res.string.recite_pronunciation_summary),
+        checked = options.pronunciation,
+        onCheckedChange = { enabled -> update { it.copy(pronunciation = enabled) } },
     )
 }
 

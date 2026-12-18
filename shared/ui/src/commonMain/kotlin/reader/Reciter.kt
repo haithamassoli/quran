@@ -5,9 +5,13 @@ import com.haithamassoli.aywabayan.core.AyahKey
 
 /** One take at a time. Deliver events on the main thread, including the last decisions before [RecitationEvent.Ended]. */
 internal interface Reciter {
-    /** A null passage lets Tilawa find the reciter anywhere in the Quran. */
+    /**
+     * A null passage lets Tilawa find the reciter anywhere in the Quran. [pronunciation] turns on its Pronunciation
+     * Mode for this take: the same session then also reports harakat, makharij and tajweed classes.
+     */
     fun start(
         passage: Passage?,
+        pronunciation: Boolean,
         emit: (RecitationEvent) -> Unit,
     )
 

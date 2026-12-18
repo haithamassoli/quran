@@ -117,7 +117,7 @@ internal class Recitation(
         phase = Phase.LOADING
         reciter = engine
         val id = ++take
-        engine.start(passage) { event ->
+        engine.start(passage, practice.options.pronunciation) { event ->
             if (take == id && reciter != null) receive(event)
         }
     }

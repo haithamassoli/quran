@@ -7,8 +7,10 @@ import org.koin.compose.koinInject
 
 /** Swift owns the SwiftPM engine. Only the requested passage and its results cross the framework boundary. */
 interface RecitationHost {
+    /** [pronunciation] asks Tilawa's Pronunciation Mode for this take. */
     fun start(
         passage: RecitationPassage?,
+        pronunciation: Boolean,
         events: RecitationEvents,
     )
 
@@ -77,8 +79,9 @@ private class IosReciter(
 ) : Reciter {
     override fun start(
         passage: Passage?,
+        pronunciation: Boolean,
         emit: (RecitationEvent) -> Unit,
-    ) = host.start(passage?.let(::RecitationPassage), RecitationEvents(emit))
+    ) = host.start(passage?.let(::RecitationPassage), pronunciation, RecitationEvents(emit))
 
     override fun stop() = host.stop()
 

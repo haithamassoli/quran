@@ -17,6 +17,11 @@ data class MemorizationPreferences(
     val reports: List<PracticeReport> = emptyList(),
     /** The reader has read how recitation works, what it downloads and where the audio stays. */
     val recitationIntroduced: Boolean = false,
+    /**
+     * Recitation also checks how each word is pronounced (harakat, shadda, makharij, madd and tajweed), with Tilawa's
+     * v5 word verifier. Off by default: it misses many of those mistakes and adds notes a memorizer may not want.
+     */
+    val pronunciation: Boolean = false,
 )
 
 @Serializable

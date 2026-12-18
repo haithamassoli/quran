@@ -40,6 +40,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
+import kotlin.math.roundToInt
 import dev.tilawa.Passage as TilawaPassage
 
 @Composable
@@ -102,6 +103,7 @@ private class AndroidReciter(
 
     override fun start(
         passage: Passage?,
+        pronunciation: Boolean,
         emit: (RecitationEvent) -> Unit,
     ) {
         cancel()
@@ -115,7 +117,7 @@ private class AndroidReciter(
                 }
                 val outcome =
                     access.withLock {
-                        runTake(passage, stop, emit)
+                        runTake(passage, pronunciation, stop, emit)
                     }
                 currentCoroutineContext().ensureActive()
                 emit(outcome)
@@ -144,12 +146,13 @@ private class AndroidReciter(
 
     private suspend fun runTake(
         passage: Passage?,
+        pronunciation: Boolean,
         stop: CompletableDeferred<Unit>,
         emit: (RecitationEvent) -> Unit,
     ): RecitationEvent =
         try {
             val tilawa = engine ?: load(emit)
-            val session = withContext(NonCancellable) { tilawa.startSession(passage) }
+            val session = withContext(NonCancellable) { tilawa.startSession(passage, pronunciation) }
             try {
                 currentCoroutineContext().ensureActive()
                 lifecycle.withResumed { }
@@ -182,6 +185,7 @@ private class AndroidReciter(
         coroutineScope {
             // The engine retains its callback. Keep only a conflated progress value there, never the page or its scope.
             val progress = MutableStateFlow<Float?>(null)
+            val downloads = Downloads()
             val observer = launch { progress.filterNotNull().collect { emit(RecitationEvent.Loading(it)) } }
             try {
                 // The SDK cannot cancel a synchronous JNI load. Always take ownership so release can close it.
@@ -189,7 +193,7 @@ private class AndroidReciter(
                     TilawaOptions(
                         tier = "lite",
                         telemetry = false,
-                        onProgress = { progress.value = it.fraction },
+                        onProgress = { progress.value = downloads.fraction(it) },
                     )
                 cacheLock.withLock {
                     withContext(NonCancellable + Dispatchers.IO) {
@@ -205,18 +209,44 @@ private class AndroidReciter(
 // The SDK uses a single .part file for each download, even across activity recreation.
 private val cacheLock = Mutex()
 
-// Tilawa fetches the lite model (~25 MB), then the reference (~8 MB), reporting progress per file.
-private val DownloadProgress.fraction: Float
-    get() {
-        val file = loaded.toFloat() / total
-        return if (key.startsWith("reference/")) MODEL_SHARE + file * (1 - MODEL_SHARE) else file * MODEL_SHARE
+/**
+ * Tilawa fetches the lite model (~25 MB), its v5 word verifier (~2 MB) and the reference (~8.5 MB), reporting each
+ * file by its cache key. Weigh each by its size, so the bar never runs back when the next file starts, and a reader
+ * who already has the model sees only the small verifier download. Called on the SDK's download thread.
+ */
+private class Downloads {
+    private val files = mutableMapOf<String, Double>()
+
+    @Synchronized
+    fun fraction(progress: DownloadProgress): Float {
+        files[progress.key] = progress.loaded.toDouble() / progress.total
+        val done = files.entries.sumOf { (key, fraction) -> fraction * share(key) }
+        // Rounded to a whole percent: the shares add up to 1 only approximately in floating point.
+        return (done * PERCENT).roundToInt().coerceAtMost(PERCENT) / PERCENT.toFloat()
     }
 
-private const val MODEL_SHARE = 0.75f
+    private fun share(key: String) =
+        when {
+            key.startsWith("reference/") -> REFERENCE_SHARE
+            key.startsWith("tilawa-v5-") -> VERIFIER_SHARE
+            else -> 1 - REFERENCE_SHARE - VERIFIER_SHARE
+        }
+}
+
+private const val REFERENCE_SHARE = 0.24
+private const val VERIFIER_SHARE = 0.06
+private const val PERCENT = 100
 private const val MIC_CHECK_MS = 1000L
 
-private suspend fun Tilawa.startSession(passage: Passage?): TilawaSession {
-    val policy = SessionPolicy(confirm = SessionPolicy.Confirm.AfterNextWord)
+private suspend fun Tilawa.startSession(
+    passage: Passage?,
+    pronunciation: Boolean,
+): TilawaSession {
+    val policy =
+        SessionPolicy(
+            confirm = SessionPolicy.Confirm.AfterNextWord,
+            pronunciation = SessionPolicy.Pronunciation.All.takeIf { pronunciation },
+        )
     if (passage == null) return startFreeRecitation(policy)
     return startMemorization(TilawaPassage(passage.surah, passage.from, passage.to), policy)
 }

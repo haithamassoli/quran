@@ -12,10 +12,9 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var work: Task<Void, Never>?
     private var drain: Task<Void, Error>?
     private var loading: RecitationEvents?
-    private var model: Double = 0
-    private var reference: Double = 0
+    private var files: [File: Double] = [:]
 
-    func start(passage: RecitationPassage?, events: RecitationEvents) {
+    func start(passage: RecitationPassage?, pronunciation: Bool, events: RecitationEvents) {
         cancel()
         let range = passage.map {
             Passage(surah: Int($0.surah), fromAyah: Int($0.fromAyah), toAyah: Int($0.toAyah))
@@ -30,7 +29,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             do {
                 let tilawa = try await load(events)
                 try Task.checkCancellation()
-                try await listen(tilawa, range, events)
+                try await listen(tilawa, range, pronunciation: pronunciation, events)
                 if !Task.isCancelled { events.ended() }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -68,8 +67,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
 
     private func load(_ events: RecitationEvents) async throws -> Tilawa {
         if let engine { return engine }
-        model = 0
-        reference = 0
+        files = [:]
         loading = events
         defer { loading = nil }
         let tilawa = try await Tilawa.create(TilawaOptions(tier: .lite, telemetry: false) { [weak self] progress in
@@ -79,22 +77,51 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         return tilawa
     }
 
-    // The model and reference load independently. Weight their progress by the size of each download.
+    /// The three downloads, weighted by size: the lite tracker (~25 MB), the v5 word verifier (~2 MB) and the
+    /// reference (~8.5 MB). The SDK reports both models as the "model" stage, so only their sizes tell them apart.
+    /// Cached files report themselves complete, so a reader who already has the tracker sees just the verifier fill
+    /// the last few percent.
+    private enum File {
+        case tracker, verifier, reference
+
+        init(_ progress: LoadProgress) {
+            if progress.stage != "model" {
+                self = .reference
+            } else {
+                self = progress.total < Self.verifierLimit ? .verifier : .tracker
+            }
+        }
+
+        var share: Double {
+            switch self {
+            case .tracker: 0.70
+            case .verifier: 0.06
+            case .reference: 0.24
+            }
+        }
+
+        // Between the verifier's 2.3 MB and the tracker's 25 MB.
+        private static let verifierLimit: Int64 = 10_000_000
+    }
+
     private func report(_ progress: LoadProgress) {
         guard let loading else { return }
         let previous = percent
-        if progress.stage == "model" {
-            model = max(model, progress.fraction)
-        } else {
-            reference = max(reference, progress.fraction)
-        }
+        let file = File(progress)
+        files[file] = max(files[file] ?? 0, progress.fraction)
         if percent != previous { loading.loading(fraction: Float(percent) / 100) }
     }
 
-    private var percent: Int { Int(model * 75 + reference * 25) }
+    // Rounded: the shares add up to 1 only approximately in floating point.
+    private var percent: Int { Int((files.reduce(0) { $0 + $1.key.share * $1.value } * 100).rounded()) }
 
-    private func listen(_ engine: Tilawa, _ passage: Passage?, _ events: RecitationEvents) async throws {
-        let policy = SessionPolicy(confirm: .nextWord)
+    private func listen(
+        _ engine: Tilawa,
+        _ passage: Passage?,
+        pronunciation: Bool,
+        _ events: RecitationEvents
+    ) async throws {
+        let policy = SessionPolicy(confirm: .nextWord, pronunciation: pronunciation ? .all : nil)
         let session: TilawaSession
         if let passage {
             session = try await engine.startMemorization(passage, policy: policy)

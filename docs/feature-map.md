@@ -310,8 +310,11 @@ progress ring and Arabic percentage show determinate progress.
   mushaf and starts at once. Only the first time does a dialog explain the download and privacy, until
   «بدء التسميع» is tapped. «الأدوات» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
   page and the first and last ayahs. Starting requests microphone permission and prepares
-  [Tilawa](https://github.com/yazinsai/tilawa) v3 Lite. The first download is about 34 MB. The SDK caches its
-  model and reference locally. It processes audio on the device with telemetry and recording disabled.
+  [Tilawa](https://github.com/yazinsai/tilawa) 2.5.1: the v3 Lite tracker and the v5 word verifier. The first
+  download is about 36 MB. The SDK caches its models and reference locally. With «التحقّق من النطق والتجويد» on
+  in the settings, the take also runs Tilawa's Pronunciation Mode: notes such as «خطأ في الحركة», «ترك الشدّة»,
+  «خلط بين القاف والكاف», «مقدار المدّ», «الغنّة», «القلقلة» and «التفخيم والترقيق» appear like the
+  memorization notes, live and in the review. It processes audio on the device with telemetry and recording disabled.
   Listening resets the page in free mode or just the chosen passage. Start reciting on a different page
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
@@ -404,7 +407,7 @@ progress ring and Arabic percentage show determinate progress.
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each) and «إظهار كلمة كلمة». «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
+  each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
