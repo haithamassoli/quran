@@ -47,6 +47,7 @@
     <string name="study_page_caption">الصفحة %1$s</string>
     <string name="study_surah_caption">سورة %1$s</string>
     <string name="study_back">السابق</string>
+    <string name="study_back_to_word">العودة إلى دراسة الكلمة</string>
     <string name="study_forward">التالي</string>
     <string name="study_close">إغلاق</string>
     <string name="study_unavailable">لا توجد بيانات هنا.</string>

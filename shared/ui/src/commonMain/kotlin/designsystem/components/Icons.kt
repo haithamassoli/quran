@@ -30,11 +30,12 @@ internal fun Modifier.mirroredInRtl(): Modifier =
 internal fun BackButton(
     onClick: () -> Unit,
     tint: Color = LocalContentColor.current,
+    label: String = stringResource(Res.string.action_back),
 ) {
     IconButton(shapes = IconButtonDefaults.shapes(), onClick = onClick) {
         Icon(
             painter = painterResource(Res.drawable.ic_arrow_back),
-            contentDescription = stringResource(Res.string.action_back),
+            contentDescription = label,
             tint = tint,
             modifier = Modifier.mirroredInRtl(),
         )

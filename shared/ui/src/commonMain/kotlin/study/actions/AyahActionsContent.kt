@@ -53,6 +53,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
 import com.haithamassoli.aywabayan.ui.resources.study_ayah_tafsir
+import com.haithamassoli.aywabayan.ui.resources.study_back_to_word
 import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
 import com.haithamassoli.aywabayan.ui.resources.study_share
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copy
@@ -99,6 +100,8 @@ internal fun AyahActionsContent(
     AyahActionsHeader(
         title = state.ayah.arabicReference(),
         onBack = if (allBookmarks) ({ allBookmarks = false }) else onBack,
+        // Out of the word study panel the arrow leaves the actions, not a list in them: it says where it leads.
+        backLabel = if (allBookmarks) null else stringResource(Res.string.study_back_to_word),
     ) {
         // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
         if (state.ayahText != null) {
@@ -246,12 +249,19 @@ private fun QuickBookmarkRows(
 private fun AyahActionsHeader(
     title: String,
     onBack: (() -> Unit)?,
+    backLabel: String? = null,
     actions: @Composable RowScope.() -> Unit,
 ) {
     val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
         title = {
-            if (onBack != null) BackButton(onClick = onBack, tint = tint)
+            if (onBack != null) {
+                if (backLabel != null) {
+                    BackButton(onClick = onBack, tint = tint, label = backLabel)
+                } else {
+                    BackButton(onClick = onBack, tint = tint)
+                }
+            }
             Text(
                 text = title,
                 fontSize = 22.sp,
