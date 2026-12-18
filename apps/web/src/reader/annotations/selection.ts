@@ -160,10 +160,12 @@ interface Reveal {
   book: number;
 }
 
-interface Undo {
+export interface Undo {
   surface: string;
   /** The annotation as it was before the note went. */
   row: Annotation;
+  /** Whether it would overlap another, should it come back after going with its note ([clashesWith]). */
+  clashes: (others: readonly Annotation[]) => boolean;
   /** Counts the deletions, so that an older undo's timer never hides a newer one. */
   serial: number;
 }

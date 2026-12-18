@@ -88,8 +88,10 @@ test("a highlighted passage is listed in the index and its row reveals it", asyn
  * A tab on the tafsir mode of the synthetic page, with its annotation toolbar. The first tab chooses the mode; a
  * later one opens in it, as the reader left it.
  */
-async function tafsirTab(context: BrowserContext, { later = false } = {}) {
+async function tafsirTab(context: BrowserContext, { later = false, clock = false } = {}) {
   const tab = await context.newPage();
+  // A clock of its own, to hold «تراجع» on the screen while another tab acts.
+  if (clock) await tab.clock.install();
   await reader(tab);
   await tab.goto("/surah/1");
   if (!later) {
@@ -136,4 +138,31 @@ test("two tabs that highlight the same passage keep one annotation", async ({ co
   );
   await first.tab.keyboard.press("Escape");
   await expect(await listed(first.tab)).toHaveCount(2);
+});
+
+/** «تراجع» brings the deleted note back onto the highlight as it is now: a colour another tab chose meanwhile stays. */
+test("undoing a deleted note keeps a colour changed meanwhile", async ({ context }) => {
+  const first = await tafsirTab(context, { clock: true });
+  await first.passage.click();
+  await first.colour("فائدة").click();
+  await first.toolbar.getByRole("button", { name: "حاشية على الجملة" }).click();
+  const sheet = first.tab.getByRole("dialog", { name: "حاشية" });
+  await sheet.getByRole("textbox").fill("حاشية القارئ");
+  await sheet.getByRole("button", { name: "حفظ" }).click();
+  await expect(first.tab.locator("[data-note-marker]")).toHaveCount(1);
+
+  const second = await tafsirTab(context, { later: true });
+  await first.tab.locator("[data-note-marker]").click();
+  await sheet.getByRole("button", { name: "حذف" }).click();
+  const undo = first.tab.getByRole("button", { name: "تراجع" });
+  await expect(undo).toBeVisible();
+  // «تراجع» shows for five seconds: time stands still in this tab while the other one changes the colour.
+  await first.tab.clock.pauseAt(Date.now() + 1000);
+  await second.passage.click();
+  await second.colour("سؤال").click();
+  await expect(first.tab.locator(".annotation[data-color='question']")).toHaveCount(1);
+  await undo.click();
+
+  await expect(first.tab.locator("[data-note-marker]")).toHaveCount(1);
+  await expect(first.tab.locator(".annotation[data-color='question']")).toHaveCount(1);
 });

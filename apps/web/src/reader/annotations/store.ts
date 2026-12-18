@@ -134,6 +134,18 @@ export function withoutNote(now: number, deleted: (row: Annotation) => void): Ed
   };
 }
 
+/**
+ * «تراجع» after [deleted]'s note went: the note comes back onto the annotation as it is now, keeping a colour chosen
+ * since; a note written since stays. An annotation that went with its note comes back whole.
+ */
+export function restoredNote(deleted: Annotation, now: number): Edit {
+  return (current) => {
+    if (!current) return { ...deleted, updatedAt: now };
+    if (current.note !== null) return undefined;
+    return { ...current, note: deleted.note, updatedAt: now };
+  };
+}
+
 /** How tabs tell each other that the rows changed. */
 export interface Channel {
   post(): void;

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Annotation, type Backend, createAnnotationStore, type Written } from "./store";
+import {
+  type Annotation,
+  type Backend,
+  createAnnotationStore,
+  restoredNote,
+  type Written,
+  withoutNote,
+} from "./store";
 
 function row(id: string, key = 1001, change: Partial<Annotation> = {}): Annotation {
   return {
@@ -157,5 +164,29 @@ describe("annotation store", () => {
     expect(
       await store.edit("b", (current) => current && { ...current, color: "question" }, clashes),
     ).toBe("kept");
+  });
+
+  it("brings a deleted note back without undoing what changed since", async () => {
+    const backend = memory([row("a", 1001, { note: "حاشية" })]);
+    const store = await opened(backend);
+    let deleted: Annotation | undefined;
+    await store.edit(
+      "a",
+      withoutNote(2, (before) => (deleted = before)),
+    );
+    expect(store.get("a")?.note).toBeNull();
+    if (!deleted) throw new Error("The note was not deleted");
+    // Another tab changed the colour during «تراجع»'s five seconds.
+    backend.rows.set("a", row("a", 1001, { color: "review", updatedAt: 3 }));
+    await store.edit("a", restoredNote(deleted, 4));
+    expect(store.get("a")).toMatchObject({ color: "review", note: "حاشية", updatedAt: 4 });
+
+    // A note written since stays, and an annotation that went with its note comes back whole.
+    backend.rows.set("a", row("a", 1001, { note: "أحدث", updatedAt: 5 }));
+    await store.edit("a", restoredNote(deleted, 6));
+    expect(backend.rows.get("a")).toMatchObject({ note: "أحدث", updatedAt: 5 });
+    backend.rows.delete("a");
+    await store.edit("a", restoredNote(deleted, 7));
+    expect(backend.rows.get("a")).toMatchObject({ color: "benefit", note: "حاشية" });
   });
 });

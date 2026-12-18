@@ -15,6 +15,7 @@ import {
   type Sheet as SheetState,
   setAnnotationState,
   toggledColor,
+  type Undo,
   useSurfaceState,
 } from "./selection";
 import {
@@ -22,6 +23,7 @@ import {
   type AnnotationColor,
   annotationColors,
   annotationStore,
+  restoredNote,
   type Saved,
   useEntryAnnotations,
   withoutNote,
@@ -90,7 +92,7 @@ export function AnnotationLayer({
         createPortal(
           <>
             {selection && <Toolbar selection={selection} />}
-            {undo && <UndoNotice key={undo.serial} row={undo.row} />}
+            {undo && <UndoNotice key={undo.serial} undo={undo} />}
           </>,
           host,
         )}
@@ -365,6 +367,7 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
                   undo: deleted && {
                     surface: sheet.surface,
                     row: deleted,
+                    clashes: clashesWith(target.text, sheet.span),
                     serial: Date.now(),
                   },
                 });
@@ -442,7 +445,7 @@ function QuoteSheet({ sheet }: { sheet: SheetState }) {
 const UNDO_MS = 5000;
 
 /** «حُذفت الحاشية» with «تراجع», in the toolbar's place: the reader's notice cannot hold a button a modal can reach. */
-function UndoNotice({ row }: { row: Annotation }) {
+function UndoNotice({ undo }: { undo: Undo }) {
   const t = useTranslations("Annotations");
   const storageError = useStorageError();
   useEffect(() => {
@@ -457,7 +460,11 @@ function UndoNotice({ row }: { row: Annotation }) {
         onClick={async () => {
           setAnnotationState({ undo: undefined });
           storageError(
-            await annotationStore().edit(row.id, () => ({ ...row, updatedAt: Date.now() })),
+            await annotationStore().edit(
+              undo.row.id,
+              restoredNote(undo.row, Date.now()),
+              undo.clashes,
+            ),
           );
         }}
       >
