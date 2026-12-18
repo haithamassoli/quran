@@ -149,9 +149,11 @@ progress ring and Arabic percentage show determinate progress.
     Android 13 and later, the quick settings player, which fills its card with it and takes its colours from it;
     on iOS the lock screen and Control Centre.
   - The reciter card (the letter of the reciter, «القارئ», the name, the speed and a chevron) opens «القارئ
-    والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة» as three by two connected buttons,
-    ٠٫٧٥× to ٢×, one filled, heard at once from the same word, at the same pitch, and kept for the next ayahs and
-    launches (change it while paused: nothing starts playing); then «ابحث عن قارئ» (a field «اسم القارئ», any
+    والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة», the speed large between − «أبطأ»
+    and + «أسرع» (٠٫٠٥ a press, dimmed at the ends), a slider from ٠٫٥× at its right end to ٣× (a screen reader hears
+    «سرعة التلاوة» and the speed), and the connected buttons ٠٫٧٥×، ١×، ١٫٥×، ٢× (none filled at a speed between
+    them, such as ١٫٣٥×). Each change is heard at once from the same word, at the same pitch, and kept for the next
+    ayahs and launches (change it while paused: nothing starts playing); a saved speed off the steps opens as ١×. Then «ابحث عن قارئ» (a field «اسم القارئ», any
     part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
     the 57 reciters, the one chosen when the sheet opened first, each with its letter, a radio and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
     «تُبثّ من الإنترنت». «تم» closes it. Eleven reciters play one file per ayah; the others play whole-surah
@@ -165,6 +167,11 @@ progress ring and Arabic percentage show determinate progress.
     with the keyboard open the last match can still be scrolled into view above it. Tap a row to play it, as on
     the dial; tapping the surah being heard only closes the list, without starting its ayah over. The list keeps
     up when the recitation moves on to the next surah while it is open. «إغلاق» closes it.
+  - **The sheets wear the scene's colours.** The reciter, surah, timer, download and background sheets (and their
+    panes on two-pane windows) are the surah's darkest colour lifted a little, with pearl text, rows of pearl glass,
+    the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move
+    into the next surah's colours with the recitation. Check the text on every background, the sky at noon
+    included. «القارئ والسرعة» opened from the reader's recitation row keeps the app's theme.
   - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
   - **Folding phones and tablets (Android and iOS).** Open flat or half open like a book (iPhone Duo, Pixel Fold),
@@ -455,17 +462,21 @@ progress ring and Arabic percentage show determinate progress.
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «أخرى» includes «جولة في التطبيق», «شارك التطبيق» and «عن التطبيق», which shows
+  each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
-  middle of an iPad) with one message holding the web, App Store and Google Play links. A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
+  middle of an iPad) with one message holding the web, App Store and Google Play links. «ملاحظات واقتراحات» («أرسل
+  فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.») opens the mail app the reader chose (on Android, a chooser when there are several; the default one on
+  iOS) with a message to haitham.b.assoli@gmail.com: «ملاحظات واقتراحات حول آي وبيان», «السلام عليكم،», room to
+  write, then under a line the app's version, the system and the device's model. Without a mail app (the iOS
+  simulator) a dialog «تعذّر فتح البريد» shows the address, selectable, with «نسخ العنوان» and «إغلاق». A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
   same way: the accent's light container and a check.
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «جولة في التطبيق»، «شارك التطبيق»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
+  «جولة في التطبيق»، «شارك التطبيق»، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
   the left pane under its name («الواجهة» at first); «الصلاة والأذكار» and «جولة في التطبيق» keep a chevron and
-  open their screens, «شارك التطبيق» keeps one and opens the share sheet without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
+  open their screens, «شارك التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
   screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes
@@ -719,8 +730,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     it). Check «ماهر المعيقلي»: it starts on the chosen ayah, runs into the next without a gap, and previous, next
     and the slider jump to the exact ayah. Each surah remembers its ayah; a new reciter keeps it; a surah runs on
     into the next, and the end of «الناس» stops.
-  - «القارئ والسرعة»: «سرعة التلاوة» as six connected buttons ٠٫٧٥× to ٢× (heard at once, at the same pitch, kept,
-    and chosen while paused without starting), then «ابحث عن قارئ» («اسم القارئ», with or without hamza and tashkeel;
+  - «القارئ والسرعة»: «سرعة التلاوة» as on the phones: the speed between «أبطأ» and «أسرع», a slider ٠٫٥× to ٣× in
+    steps of ٠٫٠٥ (arrow keys step it), and ٠٫٧٥×، ١×، ١٫٥×، ٢× as connected buttons (heard at once, at the same
+    pitch, kept, and chosen while paused without starting), then «ابحث عن قارئ» («اسم القارئ», with or without hamza and tashkeel;
     «لا يوجد قارئ بهذا الاسم.») and the reciters, the chosen one first, each with its letter, a radio and «متاحة دون
     اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت». «تم» closes it.
   - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
@@ -735,6 +747,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     surah files and their timings into Cache Storage counted in ayahs, can stop and resume (also after a restart),
     and «حذف التنزيل» asks first. Downloading a reciter also prepares the reader for offline use in production. Test a
     reload with no connection, and check the 100 recent clips separately from the saved reciter.
+  - The sheets of this screen wear the surah's colours as on the phones, in every theme of the site; the reciter
+    sheet opened from the reader's dock keeps the site's theme.
   - The browser's media controls show «سورة …», the reciter and the surah's artwork; previous and next skip whole
     surahs. Check them in a browser supporting Media Session.
 - **Listening in the mushaf.** «استماع» recites from the first ayah of the page, «استمع من هنا» from that ayah, on
@@ -751,10 +765,12 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن، ورقي; the switches
   «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
   («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
-  «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
+  «ملاحظات واقتراحات», «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
   window at least 1024 px wide, shows list and detail: the sections as large rows with icons on the right, the chosen
-  one filled, and its rows on the left («الواجهة» at first); «جولة في التطبيق» and «شارك التطبيق» act without changing
-  the left pane. Other windows show one centred list.
+  one filled, and its rows on the left («الواجهة» at first); «جولة في التطبيق», «شارك التطبيق» and «ملاحظات واقتراحات» act
+  without changing the left pane. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
+  system and the browser by name and major version in place of the device) and shows under the row «إن لم يُفتح تطبيق
+  البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان». Other windows show one centred list.
 - **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, and «ورقي», in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
