@@ -78,7 +78,7 @@ internal class ListeningController(
                     key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
                     reciter = Reciters.find(saved.reciter) ?: current.reciter,
                     background = theme ?: current.background,
-                    speed = saved.speed.takeIf { it in recitationSpeeds } ?: current.speed,
+                    speed = saved.speed.takeIf(::isRecitationSpeed) ?: current.speed,
                 )
         }
     }
@@ -179,11 +179,20 @@ internal class ListeningController(
         save()
     }
 
-    /** From the word being recited on, without starting the ayah again. */
-    fun setSpeed(percent: Int) {
-        current = current.copy(speed = percent)
-        player.speed = percent.toRate()
-        save()
+    /**
+     * From the word being recited on, without starting the ayah again. A slider being dragged passes [keep] false at
+     * each step, heard at once, and true once released: one save instead of one per step.
+     */
+    fun setSpeed(
+        percent: Int,
+        keep: Boolean = true,
+    ) {
+        val speed = percent.coerceIn(MIN_SPEED, MAX_SPEED)
+        if (speed != current.speed) {
+            current = current.copy(speed = speed)
+            player.speed = speed.toRate()
+        }
+        if (keep) save()
     }
 
     fun refreshSky() {

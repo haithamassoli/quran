@@ -1,34 +1,107 @@
 /*
- * «القارئ والسرعة» and «التلاوات المحفوظة»: connected speed buttons in three by two, the search field and the rows of
- * reciters, joined like the display sheet's (.display-row in reader.css) with the chosen one filled.
+ * «القارئ والسرعة» and «التلاوات المحفوظة»: the speed (its number between «أبطأ» and «أسرع», a slider, and the usual
+ * paces as connected buttons in one row), the search field and the rows of reciters, joined like the display sheet's
+ * (.display-row in reader.css) with the chosen one filled.
  */
+.speed-readout {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.speed-value {
+  flex: 1;
+  text-align: center;
+  font-size: 2.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.speed-step {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 3.5rem;
+  border-radius: 1.75rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.speed-step svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.speed-step:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.speed-step:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.speed-step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary-container) 88%, currentColor);
+}
+.speed-step:active:not(:disabled) {
+  border-radius: 0.75rem;
+}
+.speed-slider {
+  height: 2.75rem;
+}
+.speed-slider-control {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  cursor: pointer;
+}
+.speed-slider-track {
+  width: 100%;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--primary-container);
+}
+.speed-slider-fill {
+  border-radius: 999px;
+  background: var(--primary);
+}
+/* Material's expressive handle: a tall bar with a gap of the sheet's colour around it. */
+.speed-slider-thumb {
+  width: 0.25rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 0.375rem var(--muted);
+}
+/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
+.speed-slider-thumb:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 0.375rem;
+}
 .speed-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
 }
 .speed-grid button {
   min-height: 3rem;
   border-radius: 0.5rem;
   background: var(--card);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   transition:
     border-radius 0.2s var(--spatial),
     background-color 0.2s,
     color 0.2s;
 }
-.speed-grid button:nth-child(1) {
+.speed-grid button:first-child {
   border-start-start-radius: 1.25rem;
-}
-.speed-grid button:nth-child(3) {
-  border-start-end-radius: 1.25rem;
-}
-.speed-grid button:nth-child(4) {
   border-end-start-radius: 1.25rem;
 }
-.speed-grid button:nth-child(6) {
+.speed-grid button:last-child {
+  border-start-end-radius: 1.25rem;
   border-end-end-radius: 1.25rem;
 }
 .speed-grid button:hover {

@@ -136,33 +136,48 @@ class ListeningControllerTest {
             controller.selectSurah(1)
             runCurrent()
             val path = player.path
-            controller.setSpeed(150)
+            // Between the presets of old: a speed of the reader's own, heard while the slider is dragged...
+            controller.setSpeed(135, keep = false)
             runCurrent()
-            assertEquals(1.5f, player.speed)
+            assertEquals(1.35f, player.speed)
+            val dragging = ListeningController(library, this, clock, { TestPlayer() }) { it }
+            runCurrent()
+            assertEquals(NORMAL_SPEED, dragging.state.value.speed)
+            // ...and kept where the drag ends, though the speed did not change then.
+            controller.setSpeed(135)
+            runCurrent()
+            assertEquals(135, library.restore().speed)
+            assertEquals(1.35f, player.speed)
             assertEquals(path, player.path)
             assertTrue(controller.state.value.playing)
             player.speed = 1f
             player.end()
             runCurrent()
             assertEquals("husary/1:2", player.path)
-            assertEquals(listOf(1f, 1.5f), player.speeds)
+            assertEquals(listOf(1f, 1.35f), player.speeds)
 
             val next = TestPlayer()
             val restored = ListeningController(library, this, clock, { next }) { it }
             runCurrent()
-            assertEquals(150, restored.state.value.speed)
+            assertEquals(135, restored.state.value.speed)
             restored.play()
             runCurrent()
-            assertEquals(listOf(1.5f), next.speeds)
+            assertEquals(listOf(1.35f), next.speeds)
         }
 
     @Test
-    fun anUnknownSavedSpeedFallsBackToTheRecordedPace() =
+    fun aSpeedOffTheStepsOrOutOfRangeFallsBackToTheRecordedPace() =
         runTest {
-            library.save(ListeningPreferences(speed = 0))
-            val controller = ListeningController(library, this, clock, { player }) { it }
+            for (saved in listOf(0, 137, 305)) {
+                library.save(ListeningPreferences(speed = saved))
+                val controller = ListeningController(library, this, clock, { player }) { it }
+                runCurrent()
+                assertEquals(NORMAL_SPEED, controller.state.value.speed, "saved $saved")
+            }
+            library.save(ListeningPreferences(speed = MAX_SPEED))
+            val fastest = ListeningController(library, this, clock, { player }) { it }
             runCurrent()
-            assertEquals(NORMAL_SPEED, controller.state.value.speed)
+            assertEquals(MAX_SPEED, fastest.state.value.speed)
         }
 
     @Test

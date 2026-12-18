@@ -180,6 +180,16 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await sheet.getByRole("button", { name: "١٫٥×" }).click();
   await expect(sheet.getByRole("button", { name: "١٫٥×" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("listening-speed"))).toBe("1.5");
+  // A speed of the reader's own, between the buttons: none of them stays pressed, and 1.35 is kept as it is.
+  for (let i = 0; i < 3; i++) await sheet.getByRole("button", { name: "أبطأ" }).click();
+  await expect(sheet.getByRole("slider", { name: "سرعة التلاوة" })).toHaveAttribute(
+    "aria-valuetext",
+    "١٫٣٥×",
+  );
+  await expect(sheet.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("listening-speed")))
+    .toBe("1.35");
   await expect(sheet.getByRole("radio")).toHaveCount(57);
   await sheet.getByRole("textbox", { name: "ابحث عن قارئ" }).fill("العفاسي");
   await expect(sheet.getByRole("radio")).toHaveCount(2);
@@ -191,7 +201,7 @@ test("a surah-file reciter recites ayah by ayah from one file, turns the page an
   await expect(sheet.getByRole("radio", { name: /^مشاري راشد العفاسي تُبثّ/ })).toBeChecked();
   await sheet.getByRole("button", { name: "تم" }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(button(page, "القارئ والسرعة، ١٫٥×")).toBeVisible();
+  await expect(button(page, "القارئ والسرعة، ١٫٣٥×")).toBeVisible();
   await expect(page.getByText("مشاري راشد العفاسي")).toBeVisible();
   await button(page, "إنهاء التلاوة").click();
   await expect(button(page, "استماع")).toBeVisible();

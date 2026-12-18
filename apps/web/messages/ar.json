@@ -713,6 +713,8 @@
     "voiceValue": "القارئ والسرعة، {speed}",
     "speed": "سرعة التلاوة",
     "speedHint": "تُسمع فورًا بالطبقة نفسها",
+    "slower": "أبطأ",
+    "faster": "أسرع",
     "speedValue": "{speed}×",
     "reciter": "القارئ",
     "search": "ابحث عن قارئ",

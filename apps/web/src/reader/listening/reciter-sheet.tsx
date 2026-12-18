@@ -1,20 +1,35 @@
+import {
+  Slider,
+  SliderControl,
+  SliderIndicator,
+  SliderThumb,
+  SliderTrack,
+} from "@ui-sdk/react/slider";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { Search, X } from "lucide-react";
+import { Minus, Plus, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
-import { type Player, recitationSpeeds } from "./player";
+import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
 import { type ReciterInfo, reciterInitial, searchReciters } from "./reciters";
 import { useTransfers, voiceSource } from "./saved";
 import "./reciter-sheet.css";
 
 /**
- * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed as six connected buttons, three by
- * two so «١٫٢٥×» stays whole on a phone, then the 57 reciters with a search. Neither choice closes the sheet: the
- * voice answers at once and the reader goes on until it sounds right; «تم» closes it.
+ * «القارئ والسرعة» (native ListeningSpeed.kt and ListeningReciters.kt): the speed ([SpeedPicker]), then the 57
+ * reciters with a search. Neither choice closes the sheet: the voice answers at once and the reader goes on until it
+ * sounds right; «تم» closes it.
  */
 export function ReciterSheet({
   player,
@@ -49,26 +64,7 @@ export function ReciterSheet({
       }
     >
       <div className="grid gap-6 p-4">
-        <section className="grid gap-2" aria-labelledby={`${ids}-speed`}>
-          <div className="flex flex-wrap items-baseline gap-x-3">
-            <h3 id={`${ids}-speed`} className="font-semibold">
-              {t("speed")}
-            </h3>
-            <p className="ms-auto text-sm text-muted-foreground">{t("speedHint")}</p>
-          </div>
-          <ChoiceGroup
-            className="speed-grid"
-            aria-labelledby={`${ids}-speed`}
-            value={String(state.speed)}
-            onChange={(speed) => player.setSpeed(Number(speed))}
-          >
-            {recitationSpeeds.map((speed) => (
-              <Toggle key={speed} value={String(speed)}>
-                {t("speedValue", { speed: formatNumber(speed) })}
-              </Toggle>
-            ))}
-          </ChoiceGroup>
-        </section>
+        <SpeedPicker speed={state.speed} onSpeed={(speed) => player.setSpeed(speed)} />
         <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
           <h3 id={`${ids}-reciter`} className="font-semibold">
             {t("reciter")}
@@ -94,6 +90,118 @@ export function ReciterSheet({
         </section>
       </div>
     </Sheet>
+  );
+}
+
+/**
+ * «سرعة التلاوة»: the speed as one number between «أبطأ» and «أسرع» (0.05 a press), a slider under it from ٠٫٥× to
+ * ٣×, and the usual paces one press away; none of them is pressed at a pace between them. Slower is at the start,
+ * the right, as on the slider. Each change is heard at once.
+ */
+function SpeedPicker({ speed, onSpeed }: { speed: number; onSpeed(speed: number): void }) {
+  const t = useTranslations("Audio");
+  const id = useId();
+  // Whole hundredths, so the slider's steps and the presets compare exactly.
+  const percent = Math.round(speed * 100);
+  const label = (value: number) => t("speedValue", { speed: formatNumber(value) });
+  // What «أبطأ» and «أسرع» reached, read out: a screen reader stays on the button it presses. The slider and the
+  // presets say their own value, so only the buttons speak here.
+  const [spoken, speak] = useState("");
+  // Emptied by the other controls, so a press that reaches the same speed again is still heard.
+  const choose = (next: number) => {
+    onSpeed(next);
+    speak("");
+  };
+  const slower = useRef<HTMLButtonElement>(null);
+  const faster = useRef<HTMLButtonElement>(null);
+  // A step that reaches an end is disabled under the focus: the focus goes to the other step, as in the share
+  // sheet's stepper (share/stepper.tsx), rather than back to the sheet.
+  const handOver = useRef<RefObject<HTMLButtonElement | null>>(undefined);
+  useLayoutEffect(() => {
+    handOver.current?.current?.focus();
+    handOver.current = undefined;
+  });
+  const step = (by: number) => {
+    const next = recitationSpeed(speed + by * speedRange.step);
+    const [from, to] = by < 0 ? [slower, faster] : [faster, slower];
+    if (
+      (next <= speedRange.min || next >= speedRange.max) &&
+      document.activeElement === from.current
+    ) {
+      handOver.current = to;
+    }
+    onSpeed(next);
+    speak(label(next));
+  };
+  return (
+    <section className="grid gap-3" aria-labelledby={`${id}-speed`}>
+      <div className="flex flex-wrap items-baseline gap-x-3">
+        <h3 id={`${id}-speed`} className="font-semibold">
+          {t("speed")}
+        </h3>
+        <p className="ms-auto text-sm text-muted-foreground">{t("speedHint")}</p>
+      </div>
+      <div className="speed-readout">
+        <button
+          ref={slower}
+          type="button"
+          className="speed-step"
+          aria-label={t("slower")}
+          title={t("slower")}
+          disabled={speed <= speedRange.min}
+          onClick={() => step(-1)}
+        >
+          <Minus aria-hidden="true" />
+        </button>
+        {/* The slider says it to a screen reader, and the live region below what the buttons reach. */}
+        <output className="speed-value" aria-hidden="true">
+          {label(speed)}
+        </output>
+        <button
+          ref={faster}
+          type="button"
+          className="speed-step"
+          aria-label={t("faster")}
+          title={t("faster")}
+          disabled={speed >= speedRange.max}
+          onClick={() => step(1)}
+        >
+          <Plus aria-hidden="true" />
+        </button>
+      </div>
+      <p role="status" className="sr-only">
+        {spoken}
+      </p>
+      <Slider
+        className="speed-slider"
+        thumbAlignment="edge"
+        min={speedRange.min * 100}
+        max={speedRange.max * 100}
+        step={speedRange.step * 100}
+        value={percent}
+        format={(value) => label(value / 100)}
+        onValueChange={(value) => choose(value / 100)}
+      >
+        <SliderControl className="speed-slider-control">
+          <SliderTrack className="speed-slider-track">
+            <SliderIndicator className="speed-slider-fill" />
+            <SliderThumb className="speed-slider-thumb" aria-labelledby={`${id}-speed`} />
+          </SliderTrack>
+        </SliderControl>
+      </Slider>
+      <ChoiceGroup
+        className="speed-grid"
+        aria-labelledby={`${id}-speed`}
+        value={String(percent)}
+        onChange={(value) => choose(Number(value) / 100)}
+      >
+        {quickSpeeds.map((quick) => (
+          <Toggle key={quick} value={String(Math.round(quick * 100))}>
+            {label(quick)}
+          </Toggle>
+        ))}
+      </ChoiceGroup>
+    </section>
   );
 }
 
