@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
@@ -115,7 +116,12 @@ internal class TafsirViewModel(
                 downloaded?.issues?.forEach { issue ->
                     log.w { "${issue.book.slug} not read for $ayah (damaged: ${issue.damaged}): ${issue.detail}" }
                 }
-                publish(bundled, downloaded ?: DownloadedTafsirTexts(entries = emptyList()), downloadedRead = true)
+                publish(
+                    bundled,
+                    downloaded ?: DownloadedTafsirTexts(entries = emptyList()),
+                    downloadedRead = true,
+                    downloadedKnown = downloaded != null,
+                )
             }
         }
     }
@@ -138,6 +144,7 @@ internal class TafsirViewModel(
         bundled: Bundled,
         downloaded: DownloadedTafsirTexts,
         downloadedRead: Boolean,
+        downloadedKnown: Boolean = false,
     ) {
         val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
         val requestedKey = requested?.let { id -> sections.firstOrNull { it.sourceId == id }?.key }
@@ -157,13 +164,23 @@ internal class TafsirViewModel(
                 ?: requestedKey
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().key
-        val missing = requested.takeIf { requestedKey == null && !picked }
+        val missing = requested?.takeIf { requestedKey == null && !picked && downloadedKnown && isGone(it, downloaded) }
         mutableState.value =
             TafsirUiState
                 .Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues, missingSource = missing)
                 .withDocument()
         parseSelected()
     }
+
+    /**
+     * Whether the book [source] names is no longer on the device, so «تحميل» can bring it back. Only a downloadable
+     * book can be: the pack's books and the i'rab and the occasions of revelation come with the app, and an installed
+     * book that could not be read is one of the [downloaded] issues, with a card of its own.
+     */
+    private fun isGone(
+        source: String,
+        downloaded: DownloadedTafsirTexts,
+    ): Boolean = DownloadableTafsirs.all.any { it.slug == source } && downloaded.issues.none { it.book.slug == source }
 
     /** [this] with the selected section's document when it is parsed already. */
     private fun TafsirUiState.Loaded.withDocument(): TafsirUiState.Loaded {

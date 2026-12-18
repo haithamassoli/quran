@@ -249,6 +249,37 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun aSavedMarkOnAnInstalledBookThatCannotBeReadShowsOnlyTheReadingIssue() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+            downloadedRepository.unreadable += "qurtubi"
+
+            val state = viewModel(requested = "qurtubi").loaded()
+
+            assertNull(state.missingSource)
+            assertEquals(listOf("qurtubi"), state.issues.map { it.book.slug })
+        }
+
+    @Test
+    fun aSavedMarkOnASourceThatComesWithTheAppIsNeverOfferedForDownload() =
+        runTest {
+            // The ayah has no occasions of revelation in this pack: the screen opens on the first book, silently.
+            val state = viewModel(requested = TafsirSource.Nozool.id).loaded()
+
+            assertNull(state.missingSource)
+            assertEquals(TafsirSectionKey.Book(1), state.selected)
+        }
+
+    @Test
+    fun aSavedMarkOnADownloadedBookIsNotCalledDeletedWhenTheDownloadedBooksCannotBeRead() =
+        runTest {
+            downloadedRepository.readFailure = IllegalStateException("disk error")
+
+            assertNull(viewModel(requested = "qurtubi").loaded().missingSource)
+        }
+
+    @Test
     fun downloadProgressDoesNotReloadTheDownloadedBooks() =
         runTest {
             val viewModel = viewModel()
