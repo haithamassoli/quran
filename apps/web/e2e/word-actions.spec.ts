@@ -230,6 +230,57 @@ test("Escape steps back from the share page and the ayah actions, then closes th
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test.describe("Escape steps back one page when the focused control is gone", () => {
+  // Each case leaves the focus on the body, outside every sheet, before Escape; the share page and the actions'
+  // «فاصل آخر…» are the controls that do it.
+  test("a share stepper disabled at its end", async ({ page }) => {
+    await tipSeen(page);
+    await reader(page);
+    await page.goto("/surah/1");
+    const sheet = await openWord(page);
+    await button(sheet, "خيارات الآية").click();
+    await button(sheet, "مشاركة").click();
+    const share = page.getByRole("dialog", { name: "مشاركة" });
+    // The surah has two ayahs: one step on reaches the end of «إلى».
+    const next = button(share, "إلى: الآية التالية");
+    await next.focus();
+    await page.keyboard.press("Enter");
+    await expect(next).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(share).toHaveCount(0);
+    await expect(button(sheet, "العودة إلى دراسة الكلمة")).toBeVisible();
+    await expect(button(sheet, "نسخ الآية")).toBeVisible();
+  });
+
+  test("«فاصل آخر…» replaced by the list of bookmarks", async ({ page }) => {
+    await tipSeen(page);
+    await reader(page);
+    await page.goto("/surah/1");
+    const sheet = await openWord(page);
+    await button(sheet, "خيارات الآية").click();
+    const other = button(sheet, "فاصل آخر…");
+    await other.focus();
+    await page.keyboard.press("Enter");
+    await expect(other).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(button(sheet, "العودة إلى دراسة الكلمة")).toHaveCount(0);
+    await expect(button(sheet, "خيارات الآية")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+  });
+});
+
+test("a press on the backdrop closes the whole sheet from the ayah actions", async ({ page }) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  await button(sheet, "خيارات الآية").click();
+  await expect(button(sheet, "نسخ الآية")).toBeVisible();
+  // The corner of the window, above the sheet that rises from the bottom.
+  await page.mouse.click(5, 5);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
   page,
 }) => {

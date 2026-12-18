@@ -33,6 +33,13 @@ interface SheetProps {
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
 
+/**
+ * The open sheets, the top one last. The browser sends Escape to the focused element, and once that element is
+ * gone (a share stepper disabled at its end, «فاصل آخر…» replaced by the full list) the focus is on the body,
+ * outside every sheet: only this order then says which sheet the key belongs to.
+ */
+const sheets: HTMLDialogElement[] = [];
+
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
 export function Sheet({
   title,
@@ -54,13 +61,36 @@ export function Sheet({
     // opened it (a word or an ayah number of the page) gets it back here, unless something else has taken it.
     const opener = document.activeElement;
     dialog?.showModal();
+    if (dialog) sheets.push(dialog);
     return () => {
+      if (dialog && sheets.includes(dialog)) sheets.splice(sheets.indexOf(dialog), 1);
       dialog?.close();
       const now = document.activeElement;
       if (opener instanceof HTMLElement && opener.isConnected && (!now || now === document.body))
         opener.focus({ preventScroll: true });
     };
   }, []);
+  // Escape takes the way back of the top sheet wherever the focus is. Cancelling the key keeps the dialog from
+  // turning it into a cancel: Chrome lets a page cancel that only once per user activation, and Escape is not one,
+  // so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a note's editor) is on
+  // top and takes its own Escape. Listening on the window lets a field that empties itself on Escape go first.
+  const latestBack = useRef(back);
+  useEffect(() => {
+    latestBack.current = back;
+  });
+  useEffect(() => {
+    function stepBack(e: KeyboardEvent) {
+      const way = latestBack.current;
+      if (e.key !== "Escape" || e.defaultPrevented || !way || sheets.at(-1) !== ref.current) return;
+      e.preventDefault();
+      way.onBack();
+    }
+    window.addEventListener("keydown", stepBack);
+    return () => window.removeEventListener("keydown", stepBack);
+  }, []);
+  // A press on the backdrop closes the whole sheet; any other close request (a phone's system back) steps back when
+  // there is a way back, as Escape does.
+  const pressedBackdrop = useRef(false);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -82,18 +112,19 @@ export function Sheet({
       className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
       aria-label={title}
       data-leaving={leaving ? "" : undefined}
-      onKeyDown={(e) => {
-        // Cancelling the key keeps the dialog from turning it into a cancel, which would close the whole sheet. A
-        // sheet opened inside this one (a note's editor) gets its own Escape: React bubbles it here through the portal.
-        if (e.key !== "Escape" || !back || !e.currentTarget.contains(e.target as Node)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        back.onBack();
+      onPointerDown={(e) => {
+        pressedBackdrop.current = e.target === e.currentTarget;
+      }}
+      onKeyDown={() => {
+        pressedBackdrop.current = false;
       }}
       onCancel={(e) => {
         e.stopPropagation();
         e.preventDefault();
-        leave();
+        const light = pressedBackdrop.current;
+        pressedBackdrop.current = false;
+        if (back && !light) back.onBack();
+        else leave();
       }}
       closedby="any"
       onClose={(e) => {
