@@ -658,7 +658,7 @@ body:has(.reader) > footer {
   width: 1rem;
   transition: rotate 0.2s var(--spatial);
 }
-.mode-title[data-popup-open] .mode-chevron {
+.mode-title[data-open] .mode-chevron {
   rotate: 180deg;
 }
 .mode-item {

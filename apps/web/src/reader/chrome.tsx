@@ -20,12 +20,6 @@
  * compact window) and `--rail-room` (the room a rail takes at its edge), which text pages use as their padding.
  */
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@aywabayan/ui/components/dropdown-menu";
-import {
   Slider,
   SliderControl,
   SliderIndicator,
@@ -59,6 +53,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
 import { afterRelease, primaryPress } from "./pointers";
@@ -201,8 +196,8 @@ export function ModeButton({
   useEffect(() => () => latestOnMenu.current?.(false), []);
   return (
     <>
-      <DropdownMenu onOpenChange={(open) => onMenu?.(open)}>
-        <DropdownMenuTrigger
+      <Menu onOpenChange={(open) => onMenu?.(open)}>
+        <MenuTrigger
           aria-label={name}
           title={name}
           className={rail ? "icon-btn tonal" : "mode-title"}
@@ -210,8 +205,8 @@ export function ModeButton({
           <ModeIcon mode={mode} className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"} />
           {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
           {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
+        </MenuTrigger>
+        <AppMenuContent
           side={rail ? "inline-end" : "bottom"}
           align={rail ? "center" : "start"}
           className="w-64 rounded-3xl p-2"
@@ -220,11 +215,11 @@ export function ModeButton({
             const { summary } = modes[value];
             const chosen = mode === value;
             return (
-              <DropdownMenuItem
+              <AppMenuItem
                 key={value}
                 data-chosen={chosen ? "" : undefined}
                 className="mode-item"
-                onClick={() => onChoose(value)}
+                onSelect={() => onChoose(value)}
               >
                 <ModeIcon mode={value} className="size-5" />
                 <span className="flex-1">
@@ -232,11 +227,11 @@ export function ModeButton({
                   {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
                 </span>
                 {chosen && <Check aria-hidden="true" className="size-5" />}
-              </DropdownMenuItem>
+              </AppMenuItem>
             );
           })}
-        </DropdownMenuContent>
-      </DropdownMenu>
+        </AppMenuContent>
+      </Menu>
       {mode === "tajweed" && (
         <ChromeButton icon={Palette} label={t("tajweedKey")} onClick={onTajweedKey} tint />
       )}

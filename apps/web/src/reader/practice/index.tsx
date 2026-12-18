@@ -1,10 +1,4 @@
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@aywabayan/ui/components/dropdown-menu";
-import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -23,6 +17,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { Mushaf } from "../mushaf";
 import { Retry, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage } from "../types";
@@ -303,45 +298,45 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
                   </button>
                 </div>
               </div>
-              <DropdownMenu
+              <Menu
                 onOpenChange={(open) => {
                   if (open) setPlaying(false);
                 }}
               >
-                <DropdownMenuTrigger className="icon-btn" aria-label={t("menu")}>
+                <MenuTrigger className="icon-btn" aria-label={t("menu")}>
                   <Ellipsis />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="w-56 rounded-2xl p-2">
-                  <DropdownMenuItem className="min-h-11" onClick={() => setTools("tools")}>
+                </MenuTrigger>
+                <AppMenuContent align="end" side="top" className="w-56 rounded-2xl p-2">
+                  <AppMenuItem className="min-h-11" onSelect={() => setTools("tools")}>
                     <GraduationCap />
                     {training("tools")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={onIndex}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={onIndex}>
                     <List />
                     {t("index")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={() => setComparison(0)}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={() => setComparison(0)}>
                     <BookOpen />
                     {similar("title")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={() => setListing(true)}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={() => setListing(true)}>
                     <Highlighter />
                     {t("marks")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={() => change(false, true)}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={() => change(false, true)}>
                     <EyeOff />
                     {t("reset")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={onSettings}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={onSettings}>
                     <Settings />
                     {t("settings")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem className="min-h-11" onClick={onExit}>
+                  </AppMenuItem>
+                  <AppMenuItem className="min-h-11" onSelect={onExit}>
                     <LogOut className="rtl:rotate-180" />
                     {t("exit")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+                  </AppMenuItem>
+                </AppMenuContent>
+              </Menu>
             </>
           )}
         </div>
