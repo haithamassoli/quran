@@ -34,15 +34,21 @@ architecture, the repository layout and every command; this file lists what you 
 
 ## Verifying a change
 
-Run **`pnpm check:changed`** before you say a change is done. It picks the checks your branch can affect with the
-same rules as CI, runs them, and ends with one result: **PASS**, **PARTIAL** (checks skipped on request),
-**BLOCKED** (a tool is missing) or **FAIL**. Report it word for word and name the checks that did not run:
-PARTIAL and BLOCKED are not a pass, and even PASS is local, not CI. `pnpm check:changed --help` lists the options;
-two are on you:
+While you work, run the narrowest test that covers your change: one module, one target, one test class
+([docs/testing.md](docs/testing.md) has the commands). Before you say a change is done, run
+**`pnpm check:changed --compact`**. It picks the checks your branch can affect with the same rules as CI, runs them
+on one target each, prints only what failed, and ends with one result: **PASS**, **PARTIAL** (checks skipped on
+request), **BLOCKED** (a tool is missing) or **FAIL**. Report it word for word and name the checks that did not run:
+PARTIAL and BLOCKED are not a pass, and even PASS is local: CI runs the rest (Android Lint, the other targets, the
+iOS simulator tests). `pnpm check:changed --help` lists the options; two are on you:
 
 - `--e2e` (Playwright) when you changed pages, routing, translations or a user flow of the web app.
-- The iOS tests and Xcode build take minutes. Skip them with `--no-ios` while you work, but run them before you
-  finish when `shared/` or `apps/ios/` changed.
+- `--ios` when a change in `shared/` can behave differently on iOS (text, dates, numbers, files, concurrency). A
+  change in `apps/ios/` builds the app without it.
+
+A second run of the same changes after a PASS replays that result instead of running again. Read
+[docs/testing.md](docs/testing.md) before you add or delete a test: a test has to catch a realistic regression
+nothing else would.
 
 Do not run every check of the repository for a small change; CI runs the full suite on the pull request.
 To fix formatting: `pnpm format` (Biome) and `./gradlew spotlessApply` (Kotlin).

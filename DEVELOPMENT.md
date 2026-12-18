@@ -311,7 +311,7 @@ Web (pnpm, run from the repository root):
 | `pnpm e2e` | Playwright end-to-end tests against the production build, on port 3100 or `PLAYWRIGHT_E2E_PORT` (to run next to another worktree) |
 | `pnpm lint` | `biome check .`: formatting and lint, read-only |
 | `pnpm format` | `biome check --write .`: apply formatting and safe fixes |
-| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`) |
+| `pnpm check:changed` | Only the checks the changes of this branch can affect, web, Kotlin, iOS, Python, Swift and workflows, each on one target (`tools/check-changed.mjs`, same rules as CI in `tools/changes.mjs`); `--full` runs what the CI jobs run, `--compact` prints only failures. See [docs/testing.md](docs/testing.md) |
 | `pnpm check:deps` | sherif: consistency of dependencies across the workspace |
 | `pnpm knip` | knip: unused files, exports and dependencies |
 
@@ -325,7 +325,7 @@ Kotlin (Gradle, run from the repository root):
 | `./gradlew lint` | Android Lint of the app and of the shared modules' Android and JVM sources; warnings fail too, except those in `lint-baseline.xml` |
 | `./gradlew detektBaseline` / `./gradlew updateLintBaseline` | Rewrite the baselines, after fixing old findings or to record the findings of a new check |
 | `./gradlew check` | All unit tests (JVM, Android host, JS, iOS simulator; the last one needs macOS), detekt and Android Lint |
-| `./gradlew jvmTest jsTest testAndroidHostTest` | The unit tests that run on any OS |
+| `./gradlew jvmTest jsTest testAndroidHostTest :apps:android:testDebugUnitTest` | The unit tests that run on any OS (the last task is the Android app's own, which the KMP tasks do not reach) |
 | `./gradlew iosSimulatorArm64Test` | The iOS simulator tests (macOS only); `-Paywabayan.iosTestDevice=<UDID>` runs them on a simulator that is already booted (a SimPilot lease) instead of letting Gradle boot one |
 | `./gradlew :shared:ui:iosSimulatorArm64ReleaseTest` | The same tests with an optimised binary, for timings: see [tools/perf/README.md](tools/perf/README.md) |
 | `./gradlew :apps:android:assembleDebug` | Build the Android debug APK |
@@ -434,11 +434,13 @@ The table summarises the rules; `tools/changes.mjs` is the authority.
 | `swiftlint` | Ubuntu (SwiftLint image) | `apps/ios`, `.swiftlint.yml` | `swiftlint lint --strict` |
 | `workflows` | Ubuntu | `.github` | actionlint and zizmor on the workflows |
 | `web` | Ubuntu | `apps/web`, `packages`, `shared/core`, root pnpm files, Gradle setup, any script, JSON or CSS file Biome lints, `.editorconfig` | lint, `check:deps`, build, typecheck, unit tests, knip, Playwright |
-| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
-| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | iOS simulator tests, unsigned simulator build with `xcodebuild` |
+| `kotlin` | Ubuntu | `shared`, `apps/android`, `apps/benchmark`, `config`, `tools/quran-data/schema`, Gradle setup | `spotlessCheck`, detekt, JVM, JS and Android host tests, the Android app's unit tests, debug APK (uploaded as an artifact), benchmarks compiled, Android Lint |
+| `real-pack` | Ubuntu | as `kotlin` | `RealPackTest` against the released data pack (`PACK_RELEASE`, cached, checksum verified) |
+| `ios-kotlin` | macOS with Xcode 27 | `shared`, Gradle setup | iOS simulator tests of the shared modules, next to the `ios` job |
+| `ios` | macOS with Xcode 27 | `shared`, `apps/ios`, Gradle setup | unsigned simulator build with `xcodebuild` |
 | `ci-ok` | Ubuntu | always | Fails if any job above failed or was cancelled; the one check to require in branch protection |
 
-CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves, and the apps they build report the pack as missing.
+Apart from the `real-pack` job, CI runs without a data pack: the `kotlin` and `ios` jobs build and test without one, the real-pack tests skip themselves there, and the apps they build report the pack as missing.
 
 A change to the workflow file runs every job. So does starting the workflow by hand.
 

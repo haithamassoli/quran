@@ -15,9 +15,10 @@
 //
 // The fast set runs the shared Kotlin tests on the JVM (shared/ui on the Android host, it has no JVM target),
 // the Android app's unit tests and a compile of the app, the web typecheck, unit tests and lint, and the iOS
-// checks only when apps/ios changed. It leaves to CI (and --full) Android Lint, the JS, Android host and iOS
-// runs of the shared tests, the APK, the benchmarks and the web production build: they take minutes and fail
-// rarely once the fast set passes. The summary lists what it left out.
+// checks only when apps/ios changed (pnpm test runs the Kotlin/JS tests of shared/core, which the web app
+// imports). It leaves to CI (and --full) Android Lint, the Android host and iOS runs of the shared tests, the
+// APK, the benchmarks and the web production build: they take minutes and fail rarely once the fast set passes.
+// The summary lists what it left out.
 //
 // The result is one of (a local result: CI decides the pull request):
 //   PASS     every selected check ran and passed
