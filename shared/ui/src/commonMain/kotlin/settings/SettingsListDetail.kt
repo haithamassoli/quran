@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_info
+import com.haithamassoli.aywabayan.ui.resources.ic_mail
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
@@ -54,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_title
 import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
+import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.tour_title
@@ -263,8 +265,8 @@ private fun SectionRows(section: SettingsSection) {
             }
         }
 
-        // Never chosen: they open their own screens, or the share sheet (SettingsSection.restore).
-        SettingsSection.REMINDERS, SettingsSection.TOUR, SettingsSection.SHARE -> {
+        // Never chosen: they open their own screens, the share sheet or the mail app (SettingsSection.restore).
+        SettingsSection.REMINDERS, SettingsSection.TOUR, SettingsSection.SHARE, SettingsSection.FEEDBACK -> {
             Unit
         }
     }
@@ -279,6 +281,7 @@ private val SettingsSection.title: StringResource
             SettingsSection.MEMORIZATION -> Res.string.practice_category
             SettingsSection.TOUR -> Res.string.tour_title
             SettingsSection.SHARE -> Res.string.settings_share_app
+            SettingsSection.FEEDBACK -> Res.string.settings_feedback
             SettingsSection.ABOUT -> Res.string.settings_about
         }
 
@@ -299,6 +302,8 @@ private val SettingsSection.icon: DrawableResource
 
             // The share symbol of the ayah sheet: sharing the app is the same gesture.
             SettingsSection.SHARE -> Res.drawable.ic_study_share
+
+            SettingsSection.FEEDBACK -> Res.drawable.ic_mail
 
             SettingsSection.ABOUT -> Res.drawable.ic_info
         }

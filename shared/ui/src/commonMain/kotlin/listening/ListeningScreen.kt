@@ -119,7 +119,11 @@ internal fun ListeningScreen(onBack: () -> Unit) {
                 arrangement is ListeningArrangement.Sideways -> SidewaysRow(scene)
                 arrangement is ListeningArrangement.Single -> SingleColumn(scene, arrangement)
             }
-            if (inPane == null) sheet?.let { ListeningOptions(it, state, controller) { sheet = null } }
+            if (inPane == null) {
+                sheet?.let {
+                    ListeningSheetTheme(state.key.surah) { ListeningOptions(it, state, controller) { sheet = null } }
+                }
+            }
         }
     }
 }
@@ -200,7 +204,7 @@ private fun BoxScope.TwoPanes(
     )
     val pane = Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight()
     if (sheet != null) {
-        ListeningOptionsPane(sheet, state, controller, close, pane)
+        ListeningSheetTheme(state.key.surah) { ListeningOptionsPane(sheet, state, controller, close, pane) }
     } else {
         Column(
             pane.verticalScroll(rememberScrollState()).heightIn(min = height),

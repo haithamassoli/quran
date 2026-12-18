@@ -16,10 +16,26 @@ internal enum class SleepTimer(
     MINUTES_60(60),
 }
 
-/** In percent of the recorded pace. Neither platform keeps the voice clear far outside this range. */
-internal val recitationSpeeds = listOf(75, NORMAL_SPEED, 125, 150, 175, 200)
-
+/**
+ * The recitation speed is a percentage of the recorded pace, from half to three times it in steps of five: fine
+ * enough for «١٫٣٥×», and a whole number that a saved preference and a slider position read the same way.
+ */
 internal const val NORMAL_SPEED = 100
+internal const val MIN_SPEED = 50
+internal const val MAX_SPEED = 300
+internal const val SPEED_STEP = 5
+
+/** The paces most readers come back to, one tap away under the slider. */
+internal val quickSpeeds = listOf(75, NORMAL_SPEED, 150, 200)
+
+/** A speed the controls can show and reach: in range and on a step. A saved value that is not falls back to ١×. */
+internal fun isRecitationSpeed(percent: Int) = percent in MIN_SPEED..MAX_SPEED && percent % SPEED_STEP == 0
+
+/** [percent] moved by [steps] steps, held within the range. */
+internal fun steppedSpeed(
+    percent: Int,
+    steps: Int,
+) = (percent + steps * SPEED_STEP).coerceIn(MIN_SPEED, MAX_SPEED)
 
 /**
  * The scene behind the listening screen, saved by name. A name that is no longer here (the former aurora and dunes)
@@ -42,7 +58,7 @@ internal data class ListeningState(
     val playing: Boolean = false,
     val loading: Boolean = false,
     val failed: Boolean = false,
-    /** One of [recitationSpeeds]. */
+    /** In percent, see [isRecitationSpeed]. */
     val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
     val background: ListeningBackground = ListeningBackground.SURAH,

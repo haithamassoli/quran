@@ -382,6 +382,9 @@ private class IosPlayer(
         private fun starting() {
             if (audio.timeControlStatus == AVPlayerTimeControlStatusPlaying) {
                 stage = Stage.PLAYING
+                // The speed setter leaves a starting player alone: it was started at the speed of that moment, and
+                // the reader may have moved the slider since.
+                if (!paused && audio.rate != speed) audio.rate = speed
                 ticks = 0
                 loading.end()
                 publish()

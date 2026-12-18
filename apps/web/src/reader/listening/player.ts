@@ -28,13 +28,22 @@ export interface RecitationState {
   moved: "reader" | "voice";
 }
 
-/** «سرعة التلاوة», as the native ListeningState.kt offers them. */
-export const recitationSpeeds = [0.75, 1, 1.25, 1.5, 1.75, 2];
+/**
+ * «سرعة التلاوة», as the native ListeningState.kt has it: from half to three times the recorded pace in steps of
+ * 0.05, and the usual paces one tap away under the slider.
+ */
+export const speedRange = { min: 0.5, max: 3, step: 0.05 } as const;
+export const quickSpeeds = [0.75, 1, 1.5, 2];
 
-const speedRange = { min: 0.75, max: 2 };
+/** [rate] on the nearest step within the range: counted in whole hundredths, so 1.35 stays 1.35. */
+export function recitationSpeed(rate: number) {
+  const hundredths = Math.round((rate * 100) / 5) * 5;
+  return Math.min(speedRange.max * 100, Math.max(speedRange.min * 100, hundredths)) / 100;
+}
+
 function recallSpeed() {
   const saved = Number(recall("listening-speed") ?? Number.NaN);
-  return Number.isFinite(saved) ? Math.min(speedRange.max, Math.max(speedRange.min, saved)) : 1;
+  return Number.isFinite(saved) ? recitationSpeed(saved) : 1;
 }
 
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
@@ -270,7 +279,9 @@ export class Player {
       this.crossed(signal, false);
       return;
     }
-    if (left < 600)
+    // The element reports its time about four times a second whatever the pace: at 3× that is 750 ms of the
+    // file, so the timer is armed as far ahead in the file as the pace runs.
+    if (left < 600 * audio.playbackRate)
       this.boundary = window.setTimeout(() => this.track(signal), left / audio.playbackRate);
   }
 
@@ -284,10 +295,14 @@ export class Player {
 
   /** Faster or slower without changing the voice's pitch; heard at once, from the same word. */
   setSpeed(rate: number) {
-    const speed = Math.min(speedRange.max, Math.max(speedRange.min, rate));
+    const speed = recitationSpeed(rate);
+    if (speed === this.state.speed) return;
     remember("listening-speed", String(speed));
     this.update({ speed });
-    if (this.audio) this.applySpeed(this.audio);
+    if (!this.audio) return;
+    this.applySpeed(this.audio);
+    // A boundary timer armed at the former pace would fire early or late: arm it again at this one.
+    if (this.controller && this.audio.ontimeupdate) this.track(this.controller.signal);
   }
 
   private applySpeed(audio: HTMLAudioElement) {

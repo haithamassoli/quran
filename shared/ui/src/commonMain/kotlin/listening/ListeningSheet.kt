@@ -92,7 +92,11 @@ private val ListeningBackground.label: StringResource
             ListeningBackground.INK -> Res.string.listening_ink
         }
 
-/** Present choices in the app theme while the immersive scene remains visible behind the sheet. */
+/**
+ * The choices in a sheet over the screen that opened it. The listening screen wraps it in [ListeningSheetTheme], and
+ * the reader's recitation row leaves it in the app's theme: its colours, the content's and the scrim's come from the
+ * theme around it.
+ */
 @Composable
 internal fun ListeningOptions(
     sheet: ListeningSheet,
@@ -103,6 +107,10 @@ internal fun ListeningOptions(
     ModalBottomSheet(
         onDismissRequest = dismiss,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
+        // Said outright: the default follows the container only for a colour of the scheme, and on Android the
+        // system bars' icons are made light or dark from it.
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
     ) {
         OptionsContent(sheet, state, controller, dismiss, Modifier.padding(bottom = 16.dp))

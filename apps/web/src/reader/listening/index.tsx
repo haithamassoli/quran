@@ -34,7 +34,7 @@ import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "r
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
 import { afterRelease, primaryPress } from "../pointers";
-import { Sheet } from "../sheet";
+import { Sheet, SheetLook } from "../sheet";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { SurahArtwork } from "./artwork";
 import { Dial } from "./dial";
@@ -430,35 +430,38 @@ export function Listening({
         <SceneActions state={state} open={show} />
         <Dial catalog={catalog} current={surah} tune={(n) => player.tune(n)} />
       </div>
-      {panel === "surahs" && (
-        <SurahList
-          catalog={catalog}
-          player={player}
-          onClose={close}
-          onChoose={(n) => {
-            // The surah being heard goes on as it is instead of starting its ayah over.
-            if (n !== surah || state.phase !== "playing") player.tune(n);
-            close();
-          }}
-        />
-      )}
-      {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
-      {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
-      {panel === "downloads" && (
-        <Downloads reader={state.reader} name={reciter} catalog={catalog} onClose={close} />
-      )}
-      {panel === "background" && (
-        <BackgroundSheet
-          scene={scene}
-          phase={phase}
-          surah={surah}
-          onClose={close}
-          choose={(id) => {
-            setScene(id);
-            saveScene(id);
-          }}
-        />
-      )}
+      {/* The sheets wear the scene's colours, as the native ListeningSheetTheme.kt. */}
+      <SheetLook value={{ className: "listening-sheet", style: paletteStyle(surah) }}>
+        {panel === "surahs" && (
+          <SurahList
+            catalog={catalog}
+            player={player}
+            onClose={close}
+            onChoose={(n) => {
+              // The surah being heard goes on as it is instead of starting its ayah over.
+              if (n !== surah || state.phase !== "playing") player.tune(n);
+              close();
+            }}
+          />
+        )}
+        {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
+        {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
+        {panel === "downloads" && (
+          <Downloads reader={state.reader} name={reciter} catalog={catalog} onClose={close} />
+        )}
+        {panel === "background" && (
+          <BackgroundSheet
+            scene={scene}
+            phase={phase}
+            surah={surah}
+            onClose={close}
+            choose={(id) => {
+              setScene(id);
+              saveScene(id);
+            }}
+          />
+        )}
+      </SheetLook>
     </div>
   );
 }

@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.designsystem
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.ui.listening.SheetColors
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.Test
@@ -23,6 +24,22 @@ class SurahPaletteTest {
     fun thePlayIconStandsOutOnItsAccent() {
         SurahPalettes.forEach { palette ->
             assertTrue(contrast(palette.base, palette.accent) >= TEXT, "${palette.base} on ${palette.accent}")
+        }
+    }
+
+    /** The listening sheets mix their own surfaces out of the palette: their text has to stay readable on each. */
+    @Test
+    fun theListeningSheetsKeepTheirTextReadable() {
+        SurahPalettes.forEach { palette ->
+            val sheet = SheetColors(palette)
+            listOf(sheet.surface, sheet.glass, sheet.pane, sheet.chosen).forEach {
+                assertTrue(contrast(Pearl, it) >= TEXT, "Pearl on $it, palette ${palette.base}")
+            }
+            listOf(sheet.surface, sheet.glass).forEach {
+                assertTrue(contrast(sheet.secondary, it) >= TEXT, "Hint on $it, palette ${palette.base}")
+            }
+            // The slider and a checked radio, but also a second line worth noticing (noteAccent): text.
+            assertTrue(contrast(sheet.accent, sheet.glass) >= TEXT, "Accent on ${sheet.glass}")
         }
     }
 

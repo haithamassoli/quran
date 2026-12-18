@@ -59,11 +59,13 @@ class SettingsSectionTest {
         assertFalse(SettingsSection.DEFAULT.opensScreen)
         assertEquals(SettingsSection.MEMORIZATION, SettingsSection.restore("MEMORIZATION"))
         assertEquals(SettingsSection.ABOUT, SettingsSection.restore("ABOUT"))
-        // The reminders and the tour are screens of their own, and sharing opens the system's share sheet:
+        // The reminders and the tour are screens of their own, sharing opens the system's share sheet and
+        // feedback the mail app:
         // choosing them leaves the left pane as it was.
         assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("REMINDERS"))
         assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("TOUR"))
         assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("SHARE"))
+        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("FEEDBACK"))
         assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("A_SECTION_REMOVED_SINCE"))
         assertEquals(SettingsSection.DEFAULT, SettingsSection.restore(null))
     }

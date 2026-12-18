@@ -69,6 +69,8 @@
     <!-- The reciter card is one button; the screen reader says by itself how to activate it. -->
     <string name="listening_reciter_card">القارئ %1$s، السرعة %2$s</string>
     <string name="listening_speed_hint">تُسمع فورًا بالطبقة نفسها</string>
+    <string name="listening_speed_slower">أبطأ</string>
+    <string name="listening_speed_faster">أسرع</string>
     <string name="listening_streaming">تُبثّ من الإنترنت</string>
     <string name="listening_download_percent">تنزيل %1$s٪</string>
     <string name="listening_done">تم</string>

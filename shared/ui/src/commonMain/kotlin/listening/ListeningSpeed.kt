@@ -5,12 +5,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,8 +31,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -32,10 +47,18 @@ import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.decimalLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.listening_speed
+import com.haithamassoli.aywabayan.ui.resources.listening_speed_faster
 import com.haithamassoli.aywabayan.ui.resources.listening_speed_hint
+import com.haithamassoli.aywabayan.ui.resources.listening_speed_slower
 import com.haithamassoli.aywabayan.ui.resources.listening_speed_value
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /** The speed as the reader reads it: «١٫٢٥×». */
 @Composable
@@ -84,14 +107,22 @@ internal fun SpeedPill(
     }
 }
 
-/** The choice stays open: the voice answers at once, and the reader goes on until it sounds right. */
+/**
+ * The speed as one number between − and +, a slider under it for a long way, and the usual paces one tap away. The
+ * sheet stays open: the voice answers at once, and the reader goes on until it sounds right. Slower is at the start
+ * of the row, the right, as it is on the slider.
+ */
 @Composable
 internal fun SpeedChoices(
     selected: Int,
-    choose: (Int) -> Unit,
+    choose: (percent: Int, keep: Boolean) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tap = { percent: Int ->
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        choose(percent, true)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(Res.string.listening_speed),
@@ -107,12 +138,96 @@ internal fun SpeedChoices(
                 textAlign = TextAlign.Left,
             )
         }
-        ChoiceGrid(recitationSpeeds, selected, columns = SPEED_COLUMNS, choose = {
-            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-            choose(it)
-        }) { speed -> Text(speedLabel(speed), style = MaterialTheme.typography.titleMediumEmphasized) }
+        val value = speedLabel(selected)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SpeedStep(
+                Res.drawable.ic_remove,
+                Res.string.listening_speed_slower,
+                value,
+                enabled = selected > MIN_SPEED,
+            ) {
+                tap(steppedSpeed(selected, -1))
+            }
+            // The slider below and the buttons beside it say the same to a screen reader.
+            Text(
+                value,
+                Modifier.weight(1f).clearAndSetSemantics {},
+                style = MaterialTheme.typography.displaySmallEmphasized,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+            )
+            SpeedStep(Res.drawable.ic_add, Res.string.listening_speed_faster, value, enabled = selected < MAX_SPEED) {
+                tap(steppedSpeed(selected, 1))
+            }
+        }
+        SpeedSlider(selected, choose)
+        ChoiceGrid(quickSpeeds, selected, columns = quickSpeeds.size, choose = tap) { speed ->
+            Text(speedLabel(speed), style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1)
+        }
     }
 }
 
-/** Three by two keeps «١٫٢٥×» whole on a phone and at large text sizes, where one row of six would break it. */
-private const val SPEED_COLUMNS = 3
+/**
+ * «أبطأ» or «أسرع», with the speed as its state: a screen reader that presses it again and again stays on the button,
+ * and hears the speed it reached there.
+ */
+@Composable
+private fun SpeedStep(
+    icon: DrawableResource,
+    label: StringResource,
+    speed: String,
+    enabled: Boolean,
+    click: () -> Unit,
+) {
+    FilledTonalIconButton(
+        onClick = click,
+        modifier =
+            Modifier
+                .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide))
+                .semantics { stateDescription = speed },
+        enabled = enabled,
+        shapes = IconButtonDefaults.shapes(),
+    ) {
+        Icon(painterResource(icon), stringResource(label), Modifier.size(IconButtonDefaults.mediumIconSize))
+    }
+}
+
+/**
+ * Every step from ٠٫٥× to ٣× under one thumb. Each step is heard while the thumb moves, and kept once it is let go.
+ * Fifty ticks would only make a grey line, so the track draws none; its stop marks the far end.
+ */
+@Composable
+private fun SpeedSlider(
+    selected: Int,
+    choose: (percent: Int, keep: Boolean) -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    val steps = (MAX_SPEED - MIN_SPEED) / SPEED_STEP - 1
+    val slider = remember { SliderState(selected.toFloat(), steps, MIN_SPEED.toFloat()..MAX_SPEED.toFloat()) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(selected) { if (!dragging) slider.value = selected.toFloat() }
+    val label = stringResource(Res.string.listening_speed)
+    val value = speedLabel(selected)
+    Slider(
+        state = slider,
+        onValueChange = { at: Float ->
+            val percent = at.roundToInt()
+            dragging = true
+            slider.value = percent.toFloat()
+            if (percent != selected) {
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                choose(percent, false)
+            }
+        },
+        onValueChangeFinished = {
+            dragging = false
+            choose(slider.value.roundToInt(), true)
+        },
+        modifier =
+            Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                stateDescription = value
+            },
+        track = { SliderDefaults.Track(sliderState = it, drawTick = { _, _ -> }) },
+    )
+}
