@@ -190,54 +190,14 @@ export function Retry({ retry }: { retry: () => void }) {
 }
 
 type PageProps = Omit<ComponentProps<typeof Mushaf>, "page">;
-function Neighbour({ number, ...props }: PageProps & { number: number }) {
-  const [page, set] = useState<ReaderPage>();
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    if (failed) return;
-    let current = true;
-    loadPage(number).then(
-      (p) => {
-        if (current) set(p);
-      },
-      () => {
-        if (current) fail(true);
-      },
-    );
-    return () => {
-      current = false;
-    };
-  }, [number, failed]);
-  if (failed) return <Retry retry={() => fail(false)} />;
-  return page ? <Mushaf {...props} page={page} /> : null;
-}
-
-// Keep both slots in place while the other page decodes, including for links to the left page.
-export function Spread({ page, ...props }: PageProps & { page: ReaderPage }) {
-  const first = page.page % 2 ? page.page : page.page - 1;
-  return (
-    <div className="mushaf-spread">
-      {[first, first + 1].map((number) => (
-        <div key={number}>
-          {number === page.page ? (
-            <Mushaf {...props} page={page} />
-          ) : (
-            <Neighbour {...props} number={number} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
- * One page of the continuous view: the reader's own page when [page] is it, otherwise the page loaded here. The same
- * component draws both, so a page stays mounted as the reader scrolls onto it or past it: no fade replayed, no masks
- * painted again. Without [load] a page that is not loaded yet waits as its number, while the reader flings past it.
- * [onLoaded] tells the view that the page arrived here, after a retry for instance, where the reader's own request
- * for it failed.
+ * One page of the continuous view or the turning pages (pager.tsx): the reader's own page when [page] is it,
+ * otherwise the page loaded here. The same component draws both, so a page stays mounted as the reader scrolls or
+ * turns onto it or past it: no fade replayed, no page drawn again. Without [load] a page that is not loaded yet
+ * waits as its number, while the reader flings past it. [onLoaded] tells the view that the page arrived here, after
+ * a retry for instance, where the reader's own request for it failed.
  */
-function Slot({
+export function Slot({
   number,
   page,
   load,

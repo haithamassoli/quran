@@ -258,15 +258,26 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   expect(right.x).toBeGreaterThan(left.x);
   await expect(button(page, "الصفحة السابقة")).toBeDisabled();
   await page.setViewportSize({ width: 820, height: 1180 });
-  await expect(page.locator(".mushaf")).toHaveCount(1);
-  await expect(sheet(2)).toBeVisible();
+  // One page at a time: the linked one on screen, its neighbours ready beside it.
+  await expect(sheet(2)).toBeInViewport({ ratio: 0.9 });
+  await expect(sheet(1)).not.toBeInViewport();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(sheet(1)).toBeVisible();
+  // The neighbours are drawn beside the pages on screen: a turn shows in the viewport and in the slider.
+  const slider = page.getByRole("slider");
   await button(page, "الصفحة التالية").click();
-  await expect(sheet(3)).toBeVisible();
-  await expect(sheet(4)).toBeVisible();
+  await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
+  await expect(sheet(4)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("3");
   await page.keyboard.press("ArrowRight");
-  await expect(sheet(1)).toBeVisible();
+  await expect(sheet(1)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("1");
+  // With the focus on the pages the carousel takes the arrow itself, and the reader does not turn a second time.
+  await page.locator(".pager-viewport").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("3");
+  await expect(sheet(5)).not.toBeInViewport();
   await button(page, "تكبير الصفحة").click();
   await expect(page.locator(".mushaf")).toHaveCount(1);
   await button(page, "عرض الصفحة كاملة").click();

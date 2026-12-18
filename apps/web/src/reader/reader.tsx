@@ -42,7 +42,8 @@ import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices } from "./notice";
-import { Continuous, loadPage, Retry, Spread } from "./pages";
+import { Pager } from "./pager";
+import { Continuous, loadPage, Retry } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
@@ -594,7 +595,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(p.clientY - touch.current.y) * 1.4)
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
-            else if (!vertical || !paged) goTo(first + (dx > 0 ? step : -step));
+            // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
+            else if (!paged || isZoomed) goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
@@ -623,9 +625,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             />
           ) : (
             <>
-              {!vertical && (
+              {isZoomed && (
                 <button
                   type="button"
+                  tabIndex={-1}
                   aria-label={t("bars")}
                   className="absolute inset-0"
                   onClick={toggle}
@@ -639,10 +642,24 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
                   auto={auto ? { speed, paused: auto.paused } : undefined}
                   onAutoPause={() => setAuto({ paused: true })}
                 />
-              ) : spread ? (
-                <Spread {...mushaf} />
-              ) : (
+              ) : isZoomed ? (
                 <Mushaf key={page.page} {...mushaf} />
+              ) : (
+                <>
+                  <Pager
+                    // One page or two make other views: the pager starts again on the page when the window turns.
+                    key={step}
+                    {...mushaf}
+                    step={step}
+                    jump={jumps}
+                    onTurn={scrolledTo}
+                  />
+                  {/* The swipe from the right edge opens the index (the stage's touch handlers): over the pages,
+                      which would turn with it, a strip takes that swipe while the bars show. */}
+                  {visible && coarse && (
+                    <div aria-hidden="true" className="index-edge" onClick={toggle} />
+                  )}
+                </>
               )}
             </>
           )}

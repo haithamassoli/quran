@@ -15,6 +15,9 @@ catalog:
   "@types/node": ^26.6.12
   "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
+  # Beta, so pinned exactly: a newer beta may change the API.
+  "@ui-sdk/core": 0.1.0-beta.25
+  "@ui-sdk/react": 0.1.0-beta.25
   babel-plugin-react-compiler: ^1.0.0
   class-variance-authority: ^0.7.1
   cn: ^0.5.2
@@ -49,3 +52,8 @@ allowBuilds:
   "@swc/core": false
   lefthook: false
   protobufjs: false
+
+# The agent skills a package offers to install: the repository keeps its own under .agents/skills.
+permissions:
+  "@ui-sdk/core":
+    skills: false
