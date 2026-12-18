@@ -10,7 +10,7 @@
 import { Bookmark, BookOpen, BookOpenText, Eye, Hand, Mic, Pause, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
 import { Segmented } from "./segmented";
@@ -33,23 +33,40 @@ export function Tour({
 }) {
   const t = useTranslations("Reader");
   const [step, set] = useState(0);
-  const start = useRef(0);
+  const start = useRef({ x: 0, y: 0 });
+  const body = useRef<HTMLDivElement>(null);
   const page = pages[step] ?? "welcome";
   const last = step === pages.length - 1;
+  const position = t("tourStep", {
+    step: formatNumber(step + 1),
+    count: formatNumber(pages.length),
+  });
+  // A short window scrolls the sheet to reach the buttons: each page starts again at its picture or its heading.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the step is what changes the page to scroll back to.
+  useEffect(() => {
+    body.current?.scrollTo({ top: 0 });
+  }, [step]);
   return (
-    <Sheet title={t("tour")} onClose={onClose}>
+    <Sheet title={t("tour")} onClose={onClose} bodyRef={body}>
       <div
         className="grid gap-5 p-5 text-center"
         onTouchStart={(e) => {
-          start.current = e.touches[0]?.clientX ?? 0;
+          start.current = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 };
         }}
         onTouchEnd={(e) => {
-          // The page reads right to left: a swipe to the right brings the next page in from the left.
-          const dx = (e.changedTouches[0]?.clientX ?? 0) - start.current;
-          if (dx > 65 && !last) set(step + 1);
-          if (dx < -65 && step) set(step - 1);
+          // The page reads right to left: a swipe to the right brings the next page in from the left. A mostly
+          // vertical move scrolls the sheet and turns nothing.
+          const dx = (e.changedTouches[0]?.clientX ?? 0) - start.current.x;
+          const dy = (e.changedTouches[0]?.clientY ?? 0) - start.current.y;
+          if (Math.abs(dx) < 65 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+          if (dx > 0 && !last) set(step + 1);
+          if (dx < 0 && step) set(step - 1);
         }}
       >
+        {/* The focus stays on «التالي», which does not change: the new page is announced instead. */}
+        <p className="sr-only" aria-live="polite">
+          {`${position} · ${t(page === "setup" ? "setupTitle" : `${page}Title`)}`}
+        </p>
         {page === "setup" ? (
           <Setup preferences={preferences} />
         ) : (
@@ -63,14 +80,7 @@ export function Tour({
             </p>
           </>
         )}
-        <div
-          className="flex items-center justify-center gap-1.5"
-          role="img"
-          aria-label={t("tourStep", {
-            step: formatNumber(step + 1),
-            count: formatNumber(pages.length),
-          })}
-        >
+        <div className="flex items-center justify-center gap-1.5" role="img" aria-label={position}>
           {pages.map((name, i) => (
             <span
               key={name}
@@ -262,7 +272,7 @@ function Read() {
             <Bookmark />
           </span>
         </div>
-        <div className="mx-4 mt-4 rounded-lg border border-[var(--gilt)] py-1 text-sm font-semibold text-[var(--gilt)]">
+        <div className="mx-4 mt-4 rounded-lg border border-[var(--gilt)] py-1 text-sm font-semibold">
           {t("tourSurah")}
         </div>
         <div className="px-4 py-5">
@@ -306,7 +316,7 @@ function Study() {
       </Card>
       <div className="grid gap-3 rounded-3xl bg-secondary p-4 text-start">
         <b className="flex items-center gap-2 [&_svg]:size-5 [&_svg]:text-primary">
-          <BookOpenText />
+          <BookOpenText className="rtl:rotate-180" />
           {t("tourTafsir")}
         </b>
         <div className="grid gap-2">
