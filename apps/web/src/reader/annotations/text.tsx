@@ -94,7 +94,7 @@ function wasTap(root: HTMLElement) {
 }
 
 /** Moves the focus to the toolbar's first colour, once it is drawn. */
-export function focusToolbar() {
+function focusToolbar() {
   requestAnimationFrame(() =>
     document
       .querySelector<HTMLElement>("[data-annotation-toolbar] button")

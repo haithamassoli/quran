@@ -44,7 +44,7 @@ const validTime = (at: unknown) =>
 const isInteger = (value: unknown) => typeof value === "number" && Number.isInteger(value);
 
 /** A row as stored, checked as library.ts checks its own: storage may hold anything another version wrote. */
-export function validAnnotation(row: unknown): row is Annotation {
+function validAnnotation(row: unknown): row is Annotation {
   if (!row || typeof row !== "object") return false;
   const v = row as Record<string, unknown>;
   return (
@@ -72,7 +72,7 @@ export function validAnnotation(row: unknown): row is Annotation {
   );
 }
 
-export function entryId(key: number, book: number) {
+function entryId(key: number, book: number) {
   return `${key}:${book}`;
 }
 
@@ -192,7 +192,7 @@ export function createAnnotationStore(backend: Backend, channel?: Channel) {
   };
 }
 
-export type AnnotationStore = ReturnType<typeof createAnnotationStore>;
+type AnnotationStore = ReturnType<typeof createAnnotationStore>;
 
 const STORE = "annotations";
 

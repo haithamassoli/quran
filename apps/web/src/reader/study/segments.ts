@@ -14,7 +14,7 @@ import { parseStudyText } from "./text";
  */
 export type Run = ReturnType<typeof parseStudyText>["runs"][number];
 
-export interface Piece {
+interface Piece {
   /** The run the piece is cut from, its index in [Segmented.runs]. */
   run: number;
   /** The piece's text: part of a run's text, or a footnote's number. */

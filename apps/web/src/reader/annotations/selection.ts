@@ -60,7 +60,7 @@ export function placeAnnotations(text: Segmented, annotations: readonly Annotati
   return placed.sort((a, b) => a.start - b.start);
 }
 
-export function overlaps(a: Span, b: Span) {
+function overlaps(a: Span, b: Span) {
   return a.start < b.start + b.count && b.start < a.start + a.count;
 }
 
@@ -144,14 +144,14 @@ export interface Sheet {
 }
 
 /** An annotation the collection opened, to scroll to and flash once its entry is drawn on [surface]. */
-export interface Reveal {
+interface Reveal {
   id: string;
   surface: string;
   key: number;
   book: number;
 }
 
-export interface Undo {
+interface Undo {
   surface: string;
   /** The annotation as it was before the note went. */
   row: Annotation;
