@@ -2,6 +2,7 @@ import { ArrowLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { pointerDown } from "./pointers";
 
 interface SheetProps {
   title: string;
@@ -55,6 +56,18 @@ export function Sheet({
 }: SheetProps) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDialogElement>(null);
+  const [held, setHeld] = useState(pointerDown);
+  useEffect(() => {
+    if (!held) return;
+    // After the release itself, which the browser handles before this listener's frame is over.
+    const release = () => requestAnimationFrame(() => setHeld(pointerDown()));
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [held]);
   useEffect(() => {
     const dialog = ref.current;
     // A dialog gives the focus back when it closes, but React removes this one before closing it: the button that
@@ -149,7 +162,7 @@ export function Sheet({
         if (back && !light) back.onBack();
         else leave();
       }}
-      closedby="any"
+      closedby={held ? "closerequest" : "any"}
       onClose={(e) => {
         if (!e.currentTarget.open && e.currentTarget.isConnected) onClose();
       }}

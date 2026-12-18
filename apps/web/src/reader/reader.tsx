@@ -43,6 +43,8 @@ import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices } from "./notice";
 import { Pager } from "./pager";
+// Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
+import "./pointers";
 import { Continuous, loadPage, Retry } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
