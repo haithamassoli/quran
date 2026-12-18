@@ -2,8 +2,8 @@
 
 AGENTS.md asks for numbers behind every claim that something is faster or lighter: the same device, build
 variant, data and scenario, before and after. This folder holds what measures the apps on phones (below,
-"Phones"), the iOS app on a simulator and the page queries on the JVM. All of it needs the data pack, the iOS parts
-macOS with Xcode, and none of it runs in CI.
+"Phones"), the iOS app on a simulator, the page queries on the JVM and the tafsir segments on the host. All of it
+needs the data pack, the iOS parts macOS with Xcode, and none of it runs in CI.
 
 **What a simulator can measure.** It renders through the Mac's GPU, so frame times, hitches and texture uploads
 measured on it say nothing about a phone: make no frame-time claim for iOS without a physical device. Memory
@@ -197,3 +197,22 @@ there. The correctness checks of the pack stay in `RealPackTest`, under `jvmTest
 
 Sample line (M-series Mac, JDK 21): `PERF platform=jvm test=pageLoad pages=604 averageMs=0.107 p95Ms=0.139
 maxMs=0.586`.
+
+## Tafsir segments on the host
+
+`shared/ui/src/androidHostTest/kotlin/study/TafsirSegmentTiming.kt` times what highlighting adds to opening a
+tafsir: finding the segments a reader can highlight and placing them in the text's chunks. It uses the longest
+entry of the pack, الطبري on 2:196 (169,857 characters), and the الطبري entries of page 36 (235,532 in all). For
+each one it prints a `PERF` line with the median of 11 runs of the parse alone, the parse with the segments, their
+difference, and the keys the collection compares (`studySegmentKeys`). It fails when the segments take 100 ms for
+the entry or 150 ms for the page. It reads the texts with the `sqlite3` command line tool.
+
+`testAndroidHostTest` leaves out every `*Timing` class; `-Paywabayan.timing` runs them and nothing else:
+
+```sh
+./gradlew :shared:ui:testAndroidHostTest -Paywabayan.timing -Paywabayan.packDir=<main checkout>/build/quran-pack
+grep -ho 'PERF [^<]*' shared/ui/build/test-results/testAndroidHostTest/*.xml
+```
+
+Sample line (M-series Mac, JDK 21): `PERF platform=androidHost test=tafsirSegments text=tabariPage36 entries=6
+chars=235532 segments=4469 runs=11 parseMs=10.12 parseAndSegmentMs=14.55 segmentMs=4.43 keysMs=12.80`.

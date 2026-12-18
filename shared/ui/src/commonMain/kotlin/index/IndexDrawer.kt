@@ -45,8 +45,8 @@ import org.koin.dsl.module
 /**
  * Content of the index drawer (الفهرس) with connected buttons for السور / الأرباع, juz section
  * headers, surah rows with a circular number badge (filled for the surah of the [currentPage]), quarter rows,
- * and tabs for the index, bookmarks, favorites and notes. Tapping a row calls [onNavigateToPage], or [onOpenTafsir]
- * for a mark on a tafsir, with the page of its ayah.
+ * and tabs for the index, bookmarks, favorites, notes and highlights. Tapping a row calls [onNavigateToPage], or
+ * [onOpenTafsir] for a mark on a tafsir, with the page of its ayah, and the annotation for a highlight.
  *
  * The tabs are at the top on a phone held upright ([IndexTabs]) and a rail at the right edge on wide and short
  * windows ([IndexTabRail], [indexTabsAtSide]), next to the lists. The tab chosen stays when the window changes
@@ -64,7 +64,7 @@ import org.koin.dsl.module
 fun IndexDrawerContent(
     currentPage: () -> Int,
     onNavigateToPage: (Int) -> Unit,
-    onOpenTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
+    onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<IndexViewModel>()
@@ -123,9 +123,10 @@ private fun TabLists(
     quranFont: FontFamily,
     viewModel: IndexViewModel,
     onNavigateToPage: (Int) -> Unit,
-    onOpenTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
+    onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val openMark: (Int, AyahKey, String) -> Unit = { page, ayah, source -> onOpenTafsir(page, ayah, source, null) }
     Box(modifier.fadesInOn(tab)) {
         when (tab) {
             IndexTab.SURAHS -> {
@@ -134,15 +135,19 @@ private fun TabLists(
 
             IndexTab.FAVORITES, IndexTab.NOTES -> {
                 androidx.compose.runtime.key(tab) {
-                    SavedList(tab, onNavigateToPage, onOpenTafsir)
+                    SavedList(tab, onNavigateToPage, openMark)
                 }
+            }
+
+            IndexTab.ANNOTATIONS -> {
+                AnnotationsList(onOpenTafsir)
             }
 
             IndexTab.BOOKMARKS -> {
                 BookmarksTabContent(
                     state = state,
                     onNavigateToPage = onNavigateToPage,
-                    onOpenTafsir = onOpenTafsir,
+                    onOpenTafsir = openMark,
                     onDelete = viewModel::deleteBookmark,
                     onSave = viewModel::saveBookmark,
                     onDeleteRecent = viewModel::deleteRecent,

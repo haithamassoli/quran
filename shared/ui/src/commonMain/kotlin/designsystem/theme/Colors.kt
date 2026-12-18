@@ -6,6 +6,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 
 /*
@@ -75,6 +76,15 @@ data class AyahColors(
     val favorite: BookmarkSwatch,
     /** An ayah with a note: the note symbol on its marker and its background. */
     val note: BookmarkSwatch,
+    /**
+     * The four colours a reader highlights tafsir text with (`AnnotationColor`): [BookmarkSwatch.selection] behind the
+     * text, [BookmarkSwatch.icon] for its dot and swatch ring. Body text stays at 7.4:1 or more on each background, a
+     * Quran quotation at 4.6:1, and each marker at 3.4:1 on the card.
+     */
+    val highlightBenefit: BookmarkSwatch,
+    val highlightReflection: BookmarkSwatch,
+    val highlightQuestion: BookmarkSwatch,
+    val highlightReview: BookmarkSwatch,
     /** Whether these are the dark-theme colours (pick `*_night` ornaments). */
     val isDark: Boolean,
 )
@@ -125,6 +135,10 @@ internal val LightAyahColors =
         bookmarkPurple = BookmarkSwatch(Color(0xFF942297), Color(0xFFF7DFEE)),
         favorite = BookmarkSwatch(Color(0xFFE08A00), Color(0xFFFBEACB)),
         note = BookmarkSwatch(Color(0xFF1F7A8C), Color(0xFFDCEDEF)),
+        highlightBenefit = BookmarkSwatch(Color(0xFFA87800), Color(0xFFFBE3A0)),
+        highlightReflection = BookmarkSwatch(Color(0xFF3B8A22), Color(0xFFD6EBC8)),
+        highlightQuestion = BookmarkSwatch(Color(0xFF1D78B8), Color(0xFFD2E6F5)),
+        highlightReview = BookmarkSwatch(Color(0xFFBE3A64), Color(0xFFFADDE4)),
         isDark = false,
     )
 
@@ -167,6 +181,11 @@ internal val DarkAyahColors =
         bookmarkPurple = BookmarkSwatch(Color(0xFFA550A6), Color(0xFF422E3E)),
         favorite = BookmarkSwatch(Color(0xFFFFB547), Color(0xFF3F3522)),
         note = BookmarkSwatch(Color(0xFF4FC3D1), Color(0xFF1F3A3E)),
+        // The tafsir cards stay #252527 with the black page too, so the black theme takes these as they are.
+        highlightBenefit = BookmarkSwatch(Color(0xFFFFC93D), Color(0xFF423719)),
+        highlightReflection = BookmarkSwatch(Color(0xFF6CC04F), Color(0xFF233F27)),
+        highlightQuestion = BookmarkSwatch(Color(0xFF5CB8FF), Color(0xFF1E3A50)),
+        highlightReview = BookmarkSwatch(Color(0xFFFF86AA), Color(0xFF4C2534)),
         isDark = true,
     )
 
@@ -265,4 +284,13 @@ internal fun AyahColors.bookmark(color: BookmarkColor): BookmarkSwatch =
         BookmarkColor.BLUE -> bookmarkBlue
         BookmarkColor.ORANGE -> bookmarkOrange
         BookmarkColor.PURPLE -> bookmarkPurple
+    }
+
+/** The swatch of a highlight [color]: its background behind the text and its marker colour. */
+internal fun AyahColors.highlight(color: AnnotationColor): BookmarkSwatch =
+    when (color) {
+        AnnotationColor.Benefit -> highlightBenefit
+        AnnotationColor.Reflection -> highlightReflection
+        AnnotationColor.Question -> highlightQuestion
+        AnnotationColor.Review -> highlightReview
     }

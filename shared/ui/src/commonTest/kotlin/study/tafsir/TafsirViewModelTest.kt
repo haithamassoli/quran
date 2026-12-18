@@ -74,13 +74,13 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             val parses = CountingDispatcher()
             val viewModel = viewModel(parseDispatcher = parses)
-            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+            assertEquals(studyDocument("mokhtasar", segmented = true), viewModel.loaded().document)
             assertEquals(1, parses.count)
 
             viewModel.select(TafsirSectionKey.Book(2))
-            assertEquals(studyDocument("moyassar"), viewModel.loaded().document)
+            assertEquals(studyDocument("moyassar", segmented = true), viewModel.loaded().document)
             viewModel.select(TafsirSectionKey.Book(1))
-            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+            assertEquals(studyDocument("mokhtasar", segmented = true), viewModel.loaded().document)
             // A book without an entry for the ayah has nothing to parse.
             viewModel.select(TafsirSectionKey.Book(3))
             assertEquals(null, viewModel.loaded().document)
@@ -97,7 +97,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
 
             testScheduler.advanceUntilIdle()
 
-            assertEquals(studyDocument("mokhtasar"), viewModel.loaded().document)
+            assertEquals(studyDocument("mokhtasar", segmented = true), viewModel.loaded().document)
         }
 
     @Test
@@ -109,7 +109,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             testScheduler.advanceUntilIdle()
 
             assertEquals(TafsirSectionKey.Irab, viewModel.loaded().selected)
-            assertEquals(studyDocument("irab text"), viewModel.loaded().document)
+            assertEquals(studyDocument("irab text", segmented = true), viewModel.loaded().document)
         }
 
     @Test

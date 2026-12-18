@@ -222,6 +222,62 @@ class MigrationTest {
             }
         }
 
+    @Test
+    fun version6KeepsEveryMarkAndStartsWithoutAnnotations() =
+        runTest {
+            writeDatabase(version = 6, identityHash = "1c6ba672ff563c67fea241b3e47c2466") {
+                execSQL(
+                    "CREATE TABLE bookmarks (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT, " +
+                        "color TEXT NOT NULL, surah INTEGER, ayah INTEGER, placed_at INTEGER, source TEXT)",
+                )
+                execSQL(
+                    "CREATE TABLE reading_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "start_page INTEGER NOT NULL, page INTEGER NOT NULL, updated_at INTEGER NOT NULL)",
+                )
+                execSQL(
+                    "CREATE TABLE saved_ayahs (surah INTEGER NOT NULL, ayah INTEGER NOT NULL, " +
+                        "isNote INTEGER NOT NULL, page INTEGER NOT NULL, updatedAt INTEGER NOT NULL, " +
+                        "note TEXT, source TEXT NOT NULL DEFAULT '', PRIMARY KEY(surah, ayah, source, isNote))",
+                )
+                execSQL("INSERT INTO bookmarks VALUES (1, NULL, 'red', 2, 67, 1000, 'saadi')")
+                execSQL("INSERT INTO saved_ayahs VALUES (2, 67, 1, 10, 2000, 'عند السعدي', 'saadi')")
+            }
+            withDatabase { database ->
+                val note = SavedAyahEntity(2, 67, true, 10, 2000, "عند السعدي", "saadi")
+                assertEquals(listOf(note), database.savedAyahDao().observeAll(true).first())
+                assertEquals(
+                    "saadi",
+                    database
+                        .bookmarkDao()
+                        .observeAll()
+                        .first()[0]
+                        .source,
+                )
+                val annotations = database.tafsirAnnotationDao()
+                assertEquals(emptyList(), annotations.observeAll().first())
+                val highlight =
+                    TafsirAnnotationEntity(
+                        "a",
+                        2,
+                        67,
+                        10,
+                        "saadi",
+                        3,
+                        1,
+                        "أي: ننزهك.",
+                        "أي:ننزهك.",
+                        "",
+                        "",
+                        "benefit",
+                        null,
+                        5,
+                        5,
+                    )
+                annotations.save(highlight)
+                assertEquals(listOf(highlight), annotations.observePage(10).first())
+            }
+        }
+
     /** Opens [file] with Room, which validates the migrated tables against the current schema. */
     private suspend fun withRepository(block: suspend (RoomBookmarkRepository) -> Unit) =
         withDatabase { block(RoomBookmarkRepository(it.bookmarkDao())) }

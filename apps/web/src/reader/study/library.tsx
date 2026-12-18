@@ -3,14 +3,15 @@ import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { AnnotationLayer } from "../annotations/layer";
+import { setAnnotationState } from "../annotations/selection";
 import { ChoiceGroup } from "../choice-group";
-import { readData } from "../data";
 import type { useLibrary } from "../navigation/library";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import { type BookText, loadBook } from "./books";
 import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
-import { readInstalled } from "./downloads";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { present } from "./text";
 import { revealRow, TextPage } from "./text-page";
@@ -32,11 +33,6 @@ export function Retry({ onRetry }: { onRetry: () => void }) {
       </button>
     </div>
   );
-}
-
-type BookText = Record<number, string>;
-function loadBook(id: number, page: ReaderPage, signal: AbortSignal) {
-  return id > 6 ? readInstalled(id, page) : readData<BookText>(`tafsir/${id}/${page.page}`, signal);
 }
 
 // Key this component by page and sources. A late response must never display
@@ -99,6 +95,7 @@ export function Library({
   library,
   catalog,
   initialBook,
+  reveal,
   chosen: kept,
   onChoose,
 }: {
@@ -111,6 +108,8 @@ export function Library({
   library?: ReturnType<typeof useLibrary>;
   catalog?: Catalog;
   initialBook?: number;
+  /** The annotation on [initialBook] to scroll to and flash once its text is drawn: a row of «التظليلات». */
+  reveal?: string;
   /** The book chosen, kept by the caller: the word panel's «التفسير» remembers it for the session. */
   chosen?: number;
   onChoose?: (book: number) => void;
@@ -123,6 +122,14 @@ export function Library({
     setOwn(book);
     onChoose?.(book);
   };
+  // Once, when the sheet opens: choosing another book and back does not flash the passage again.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the sheet's first book and ayah are the ones asked for.
+  useEffect(() => {
+    if (reveal && initialBook !== undefined)
+      setAnnotationState({
+        reveal: { id: reveal, surface: "sheet", key: ayah.key, book: initialBook },
+      });
+  }, []);
   const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
@@ -141,7 +148,9 @@ export function Library({
   if (book === undefined) return <p>{t("unavailable")}</p>;
   const name = choices.find((item) => item.book === book)?.name ?? "";
   const author = catalog?.books.find((item) => item.book === book)?.author;
-  return (
+  // The study sheet's tafsirs take the reader's highlights and notes; the word panel's do not.
+  const annotated = library && catalog;
+  const content = (
     <>
       {!mukhtasar && (
         <div className="mb-4 flex min-w-0 items-center gap-2">
@@ -197,7 +206,20 @@ export function Library({
                   catalog={catalog}
                 />
               )}
-              <Commentary text={text} />
+              <Commentary
+                text={text}
+                entry={
+                  annotated
+                    ? {
+                        key: ayah.key,
+                        book,
+                        page: ayah.page,
+                        name,
+                        reference: ayahReference(catalog, ayah),
+                      }
+                    : undefined
+                }
+              />
             </>
           ) : (
             <p className="text-muted-foreground">{t("missing")}</p>
@@ -206,6 +228,7 @@ export function Library({
       </BookContent>
     </>
   );
+  return annotated ? <AnnotationLayer surface="sheet">{content}</AnnotationLayer> : content;
 }
 
 /**
@@ -317,7 +340,20 @@ export function TafsirPage({
                           {books[i]?.name}
                         </h3>
                       )}
-                      <Commentary text={text} />
+                      <Commentary
+                        text={text}
+                        entry={
+                          library && books[i]
+                            ? {
+                                key: ayah.key,
+                                book: books[i].book,
+                                page: ayah.page,
+                                name: books[i].name,
+                                reference,
+                              }
+                            : undefined
+                        }
+                      />
                     </section>
                   ),
               )}
@@ -328,7 +364,7 @@ export function TafsirPage({
       </div>
     );
   }
-  return (
+  const view = (
     <TextPage mode="tafsir" {...props}>
       {(target) => (
         <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
@@ -336,5 +372,12 @@ export function TafsirPage({
         </BookContent>
       )}
     </TextPage>
+  );
+  return library ? (
+    <AnnotationLayer surface="page" scope={page.page}>
+      {view}
+    </AnnotationLayer>
+  ) : (
+    view
   );
 }

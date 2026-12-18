@@ -49,15 +49,15 @@ internal data class TafsirPageAyah(
 )
 
 /**
- * The text of [source] for one ayah. It is parsed and cut into chunks ([document]) as it is made, which
- * [TafsirReadingViewModel.loadPage] does off the main thread; equality goes by the text alone.
+ * The text of [source] for one ayah. It is parsed, cut into chunks and its segments placed in them ([document]) as it
+ * is made, which [TafsirReadingViewModel.loadPage] does off the main thread; equality goes by the text alone.
  */
 @Immutable
 internal data class TafsirText(
     val source: TafsirSource,
     val text: String,
 ) {
-    val document: StudyDocument = studyDocument(text)
+    val document: StudyDocument = studyDocument(text, segmented = true)
 }
 
 /**

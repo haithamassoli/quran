@@ -46,7 +46,9 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.annotations_title
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
+import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
 import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.resources.ic_star
@@ -67,10 +69,11 @@ internal enum class IndexTab(
     BOOKMARKS(Res.string.index_tab_bookmarks, Res.drawable.ic_bookmark),
     FAVORITES(Res.string.saved_favorites, Res.drawable.ic_star),
     NOTES(Res.string.saved_notes, Res.drawable.ic_note),
+    ANNOTATIONS(Res.string.annotations_title, Res.drawable.ic_highlighter),
 }
 
 /**
- * The four destinations of the drawer as tabs at its top, under the status bar, on a phone held upright: the reader
+ * The five destinations of the drawer as tabs at its top, under the status bar, on a phone held upright: the reader
  * opens the drawer from the top bar, so the eye is already there, and the bottom of the drawer stays for the list.
  * Every tab keeps its label, even in a narrow drawer. Wide and short windows get [IndexTabRail] instead.
  */
@@ -88,20 +91,27 @@ internal fun IndexTabs(
         contentColor = scheme.primary,
     ) {
         IndexTab.entries.forEach { tab ->
+            // Laid out here rather than by Tab's text and icon slots, which keep 16 dp of padding on each side of the
+            // label: five tabs leave too little of a phone's drawer for «الملاحظات» even at the smallest size.
             Tab(
                 selected = tab == selected,
                 onClick = { onSelect(tab) },
-                text = { TabLabel(stringResource(tab.label)) },
-                icon = { Icon(painterResource(tab.icon), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                modifier = Modifier.height(TabHeight),
                 selectedContentColor = scheme.primary,
                 unselectedContentColor = scheme.onSurfaceVariant,
-            )
+            ) {
+                Icon(painterResource(tab.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.height(2.dp))
+                ProvideTextStyle(MaterialTheme.typography.titleSmall) {
+                    Box(Modifier.padding(horizontal = TabLabelPadding)) { TabLabel(stringResource(tab.label)) }
+                }
+            }
         }
     }
 }
 
 /**
- * The four destinations as a rail at the drawer's right edge, which is the screen's: on a wide or a short window
+ * The five destinations as a rail at the drawer's right edge, which is the screen's: on a wide or a short window
  * ([WindowShape.sideBars]) the thumb holding that edge reaches it, and the lists keep the whole height. Each item has
  * its icon over its label and the selected one is filled in the tab row's selection colour. The rail is centred in
  * the height it is given and scrolls when large text makes it taller; [IndexDrawerContent] keeps it off a horizontal
@@ -190,7 +200,7 @@ internal fun railSides(shape: WindowShape): WindowInsetsSides =
     }
 
 /**
- * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» is wider than a quarter of the drawer in
+ * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» is wider than a fifth of the drawer in
  * the iOS font. `BasicText` does not read the theme, so it takes the tab's style, colour and the content direction
  * (docs/rtl.md, rule 7).
  */
@@ -211,6 +221,10 @@ private fun TabLabel(text: String) {
 }
 
 private val MinLabelSize = 11.sp
+
+/** Material's height for a tab with an icon and a label, which its text and icon slots would give it. */
+private val TabHeight = 72.dp
+private val TabLabelPadding = 4.dp
 
 /** Wider than Material's 64 dp minimum: «الملاحظات» keeps a readable size under its icon. */
 private val RailItemWidth = 72.dp

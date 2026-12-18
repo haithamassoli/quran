@@ -1,4 +1,4 @@
-import type { Catalog, ReaderPage } from "../types";
+import type { Ayah, Catalog } from "../types";
 import type { extraBooks } from "./catalog";
 import { type Chapter, parseChapter } from "./wahy";
 
@@ -51,14 +51,18 @@ export async function installedBooks() {
   return keys.map(Number);
 }
 
-export async function readInstalled(book: number, page: ReaderPage) {
+/** A downloaded book's passages for [ayahs], by ayah key; it fails when a chapter is not on this device. */
+export async function readInstalled(
+  book: number,
+  { ayahs }: { ayahs: Pick<Ayah, "surah" | "ayah" | "key">[] },
+) {
   return transaction([chapters], "readonly", async (tx) => {
     const output: Record<number, string> = {};
     await Promise.all(
-      [...new Set(page.ayahs.map((ayah) => ayah.surah))].map(async (surah) => {
+      [...new Set(ayahs.map((ayah) => ayah.surah))].map(async (surah) => {
         const data: Chapter | undefined = await result(tx.objectStore(chapters).get([book, surah]));
         if (!data) throw new Error("Missing chapter");
-        for (const ayah of page.ayahs) {
+        for (const ayah of ayahs) {
           const passage = data.verses[ayah.ayah];
           if (ayah.surah === surah && passage !== undefined)
             output[ayah.key] = data.passages[passage] ?? "";

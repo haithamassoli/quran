@@ -79,7 +79,9 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
             ReaderScreen(
                 initialPage = route.page,
                 onOpenSettings = { backStack.add(SettingsRoute) },
-                onOpenTafsir = { key, source -> backStack.add(TafsirRoute(key.surah, key.ayah, source)) },
+                onOpenTafsir = { key, source, annotation ->
+                    backStack.add(TafsirRoute(key.surah, key.ayah, source, annotation))
+                },
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute) },
             )
@@ -90,6 +92,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onBack = { backStack.pop() },
                 onOpenManager = { backStack.add(TafsirManagerRoute) },
                 source = route.source,
+                annotation = route.annotation,
             )
         }
         entry<TafsirPickerRoute> {

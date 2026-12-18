@@ -77,9 +77,27 @@ internal val MIGRATION_5_6 =
         connection.execSQL("ALTER TABLE `bookmarks` ADD COLUMN `source` TEXT")
     }
 
+/** Version 7 adds the reader's highlights and notes on passages of a tafsir, in a table of their own. */
+internal val MIGRATION_6_7 =
+    Migration(6, 7) { connection ->
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `tafsir_annotations` (`id` TEXT NOT NULL, `surah` INTEGER NOT NULL, " +
+                "`ayah` INTEGER NOT NULL, `page` INTEGER NOT NULL, `source` TEXT NOT NULL, " +
+                "`segment` INTEGER NOT NULL, `segmentCount` INTEGER NOT NULL, `quote` TEXT NOT NULL, " +
+                "`quoteKey` TEXT NOT NULL, `beforeKey` TEXT NOT NULL, `afterKey` TEXT NOT NULL, `color` TEXT, " +
+                "`note` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_tafsir_annotations_page` ON `tafsir_annotations` (`page`)",
+        )
+        connection.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_tafsir_annotations_updatedAt` ON `tafsir_annotations` (`updatedAt`)",
+        )
+    }
+
 /** Every migration, oldest first; [buildAyWaBayanDatabase] registers them all. */
 internal val QURAN_DATABASE_MIGRATIONS =
-    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
 /** Gives a new database the bookmarks the Ayah app starts with: red, yellow, green and blue, unplaced. */
 internal object DefaultBookmarksCallback : RoomDatabase.Callback() {

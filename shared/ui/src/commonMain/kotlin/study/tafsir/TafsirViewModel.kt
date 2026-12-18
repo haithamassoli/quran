@@ -199,7 +199,7 @@ internal class TafsirViewModel(
         if (text == null || loaded.document != null || !parsing.add(key)) return
         viewModelScope.launch {
             try {
-                documents[key] = Parsed(text, withContext(parseDispatcher) { studyDocument(text) })
+                documents[key] = Parsed(text, withContext(parseDispatcher) { studyDocument(text, segmented = true) })
             } finally {
                 parsing.remove(key)
             }
