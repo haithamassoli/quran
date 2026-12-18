@@ -82,6 +82,7 @@ export function HighlightList({ catalog, goTo, openTafsir }: NavigationProps) {
             <Row
               key={row.id}
               row={row}
+              entry={store.entry(row.key, row.book)}
               root={list}
               name={bookName(row.book)}
               place={reference(catalog, row.key)}
@@ -101,14 +102,22 @@ export function HighlightList({ catalog, goTo, openTafsir }: NavigationProps) {
   );
 }
 
-/** Whether [row] is found in its tafsir, asked once the row is in sight of [root]. */
-function useStatus(row: Annotation, root: React.RefObject<HTMLDivElement | null>) {
+/**
+ * Whether [row] is drawn in its tafsir among the annotations of its [entry], asked once the row is in sight of
+ * [root], and again when one of them changes.
+ */
+function useStatus(
+  row: Annotation,
+  entry: readonly Annotation[],
+  root: React.RefObject<HTMLDivElement | null>,
+) {
   const element = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<Status | undefined>(() => knownStatus(row));
+  const [status, setStatus] = useState<Status | undefined>(() => knownStatus(row, entry));
   useEffect(() => {
     const node = element.current;
-    if (!node || knownStatus(row)) {
-      setStatus(knownStatus(row));
+    const known = knownStatus(row, entry);
+    if (!node || known) {
+      setStatus(known);
       return;
     }
     let live = true;
@@ -116,7 +125,7 @@ function useStatus(row: Annotation, root: React.RefObject<HTMLDivElement | null>
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         observer.disconnect();
-        void annotationStatus(row).then((found) => {
+        void annotationStatus(row, entry).then((found) => {
           if (live) setStatus(found);
         });
       },
@@ -127,12 +136,13 @@ function useStatus(row: Annotation, root: React.RefObject<HTMLDivElement | null>
       live = false;
       observer.disconnect();
     };
-  }, [row, root]);
+  }, [row, entry, root]);
   return { element, status };
 }
 
 function Row({
   row,
+  entry,
   root,
   name,
   place,
@@ -140,6 +150,7 @@ function Row({
   onDelete,
 }: {
   row: Annotation;
+  entry: readonly Annotation[];
   root: React.RefObject<HTMLDivElement | null>;
   name: string;
   place: string;
@@ -147,7 +158,7 @@ function Row({
   onDelete: () => void;
 }) {
   const t = useTranslations("Annotations");
-  const { element, status } = useStatus(row, root);
+  const { element, status } = useStatus(row, entry, root);
   const changed = status === "changed";
   return (
     <div ref={element} className="annotation-row" data-color={row.color ?? undefined}>
