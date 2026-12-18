@@ -49,9 +49,11 @@ internal class StudyModuleTest : MainDispatcherTest() {
     @Test
     fun createsEveryViewModel() {
         val ayah = AyahKey(2, 67)
-        assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah) })
+        assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah, null) })
+        assertNotNull(koin.get<AyahActionsViewModel> { parametersOf(ayah, "saadi") })
         assertNotNull(koin.get<StudyPanelViewModel> { parametersOf(StudyFocus(WordRef(ayah, 1), page = 10)) })
-        assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah) })
+        assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah, null) })
+        assertNotNull(koin.get<TafsirViewModel> { parametersOf(ayah, "@irab") })
         assertNotNull(koin.get<TafsirPickerViewModel>())
         assertNotNull(koin.get<TafsirReadingViewModel>())
     }

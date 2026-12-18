@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -48,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.bookmark_time_am
 import com.haithamassoli.aywabayan.ui.resources.bookmark_time_pm
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
+import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.DrawableResource
@@ -92,7 +94,8 @@ internal fun BookmarkSlot.fullTitle(): String = name ?: stringResource(color.ful
 
 /**
  * A row of Ayah's bookmark cards: the bookmark icon in the colour (filled when the colour marks an ayah,
- * outlined when not), the [title], and for a placed bookmark the subtitle «٣:١٧ م   البقرة: ٦٦ - الصفحة ١٠».
+ * outlined when not), the [title], and for a placed bookmark the subtitle «٣:١٧ م   البقرة: ٦٦ - الصفحة ١٠», and the
+ * name of the tafsir under it when the bookmark marks one.
  *
  * @param onClick `null` makes the row inert (an empty colour in the drawer, which has nowhere to go).
  * @param leading drawn before the icon, e.g. the delete control while the list is edited.
@@ -188,9 +191,23 @@ private fun BookmarkSubtitle(placed: PlacedBookmark) {
         } else {
             stringResource(Res.string.bookmark_location, reference, placed.page.toArabicIndicDigits())
         }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(text = time, fontSize = 13.sp, color = colors.text, maxLines = 1)
-        Text(text = location, fontSize = 13.sp, color = colors.secondaryText, maxLines = 1)
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(text = time, fontSize = 13.sp, color = colors.text, maxLines = 1)
+            Text(text = location, fontSize = 13.sp, color = colors.secondaryText, maxLines = 1)
+        }
+        // A bookmark on a tafsir names it, on a line of its own: a book's name can be long.
+        placed.source?.let { source ->
+            rememberTafsirTitles().of(source)?.let { title ->
+                Text(
+                    text = title,
+                    fontSize = 13.sp,
+                    color = colors.tint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 

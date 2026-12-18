@@ -16,10 +16,12 @@ internal data class ReaderRoute(
     val page: Int? = null,
 ) : Route
 
+/** The tafsir screen of an ayah, on the tafsir [source] of a saved mark ([com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource.id]). */
 @Serializable
 internal data class TafsirRoute(
     val surah: Int,
     val ayah: Int,
+    val source: String? = null,
 ) : Route
 
 @Serializable

@@ -30,11 +30,16 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.PinchTip
+import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.study_copied_ayah
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copied
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsContent
 import com.haithamassoli.aywabayan.ui.study.actions.AyahActionsViewModel
+import com.haithamassoli.aywabayan.ui.study.actions.TafsirActionsContent
 import com.haithamassoli.aywabayan.ui.study.panel.PlaybackState
 import com.haithamassoli.aywabayan.ui.study.panel.StudyFocus
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelContent
@@ -53,7 +58,10 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingPager
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.ayahCopyText
+import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirCopyText
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirModeTitle
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
@@ -77,9 +85,11 @@ fun AyahActionsSheet(
     onListen: ((AyahKey) -> Unit)? = null,
 ) {
     val owner = rememberSheetViewModelStoreOwner(ayah)
-    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah) }
+    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, null) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val shareText = rememberTextSharer()
+    val copy = rememberCopier()
+    val copied = stringResource(Res.string.study_copied_ayah)
     var sharing by rememberSaveable(ayah) { mutableStateOf(false) }
     StudySheet(onDismiss = onDismiss) {
         if (sharing) {
@@ -91,6 +101,11 @@ fun AyahActionsSheet(
             onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
             onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
             onShare = { sharing = true },
+            onCopy = {
+                state.ayahText?.let { copy(ayahCopyText(ayah, it), copied) }
+                // The message shows over the page, which the sheet would hide.
+                onDismiss()
+            },
             onListen =
                 onListen?.let { listen ->
                     {
@@ -101,6 +116,41 @@ fun AyahActionsSheet(
             onOpenLibrary = {
                 onDismiss()
                 onOpenTafsir(ayah)
+            },
+        )
+    }
+}
+
+/**
+ * Modal bottom sheet of the actions of one tafsir of [ayah] ([source], named [title]): a bookmark placed on it, its
+ * own star and note, and «نسخ النص», which copies [text] with the ayah and the tafsir's name and closes the sheet.
+ * Placing a bookmark closes it too. With [allBookmarksFirst] it opens on the list of every bookmark.
+ */
+@Composable
+internal fun TafsirActionsSheet(
+    ayah: AyahKey,
+    source: String,
+    title: String,
+    text: String,
+    onDismiss: () -> Unit,
+    allBookmarksFirst: Boolean = false,
+) {
+    val owner = rememberSheetViewModelStoreOwner(ayah to source)
+    val viewModel = koinViewModel<AyahActionsViewModel>(viewModelStoreOwner = owner) { parametersOf(ayah, source) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val copy = rememberCopier()
+    val copied = stringResource(Res.string.tafsir_mark_copied)
+    StudySheet(onDismiss = onDismiss) {
+        TafsirActionsContent(
+            state = state,
+            source = source,
+            title = title,
+            allBookmarksFirst = allBookmarksFirst,
+            onToggleBookmark = { id -> viewModel.toggleBookmark(id, onDone = onDismiss) },
+            onCreateBookmark = { name, color -> viewModel.createBookmark(name, color, onDone = onDismiss) },
+            onCopy = {
+                copy(tafsirCopyText(ayah, state.ayahText, title, text), copied)
+                onDismiss()
             },
         )
     }
@@ -142,9 +192,11 @@ fun TafsirScreen(
     onBack: () -> Unit,
     onOpenManager: () -> Unit,
     modifier: Modifier = Modifier,
+    source: String? = null,
 ) {
     // The navigation entry owns this view model; the key keeps two tafsir entries on the stack apart.
-    val viewModel = koinViewModel<TafsirViewModel>(key = "tafsir:$ayah") { parametersOf(ayah) }
+    val viewModel =
+        koinViewModel<TafsirViewModel>(key = "tafsir:$ayah:${source.orEmpty()}") { parametersOf(ayah, source) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     TafsirContent(
         ayah = ayah,
@@ -286,9 +338,10 @@ val studyModule: Module =
     module {
         single { StudySession() }
         factory<WordAudioPlayer> { createWordAudioPlayer() }
-        viewModel { (ayah: AyahKey) ->
+        viewModel { (ayah: AyahKey, source: String?) ->
             AyahActionsViewModel(
                 ayah = ayah,
+                source = source,
                 studyRepository = get(),
                 mushafRepository = get(),
                 bookmarkRepository = get(),
@@ -316,9 +369,10 @@ val studyModule: Module =
                 logger = get(),
             )
         }
-        viewModel { (ayah: AyahKey) ->
+        viewModel { (ayah: AyahKey, source: String?) ->
             TafsirViewModel(
                 ayah = ayah,
+                requested = source,
                 studyRepository = get(),
                 downloadedTafsirRepository = get(),
                 session = get(),

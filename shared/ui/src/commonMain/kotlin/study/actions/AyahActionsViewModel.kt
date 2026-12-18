@@ -30,19 +30,23 @@ internal data class AyahActionsUiState(
     val ayah: AyahKey,
     /** Every bookmark (الفواصل) and the ayah it marks; `null` while they load. */
     val bookmarks: List<BookmarkSlot>? = null,
-    /** The first tafsir of the ayah (المختصر), previewed under the library row. */
+    /** The first tafsir of the ayah (المختصر), previewed under the library row; never for a tafsir's actions. */
     val tafsirPreview: TafsirEntry? = null,
+    /** The Uthmani text of the ayah, for «نسخ الآية»; `null` until read, or when it cannot be read. */
+    val ayahText: String? = null,
 )
 
 /**
- * State of [AyahActionsSheet] for one [ayah].
+ * State of [AyahActionsSheet] for one [ayah], or of the actions of one of its tafsirs ([source], a
+ * [com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource.id]).
  *
- * The sheet's bookmark card places the bookmarks (الفواصل) of [BookmarkRepository]: each marks one ayah, which
- * the index drawer lists under «الفواصل» and the page highlights in the bookmark's colour.
+ * The sheet's bookmark card places the bookmarks (الفواصل) of [BookmarkRepository]: each marks one ayah, or a
+ * tafsir of one, which the index drawer lists under «الفواصل» and the page highlights in the bookmark's colour.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class AyahActionsViewModel(
     private val ayah: AyahKey,
+    private val source: String?,
     private val studyRepository: StudyRepository,
     private val mushafRepository: MushafRepository,
     private val bookmarkRepository: BookmarkRepository,
@@ -63,13 +67,20 @@ internal class AyahActionsViewModel(
 
     init {
         viewModelScope.launch {
-            val tafsirs = log.loadOrNull("tafsir of $ayah") { studyRepository.tafsirs(ayah) }
-            loaded.update { it.copy(tafsirPreview = tafsirs?.firstOrNull()) }
+            val text = log.loadOrNull("text of $ayah") { studyRepository.ayahTexts(ayah.surah, ayah.ayah..ayah.ayah) }
+            loaded.update { it.copy(ayahText = text?.firstOrNull()?.uthmani) }
+        }
+        if (source == null) {
+            viewModelScope.launch {
+                val tafsirs = log.loadOrNull("tafsir of $ayah") { studyRepository.tafsirs(ayah) }
+                loaded.update { it.copy(tafsirPreview = tafsirs?.firstOrNull()) }
+            }
         }
     }
 
     /**
-     * Places the bookmark [id] on this ayah, or takes it off when it marks this ayah already, then calls [onDone].
+     * Places the bookmark [id] on this ayah or tafsir, or takes it off when it marks it already, then calls [onDone].
+     * A bookmark on the ayah moves to its tafsir, and the other way round.
      * The sheet closes in [onDone], which clears this view model: it must not be called before the write is done,
      * or closing the sheet would cancel it.
      */
@@ -77,18 +88,18 @@ internal class AyahActionsViewModel(
         id: Long,
         onDone: () -> Unit,
     ) {
-        val current =
+        val here =
             state.value.bookmarks
                 ?.firstOrNull { it.id == id }
                 ?.placed
-                ?.key
+                ?.marks(ayah, source) == true
         write("change bookmark $id", onDone) {
-            if (current == ayah) {
+            if (here) {
                 bookmarkRepository.unplace(id)
-                log.d { "Took bookmark $id off $ayah" }
+                log.d { "Took bookmark $id off $ayah ${source.orEmpty()}" }
             } else {
-                bookmarkRepository.place(id, ayah)
-                log.d { "Placed bookmark $id on $ayah" }
+                bookmarkRepository.place(id, ayah, source)
+                log.d { "Placed bookmark $id on $ayah ${source.orEmpty()}" }
             }
         }
     }
@@ -101,8 +112,8 @@ internal class AyahActionsViewModel(
     ) {
         write("create a bookmark", onDone) {
             val id = bookmarkRepository.create(name, color)
-            bookmarkRepository.place(id, ayah)
-            log.d { "Created bookmark $id on $ayah" }
+            bookmarkRepository.place(id, ayah, source)
+            log.d { "Created bookmark $id on $ayah ${source.orEmpty()}" }
         }
     }
 

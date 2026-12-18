@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.actions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -43,17 +44,22 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.bookmark_new
 import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_copy
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_study_library
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.listening_from_here
+import com.haithamassoli.aywabayan.ui.resources.study_copy_ayah
 import com.haithamassoli.aywabayan.ui.resources.study_library
 import com.haithamassoli.aywabayan.ui.resources.study_library_subtitle
 import com.haithamassoli.aywabayan.ui.resources.study_share
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_copy
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
 import com.haithamassoli.aywabayan.ui.saved.SavedActions
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
 import com.haithamassoli.aywabayan.ui.study.rememberStudyText
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,16 +78,22 @@ internal fun AyahActionsContent(
     onToggleBookmark: (id: Long) -> Unit,
     onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
     onShare: () -> Unit,
+    onCopy: () -> Unit,
     onListen: (() -> Unit)?,
     onOpenLibrary: () -> Unit,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
     var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
     AyahActionsHeader(
-        state = state,
+        title = state.ayah.arabicReference(),
         onBack = if (allBookmarks) ({ allBookmarks = false }) else null,
-        onShare = onShare,
-    )
+    ) {
+        // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
+        if (state.ayahText != null) {
+            HeaderAction(Res.drawable.ic_copy, stringResource(Res.string.study_copy_ayah), onCopy)
+        }
+        HeaderAction(Res.drawable.ic_study_share, stringResource(Res.string.study_share), onShare)
+    }
     Column(
         modifier =
             Modifier
@@ -128,6 +140,67 @@ internal fun AyahActionsContent(
     }
 }
 
+/**
+ * The actions of one tafsir of an ayah (or of its i'rab or occasions of revelation): the same bookmark card as the
+ * ayah's sheet, placing the bookmark on the tafsir ([onToggleBookmark]), its own star and note ([SavedActions]), and
+ * «نسخ النص» ([onCopy]). [title] names the tafsir in the header, after which the ayah is named. With
+ * [allBookmarksFirst] (the bookmark button of the tafsir screen) the sheet opens on the list of every bookmark.
+ */
+@Composable
+internal fun TafsirActionsContent(
+    state: AyahActionsUiState,
+    source: String,
+    title: String,
+    allBookmarksFirst: Boolean,
+    onToggleBookmark: (id: Long) -> Unit,
+    onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
+    onCopy: () -> Unit,
+) {
+    var allBookmarks by rememberSaveable(state.ayah, source) { mutableStateOf(allBookmarksFirst) }
+    var creating by rememberSaveable(state.ayah, source) { mutableStateOf(false) }
+    AyahActionsHeader(
+        title = stringResource(Res.string.tafsir_mark_heading, title, state.ayah.arabicReference()),
+        onBack = if (allBookmarks && !allBookmarksFirst) ({ allBookmarks = false }) else null,
+    ) {}
+    Column(
+        modifier =
+            Modifier
+                .fadesInOn(allBookmarks)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 16.dp)
+                .navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val bookmarks = state.bookmarks
+        if (allBookmarks && bookmarks != null) {
+            GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
+            if (creating) {
+                BookmarkDialog(
+                    slot = null,
+                    newColor = bookmarks.unusedColor(),
+                    onSave = { name, color ->
+                        creating = false
+                        onCreateBookmark(name, color)
+                    },
+                    onDismiss = { creating = false },
+                )
+            }
+        } else if (!allBookmarks) {
+            if (bookmarks != null) {
+                GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
+            }
+            SavedActions(state.ayah, source, title)
+            GroupedCard {
+                CardRow(
+                    icon = painterResource(Res.drawable.ic_copy),
+                    title = stringResource(Res.string.tafsir_mark_copy),
+                    onClick = onCopy,
+                )
+            }
+        }
+    }
+}
+
 /** Every bookmark, and «فاصل جديد…» after them. */
 @Composable
 private fun AllBookmarkRows(
@@ -159,34 +232,36 @@ private fun QuickBookmarkRows(
 
 @Composable
 private fun AyahActionsHeader(
-    state: AyahActionsUiState,
+    title: String,
     onBack: (() -> Unit)?,
-    onShare: () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
 ) {
     val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
         title = {
             if (onBack != null) BackButton(onClick = onBack, tint = tint)
             Text(
-                text = state.ayah.arabicReference(),
+                text = title,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = AyWaBayanThemeTokens.colors.text,
+                modifier = Modifier.weight(1f, fill = false),
             )
         },
-        actions = {
-            IconButton(
-                onClick = onShare,
-                shapes = IconButtonDefaults.shapes(),
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_study_share),
-                    contentDescription = stringResource(Res.string.study_share),
-                    tint = tint,
-                )
-            }
-        },
+        actions = actions,
     )
+}
+
+/** An icon button of the sheet's header, in the tint. */
+@Composable
+private fun HeaderAction(
+    icon: DrawableResource,
+    label: String,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+        Icon(painter = painterResource(icon), contentDescription = label, tint = AyWaBayanThemeTokens.colors.tint)
+    }
 }
 
 /** «المكتبة» and, below it, the first lines of المختصر as a teaser for the tafsir screen. */

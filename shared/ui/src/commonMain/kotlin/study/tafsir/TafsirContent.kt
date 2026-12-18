@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,9 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +54,8 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_missing
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_unavailable
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_download
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_not_installed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
 import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
@@ -121,7 +127,13 @@ internal fun TafsirContent(
             }
 
             is TafsirUiState.Loaded -> {
-                TafsirBody(ayah, state, onSelect, padding) { IssuesCard(state.issues, onRetry, onOpenManager) }
+                val titles = rememberTafsirTitles()
+                TafsirBody(ayah, state, onSelect, padding) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        state.missingSource?.let { MissingSourceCard(titles.of(it) ?: it, onOpenManager) }
+                        if (state.issues.isNotEmpty()) IssuesCard(state.issues, onRetry, onOpenManager)
+                    }
+                }
             }
         }
     }
@@ -143,6 +155,10 @@ private fun TafsirBody(
     val parsing = section.text != null && state.document == null
     val author = (section as? TafsirSection.Book)?.book?.authorArabic
     val styles = rememberStudyTextStyles()
+    val sectionTitle = section.title()
+    // Only a text can be marked or copied: a book without an entry for the ayah has nothing to keep.
+    val target =
+        section.text?.let { text -> TafsirTarget(ayah, section.sourceId, sectionTitle, text, state.ayahText) }
     LazyColumn(
         // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
         modifier = Modifier.padding(top = padding.calculateTopPadding()),
@@ -155,23 +171,24 @@ private fun TafsirBody(
                 AyahCard(text, ayah, Modifier.padding(top = 16.dp, bottom = 16.dp))
             }
         }
-        if (state.issues.isNotEmpty()) {
+        if (state.issues.isNotEmpty() || state.missingSource != null) {
             item(key = "issues", contentType = "issues") { Box(Modifier.padding(bottom = 16.dp)) { issues() } }
         }
         stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
         // The selected text's card, cut into one item per part so a long tafsir is laid out a part at a time.
         val selected = state.selected.toString()
-        if (author != null) {
+        val headed = author != null || target != null
+        if (headed) {
             item(key = "$selected:author", contentType = "author") {
                 // Never the last slice: the text, its spinner or the missing-text notice always follows it.
                 SectionSlice(first = true, last = false) {
-                    Text(text = author, fontSize = 13.sp, color = colors.secondaryText)
+                    SectionHeader(author, target)
                 }
             }
         }
         if (parsing) {
             item(key = "$selected:parsing", contentType = "parsing") {
-                SectionSlice(first = author == null, last = true, gap = author != null) {
+                SectionSlice(first = !headed, last = true, gap = headed) {
                     LoadingIndicator(
                         color = colors.tint,
                         modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
@@ -180,7 +197,7 @@ private fun TafsirBody(
             }
         } else if (parts.isEmpty()) {
             item(key = "$selected:missing", contentType = "missing") {
-                SectionSlice(first = author == null, last = true, gap = author != null) {
+                SectionSlice(first = !headed, last = true, gap = headed) {
                     Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)
                 }
             }
@@ -190,9 +207,57 @@ private fun TafsirBody(
             key = { _, part -> "$selected:${part.key}" },
             contentType = { _, part -> part::class },
         ) { index, part ->
-            val first = author == null && index == 0
-            SectionSlice(first, last = index == parts.lastIndex, gap = author != null && index == 0) {
-                StudyCardPartText(part, styles)
+            val first = !headed && index == 0
+            SectionSlice(first, last = index == parts.lastIndex, gap = headed && index == 0) {
+                // Each part can be selected and copied on its own; the parts of one tafsir are separate items, and a
+                // selection cannot run across items of a lazy list. «نسخ النص» copies the whole of it.
+                SelectionContainer { StudyCardPartText(part, styles) }
+            }
+        }
+    }
+}
+
+/**
+ * The top of the selected section's card: the author's name, then the [target]'s marks and copy on the left, and the
+ * reader's note on it under them.
+ */
+@Composable
+private fun ColumnScope.SectionHeader(
+    author: String?,
+    target: TafsirTarget?,
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = author.orEmpty(),
+            fontSize = 13.sp,
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+            modifier = Modifier.weight(1f),
+        )
+        // Pulled out to the card's edge, so the icons line up with its text rather than with their touch targets.
+        if (target != null) TafsirMarkButtons(target, Modifier.offset(x = 12.dp))
+    }
+    if (target != null) TafsirNote(target, Modifier.padding(top = 8.dp))
+}
+
+/** A saved mark opened its tafsir, which is no longer on the device: the way to download it again. */
+@Composable
+private fun MissingSourceCard(
+    title: String,
+    onOpenManager: () -> Unit,
+) {
+    GroupedCard {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.tafsir_mark_not_installed, title),
+                fontSize = 14.sp,
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = onOpenManager) {
+                Text(stringResource(Res.string.tafsir_mark_download), color = AyWaBayanThemeTokens.colors.tint)
             }
         }
     }

@@ -161,7 +161,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun theRowsNameTheSourcesOnlyWhenSeveralAreChosenAndSayWhenAnAyahHasNone() {
+    fun everyCardIsHeadedByItsSourceWithTheTextsToCopyAndAnAyahWithoutOneSaysSo() {
         val first = AyahKey(3, 1)
         val page =
             TafsirPage(
@@ -177,7 +177,8 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         assertEquals(
             listOf(
                 TafsirRow.Ayah(page.ayahs[0]),
-                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = true, last = true),
+                TafsirRow.TafsirName(AyahKey(2, 286), mokhtasar, text = "m", ayahText = "text"),
+                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = false, last = true),
                 TafsirRow.SurahTitle(3),
                 TafsirRow.Ayah(page.ayahs[1]),
                 TafsirRow.NoText(first),
@@ -185,10 +186,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
             tafsirRows(page, listOf(mokhtasar)),
         )
         assertEquals(
-            listOf(
-                TafsirRow.TafsirName(AyahKey(2, 286), mokhtasar),
-                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = false, last = true),
-            ),
+            tafsirRows(page, listOf(mokhtasar)).subList(1, 3),
             tafsirRows(page, listOf(mokhtasar, saadi)).subList(1, 3),
         )
         assertEquals(TafsirRow.NoneChosen, tafsirRows(page, emptyList()).first())
@@ -201,10 +199,13 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         val page =
             TafsirPage(number = 30, ayahs = listOf(TafsirPageAyah(ayah, "text", listOf(TafsirText(saadi, long)))))
 
-        val parts = tafsirRows(page, listOf(saadi)).filterIsInstance<TafsirRow.TafsirPart>()
+        val rows = tafsirRows(page, listOf(saadi))
+        val parts = rows.filterIsInstance<TafsirRow.TafsirPart>()
 
+        // One header for the card, however many parts its text is cut into; it opens the card.
+        assertEquals(1, rows.count { it is TafsirRow.TafsirName })
         assertTrue(parts.size > 2, "parts: ${parts.size}")
-        assertEquals(listOf(true) + List(parts.size - 1) { false }, parts.map { it.first })
+        assertEquals(List(parts.size) { false }, parts.map { it.first })
         assertEquals(List(parts.size - 1) { false } + true, parts.map { it.last })
         assertIs<StudyCardPart.Footnote>(parts.last().part)
         assertEquals(parts.size, parts.map { it.key }.toSet().size)
@@ -227,8 +228,8 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         val rows = tafsirRows(page, listOf(saadi))
         val index = rows.indexOfFirst { it is TafsirRow.Ayah && it.ayah.key == next }
 
-        // The first ayah, then one row per chunk of its tafsir.
-        assertEquals(1 + TafsirText(saadi, long).document.chunks.size, index)
+        // The first ayah, its card's header, then one row per chunk of its tafsir.
+        assertEquals(2 + TafsirText(saadi, long).document.chunks.size, index)
     }
 
     @Test

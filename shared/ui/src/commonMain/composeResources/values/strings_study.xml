@@ -159,4 +159,18 @@
     <string name="study_tafsir_picker_move_down">نقل إلى الأسفل</string>
     <string name="study_tafsir_picker_section">من بيانات الآية</string>
     <string name="study_tafsir_picker_more">تحميل المزيد من التفاسير</string>
+
+    <!-- Marks and copying of a tafsir, the i'rab or the occasions of revelation of an ayah (TafsirMarks.kt). -->
+    <string name="tafsir_mark_heading">%1$s · %2$s</string>
+    <string name="tafsir_mark_actions">خيارات %1$s</string>
+    <string name="tafsir_mark_bookmark">وضع فاصل</string>
+    <string name="tafsir_mark_bookmarked">عليه %1$s</string>
+    <string name="tafsir_mark_note">ملاحظتك</string>
+    <string name="tafsir_mark_copy">نسخ النص</string>
+    <string name="tafsir_mark_copied">نُسخ النص</string>
+    <string name="tafsir_mark_not_installed">%1$s ليس على هذا الجهاز.</string>
+    <string name="tafsir_mark_download">تحميل</string>
+    <string name="study_copy_ayah">نسخ الآية</string>
+    <string name="study_copied_ayah">نُسخت الآية</string>
+    <string name="copy_failed">تعذّر النسخ. حاول مرة أخرى.</string>
 </resources>

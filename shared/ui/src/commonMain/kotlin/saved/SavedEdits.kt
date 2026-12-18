@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.resources.saved_save
 import com.haithamassoli.aywabayan.ui.resources.saved_star
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
+import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -56,11 +57,13 @@ internal class SavedEdits(
     var failed by mutableStateOf(false)
         private set
 
+    /** Saves the favorite ([note] `null`) or the note of the ayah [key], or of its tafsir [source]. */
     fun save(
         key: AyahKey,
         note: String?,
+        source: String? = null,
         done: () -> Unit = {},
-    ) = write(done) { repository.save(key, note) }
+    ) = write(done) { repository.save(key, note, source) }
 
     fun remove(
         entry: SavedAyah,
@@ -95,42 +98,84 @@ internal fun rememberSavedEdits(repository: SavedAyahRepository): SavedEdits {
     return remember(repository, scope) { SavedEdits(repository, scope) }
 }
 
+/**
+ * The favorite and the note of the ayah [key], or of its tafsir [source] (named [sourceTitle] in the note's dialog),
+ * as the rows of a card: the star and «إضافة ملاحظة» / «تعديل الملاحظة».
+ */
 @Composable
-internal fun SavedActions(key: AyahKey) {
-    val repository = koinInject<SavedAyahRepository>()
-    val edits = rememberSavedEdits(repository)
-    val entries by remember(key, repository) { repository.forAyah(key) }.collectAsStateWithLifecycle(null)
-    val loaded = entries ?: return
-    val star = loaded.firstOrNull { it.note == null }
-    val note = loaded.firstOrNull { it.note != null }
-    var editing by rememberSaveable(key) { mutableStateOf(false) }
+internal fun SavedActions(
+    key: AyahKey,
+    source: String? = null,
+    sourceTitle: String? = null,
+) {
+    val marks = rememberSavedMarks(key, source) ?: return
+    var editing by rememberSaveable(key, source) { mutableStateOf(false) }
     GroupedCard {
         CardRow(
             // Filled while the ayah is a favorite, like its marker on the page; outlined while the row would add it.
-            icon = painterResource(if (star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star),
-            title = stringResource(if (star == null) Res.string.saved_star else Res.string.saved_unstar),
-            onClick = { if (star == null) edits.save(key, null) else edits.remove(star) },
+            icon = painterResource(if (marks.star == null) Res.drawable.ic_star_outline else Res.drawable.ic_star),
+            title = stringResource(if (marks.star == null) Res.string.saved_star else Res.string.saved_unstar),
+            onClick = marks::toggleStar,
         )
         CardDivider()
         CardRow(
             icon = painterResource(Res.drawable.ic_note),
-            title = stringResource(if (note == null) Res.string.saved_add_note else Res.string.saved_edit_note),
+            title = stringResource(if (marks.note == null) Res.string.saved_add_note else Res.string.saved_edit_note),
             onClick = { editing = true },
         )
-        if (edits.failed && !editing) Text(stringResource(Res.string.saved_error))
+        if (marks.edits.failed && !editing) Text(stringResource(Res.string.saved_error))
     }
-    if (editing) NoteDialog(key, note, edits) { editing = false }
+    if (editing) NoteDialog(key, marks.note, marks.edits, source, sourceTitle) { editing = false }
 }
 
+/** The favorite and the note of an ayah or of one of its tafsirs, as they are now, and the edits that change them. */
+internal class SavedMarks(
+    val key: AyahKey,
+    val source: String?,
+    val star: SavedAyah?,
+    val note: SavedAyah?,
+    val edits: SavedEdits,
+) {
+    fun toggleStar() {
+        if (star == null) edits.save(key, null, source) else edits.remove(star)
+    }
+}
+
+/** The [SavedMarks] of the ayah [key] or of its tafsir [source]; `null` until they are read. */
+@Composable
+internal fun rememberSavedMarks(
+    key: AyahKey,
+    source: String?,
+): SavedMarks? {
+    val repository = koinInject<SavedAyahRepository>()
+    val edits = rememberSavedEdits(repository)
+    val entries by remember(key, source, repository) { repository.forAyah(key, source) }
+        .collectAsStateWithLifecycle(null)
+    val loaded = entries ?: return null
+    return SavedMarks(
+        key,
+        source,
+        loaded.firstOrNull { it.note == null },
+        loaded.firstOrNull { it.note != null },
+        edits,
+    )
+}
+
+/**
+ * Adds, edits or deletes the note of the ayah [key], or of its tafsir [source], which the title names after the ayah
+ * ([sourceTitle]).
+ */
 @Composable
 internal fun NoteDialog(
     key: AyahKey,
     entry: SavedAyah?,
     edits: SavedEdits,
+    source: String? = null,
+    sourceTitle: String? = null,
     dismiss: () -> Unit,
 ) {
-    val draft = key(key) { rememberTextFieldState(entry?.note.orEmpty()) }
-    var deleting by rememberSaveable(key) { mutableStateOf(false) }
+    val draft = key(key, source) { rememberTextFieldState(entry?.note.orEmpty()) }
+    var deleting by rememberSaveable(key, source) { mutableStateOf(false) }
     val cancel = {
         when {
             edits.busy -> Unit
@@ -138,7 +183,12 @@ internal fun NoteDialog(
             else -> dismiss()
         }
     }
-    val reference = key.arabicReference()
+    val reference =
+        if (sourceTitle == null) {
+            key.arabicReference()
+        } else {
+            stringResource(Res.string.tafsir_mark_heading, sourceTitle, key.arabicReference())
+        }
     val label = if (entry == null) Res.string.saved_add_note else Res.string.saved_edit_note
     AlertDialog(
         onDismissRequest = cancel,
@@ -166,7 +216,7 @@ internal fun NoteDialog(
                 DeleteNoteButton(enabled = !edits.busy) { edits.remove(entry, dismiss) }
             } else {
                 TextButton(
-                    onClick = { edits.save(key, draft.text.toString(), dismiss) },
+                    onClick = { edits.save(key, draft.text.toString(), source, dismiss) },
                     shapes = ButtonDefaults.shapes(),
                     enabled = draft.text.isNotBlank() && !edits.busy,
                 ) {

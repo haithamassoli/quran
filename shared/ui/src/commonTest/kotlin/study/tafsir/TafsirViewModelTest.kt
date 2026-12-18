@@ -19,6 +19,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 internal class TafsirViewModelTest : MainDispatcherTest() {
@@ -36,7 +37,8 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
     private fun viewModel(
         study: FakeStudyRepository = repository,
         parseDispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
-    ) = TafsirViewModel(ayah, study, downloadedRepository, session, logger, parseDispatcher)
+        requested: String? = null,
+    ) = TafsirViewModel(ayah, requested, study, downloadedRepository, session, logger, parseDispatcher)
 
     @Test
     fun opensOnAlMukhtasarWithEveryBookAndTheAyahSections() =
@@ -209,6 +211,41 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             session.lastTafsirSection.value = qurtubi
 
             assertEquals(qurtubi, viewModel().loaded().selected)
+        }
+
+    @Test
+    fun aSavedMarkOpensItsOwnSourceRatherThanTheRememberedOne() =
+        runTest {
+            session.lastTafsirSection.value = TafsirSectionKey.Book(2)
+
+            assertEquals(TafsirSectionKey.Irab, viewModel(requested = TafsirSource.Irab.id).loaded().selected)
+            assertEquals(TafsirSectionKey.Book(1), viewModel(requested = "mokhtasar").loaded().selected)
+            // Opening on a mark is not a choice of the reader's: the next ayah opens on the remembered book.
+            assertEquals(TafsirSectionKey.Book(2), session.lastTafsirSection.value)
+        }
+
+    @Test
+    fun aSavedMarkOnADownloadedBookWaitsForTheDownloadedBooks() =
+        runTest {
+            downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
+            downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
+
+            val state = viewModel(requested = "qurtubi").loaded()
+
+            assertEquals(qurtubi, state.selected)
+            assertNull(state.missingSource)
+        }
+
+    @Test
+    fun aSavedMarkOnADeletedBookSaysSoUntilTheReaderPicksATab() =
+        runTest {
+            val viewModel = viewModel(requested = "qurtubi")
+
+            assertEquals("qurtubi", viewModel.loaded().missingSource)
+            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+
+            viewModel.select(TafsirSectionKey.Book(2))
+            assertNull(viewModel.loaded().missingSource)
         }
 
     @Test

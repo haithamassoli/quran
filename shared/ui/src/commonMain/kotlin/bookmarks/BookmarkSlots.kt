@@ -6,13 +6,24 @@ import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import kotlin.time.Instant
 
-/** Where a bookmark is placed: the ayah, its page (`null` when it cannot be read) and when. */
+/**
+ * Where a bookmark is placed: the ayah, its page (`null` when it cannot be read) and when, and the tafsir of the ayah
+ * it marks ([source], as [com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource.id] names it) or `null` for the
+ * ayah itself.
+ */
 @Immutable
 internal data class PlacedBookmark(
     val key: AyahKey,
     val page: Int?,
     val placedAt: Instant,
-)
+    val source: String? = null,
+) {
+    /** Whether the bookmark marks the ayah [key] itself ([source] `null`) or that tafsir of it. */
+    fun marks(
+        key: AyahKey,
+        source: String?,
+    ): Boolean = this.key == key && this.source == source
+}
 
 /** One row of a bookmark list: the bookmark, and the ayah it marks or `null` when it marks none. */
 @Immutable
@@ -37,7 +48,7 @@ internal suspend fun bookmarkSlots(
             id = bookmark.id,
             name = bookmark.name,
             color = bookmark.color,
-            placed = bookmark.placement?.let { PlacedBookmark(it.key, pageOf(it.key), it.placedAt) },
+            placed = bookmark.placement?.let { PlacedBookmark(it.key, pageOf(it.key), it.placedAt, it.source) },
         )
     }
 
