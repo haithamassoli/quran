@@ -109,11 +109,17 @@ type Entry = Omit<EntryTarget, "text">;
  * Cutting all of them into segments up front made the page slower to show and tripled its DOM, so an entry is drawn
  * as its plain runs, as before, and cut into segments only once it comes within a screen of the view of its
  * scroller: one observer per scroller watches every entry in it.
+ *
+ * The scrollers are held weakly, and an observer goes once it watches nothing: a page turned or a sheet closed leaves
+ * no scroller behind in memory.
  */
-const observers = new Map<
-  Element | null,
-  { observer: IntersectionObserver; near: Map<Element, () => void> }
->();
+interface Watching {
+  observer: IntersectionObserver;
+  near: Map<Element, () => void>;
+}
+const observers = new WeakMap<Element, Watching>();
+/** The observer of entries that no scroller holds: the page itself scrolls. */
+let viewport: Watching | undefined;
 
 function scrollerOf(element: Element) {
   for (let parent = element.parentElement; parent; parent = parent.parentElement) {
@@ -123,31 +129,44 @@ function scrollerOf(element: Element) {
   return null;
 }
 
+function watchingOf(root: Element | null) {
+  const found = root ? observers.get(root) : viewport;
+  if (found) return found;
+  const near = new Map<Element, () => void>();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        near.get(entry.target)?.();
+        near.delete(entry.target);
+      }
+      if (!near.size) forget(root, made);
+    },
+    { root, rootMargin: "100% 0px" },
+  );
+  const made = { observer, near };
+  if (root) observers.set(root, made);
+  else viewport = made;
+  return made;
+}
+
+function forget(root: Element | null, watching: Watching) {
+  watching.observer.disconnect();
+  if (root) {
+    if (observers.get(root) === watching) observers.delete(root);
+  } else if (viewport === watching) viewport = undefined;
+}
+
 function whenNear(element: Element, then: () => void) {
   const root = scrollerOf(element);
-  let watching = observers.get(root);
-  if (!watching) {
-    const near = new Map<Element, () => void>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          observer.unobserve(entry.target);
-          near.get(entry.target)?.();
-          near.delete(entry.target);
-        }
-      },
-      { root, rootMargin: "100% 0px" },
-    );
-    watching = { observer, near };
-    observers.set(root, watching);
-  }
+  const watching = watchingOf(root);
   watching.near.set(element, then);
   watching.observer.observe(element);
-  const { observer, near } = watching;
   return () => {
-    near.delete(element);
-    observer.unobserve(element);
+    if (!watching.near.delete(element)) return;
+    watching.observer.unobserve(element);
+    if (!watching.near.size) forget(root, watching);
   };
 }
 
