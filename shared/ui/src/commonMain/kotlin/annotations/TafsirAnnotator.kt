@@ -1,0 +1,251 @@
+package com.haithamassoli.aywabayan.ui.annotations
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerInputChange
+import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
+import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.saved_error
+import com.haithamassoli.aywabayan.ui.study.DocumentSegments
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+
+/** A tafsir entry on screen that can be annotated: its [segments], the annotations found in them, and its [title]. */
+@Immutable
+internal class AnnotatedEntry(
+    val key: EntryKey,
+    val segments: DocumentSegments,
+    val marks: EntryMarks,
+    val title: String,
+)
+
+/** A sheet the annotations open over the text, on the passage [target]. */
+@Immutable
+internal sealed interface AnnotationSheet {
+    val target: AnnotationSelection
+
+    data class Note(
+        override val target: AnnotationSelection,
+    ) : AnnotationSheet
+
+    data class Quote(
+        override val target: AnnotationSelection,
+    ) : AnnotationSheet
+}
+
+/**
+ * The reader's highlights and notes on the tafsir entries of one screen (a page of the tafsir mode, or the tafsir
+ * screen): the passage selected ([selection]) and what the toolbar does to it, the sheet open over it ([sheet]), and
+ * the flash that shows a passage opened from the collection ([flashed]).
+ *
+ * Writes go through [repository] one after another: a colour tapped twice in quick succession on a new passage must
+ * change the annotation the first tap made, not make a second one.
+ */
+@Stable
+internal class TafsirAnnotator(
+    private val repository: TafsirAnnotationRepository,
+    private val scope: CoroutineScope,
+    private val failed: () -> Unit,
+) {
+    /** The entries on screen, with their annotations as found today; set by the screen as they load. */
+    var entries: Map<EntryKey, AnnotatedEntry> by mutableStateOf(emptyMap())
+
+    var selection: AnnotationSelection? by mutableStateOf(null)
+        private set
+
+    /** The open note or quotation sheet; the toolbar and the sheets set it. */
+    var sheet: AnnotationSheet? by mutableStateOf(null)
+
+    /** The passage being flashed, while it is; [flash] is its tint's alpha. */
+    var flashed: AnnotationSelection? by mutableStateOf(null)
+        private set
+
+    val flash = Animatable(0f)
+
+    /** The layouts of the annotated chunks composed now, by entry and chunk index: where a passage is on screen. */
+    val layouts = mutableMapOf<Pair<EntryKey, Int>, ChunkLayout>()
+
+    private val writes = Mutex()
+
+    /** The annotation each passage written so far became, for a write queued before the one that made it ended. */
+    private val written = mutableMapOf<Triple<EntryKey, Int, Int>, String?>()
+
+    /**
+     * How far below the top of chunk [chunk] of [entry] the line of [segment] starts, once that chunk is laid out;
+     * `null` while it is not on screen.
+     */
+    fun topOf(
+        entry: AnnotatedEntry,
+        chunk: Int,
+        segment: Int,
+    ): Float? {
+        val layout = layouts[entry.key to chunk]?.layout ?: return null
+        val pieces = entry.segments.chunks[chunk]
+        val index = pieces.indexOf(segment).takeIf { it >= 0 } ?: 0
+        val offset = pieces.start(index, hafs = false).coerceAtMost(layout.layoutInput.text.length)
+        return layout.getLineTop(layout.getLineForOffset(offset))
+    }
+
+    /** A tap on [segment] of [entry] ([tapSegment]); extending an annotation saves its new passage at once. */
+    fun tap(
+        entry: EntryKey,
+        segment: Int,
+    ) {
+        val marks = entries[entry]?.marks ?: return
+        val before = selection
+        val next = tapSegment(before, entry, segment, marks)
+        selection = next
+        val extended =
+            next?.id != null && before?.id == next.id && (before.first != next.first || before.count != next.count)
+        if (extended && next != null) write(next, next.color, next.note, previous = before)
+    }
+
+    /** Selects [segment] of [entry] alone, or the annotation over it: for a screen reader's custom action. */
+    fun select(
+        entry: EntryKey,
+        segment: Int,
+    ) {
+        val marks = entries[entry]?.marks ?: return
+        selection = marks.at(segment)?.selected(entry) ?: AnnotationSelection(entry, segment, 1)
+    }
+
+    fun dismiss() {
+        selection = null
+    }
+
+    /** Which taps the segments took, so the list can tell a tap outside them from one on them. */
+    val taps = SegmentTaps()
+
+    /** A tap anywhere in the list, after the segments had theirs: one that no segment took closes the selection. */
+    fun tapInList(up: PointerInputChange) {
+        if (taps.tapInList(up)) dismiss()
+    }
+
+    /** The toolbar's swatch: colours the selection, or takes its colour away when it has that one already. */
+    fun choose(color: AnnotationColor) {
+        val current = selection ?: return
+        val next = if (current.color == color) null else color
+        val updated = current.copy(color = next)
+        selection = updated
+        write(updated, next, current.note)
+    }
+
+    /** Opens the note of [target], the selection by default. */
+    fun openNote(target: AnnotationSelection? = selection) {
+        sheet = target?.let(AnnotationSheet::Note)
+    }
+
+    /** Saves [note] on [target]: a blank one takes the note away. */
+    fun saveNote(
+        target: AnnotationSelection,
+        note: String,
+    ) {
+        sheet = null
+        write(target, target.color, note.trim().ifEmpty { null })
+    }
+
+    /**
+     * Takes the note of [target] away, and returns what puts it back, for «تراجع». The passage keeps its colour; with
+     * none, the annotation goes.
+     */
+    fun deleteNote(target: AnnotationSelection): () -> Unit {
+        sheet = null
+        val without = target.copy(note = null)
+        write(without, target.color, null)
+        return { write(without, target.color, target.note) }
+    }
+
+    /**
+     * Flashes [target] twice (tint 0 → 40 % → 0, 400 ms each), or, for a reader who asked for [reducedMotion], shows a
+     * steady tint for a second.
+     */
+    suspend fun flash(
+        target: AnnotationSelection,
+        reducedMotion: Boolean,
+    ) {
+        flashed = target
+        try {
+            if (reducedMotion) {
+                flash.snapTo(FLASH_ALPHA)
+                delay(STEADY_MILLIS)
+            } else {
+                repeat(2) {
+                    flash.animateTo(FLASH_ALPHA, tween(FLASH_MILLIS / 2))
+                    flash.animateTo(0f, tween(FLASH_MILLIS / 2))
+                }
+            }
+        } finally {
+            flash.snapTo(0f)
+            flashed = null
+        }
+    }
+
+    private fun write(
+        target: AnnotationSelection,
+        color: AnnotationColor?,
+        note: String?,
+        previous: AnnotationSelection? = null,
+    ) {
+        val entry = entries[target.entry] ?: return
+        val passage = entry.segments.passage(target.first, target.count)
+        val anchor = Triple(target.entry, target.first, target.count)
+        val previousAnchor = previous?.let { Triple(it.entry, it.first, it.count) }
+        scope.launch {
+            writes.withLock {
+                val id = if (anchor in written) written[anchor] else target.id
+                try {
+                    val saved = repository.save(id, target.entry.ayah, target.entry.source, passage, color, note)
+                    written[anchor] = saved
+                    previousAnchor?.let { written[it] = saved }
+                    // The selection now is that annotation, unless the reader moved on meanwhile.
+                    selection?.let { current ->
+                        if (current.entry == target.entry && current.first == target.first &&
+                            current.count == target.count
+                        ) {
+                            selection = current.copy(id = saved, color = color, note = note)
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (
+                    // Room and SQLite throw their own errors; each one is a write that did not happen.
+                    @Suppress("TooGenericExceptionCaught") _: Exception,
+                ) {
+                    failed()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val FLASH_ALPHA = 0.4f
+        const val FLASH_MILLIS = 400
+        const val STEADY_MILLIS = 1_000L
+    }
+}
+
+/** A [TafsirAnnotator] for one screen, which says in a snackbar when a change could not be saved. */
+@Composable
+internal fun rememberTafsirAnnotator(): TafsirAnnotator {
+    val repository = koinInject<TafsirAnnotationRepository>()
+    val scope = rememberCoroutineScope()
+    val notices = LocalNotices.current
+    val failed = stringResource(Res.string.saved_error)
+    return remember(repository, scope) { TafsirAnnotator(repository, scope) { notices?.say(failed) } }
+}

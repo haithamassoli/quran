@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The reader's highlights and notes on tafsir passages: the colours' names say why a passage was kept. -->
+    <string name="annotation_benefit">فائدة</string>
+    <string name="annotation_reflection">تدبّر</string>
+    <string name="annotation_question">سؤال</string>
+    <string name="annotation_review">مراجعة</string>
+    <string name="annotation_note">حاشية</string>
+    <string name="annotation_quote">اقتباس</string>
+    <string name="annotation_close">إغلاق</string>
+    <string name="annotation_toolbar">أدوات الجملة</string>
+    <string name="annotation_swatch">تظليل «%1$s»</string>
+    <string name="annotation_swatch_current">تظليل «%1$s»، محدد. المس لإزالته</string>
+    <string name="annotation_remove_highlight">إزالة التظليل</string>
+    <string name="annotation_note_action">حاشية على الجملة</string>
+    <string name="annotation_quote_action">اقتباس الجملة</string>
+    <string name="annotation_note_marker">حاشيتك على هذه الجملة</string>
+    <string name="annotation_note_field">حاشيتك</string>
+    <string name="annotation_delete">حذف</string>
+    <string name="annotation_note_deleted">حُذفت الحاشية</string>
+    <string name="annotation_undo">تراجع</string>
+    <string name="annotation_quote_subtitle">يُنسخ النص كما يظهر هنا.</string>
+    <string name="annotation_copy">نسخ</string>
+    <string name="annotation_share">مشاركة</string>
+    <string name="annotation_quote_copied">نُسخ الاقتباس</string>
+    <string name="annotation_source">%1$s · %2$s</string>
+    <!-- The collection in the index. -->
+    <string name="annotations_title">التظليلات</string>
+    <string name="annotations_all">الكل</string>
+    <string name="annotations_filter">تصفية حسب اللون</string>
+    <string name="annotations_changed">تغيّر النص</string>
+    <string name="annotations_delete">حذف التظليل</string>
+    <string name="annotations_empty_title">لا تظليلات بعد</string>
+    <string name="annotations_empty_body">المس جملة في التفسير ثم اختر لونًا لتظهر هنا.</string>
+    <string name="annotations_empty_filtered">لا تظليلات بهذا اللون.</string>
+    <string name="annotations_not_installed">الكتاب غير محمّل</string>
+    <string name="annotations_meanings">معاني الألوان</string>
+    <string name="annotation_benefit_meaning">ما تريد أن تنتفع به أو تعمل به.</string>
+    <string name="annotation_reflection_meaning">ما يدعوك إلى التأمل والتدبّر.</string>
+    <string name="annotation_question_meaning">ما تريد أن تسأل عنه أو تبحث فيه.</string>
+    <string name="annotation_review_meaning">ما تريد أن تعود إليه وتراجعه.</string>
+    <!-- Custom actions on a passage of tafsir text, for a screen reader: a tap there selects a passage. -->
+    <string name="annotation_select_next">تحديد الجملة التالية للتظليل</string>
+    <string name="annotation_extend">مدّ التحديد إلى الجملة التالية</string>
+</resources>

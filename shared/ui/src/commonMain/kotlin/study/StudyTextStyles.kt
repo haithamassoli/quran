@@ -43,7 +43,10 @@ internal class StudyTextStyles(
     val emphasis: SpanStyle,
     val footnoteMarker: SpanStyle,
     val noteNumber: SpanStyle,
-)
+) {
+    /** Whether quotations are set in the Hafs font, and so spelled for it ([forHafs]): it moves display offsets. */
+    val hafs: Boolean get() = quranWords.fontFamily != null
+}
 
 @Composable
 internal fun rememberStudyTextStyles(hafs: FontFamily? = rememberPackFont(PackFont.HAFS)): StudyTextStyles {
@@ -126,7 +129,7 @@ private val FALLBACK_TEXT = Regex("""[،؛؟]|(?<![^\s،؛؟])[^\s،؛؟]*[\u065
 private val NUMBERED_END = Regex("۝(?=[٠-٩])")
 
 // Match the small round zero and the three open tanwin marks to the encoding of text_uthmani.
-private fun String.forHafs(): String =
+internal fun String.forHafs(): String =
     buildString(length) {
         for (char in this@forHafs) {
             append(

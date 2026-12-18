@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.study.TafsirIssue
+import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
+import com.haithamassoli.aywabayan.ui.annotations.EntryKey
+import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
+import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
+import com.haithamassoli.aywabayan.ui.annotations.selected
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
@@ -58,10 +67,12 @@ import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_download
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_not_installed
 import com.haithamassoli.aywabayan.ui.saved.rememberSavedMarks
 import com.haithamassoli.aywabayan.ui.study.AyahCard
-import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
+import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyTabRow
+import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.cardParts
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,7 +80,10 @@ import org.jetbrains.compose.resources.stringResource
  * The tafsir screen in the Ayah style: a `quranBars` top bar, the ayah in a card, the sections as scrolling tabs
  * pinned under the bar while the text scrolls, and the selected text in a card. Downloaded books that could not
  * be read are named in a card above the tabs, with [onRetry] for a failed read and [onOpenManager] for a damaged
- * file.
+ * file. The reader highlights and annotates the text as in the tafsir mode ([AnnotatedStudyPart]).
+ *
+ * @param focus the annotation the screen was opened on (from the collection) and the source it is on: once that
+ *   source's text is laid out, the list scrolls to the passage and flashes it, once.
  */
 @Composable
 internal fun TafsirContent(
@@ -80,6 +94,7 @@ internal fun TafsirContent(
     onOpenManager: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    focus: AnnotationFocus? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     Scaffold(
@@ -129,7 +144,7 @@ internal fun TafsirContent(
 
             is TafsirUiState.Loaded -> {
                 val titles = rememberTafsirTitles()
-                TafsirBody(ayah, state, onSelect, padding) {
+                TafsirBody(ayah, state, onSelect, padding, focus) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         state.missingSource?.let { MissingSourceCard(titles.of(it) ?: it, onOpenManager) }
                         if (state.issues.isNotEmpty()) IssuesCard(state.issues, onRetry, onOpenManager)
@@ -146,74 +161,115 @@ private fun TafsirBody(
     state: TafsirUiState.Loaded,
     onSelect: (TafsirSectionKey) -> Unit,
     padding: PaddingValues,
+    focus: AnnotationFocus?,
     issues: @Composable () -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     val section = state.selectedSection
     // The parts are parsed already (TafsirUiState.Loaded.document); this only lists them.
     val parts = remember(state.document) { state.document?.cardParts().orEmpty() }
-    // A text the view model is still parsing: its card shows a spinner until then.
-    val parsing = section.text != null && state.document == null
     val author = (section as? TafsirSection.Book)?.book?.authorArabic
     val styles = rememberStudyTextStyles()
     val sectionTitle = section.title()
     // Only a text can be marked or copied: a book without an entry for the ayah has nothing to keep.
     val target =
         section.text?.let { text -> TafsirTarget(ayah, section.sourceId, sectionTitle, text, state.ayahText) }
-    LazyColumn(
-        // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
-        modifier = Modifier.padding(top = padding.calculateTopPadding()),
-        contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
-    ) {
-        // The 16 dp between items is padding on the items, not the list's spacing, which would also open gaps
-        // between the slices of the text's card.
-        state.ayahText?.let { text ->
-            item(key = "ayah", contentType = "ayah") {
-                AyahCard(text, ayah, Modifier.padding(top = 16.dp, bottom = 16.dp))
-            }
-        }
-        if (state.issues.isNotEmpty() || state.missingSource != null) {
-            item(key = "issues", contentType = "issues") { Box(Modifier.padding(bottom = 16.dp)) { issues() } }
-        }
-        stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
-        // The selected text's card, cut into one item per part so a long tafsir is laid out a part at a time.
-        val selected = state.selected.toString()
-        val headed = author != null || target != null
-        if (headed) {
-            item(key = "$selected:author", contentType = "author") {
-                // Never the last slice: the text, its spinner or the missing-text notice always follows it.
-                SectionSlice(first = true, last = false) {
-                    SectionHeader(author, target)
+    val headed = author != null || target != null
+    val entryKey = EntryKey(ayah, section.sourceId)
+    val annotator = rememberSectionAnnotator(entryKey, state)
+    val listState = rememberLazyListState()
+    // The items before the text's first part: the ayah, the issues, the tabs, the author's slice.
+    val beforeParts =
+        listOf(state.ayahText != null, state.issues.isNotEmpty() || state.missingSource != null, true, headed)
+            .count { it }
+    if (focus != null && focus.entry == entryKey) RevealFocus(focus, annotator, listState, beforeParts)
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            // Padding the list itself, not its content, keeps the pinned tab row below the top bar instead of under it.
+            // Taps on the list, not on the toolbar, close the selection: its buttons act on it. The list fills the screen,
+            // so a tap under a short text is on it too.
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(top = padding.calculateTopPadding())
+                    .detectTapsOutside(annotator::tapInList),
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
+        ) {
+            // The 16 dp between items is padding on the items, not the list's spacing, which would also open gaps
+            // between the slices of the text's card.
+            state.ayahText?.let { text ->
+                item(key = "ayah", contentType = "ayah") {
+                    AyahCard(text, ayah, Modifier.padding(top = 16.dp, bottom = 16.dp))
                 }
             }
-        }
-        if (parsing) {
-            item(key = "$selected:parsing", contentType = "parsing") {
-                SectionSlice(first = !headed, last = true, gap = headed) {
-                    LoadingIndicator(
-                        color = colors.tint,
-                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
-                    )
+            if (state.issues.isNotEmpty() || state.missingSource != null) {
+                item(key = "issues", contentType = "issues") { Box(Modifier.padding(bottom = 16.dp)) { issues() } }
+            }
+            stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
+            // The selected text's card, cut into one item per part so a long tafsir is laid out a part at a time.
+            val selected = state.selected.toString()
+            if (headed) {
+                item(key = "$selected:author", contentType = "author") {
+                    // Never the last slice: the text, its spinner or the missing-text notice always follows it.
+                    SectionSlice(first = true, last = false) {
+                        SectionHeader(author, target)
+                    }
                 }
             }
-        } else if (parts.isEmpty()) {
-            item(key = "$selected:missing", contentType = "missing") {
-                SectionSlice(first = !headed, last = true, gap = headed) {
-                    Text(text = stringResource(Res.string.study_tafsir_missing), color = colors.secondaryText)
-                }
+            sectionText(state, parts, styles, headed, annotator, entryKey)
+        }
+        AnnotationToolbar(
+            annotator,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = padding.calculateBottomPadding() + 24.dp)
+                .padding(horizontal = 16.dp),
+        )
+    }
+    AnnotationSheets(annotator)
+}
+
+/** The selected section's text, a card slice per part, or the spinner or the notice that stands in for it. */
+private fun LazyListScope.sectionText(
+    state: TafsirUiState.Loaded,
+    parts: List<StudyCardPart>,
+    styles: StudyTextStyles,
+    headed: Boolean,
+    annotator: TafsirAnnotator,
+    entryKey: EntryKey,
+) {
+    val selected = state.selected.toString()
+    // A text the view model is still parsing: its card shows a spinner until then.
+    val parsing = state.selectedSection.text != null && state.document == null
+    if (parsing) {
+        item(key = "$selected:parsing", contentType = "parsing") {
+            SectionSlice(first = !headed, last = true, gap = headed) {
+                LoadingIndicator(
+                    color = AyWaBayanThemeTokens.colors.tint,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                )
             }
         }
-        itemsIndexed(
-            parts,
-            key = { _, part -> "$selected:${part.key}" },
-            contentType = { _, part -> part::class },
-        ) { index, part ->
-            val first = !headed && index == 0
-            SectionSlice(first, last = index == parts.lastIndex, gap = headed && index == 0) {
-                // Each part can be selected and copied on its own; the parts of one tafsir are separate items, and a
-                // selection cannot run across items of a lazy list. «نسخ النص» copies the whole of it.
-                SelectionContainer { StudyCardPartText(part, styles) }
+    } else if (parts.isEmpty()) {
+        item(key = "$selected:missing", contentType = "missing") {
+            SectionSlice(first = !headed, last = true, gap = headed) {
+                Text(
+                    text = stringResource(Res.string.study_tafsir_missing),
+                    color = AyWaBayanThemeTokens.colors.secondaryText,
+                )
             }
+        }
+    }
+    itemsIndexed(
+        parts,
+        key = { _, part -> "$selected:${part.key}" },
+        contentType = { _, part -> part::class },
+    ) { index, part ->
+        val first = !headed && index == 0
+        SectionSlice(first, last = index == parts.lastIndex, gap = headed && index == 0) {
+            // Each part can be selected and copied on its own; the parts of one tafsir are separate items, and a
+            // selection cannot run across items of a lazy list. «نسخ النص» copies the whole of it.
+            SelectionContainer { AnnotatedStudyPart(part, styles, annotator.entries[entryKey], annotator) }
         }
     }
 }

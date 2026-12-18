@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -21,7 +19,6 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,51 +29,44 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onLongClick
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
+import com.haithamassoli.aywabayan.ui.annotations.EntryKey
+import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
+import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
 import com.haithamassoli.aywabayan.ui.designsystem.KeepUnderPinch
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
-import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
-import com.haithamassoli.aywabayan.ui.designsystem.textZoomActions
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_no_text
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_none_chosen
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_page_failed
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_surah
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
-import com.haithamassoli.aywabayan.ui.study.StudyCardPartText
+import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
 import org.jetbrains.compose.resources.stringResource
 
@@ -165,10 +155,14 @@ private sealed interface PageLoad {
 
     data object Failed : PageLoad
 
-    /** [largeAyahs] goes with the rows, so the ayahs keep their size until the rows of a new choice replace them. */
+    /**
+     * [largeAyahs] goes with the rows, so the ayahs keep their size until the rows of a new choice replace them; the
+     * [page] they were made from holds the texts' segments, which the reader annotates.
+     */
     data class Loaded(
         val rows: List<TafsirRow>,
         val largeAyahs: Boolean,
+        val page: TafsirPage,
     ) : PageLoad
 }
 
@@ -190,7 +184,9 @@ private fun TafsirPageContent(
     val load by produceState<PageLoad>(PageLoad.Loading, number, choice, loadPage) {
         value =
             loadPage(number, choice.sources)
-                ?.let { PageLoad.Loaded(tafsirRows(it, choice.sources, choice.quranTextOnly), choice.quranTextOnly) }
+                ?.let {
+                    PageLoad.Loaded(tafsirRows(it, choice.sources, choice.quranTextOnly), choice.quranTextOnly, it)
+                }
                 ?: PageLoad.Failed
     }
     // Fully drawn once the first rows (or the failure) replace the spinner.
@@ -212,6 +208,7 @@ private fun TafsirPageContent(
         is PageLoad.Loaded -> {
             TafsirRows(
                 page = number,
+                loaded = loaded.page,
                 rows = loaded.rows,
                 largeAyahs = loaded.largeAyahs,
                 zoom = zoom,
@@ -229,6 +226,7 @@ private fun TafsirPageContent(
 @Composable
 private fun TafsirRows(
     page: Int,
+    loaded: TafsirPage,
     rows: List<TafsirRow>,
     largeAyahs: Boolean,
     zoom: TextZoom,
@@ -252,59 +250,84 @@ private fun TafsirRows(
     val hafs = rememberPackFont(PackFont.HAFS)
     val styles = rememberStudyTextStyles(hafs)
     val marks = rememberTafsirPageMarks(page)
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-    ) {
-        items(rows, key = { it.key }, contentType = { it.contentType() }) { row ->
-            when (row) {
-                TafsirRow.NoneChosen -> {
-                    NoneChosen(onOpenPicker)
-                }
-
-                is TafsirRow.SurahTitle -> {
-                    SurahTitle(row.surah, scale)
-                }
-
-                is TafsirRow.Ayah -> {
-                    AyahText(row.ayah.key, row.ayah.text, hafs, row.ayah.key == selectedAyah, largeAyahs, zoom) {
-                        onLongPressAyah(row.ayah.key)
+    val annotator = rememberPageAnnotator(page, loaded, current)
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            state = listState,
+            // On the list, not around the toolbar: its buttons act on the selection they would otherwise close.
+            modifier = Modifier.fillMaxSize().detectTapsOutside(annotator::tapInList),
+            contentPadding = contentPadding,
+        ) {
+            items(rows, key = { it.key }, contentType = { it.contentType() }) { row ->
+                when (row) {
+                    TafsirRow.NoneChosen -> {
+                        NoneChosen(onOpenPicker)
                     }
-                }
 
-                is TafsirRow.TafsirName -> {
-                    TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
-                }
+                    is TafsirRow.SurahTitle -> {
+                        SurahTitle(row.surah, scale)
+                    }
 
-                is TafsirRow.TafsirPart -> {
-                    TafsirSlice(row.first, row.last) {
-                        // The text keeps its distance from the source's name above it.
-                        val afterName = row.part is StudyCardPart.Text && row.part.index == 0 && !row.first
-                        // A part can be selected and copied on its own: the parts are separate items of the list,
-                        // which a selection cannot run across. The card's «…» copies the whole tafsir.
-                        SelectionContainer {
-                            StudyCardPartText(
-                                part = row.part,
-                                styles = styles,
-                                modifier = Modifier.padding(top = if (afterName) 8.dp else 0.dp),
-                                scale = scale,
+                    is TafsirRow.Ayah -> {
+                        AyahText(row.ayah.key, row.ayah.text, hafs, row.ayah.key == selectedAyah, largeAyahs, zoom) {
+                            onLongPressAyah(row.ayah.key)
+                        }
+                    }
+
+                    is TafsirRow.TafsirName -> {
+                        TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
+                    }
+
+                    is TafsirRow.TafsirPart -> {
+                        TafsirPartSlice(row, styles, annotator, scale)
+                    }
+
+                    is TafsirRow.NoText -> {
+                        TafsirCard {
+                            Text(
+                                text = stringResource(Res.string.study_tafsir_mode_no_text),
+                                fontSize = 15.sp * scale,
+                                lineHeight = scaledLineHeight(scale),
+                                color = AyWaBayanThemeTokens.colors.secondaryText,
                             )
                         }
                     }
                 }
-
-                is TafsirRow.NoText -> {
-                    TafsirCard {
-                        Text(
-                            text = stringResource(Res.string.study_tafsir_mode_no_text),
-                            fontSize = 15.sp * scale,
-                            lineHeight = scaledLineHeight(scale),
-                            color = AyWaBayanThemeTokens.colors.secondaryText,
-                        )
-                    }
-                }
             }
+        }
+        AnnotationToolbar(
+            annotator,
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)
+                .padding(horizontal = 16.dp),
+        )
+    }
+    AnnotationSheets(annotator)
+}
+
+/** A part of a tafsir's text, in its slice of the card, highlighted and annotated. */
+@Composable
+private fun TafsirPartSlice(
+    row: TafsirRow.TafsirPart,
+    styles: StudyTextStyles,
+    annotator: TafsirAnnotator,
+    scale: Float,
+) {
+    TafsirSlice(row.first, row.last) {
+        // The text keeps its distance from the source's name above it.
+        val afterName = row.part is StudyCardPart.Text && row.part.index == 0 && !row.first
+        // A part can be selected and copied on its own: the parts are separate items of the list, which a selection
+        // cannot run across. The card's «…» copies the whole tafsir.
+        SelectionContainer {
+            AnnotatedStudyPart(
+                part = row.part,
+                styles = styles,
+                entry = annotator.entries[EntryKey(row.ayah, row.source.id)],
+                annotator = annotator,
+                modifier = Modifier.padding(top = if (afterName) 8.dp else 0.dp),
+                scale = scale,
+            )
         }
     }
 }
