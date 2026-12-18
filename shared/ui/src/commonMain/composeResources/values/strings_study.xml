@@ -161,7 +161,8 @@
     <string name="study_tafsir_picker_more">تحميل المزيد من التفاسير</string>
 
     <!-- Marks and copying of a tafsir, the i'rab or the occasions of revelation of an ayah (TafsirMarks.kt). -->
-    <string name="tafsir_mark_heading">%1$s · %2$s</string>
+    <!-- A no-break space before the dot keeps it after the book's name when the title wraps. -->
+    <string name="tafsir_mark_heading">%1$s · %2$s</string>
     <string name="tafsir_mark_actions">خيارات %1$s</string>
     <string name="tafsir_mark_bookmark">وضع فاصل</string>
     <string name="tafsir_mark_bookmarked">عليه %1$s</string>
