@@ -395,8 +395,8 @@ progress ring and Arabic percentage show determinate progress.
   «الكلمة» and «الآية» a bar under the segments names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
   bookmark used last, in its colour: outlined, or filled on its swatch with a rounder-square shape once it marks the
   ayah; a tap places it there or takes it off, and the panel stays open) and «خيارات الآية», which turns the sheet
-  into the ayah sheet's actions with a back arrow («مشاركة» goes one page further). The arrow, or the system back,
-  returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
+  into the ayah sheet's actions with a back arrow («العودة إلى دراسة الكلمة»; «مشاركة» goes one page further). The
+  arrow, or the system back, returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
   plain caption.
 - **Tafsir screen.** Ayah sheet › «تفسير الآية». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
   and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
@@ -622,9 +622,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   scrolls, holds the ayah's reference, the last used bookmark (outlined, «وضع الفاصل … على هذه الآية»; filled in its
   colour on a squircle once on the ayah, «إزالة … من هذه الآية»; hidden without bookmarks) and «خيارات الآية». The
   bookmark toggles in place, moving from another ayah or from one of the ayah's tafsirs; a failed save says so
-  and stays off. «خيارات الآية» turns the panel into the ayah sheet's cards for the ayah shown, with ← «العودة إلى
-  دراسة الكلمة»; back finds the segment, the tab and the scroll as they were, and «مشاركة» opens over it, its
-  «رجوع» coming back to the actions. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
+  and the button keeps the state last saved. While the arrows move to another page both buttons wait. «خيارات
+  الآية» turns the panel into the ayah sheet's cards for the ayah shown, with a back arrow pointing right («العودة
+  إلى دراسة الكلمة»); it, or Escape, finds the segment, the tab and the scroll as they were, and «مشاركة» opens over
+  it, its «رجوع» or Escape coming back to the actions. The close button closes the whole sheet. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
