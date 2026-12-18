@@ -1,7 +1,8 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /**
- * The word panel's way to the ayah actions and the tabs it remembers (study/index.tsx, study/tabs.ts).
+ * The word panel's way to the ayah actions, the tabs it remembers and the ayah number's wider target
+ * (study/index.tsx, study/tabs.ts, marker-target.ts).
  * Synthetic pages, no data pack: two ayahs on line 8, the first number at 30% from the left between a word
  * that nearly touches it and one further away.
  */
@@ -224,4 +225,41 @@ test("each panel opens on «الكلمة», and the tabs chosen in each segment 
   sheet = await openWord(page);
   await expect(button(sheet, "الكلمة")).toHaveAttribute("aria-pressed", "true");
   await expect(button(sheet, "الإعراب")).toHaveAttribute("aria-pressed", "true");
+});
+
+test.describe("the ayah number", () => {
+  /** A click at [fraction] of the page's width from its left edge, on the line of the numbers. */
+  async function clickAt(page: Page, fraction: number) {
+    const mushaf = page.locator("[data-page='1']");
+    const line = page.locator("[data-page='1'] [data-ayah='1001']");
+    const area = await mushaf.boundingBox();
+    const marker = await line.boundingBox();
+    if (!area || !marker) throw new Error("the page is not laid out");
+    await page.mouse.click(area.x + area.width * fraction, marker.y + marker.height / 2);
+  }
+
+  test("opens the ayah actions from either side of its drawing, while the words keep theirs", async ({
+    page,
+  }) => {
+    await reader(page);
+    await page.goto("/surah/1");
+    const sheet = page.getByRole("dialog");
+    // Left of the drawn number, in the free space before the next word.
+    for (const fraction of [0.245, 0.3]) {
+      await clickAt(page, fraction);
+      await expect(sheet).toHaveAccessibleName("نموذج: ١");
+      await expect(button(sheet, "إضافة إلى المفضلة")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toHaveCount(0);
+    }
+    // Right of it the first word starts at once: it wins.
+    await clickAt(page, 0.335);
+    await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Beyond the reach, and on the other side of the second word, the page only toggles the bars.
+    await clickAt(page, 0.21);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await clickAt(page, 0.12);
+    await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
+  });
 });

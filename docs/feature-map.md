@@ -569,7 +569,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   portrait or zoom. On wider screens «تكبير الصفحة» enlarges the page for scrolling. «التمرير العمودي» (or «عمودية»
   in «العرض») scrolls between pages in one column. Bookmarked ayahs are tinted in their colour with the bookmark in
   their medallion; a favorite is tinted gold with a star, an ayah with a note teal with the note symbol; a bookmark
-  wins over both, a note over a star.
+  wins over both, a note over a star. In reading and tajweed an ayah number answers a click, a tap or a long press
+  in the free space beside it too (about 48 px on a phone), up to the nearest word on each side and halfway to the
+  next number; the words keep their own taps.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي),
   «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied at once and shared with
   the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير

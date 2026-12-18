@@ -467,6 +467,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     onAyah,
     onWord,
     onToggle: toggle,
+    reach: true,
   };
   if (mode === "listening" && player) {
     return <Listening catalog={catalog} page={page} player={player} onExit={leaveListening} />;

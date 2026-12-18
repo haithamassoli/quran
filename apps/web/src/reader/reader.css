@@ -414,6 +414,23 @@
   position: absolute;
   inset: -1.5cqw -0.5cqw;
 }
+/*
+ * In ordinary reading and tajweed the number's target reaches into the free space beside it instead (marker-target.ts):
+ * the whole height of its line, under the words, over the bars' toggle. The number's own overhang would cover the
+ * edge of a neighbouring word.
+ */
+[data-reach] .verse::after {
+  content: none;
+}
+.verse-reach {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  /* Unlike the rest of .reading-page, which lets taps through to the bars' toggle. */
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
 @media (hover: hover) {
   .word:hover,
   .verse:hover {
