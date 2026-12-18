@@ -365,4 +365,15 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
                 assertEquals(mode, viewModel().pageMode.value)
             }
         }
+
+    @Test
+    fun theNextLaunchOpensInMemorizationUntilItEnds() =
+        runTest {
+            assertFalse(viewModel().openPractice.reopen)
+            viewModel().openPractice.onChange(true)
+            assertTrue(viewModel().openPractice.reopen)
+            assertEquals(PageMode.READING, viewModel().pageMode.value)
+            viewModel().openPractice.onChange(false)
+            assertFalse(viewModel().openPractice.reopen)
+        }
 }

@@ -134,6 +134,9 @@ internal class ReaderViewModel(
     private val mutablePageMode = MutableStateFlow(PageMode.READING)
     val pageMode: StateFlow<PageMode> = mutablePageMode.asStateFlow()
 
+    /** Memorization left open by the last session, which the reader opens in again. */
+    val openPractice = OpenPractice(settings, viewModelScope, logger)
+
     private val settledPage = MutableStateFlow<Int?>(null)
 
     /** Kept in memory so page turns see the latest mark even while its write is pending. */
@@ -174,6 +177,8 @@ internal class ReaderViewModel(
     init {
         viewModelScope.launch {
             mutablePageMode.value = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: PageMode.READING
+            // Before the start page: the reader waits for that page, so it starts in the right mode.
+            openPractice.load()
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
             mutableStartPage.value = resolveStartPage()

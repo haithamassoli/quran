@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,9 +39,28 @@ class AppViewModel(
     private val completed = MutableStateFlow<Boolean?>(null)
     val tourCompleted: StateFlow<Boolean?> = completed.asStateFlow()
 
+    /**
+     * The last session ended on the listening screen: the app opens on it again, over the reader. Read before
+     * [tourCompleted], which the screens wait for, so the first frame is already the right screen.
+     */
+    var reopenListening = false
+        private set
+
     init {
         installPack()
-        viewModelScope.launch { completed.value = settingsRepository.tourCompleted.first() }
+        viewModelScope.launch {
+            reopenListening = settingsRepository.listeningOpen.first()
+            completed.value = settingsRepository.tourCompleted.first()
+        }
+    }
+
+    /** The listening screen opened or closed: the next launch opens the app the way it is now. */
+    fun onListeningChange(open: Boolean) {
+        viewModelScope.launch {
+            attemptOrNull({ settingsRepository.setListeningOpen(open) }) { error ->
+                Logger.w(error) { "Could not remember the listening screen" }
+            }
+        }
     }
 
     fun completeTour() {

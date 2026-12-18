@@ -22,6 +22,18 @@ internal class FakeSettingsRepository(
 
     override val keepAwake = MutableStateFlow(true)
 
+    override val memorizationOpen = MutableStateFlow(false)
+
+    override suspend fun setMemorizationOpen(open: Boolean) {
+        memorizationOpen.value = open
+    }
+
+    override val listeningOpen = MutableStateFlow(false)
+
+    override suspend fun setListeningOpen(open: Boolean) {
+        listeningOpen.value = open
+    }
+
     override suspend fun setKeepAwake(enabled: Boolean) {
         keepAwake.value = enabled
     }

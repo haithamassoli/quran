@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
@@ -86,7 +88,9 @@ private fun Reader(
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
 ) {
-    val panels = rememberReaderPanels()
+    val panels = rememberReaderPanels(practicing = viewModel.openPractice.reopen)
+    // Every way in and out of memorization (the mode menu, «إنهاء», Back) goes through this one state.
+    LaunchedEffect(panels) { snapshotFlow { panels.practicing }.collect(viewModel.openPractice::onChange) }
     val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
     val practicing = panels.practicing
     val mode = ReaderMode.current(pageMode, practicing)
