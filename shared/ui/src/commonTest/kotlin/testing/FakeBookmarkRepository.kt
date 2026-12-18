@@ -42,7 +42,8 @@ internal class FakeBookmarkRepository(
     override suspend fun place(
         id: Long,
         key: AyahKey,
-    ) = change(id) { it.copy(placement = BookmarkPlacement(key, tick())) }
+        source: String?,
+    ) = change(id) { it.copy(placement = BookmarkPlacement(key, tick(), source)) }
 
     override suspend fun unplace(id: Long) = change(id) { it.copy(placement = null) }
 

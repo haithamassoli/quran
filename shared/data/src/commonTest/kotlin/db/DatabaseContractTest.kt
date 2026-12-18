@@ -77,9 +77,13 @@ abstract class DatabaseContractTest {
     @Test
     fun placeUnplaceAndEditChangeOnlyTheirColumns() =
         runTest {
-            dao.place(2, surah = 18, ayah = 10, placedAt = 1_000)
+            dao.place(2, surah = 18, ayah = 10, placedAt = 1_000, source = "saadi")
             dao.edit(2, name = "الكهف", color = "blue")
-            assertEquals(BookmarkEntity(2, "الكهف", "blue", 18, 10, 1_000), dao.observeAll().first()[1])
+            assertEquals(BookmarkEntity(2, "الكهف", "blue", 18, 10, 1_000, "saadi"), dao.observeAll().first()[1])
+
+            // Placed on the ayah itself, it no longer names the tafsir.
+            dao.place(2, surah = 18, ayah = 10, placedAt = 2_000, source = null)
+            assertEquals(BookmarkEntity(2, "الكهف", "blue", 18, 10, 2_000), dao.observeAll().first()[1])
 
             dao.unplace(2)
             assertEquals(BookmarkEntity(2, "الكهف", "blue"), dao.observeAll().first()[1])
@@ -90,11 +94,36 @@ abstract class DatabaseContractTest {
         runTest {
             dao.observeAll().test {
                 assertEquals(4, awaitItem().size)
-                dao.place(1, surah = 36, ayah = 1, placedAt = 1_000)
+                dao.place(1, surah = 36, ayah = 1, placedAt = 1_000, source = null)
                 assertEquals(36, awaitItem().first().surah)
                 dao.delete(1)
                 assertEquals(listOf(2L, 3, 4), awaitItem().map { it.id })
             }
+        }
+
+    @Test
+    fun aTafsirKeepsItsOwnStarAndNoteApartFromItsAyah() =
+        runTest {
+            val saved = database.savedAyahDao()
+            val ayahNote = SavedAyahEntity(2, 67, true, 10, 1_000, "الآية")
+            val saadiNote = ayahNote.copy(note = "السعدي", source = "saadi")
+            val kathirNote = ayahNote.copy(note = "ابن كثير", source = "ibn-kathir")
+            val saadiStar = SavedAyahEntity(2, 67, false, 10, 2_000, null, "saadi")
+            listOf(ayahNote, saadiNote, kathirNote, saadiStar).forEach { saved.save(it) }
+            saved.save(saadiNote.copy(note = "السعدي، معدّلة", updatedAt = 3_000))
+
+            assertEquals(listOf(ayahNote), saved.observeAyahs().first())
+            assertEquals(listOf(ayahNote), saved.observe(2, 67, AYAH_SOURCE).first())
+            assertEquals(
+                setOf(saadiNote.copy(note = "السعدي، معدّلة", updatedAt = 3_000), saadiStar),
+                saved.observe(2, 67, "saadi").first().toSet(),
+            )
+            assertEquals(3, saved.observeTafsirs(10).first().size)
+            assertEquals(emptyList(), saved.observeTafsirs(11).first())
+
+            saved.remove(2, 67, true, "saadi")
+            assertEquals(listOf(saadiStar), saved.observe(2, 67, "saadi").first())
+            assertEquals(listOf(ayahNote), saved.observe(2, 67, AYAH_SOURCE).first())
         }
 
     @Test

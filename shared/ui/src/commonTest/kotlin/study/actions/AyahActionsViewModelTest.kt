@@ -37,7 +37,8 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
                 tafsirTexts = mapOf(ayah to mapOf(1 to "mokhtasar text", 3 to "saadi text")),
             ),
         bookmarks: FakeBookmarkRepository = FakeBookmarkRepository(),
-    ) = AyahActionsViewModel(ayah, study, mushaf, bookmarks, logger)
+        source: String? = null,
+    ) = AyahActionsViewModel(ayah, source, study, mushaf, bookmarks, logger)
 
     @Test
     fun loadsTheFirstTafsir() =
@@ -88,6 +89,36 @@ internal class AyahActionsViewModelTest : MainDispatcherTest() {
 
             assertEquals(mapOf(YELLOW_ID to ayah), bookmarks.placed)
             assertEquals(4, bookmarks.all.size)
+        }
+
+    @Test
+    fun aBookmarkMovesBetweenTheAyahAndItsTafsirInsteadOfComingOff() =
+        runTest {
+            val bookmarks = FakeBookmarkRepository(initial = mapOf(RED_ID to ayah))
+
+            viewModel(bookmarks = bookmarks, source = "saadi").toggleBookmark(RED_ID) {}
+            assertEquals("saadi", bookmarks.all[0].placement?.source)
+
+            viewModel(bookmarks = bookmarks, source = "saadi").toggleBookmark(RED_ID) {}
+            assertEquals(emptyMap(), bookmarks.placed)
+
+            viewModel(bookmarks = bookmarks, source = "saadi").createBookmark("", PURPLE) {}
+            assertEquals(
+                "saadi",
+                bookmarks.all
+                    .last()
+                    .placement
+                    ?.source,
+            )
+        }
+
+    @Test
+    fun theAyahsTextIsReadForCopyingAndATafsirsActionsPreviewNoTafsir() =
+        runTest {
+            assertEquals(TEXT, viewModel().state.value.ayahText)
+            val tafsir = viewModel(source = "saadi").state.value
+            assertEquals(TEXT, tafsir.ayahText)
+            assertNull(tafsir.tafsirPreview)
         }
 
     @Test

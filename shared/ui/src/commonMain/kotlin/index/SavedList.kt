@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
@@ -52,6 +53,8 @@ import com.haithamassoli.aywabayan.ui.resources.saved_page
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.saved.NoteDialog
 import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
+import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
@@ -76,16 +79,25 @@ internal fun savedGroups(
         }
     }
 
+/** What tells two rows apart: an ayah's star and note, and those of each of its tafsirs, are rows of their own. */
+internal val SavedAyah.rowKey: String get() = "$key:${source.orEmpty()}"
+
+/**
+ * The favorites or the notes ([tab]), of the ayahs and of their tafsirs. A row opens the ayah's page ([navigate]), or
+ * the tafsir it belongs to ([openTafsir]).
+ */
 @Composable
 internal fun SavedList(
     tab: IndexTab,
     navigate: (Int) -> Unit,
+    openTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
 ) {
     val repository = koinInject<SavedAyahRepository>()
     val notes = tab == IndexTab.NOTES
     val entries by remember(repository, notes) { repository.entries(notes) }.collectAsStateWithLifecycle(null)
     val edits = rememberSavedEdits(repository)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val titles = rememberTafsirTitles()
     Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         if (edits.failed && editing == null) IndexMessage(stringResource(Res.string.saved_error))
         val loaded = entries
@@ -101,13 +113,13 @@ internal fun SavedList(
             }
 
             else -> {
-                SavedRows(loaded, navigate) {
-                    if (notes) editing = it.key.toString() else edits.remove(it)
+                SavedRows(loaded, titles, navigate, openTafsir) {
+                    if (notes) editing = it.rowKey else edits.remove(it)
                 }
             }
         }
-        loaded?.firstOrNull { it.key.toString() == editing }?.let {
-            NoteDialog(it.key, it, edits) { editing = null }
+        loaded?.firstOrNull { it.rowKey == editing }?.let {
+            NoteDialog(it.key, it, edits, it.source, it.source?.let(titles::of)) { editing = null }
         }
     }
 }
@@ -115,7 +127,9 @@ internal fun SavedList(
 @Composable
 private fun SavedRows(
     entries: List<SavedAyah>,
+    titles: TafsirTitles,
     navigate: (Int) -> Unit,
+    openTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
     edit: (SavedAyah) -> Unit,
 ) {
     var pages by rememberSaveable { mutableStateOf(false) }
@@ -156,8 +170,13 @@ private fun SavedRows(
         val arriving = Modifier.fadesInOn(pages to active)
         androidx.compose.runtime.key(pages, active) {
             LazyColumn(arriving, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(visible, key = { it.key.toString() }) { entry ->
-                    SavedRow(entry, zone, { navigate(entry.page) }, { edit(entry) }, Modifier.animateItem())
+                items(visible, key = { it.rowKey }) { entry ->
+                    val open = {
+                        val source = entry.source
+                        if (source == null) navigate(entry.page) else openTafsir(entry.page, entry.key, source)
+                    }
+                    val title = entry.source?.let(titles::of)
+                    SavedRow(entry, title, zone, open, { edit(entry) }, Modifier.animateItem())
                 }
             }
         }
@@ -204,6 +223,7 @@ private fun groupLabel(
 @Composable
 private fun SavedRow(
     entry: SavedAyah,
+    sourceTitle: String?,
     zone: TimeZone,
     open: () -> Unit,
     edit: () -> Unit,
@@ -231,6 +251,14 @@ private fun SavedRow(
         },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                // A mark on a tafsir names it first: the star or the note is the book's, not the ayah's.
+                sourceTitle?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
                 entry.note?.let {
                     Text(
                         text = it,

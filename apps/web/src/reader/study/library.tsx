@@ -1,12 +1,15 @@
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
+import type { useLibrary } from "../navigation/library";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
 import { Commentary } from "./commentary";
 import { readInstalled } from "./downloads";
+import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { present } from "./text";
 import { revealRow, TextPage } from "./text-page";
 
@@ -79,6 +82,11 @@ function BookContent({
   return children(books);
 }
 
+/**
+ * One tafsir of an ayah at a time, chosen from the reader's books. With the reader's [library] and [catalog] (the
+ * study sheet, not the word panel) each tafsir carries its own marks and «نسخ النص» ([TafsirMarks]). [initialBook]
+ * opens on the tafsir a mark names; a book deleted since says so and offers the manager to download it again.
+ */
 export function Library({
   page,
   ayah,
@@ -86,6 +94,9 @@ export function Library({
   onManage,
   mukhtasar,
   otherBooks,
+  library,
+  catalog,
+  initialBook,
 }: {
   page: ReaderPage;
   ayah: Ayah;
@@ -93,14 +104,31 @@ export function Library({
   onManage: () => void;
   mukhtasar?: boolean;
   otherBooks?: boolean;
+  library?: ReturnType<typeof useLibrary>;
+  catalog?: Catalog;
+  initialBook?: number;
 }) {
   const t = useTranslations("Study");
-  const [chosen, setChosen] = useState(1);
+  const n = useTranslations("Navigation");
+  const [chosen, setChosen] = useState(initialBook ?? 1);
   const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
-  const book = mukhtasar
-    ? 1
-    : (choices.find((item) => item.book === chosen)?.book ?? choices[0]?.book);
+  const choice = choices.find((item) => item.book === chosen);
+  const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
+  const asked =
+    !mukhtasar && !choice && chosen === initialBook && catalog
+      ? extraBooks.find((item) => item.book === initialBook)
+      : undefined;
+  // A downloaded book a mark asks for is looked up first: neither another book nor «ليس على هذا الجهاز» meanwhile.
+  if (asked && tafsir.lookup === "loading")
+    return (
+      <p role="status" className="py-6 text-center text-muted-foreground">
+        {t("loading")}
+      </p>
+    );
+  const missing = asked;
   if (book === undefined) return <p>{t("unavailable")}</p>;
+  const name = choices.find((item) => item.book === book)?.name ?? "";
+  const author = catalog?.books.find((item) => item.book === book)?.author;
   return (
     <>
       {!mukhtasar && (
@@ -128,11 +156,34 @@ export function Library({
           </button>
         </div>
       )}
+      {missing && (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-card p-3 text-sm"
+        >
+          <span className="min-w-0 flex-1">{n("notInstalled", { name: t(missing.title) })}</span>
+          <button type="button" className="pill text-primary" onClick={onManage}>
+            <Download aria-hidden="true" className="size-5" />
+            {n("download")}
+          </button>
+        </div>
+      )}
       <BookContent key={`${page.page}:${book}`} ids={String(book)} page={page}>
         {(books) => {
-          const text = present(books[0]?.[ayah.key]);
+          const raw = books[0]?.[ayah.key];
+          const text = present(raw);
           return text ? (
-            <Commentary text={text} />
+            <>
+              {library && catalog && (
+                <TafsirMarks
+                  label={author}
+                  target={{ ayah, book, name, text: raw ?? "" }}
+                  library={library}
+                  catalog={catalog}
+                />
+              )}
+              <Commentary text={text} />
+            </>
           ) : (
             <p className="text-muted-foreground">{t("missing")}</p>
           );
@@ -158,7 +209,10 @@ export function TafsirPage({
   playing,
   scale = 1,
   onScale,
+  library,
 }: {
+  /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
+  library?: ReturnType<typeof useLibrary>;
   selected?: number;
   /** The ayah being recited (`surah * 1000 + ayah`). */
   playing?: number;
@@ -175,7 +229,16 @@ export function TafsirPage({
   const t = useTranslations("Study");
   const { selected: books } = tafsir;
   const ids = books.map(({ book }) => book).join(",");
-  const props = { page, catalog, selected, playing, scale, onScale, onAyah };
+  const props = {
+    page,
+    catalog,
+    selected,
+    playing,
+    scale,
+    onScale,
+    onAyah,
+    highlight: library?.highlight,
+  };
   if (!ids)
     return (
       <TextPage mode="tafsir" {...props}>
@@ -197,7 +260,8 @@ export function TafsirPage({
       >
         {page.ayahs.map((ayah) => {
           const reference = ayahReference(catalog, ayah);
-          const found = texts.map((book) => present(book[ayah.key]));
+          const raws = texts.map((book) => book[ayah.key]);
+          const found = raws.map((raw) => present(raw));
           return (
             <article
               key={ayah.key}
@@ -222,9 +286,22 @@ export function TafsirPage({
                 (text, i) =>
                   text && (
                     <section key={books[i]?.book} className="mt-3 rounded-2xl bg-card px-4 py-3">
-                      <h3 className="mb-1 text-[0.875em] font-medium text-primary">
-                        {books[i]?.name}
-                      </h3>
+                      {library && books[i] ? (
+                        <TafsirCardMarks
+                          target={{
+                            ayah,
+                            book: books[i].book,
+                            name: books[i].name,
+                            text: raws[i] ?? "",
+                          }}
+                          library={library}
+                          catalog={catalog}
+                        />
+                      ) : (
+                        <h3 className="mb-1 text-[0.875em] font-medium text-primary">
+                          {books[i]?.name}
+                        </h3>
+                      )}
                       <Commentary text={text} />
                     </section>
                   ),

@@ -4,10 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -15,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -207,6 +211,7 @@ private fun TafsirPageContent(
 
         is PageLoad.Loaded -> {
             TafsirRows(
+                page = number,
                 rows = loaded.rows,
                 largeAyahs = loaded.largeAyahs,
                 zoom = zoom,
@@ -223,6 +228,7 @@ private fun TafsirPageContent(
 
 @Composable
 private fun TafsirRows(
+    page: Int,
     rows: List<TafsirRow>,
     largeAyahs: Boolean,
     zoom: TextZoom,
@@ -245,6 +251,7 @@ private fun TafsirRows(
     // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
     val hafs = rememberPackFont(PackFont.HAFS)
     val styles = rememberStudyTextStyles(hafs)
+    val marks = rememberTafsirPageMarks(page)
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -267,19 +274,23 @@ private fun TafsirRows(
                 }
 
                 is TafsirRow.TafsirName -> {
-                    TafsirSlice(first = true, last = false) { TafsirName(row.source, scale) }
+                    TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
                 }
 
                 is TafsirRow.TafsirPart -> {
                     TafsirSlice(row.first, row.last) {
                         // The text keeps its distance from the source's name above it.
                         val afterName = row.part is StudyCardPart.Text && row.part.index == 0 && !row.first
-                        StudyCardPartText(
-                            part = row.part,
-                            styles = styles,
-                            modifier = Modifier.padding(top = if (afterName) 8.dp else 0.dp),
-                            scale = scale,
-                        )
+                        // A part can be selected and copied on its own: the parts are separate items of the list,
+                        // which a selection cannot run across. The card's «…» copies the whole tafsir.
+                        SelectionContainer {
+                            StudyCardPartText(
+                                part = row.part,
+                                styles = styles,
+                                modifier = Modifier.padding(top = if (afterName) 8.dp else 0.dp),
+                                scale = scale,
+                            )
+                        }
                     }
                 }
 
@@ -295,6 +306,32 @@ private fun TafsirRows(
                 }
             }
         }
+    }
+}
+
+/**
+ * The top of a tafsir's card: the source's name, its marks on the left ([TafsirCardMarks]) and the reader's note on
+ * it, at the pinched size.
+ */
+@Composable
+private fun TafsirHeader(
+    row: TafsirRow.TafsirName,
+    pageMarks: TafsirPageMarks,
+    scale: Float,
+) {
+    val marks = pageMarks.saved(row.ayah, row.source.id)
+    val title = row.source.title()
+    val target =
+        remember(row, title) { TafsirTarget(row.ayah, row.source.id, title, row.text, row.ayahText) }
+    Column {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { TafsirName(row.source, scale) }
+            // Pulled out to the card's edge, so the icons line up with its text rather than with their touch targets.
+            Row(Modifier.offset(x = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                TafsirCardMarks(target, marks, pageMarks.bookmark(row.ayah, row.source.id))
+            }
+        }
+        TafsirNote(target, marks, Modifier.padding(bottom = 4.dp), scale)
     }
 }
 

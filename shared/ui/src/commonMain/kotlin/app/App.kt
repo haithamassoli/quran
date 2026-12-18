@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.designsystem.ProvideNotices
 import com.haithamassoli.aywabayan.ui.designsystem.ProvideWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -50,7 +51,7 @@ fun App() {
                             when (completed) {
                                 null -> Unit
                                 false -> AppTour(onClose = viewModel::completeTour)
-                                true -> AyWaBayanNavDisplay()
+                                true -> ProvideNotices { AyWaBayanNavDisplay() }
                             }
                         }
                     }

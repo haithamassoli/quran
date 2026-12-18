@@ -20,6 +20,8 @@ export interface TextPageProps {
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
   onScale?: (next: number) => void;
   onAyah: (ayah: Ayah, page: ReaderPage) => void;
+  /** The tint of a marked ayah on the page beside the text: the reader's bookmarks, stars and notes. */
+  highlight?: (key: number) => string | undefined;
 }
 
 /**
@@ -43,6 +45,7 @@ export function TextPage({
   scale,
   onScale,
   onAyah,
+  highlight,
   children,
 }: TextPageProps & { mode: "text" | "tafsir"; children: (selected?: number) => ReactNode }) {
   const t = useTranslations("TextMushaf");
@@ -108,7 +111,14 @@ export function TextPage({
   return (
     <div className="text-panes" data-panes="">
       <div className="page-pane" onClickCapture={choose}>
-        <Mushaf page={page} catalog={catalog} selected={shown} playing={playing} onAyah={onAyah} />
+        <Mushaf
+          page={page}
+          catalog={catalog}
+          selected={shown}
+          playing={playing}
+          highlight={highlight}
+          onAyah={onAyah}
+        />
       </div>
       {text}
       {tipCard}

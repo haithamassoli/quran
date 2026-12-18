@@ -16,19 +16,29 @@ internal class FakeSavedAyahRepository : SavedAyahRepository {
     override fun entries(notes: Boolean): Flow<List<SavedAyah>> =
         entries.map { list -> list.filter { (it.note != null) == notes } }
 
-    override fun all(): Flow<List<SavedAyah>> = entries
+    override fun ayahMarks(): Flow<List<SavedAyah>> = entries.map { list -> list.filter { it.source == null } }
 
-    override fun forAyah(key: AyahKey): Flow<List<SavedAyah>> = entries.map { list -> list.filter { it.key == key } }
+    override fun forAyah(
+        key: AyahKey,
+        source: String?,
+    ): Flow<List<SavedAyah>> = entries.map { list -> list.filter { it.key == key && it.source == source } }
+
+    override fun tafsirMarks(page: Int): Flow<List<SavedAyah>> =
+        entries.map { list -> list.filter { it.page == page && it.source != null } }
 
     override suspend fun save(
         key: AyahKey,
         note: String?,
+        source: String?,
     ) {
-        val entry = SavedAyah(key, page = 1, updatedAt = Instant.fromEpochMilliseconds(0), note = note)
-        entries.update { list -> list.filterNot { it.key == key && (it.note != null) == (note != null) } + entry }
+        val entry = SavedAyah(key, page = 1, updatedAt = Instant.fromEpochMilliseconds(0), note = note, source = source)
+        entries.update { list -> list.filterNot { it.sameMark(entry) } + entry }
     }
 
     override suspend fun remove(entry: SavedAyah) {
-        entries.update { list -> list.filterNot { it.key == entry.key && (it.note != null) == (entry.note != null) } }
+        entries.update { list -> list.filterNot { it.sameMark(entry) } }
     }
+
+    private fun SavedAyah.sameMark(other: SavedAyah) =
+        key == other.key && source == other.source && (note != null) == (other.note != null)
 }

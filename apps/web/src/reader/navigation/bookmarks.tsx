@@ -3,9 +3,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
+import { useBookName } from "../study/choices";
 import type { Ayah, Catalog } from "../types";
 import { reference, rowClass, StorageError, surahNames } from "./common";
-import { colors, type NavigationProps, type Slot } from "./library";
+import { colors, type NavigationProps, placeOn, type Slot } from "./library";
 import { placedAt } from "./saved";
 
 export function SlotEditor({
@@ -13,10 +14,13 @@ export function SlotEditor({
   onClose,
   slot,
   ayah,
+  book,
   onPlaced,
 }: Pick<NavigationProps, "library" | "onClose"> & {
   slot?: Slot;
   ayah?: Ayah;
+  /** With [ayah]: the new bookmark goes on this tafsir of it. */
+  book?: number;
   onPlaced?: () => void;
 }) {
   const t = useTranslations("Navigation");
@@ -30,7 +34,7 @@ export function SlotEditor({
         className="grid gap-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          const placed = ayah ? { key: ayah.key, page: ayah.page, at: Date.now() } : slot?.placed;
+          const placed = ayah ? placeOn(ayah, book) : slot?.placed;
           if (library.saveSlot({ id: slot?.id ?? Date.now(), color, name: name.trim(), placed }))
             (onPlaced ?? onClose)();
         }}
@@ -91,6 +95,7 @@ export function SlotButton({
   quick?: boolean;
 }) {
   const t = useTranslations("Navigation");
+  const bookName = useBookName(catalog);
   const { placed, color, name } = slot;
   const label = t(`color.${color}`);
   return (
@@ -116,6 +121,9 @@ export function SlotButton({
             {t("page", { page: formatNumber(placed.page) })}
           </span>
         )}
+        {placed?.book !== undefined && (
+          <span className="block text-sm text-primary">{bookName(placed.book)}</span>
+        )}
       </span>
     </button>
   );
@@ -131,7 +139,7 @@ export function NewSlot({ onClick }: { onClick: () => void }) {
   );
 }
 
-export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
+export function Bookmarks({ library, catalog, page, goTo, openTafsir }: NavigationProps) {
   const t = useTranslations("Navigation");
   const [editing, setEditing] = useState(false);
   const [editor, setEditor] = useState<Slot | "new">();
@@ -168,7 +176,15 @@ export function Bookmarks({ library, catalog, page, goTo }: NavigationProps) {
             <SlotButton
               catalog={catalog}
               slot={slot}
-              onClick={placed && !editing ? () => goTo(placed.page, placed.key) : undefined}
+              onClick={
+                placed && !editing
+                  ? () =>
+                      // A bookmark on a tafsir opens that tafsir, where the reader stopped.
+                      placed.book !== undefined && openTafsir
+                        ? openTafsir(placed.page, placed.key, placed.book)
+                        : goTo(placed.page, placed.key)
+                  : undefined
+              }
             />
             {editing && (
               <button

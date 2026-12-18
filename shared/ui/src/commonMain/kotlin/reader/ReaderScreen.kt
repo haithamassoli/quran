@@ -54,12 +54,13 @@ import org.koin.dsl.module
  * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press.
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
+ * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`.
  */
 @Composable
 fun ReaderScreen(
     initialPage: Int?,
     onOpenSettings: () -> Unit,
-    onOpenTafsir: (AyahKey) -> Unit,
+    onOpenTafsir: (AyahKey, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     modifier: Modifier = Modifier,
@@ -79,7 +80,7 @@ private fun Reader(
     viewModel: ReaderViewModel,
     startPage: Int,
     onOpenSettings: () -> Unit,
-    onOpenTafsir: (AyahKey) -> Unit,
+    onOpenTafsir: (AyahKey, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
 ) {
@@ -147,6 +148,16 @@ private fun Reader(
                     navigateToPage(page)
                     scope.launch { drawerState.close() }
                 },
+                // The page turns to the ayah too, so that back from the tafsir finds the reader there. The drawer
+                // snaps shut before the tafsir opens: an animated close would be cancelled as the reader leaves the
+                // screen, and back would find the drawer still open.
+                onOpenTafsir = { page, key, source ->
+                    navigateToPage(page)
+                    scope.launch {
+                        drawerState.snapTo(DrawerValue.Closed)
+                        onOpenTafsir(key, source)
+                    }
+                },
             )
         },
     ) {
@@ -212,7 +223,12 @@ private fun Reader(
     if (panels.display) {
         DisplaySheet(scroll.active, mode.takeIf { textPages }, scroll::end, onDismiss = { panels.display = false })
     }
-    SelectionSheet(longPressed, viewModel::clearSelection, onOpenTafsir, sessions::listen.takeUnless { practicing })
+    SelectionSheet(
+        longPressed,
+        viewModel::clearSelection,
+        { key -> onOpenTafsir(key, null) },
+        sessions::listen.takeUnless { practicing },
+    )
 }
 
 @Composable

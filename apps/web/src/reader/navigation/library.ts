@@ -8,11 +8,18 @@ export type NavigationProps = {
   goTo: GoTo;
   library: ReturnType<typeof useLibrary>;
   onClose: () => void;
+  /** Opens the study sheet on the tafsir [book] of an ayah: a mark the index lists for that tafsir. */
+  openTafsir?: (page: number, key: number, book: number) => void;
 };
 
 export const colors = ["red", "yellow", "green", "blue", "orange", "purple"] as const;
 type Location = Pick<Ayah, "page" | "key">;
-export type Saved = Location & { at: number; note?: string };
+/**
+ * A star, a note or a bookmark's place. With a [book] (the id `useTafsir` gives a tafsir: a bundled or installed
+ * book, 0 for «إعراب الآية», -1 for «أسباب النزول») it marks that tafsir of the ayah, apart from the ayah's own
+ * marks, as the native app keeps them (`saved_ayahs.source`). Rows saved before tafsirs had marks have none.
+ */
+export type Saved = Location & { at: number; note?: string; book?: number };
 export interface Slot {
   id: number;
   color: (typeof colors)[number];
@@ -30,11 +37,12 @@ const defaultSlots: Slot[] = colors.slice(0, 4).map((color, id) => ({ id, color,
 const validPage = (page: number) => Number.isInteger(page) && page >= 1 && page <= 604;
 const validTime = (at: number) => Number.isSafeInteger(at) && at > 0 && at <= 8.64e15;
 const validReading = (v: Reading) => validPage(v.start) && validPage(v.page) && validTime(v.at);
-const validSaved = (v: Saved) =>
+export const validSaved = (v: Saved) =>
   validPage(v.page) &&
   Number.isInteger(v.key) &&
   validTime(v.at) &&
-  (v.note === undefined || typeof v.note === "string");
+  (v.note === undefined || typeof v.note === "string") &&
+  (v.book === undefined || Number.isInteger(v.book));
 const validSlot = (v: Slot) =>
   Number.isSafeInteger(v.id) &&
   colors.includes(v.color) &&
@@ -96,11 +104,13 @@ export function recordPage(history: Reading[], previous: number | null, page: nu
  * The colour of each marked ayah on the page, as `var(--highlight-…)`; its medallion takes the matching
  * `var(--bookmark-…)` and the symbol of [savedMark] (native `reader/rendering/SavedMarks.kt`). A bookmark wins over
  * a note or a star, the last placed one over the others; a note wins over a star, since it holds the reader's own
- * words and the favorites still list the ayah.
+ * words and the favorites still list the ayah. A tafsir's star or note leaves its ayah alone; a bookmark on a tafsir
+ * still tints it, since it is where the reader stopped.
  */
 export function highlights(slots: Slot[], saved: Saved[] = []) {
   const result = new Map<number, string>();
   for (const entry of saved) {
+    if (entry.book !== undefined) continue;
     if (entry.note !== undefined) result.set(entry.key, "var(--highlight-note)");
     else if (!result.has(entry.key)) result.set(entry.key, "var(--highlight-favorite)");
   }
@@ -117,9 +127,30 @@ export function savedMark(tint: string): "bookmark" | "favorite" | "note" {
   return "bookmark";
 }
 
-// A favorite and a note for one ayah are independent rows, just like the native library.
+// A favorite and a note for one ayah, or for one of its tafsirs, are independent rows, just like the native library.
 function sameItem(a: Saved, b: Saved) {
-  return a.key === b.key && (a.note === undefined) === (b.note === undefined);
+  return a.key === b.key && a.book === b.book && (a.note === undefined) === (b.note === undefined);
+}
+
+/** The star and the note of an ayah ([book] left out) or of one of its tafsirs. */
+export function marksOf(saved: Saved[], key: number, book?: number) {
+  const own = saved.filter((row) => row.key === key && row.book === book);
+  return {
+    favorite: own.find((row) => row.note === undefined),
+    note: own.find((row) => row.note !== undefined),
+  };
+}
+
+/** The bookmark placed last on exactly this place: the ayah [key] itself, or its tafsir [book]. */
+export function slotOn(slots: Slot[], key: number, book?: number) {
+  return slots
+    .filter((slot) => slot.placed?.key === key && slot.placed.book === book)
+    .toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0))[0];
+}
+
+/** A place for a bookmark or a saved row; a JSON row carries `book` only when it marks a tafsir. */
+export function placeOn({ page, key }: Location, book?: number, at = Date.now()): Saved {
+  return book === undefined ? { page, key, at } : { page, key, at, book };
 }
 
 export function upsertAyah(items: Saved[], entry: Saved) {
@@ -153,8 +184,8 @@ export function useLibrary(page: number) {
     return () => clearTimeout(timeout);
   }, [page]);
 
-  function saveAyah({ page, key }: Location, note?: string) {
-    return saved.save(upsertAyah(saved.items, { page, key, note, at: Date.now() }));
+  function saveAyah(location: Location, note?: string, book?: number) {
+    return saved.save(upsertAyah(saved.items, { ...placeOn(location, book), note }));
   }
 
   function removeAyah(entry: Saved) {

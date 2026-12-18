@@ -23,23 +23,29 @@ internal sealed interface TafsirSection {
     /** The text to show; `null` when a book has no entry for the ayah. */
     val text: String?
 
+    /** What a mark on this section stores: the [TafsirSource.id] of the same source in the tafsir mode. */
+    val sourceId: String
+
     data class Book(
         val book: TafsirBook,
         override val text: String?,
     ) : TafsirSection {
         override val key: TafsirSectionKey get() = TafsirSectionKey.Book(book.id)
+        override val sourceId: String get() = book.slug
     }
 
     data class Irab(
         override val text: String,
     ) : TafsirSection {
         override val key: TafsirSectionKey get() = TafsirSectionKey.Irab
+        override val sourceId: String get() = TafsirSource.Irab.id
     }
 
     data class Nozool(
         override val text: String,
     ) : TafsirSection {
         override val key: TafsirSectionKey get() = TafsirSectionKey.Nozool
+        override val sourceId: String get() = TafsirSource.Nozool.id
     }
 }
 

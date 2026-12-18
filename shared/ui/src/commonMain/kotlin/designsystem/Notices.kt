@@ -1,0 +1,127 @@
+package com.haithamassoli.aywabayan.ui.designsystem
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.app_name
+import com.haithamassoli.aywabayan.ui.resources.copy_failed
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The app's one place for short messages such as «نُسخ التفسير»: the snackbar host `App` draws over every screen,
+ * and a scope that lives as long as the app. A message outlives the sheet that sent it: the sheet closes as the text
+ * is copied, and the reader sees the message over the page instead.
+ */
+@Stable
+internal class Notices(
+    val host: SnackbarHostState,
+    val scope: CoroutineScope,
+) {
+    /** Shows [message] in place of the one on screen, if any: the latest is the one that matters. */
+    fun say(message: String) {
+        scope.launch {
+            host.currentSnackbarData?.dismiss()
+            host.showSnackbar(message)
+        }
+    }
+}
+
+/** Provided by [ProvideNotices]; `null` in previews and tests, where nothing is shown. */
+internal val LocalNotices = staticCompositionLocalOf<Notices?> { null }
+
+/**
+ * Gives [content] the app's [Notices] and draws their snackbar over it, at the bottom, clear of the system bars and
+ * of the reader's bottom bar, which stays on screen in the tafsir mode where most copies are made.
+ */
+@Composable
+internal fun ProvideNotices(content: @Composable () -> Unit) {
+    val host = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val notices = remember(host, scope) { Notices(host, scope) }
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalNotices provides notices, content = content)
+        SnackbarHost(
+            hostState = host,
+            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = AboveBottomBar),
+        )
+    }
+}
+
+/** The reader's bottom bar (64 dp) and a gap. */
+private val AboveBottomBar = 72.dp
+
+/** A clip of plain [text], named [label] where the system shows a name: Android and iOS build one differently. */
+internal expect fun plainTextClip(
+    text: String,
+    label: String,
+): ClipEntry
+
+/**
+ * Whether the system confirms a copy itself: Android 13 and later show the copied text, so the app does not say it
+ * a second time (as Android's guidelines ask). iOS says nothing.
+ */
+internal expect val systemConfirmsCopy: Boolean
+
+/**
+ * Returns a function that puts plain text on the clipboard and says so with the message it is given, unless the
+ * system says it already. A failure is always said. The clipboard is only written, never read: on iOS a read asks
+ * the reader for permission.
+ */
+@Composable
+internal fun rememberCopier(): (text: String, confirmation: String) -> Unit {
+    val clipboard = LocalClipboard.current
+    val notices = LocalNotices.current
+    val failed = stringResource(Res.string.copy_failed)
+    val label = stringResource(Res.string.app_name)
+    return remember(clipboard, notices, failed, label) {
+        { text, confirmation ->
+            notices.copy(clipboard, plainTextClip(text, label), if (systemConfirmsCopy) null else confirmation, failed)
+        }
+    }
+}
+
+private fun Notices?.copy(
+    clipboard: Clipboard,
+    clip: ClipEntry,
+    confirmation: String?,
+    failed: String,
+) {
+    val scope = this?.scope ?: return
+    scope.launch {
+        val message =
+            try {
+                clipboard.setClipEntry(clip)
+                confirmation
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                // The platforms throw their own errors (a SecurityException, a full binder): each is a failed copy.
+                @Suppress("TooGenericExceptionCaught") _: Exception,
+            ) {
+                failed
+            }
+        if (message != null) {
+            host.currentSnackbarData?.dismiss()
+            host.showSnackbar(message)
+        }
+    }
+}

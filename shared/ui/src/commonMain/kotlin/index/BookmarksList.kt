@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkActionRow
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkDialog
@@ -59,8 +60,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The الفواصل tab, in the Ayah app's grouped style: the title, «تحرير», then one card with every bookmark. A placed
- * bookmark shows when and where it was placed, and tapping it opens its page; an unplaced one is listed with an
- * outlined icon and does nothing.
+ * bookmark shows when and where it was placed, and tapping it opens its page, or the tafsir it marks; an unplaced one
+ * is listed with an outlined icon and does nothing.
  *
  * While editing («تحرير» → «تم») every bookmark gets a delete control and an ⓘ that opens [BookmarkDialog] to
  * rename or recolour it, and the card ends with «فاصل جديد…».
@@ -71,6 +72,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun BookmarksTabContent(
     state: IndexUiState,
     onNavigateToPage: (Int) -> Unit,
+    onOpenTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
     onDelete: (Long) -> Unit,
     onSave: (id: Long?, name: String, color: BookmarkColor) -> Unit,
     onDeleteRecent: (Long) -> Unit,
@@ -118,6 +120,7 @@ internal fun BookmarksTabContent(
                                 slot = slot,
                                 editing = editing,
                                 onNavigateToPage = onNavigateToPage,
+                                onOpenTafsir = onOpenTafsir,
                                 onDelete = { onDelete(slot.id) },
                                 onEdit = { dialogFor = slot.id },
                             )
@@ -166,16 +169,24 @@ private fun BookmarkListRow(
     slot: BookmarkSlot,
     editing: Boolean,
     onNavigateToPage: (Int) -> Unit,
+    onOpenTafsir: (page: Int, ayah: AyahKey, source: String) -> Unit,
     onDelete: () -> Unit,
     onEdit: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val page = slot.placed?.page
+    val placed = slot.placed
+    val page = placed?.page
     val fullTitle = slot.fullTitle()
     BookmarkRow(
         slot = slot,
         title = slot.title(),
-        onClick = if (editing || page == null) null else ({ onNavigateToPage(page) }),
+        // A bookmark on a tafsir opens that tafsir, on the page of its ayah.
+        onClick =
+            when {
+                editing || page == null -> null
+                placed.source != null -> ({ onOpenTafsir(page, placed.key, placed.source) })
+                else -> ({ onNavigateToPage(page) })
+            },
         leading = {
             EditControl(editing) {
                 IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {

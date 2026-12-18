@@ -11,10 +11,14 @@ interface BookmarkRepository {
     /** Every bookmark, placed or not, oldest first. Emits again whenever one changes. */
     val bookmarks: Flow<List<Bookmark>>
 
-    /** Places the bookmark [id] on [key], moving it from the ayah it marked before, if any. */
+    /**
+     * Places the bookmark [id] on [key], or on its tafsir [source], moving it from the ayah or tafsir it marked
+     * before, if any.
+     */
     suspend fun place(
         id: Long,
         key: AyahKey,
+        source: String? = null,
     )
 
     /** Takes the bookmark [id] off its ayah; the bookmark itself stays. */

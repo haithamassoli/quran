@@ -46,14 +46,41 @@ export function takeQuranOnly() {
   return quranOnly;
 }
 
+/**
+ * The name of any tafsir by its id, installed or not: a mark on a book the reader has since deleted still says which
+ * one it was.
+ */
+export function useBookName(catalog: Catalog) {
+  const t = useTranslations("Study");
+  return (book: number) => {
+    if (book === 0) return t("irabAyah");
+    if (book === -1) return t("nozool");
+    const extra = extraBooks.find((item) => item.book === book);
+    return extra ? t(extra.title) : (catalog.books.find((item) => item.book === book)?.name ?? "");
+  };
+}
+
 export function useTafsir(catalog: Catalog) {
   const t = useTranslations("Study");
   const [selection, setSelection] = useState([1]);
   const [installed, setInstalled] = useState<number[]>([]);
+  // Whether the downloaded books are known yet: until IndexedDB answers, `installed` is empty, which does not mean
+  // that a book a mark asks for is gone. A later refresh (a download, a deletion) keeps the books known meanwhile.
+  const [lookup, setLookup] = useState<"loading" | "loaded" | "failed">("loading");
   const [storageFailed, setStorageFailed] = useState(false);
   useEffect(() => {
     setSelection(restore());
-    const refresh = () => installedBooks().then(setInstalled, () => setStorageFailed(true));
+    const refresh = () =>
+      installedBooks().then(
+        (books) => {
+          setInstalled(books);
+          setLookup("loaded");
+        },
+        () => {
+          setStorageFailed(true);
+          setLookup((current) => (current === "loading" ? "failed" : current));
+        },
+      );
     refresh();
     window.addEventListener("tafsir-change", refresh);
     return () => window.removeEventListener("tafsir-change", refresh);
@@ -82,6 +109,7 @@ export function useTafsir(catalog: Catalog) {
     choose,
     storageFailed,
     installed,
+    lookup,
     title:
       selected.length > 1
         ? t("titleMore", { name, count: formatNumber(selected.length - 1) })

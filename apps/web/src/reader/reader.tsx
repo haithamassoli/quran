@@ -40,6 +40,7 @@ import type { Player } from "./listening/player";
 import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
+import { Notices } from "./notice";
 import { Continuous, loadPage, Retry, Spread } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
@@ -147,7 +148,7 @@ type Overlay =
   | "tour"
   | "display"
   | "tajweed-key"
-  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word }
+  | { type: "ayah" | "study"; ayah: Ayah; source: ReaderPage; word?: Word; book?: number }
   | { type: "share"; ayah: Ayah; source: ReaderPage };
 
 /** The automatic scroll while it runs; `null` when it does not. */
@@ -160,7 +161,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const t = useTranslations("Reader");
   const { catalog } = initial;
   const [page, setPage] = useState(initial.page);
-  const [error, setError] = useState<Parameters<GoTo>>();
+  // What failed to open, kept whole for «إعادة المحاولة»: the page, its ayah, and the tafsir a mark asked for.
+  const [error, setError] = useState<[page: number, key?: number, book?: number]>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
   const [zoomed, zoom] = useState(
@@ -374,6 +376,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     );
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
+  // A mark on a tafsir, from the index: the page turns to its ayah, so that closing the tafsir finds the reader
+  // there, and the study sheet opens on that tafsir once the page is in.
+  const openTafsir = (n: number, key: number, book: number) =>
+    void openPage(n, key, "jump").then(async (opened) => {
+      // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
+      if (!opened) setError([n, key, book]);
+      if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
+      const source = await loadPage(n);
+      const ayah = source.ayahs.find((item) => item.key === key);
+      if (ayah) open({ type: "study", ayah, source, book });
+    });
   const turn = (n: number) => openPage(n, undefined, "follow");
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
   // on: the scroller goes to that page once it arrives.
@@ -420,7 +433,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const onAyah = (ayah: Ayah, source: ReaderPage = page) => open({ type: "ayah", ayah, source });
   const onWord = (word: Word, ayah: Ayah, source: ReaderPage) =>
     open({ type: "study", ayah, word, source });
-  const nav = { catalog, page, library, goTo, onClose: close };
+  const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
   const mushaf = {
     catalog,
     page,
@@ -501,7 +514,13 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         {t("title")} · {t("page", { page: formatNumber(page.page) })}
       </h1>
       {error ? (
-        <Retry retry={() => goTo(...error)} />
+        <Retry
+          retry={() => {
+            const [n, key, book] = error;
+            if (key !== undefined && book !== undefined) openTafsir(n, key, book);
+            else goTo(n, key);
+          }}
+        />
       ) : mode === "practice" ? (
         <Practice
           key={page.page}
@@ -519,13 +538,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             showsText(mode) ? "reader-text" : isZoomed ? "reader-stage zoomed" : "reader-stage"
           }
           key={!paged || isZoomed ? page.page : "read"}
+          // React hands this stage the touches of the sheets its tafsir cards open too, through their portals: a
+          // swipe in a note being written must not turn the page and take the note's card, and its draft, away.
           onTouchStart={(e) => {
             const p = e.touches[0];
-            if (p) touch.current = { x: p.clientX, y: p.clientY };
+            if (p && e.currentTarget.contains(e.target as Node))
+              touch.current = { x: p.clientX, y: p.clientY };
           }}
           onTouchEnd={(e) => {
             const p = e.changedTouches[0];
-            if (!p || e.touches.length) return;
+            if (!p || e.touches.length || !e.currentTarget.contains(e.target as Node)) return;
             const dx = p.clientX - touch.current.x;
             if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(p.clientY - touch.current.y) * 1.4)
               return;
@@ -542,6 +564,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               page={page}
               catalog={catalog}
               tafsir={tafsir}
+              library={library}
               onAyah={onAyah}
               onPick={() => open("picker")}
             />
@@ -553,6 +576,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               playing={playing}
               scale={prefs.textScale}
               onScale={(next) => setValue("textScale", next)}
+              highlight={library.highlight}
               onAyah={onAyah}
             />
           ) : (
@@ -651,6 +675,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             catalog={catalog}
             ayah={overlay.ayah}
             word={overlay.word}
+            book={overlay.book}
+            library={library}
             tafsir={tafsir}
             onClose={close}
             onWordAudio={() => {
@@ -660,6 +686,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             }}
           />
         ))}
+      <Notices />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
@@ -43,6 +44,11 @@ internal sealed interface TafsirUiState {
         val issues: List<TafsirIssue> = emptyList(),
         /** The selected section's text parsed; `null` while it is being parsed, and when the section has no text. */
         val document: StudyDocument? = null,
+        /**
+         * The source the screen was opened on (a saved mark's) when it is not on the device: a downloaded book
+         * deleted since. The screen says so rather than show another book as if it were that one.
+         */
+        val missingSource: String? = null,
     ) : TafsirUiState {
         val selectedSection: TafsirSection get() = sections.first { it.key == selected }
     }
@@ -50,7 +56,9 @@ internal sealed interface TafsirUiState {
 
 /**
  * State of [TafsirScreen] for one [ayah]: all tafsir books plus the ayah's i'rab and occasions of revelation.
- * Opens on the section picked last in this session ([StudySession]), else on المختصر.
+ * Opens on the [requested] source (a [TafsirSource.id], from a saved mark), else on the section picked last in this
+ * session ([StudySession]), else on المختصر. A requested downloaded book is waited for: the screen stays on its
+ * spinner until the downloaded books are read, rather than open on another tab and jump.
  *
  * The bundled books are read once and shown as soon as they are ready. The downloaded ones are read again each
  * time a book is installed or deleted, because the management screen is pushed on top of this screen's
@@ -67,6 +75,7 @@ internal sealed interface TafsirUiState {
  */
 internal class TafsirViewModel(
     private val ayah: AyahKey,
+    private val requested: String?,
     private val studyRepository: StudyRepository,
     private val downloadedTafsirRepository: DownloadedTafsirRepository,
     private val session: StudySession,
@@ -98,7 +107,7 @@ internal class TafsirViewModel(
             val entries = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
             val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
             val bundled = Bundled(books.await().orEmpty(), entries.await().orEmpty(), study.await())
-            publish(bundled, DownloadedTafsirTexts(entries = emptyList()))
+            publish(bundled, DownloadedTafsirTexts(entries = emptyList()), downloadedRead = false)
             // collectLatest cancels a reload still running when the installed set changes again: it would
             // publish a stale set of books.
             combine(downloadedTafsirRepository.onDevice, attempts) { _, _ -> }.collectLatest {
@@ -107,7 +116,12 @@ internal class TafsirViewModel(
                 downloaded?.issues?.forEach { issue ->
                     log.w { "${issue.book.slug} not read for $ayah (damaged: ${issue.damaged}): ${issue.detail}" }
                 }
-                publish(bundled, downloaded ?: DownloadedTafsirTexts(entries = emptyList()))
+                publish(
+                    bundled,
+                    downloaded ?: DownloadedTafsirTexts(entries = emptyList()),
+                    downloadedRead = true,
+                    downloadedKnown = downloaded != null,
+                )
             }
         }
     }
@@ -121,7 +135,7 @@ internal class TafsirViewModel(
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
         if (loaded.sections.none { it.key == key }) return
         picked = true
-        mutableState.value = loaded.copy(selected = key, document = null).withDocument()
+        mutableState.value = loaded.copy(selected = key, document = null, missingSource = null).withDocument()
         session.lastTafsirSection.value = key
         parseSelected()
     }
@@ -129,8 +143,14 @@ internal class TafsirViewModel(
     private fun publish(
         bundled: Bundled,
         downloaded: DownloadedTafsirTexts,
+        downloadedRead: Boolean,
+        downloadedKnown: Boolean = false,
     ) {
         val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
+        val requestedKey = requested?.let { id -> sections.firstOrNull { it.sourceId == id }?.key }
+        // Until the downloaded books are read, a requested source the pack does not have may still be one of them.
+        val awaited = requested != null && requestedKey == null
+        if (awaited && !downloadedRead && !picked) return
         if (sections.isEmpty()) {
             mutableState.value = TafsirUiState.Unavailable
             return
@@ -141,12 +161,26 @@ internal class TafsirViewModel(
         val current = (mutableState.value as? TafsirUiState.Loaded)?.selected?.takeIf { picked }
         val selected =
             current?.orNullIfMissing()
+                ?: requestedKey
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
                 ?: sections.first().key
+        val missing = requested?.takeIf { requestedKey == null && !picked && downloadedKnown && isGone(it, downloaded) }
         mutableState.value =
-            TafsirUiState.Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues).withDocument()
+            TafsirUiState
+                .Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues, missingSource = missing)
+                .withDocument()
         parseSelected()
     }
+
+    /**
+     * Whether the book [source] names is no longer on the device, so «تحميل» can bring it back. Only a downloadable
+     * book can be: the pack's books and the i'rab and the occasions of revelation come with the app, and an installed
+     * book that could not be read is one of the [downloaded] issues, with a card of its own.
+     */
+    private fun isGone(
+        source: String,
+        downloaded: DownloadedTafsirTexts,
+    ): Boolean = DownloadableTafsirs.all.any { it.slug == source } && downloaded.issues.none { it.book.slug == source }
 
     /** [this] with the selected section's document when it is parsed already. */
     private fun TafsirUiState.Loaded.withDocument(): TafsirUiState.Loaded {

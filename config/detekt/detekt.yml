@@ -20,5 +20,6 @@ Compose:
   CompositionLocalAllowlist:
     # The window's size and fold reach every screen: the reader's bars, the panes of the listening mode, the
     # index and the settings. Passing them down as parameters would thread one value through every screen, and
-    # the platform measures it once at the root (designsystem/WindowShape.kt).
-    allowedCompositionLocals: LocalWindowShape
+    # the platform measures it once at the root (designsystem/WindowShape.kt). The app's one snackbar host
+    # (designsystem/Notices.kt) is drawn at the root too, over every screen, and a copy anywhere says so there.
+    allowedCompositionLocals: LocalWindowShape,LocalNotices

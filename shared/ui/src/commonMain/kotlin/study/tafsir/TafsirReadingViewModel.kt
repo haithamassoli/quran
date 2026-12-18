@@ -115,10 +115,15 @@ internal sealed interface TafsirRow {
         override val key: String get() = "ayah:${ayah.key}"
     }
 
-    /** The top of a tafsir's card, naming its source: only when several are chosen. */
+    /**
+     * The top of a tafsir's card: its source's name and marks. It carries the whole [text] and the ayah's
+     * [ayahText] for «نسخ النص», which copies the tafsir whatever part of it is on screen.
+     */
     data class TafsirName(
         val ayah: AyahKey,
         val source: TafsirSource,
+        val text: String,
+        val ayahText: String?,
     ) : TafsirRow {
         override val key: String get() = "tafsir:$ayah:${source.id}:name"
     }
@@ -167,13 +172,20 @@ internal fun tafsirRows(
             if (ayah.key.ayah == 1) add(TafsirRow.SurahTitle(ayah.key.surah))
             add(TafsirRow.Ayah(ayah))
             ayah.tafsirs.forEach { tafsir ->
-                // A card names its source only when several are chosen.
-                val named = sources.size > 1
-                if (named) add(TafsirRow.TafsirName(ayah.key, tafsir.source))
+                // Every card names its source, even the only one chosen: its marks and «…» sit beside the name.
+                add(TafsirRow.TafsirName(ayah.key, tafsir.source, tafsir.text, ayah.text))
                 val parts = tafsir.document.cardParts()
                 parts.forEachIndexed { index, part ->
-                    val first = !named && index == 0
-                    add(TafsirRow.TafsirPart(ayah.key, tafsir.source, part, first, last = index == parts.lastIndex))
+                    add(
+                        TafsirRow.TafsirPart(
+                            ayah.key,
+                            tafsir.source,
+                            part,
+                            first = false,
+                            last =
+                                index == parts.lastIndex,
+                        ),
+                    )
                 }
             }
             if (ayah.tafsirs.isEmpty() && sources.isNotEmpty()) add(TafsirRow.NoText(ayah.key))

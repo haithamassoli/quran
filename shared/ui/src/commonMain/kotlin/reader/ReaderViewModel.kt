@@ -91,7 +91,7 @@ internal class ReaderViewModel(
      */
     val savedMarks: StateFlow<Map<AyahKey, SavedMark>> =
         saved
-            .all()
+            .ayahMarks()
             .map(::savedMarks)
             .stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = emptyMap())
 
