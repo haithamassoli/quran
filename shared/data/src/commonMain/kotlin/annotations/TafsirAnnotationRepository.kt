@@ -7,6 +7,8 @@ import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.uuid.ExperimentalUuidApi
@@ -71,6 +73,14 @@ interface TafsirAnnotationRepository {
     ): String?
 
     suspend fun remove(id: String)
+
+    /**
+     * Puts back the note [previous] had before it was taken away, for «تراجع», and only the note: a colour or a
+     * passage changed since stays as it is now. The note goes on the annotation as it is now; when that is gone (the
+     * note was all it had), on the annotation of its entry that took its passage since, or on [previous] made again.
+     * Nothing changes when a note was written there since. Returns whether the note came back.
+     */
+    suspend fun restoreNote(previous: TafsirAnnotation): Boolean
 }
 
 internal class RoomTafsirAnnotationRepository(
@@ -78,6 +88,9 @@ internal class RoomTafsirAnnotationRepository(
     private val mushaf: MushafRepository,
     private val now: () -> Instant = { Clock.System.now() },
 ) : TafsirAnnotationRepository {
+    /** Each change reads a row before it writes it: one at a time, so an undo cannot slip between the two. */
+    private val writes = Mutex()
+
     override fun all(): Flow<List<TafsirAnnotation>> = dao.observeAll().map { rows -> rows.map { it.toAnnotation() } }
 
     override fun onPage(page: Int): Flow<List<TafsirAnnotation>> =
@@ -86,8 +99,20 @@ internal class RoomTafsirAnnotationRepository(
     override fun forAyah(key: AyahKey): Flow<List<TafsirAnnotation>> =
         dao.observeAyah(key.surah, key.ayah).map { rows -> rows.map { it.toAnnotation() } }
 
-    @OptIn(ExperimentalUuidApi::class)
     override suspend fun save(
+        id: String?,
+        key: AyahKey,
+        source: String,
+        passage: AnnotationPassage,
+        color: AnnotationColor?,
+        note: String?,
+    ): String? =
+        writes.withLock {
+            saveNow(id, key, source, passage, color, note)
+        }
+
+    @OptIn(ExperimentalUuidApi::class)
+    private suspend fun saveNow(
         id: String?,
         key: AyahKey,
         source: String,
@@ -128,8 +153,54 @@ internal class RoomTafsirAnnotationRepository(
         return saved
     }
 
-    override suspend fun remove(id: String) = dao.remove(id)
+    override suspend fun remove(id: String) = writes.withLock { dao.remove(id) }
+
+    override suspend fun restoreNote(previous: TafsirAnnotation): Boolean =
+        writes.withLock {
+            val note = previous.note ?: return@withLock false
+            val current =
+                dao.get(previous.id) ?: dao
+                    .inEntry(previous.key.surah, previous.key.ayah, previous.source)
+                    .firstOrNull { it.overlaps(previous.passage) }
+            when {
+                current == null -> {
+                    dao.save(previous.copy(color = null, updatedAt = now()).toEntity(mushaf.pageOf(previous.key)))
+                    true
+                }
+
+                current.note == null -> {
+                    dao.save(current.copy(note = note, updatedAt = now().toEpochMilliseconds()))
+                    true
+                }
+
+                else -> {
+                    false
+                }
+            }
+        }
 }
+
+private fun TafsirAnnotationEntity.overlaps(passage: AnnotationPassage): Boolean =
+    segment < passage.segment + passage.count && passage.segment < segment + segmentCount
+
+private fun TafsirAnnotation.toEntity(page: Int) =
+    TafsirAnnotationEntity(
+        id = id,
+        surah = key.surah,
+        ayah = key.ayah,
+        page = page,
+        source = source,
+        segment = passage.segment,
+        segmentCount = passage.count,
+        quote = passage.quote,
+        quoteKey = passage.quoteKey,
+        beforeKey = passage.beforeKey,
+        afterKey = passage.afterKey,
+        color = color?.id,
+        note = note,
+        createdAt = createdAt.toEpochMilliseconds(),
+        updatedAt = updatedAt.toEpochMilliseconds(),
+    )
 
 private fun TafsirAnnotationEntity.toAnnotation() =
     TafsirAnnotation(

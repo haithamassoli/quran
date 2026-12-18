@@ -54,6 +54,13 @@ internal interface TafsirAnnotationDao {
     @Query("SELECT * FROM tafsir_annotations WHERE id = :id")
     suspend fun get(id: String): TafsirAnnotationEntity?
 
+    @Query("SELECT * FROM tafsir_annotations WHERE surah = :surah AND ayah = :ayah AND source = :source")
+    suspend fun inEntry(
+        surah: Int,
+        ayah: Int,
+        source: String,
+    ): List<TafsirAnnotationEntity>
+
     @Upsert
     suspend fun save(entry: TafsirAnnotationEntity)
 

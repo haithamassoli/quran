@@ -11,8 +11,10 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class TafsirAnnotationRepositoryTest {
@@ -65,6 +67,44 @@ class TafsirAnnotationRepositoryTest {
             // Nothing to save makes nothing.
             assertNull(repository.save(null, key, "saadi", passage, null, null))
             assertEquals(emptyList(), repository.all().first())
+        }
+
+    @Test
+    fun anUndoneNoteComesBackWithoutUndoingWhatChangedSince() =
+        runTest {
+            val id = assertNotNull(repository.save(null, key, "saadi", passage, AnnotationColor.Benefit, "حاشية"))
+            val before = repository.all().first().single()
+            repository.save(id, key, "saadi", passage, AnnotationColor.Benefit, null)
+            // The colour changes after the note was deleted: the undo brings the note back and keeps the new colour.
+            repository.save(id, key, "saadi", passage, AnnotationColor.Review, null)
+            assertTrue(repository.restoreNote(before))
+            val restored = repository.all().first().single()
+            assertEquals(AnnotationColor.Review to "حاشية", restored.color to restored.note)
+
+            // A note written since is not replaced.
+            repository.save(id, key, "saadi", passage, AnnotationColor.Review, "أحدث")
+            assertFalse(repository.restoreNote(before))
+            assertEquals(
+                "أحدث",
+                repository
+                    .all()
+                    .first()
+                    .single()
+                    .note,
+            )
+        }
+
+    @Test
+    fun anUndoneNoteThatWasAllItsAnnotationHadMakesItAgain() =
+        runTest {
+            val id = assertNotNull(repository.save(null, key, "saadi", passage, null, "حاشية"))
+            val before = repository.all().first().single()
+            assertNull(repository.save(id, key, "saadi", passage, null, null))
+            assertTrue(repository.restoreNote(before))
+            assertEquals(
+                before.copy(updatedAt = Instant.fromEpochMilliseconds(time)),
+                repository.all().first().single(),
+            )
         }
 
     private object PageOf : MushafRepository {

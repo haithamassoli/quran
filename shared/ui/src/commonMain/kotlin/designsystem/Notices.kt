@@ -49,12 +49,13 @@ internal class Notices(
     /**
      * Shows [message] with a button named [action], which calls [onAction] while the message is on screen. It goes
      * after a while like the others: a message with a button would otherwise stay until tapped, over the controls
-     * under it.
+     * under it. [onAction] runs in this app-long scope, so it can finish after the screen that sent the message is
+     * gone: an «تراجع» tapped after the reader turned the page still undoes.
      */
     fun say(
         message: String,
         action: String,
-        onAction: () -> Unit,
+        onAction: suspend () -> Unit,
     ) {
         scope.launch {
             host.currentSnackbarData?.dismiss()

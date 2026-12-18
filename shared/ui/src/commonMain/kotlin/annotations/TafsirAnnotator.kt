@@ -12,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerInputChange
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -19,12 +20,14 @@ import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.study.DocumentSegments
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import kotlin.time.Clock
 
 /** A tafsir entry on screen that can be annotated: its [segments], the annotations found in them, and its [title]. */
 @Immutable
@@ -163,12 +166,37 @@ internal class TafsirAnnotator(
     /**
      * Takes the note of [target] away, and returns what puts it back, for «تراجع». The passage keeps its colour; with
      * none, the annotation goes.
+     *
+     * The undo outlives this screen: the reader may turn the page or change the tafsir before tapping it, so it goes
+     * to the repository itself, from the caller's scope, with the annotation as it was. It brings back the note only
+     * ([TafsirAnnotationRepository.restoreNote]): a colour chosen since stays.
      */
-    fun deleteNote(target: AnnotationSelection): () -> Unit {
+    fun deleteNote(target: AnnotationSelection): suspend () -> Unit {
         sheet = null
-        val without = target.copy(note = null)
-        write(without, target.color, null)
-        return { write(without, target.color, target.note) }
+        val id = target.id
+        val entry = entries[target.entry]
+        if (id == null || target.note == null || entry == null) return {}
+        val previous =
+            entry.marks.byId(id)?.annotation
+                ?: Clock.System.now().let { now ->
+                    TafsirAnnotation(
+                        id = id,
+                        key = target.entry.ayah,
+                        page = 0,
+                        source = target.entry.source,
+                        passage = entry.segments.passage(target.first, target.count),
+                        color = target.color,
+                        note = target.note,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                }
+        val deletion = write(target.copy(note = null), target.color, null)
+        return {
+            // Not before the note is gone: it would find the note there still, and leave it to be deleted.
+            deletion?.join()
+            attempt(failed) { repository.restoreNote(previous) }
+        }
     }
 
     /**
@@ -196,20 +224,21 @@ internal class TafsirAnnotator(
         }
     }
 
+    /** Saves [target] with [color] and [note]; returns the write, `null` for an entry gone from the screen. */
     private fun write(
         target: AnnotationSelection,
         color: AnnotationColor?,
         note: String?,
         previous: AnnotationSelection? = null,
-    ) {
-        val entry = entries[target.entry] ?: return
+    ): Job? {
+        val entry = entries[target.entry] ?: return null
         val passage = entry.segments.passage(target.first, target.count)
         val anchor = Triple(target.entry, target.first, target.count)
         val previousAnchor = previous?.let { Triple(it.entry, it.first, it.count) }
-        scope.launch {
+        return scope.launch {
             writes.withLock {
                 val id = if (anchor in written) written[anchor] else target.id
-                try {
+                attempt(failed) {
                     val saved = repository.save(id, target.entry.ayah, target.entry.source, passage, color, note)
                     written[anchor] = saved
                     previousAnchor?.let { written[it] = saved }
@@ -221,13 +250,6 @@ internal class TafsirAnnotator(
                             selection = current.copy(id = saved, color = color, note = note)
                         }
                     }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (
-                    // Room and SQLite throw their own errors; each one is a write that did not happen.
-                    @Suppress("TooGenericExceptionCaught") _: Exception,
-                ) {
-                    failed()
                 }
             }
         }
@@ -248,4 +270,21 @@ internal fun rememberTafsirAnnotator(): TafsirAnnotator {
     val notices = LocalNotices.current
     val failed = stringResource(Res.string.saved_error)
     return remember(repository, scope) { TafsirAnnotator(repository, scope) { notices?.say(failed) } }
+}
+
+/** Runs a change of the store, and calls [failed] when it fails. */
+private suspend fun attempt(
+    failed: () -> Unit,
+    change: suspend () -> Unit,
+) {
+    try {
+        change()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (
+        // Room and SQLite throw their own errors; each one is a write that did not happen.
+        @Suppress("TooGenericExceptionCaught") _: Exception,
+    ) {
+        failed()
+    }
 }

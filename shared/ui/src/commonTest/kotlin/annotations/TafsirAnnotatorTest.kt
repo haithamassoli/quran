@@ -9,6 +9,9 @@ import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.study.studyDocument
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -114,25 +117,24 @@ internal class TafsirAnnotatorTest {
         }
 
     @Test
-    fun aDeletedNoteComesBackWithUndo() =
+    fun aDeletedNoteComesBackWithUndoAfterTheReaderMovedOn() =
         runTest {
-            val annotator = annotator()
+            val screen = CoroutineScope(coroutineContext + Job())
+            val annotator =
+                TafsirAnnotator(repository, screen) { error("write failed") }.apply {
+                    entries = mapOf(key to AnnotatedEntry(key, segments, EntryMarks.None, "تفسير السعدي"))
+                }
             annotator.tap(key, 2)
-            val target = requireNotNull(annotator.selection)
-            annotator.saveNote(target, "  نعمه لا تحصى  ")
+            annotator.saveNote(requireNotNull(annotator.selection), "  نعمه لا تحصى  ")
             advanceUntilIdle()
-            assertEquals(
-                "نعمه لا تحصى",
-                repository.rows.value
-                    .single()
-                    .note,
-            )
             val undo = annotator.deleteNote(requireNotNull(annotator.selection))
             advanceUntilIdle()
             // A note without a colour was all there was.
             assertEquals(emptyList(), repository.rows.value)
+            // The reader turns the page before tapping «تراجع»: the screen and its scope are gone.
+            annotator.entries = emptyMap()
+            screen.cancel()
             undo()
-            advanceUntilIdle()
             assertEquals(
                 "نعمه لا تحصى",
                 repository.rows.value
@@ -174,6 +176,14 @@ internal class TafsirAnnotatorTest {
 
         override suspend fun remove(id: String) {
             rows.value = rows.value.filter { it.id != id }
+        }
+
+        override suspend fun restoreNote(previous: TafsirAnnotation): Boolean {
+            val current = rows.value.firstOrNull { it.id == previous.id }
+            if (current?.note != null) return false
+            rows.value = rows.value.filter { it.id != previous.id } +
+                (current ?: previous.copy(color = null)).copy(note = previous.note)
+            return true
         }
     }
 }
