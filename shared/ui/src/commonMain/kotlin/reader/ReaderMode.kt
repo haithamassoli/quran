@@ -65,13 +65,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The four saved views plus temporary memorization and listening sessions. */
+/**
+ * The four saved views plus the memorization and listening sessions over them. A session is not a view: it is
+ * remembered apart ([com.haithamassoli.aywabayan.data.settings.OpenSessions]), and leaving it shows the view again.
+ */
 internal enum class ReaderMode(
     val label: StringResource,
     val icon: DrawableResource,
     /** The icon reads like text, from the start: mirrored in the RTL layout. */
     val directional: Boolean = false,
-    /** The view the next launch opens; null for a session, which is never saved. */
+    /** The view the next launch opens; null for a session, which is remembered apart. */
     val saved: PageMode? = null,
     /** A line under the name in the mode menu, for a mode whose name does not say what it does. */
     val summary: StringResource? = null,

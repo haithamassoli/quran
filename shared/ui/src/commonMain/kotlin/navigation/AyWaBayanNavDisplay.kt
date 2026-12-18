@@ -9,6 +9,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -29,9 +31,20 @@ import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 
+/**
+ * The app's screens over the reader. A launch after the app went away on the listening screen opens it again
+ * ([reopenListening]), over the reader that its back returns to; [onListeningChange] hears each time the screen
+ * joins or leaves the back stack, whatever put it there (the mode menu, the docked player, the system's player).
+ */
 @Composable
-internal fun AyWaBayanNavDisplay() {
-    val backStack = rememberNavBackStack(navSavedStateConfiguration, ReaderRoute())
+internal fun AyWaBayanNavDisplay(
+    reopenListening: Boolean,
+    onListeningChange: (Boolean) -> Unit,
+) {
+    val start: Array<NavKey> = if (reopenListening) arrayOf(ReaderRoute(), ListeningRoute) else arrayOf(ReaderRoute())
+    val backStack = rememberNavBackStack(navSavedStateConfiguration, *start)
+    val listeningChange by rememberUpdatedState(onListeningChange)
+    LaunchedEffect(backStack) { snapshotFlow { ListeningRoute in backStack }.collect { listeningChange(it) } }
 
     val openReminders by Reminders.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openReminders) {

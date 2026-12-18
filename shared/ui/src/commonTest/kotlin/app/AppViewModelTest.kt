@@ -66,4 +66,14 @@ internal class AppViewModelTest : MainDispatcherTest() {
         assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
         assertEquals(true, viewModel.blackBackground.value)
     }
+
+    @Test
+    fun theNextLaunchOpensOnTheListeningScreenUntilItCloses() {
+        val settings = FakeSettingsRepository()
+        assertEquals(false, AppViewModel(settings, FakeDataPack()).reopenListening)
+        AppViewModel(settings, FakeDataPack()).onListeningChange(true)
+        assertEquals(true, AppViewModel(settings, FakeDataPack()).reopenListening)
+        AppViewModel(settings, FakeDataPack()).onListeningChange(false)
+        assertEquals(false, AppViewModel(settings, FakeDataPack()).reopenListening)
+    }
 }

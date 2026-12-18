@@ -8,7 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.data.settings.OpenSessions
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * What the bottom bar opens. [scroll] is null where the page cannot scroll by itself: the tafsir mode, whose pages
@@ -45,10 +52,11 @@ internal class ReaderPanels(
             }
 }
 
+/** @param practicing whether the reader opens in memorization, as the last session left it. */
 @Composable
-internal fun rememberReaderPanels(): ReaderPanels {
+internal fun rememberReaderPanels(practicing: Boolean = false): ReaderPanels {
     val searching = rememberSaveable { mutableStateOf(false) }
-    val practicing = rememberSaveable { mutableStateOf(false) }
+    val practicing = rememberSaveable { mutableStateOf(practicing) }
     val display = rememberSaveable { mutableStateOf(false) }
     val scrolling = rememberSaveable { mutableStateOf(false) }
     return remember { ReaderPanels(searching, practicing, display, scrolling) }
@@ -90,5 +98,33 @@ internal class ReaderSessions(
     fun endAll() {
         scroll.end()
         listening.close()
+    }
+}
+
+/**
+ * Memorization left open when the app went away, which the next launch opens again
+ * ([com.haithamassoli.aywabayan.data.settings.OpenSessions]). Kept apart from [ReaderPanels.practicing], which is
+ * saved state: that survives a rotation or the system ending the process, not the reader closing the app.
+ */
+internal class OpenPractice(
+    private val settings: OpenSessions,
+    private val scope: CoroutineScope,
+    private val logger: Logger,
+) {
+    /** Whether the reader opens in memorization; read by [load]. */
+    var reopen = false
+        private set
+
+    suspend fun load() {
+        reopen = logger.loadOrNull("the open memorization") { settings.memorizationOpen.first() } ?: false
+    }
+
+    /** Memorization began or ended: the next launch opens the reader the way it is now. */
+    fun onChange(open: Boolean) {
+        scope.launch {
+            attemptOrNull({ settings.setMemorizationOpen(open) }) { e ->
+                logger.w(e) { "Could not remember the open memorization" }
+            }
+        }
     }
 }

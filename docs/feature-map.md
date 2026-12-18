@@ -77,6 +77,9 @@ progress ring and Arabic percentage show determinate progress.
 - **Tafsir mode and the text mushaf are remembered.** If the last session left one on, the app opens in it; tap the
   mode («وضع التفسير» or «المصحف النصي») and choose «وضع القراءة» before checking the mushaf. A tafsir mode saved
   with the former «نص القرآن» choice of the tafsir picker opens as «المصحف النصي».
+- **Memorization and listening are remembered too.** An app closed in «وضع الحفظ» opens in it again, on the last
+  page, every word hidden; one closed on «وضع الاستماع» opens on that screen, paused, with the reader under it for
+  «رجوع». Leaving either («إنهاء», «رجوع» or Back) returns to the view it covered, which the next launch opens.
 
 ### Screens
 
@@ -607,7 +610,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «Page Up» back to the start of the juz, then to the one before; «Home» and «End» go to the first and last page.
 - **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
   under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
-  mushaf and tafsir survive a reload (the last two only online).
+  mushaf and tafsir survive a reload (the last two only online). So do memorization and listening, after a reload or
+  a new visit to the home page, also once a page was turned; a link to a surah, a page or an ayah opens it to read
+  instead, and ends them. Leaving either returns to «وضع القراءة».
 - **Reading.** A first visit scrolls the pages in one column («عمودية»; «التمرير العمودي» in the settings), each page
   as high as itself with a thin margin to the next: the wheel, a finger, PageDown, Space and the arrows up and down
   scroll (PageDown and Space a window at a time), and the left arrow goes to the next page. Tab reaches the words of

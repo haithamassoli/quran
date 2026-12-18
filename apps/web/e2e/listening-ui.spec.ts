@@ -180,3 +180,42 @@ test("the listening screen puts the ayah beside the controls in a wide window wi
     ).toBe(true);
   }
 });
+
+test("a visit opens the listening screen or the memorization the last one left open", async ({
+  page,
+}) => {
+  await stub(page);
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await enterListening(page);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
+  // Back returns to the reader, and the visit after that opens in it.
+  await page.keyboard.press("Escape");
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await page.reload();
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+
+  // A turned page puts its number in the address: reloading it is the same visit, not a link.
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/#page-2$/);
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  await page.reload();
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+
+  // A link to a surah opens that surah to read, not the memorization over it, and ends the memorization: reading on
+  // from it and reloading stays in the reader.
+  await button(page, "وضع القراءة").click();
+  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  await page.goto("/surah/2");
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page).toHaveURL(/#page-3$/);
+  await page.reload();
+  await expect(button(page, "وضع القراءة")).toBeVisible();
+});

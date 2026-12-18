@@ -3,8 +3,8 @@ package com.haithamassoli.aywabayan.data.settings
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Memorization is temporary. Only the reading views survive a restart. [TEXT] is the text mushaf: the ayahs as text
- * whose size the reader sets with a pinch.
+ * The view of the mushaf the reader opens in. Memorization and listening are sessions over it, remembered apart
+ * ([OpenSessions]). [TEXT] is the text mushaf: the ayahs as text whose size the reader sets with a pinch.
  */
 enum class PageMode { READING, TAJWEED, TAFSIR, TEXT }
 
@@ -63,10 +63,26 @@ interface ReaderNavigationSettings {
     suspend fun markStudyTipSeen()
 }
 
+/**
+ * The sessions the reader left open when the app went away: memorization over the page, and the listening screen.
+ * The next launch opens them again on top of the saved [PageMode], so leaving one, and only that, clears it. Kept
+ * apart from the page mode: leaving memorization returns to the view it covered, not to the reading view.
+ */
+interface OpenSessions {
+    val memorizationOpen: Flow<Boolean>
+
+    suspend fun setMemorizationOpen(open: Boolean)
+
+    val listeningOpen: Flow<Boolean>
+
+    suspend fun setListeningOpen(open: Boolean)
+}
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository :
     ReaderNavigationSettings,
-    ReadingTextSettings {
+    ReadingTextSettings,
+    OpenSessions {
     /** Shared by all reader modes, independent of any previous memorization tips. */
     val tourCompleted: Flow<Boolean>
 

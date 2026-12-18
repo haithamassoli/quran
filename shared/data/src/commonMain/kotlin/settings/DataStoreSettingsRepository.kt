@@ -32,7 +32,8 @@ internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
 ) : SettingsRepository,
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
-    ReadingTextSettings by DataStoreReadingTextSettings(dataStore) {
+    ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
+    OpenSessions by DataStoreOpenSessions(dataStore) {
     private val preferences = dataStore.readPreferences()
 
     override val tourCompleted: Flow<Boolean> =
@@ -202,6 +203,31 @@ private class DataStoreNavigationSettings(
         val COMPACT_SPREAD = booleanPreferencesKey("compact_spread")
         val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
         val STUDY_TIP_SEEN = booleanPreferencesKey("study_tip_seen")
+    }
+}
+
+private class DataStoreOpenSessions(
+    private val dataStore: DataStore<Preferences>,
+) : OpenSessions {
+    private val preferences = dataStore.readPreferences()
+
+    override val memorizationOpen: Flow<Boolean> =
+        preferences.map { it[MEMORIZATION_OPEN] ?: false }.distinctUntilChanged()
+
+    override suspend fun setMemorizationOpen(open: Boolean) {
+        dataStore.edit { it[MEMORIZATION_OPEN] = open }
+    }
+
+    override val listeningOpen: Flow<Boolean> =
+        preferences.map { it[LISTENING_OPEN] ?: false }.distinctUntilChanged()
+
+    override suspend fun setListeningOpen(open: Boolean) {
+        dataStore.edit { it[LISTENING_OPEN] = open }
+    }
+
+    private companion object {
+        val MEMORIZATION_OPEN = booleanPreferencesKey("memorization_open")
+        val LISTENING_OPEN = booleanPreferencesKey("listening_open")
     }
 }
 

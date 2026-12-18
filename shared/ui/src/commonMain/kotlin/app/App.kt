@@ -49,9 +49,19 @@ fun App() {
                         PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
                             val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
                             when (completed) {
-                                null -> Unit
-                                false -> AppTour(onClose = viewModel::completeTour)
-                                true -> ProvideNotices { AyWaBayanNavDisplay() }
+                                null -> {
+                                    Unit
+                                }
+
+                                false -> {
+                                    AppTour(onClose = viewModel::completeTour)
+                                }
+
+                                true -> {
+                                    ProvideNotices {
+                                        AyWaBayanNavDisplay(viewModel.reopenListening, viewModel::onListeningChange)
+                                    }
+                                }
                             }
                         }
                     }
