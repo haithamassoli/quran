@@ -607,9 +607,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   and the search fill the right half; the page stays in sight on the left under a light scrim, and a click there
   closes them.
 - **Study.** Press a verse number for the ayah sheet: «نسخ الآية», «مشاركة», a bookmark, star, note, «استمع من هنا»
-  (not while memorizing) and «تفسير الآية» with the start of «المختصر في التفسير». Under each book's author in
-  «تفسير الآية», and in each card of «وضع التفسير» (there the star and «…», with the bookmark and note once they
-  exist), a tafsir has its own star, note, bookmark and
+  (not while memorizing) and «تفسير الآية» with the start of «المختصر في التفسير». Each number and each word of the
+  page names its action for screen readers («خيارات الآية ٢ من سورة البقرة», «دراسة الكلمة …»), opens with Enter and
+  takes the focus back when the sheet closes. Under each book's author in «تفسير الآية», and in each card of
+  «وضع التفسير» (there the star and «…», with the bookmark and note once they exist), a tafsir has its own star, note,
+  bookmark and
   «نسخ النص», as on the phones; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
   ayah. Copying shows «نُسخت الآية» or «نُسخ النص» above the bottom bar. Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
   «علوم السورة». Each word opens on «الكلمة»; the tab chosen in each segment and the book of «التفسير» come back for

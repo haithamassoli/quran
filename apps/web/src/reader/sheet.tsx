@@ -41,8 +41,16 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
+    // A dialog gives the focus back when it closes, but React removes this one before closing it: the button that
+    // opened it (a word or an ayah number of the page) gets it back here, unless something else has taken it.
+    const opener = document.activeElement;
     dialog?.showModal();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+      const now = document.activeElement;
+      if (opener instanceof HTMLElement && opener.isConnected && (!now || now === document.body))
+        opener.focus({ preventScroll: true });
+    };
   }, []);
   const [leaving, setLeaving] = useState(false);
   const timer = useRef(0);

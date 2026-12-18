@@ -243,6 +243,12 @@ test.describe("the ayah number", () => {
   }) => {
     await reader(page);
     await page.goto("/surah/1");
+    await expect(page.locator("[data-page='1'] [data-ayah='1001']")).toHaveAccessibleName(
+      "خيارات الآية ١ من سورة نموذج",
+    );
+    await expect(page.locator("[data-page='1'] [data-word='1001001']")).toHaveAccessibleName(
+      "دراسة الكلمة أولى",
+    );
     const sheet = page.getByRole("dialog");
     // Left of the drawn number, in the free space before the next word.
     for (const fraction of [0.245, 0.3]) {
@@ -261,5 +267,23 @@ test.describe("the ayah number", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await clickAt(page, 0.12);
     await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
+  });
+
+  test("opens from the keyboard and gives the focus back", async ({ page }) => {
+    await reader(page);
+    await page.goto("/surah/1");
+    const marker = page.locator("[data-page='1'] [data-ayah='1001']");
+    await marker.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("نموذج: ١");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(marker).toBeFocused();
+    const word = page.locator("[data-page='1'] [data-word='1001001']");
+    await word.focus();
+    await page.keyboard.press("Enter");
+    await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(word).toBeFocused();
   });
 });

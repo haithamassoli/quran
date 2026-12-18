@@ -52,7 +52,8 @@ interface Props {
   onToggle?: () => void;
   /**
    * Ordinary reading and tajweed: each ayah number gets a target that reaches into the free space beside it
-   * (marker-target.ts). Memorization and the page beside the text mushaf keep the number's own small target.
+   * (marker-target.ts), and the page's buttons say what they open. Memorization and the page beside the text mushaf
+   * keep the number's own small target.
    */
   reach?: boolean;
   practice?: (word: Word) => {
@@ -236,7 +237,9 @@ function MushafPage({
                       aria-label={
                         look?.hidden
                           ? t("PracticeWord", { number: formatNumber(word.word) })
-                          : t("word", { word: word.text })
+                          : reaching
+                            ? t("word", { word: word.text })
+                            : word.text
                       }
                       onPointerDown={(e) => {
                         if (practice) return;
@@ -294,7 +297,7 @@ function MushafPage({
                     key={m.key}
                     className="verse"
                     data-ayah={m.key}
-                    aria-label={t("ayah", reference)}
+                    aria-label={t(practice ? "ayah" : "ayahActions", reference)}
                     style={{
                       insetInlineEnd: `${m.x * 100}%`,
                       top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,

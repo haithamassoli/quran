@@ -472,7 +472,7 @@
     "previous": "الصفحة السابقة",
     "next": "الصفحة التالية",
     "ayah": "الآية {ayah} من سورة {surah}",
-    "word": "دراسة كلمة {word}",
+    "word": "دراسة الكلمة {word}",
     "interface": "الواجهة",
     "black": "خلفية سوداء للمظهر الداكن",
     "wake": "إبقاء الشاشة مضاءة",
@@ -536,7 +536,8 @@
     "textSizeValue": "{percent}٪",
     "textZoomIn": "تكبير النص",
     "textZoomOut": "تصغير النص",
-    "recite": "استماع"
+    "recite": "استماع",
+    "ayahActions": "خيارات الآية {ayah} من سورة {surah}"
   },
   "AutoScroll": {
     "slower": "أبطأ",
