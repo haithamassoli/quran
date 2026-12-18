@@ -78,7 +78,7 @@ progress ring and Arabic percentage show determinate progress.
 ### Screens
 
 - **Reader.** 604 pages, page 1 at the right: swipe from left to right for the next page. A tap shows or hides the
-  bars. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
+  bars, except on an ayah number, which opens the ayah sheet. Bookmarked ayahs are tinted in their bookmark's colour and their number medallion shows the bookmark.
   A favorite is tinted gold with a star in its medallion, an ayah with a note teal with the note symbol; a bookmark
   wins over both, and a note over a star. With «التفصيل الموضوعي» on (off by default), the topics of a page are shaded
   in turn.
@@ -366,7 +366,10 @@ progress ring and Arabic percentage show determinate progress.
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it. On two panes (an open folding phone, a
   tablet or a phone on its side) the search fills the right half only; the page stays in sight on the left under a
   light scrim, and a tap there closes the search.
-- **Ayah sheet.** Long-press an ayah's number medallion, or a part of the ayah outside a word. The title
+- **Ayah sheet.** Tap or long-press an ayah's number medallion, or long-press a part of the ayah outside a word.
+  The tap works in the reading and tajweed modes (not beside the tafsir, in the text mushaf or while memorizing)
+  and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
+  still takes its own tap. The title
   («البقرة: ٦٧») with «نسخ الآية» (the ayah in ﴿﴾ and its reference; «نُسخت الآية» below Android 13, where the
   system does not confirm a copy itself) and «مشاركة», a bookmark card (the last bookmark used, «فاصل آخر…»), «استمع من هنا» (not while memorizing) and «تفسير الآية» with the first lines of المختصر. The star and note actions save independently, with one editable note per ayah; the star is outlined
   until the ayah is a favorite, then filled. Placing a bookmark closes the sheet and tints the ayah.

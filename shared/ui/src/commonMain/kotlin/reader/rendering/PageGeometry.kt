@@ -118,6 +118,29 @@ internal data class PageGeometry(
         return IntRect(left, top, left + markerWidth, top + markerHeight)
     }
 
+    /**
+     * Where a tap reaches the marker: its frame ([markerRect]) grown around its centre to [touchSize] px each way,
+     * the size of a finger, but kept inside its own highlight row and the image area, so it never reaches the lines
+     * above and below or the page's margin. The frame itself is about 20 dp wide on a phone, too small to hit. The
+     * words next to it still win where the two meet ([markerTapAt]); the frame never shrinks.
+     */
+    fun markerTouchRect(
+        marker: AyahMarker,
+        touchSize: Int,
+    ): IntRect {
+        val frame = markerRect(marker)
+        val rowTop = rowTop(marker.line)
+        val centerX = (frame.left + frame.right) / 2
+        val centerY = (frame.top + frame.bottom) / 2
+        val half = touchSize / 2
+        return IntRect(
+            left = minOf(frame.left, maxOf(centerX - half, 0)),
+            top = minOf(frame.top, maxOf(centerY - half, rowTop)),
+            right = maxOf(frame.right, minOf(centerX + touchSize - half, imageWidth)),
+            bottom = maxOf(frame.bottom, minOf(centerY + touchSize - half, rowTop + rowPitch)),
+        )
+    }
+
     val chapterFrameWidth: Int get() = imageWidth * CHAPTER_FRAME_WIDTH / LINE_WIDTH
     val chapterFrameHeight: Int get() = CHAPTER_SOURCE_HEIGHT * chapterFrameWidth / CHAPTER_SOURCE_WIDTH
 

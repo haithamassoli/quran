@@ -55,6 +55,9 @@ internal fun PagesInMode(
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         viewModel.select(target)
     }
+    // A tap on an ayah number opens the same actions as a long press on it, without the long press's buzz: a tap
+    // gives none anywhere else in the reader.
+    val tapMarker: (PageSelection) -> Unit = viewModel::select
     val inPane = textPages || (practice != null && practiceLayout(LocalWindowShape.current) is PracticeLayout.Panes)
     val mushaf: @Composable (Modifier, (PageSelection) -> Unit) -> Unit = { modifier, onLongPress ->
         MushafPager(
@@ -76,6 +79,9 @@ internal fun PagesInMode(
             modifier = modifier,
             // Beside the tafsir or the memorization panel the page stands in a pane already clear of the window's edges.
             margin = if (inPane) 0.dp else cutoutSide,
+            // Only on the page alone, in the reading and tajweed modes: beside the tafsir or the text mushaf a tap on
+            // the page stays a tap on the page, and the memorization has its own taps ([Memorization]).
+            onTapMarker = tapMarker.takeIf { !textPages && practice == null },
         )
     }
     if (textPages) {

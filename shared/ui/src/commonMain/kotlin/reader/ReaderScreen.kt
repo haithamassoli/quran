@@ -51,7 +51,8 @@ import org.koin.dsl.module
  * the top/bottom bars toggled by a tap, the index drawer ([com.haithamassoli.aywabayan.ui.index.IndexDrawerContent])
  * opening from the right edge, the search ([ReaderSearch]) opening over the page from the top bar, and the study
  * sheets ([com.haithamassoli.aywabayan.ui.study.AyahActionsSheet],
- * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press.
+ * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press, the ayah actions also on a tap on
+ * an ayah number.
  *
  * @param initialPage page to open; `null` opens the last read page (or page 1).
  * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`.

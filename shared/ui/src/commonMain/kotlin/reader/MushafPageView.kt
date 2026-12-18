@@ -31,6 +31,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.rememberFadingColors
@@ -52,6 +53,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutTajweed
+import com.haithamassoli.aywabayan.ui.reader.rendering.markerTapAt
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberSavedSymbols
@@ -73,6 +75,8 @@ import kotlinx.coroutines.CoroutineScope
  * @param savedMarks the favorites and noted ayahs of this page: highlight and marker badge, after a bookmark.
  * @param selectedAyah the long-pressed ayah, highlighted with `quranSelection`.
  * @param onLongPress called with what lies under the finger; nothing happens off the text.
+ * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
+ *   only toggles the bars (the page beside the tafsir mode or the text mushaf).
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -93,6 +97,7 @@ internal fun MushafPageView(
     onLongPress: (PageHit) -> Unit,
     modifier: Modifier = Modifier,
     facing: FacingSide? = null,
+    onTapMarker: ((AyahKey) -> Unit)? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -108,6 +113,7 @@ internal fun MushafPageView(
     val savedSymbols = rememberSavedSymbols()
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val currentOnTapMarker by rememberUpdatedState(onTapMarker)
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val geometry =
@@ -145,7 +151,9 @@ internal fun MushafPageView(
                     .fillMaxWidth()
                     .height(contentHeight)
                     .pointerInput(page, geometry, practice) {
-                        pageGestures(page, geometry, practice, scope, { currentOnTap() }, { currentOnLongPress(it) })
+                        val gestures =
+                            PageGestures({ currentOnTap() }, { currentOnLongPress(it) }, { currentOnTapMarker })
+                        pageGestures(page, geometry, practice, scope, gestures)
                     }.practiceInput(page, geometry, practice, scope)
                     .drawWithCache {
                         val tint = textTint(colors.quranText)
@@ -224,13 +232,25 @@ private fun rememberPagePlace(geometry: PageGeometry): PagePlace {
     return place
 }
 
+/**
+ * What a tap and a long press on the page do outside the memorization.
+ *
+ * @param onTapMarker read on each tap: where it gives a callback, a tap on an ayah number opens its actions
+ *   ([markerTapAt]) and any other tap still toggles the bars. Resolved on the tap itself: [detectTapGestures]
+ *   without a double tap reports it at once.
+ */
+private class PageGestures(
+    val onTap: () -> Unit,
+    val onLongPress: (PageHit) -> Unit,
+    val onTapMarker: () -> ((AyahKey) -> Unit)?,
+)
+
 private suspend fun PointerInputScope.pageGestures(
     page: ReaderPage?,
     geometry: PageGeometry,
     practice: Memorization?,
     scope: CoroutineScope,
-    onTap: () -> Unit,
-    onLongPress: (PageHit) -> Unit,
+    gestures: PageGestures,
 ) {
     fun hit(position: Offset) =
         page?.page?.hitTest(
@@ -239,10 +259,22 @@ private suspend fun PointerInputScope.pageGestures(
             position.y - geometry.imageTop,
             includeAyahGaps = practice == null,
         )
+
+    fun marker(position: Offset) =
+        page?.page?.markerTapAt(
+            geometry,
+            position.x - geometry.imageLeft,
+            position.y - geometry.imageTop,
+            touchSize = MarkerTouchSize.roundToPx(),
+        )
     if (practice == null) {
         detectTapGestures(
-            onTap = { onTap() },
-            onLongPress = { hit(it)?.let(onLongPress) },
+            onTap = { position ->
+                val open = gestures.onTapMarker()
+                val ayah = open?.let { marker(position) }
+                if (open != null && ayah != null) open(ayah) else gestures.onTap()
+            },
+            onLongPress = { hit(it)?.let(gestures.onLongPress) },
         )
     } else if (page?.page?.number == practice.page) {
         // A peek starts on release. Waiting for detectTapGestures to rule out a double tap would
@@ -272,6 +304,9 @@ private fun Modifier.practiceInput(
     } else {
         this
     }
+
+/** How far around its centre an ayah number takes a tap, where no word stands in the way: a finger's width. */
+private val MarkerTouchSize = 48.dp
 
 /** The geometry of a page [width]×[height] px: in the practice mode, beside its pair ([facing]), or alone. */
 private fun Density.pageGeometry(

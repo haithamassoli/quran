@@ -61,6 +61,28 @@ internal class PageGeometryTest {
     }
 
     @Test
+    fun aMarkerTakesAFingerWideTouchAreaInsideItsRow() {
+        // 48 dp on the S23 is 144 px around the centre (269, 344) of the frame (242, 308)-(296, 380).
+        val marker62 = AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.248909f, centerY = 0.496732f)
+        val touch = s23.markerTouchRect(marker62, touchSize = 144)
+        // Line 3's row is 280..409: the area stops there instead of reaching the lines above and below.
+        assertEquals(IntRect(left = 197, top = 280, right = 341, bottom = 409), touch)
+        // The drawn frame is untouched.
+        assertEquals(IntRect(left = 242, top = 308, right = 296, bottom = 380), s23.markerRect(marker62))
+    }
+
+    @Test
+    fun aMarkerTouchAreaStopsAtTheImageButNeverShrinksTheFrame() {
+        val nearEdge = AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.05f, centerY = 0.496732f)
+        assertEquals(0, s23.markerTouchRect(nearEdge, touchSize = 144).left)
+        val pastEdge = AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.02f, centerY = 0.496732f)
+        assertEquals(s23.markerRect(pastEdge).left, s23.markerTouchRect(pastEdge, touchSize = 144).left)
+        // A touch size under the frame's keeps the frame.
+        val marker = AyahMarker(AyahKey(2, 62), line = 3, centerX = 0.5f, centerY = 0.5f)
+        assertEquals(s23.markerRect(marker), s23.markerTouchRect(marker, touchSize = 20))
+    }
+
+    @Test
     fun chapterFramesAreCentred() {
         assertEquals(1038, s23.chapterFrameWidth)
         assertEquals(116, s23.chapterFrameHeight)

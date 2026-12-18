@@ -55,6 +55,8 @@ import kotlin.math.abs
  *
  * @param bookmarkColors the bookmarked ayahs of the whole mushaf and their colours; each page picks its own.
  * @param savedMarks the favorites and noted ayahs of the whole mushaf; each page picks its own.
+ * @param onTapMarker opens the actions of the ayah whose number was tapped; `null` where a tap on a number toggles
+ *   the bars like any other ([MushafPageView]).
  * @param margin kept from the left and the right edge of each page ([cutoutSide] for a pager across the window).
  */
 @Composable
@@ -75,6 +77,7 @@ internal fun MushafPager(
     logger: Logger,
     modifier: Modifier = Modifier,
     margin: Dp = cutoutSide,
+    onTapMarker: ((PageSelection) -> Unit)? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
@@ -105,6 +108,10 @@ internal fun MushafPager(
                     practice = practice,
                     onTap = onTap,
                     onLongPress = { hit -> onLongPress(PageSelection(number, hit)) },
+                    onTapMarker =
+                        onTapMarker?.let { select ->
+                            { ayah: AyahKey -> select(PageSelection(number, PageHit.Ayah(ayah))) }
+                        },
                     logger = logger,
                     facing = facing,
                 )
@@ -254,6 +261,7 @@ private fun PageContent(
     practice: Memorization?,
     onTap: () -> Unit,
     onLongPress: (PageHit) -> Unit,
+    onTapMarker: ((AyahKey) -> Unit)?,
     logger: Logger,
     facing: FacingSide?,
 ) {
@@ -299,6 +307,7 @@ private fun PageContent(
             onTap = onTap,
             onLongPress = onLongPress,
             facing = facing,
+            onTapMarker = onTapMarker,
         )
     }
 }
