@@ -16,3 +16,26 @@ if (typeof window !== "undefined") {
 export function pointerDown(): boolean {
   return pressed.size > 0;
 }
+
+/** The press a @ui-sdk slider drags with: the first finger, or a pen's or a mouse's main button. */
+export function primaryPress(e: PointerEvent): boolean {
+  return e.isPrimary && e.button === 0;
+}
+
+/**
+ * Calls [then] once the pointer of [down] has gone up or been cancelled, wherever it is by then, or the window has
+ * lost it. After the slider has heard it: a @ui-sdk slider ends its drag with the move it was holding for the next
+ * frame and commits only a value that changed, and what is left over is cleared after it. It hears the pointer on
+ * the document, before the window; it hears the window's blur on the window too, after this listener, so that one
+ * waits a task.
+ */
+export function afterRelease(down: PointerEvent, then: () => void) {
+  const done = (e: Event) => {
+    if (e instanceof PointerEvent && e.pointerId !== down.pointerId) return;
+    for (const type of ["pointerup", "pointercancel", "blur"])
+      window.removeEventListener(type, done);
+    if (e.type === "blur") setTimeout(then);
+    else then();
+  };
+  for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, done);
+}

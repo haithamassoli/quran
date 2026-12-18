@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOf, readingKey, viewOf } from "./turns";
+import { firstOf, juzStep, readingKey, viewOf } from "./turns";
 
 describe("the reading keys", () => {
   it("turn forward with the left arrow, as a page read from the right", () => {
@@ -25,5 +25,21 @@ describe("the views of the turning pages", () => {
   it("give every page a view of its own one page at a time", () => {
     expect(viewOf(1, 1)).toBe(0);
     expect(firstOf(viewOf(604, 1), 1)).toBe(604);
+  });
+});
+
+describe("the juz steps of the page slider", () => {
+  const starts = [1, 22, 42, 582];
+
+  it("go forward to the next juz, and stop at the last page after the last one", () => {
+    expect(juzStep(starts, 1, true)).toBe(22);
+    expect(juzStep(starts, 30, true)).toBe(42);
+    expect(juzStep(starts, 600, true)).toBe(604);
+  });
+
+  it("go back to the start of the juz, then to the one before", () => {
+    expect(juzStep(starts, 30, false)).toBe(22);
+    expect(juzStep(starts, 22, false)).toBe(1);
+    expect(juzStep(starts, 1, false)).toBe(1);
   });
 });

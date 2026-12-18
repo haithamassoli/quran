@@ -1,3 +1,6 @@
+/* First: it declares the layer of @ui-sdk's own rules (the hidden inputs of its controls, which way a thumb leans in
+   an RTL page) below every other, so any style of the app wins over them. */
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@aywabayan/ui/theme.css";
 

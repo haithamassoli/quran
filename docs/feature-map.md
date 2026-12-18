@@ -567,6 +567,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   filled. Hovering an icon names it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
+- **Page slider (web).** Only letting go goes to the page. A finger does not jump the thumb to where it presses:
+  the thumb follows the finger's movement from where it was, the whole Quran along the track, and more slowly as the
+  finger moves off the track (a finger's width away half as fast, then a quarter, then a tenth), to land on one
+  page. A mouse presses where it wants. Focused, the arrows step one page, «Page Down» goes to the next juz and
+  «Page Up» back to the start of the juz, then to the one before; «Home» and «End» go to the first and last page.
 - **Modes.** The mode opens a menu: «وضع القراءة», «المصحف المجوّد», «المصحف النصي» (with «نص يمكن تغيير حجمه»
   under it), «وضع التفسير», «وضع الحفظ», «وضع الاستماع», the chosen one ticked and filled. Reading, tajweed, the text
   mushaf and tafsir survive a reload (the last two only online).

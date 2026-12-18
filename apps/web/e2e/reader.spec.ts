@@ -58,6 +58,9 @@ async function reader(page: Page) {
   });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+// The page the slider is on. The rails' slider holds it negated, page 1 at its top (chrome.tsx): its text says it.
+const sliderAt = (page: Page, n: string) =>
+  expect(page.getByRole("slider")).toHaveAttribute("aria-valuetext", `الصفحة ${n}`);
 // The pages scroll in one column unless the reader chose the turning ones.
 const turning = (page: Page) =>
   page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
@@ -122,7 +125,7 @@ test("the continuous reader positions the current page inside the viewport", asy
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
   await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();
-  await expect(page.getByRole("slider")).toHaveValue("51");
+  await sliderAt(page, "٥١");
   // The pages around the one on screen, and no more (the measuring probe is outside the scroller).
   await expect(page.locator("[data-continuous] .mushaf")).toHaveCount(3);
   // Near the end, a window that makes the pages taller keeps the page read, not the old scroll position.
@@ -130,7 +133,60 @@ test("the continuous reader positions the current page inside the viewport", asy
   await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
   await page.setViewportSize({ width: 820, height: 1180 });
   await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
-  await expect(page.getByRole("slider")).toHaveValue("600");
+  await sliderAt(page, "٦٠٠");
+});
+
+test("the page slider lets go of a drag that comes back, and of one Escape took back", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/#page-50");
+  const thumb = page.getByRole("slider");
+  const card = page.locator(".page-card");
+  const box = await thumb.boundingBox();
+  if (!box) throw new Error("The slider must be visible");
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  // Down the rail and back to the same page: the slider commits nothing, and the card still goes.
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 4 });
+  await expect(card).toBeVisible();
+  await page.mouse.move(x, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(card).toHaveCount(0);
+  await sliderAt(page, "٥٠");
+  // Escape during a drag puts the slider back, and the card with it.
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 4 });
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(card).toHaveCount(0);
+  await sliderAt(page, "٥٠");
+  await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
+});
+
+test("a screen reader steps the rail's page slider off its first and its last page", async ({
+  page,
+}) => {
+  // A screen reader's increment and decrement: the input's value written as the browser writes it, then its event.
+  const adjust = (by: number) =>
+    page.getByRole("slider").evaluate((input: HTMLInputElement, by) => {
+      const value = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+      value?.set?.call(input, String(input.valueAsNumber + by));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }, by);
+  await reader(page);
+  await page.goto("/#page-1");
+  await sliderAt(page, "١");
+  // The rail holds the page negated: its increment says the next page.
+  await adjust(1);
+  await sliderAt(page, "٢");
+  await page.goto("/surah/1#page-604");
+  await sliderAt(page, "٦٠٤");
+  await adjust(-1);
+  await sliderAt(page, "٦٠٣");
 });
 
 test("sharing the app sends the site and both store links in one message", async ({ page }) => {
@@ -270,19 +326,18 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(sheet(1)).toBeVisible();
   // The neighbours are drawn beside the pages on screen: a turn shows in the viewport and in the slider.
-  const slider = page.getByRole("slider");
   await button(page, "الصفحة التالية").click();
   await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
   await expect(sheet(4)).toBeInViewport({ ratio: 0.9 });
-  await expect(slider).toHaveValue("3");
+  await sliderAt(page, "٣");
   await page.keyboard.press("ArrowRight");
   await expect(sheet(1)).toBeInViewport({ ratio: 0.9 });
-  await expect(slider).toHaveValue("1");
+  await sliderAt(page, "١");
   // With the focus on the pages the carousel takes the arrow itself, and the reader does not turn a second time.
   await page.locator(".pager-viewport").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
-  await expect(slider).toHaveValue("3");
+  await sliderAt(page, "٣");
   await expect(sheet(5)).not.toBeInViewport();
   await button(page, "تكبير الصفحة").click();
   await expect(page.locator(".mushaf")).toHaveCount(1);

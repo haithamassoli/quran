@@ -768,46 +768,63 @@ body:has(.reader) > footer {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
+/* The page slider (chrome.tsx), a @ui-sdk Slider: a thin track filled up to the page, and an upright bar of a thumb. */
 .page-slider {
-  appearance: none;
   flex: 1;
   min-width: 0;
   height: 2.75rem;
-  background-color: transparent;
 }
-.page-slider::-webkit-slider-thumb {
-  appearance: none;
+.page-slider-control {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  cursor: pointer;
+}
+.page-slider-track {
+  width: 100%;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--track);
+}
+.page-slider-fill {
+  border-radius: 999px;
+  background: var(--primary);
+}
+.page-slider-thumb {
   width: 0.375rem;
   height: 1.75rem;
   border-radius: 999px;
   background: var(--primary);
   box-shadow: 0 0 0 0.25rem var(--bars);
 }
-.page-slider::-moz-range-thumb {
-  width: 0.375rem;
-  height: 1.75rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--primary);
+/* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
+.page-slider-thumb:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 0.25rem;
 }
-.page-slider::-moz-range-track {
-  background: none;
-}
-/* Page 1 at the top: the slider runs from top to bottom whatever the page's direction. */
-.page-slider.vertical {
-  writing-mode: vertical-lr;
-  direction: ltr;
+/*
+ * Page 1 at the top. The slider grows upward and holds the page negated (chrome.tsx), so the part it fills, from the
+ * bottom to the thumb, is the pages ahead: the track is the read part and the fill the rest.
+ */
+.page-slider[data-orientation="vertical"] {
   flex: 1 1 15rem;
   width: 2.75rem;
   height: auto;
   min-height: 3rem;
   max-height: 15rem;
 }
-.page-slider.vertical::-webkit-slider-thumb {
-  width: 1.75rem;
-  height: 0.375rem;
+.page-slider[data-orientation="vertical"] .page-slider-control {
+  justify-content: center;
 }
-.page-slider.vertical::-moz-range-thumb {
+.page-slider[data-orientation="vertical"] .page-slider-track {
+  width: 0.375rem;
+  height: 100%;
+  background: var(--primary);
+}
+.page-slider[data-orientation="vertical"] .page-slider-fill {
+  background: var(--track);
+}
+.page-slider[data-orientation="vertical"] .page-slider-thumb {
   width: 1.75rem;
   height: 0.375rem;
 }
