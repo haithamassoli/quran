@@ -326,10 +326,10 @@ test("each panel opens on «الكلمة», and the tabs chosen in each segment 
 });
 
 test.describe("the ayah number", () => {
-  /** A click at [fraction] of the page's width from its left edge, on the line of the numbers. */
-  async function clickAt(page: Page, fraction: number) {
-    const mushaf = page.locator("[data-page='1']");
-    const line = page.locator("[data-page='1'] [data-ayah='1001']");
+  /** A click at [fraction] of page [number]'s width from its left edge, on the line of the numbers. */
+  async function clickAt(page: Page, fraction: number, number = 1) {
+    const mushaf = page.locator(`[data-page='${number}']`);
+    const line = page.locator(`[data-page='${number}'] [data-ayah='1001']`);
     const area = await mushaf.boundingBox();
     const marker = await line.boundingBox();
     if (!area || !marker) throw new Error("the page is not laid out");
@@ -366,6 +366,28 @@ test.describe("the ayah number", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await clickAt(page, 0.12);
     await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
+  });
+
+  test("opens from beside its drawing on the left page of two facing ones", async ({ page }) => {
+    await tipSeen(page);
+    await reader(page);
+    // Wide and landscape: the reader shows pages 1 and 2 side by side (chrome.tsx, spreadQuery).
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/surah/1");
+    await expect(page.locator("[data-page='2']")).toBeVisible();
+    await clickAt(page, 0.245, 2);
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("نموذج: ١");
+    await expect(button(page.getByRole("dialog"), "إضافة إلى المفضلة")).toBeVisible();
+  });
+
+  test("opens from beside its drawing in the vertical pages", async ({ page }) => {
+    await tipSeen(page);
+    await page.addInitScript(() => localStorage.setItem("reader-vertical", "1"));
+    await reader(page);
+    await page.goto("/surah/1");
+    await clickAt(page, 0.245);
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("نموذج: ١");
+    await expect(button(page.getByRole("dialog"), "إضافة إلى المفضلة")).toBeVisible();
   });
 
   test("opens from the keyboard and gives the focus back", async ({ page }) => {
