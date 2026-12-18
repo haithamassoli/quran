@@ -9,14 +9,16 @@ import {
   EyeOff,
   Info,
   type LucideIcon,
+  Mail,
   Play,
   Share2,
   SlidersHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { Fragment, useId, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
+import { browserDetails, FEEDBACK_ADDRESS, mailtoLink } from "@/lib/feedback";
 import { APP_LINKS } from "@/lib/links";
 import { Offline } from "./offline";
 import { PracticeSettings } from "./practice/settings";
@@ -49,11 +51,19 @@ function useWide() {
   );
 }
 
-type Section = "interface" | "text" | "memorize" | "offline" | "tour" | "share" | "about";
+type Section =
+  | "interface"
+  | "text"
+  | "memorize"
+  | "offline"
+  | "tour"
+  | "share"
+  | "feedback"
+  | "about";
 /** The sections of the list pane, in the order of the single list; the gaps between groups part them. */
 const sectionGroups: Section[][] = [
   ["interface", "text", "memorize"],
-  ["offline", "tour", "share", "about"],
+  ["offline", "tour", "share", "feedback", "about"],
 ];
 // The icons the same features carry elsewhere: the display button, the reading and memorization modes.
 const sectionIcons: Record<Section, LucideIcon> = {
@@ -64,6 +74,7 @@ const sectionIcons: Record<Section, LucideIcon> = {
   // A play symbol, never mirrored: the tour plays, it does not point anywhere.
   tour: Play,
   share: Share2,
+  feedback: Mail,
   about: Info,
 };
 const sectionTitles = {
@@ -73,10 +84,11 @@ const sectionTitles = {
   offline: "ScrollNav.offline",
   tour: "Reader.tour",
   share: "Reader.shareApp",
+  feedback: "Reader.feedback",
   about: "Reader.about",
 } as const satisfies Record<Section, string>;
 /** The sections that open something of their own instead of rows in the left pane. */
-const opens = new Set<Section>(["tour", "share"]);
+const opens = new Set<Section>(["tour", "share", "feedback"]);
 
 // Offline reading needs a service worker, which only the production build registers (offline.tsx).
 const offlineSupported = () =>
@@ -96,9 +108,10 @@ export function SettingsSheet({
   const [chosen, choose] = useState<Section>("interface");
   const [panel, setPanel] = useState<"about" | "tour">();
   const share = useShareApp();
+  const feedback = useFeedback();
   const title = (section: Section) => t(sectionTitles[section]);
   const rows = (section: Section) => (
-    <SectionRows section={section} preferences={preferences} share={share} />
+    <SectionRows section={section} preferences={preferences} share={share} feedback={feedback} />
   );
   return (
     <Sheet
@@ -117,21 +130,25 @@ export function SettingsSheet({
                     const Icon = sectionIcons[section];
                     const opening = opens.has(section);
                     return (
-                      <button
-                        key={section}
-                        type="button"
-                        className="settings-section"
-                        aria-pressed={opening ? undefined : chosen === section}
-                        onClick={() => {
-                          if (section === "tour") setPanel("tour");
-                          else if (section === "share") void share.run();
-                          else choose(section);
-                        }}
-                      >
-                        <Icon aria-hidden="true" />
-                        <span className="flex-1">{title(section)}</span>
-                        {opening && <Chevron />}
-                      </button>
+                      <Fragment key={section}>
+                        <button
+                          type="button"
+                          className="settings-section"
+                          aria-pressed={opening ? undefined : chosen === section}
+                          onClick={() => {
+                            if (section === "tour") setPanel("tour");
+                            else if (section === "share") void share.run();
+                            else if (section === "feedback") feedback.run();
+                            else choose(section);
+                          }}
+                        >
+                          <Icon aria-hidden="true" />
+                          <span className="flex-1">{title(section)}</span>
+                          {opening && <Chevron />}
+                        </button>
+                        {/* Under its own button, where the reader is looking when the mail app does not open. */}
+                        {section === "feedback" && <FeedbackStatus feedback={feedback} />}
+                      </Fragment>
                     );
                   })}
                 {group.includes("share") && <ShareStatus share={share} />}
@@ -161,6 +178,7 @@ export function SettingsSheet({
                 <Offline />
                 <LinkRow title={t("Reader.tour")} onClick={() => setPanel("tour")} />
                 <ShareRow share={share} />
+                <FeedbackRow feedback={feedback} />
                 <LinkRow title={t("Reader.about")} onClick={() => setPanel("about")} />
               </div>
             </>
@@ -188,10 +206,12 @@ function SectionRows({
   section,
   preferences,
   share,
+  feedback,
 }: {
   section: Section;
   preferences: Preferences;
   share: ReturnType<typeof useShareApp>;
+  feedback: ReturnType<typeof useFeedback>;
 }) {
   const t = useTranslations();
   const { theme, setTheme } = useTheme();
@@ -252,6 +272,12 @@ function SectionRows({
       return (
         <div className="settings-group">
           <ShareRow share={share} />
+        </div>
+      );
+    case "feedback":
+      return (
+        <div className="settings-group">
+          <FeedbackRow feedback={feedback} />
         </div>
       );
     case "tour":
@@ -351,6 +377,79 @@ function ShareRow({ share }: { share: ReturnType<typeof useShareApp> }) {
         <Share2 aria-hidden="true" className="size-5 shrink-0" />
       </button>
       <ShareStatus share={share} />
+    </>
+  );
+}
+
+/**
+ * «ملاحظات واقتراحات»: the reader's mail app with the message written (lib/feedback.ts). A browser cannot tell whether
+ * a mail app opened, so the address shows under the row once it is pressed, with a button that copies it: a phone
+ * has left for its mail app by then, and a computer without one has the address at hand.
+ */
+function useFeedback() {
+  const t = useTranslations("Reader");
+  const [shown, setShown] = useState(false);
+  const [copied, setCopied] = useState<"copied" | "failed">();
+  function run() {
+    const { system, browser } = browserDetails(navigator.userAgent);
+    const body = t("feedbackBody", { system, browser });
+    window.location.href = mailtoLink(FEEDBACK_ADDRESS, t("feedbackSubject"), body);
+    setShown(true);
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(FEEDBACK_ADDRESS);
+      setCopied("copied");
+    } catch {
+      // Said, not swallowed: the address stays selectable beside the button for the reader to copy.
+      setCopied("failed");
+    }
+  }
+  return { run, shown, copied, copy };
+}
+
+function FeedbackStatus({ feedback }: { feedback: ReturnType<typeof useFeedback> }) {
+  const t = useTranslations("Reader");
+  const shown = useRef<HTMLDivElement>(null);
+  // The list may be scrolled so that the fallback opens below the fold.
+  useEffect(() => {
+    if (feedback.shown) shown.current?.scrollIntoView({ block: "nearest" });
+  }, [feedback.shown]);
+  if (!feedback.shown) return null;
+  return (
+    <div ref={shown} className="settings-row column gap-2 text-sm">
+      <p>{t("feedbackFallback")}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span dir="ltr" className="select-all font-medium text-primary">
+          {FEEDBACK_ADDRESS}
+        </span>
+        <button type="button" className="pill ms-auto" onClick={() => void feedback.copy()}>
+          {t("feedbackCopy")}
+        </button>
+      </div>
+      <p role="status" className={feedback.copied ? "" : "sr-only"}>
+        {feedback.copied === "copied" && t("feedbackCopied")}
+        {feedback.copied === "failed" && t("feedbackCopyFailed")}
+      </p>
+    </div>
+  );
+}
+
+function FeedbackRow({ feedback }: { feedback: ReturnType<typeof useFeedback> }) {
+  const t = useTranslations();
+  const id = useId();
+  return (
+    <>
+      <button type="button" className="settings-row" aria-describedby={id} onClick={feedback.run}>
+        <span className="flex-1 text-start">
+          <span className="block">{t("Reader.feedback")}</span>
+          <small id={id} className="block text-muted-foreground">
+            {t("ScrollNav.feedbackSummary")}
+          </small>
+        </span>
+        <Mail aria-hidden="true" className="size-5 shrink-0" />
+      </button>
+      <FeedbackStatus feedback={feedback} />
     </>
   );
 }

@@ -26,6 +26,23 @@
     <string name="settings_share_app">شارك التطبيق</string>
     <string name="settings_share_app_summary">أرسل رابط آي وبيان على الويب وآيفون وأندرويد.</string>
     <string name="share_app_text">آي وبيان: لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إليه.\n\nعلى الويب: %1$s\nعلى آيفون وآيباد: %2$s\nعلى أندرويد: %3$s</string>
+    <string name="settings_feedback">ملاحظات واقتراحات</string>
+    <string name="settings_feedback_summary">أرسل فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.</string>
+    <string name="feedback_subject">ملاحظات واقتراحات حول آي وبيان</string>
+    <!-- The reader writes on the empty lines; what follows the line helps with a problem, and can be deleted. -->
+    <string name="feedback_body">السلام عليكم،
+
+
+
+———
+معلومات تساعد على فهم المشكلة، ويمكنك حذفها:
+التطبيق: آي وبيان %1$s
+النظام: %2$s
+الجهاز: %3$s</string>
+    <string name="feedback_no_mail_title">تعذّر فتح البريد</string>
+    <string name="feedback_no_mail">لا يوجد تطبيق بريد يفتح الرسالة على هذا الجهاز. انسخ العنوان وراسلنا منه:</string>
+    <string name="feedback_copy">نسخ العنوان</string>
+    <string name="feedback_copied">نُسخ عنوان البريد</string>
 
     <string name="settings_dialog_close">إغلاق</string>
 

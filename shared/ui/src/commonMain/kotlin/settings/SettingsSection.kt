@@ -10,7 +10,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
  * they become the list of the right pane; the left pane shows the rows of the one chosen.
  *
  * A section that [opensScreen] keeps doing so on every window (the reminders and the tour are whole screens of
- * their own, and sharing opens the system's share sheet); choosing it never changes what the left pane shows, so
+ * their own, sharing opens the system's share sheet and feedback the mail app); choosing it never changes what the
+ * left pane shows, so
  * the left pane is never empty.
  */
 internal enum class SettingsSection(
@@ -22,6 +23,7 @@ internal enum class SettingsSection(
     MEMORIZATION,
     TOUR(opensScreen = true),
     SHARE(opensScreen = true),
+    FEEDBACK(opensScreen = true),
     ABOUT,
     ;
 
@@ -31,7 +33,7 @@ internal enum class SettingsSection(
 
         /** The categories of the single list, which the list pane keeps apart as groups of rows. */
         val GROUPS: List<List<SettingsSection>> =
-            listOf(listOf(REMINDERS), listOf(INTERFACE, TEXT, MEMORIZATION), listOf(TOUR, SHARE, ABOUT))
+            listOf(listOf(REMINDERS), listOf(INTERFACE, TEXT, MEMORIZATION), listOf(TOUR, SHARE, FEEDBACK, ABOUT))
 
         /**
          * The section saved by name (it survives rotation and folding that way), or [DEFAULT] for a name that is
