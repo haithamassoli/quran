@@ -144,6 +144,26 @@ export function applyPalette(bytes: Uint8Array, offset: number, night: boolean, 
 }
 
 /**
+ * Takes the colour layers out of a verified page font, in memory, so that it draws its glyphs as plain text in the
+ * CSS `color`: the ordinary page in every theme from one face. QCF 4's page fonts are COLR version 0 over complete
+ * outlines in `glyf`, so without their `COLR` table they still hold every letter and diacritic. Renaming the table's
+ * tag to `COLr` hides it from every font engine (an unknown table is ignored) and keeps the table directory sorted,
+ * as strict font sanitizers want; the bytes of the tables themselves do not change.
+ */
+export function hideColour(bytes: Uint8Array) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const count = bytes.length >= 12 ? view.getUint16(4) : 0;
+  for (let i = 0; i < count && 12 + 16 * i + 4 <= bytes.length; i++) {
+    const record = 12 + 16 * i;
+    if (String.fromCharCode(...bytes.subarray(record, record + 4)) !== "COLR") continue;
+    bytes[record + 3] = "r".charCodeAt(0);
+    return;
+  }
+  // A font without the table is not the reviewed one: drawing it in plain ink would hide nothing it should.
+  throw new Error("No COLR table to hide");
+}
+
+/**
  * The ascent and the ascent plus descent of a font in em, from its `hhea` table: what a browser that cannot report
  * a font's box to a canvas (`fontBoundingBoxAscent`) uses to place the baseline.
  */

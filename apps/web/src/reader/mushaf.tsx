@@ -5,10 +5,24 @@ import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
 import { markerTarget } from "./marker-target";
 import { SavedSymbol } from "./navigation/marks";
+import { lineImage, preparedLines } from "./prepare";
+import { cachedPlainPage, holdPlainPage } from "./qcf";
+import { QcfRuns } from "./qcf-runs";
 import { createStore } from "./store";
 import type { TajweedView } from "./tajweed/page";
 import { TajweedStatus } from "./tajweed/status";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
+
+/*
+ * A page of the mushaf: its lines of text, and over them the reader's own word boxes, ayah markers, surah frames and
+ * highlights, which work the same however the text is drawn.
+ *
+ * The text is drawn the way pages.tsx prepared the page (prepare.ts). Prepared with its QCF 4 font, each line is the
+ * font's glyph runs in the page's ink, one face for every theme; the lines the font leaves out (a surah's header,
+ * a separate basmala) keep their line images. Prepared with its line images, each line is its image as a CSS mask
+ * in the page's ink. Memorization draws from the line images always: it clips each word out of its line (ink.tsx).
+ * The tajweed mode draws the lines its colours cover in the coloured face, and the rest as the ordinary page does.
+ */
 
 /**
  * The tajweed colours, their fonts and the theme they follow load with the mode, not with every page. Not
@@ -121,12 +135,18 @@ function MushafPage({
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
   const pageLabel = t("page", { page: formatNumber(page.page) });
   const reaching = Boolean(reach && !practice);
+  // The page's plain font, while it is still registered; a page whose font was evicted since draws its images.
+  const plainLines = practice ? undefined : preparedLines(page);
+  const plain = plainLines && cachedPlainPage(page.page);
+  // A page on screen keeps its face: the pages turned to meanwhile must not evict it under the reader's eyes.
+  useEffect(() => (plain ? holdPlainPage(page.page) : undefined), [plain, page.page]);
   return (
     <article
       className={practice ? "mushaf" : "mushaf reading-page"}
       aria-label={pageLabel}
       data-page={page.page}
       data-reach={reaching ? "" : undefined}
+      data-font={plain ? "" : undefined}
     >
       <header className="flex items-center justify-between">
         <span>{catalog.juz[page.juz - 1]?.name}</span>
@@ -135,9 +155,8 @@ function MushafPage({
       <div className="mushaf-lines">
         {page.lines.map(({ line, empty, image }) => {
           const words = page.words.filter((w) => w.line === line);
-          const mask = {
-            maskImage: `url("${image ?? `/api/mushaf/lines/${page.page}/${line}.png`}")`,
-          };
+          const mask = { maskImage: `url("${lineImage(page, { line, image })}")` };
+          const runs = plain && plainLines?.[line - 1];
           const frame = page.headers.find((h) => h.line === line);
           const markers = page.markers.filter((m) => m.line === line);
           return (
@@ -160,9 +179,13 @@ function MushafPage({
                         key={rect.key}
                         type="button"
                         tabIndex={-1}
-                        aria-label={t("bars")}
+                        // One per stretch of an ayah on a line: for the pointer only, as the page's own toggle is.
+                        // A screen reader would read a dozen of them a page; Escape shows the bars from the keyboard.
+                        aria-hidden="true"
                         className="absolute inset-y-0 transition-colors duration-300"
                         style={{ ...span(rect.left, rect.right), backgroundColor: color }}
+                        // Nor does a press focus it: the focus would rest on a control hidden from screen readers.
+                        onMouseDown={(e) => e.preventDefault()}
                         onClick={onToggle}
                         onContextMenu={(e) => {
                           e.preventDefault();
@@ -178,7 +201,11 @@ function MushafPage({
                 />
               )}
               {colours?.line(line - 1) ??
-                (!empty && (!practice || !words.length) && <span className="ink" style={mask} />)}
+                (plain && runs?.length ? (
+                  <QcfRuns font={plain} runs={runs} widths={plain.widths[line - 1]} />
+                ) : (
+                  !empty && (!practice || !words.length) && <span className="ink" style={mask} />
+                ))}
               {reaching &&
                 markers.map((m) => {
                   const ayah = ayahs.get(m.key);

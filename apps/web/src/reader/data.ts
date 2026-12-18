@@ -15,10 +15,12 @@ declare global {
 
 /**
  * The response boot.tsx already asked for, once: a body can be read only once, and a later read must be fresh. A
- * page's path stays behind, empty, so that the script does not ask for a page the reader already has.
+ * page's path stays behind, empty, so that the script does not ask for a page the reader already has. Besides the
+ * catalog and pages, the script asks for the tajweed index (`tajweed`) and the first page's font (`font/N`), which
+ * qcf.ts takes over.
  */
-function takeEarly(path: string) {
-  const boot = window.__readerBoot;
+export function takeEarly(path: string) {
+  const boot = typeof window === "undefined" ? undefined : window.__readerBoot;
   if (!boot) return undefined;
   const early = boot[path];
   if (path === "catalog" || path.startsWith("page/")) boot[path] = undefined;
@@ -26,13 +28,19 @@ function takeEarly(path: string) {
   return early;
 }
 
+// boot.tsx and public/sw.js name it too.
 export const offlineCache = "aywabayan-reader-v1";
 let index: SearchEntry[] | undefined;
 export function clearIndex() {
   index = undefined;
 }
 
-export async function readData<T>(path: string, signal?: AbortSignal): Promise<T> {
+/** [priority] `low` for a page warmed ahead of the reader (pages.tsx `prefetchPage`). */
+export async function readData<T>(
+  path: string,
+  signal?: AbortSignal,
+  priority: RequestPriority = "auto",
+): Promise<T> {
   if ((path === "lookup" || path.startsWith("search?")) && "caches" in window) {
     if (!index) {
       const saved = await caches
@@ -50,8 +58,8 @@ export async function readData<T>(path: string, signal?: AbortSignal): Promise<T
   const url = `/api/mushaf/${path}`;
   const early = takeEarly(path);
   const response = await (early
-    ? early.catch(() => fetch(url, { signal }))
-    : fetch(url, { signal }));
+    ? early.catch(() => fetch(url, { signal, priority }))
+    : fetch(url, { signal, priority }));
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
 }

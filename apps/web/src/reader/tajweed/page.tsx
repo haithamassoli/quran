@@ -4,20 +4,16 @@
  * letters change: the word boxes, ayah markers, surah frames and highlights stay the reader's own, so selection,
  * word and ayah taps, bookmarks and the recited ayah work as on the ordinary page.
  *
- * Until a page's font is ready, and for good when it fails, the ordinary page shows, with a thin bar while it
- * loads and a message with «إعادة المحاولة» and a close button when it fails. A browser without COLRv1 colour
- * fonts keeps the ordinary page and says so once.
+ * Until a page's colours are ready, and for good when they fail, the ordinary page shows (in the same font's plain
+ * face, or in its line images where it was prepared with them: mushaf.tsx), with a thin bar while they load and a
+ * message with «إعادة المحاولة» and a close button when they fail. A browser without COLRv1 colour fonts keeps the
+ * ordinary page and says so once.
  *
  * The mushaf loads this module only in the tajweed mode (`TajweedPage`, features.ts): an ordinary page neither
- * carries the font code nor watches the theme.
+ * carries the colour code nor watches the theme.
  */
-import {
-  type CSSProperties,
-  type ReactNode,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { QcfRuns } from "../qcf-runs";
 import type { ReaderPage } from "../types";
 import {
   type ColouredPage,
@@ -26,7 +22,7 @@ import {
   supportsColour,
   type Theme,
 } from "./fonts";
-import { BASELINE_CQW, FONT_CQW, layoutRuns, stretch, type TajweedRun } from "./layout";
+import { layoutRuns, type TajweedRun } from "./layout";
 import { TajweedStatus, type TajweedStatusKind } from "./status";
 import "./tajweed.css";
 
@@ -188,25 +184,14 @@ function useTajweed(page: ReaderPage, on: boolean): Tajweed {
 function TajweedLine({ index, tajweed }: { index: number; tajweed: Tajweed }) {
   const { page, lines } = tajweed;
   if (!page || !lines) return null;
-  return (lines[index] ?? []).map((run, i) => (
-    <span
-      key={run.key}
-      aria-hidden="true"
+  return (
+    <QcfRuns
+      font={page}
+      runs={lines[index] ?? []}
+      widths={page.widths[index]}
       className="tajweed-run"
-      style={
-        {
-          fontFamily: `"${page.family}"`,
-          insetInlineEnd: `${run.left * 100}%`,
-          lineHeight: page.height,
-          "--font": `${FONT_CQW}cqw`,
-          "--baseline": `${BASELINE_CQW - page.ascent * FONT_CQW}cqw`,
-          "--stretch": stretch(run, page.widths[index]?.[i] ?? 0),
-        } as CSSProperties
-      }
-    >
-      {run.glyphs}
-    </span>
-  ));
+    />
+  );
 }
 
 /** Whether line `index` (0-based) is drawn in colour, in place of its line image. */

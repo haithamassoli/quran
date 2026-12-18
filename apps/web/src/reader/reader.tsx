@@ -42,11 +42,15 @@ import { type Mode, modes, savedMode, showsPages, showsText } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices } from "./notice";
-import { Continuous, loadPage, Retry, Spread } from "./pages";
+import { Pager } from "./pager";
+// Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
+import "./pointers";
+import { Continuous, loadPage, Retry } from "./pages";
 import { recall, remember, usePreferences } from "./settings";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useTip } from "./tip";
+import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import "./reader.css";
 
@@ -413,17 +417,25 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     const timer = setTimeout(() => remember("reader-page", String(page.page)), 500);
     return () => clearTimeout(timer);
   }, [page.page]);
+  // On a touch screen the bars leave the page to the reader soon after it opens. A sheet that closes leaves them be:
+  // the reader closed it to reach for another button, which the page would otherwise take for a tap on itself.
+  const sheetWasOpen = useRef(false);
   useEffect(() => {
-    if (overlay || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
+    const closedSheet = sheetWasOpen.current && !overlay;
+    sheetWasOpen.current = Boolean(overlay);
+    if (overlay || closedSheet || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
   }, [overlay, paged, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
+        // The keys the turning pages took already (pager.tsx): the arrows, Home and End on the focused pages.
+        e.defaultPrevented ||
         overlay ||
         document.querySelector('[role="menu"],dialog[open]') ||
         e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
         e.ctrlKey ||
         e.altKey ||
         e.metaKey
@@ -436,8 +448,36 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         else show(true);
       }
       if (mode === "listening" || auto) return;
-      if (e.key === "ArrowLeft") goTo(firstPage(pending.current[0]) + step);
-      if (e.key === "ArrowRight") goTo(firstPage(pending.current[0]) - step);
+      const at = firstPage(pending.current[0]);
+      const turn = readingKey(e);
+      // A button or a link takes Space itself, and a scroller the keys that scroll it.
+      const focus = e.target instanceof Element ? e.target : null;
+      if (e.key === " " && focus?.closest("button,a,summary,[role=button]")) return;
+      if (turn === "next" || turn === "previous") {
+        const forward = turn === "next";
+        if (paged && vertical && e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
+          // The vertical pages scroll a window at a time, smoothly, as the browser does in its own scroller; with
+          // the focus in it the browser does it already.
+          const scroller = document.querySelector<HTMLElement>("[data-continuous]");
+          if (!scroller || (focus && scroller.contains(focus))) return;
+          e.preventDefault();
+          const by = e.key.startsWith("Arrow") ? 0.1 : 1;
+          scroller.scrollBy({
+            top: (forward ? by : -by) * scroller.clientHeight,
+            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          });
+          return;
+        }
+        // The enlarged page and the text modes scroll with these keys; the arrows across turn their page.
+        if ((isZoomed || !paged) && !e.key.startsWith("Arrow")) return;
+        if ((isZoomed || !paged) && (e.key === "ArrowUp" || e.key === "ArrowDown")) return;
+        e.preventDefault();
+        goTo(forward ? at + step : at - step);
+      }
+      if (turn === "first" || turn === "last") {
+        e.preventDefault();
+        goTo(turn === "first" ? 1 : firstPage(604));
+      }
       if (mode !== "practice" && e.key === "/") {
         e.preventDefault();
         open("search");
@@ -555,6 +595,34 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       <h1 className="sr-only">
         {t("title")} · {t("page", { page: formatNumber(page.page) })}
       </h1>
+      {/* The bars and the tip come before the page, whose every word is a stop of its own: Tab reaches them first.
+          They float over it all the same (reader.css). */}
+      {mode !== "practice" && (
+        <>
+          {!auto && (
+            <PageArrows previous={first - step} next={first + step} visible={visible} goTo={goTo} />
+          )}
+          {shape.rails ? (
+            <Rails {...slider} visible={visible} actions={actions} mode={modeButton(true)} />
+          ) : (
+            <TopBar visible={visible} actions={actions} mode={modeButton(false)} />
+          )}
+          {session ? (
+            <SessionRow>{session}</SessionRow>
+          ) : (
+            !shape.rails && <BottomToolbar {...slider} visible={visible} actions={actions} />
+          )}
+        </>
+      )}
+      {studyTip.state !== "hidden" && (
+        <TipCard
+          state={studyTip.state}
+          onClose={studyTip.dismiss}
+          icon={<Pointer aria-hidden="true" className="size-7" />}
+        >
+          {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
+        </TipCard>
+      )}
       {error ? (
         <Retry
           retry={() => {
@@ -594,7 +662,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(p.clientY - touch.current.y) * 1.4)
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
-            else if (!vertical || !paged) goTo(first + (dx > 0 ? step : -step));
+            // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
+            else if (!paged || isZoomed) goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
@@ -623,9 +692,10 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             />
           ) : (
             <>
-              {!vertical && (
+              {isZoomed && (
                 <button
                   type="button"
+                  tabIndex={-1}
                   aria-label={t("bars")}
                   className="absolute inset-0"
                   onClick={toggle}
@@ -639,31 +709,28 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
                   auto={auto ? { speed, paused: auto.paused } : undefined}
                   onAutoPause={() => setAuto({ paused: true })}
                 />
-              ) : spread ? (
-                <Spread {...mushaf} />
-              ) : (
+              ) : isZoomed ? (
                 <Mushaf key={page.page} {...mushaf} />
+              ) : (
+                <>
+                  <Pager
+                    // One page or two make other views: the pager starts again on the page when the window turns.
+                    key={step}
+                    {...mushaf}
+                    step={step}
+                    jump={jumps}
+                    onTurn={scrolledTo}
+                  />
+                  {/* The swipe from the right edge opens the index (the stage's touch handlers): over the pages,
+                      which would turn with it, a strip takes that swipe while the bars show. */}
+                  {visible && coarse && (
+                    <div aria-hidden="true" className="index-edge" onClick={toggle} />
+                  )}
+                </>
               )}
             </>
           )}
         </div>
-      )}
-      {mode !== "practice" && (
-        <>
-          {!auto && (
-            <PageArrows previous={first - step} next={first + step} visible={visible} goTo={goTo} />
-          )}
-          {shape.rails ? (
-            <Rails {...slider} visible={visible} actions={actions} mode={modeButton(true)} />
-          ) : (
-            <TopBar visible={visible} actions={actions} mode={modeButton(false)} />
-          )}
-          {session ? (
-            <SessionRow>{session}</SessionRow>
-          ) : (
-            !shape.rails && <BottomToolbar {...slider} visible={visible} actions={actions} />
-          )}
-        </>
       )}
       {overlay === "tour" && (
         <Tour
@@ -737,15 +804,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })
           }
         />
-      )}
-      {studyTip.state !== "hidden" && (
-        <TipCard
-          state={studyTip.state}
-          onClose={studyTip.dismiss}
-          icon={<Pointer aria-hidden="true" className="size-7" />}
-        >
-          {t(coarse === false ? "tipStudyMouse" : "tipStudy")}
-        </TipCard>
       )}
       <Notices />
     </div>

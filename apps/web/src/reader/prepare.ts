@@ -1,0 +1,82 @@
+/**
+ * Makes a page of the mushaf ready to draw whole, one of two ways, and remembers which one so that the mushaf draws
+ * it the same way (mushaf.tsx).
+ *
+ * The page's QCF 4 font (qcf.ts) is the first choice: one download of about 110 KB, its glyph runs laid over the
+ * pack's word boxes like the tajweed mushaf's. The lines the font does not cover (a surah's header, a separate
+ * basmala) keep their line images, decoded here as well. When the font cannot be had in time, or cannot be trusted
+ * (offline and never kept, a digest that does not match, an index that disagrees with the pack about the page), the
+ * page is prepared as before the font: every line image decoded, so a partial download never passes for the whole
+ * text. A CSS mask silently disappears on failure, hence the decoding before the page may show.
+ *
+ * A page of the installed mushaf (offline.tsx) carries its line images inside it: it takes the font only when the
+ * font is at hand without the network, and its images otherwise.
+ */
+import type { QcfPage } from "./qcf";
+import { layoutRuns, type TajweedRun } from "./tajweed/layout";
+import type { ReaderPage } from "./types";
+
+/** The runs of each line of the pages prepared with their font, by page object. */
+const plainLines = new WeakMap<ReaderPage, TajweedRun[][]>();
+
+/** The runs per line (0-based) of a page prepared with its font; absent where the line images draw it. */
+export function preparedLines(page: ReaderPage) {
+  return plainLines.get(page);
+}
+
+/** The line image of `line` on `page`: embedded in an installed page, from the pack otherwise. */
+export const lineImage = (page: ReaderPage, line: { line: number; image?: string }) =>
+  line.image ?? `/api/mushaf/lines/${page.page}/${line.line}.png`;
+
+/** Decodes an image as the line masks fetch it, with the same CORS mode as CSS. */
+export async function decodeImage(src: string) {
+  const image = new Image();
+  image.crossOrigin = "anonymous";
+  image.src = src;
+  await image.decode();
+}
+
+export interface Ways {
+  /** The page's font, or a rejection when it cannot be had in time. */
+  font: () => Promise<QcfPage>;
+  /** Whether the font is at hand without the network. */
+  kept: (page: number) => Promise<boolean>;
+  decode: (src: string) => Promise<void>;
+}
+
+/** Prepares `page` with its font when it can, with its line images otherwise; resolves once it can be drawn whole. */
+export async function preparePage(page: ReaderPage, ways: Ways) {
+  const embedded = page.lines.some((line) => line.image);
+  let lines: TajweedRun[][] | undefined;
+  try {
+    if (!embedded || (await ways.kept(page.page)))
+      lines = layoutRuns(page, (await ways.font()).row);
+  } catch {
+    // The line images draw the page instead.
+  }
+  // With the font, only the lines it leaves to their images; without it, every line.
+  await Promise.all(
+    page.lines
+      .filter((line) => !line.empty && !lines?.[line.line - 1]?.length)
+      .map((line) => ways.decode(lineImage(page, line))),
+  );
+  if (lines) plainLines.set(page, lines);
+  return page;
+}
+
+/** Rejects once `ms` have passed, unless `promise` settled first. */
+export function within<T>(promise: Promise<T>, ms: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Not ready in ${ms} ms`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}

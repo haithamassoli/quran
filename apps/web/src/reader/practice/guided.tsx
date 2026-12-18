@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { readData } from "../data";
 import { Mushaf } from "../mushaf";
-import { loadPage, Retry } from "../pages";
+import { decodeLines, loadPage, Retry } from "../pages";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import { visibility } from "./exercise";
@@ -43,14 +43,17 @@ export function Guided({
   useEffect(() => {
     if (failed || !target) return;
     let active = true;
-    loadPage(target).then(
-      (p) => {
-        if (active) setPage(p);
-      },
-      () => {
-        if (active) setFailed(true);
-      },
-    );
+    // Memorization draws the page from its line images (pages.tsx decodeLines).
+    loadPage(target)
+      .then((p) => decodeLines(p).then(() => p))
+      .then(
+        (p) => {
+          if (active) setPage(p);
+        },
+        () => {
+          if (active) setFailed(true);
+        },
+      );
     return () => {
       active = false;
     };

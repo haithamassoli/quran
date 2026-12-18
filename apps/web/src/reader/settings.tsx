@@ -48,8 +48,10 @@ export function usePreferences() {
   const [prefs, set] = useState(() => ({
     black: recall("reader-black") === "1",
     wake: recall("reader-wake") === "1",
-    vertical: recall("reader-vertical") === "1",
-    topics: recall("reader-topics") !== "0",
+    // The web reads in one scrolling column unless the reader chose the turning pages: a scroll is what a browser
+    // does already, with a wheel, a trackpad or the keys. The topics are a choice too. A choice already stored stays.
+    vertical: recall("reader-vertical") !== "0",
+    topics: recall("reader-topics") === "1",
     textScale: recallNumber("textScale"),
     tafsirScale: recallNumber("tafsirScale"),
     autoSpeed: recallNumber("autoSpeed"),

@@ -513,8 +513,9 @@ test.describe("the ayah number", () => {
 
   test("opens from beside its drawing on the left page of two facing ones", async ({ page }) => {
     await tipSeen(page);
+    await page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
     await reader(page);
-    // Wide and landscape: the reader shows pages 1 and 2 side by side (chrome.tsx, spreadQuery).
+    // Wide and landscape, turning the pages: the reader shows pages 1 and 2 side by side (chrome.tsx, spreadQuery).
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/surah/1");
     await expect(page.locator("[data-page='2']")).toBeVisible();
@@ -525,7 +526,7 @@ test.describe("the ayah number", () => {
 
   test("opens from beside its drawing in the vertical pages", async ({ page }) => {
     await tipSeen(page);
-    await page.addInitScript(() => localStorage.setItem("reader-vertical", "1"));
+    // The vertical pages are the default.
     await reader(page);
     await page.goto("/surah/1");
     await clickAt(page, 0.245);

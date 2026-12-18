@@ -24,6 +24,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { Mushaf } from "../mushaf";
+import { Retry, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage } from "../types";
 import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
@@ -182,6 +183,8 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
     },
   });
 
+  // The words are drawn from the line images, which a page drawn with its font has not decoded yet.
+  const images = useLineImages(page);
   return (
     <>
       <div
@@ -198,28 +201,33 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
                 }
               },
             }
-          : gestures)}
+          : // The gestures capture the pointer: «إعادة المحاولة» in their place would never get its click.
+            images.ready && gestures)}
       >
-        <Mushaf
-          page={page}
-          catalog={catalog}
-          practice={({ key }) => {
-            const hint =
-              (!shown.has(key) && (peeks.has(key) || key === choice?.key)) || key === current;
-            const mark = marks[key]?.color;
-            return {
-              hidden: !shown.has(key) && !hint,
-              tint: hint ? "var(--quran-tint)" : undefined,
-              mistake: warnings.has(key),
-              highlight:
-                mark === "gray"
-                  ? "color-mix(in srgb,var(--muted-foreground) 24%,transparent)"
-                  : mark
-                    ? `var(--highlight-${mark})`
-                    : undefined,
-            };
-          }}
-        />
+        {images.failed ? (
+          <Retry retry={images.retry} />
+        ) : images.ready ? (
+          <Mushaf
+            page={page}
+            catalog={catalog}
+            practice={({ key }) => {
+              const hint =
+                (!shown.has(key) && (peeks.has(key) || key === choice?.key)) || key === current;
+              const mark = marks[key]?.color;
+              return {
+                hidden: !shown.has(key) && !hint,
+                tint: hint ? "var(--quran-tint)" : undefined,
+                mistake: warnings.has(key),
+                highlight:
+                  mark === "gray"
+                    ? "color-mix(in srgb,var(--muted-foreground) 24%,transparent)"
+                    : mark
+                      ? `var(--highlight-${mark})`
+                      : undefined,
+              };
+            }}
+          />
+        ) : null}
       </div>
       <div className="flex shrink-0 justify-center border-t bg-(--bars) px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <div className="flex min-h-11 w-full max-w-lg items-center gap-1">

@@ -16,6 +16,8 @@
     "@aywabayan/ui": "workspace:*",
     "@t3-oss/env-nextjs": "catalog:",
     "@tilawa/core": "catalog:",
+    "@ui-sdk/core": "catalog:",
+    "@ui-sdk/react": "catalog:",
     "lucide-react": "catalog:",
     "next": "catalog:",
     "next-intl": "catalog:",

@@ -58,6 +58,9 @@ async function reader(page: Page) {
   });
 }
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+// The pages scroll in one column unless the reader chose the turning ones.
+const turning = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem("reader-vertical", "0"));
 
 test("the tour runs once, page search and arrows persist across visits", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
@@ -113,13 +116,21 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
 test("the continuous reader positions the current page inside the viewport", async ({ page }) => {
   await reader(page);
   await page.goto("/#page-50");
+  // The vertical pages are the default, and Settings says so.
   await button(page, "الإعدادات").click();
-  await page.getByRole("switch", { name: "التمرير العمودي" }).click();
+  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeChecked();
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
   await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();
   await expect(page.getByRole("slider")).toHaveValue("51");
-  await expect(page.locator(".mushaf")).toHaveCount(3);
+  // The pages around the one on screen, and no more (the measuring probe is outside the scroller).
+  await expect(page.locator("[data-continuous] .mushaf")).toHaveCount(3);
+  // Near the end, a window that makes the pages taller keeps the page read, not the old scroll position.
+  await page.goto("/surah/1#page-600");
+  await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(page.locator("[data-page='600']")).toBeInViewport({ ratio: 0.9 });
+  await expect(page.getByRole("slider")).toHaveValue("600");
 });
 
 test("sharing the app sends the site and both store links in one message", async ({ page }) => {
@@ -239,6 +250,7 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   page,
 }) => {
   await reader(page);
+  await turning(page);
   await page.setViewportSize({ width: 1180, height: 820 });
   await page.goto("/#page-2");
   const sheet = (n: number) => page.locator(`[data-page='${n}']`);
@@ -252,15 +264,26 @@ test("landscape pairs pages in RTL order and keeps the linked page on rotation",
   expect(right.x).toBeGreaterThan(left.x);
   await expect(button(page, "الصفحة السابقة")).toBeDisabled();
   await page.setViewportSize({ width: 820, height: 1180 });
-  await expect(page.locator(".mushaf")).toHaveCount(1);
-  await expect(sheet(2)).toBeVisible();
+  // One page at a time: the linked one on screen, its neighbours ready beside it.
+  await expect(sheet(2)).toBeInViewport({ ratio: 0.9 });
+  await expect(sheet(1)).not.toBeInViewport();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(sheet(1)).toBeVisible();
+  // The neighbours are drawn beside the pages on screen: a turn shows in the viewport and in the slider.
+  const slider = page.getByRole("slider");
   await button(page, "الصفحة التالية").click();
-  await expect(sheet(3)).toBeVisible();
-  await expect(sheet(4)).toBeVisible();
+  await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
+  await expect(sheet(4)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("3");
   await page.keyboard.press("ArrowRight");
-  await expect(sheet(1)).toBeVisible();
+  await expect(sheet(1)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("1");
+  // With the focus on the pages the carousel takes the arrow itself, and the reader does not turn a second time.
+  await page.locator(".pager-viewport").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(sheet(3)).toBeInViewport({ ratio: 0.9 });
+  await expect(slider).toHaveValue("3");
+  await expect(sheet(5)).not.toBeInViewport();
   await button(page, "تكبير الصفحة").click();
   await expect(page.locator(".mushaf")).toHaveCount(1);
   await button(page, "عرض الصفحة كاملة").click();
@@ -637,13 +660,13 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await expect(page.getByRole("dialog", { name: "مفتاح ألوان التجويد" })).toBeVisible();
   await page.keyboard.press("Escape");
   await button(page, "العرض").click();
-  await button(page, "عمودية").click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-vertical"))).toBe("1");
+  await expect(button(page, "عمودية")).toHaveAttribute("aria-pressed", "true");
   await button(page, "أفقية").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-vertical"))).toBe("0");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button(page, "التمرير التلقائي").click();
-  await expect(page.locator(".mushaf")).toHaveCount(2);
+  await expect(page.locator("[data-continuous] .mushaf")).toHaveCount(2);
   await button(page, "أسرع").click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("reader-autoSpeed")))
