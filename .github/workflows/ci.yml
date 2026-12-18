@@ -330,7 +330,8 @@ jobs:
       #   testDebugUnitTest   apps/android/src/test: the application module is
       #                       not a KMP library, so the tasks above miss it
       # This job has no data pack: the real-pack tests of shared/data skip
-      # themselves and the debug APK reports the pack as missing.
+      # themselves (the real-pack job runs them) and the debug APK reports the
+      # pack as missing.
       - name: Unit tests (JVM, JS, Android host, Android app)
         run: ./gradlew jvmTest jsTest testAndroidHostTest :apps:android:testDebugUnitTest --continue
 
@@ -506,12 +507,98 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The real-pack tests of shared/data (RealPackTest) against the released data
+  # pack: every ayah, word, page and search index checked against the
+  # repositories, which the other jobs cannot do without a pack. Same trigger
+  # as the kotlin job, which it runs next to.
+  real-pack:
+    name: Real data pack
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # The release that deploy-web.yml and android-release.yml use; change the
+      # three together.
+      PACK_RELEASE: data-2026-12-13
+      PACK_SHA256: daefc72b3be43bcadf93ebb0e64a9910c9edf507da2df4d0e9fba61b63443174
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # See the web job for the cache-provider and cache-read-only choices.
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      # 200 MB that never change for a release name, so kept in the cache
+      # instead of downloaded on every run. The checksum is verified either way.
+      - name: Restore the pack
+        id: pack
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pack.zip
+          key: quran-pack-${{ env.PACK_RELEASE }}
+
+      - name: Download the pack
+        if: steps.pack.outputs.cache-hit != 'true'
+        run: |
+          curl --fail --location --retry 3 -o pack.zip \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$PACK_RELEASE/quran-pack.zip"
+
+      - name: Verify and extract the pack
+        run: |
+          echo "$PACK_SHA256  pack.zip" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/pack"
+          unzip -q pack.zip -d "$RUNNER_TEMP/pack"
+
+      # A pack named explicitly that is not there fails the tests instead of
+      # skipping them, so this cannot pass by testing nothing.
+      - name: Real-pack tests
+        run: ./gradlew :shared:data:jvmTest --tests '*.RealPackTest' "-Paywabayan.packDir=$RUNNER_TEMP/pack"
+
+      - name: Save the pack
+        if: github.ref == 'refs/heads/main' && steps.pack.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pack.zip
+          key: ${{ steps.pack.outputs.cache-primary-key }}
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: real-pack-test-reports
+          path: |
+            shared/data/build/reports/tests/
+            shared/data/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   # The one check to require in branch protection. It fails when any job above
   # failed or was cancelled; a job skipped by the path filters counts as fine.
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [changes, public-files, rtl, tools, swiftlint, workflows, web, kotlin, ios-kotlin, ios]
+    needs:
+      - changes
+      - public-files
+      - rtl
+      - tools
+      - swiftlint
+      - workflows
+      - web
+      - kotlin
+      - real-pack
+      - ios-kotlin
+      - ios
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
