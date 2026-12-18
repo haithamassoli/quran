@@ -48,12 +48,12 @@
     <string name="tour_marks_body">رقم الآية يحفظ موضعك بلون تختاره، وزرّ الوضع يفتح التجويد والمصحف النصي والتفسير والحفظ والاستماع.</string>
     <string name="tour_marks_number">رقم الآية %1$s</string>
     <string name="tour_marks_add">أضف فاصلًا</string>
-    <string name="tour_marks_hint">اضغط مطوّلًا على الرقم</string>
+    <string name="tour_marks_hint">المس رقم الآية</string>
     <string name="tour_marks_colors">لون الفاصل</string>
     <string name="tour_marks_bookmarked">عليها فاصل باللون %1$s</string>
     <string name="tour_marks_modes_open">القائمة مفتوحة</string>
     <string name="tour_marks_modes_closed">القائمة مغلقة</string>
-    <string name="tour_marks_task_bookmark">اضغط مطوّلًا على رقم الآية واختر لونًا</string>
+    <string name="tour_marks_task_bookmark">المس رقم الآية واختر لونًا</string>
     <string name="tour_marks_task_modes">افتح قائمة الأوضاع</string>
 
     <string name="tour_memorize_name">الحفظ</string>

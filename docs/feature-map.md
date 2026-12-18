@@ -52,9 +52,9 @@ progress ring and Arabic percentage show determinate progress.
   2. «ماذا تريد من المصحف؟»: four cards, any number selectable (القراءة اليومية، الحفظ والتسميع، الاستماع، التدبّر
      والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
   3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
-  4. «الفواصل والأوضاع»: hold the ayah number (or use the screen reader action «أضف فاصلًا») for four bookmark
-     colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; «وضع القراءة» lists the six
-     modes.
+  4. «الفواصل والأوضاع»: tap or hold the ayah number (a screen reader names the action «أضف فاصلًا») for four
+     bookmark colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; a tap on the ayah's
+     words shows «المس رقم الآية». «وضع القراءة» lists the six modes.
   5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
      number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
   6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line (flat, and stepping once per ayah,
