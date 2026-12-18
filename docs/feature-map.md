@@ -44,29 +44,26 @@ progress ring and Arabic percentage show determinate progress.
 - **Launch** shows the pack gate until the data pack is ready, then «جولة في التطبيق» once, then the
   reader on the last page read (page 1 on a fresh install). A build without a pack stops at
   «لا تتضمن هذه النسخة بيانات المصحف».
-- **App tour.** On first launch with this version, even after the former memorization tips. Seven steps under a
-  segmented progress bar (the current segment is wider) and «الخطوة N من ٧ · …». There is no skip: the first launch
-  ends only with «افتح المصحف» on the last step. «السابق» (top, from step 2) and Back go to the previous step; Back
-  on the welcome does nothing on first launch. The steps:
-  1. «أهلًا بك في آي وبيان»: a turning cookie shape (still under reduced motion), «لنبدأ», and «التجارب هنا للمعاينة
-     فقط: لا تُحفظ ولا تستخدم الميكروفون.»
-  2. «ماذا تريد من المصحف؟»: four cards, any number selectable (القراءة اليومية، الحفظ والتسميع، الاستماع، التدبّر
-     والتفسير). Chosen topics move their lessons first; every lesson is still shown. The choice is not saved.
-  3. «القراءة»: tap the sample page for the bars, then the magnifier for a page-50 result.
-  4. «الفواصل والأوضاع»: tap or hold the ayah number (a screen reader names the action «أضف فاصلًا») for four
-     bookmark colours that tint the ayah, which screen readers hear as «عليها فاصل باللون …»; a tap on the ayah's
-     words shows «المس رقم الآية». «وضع القراءة» lists the six modes.
-  5. «الحفظ»: tap a hidden word for a two-second peek, twice (or the action «علّم الكلمة») to mark it, the ayah
-     number to show the whole ayah, «أظهر الآية التالية» and «أخفِ».
-  6. «الاستماع والتسميع»: three reciter chips, play/pause with a wavy progress line (flat, and stepping once per ayah,
-     under reduced motion), and a microphone preview that shows a skipped word with a dashed red line. No audio plays
-     and the microphone is never opened.
-  7. «اضبط مصحفك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية سوداء للصفحة» while dark, page
-     motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display sheet.
+- **App tour.** On first launch with this version, even after the former memorization tips. Six pages in a pager
+  that swipes like the mushaf (the next page comes in from the left), with a dot per page (the current one wider)
+  that screen readers hear as «الخطوة N من ٦». The first five picture what the app does and react to nothing but
+  the swipe: a still copy of a reader surface in the current theme, a title and two lines.
+  1. «أهلًا بك في آي وبيان»: the turning cookie shape (still under reduced motion) with «اقرأ، تدبّر، احفظ، استمع»;
+     its button reads «لنبدأ».
+  2. «صفحة صافية، والأدوات بلمسة»: a page with its bar and the result of a search for page 50.
+  3. «تدبّر ما تقرأ»: an ayah with the bookmark colours, a tafsir card, and «اضغط مطوّلًا على كلمة».
+  4. «احفظ بإخفاء الكلمات»: hidden words with one peeked and one marked, and «أظهر الآية التالية».
+  5. «استمع، ثم سمّع من حفظك»: three reciter chips over a still wavy line (flat under reduced motion), and the
+     recitation check with a skipped word over a dashed red line.
+  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية سوداء للصفحة» while dark,
+     page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
+     sheet.
 
-  Lessons 3 to 6 tick a task list as the reader tries them; «التالي» never waits for it. Their Quran text is Al-Fatiha
-  from the pack in the Hafs font, or abstract lines without it. Settings › «جولة في التطبيق» replays the tour; its
-  first step has a back button and Back returns to Settings, and the last button reads «إنهاء الجولة».
+  «تخطَّ» (top left, pages 1 to 5) jumps to the setup page; the first launch ends only with «افتح المصحف» on it.
+  The back button (top right, from page 2) and Back go to the previous page; Back on the welcome does nothing on
+  first launch. The Quran text of the pictures is Al-Fatiha from the pack in the Hafs font, or abstract lines
+  without it. Settings › «جولة في التطبيق» replays the tour; its first page has a back button and Back returns to
+  Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
@@ -566,8 +563,11 @@ The Arabic reader uses the same page geometry, markers, fonts and study sources 
 native redesign the same layout: check each item on a phone (390 × 844), a tablet (820 × 1180), a desktop
 (1440 × 900) and a phone on its side (844 × 390). Use a production server for the offline checks.
 
-- **Launch and links.** `/` opens the six-step «جولة في التطبيق» once, then the last page (initially 1).
-  Skip it or replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
+- **Launch and links.** `/` opens «جولة في التطبيق» once, then the last page (initially 1). The tour is a
+  sheet of six pages, swiped or stepped with «التالي» and «السابق»: five pictures of the reader (abstract lines for
+  the text) with a title and two lines, then the theme, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write
+  the same preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour.
+  Replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
   the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
 - **Status pages.** One layout: the status in the eight-pointed star, a heading, a line and the way out. 404
