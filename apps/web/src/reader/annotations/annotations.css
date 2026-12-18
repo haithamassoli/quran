@@ -269,6 +269,20 @@ dialog > .annotation-toolbar,
 dialog > .annotation-undo {
   position: absolute;
 }
+/*
+ * In the tafsir mode the toolbar never covers the reader's own controls (reader.css), as the native one stands above
+ * the bottom bar: above the bar of a compact window, or the row of a recitation, while one shows, and between the
+ * rails of a wide window.
+ */
+.reader > .annotation-toolbar,
+.reader > .annotation-undo {
+  max-width: calc(100% - 2 * max(1rem, var(--side-room)));
+  transition: bottom 0.35s var(--spatial);
+}
+.reader:has(> .reader-foot:not([inert])) > .annotation-toolbar,
+.reader:has(> .reader-foot:not([inert])) > .annotation-undo {
+  bottom: calc(var(--reader-foot) + 0.75rem);
+}
 
 /* The sheets: the passage on its highlight, the quotation's preview card, «نسخ» tonal beside «مشاركة». */
 .annotation-passage {

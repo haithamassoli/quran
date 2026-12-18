@@ -27,9 +27,10 @@ import "./annotations.css";
 
 /**
  * The toolbar, the sheets and the undo of one place that shows annotated tafsirs (selection.ts `surface`): the tafsir
- * mode, or the study sheet. The toolbar is drawn outside the text, which the tafsir mode scales during a pinch: over
- * the page in the tafsir mode, inside the study sheet's dialog there, since a modal dialog leaves everything outside
- * it inert. Escape lets go of the selection before the sheet under it hears the key (sheet.tsx).
+ * mode, or the study sheet. The toolbar is drawn outside the text, which the tafsir mode scales during a pinch: in the
+ * reader in the tafsir mode, above its bottom bar (annotations.css), inside the study sheet's dialog there, since a
+ * modal dialog leaves everything outside it inert. Escape lets go of the selection before the sheet under it hears
+ * the key (sheet.tsx).
  */
 export function AnnotationLayer({
   surface,
@@ -46,7 +47,9 @@ export function AnnotationLayer({
   const { selection, sheet, undo } = useSurfaceState(surface);
 
   useEffect(() => {
-    setHost(anchor.current?.closest("dialog") ?? document.body);
+    setHost(
+      anchor.current?.closest("dialog") ?? anchor.current?.closest(".reader") ?? document.body,
+    );
   }, []);
   // A page turned or the sheet closed: the selection goes with the text it was in.
   // biome-ignore lint/correctness/useExhaustiveDependencies: [scope] is what ends the selection.
