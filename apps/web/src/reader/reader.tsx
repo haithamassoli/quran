@@ -737,6 +737,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       )}
       {overlay === "tour" && (
         <Tour
+          preferences={preferences}
           onClose={() => {
             remember("reader-tour", "1");
             close();
