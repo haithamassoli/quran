@@ -504,6 +504,8 @@ test.describe("the ayah number", () => {
     await clickAt(page, 0.335);
     await expect(button(page.getByRole("dialog"), "خيارات الآية")).toBeVisible();
     await page.keyboard.press("Escape");
+    // Gone first: a leaving sheet is still modal and would take the next click on its backdrop.
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     // Beyond the reach, and on the other side of the second word, the page only toggles the bars.
     await clickAt(page, 0.21);
     await expect(page.getByRole("dialog")).toHaveCount(0);
