@@ -67,13 +67,14 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     fun theAyahWaitsForTheWordsBeforeReportingMissingContent() {
         val raw = AyahRaw(ayah, null, emptyList(), emptyList())
         val content = StudyPanelContent(StudyFocus(word, page = 594), ayah = Loadable.Ready(raw))
-        val pending = studyPanelUiState(content, StudyPanelChoices())
+        val pending = studyPanelUiState(content, StudyPanelChoices(), StudySegment.WORD)
         assertEquals(Loadable.Loading, pending.ayah)
         assertEquals(Loadable.Loading, pending.word)
         assertEquals(Loadable.Loading, pending.page)
         assertEquals(Loadable.Loading, pending.surah)
 
-        val missing = studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices())
+        val missing =
+            studyPanelUiState(content.copy(ayahWords = Loadable.Unavailable), StudyPanelChoices(), StudySegment.WORD)
         assertEquals(Loadable.Unavailable, missing.ayah)
     }
 
@@ -111,7 +112,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun choicesCarryOverToTheNextPanelAndFallBackWhereMissing() =
+    fun tabsCarryOverToTheNextPanelAndFallBackWhereMissing() =
         runTest {
             val first = viewModel()
             first.selectSegment(StudySegment.SURAH)
@@ -121,9 +122,19 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             val withoutRasm = FakeStudyRepository(words = words + (word to testWordStudy(word).copy(rasm = "-")))
             val second = viewModel(withoutRasm).state.value
 
-            assertEquals(StudySegment.SURAH, second.segment)
             assertEquals(WordTab.MEANING, assertIs<Loadable.Ready<WordPart>>(second.word).value.selected)
             assertEquals(WordTab.RASM, session.panelChoices.value.wordTab)
+            assertEquals(SurahTab.GOALS, session.panelChoices.value.surahTab)
+        }
+
+    @Test
+    fun everyPanelOpensOnTheWordWhicheverSegmentTheLastOneShowed() =
+        runTest {
+            val first = viewModel()
+            first.selectSegment(StudySegment.SURAH)
+            assertEquals(StudySegment.SURAH, first.state.value.segment)
+
+            assertEquals(StudySegment.WORD, viewModel().state.value.segment)
         }
 
     @Test
