@@ -407,7 +407,9 @@ function StudyPanel({
           {segment === "word" ? (
             <div className="flex flex-wrap items-center justify-center gap-1">
               <span className="quran-font text-3xl text-primary">{word.text}</span>
-              <AudioButton key={word.key} word={word} onPlay={onWordAudio} />
+              {/* Gone while the ayah actions take the panel's place, so that its recording stops there, playing or
+                  still loading, as on Android and iOS: the panel stays mounted underneath, its player with it. */}
+              {!actions && <AudioButton key={word.key} word={word} onPlay={onWordAudio} />}
             </div>
           ) : (
             // The ayah's reference is in the row above when the panel offers its actions.

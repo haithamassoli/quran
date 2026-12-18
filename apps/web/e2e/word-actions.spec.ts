@@ -288,6 +288,79 @@ test("a press on the backdrop closes the whole sheet from the ayah actions", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("the word's recording stops when the ayah actions open, also while it is still loading", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  // The word's players, which are not in the page: the panel creates them on demand.
+  await page.addInitScript(() => {
+    const Native = window.Audio;
+    const players: HTMLAudioElement[] = [];
+    Object.assign(window, { players });
+    window.Audio = new Proxy(Native, {
+      construct(target, args) {
+        const audio = Reflect.construct(target, args);
+        players.push(audio);
+        return audio;
+      },
+    });
+  });
+  // Ten seconds of silence, an 8 kHz 8-bit WAV as in audio.spec.ts; the first request is held until the test lets
+  // it go.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let first = true;
+  await page.route("https://resources.surahpedia.com/**", async (route) => {
+    if (first) {
+      first = false;
+      await held;
+    }
+    const clip = Buffer.alloc(44 + 80000, 128);
+    clip.write("RIFF");
+    clip.writeUInt32LE(clip.length - 8, 4);
+    clip.write("WAVEfmt ", 8);
+    clip.writeUInt32LE(16, 16);
+    clip.writeUInt16LE(1, 20);
+    clip.writeUInt16LE(1, 22);
+    clip.writeUInt32LE(8000, 24);
+    clip.writeUInt32LE(8000, 28);
+    clip.writeUInt16LE(1, 32);
+    clip.writeUInt16LE(8, 34);
+    clip.write("data", 36);
+    clip.writeUInt32LE(80000, 40);
+    await route.fulfill({ contentType: "audio/wav", body: clip });
+  });
+  const playing = (n: number) =>
+    page.evaluate((i) => {
+      const audio = (window as unknown as { players: HTMLAudioElement[] }).players[i];
+      return audio ? !audio.paused : undefined;
+    }, n);
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  const back = button(sheet, "العودة إلى دراسة الكلمة");
+
+  // Still loading: a player is unpaused from the call to play(), before its file arrives, and must not start in the
+  // actions once it does.
+  await button(sheet, "استماع إلى الكلمة").click();
+  await expect.poll(() => playing(0)).toBe(true);
+  await button(sheet, "خيارات الآية").click();
+  await expect.poll(() => playing(0)).toBe(false);
+  release();
+  await page.waitForTimeout(300);
+  expect(await playing(0)).toBe(false);
+  await back.click();
+  await expect(sheet.getByRole("alert")).toHaveCount(0);
+
+  // Playing.
+  await button(sheet, "استماع إلى الكلمة").click();
+  await expect(button(sheet, "إيقاف")).toBeVisible();
+  await button(sheet, "خيارات الآية").click();
+  await expect.poll(() => playing(1)).toBe(false);
+});
+
 test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
   page,
 }) => {
