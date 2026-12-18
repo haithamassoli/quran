@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -55,7 +56,9 @@ internal fun AyahNumberNodes(
     val study = stringResource(Res.string.reader_study_words)
     val density = LocalDensity.current
     val places = remember(page, geometry) { page.ayahNumberPlaces(geometry) }
-    Box(modifier.semantics { isTraversalGroup = true }) {
+    // The frames count from the page's left edge, so the nodes are placed from it too: the RTL layout's TopStart
+    // would start them at the right edge and push every node past the page, out of the screen reader's reach.
+    Box(modifier.semantics { isTraversalGroup = true }, contentAlignment = AbsoluteAlignment.TopLeft) {
         places.forEachIndexed { index, (ayah, frame) ->
             val size = with(density) { Modifier.size(frame.width.toDp(), frame.height.toDp()) }
             val name = ayah.arabicReference()
