@@ -96,6 +96,8 @@ interface Props {
   library?: ReturnType<typeof useLibrary>;
   /** The tafsir to open on: the one a mark in the index names. */
   book?: number;
+  /** The annotation on [book] to scroll to and flash: a row of «التظليلات». */
+  annotation?: string;
   /** The word panel's tabs, which the reader keeps from one panel to the next (tabs.ts). */
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
@@ -113,6 +115,7 @@ export function StudySheet({
   onWordAudio,
   library,
   book,
+  annotation,
   choices,
   onChoices,
   bridge,
@@ -149,6 +152,7 @@ export function StudySheet({
               library={library}
               catalog={catalog}
               initialBook={book}
+              reveal={annotation}
             />
           </div>
         </Sheet>

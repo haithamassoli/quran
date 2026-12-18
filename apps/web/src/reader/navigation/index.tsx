@@ -1,11 +1,12 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { Bookmark, List, NotebookPen, Star } from "lucide-react";
+import { Bookmark, Highlighter, List, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
+import { HighlightList } from "./highlights";
 import type { NavigationProps } from "./library";
 import { SavedList } from "./saved";
 import "./index.css";
@@ -18,6 +19,7 @@ const tabs = [
   ["bookmarks", Bookmark],
   ["favorites", Star],
   ["notes", NotebookPen],
+  ["highlights", Highlighter],
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
@@ -38,7 +40,7 @@ function useRail() {
 
 /**
  * «الفهرس» (native `index/IndexDrawer.kt` and `reader/IndexDrawerHost.kt`): it slides in from the right, its rounded
- * edge towards the page. On a phone held upright the four tabs sit at its top and it covers most of the page over a
+ * edge towards the page. On a phone held upright the five tabs sit at its top and it covers most of the page over a
  * dark scrim. Where the reader's bars stand as rails (a wide window, or a phone on its side) the tabs become a rail
  * at its right edge, icon over label, the chosen one filled, and the lists keep the whole height; the scrim is
  * light, so the page stays readable beside the index, and a click on it closes the drawer. A window wide enough for
@@ -83,6 +85,7 @@ export function IndexDrawer(props: NavigationProps) {
             {(tab === "notes" || tab === "favorites") && (
               <SavedList key={tab} notes={tab === "notes"} {...props} />
             )}
+            {tab === "highlights" && <HighlightList {...props} />}
           </div>
         </div>
       </div>

@@ -150,6 +150,8 @@ type AyahOverlay = {
   source: ReaderPage;
   word?: Word;
   book?: number;
+  /** An annotation on that [book] to scroll to and flash: a row of «التظليلات». */
+  annotation?: string;
 };
 
 /**
@@ -179,7 +181,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const { catalog } = initial;
   const [page, setPage] = useState(initial.page);
   // What failed to open, kept whole for «إعادة المحاولة»: the page, its ayah, and the tafsir a mark asked for.
-  const [error, setError] = useState<[page: number, key?: number, book?: number]>();
+  const [error, setError] =
+    useState<[page: number, key?: number, book?: number, annotation?: string]>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
   const [zoomed, zoom] = useState(
@@ -398,14 +401,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
   // A mark on a tafsir, from the index: the page turns to its ayah, so that closing the tafsir finds the reader
   // there, and the study sheet opens on that tafsir once the page is in.
-  const openTafsir = (n: number, key: number, book: number) =>
+  const openTafsir = (n: number, key: number, book: number, annotation?: string) =>
     void openPage(n, key, "jump").then(async (opened) => {
       // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
-      if (!opened) setError([n, key, book]);
+      if (!opened) setError([n, key, book, annotation]);
       if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
       const source = await loadPage(n);
       const ayah = source.ayahs.find((item) => item.key === key);
-      if (ayah) open({ type: "study", ayah, source, book });
+      if (ayah) open({ type: "study", ayah, source, book, annotation });
     });
   const turn = (n: number) => openPage(n, undefined, "follow");
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
@@ -626,8 +629,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {error ? (
         <Retry
           retry={() => {
-            const [n, key, book] = error;
-            if (key !== undefined && book !== undefined) openTafsir(n, key, book);
+            const [n, key, book, annotation] = error;
+            if (key !== undefined && book !== undefined) openTafsir(n, key, book, annotation);
             else goTo(n, key);
           }}
         />
@@ -767,6 +770,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           ayah={study.ayah}
           word={study.word}
           book={study.book}
+          annotation={study.annotation}
           library={library}
           tafsir={tafsir}
           choices={studyChoices}
