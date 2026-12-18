@@ -232,10 +232,11 @@ describe("a run", () => {
       "tools/check-public-files.sh": `echo "stub output"\nexit ${status}\n`,
       "README.md": "r\n",
     });
-  const run = (dir, ...args) => {
+  const run = (dir, ...args) => runWith({}, dir, ...args);
+  const runWith = (extra, dir, ...args) => {
     const result = spawnSync(process.execPath, [SCRIPT, "--base", "main", ...args], {
       cwd: dir,
-      env,
+      env: { ...env, ...extra },
       encoding: "utf8",
     });
     return { status: result.status, output: result.stdout + result.stderr };
@@ -316,11 +317,20 @@ describe("a run", () => {
     assert.doesNotMatch(run(dir).output, /nothing ran again/);
   });
 
-  test("a failed run is not remembered", () => {
+  test("a failed run is not remembered, and one that fails after a PASS forgets it", () => {
     const { dir } = project(1);
     write(dir, "docs/notes.md");
     assert.equal(run(dir).status, 1);
     assert.equal(run(dir).status, 1);
+    // A check that fails only when STUB_FAIL is set: the same changes, so the same key, with another outcome.
+    const flaky = repo({
+      "tools/check-public-files.sh": 'test -z "$STUB_FAIL"\n',
+      "README.md": "r\n",
+    });
+    write(flaky.dir, "docs/notes.md");
+    assert.equal(run(flaky.dir).status, 0);
+    assert.equal(runWith({ STUB_FAIL: "1" }, flaky.dir, "--no-cache").status, 1);
+    assert.equal(runWith({ STUB_FAIL: "1" }, flaky.dir).status, 1);
   });
 
   test("an untracked file no rule covers is left out, except with --strict", () => {

@@ -4,6 +4,7 @@
 //
 //   pnpm check:changed                  the fast set: what the changes can break, each on one target (below)
 //   pnpm check:changed --full           what the CI jobs run for these changes, Playwright and iOS included
+//                                       (not the real-pack job: it uses the pack in build/quran-pack, if any)
 //   pnpm check:changed --e2e            also the Playwright tests (pages, routing, translations, user flows)
 //   pnpm check:changed --ios            also the iOS simulator tests and the Xcode build after a shared/ change
 //   pnpm check:changed --no-ios         no iOS checks at all, not even for a change in apps/ios (slow)
@@ -30,7 +31,17 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 import { classify, git, localChanges } from "./changes.mjs";
@@ -447,21 +458,33 @@ async function pool(tasks, limit) {
 }
 
 /**
- * A hash of everything a run checks: the options, the merge base, the diff of the working tree against it,
- * the untracked files, and whether a data pack is there (the real-pack tests run only with one). Two runs with
- * the same hash check the same thing.
+ * A hash of everything a run checks: the options, the checks it selected with their commands (which name the
+ * leased simulator, for one), the merge base, the diff of the working tree against it, the untracked files,
+ * and the manifest of the data pack the real-pack tests read, if any (a rebuilt pack has a new one). Two runs
+ * with the same hash check the same thing.
  */
-function fingerprint(root, changes, options) {
+function fingerprint(root, changes, options, checks) {
   const hash = createHash("sha256");
   const { base, full, e2e, ios, strict } = options;
   hash.update(
-    JSON.stringify({ version: 1, base, full, e2e, ios, strict, mergeBase: changes.mergeBase }),
+    JSON.stringify({ version: 2, base, full, e2e, ios, strict, mergeBase: changes.mergeBase }),
   );
-  const pack = [
-    process.env.QURAN_PACK_DIR ?? "",
-    existsSync(`${root}/build/quran-pack/quran-data`),
-  ];
-  hash.update(JSON.stringify(pack));
+  hash.update(
+    JSON.stringify(
+      checks.map(({ label, command, optional, requested }) => [
+        label,
+        command,
+        optional,
+        requested,
+      ]),
+    ),
+  );
+  const pack = process.env.QURAN_PACK_DIR || `${root}/build/quran-pack/quran-data`;
+  try {
+    hash.update(readFileSync(`${pack}/manifest.json`));
+  } catch {
+    hash.update("no pack");
+  }
   hash.update(git(["diff", "--binary", "--no-ext-diff", changes.mergeBase], root));
   for (const file of changes.untracked) {
     hash.update(`\0${file}\0`);
@@ -484,6 +507,26 @@ function readCache(root) {
   } catch {
     return undefined;
   }
+}
+
+// Written to a temporary file first, so that a run reading it never sees half of it.
+function writeCache(root, entry) {
+  const file = `${stateDir(root)}/last-pass.json`;
+  writeFileSync(`${file}.${process.pid}`, JSON.stringify(entry));
+  renameSync(`${file}.${process.pid}`, file);
+}
+
+// A folder of logs per run, so that two runs in one worktree do not write the same file; the five newest stay.
+function runLogs(root) {
+  const logs = `${stateDir(root)}/logs`;
+  mkdirSync(logs, { recursive: true });
+  const runs = readdirSync(logs)
+    .filter((name) => name.startsWith("run-"))
+    .sort();
+  for (const old of runs.slice(0, Math.max(0, runs.length - 4))) {
+    rmSync(`${logs}/${old}`, { recursive: true, force: true });
+  }
+  return mkdtempSync(`${logs}/run-${new Date().toISOString().replace(/[:.]/g, "-")}-`);
 }
 
 function printSummary(results) {
@@ -580,9 +623,11 @@ async function main(argv) {
     return 0;
   }
 
-  const key = options.cache ? fingerprint(root, changes, options) : undefined;
-  const last = key ? readCache(root) : undefined;
-  if (key && last?.key === key) {
+  // A run with a check that cannot run here is not replayed: the PASS it would show came from a machine that
+  // had the tool. --no-cache still computes the key, so that a failure it finds clears the cached PASS.
+  const key = fingerprint(root, changes, options, checks);
+  const last = readCache(root);
+  if (options.cache && results.missing.length === 0 && last?.key === key) {
     console.log(
       `\nThe same changes passed these checks at ${last.at}; nothing ran again (--no-cache runs them anyway).`,
     );
@@ -592,8 +637,7 @@ async function main(argv) {
     return exitCode;
   }
 
-  const logs = `${stateDir(root)}/logs`;
-  mkdirSync(logs, { recursive: true });
+  const logs = runLogs(root);
   const outcome = new Map();
   const runOne = async (check, stream) => {
     const log = `${logs}/${check.label.replace(/[^a-z0-9]+/gi, "-")}.log`;
@@ -635,11 +679,11 @@ async function main(argv) {
   printSummary(results);
 
   const { status, note, exitCode } = verdict(results, options.strict);
-  if (key && (status === "PASS" || status === "PARTIAL")) {
-    writeFileSync(
-      `${stateDir(root)}/last-pass.json`,
-      JSON.stringify({ key, at: new Date().toISOString(), results }),
-    );
+  if (status === "PASS" || status === "PARTIAL") {
+    writeCache(root, { key, at: new Date().toISOString(), results });
+  } else if (last?.key === key) {
+    // The same changes no longer pass (a flaky test, a tool that went away): forget the PASS.
+    rmSync(`${stateDir(root)}/last-pass.json`, { force: true });
   }
   console.log(
     `\n${status}: ${note}, in ${duration(Date.now() - started)}. A local result; CI runs the full jobs on the` +
