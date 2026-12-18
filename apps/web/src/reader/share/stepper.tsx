@@ -5,7 +5,16 @@
  */
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type PointerEvent, type ReactNode, useEffect, useId, useRef } from "react";
+import {
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { formatNumber } from "@/lib/format";
 
 /** A pause long enough for an ordinary click to step once, then the pace of a hold. */
@@ -22,6 +31,20 @@ interface Props {
 export function AyahStepper({ label, value, count, change }: Props) {
   const t = useTranslations("Share");
   const id = useId();
+  const less = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  // A step that reaches the end of the surah is disabled under the focus: the focus goes to the other step, the one
+  // that still moves, rather than to the sheet. Once the step is rendered: from a range of one ayah the other step
+  // is disabled too until then.
+  const handOver = useRef<RefObject<HTMLButtonElement | null>>(undefined);
+  useLayoutEffect(() => {
+    handOver.current?.current?.focus();
+    handOver.current = undefined;
+  });
+  function go(n: number, from: typeof less, to: typeof less, end: boolean) {
+    if (end && document.activeElement === from.current) handOver.current = to;
+    change(n);
+  }
   return (
     <div className="display-row flex min-h-16 items-center gap-2 bg-card ps-4 pe-2">
       <span className="flex-1" id={id}>
@@ -29,9 +52,10 @@ export function AyahStepper({ label, value, count, change }: Props) {
       </span>
       {/* Each end names itself: two steppers sit one over the other, and their buttons must not share a name. */}
       <RepeatingStep
+        ref={less}
         label={t("previousAyah", { end: label })}
         enabled={value > 1}
-        step={() => change(value - 1)}
+        step={() => go(value - 1, less, more, value - 1 <= 1)}
       >
         <Minus aria-hidden="true" />
       </RepeatingStep>
@@ -43,9 +67,10 @@ export function AyahStepper({ label, value, count, change }: Props) {
         {formatNumber(value)}
       </output>
       <RepeatingStep
+        ref={more}
         label={t("nextAyah", { end: label })}
         enabled={value < count}
-        step={() => change(value + 1)}
+        step={() => go(value + 1, more, less, value + 1 >= count)}
       >
         <Plus aria-hidden="true" />
       </RepeatingStep>
@@ -54,11 +79,13 @@ export function AyahStepper({ label, value, count, change }: Props) {
 }
 
 function RepeatingStep({
+  ref,
   label,
   enabled,
   step,
   children,
 }: {
+  ref: Ref<HTMLButtonElement>;
   label: string;
   enabled: boolean;
   step: () => void;
@@ -98,6 +125,7 @@ function RepeatingStep({
   }
   return (
     <button
+      ref={ref}
       type="button"
       className="icon-btn tonal"
       aria-label={label}

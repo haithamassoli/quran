@@ -88,6 +88,27 @@ export function Sheet({
     window.addEventListener("keydown", stepBack);
     return () => window.removeEventListener("keydown", stepBack);
   }, []);
+  // A control that is disabled or removed under the focus (a share stepper at its end, «التالي» while the next word
+  // loads) drops it on the body, outside every sheet, where Tab starts over and a screen reader loses its place.
+  // The sheet takes it instead; a control that knows a better place (the stepper's other step) has moved it already.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    let timer = 0;
+    function keep(e: FocusEvent) {
+      if (e.relatedTarget) return;
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && dialog?.open && sheets.at(-1) === dialog) dialog.focus({ preventScroll: true });
+      });
+    }
+    dialog.addEventListener("focusout", keep);
+    return () => {
+      clearTimeout(timer);
+      dialog.removeEventListener("focusout", keep);
+    };
+  }, []);
   // A press on the backdrop closes the whole sheet; any other close request (a phone's system back) steps back when
   // there is a way back, as Escape does.
   const pressedBackdrop = useRef(false);
@@ -111,6 +132,8 @@ export function Sheet({
       ref={ref}
       className={`reader-sheet ${side ? "drawer" : (size ?? "")}`}
       aria-label={title}
+      // Focusable from script only, for the focus that its controls drop.
+      tabIndex={-1}
       data-leaving={leaving ? "" : undefined}
       onPointerDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget;

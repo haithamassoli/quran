@@ -230,9 +230,9 @@ test("Escape steps back from the share page and the ayah actions, then closes th
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test.describe("Escape steps back one page when the focused control is gone", () => {
-  // Each case leaves the focus on the body, outside every sheet, before Escape; the share page and the actions'
-  // «فاصل آخر…» are the controls that do it.
+test.describe("Escape steps back one page when the focused control goes away", () => {
+  // Each case once dropped the focus on the body, outside every sheet, where Escape closed the whole sheet. The focus
+  // now goes to the control that takes the place of the one that went.
   test("a share stepper disabled at its end", async ({ page }) => {
     await tipSeen(page);
     await reader(page);
@@ -246,6 +246,7 @@ test.describe("Escape steps back one page when the focused control is gone", () 
     await next.focus();
     await page.keyboard.press("Enter");
     await expect(next).toBeDisabled();
+    await expect(button(share, "إلى: الآية السابقة")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(share).toHaveCount(0);
     await expect(button(sheet, "العودة إلى دراسة الكلمة")).toBeVisible();
@@ -262,6 +263,12 @@ test.describe("Escape steps back one page when the focused control is gone", () 
     await other.focus();
     await page.keyboard.press("Enter");
     await expect(other).toHaveCount(0);
+    const fewer = button(sheet, "رجوع");
+    await expect(fewer).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(other).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(fewer).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(button(sheet, "العودة إلى دراسة الكلمة")).toHaveCount(0);
     await expect(button(sheet, "خيارات الآية")).toBeVisible();
@@ -339,8 +346,11 @@ test("while the next word loads from another page, the bookmark and «خيارا
     await answer;
     await route.fallback();
   });
-  await button(sheet, "التالي").click();
+  // From the keyboard: «التالي» is disabled under the focus, which the sheet keeps.
+  await button(sheet, "التالي").focus();
+  await page.keyboard.press("Enter");
   await expect(button(sheet, "خيارات الآية")).toBeDisabled();
+  await expect(sheet).toBeFocused();
   await expect(button(sheet, "وضع الفاصل الأحمر على هذه الآية")).toBeDisabled();
   release();
   await expect(sheet.getByText("أولى", { exact: true })).toBeVisible();

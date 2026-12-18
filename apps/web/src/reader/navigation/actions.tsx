@@ -10,7 +10,7 @@ import {
   Star,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readData } from "../data";
 import { useCopy } from "../notice";
 import { Sheet } from "../sheet";
@@ -103,6 +103,20 @@ export function AyahActions({
   const t = useTranslations("Navigation");
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
+  // «فاصل آخر…» and the list's «رجوع» replace each other: a press that had the focus on one leaves it on the other,
+  // not on the sheet.
+  const other = useRef<HTMLButtonElement>(null);
+  const fewer = useRef<HTMLButtonElement>(null);
+  const handOver = useRef(false);
+  useEffect(() => {
+    if (!handOver.current) return;
+    handOver.current = false;
+    (all ? fewer : other).current?.focus();
+  }, [all]);
+  function showAll(value: boolean, from: HTMLElement) {
+    handOver.current = document.activeElement === from;
+    setAll(value);
+  }
   const { favorite, note } = marksOf(library.saved, ayah.key);
   const last = lastUsedSlot(library.slots);
   const slots = all ? library.slots : last ? [last] : [];
@@ -115,7 +129,12 @@ export function AyahActions({
       <div className="grid min-w-0 grid-cols-1 gap-3 p-3">
         {library.error && <StorageError />}
         {all && (
-          <button type="button" className="pill justify-self-start" onClick={() => setAll(false)}>
+          <button
+            ref={fewer}
+            type="button"
+            className="pill justify-self-start"
+            onClick={(e) => showAll(false, e.currentTarget)}
+          >
             <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
             {t("back")}
           </button>
@@ -133,7 +152,12 @@ export function AyahActions({
           {all ? (
             <NewSlot onClick={() => setEditor("slot")} />
           ) : (
-            <button type="button" className={rowClass} onClick={() => setAll(true)}>
+            <button
+              ref={other}
+              type="button"
+              className={rowClass}
+              onClick={(e) => showAll(true, e.currentTarget)}
+            >
               <Bookmark aria-hidden="true" className="text-primary" />
               {t("other")}
             </button>
