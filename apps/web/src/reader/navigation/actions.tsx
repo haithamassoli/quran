@@ -56,10 +56,11 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, o
           <button
             type="button"
             className="icon-btn"
-            onClick={async () => {
-              // The sheet closes, so the message shows over the page as it does in the native app.
-              await copy(ayahCopyText(ayah.text, title), t("copiedAyah"));
+            onClick={() => {
+              // The sheet closes first, so that the message shows, and is read out, over the page as it does in
+              // the native app; the copy still starts within the click that allows it.
               onClose();
+              void copy(ayahCopyText(ayah.text, title), t("copiedAyah"));
             }}
             aria-label={t("copyAyah")}
             title={t("copyAyah")}

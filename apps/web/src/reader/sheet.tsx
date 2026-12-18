@@ -71,6 +71,8 @@ export function Sheet({ title, onClose, children, actions, side, size, stays }: 
       <div className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {children}
       </div>
+      {/* Where a notice is read out while this sheet is on top: a modal dialog hides the rest from assistive tech. */}
+      <p role="status" className="sr-only" data-notice="" />
     </dialog>,
     document.body,
   );

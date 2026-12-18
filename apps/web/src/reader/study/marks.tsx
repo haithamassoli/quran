@@ -5,7 +5,7 @@ import { NewSlot, SlotButton, SlotEditor } from "../navigation/bookmarks";
 import { reference, rowClass, StorageError } from "../navigation/common";
 import { marksOf, placeOn, type Slot, slotOn, type useLibrary } from "../navigation/library";
 import { NoteEditor } from "../navigation/saved";
-import { useCopy } from "../notice";
+import { notify, useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog } from "../types";
 import { tafsirCopyText } from "./copy";
@@ -39,8 +39,13 @@ function useTafsirMarks({ target, library, catalog }: Props) {
     ...marks,
     slot: slotOn(library.slots, ayah.key, book),
     heading: t("tafsirHeading", { name, reference: where }),
-    toggleStar: () =>
-      marks.favorite ? library.removeAyah(marks.favorite) : library.saveAyah(ayah, undefined, book),
+    // The card shows no storage error of its own, unlike the sheets: a star that could not be kept says so.
+    toggleStar: () => {
+      const kept = marks.favorite
+        ? library.removeAyah(marks.favorite)
+        : library.saveAyah(ayah, undefined, book);
+      if (!kept) notify(t("storageError"));
+    },
     copy: () => copy(tafsirCopyText(ayah.text, where, name, text), t("copiedText")),
   };
 }
@@ -265,9 +270,10 @@ function TafsirActions({
         <button
           type="button"
           className={`${rowClass} rounded-2xl bg-card`}
-          onClick={async () => {
-            await marks.copy();
+          onClick={() => {
+            // Closed first, so that the message is read out from the sheet beneath, or over the page.
             onClose();
+            void marks.copy();
           }}
         >
           <Copy aria-hidden="true" className="text-primary" />

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // Synthetic geometry and labels exercise the reader in CI without a data pack.
 async function reader(page: Page) {
@@ -111,9 +111,101 @@ test("copying the ayah and a tafsir puts their text on the clipboard and says so
 
   await page.locator("[data-page='1'] [data-ayah]").click();
   await page.getByRole("button", { name: /^المكتبة/ }).click();
-  await page.getByRole("dialog").last().getByRole("button", { name: "نسخ النص" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "نُسخ النص" })).toBeVisible();
+  const study = page.getByRole("dialog").last();
+  await study.getByRole("button", { name: "نسخ النص" }).click();
+  await expect(page.locator("[popover]")).toHaveText("نُسخ النص");
+  await expect(page.locator("[popover]")).toBeVisible();
+  // The study sheet stays open and modal, hiding the popover from assistive tech: the sheet's own status says it.
+  await expect(study.getByRole("status")).toHaveText("نُسخ النص");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "﴿نص تجريبي﴾ [نموذج: ١]\n\nكتاب:\n\nتفسير تجريبي",
   );
+});
+
+/** A swipe that reaches the reader's handler, as a finger moving 200px to the right. */
+async function swipe(target: Locator) {
+  await target.evaluate((element) => {
+    const touch = (x: number) =>
+      new Touch({ identifier: 1, target: element, clientX: x, clientY: 400 });
+    const init = { bubbles: true, cancelable: true };
+    element.dispatchEvent(
+      new TouchEvent("touchstart", {
+        ...init,
+        touches: [touch(100)],
+        changedTouches: [touch(100)],
+      }),
+    );
+    element.dispatchEvent(
+      new TouchEvent("touchend", { ...init, touches: [], changedTouches: [touch(300)] }),
+    );
+  });
+}
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true });
+
+  test("a swipe in a tafsir's note editor keeps the page and the draft", async ({ page }) => {
+    await reader(page);
+    await page.goto("/surah/1");
+    await button(page, "وضع القراءة").click();
+    await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+    await expect(page.getByText("تفسير تجريبي")).toBeVisible();
+    await button(page, "خيارات كتاب").click();
+    await page.getByRole("dialog").last().getByRole("button", { name: "إضافة ملاحظة" }).click();
+    const draft = page.getByRole("dialog", { name: "إضافة ملاحظة" }).getByRole("textbox");
+    await draft.fill("مسودة");
+    // The editor is a portal of the tafsir card: React would hand its touches to the reader's swipe.
+    await swipe(draft);
+    await expect(draft).toHaveValue("مسودة");
+    await expect(page).not.toHaveURL(/#page-2$/);
+
+    // The same swipe on the page turns it, so the one above did reach the reader.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await swipe(page.getByText("تفسير تجريبي"));
+    await expect(page).toHaveURL(/#page-2$/);
+  });
+});
+
+test("retrying a tafsir mark whose page failed to load opens that tafsir", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aywabayan.saved",
+      JSON.stringify([{ key: 1001, page: 50, at: 1, book: 0 }]),
+    ),
+  );
+  await reader(page);
+  await page.route("**/api/mushaf/page/50", (route) => route.abort(), { times: 1 });
+  await page.goto("/surah/1");
+  await button(page, "الفهرس").click();
+  await button(page, "المفضلة").click();
+  await page.getByRole("button", { name: /إعراب الآية/ }).click();
+  await button(page, "إعادة المحاولة").click();
+  await expect(page).toHaveURL(/#ayah-1001$/);
+  await expect(
+    page.getByRole("dialog").last().getByRole("button", { name: "إعراب الآية", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a tafsir's star that cannot be saved says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+      if (key === "aywabayan.saved") throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await reader(page);
+  await page.goto("/surah/1");
+  await page.locator("[data-page='1'] [data-ayah]").click();
+  await page.getByRole("button", { name: /^المكتبة/ }).click();
+  const study = page.getByRole("dialog").last();
+  const star = study.getByRole("button", { name: "إضافة إلى المفضلة", exact: true });
+  await star.click();
+  await expect(study.getByRole("status")).toHaveText(
+    "تعذّر حفظ التغييرات على هذا الجهاز. تحقّق من مساحة التخزين وأذونات المتصفح.",
+  );
+  await expect(star).toHaveAttribute("aria-pressed", "false");
 });

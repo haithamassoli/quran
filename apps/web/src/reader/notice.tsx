@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * A short message at the bottom of the reader, above its bar, the snackbar of the native app
  * (`designsystem/Notices.kt`): «نُسخت الآية» after a copy, or why it failed. It is a manual popover, so that it shows
- * in the top layer over the sheet a copy may leave open, and is announced as a status without moving the focus.
+ * in the top layer over the sheet a copy may leave open. A modal sheet hides everything outside it from assistive
+ * technology, the popover included, so while one is open the message is read out from that sheet's own status
+ * region (sheet.tsx `data-notice`) and the popover only shows it.
  */
 const noticeEvent = "aywabayan-notice";
 const SHOWN_MS = 2600;
@@ -16,17 +18,29 @@ export function notify(message: string) {
 export function Notices() {
   const ref = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
+  const [inSheet, setInSheet] = useState(false);
   useEffect(() => {
     let timer = 0;
+    const regions = () => document.querySelectorAll<HTMLElement>("[data-notice]");
     function show(event: Event) {
       const popover = ref.current;
       if (!popover) return;
-      setMessage((event as CustomEvent<string>).detail);
+      const text = (event as CustomEvent<string>).detail;
+      // The sheet opened last is the one on top, its portal the last in the document.
+      const open = document.querySelectorAll<HTMLElement>("dialog[open] [data-notice]");
+      const region = open[open.length - 1];
+      for (const other of regions()) other.textContent = "";
+      if (region) region.textContent = text;
+      setInSheet(!!region);
+      setMessage(text);
       clearTimeout(timer);
       // Shown again, it rises above a sheet opened since the last message.
       if (popover.matches(":popover-open")) popover.hidePopover();
       popover.showPopover();
-      timer = window.setTimeout(() => popover.hidePopover(), SHOWN_MS);
+      timer = window.setTimeout(() => {
+        popover.hidePopover();
+        for (const other of regions()) other.textContent = "";
+      }, SHOWN_MS);
     }
     window.addEventListener(noticeEvent, show);
     return () => {
@@ -38,7 +52,8 @@ export function Notices() {
     <div
       ref={ref}
       popover="manual"
-      role="status"
+      role={inSheet ? undefined : "status"}
+      aria-hidden={inSheet || undefined}
       className="inset-x-0 top-auto bottom-[calc(6rem+env(safe-area-inset-bottom))] mx-auto max-w-[min(90vw,28rem)] rounded-2xl border-0 bg-foreground px-5 py-3 text-background shadow-lg"
     >
       {message}

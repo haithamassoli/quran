@@ -114,10 +114,18 @@ export function Library({
   const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
   const choice = choices.find((item) => item.book === chosen);
   const book = mukhtasar ? 1 : (choice?.book ?? choices[0]?.book);
-  const missing =
+  const asked =
     !mukhtasar && !choice && chosen === initialBook && catalog
       ? extraBooks.find((item) => item.book === initialBook)
       : undefined;
+  // A downloaded book a mark asks for is looked up first: neither another book nor «ليس على هذا الجهاز» meanwhile.
+  if (asked && tafsir.lookup === "loading")
+    return (
+      <p role="status" className="py-6 text-center text-muted-foreground">
+        {t("loading")}
+      </p>
+    );
+  const missing = asked;
   if (book === undefined) return <p>{t("unavailable")}</p>;
   const name = choices.find((item) => item.book === book)?.name ?? "";
   const author = catalog?.books.find((item) => item.book === book)?.author;
@@ -221,7 +229,16 @@ export function TafsirPage({
   const t = useTranslations("Study");
   const { selected: books } = tafsir;
   const ids = books.map(({ book }) => book).join(",");
-  const props = { page, catalog, selected, playing, scale, onScale, onAyah };
+  const props = {
+    page,
+    catalog,
+    selected,
+    playing,
+    scale,
+    onScale,
+    onAyah,
+    highlight: library?.highlight,
+  };
   if (!ids)
     return (
       <TextPage mode="tafsir" {...props}>
