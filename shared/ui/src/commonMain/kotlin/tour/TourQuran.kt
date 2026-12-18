@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.tour
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -99,23 +98,6 @@ internal fun withAyahNumber(
     ayah: Int,
 ): String = "$text\u00A0${ayah.toArabicIndicDigits()}"
 
-/**
- * The ayah number of a 48dp button. The Hafs font draws the digits as the mushaf's medallion with the digits small
- * inside it, so the medallion is set large enough to read them; the button grows with it at large font sizes.
- */
-@Composable
-internal fun AyahMedallion(
-    ayah: Int,
-    color: Color,
-) {
-    Text(
-        ayah.toArabicIndicDigits(),
-        Modifier.padding(4.dp),
-        style = quranStyle(MEDALLION_SIZE).copy(lineHeight = MEDALLION_LINE),
-        color = color,
-    )
-}
-
 /** Abstract word groups stand in for the text when the pack cannot give it. */
 @Composable
 internal fun SampleLines(
@@ -142,8 +124,6 @@ internal fun SampleLines(
 }
 
 private const val FATIHA_AYAHS = 7
-private val MEDALLION_SIZE = 30.sp
-private val MEDALLION_LINE = 1.2.em
 private const val SAMPLE_ALPHA = 0.38f
 private const val SAMPLE_UNITS = 32
 private const val SAMPLE_WIDTHS = 5

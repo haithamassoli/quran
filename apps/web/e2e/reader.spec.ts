@@ -69,7 +69,9 @@ test("the tour runs once, page search and arrows persist across visits", async (
   await page.setViewportSize({ width: 768, height: 1024 });
   await reader(page);
   await page.goto("/");
-  await button(page, "تخطّي الجولة").click();
+  // «تخطَّ» skips the pictures, not the display setup: the tour closes on its last button.
+  await button(page, "تخطَّ").click();
+  await button(page, "افتح المصحف").click();
   await expect(button(page, "الصفحة السابقة")).toBeDisabled();
   await button(page, "البحث").click();
   await page.getByRole("textbox").fill("٦٠٤");

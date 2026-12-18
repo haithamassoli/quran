@@ -94,8 +94,11 @@ mark() {
 with_bars() {
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     run wait "$1" 1500 && return 0
-    if run wait 'label="تخطّي الجولة"' 200; then
-      run press 'label="تخطّي الجولة"'
+    # A fresh install opens on the tour: «تخطَّ» jumps to its last page, whose button opens the mushaf.
+    if run wait 'label="تخطَّ"' 200; then
+      run press 'label="تخطَّ"'
+    elif run wait 'label="افتح المصحف"' 200; then
+      run press 'label="افتح المصحف"'
     else
       run press "$center_x" "$center_y" || true
     fi

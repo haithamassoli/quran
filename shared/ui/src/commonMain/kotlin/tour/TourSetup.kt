@@ -56,12 +56,14 @@ import org.koin.compose.viewmodel.koinViewModel
  * display sheet, so the whole app, this screen included, changes as they are chosen.
  */
 @Composable
-internal fun SetupStep(viewModel: SettingsViewModel = koinViewModel()) {
+internal fun SetupStep(
+    verses: Map<Int, String>,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val black by viewModel.blackBackground.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val awake by viewModel.keepAwake.collectAsStateWithLifecycle()
-    val verses = rememberFatiha()
     StepColumn {
         LessonIntro(stringResource(Res.string.tour_setup), stringResource(Res.string.tour_setup_body))
         PagePreview(verses, vertical)
