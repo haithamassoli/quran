@@ -30,7 +30,10 @@ internal fun Color.legibleOn(
 private fun contrast(
     a: Float,
     b: Float,
-): Float = (max(a, b) + 0.05f) / (min(a, b) + 0.05f)
+): Float = (max(a, b) + FLARE) / (min(a, b) + FLARE)
+
+/** The ambient light WCAG adds to both luminances, so that black against black is not an infinite ratio. */
+private const val FLARE = 0.05f
 
 /** Below this luminance a background counts as dark: the point where black and white text contrast alike with it. */
 private const val DARK_BELOW = 0.179f
