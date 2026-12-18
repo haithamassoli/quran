@@ -1,38 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
+import { fontVariables } from "@/lib/fonts";
 import "./globals.css";
-
-/*
- * Both faces are under the SIL Open Font License.
- * Amiri: a revival of the Bulaq Press naskh, used for surah names and headings.
- * IBM Plex Sans Arabic: the interface face; one design covers Arabic and Latin.
- */
-/*
- * Preloads compete with the reader's own first requests (boot.tsx), so only the interface face's Arabic files are
- * preloaded: the reader's bars and sheets are written in it. Amiri is not on the reader's first screen (the site
- * header that uses it is hidden there, and the mushaf has its own face), so it loads when a heading needs it. The
- * Latin files load the same way, for the rare Latin text. `subsets` only chooses what is preloaded: every subset's
- * @font-face rule is still in the stylesheet.
- */
-const naskh = Amiri({
-  variable: "--font-naskh-face",
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  preload: false,
-});
-
-const ui = IBM_Plex_Sans_Arabic({
-  variable: "--font-ui",
-  subsets: ["arabic"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
 
 /**
  * Every route must be completely prerendered: nothing on this site depends on the request.
@@ -70,7 +43,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ar"
       dir="rtl"
-      className={`${ui.variable} ${naskh.variable}`}
+      className={fontVariables}
       // next-themes sets data-theme on <html> before hydration.
       suppressHydrationWarning
     >
