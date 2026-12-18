@@ -127,6 +127,33 @@ test("the quick bookmark places, removes and moves the last used bookmark withou
   await expect(page.getByRole("dialog")).toHaveCount(1);
 });
 
+test("the quick bookmark keeps the one it took off when the panel comes back from «الصفحة»", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  // Red on the second ayah, then yellow on the first: yellow is the last used.
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aywabayan.bookmarks",
+      JSON.stringify([
+        { id: 0, color: "red", name: "", placed: { page: 1, key: 1002, at: 1000 } },
+        { id: 1, color: "yellow", name: "", placed: { page: 1, key: 1001, at: 2000 } },
+      ]),
+    ),
+  );
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  // Taking yellow off makes red the last used; the panel keeps offering yellow, also after another segment.
+  await button(sheet, "إزالة الفاصل الأصفر من هذه الآية").click();
+  const place = button(sheet, "وضع الفاصل الأصفر على هذه الآية");
+  await expect(place).toBeVisible();
+  await button(sheet, "الصفحة").click();
+  await expect(place).toHaveCount(0);
+  await button(sheet, "الكلمة").click();
+  await expect(place).toHaveAttribute("aria-pressed", "false");
+});
+
 test("«خيارات الآية» turns the panel into the ayah actions, shares over it and comes back as it was", async ({
   page,
 }) => {

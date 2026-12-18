@@ -165,21 +165,26 @@ interface Focus {
 /**
  * The last used bookmark, put on the ayah or taken off it in one press (navigation/library.ts [toggledOn]); the panel
  * stays open. Once pressed, the panel keeps offering that same bookmark, even when taking it off makes another one
- * the last used. Its state is what was saved: a save that failed leaves it as it was, and the panel says why.
+ * the last used: [pinned] is that bookmark's id, which the panel holds for its whole visit (native pins it the same
+ * way), since this button leaves with the segments that have no ayah of their own. Its state is what was saved: a
+ * save that failed leaves it as it was, and the panel says why.
  */
 function QuickBookmark({
   ayah,
   library,
   disabled,
+  pinned,
+  onPin,
 }: {
   ayah: Ayah;
   library: ReturnType<typeof useLibrary>;
   disabled: boolean;
+  pinned?: number;
+  onPin: (id: number) => void;
 }) {
   const t = useTranslations("Study");
   const n = useTranslations("Navigation");
-  const [pressed, press] = useState<number>();
-  const slot = library.slots.find((item) => item.id === pressed) ?? lastUsedSlot(library.slots);
+  const slot = library.slots.find((item) => item.id === pinned) ?? lastUsedSlot(library.slots);
   // No bookmark at all: «فاصل آخر…» of «خيارات الآية» makes one.
   if (!slot) return null;
   const on = isOnAyah(slot, ayah.key);
@@ -199,7 +204,7 @@ function QuickBookmark({
         backgroundColor: on ? `color-mix(in srgb, ${color} 20%, transparent)` : "var(--secondary)",
       }}
       onClick={() => {
-        press(slot.id);
+        onPin(slot.id);
         library.saveSlot(toggledOn(slot, ayah));
       }}
     >
@@ -240,6 +245,7 @@ function StudyPanel({
   const [segment, setSegment] = useState<Segment>("word");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [pinned, pin] = useState<number>();
   // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the
   // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand,
   // since both share the sheet's body. The actions keep the ayah and page they were opened for: a note being written
@@ -362,7 +368,13 @@ function StudyPanel({
                 {reference}
               </span>
               {/* While a move is pending, the ayah shown is about to change: neither may act on it meanwhile. */}
-              <QuickBookmark ayah={ayah} library={library} disabled={busy} />
+              <QuickBookmark
+                ayah={ayah}
+                library={library}
+                disabled={busy}
+                pinned={pinned}
+                onPin={pin}
+              />
               <button
                 ref={optionsButton}
                 type="button"
