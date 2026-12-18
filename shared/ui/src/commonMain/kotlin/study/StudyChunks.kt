@@ -11,11 +11,14 @@ import androidx.compose.runtime.Immutable
  *
  * @property chunks the running text, in order. Shown one under the other, they read as the whole text.
  * @property footnotes the notes of the footnote markers, in marker order: note `i` belongs to marker `i + 1`.
+ * @property segments where the segments a reader can highlight fall in [chunks]; only for a tafsir's text, which
+ *   can be highlighted ([studyDocument]'s `segmented`).
  */
 @Immutable
 internal data class StudyDocument(
     val chunks: List<StudyChunk>,
     val footnotes: List<List<StudySpan>>,
+    val segments: DocumentSegments? = null,
 )
 
 /**
@@ -33,18 +36,21 @@ internal data class StudyChunk(
 
 /**
  * [raw] parsed ([parseStudyText]) and cut into chunks of about [chunkLength] characters. When [chunked] is false the
- * running text stays one chunk, for screens that lay the whole text out at once anyway.
+ * running text stays one chunk, for screens that lay the whole text out at once anyway. With [segmented], the
+ * segments a reader can highlight are found and placed in the chunks too ([segmentDocument]), in the same pass off
+ * the main thread.
  */
 internal fun studyDocument(
     raw: String,
     chunked: Boolean = true,
     chunkLength: Int = CHUNK_LENGTH,
     longParagraph: Int = LONG_PARAGRAPH,
+    segmented: Boolean = false,
 ): StudyDocument {
     val spans = parseStudyText(raw)
     val footnotes = spans.filter { it.kind == StudySpanKind.FOOTNOTE }.map { parseStudyText(it.text) }
     val chunks = if (chunked) chunkStudySpans(spans, chunkLength, longParagraph) else listOf(StudyChunk(spans))
-    return StudyDocument(chunks, footnotes)
+    return StudyDocument(chunks, footnotes, if (segmented) segmentDocument(spans, chunks) else null)
 }
 
 /**
