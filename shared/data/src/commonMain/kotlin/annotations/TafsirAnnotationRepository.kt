@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.data.annotations
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
-import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.data.db.TafsirAnnotationDao
 import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
@@ -15,18 +14,20 @@ import kotlin.uuid.Uuid
 
 /**
  * Where a highlight or note sits in a tafsir entry: [count] segments (`studySegments`) from [segment], which read
- * [quote]. [quoteKey], [beforeKey] and [afterKey] (`segmentKey` of the passage and of its neighbours, empty at the
- * entry's edges) find it again when the source changes (`resolveSegments`).
+ * [quote]. [quoteKey] (the `segmentKey`s of those segments end to end), [beforeKey] and [afterKey] (those of its
+ * neighbours, empty at the entry's edges) find it again when the source changes (`resolveSegments`).
+ *
+ * The key is not the key of [quote]: between two segments the quote keeps what no segment has, such as a line of
+ * asterisks or a dash on its own, so the quote's own key would never match the segments it came from.
  */
 data class AnnotationPassage(
     val segment: Int,
     val count: Int,
     val quote: String,
+    val quoteKey: String,
     val beforeKey: String,
     val afterKey: String,
-) {
-    val quoteKey: String get() = segmentKey(quote)
-}
+)
 
 /**
  * A reader's highlight, note, or both, on a passage of the tafsir [source] of the ayah [key] (a book's slug,
@@ -94,7 +95,9 @@ internal class RoomTafsirAnnotationRepository(
         color: AnnotationColor?,
         note: String?,
     ): String? {
-        require(source.isNotBlank() && passage.count >= 1 && passage.quote.isNotBlank())
+        require(
+            source.isNotBlank() && passage.count >= 1 && passage.quote.isNotBlank() && passage.quoteKey.isNotEmpty(),
+        )
         val text = note?.trim()?.takeIf { it.isNotEmpty() }
         if (color == null && text == null) {
             id?.let { dao.remove(it) }
@@ -134,7 +137,7 @@ private fun TafsirAnnotationEntity.toAnnotation() =
         key = AyahKey(surah, ayah),
         page = page,
         source = source,
-        passage = AnnotationPassage(segment, segmentCount, quote, beforeKey, afterKey),
+        passage = AnnotationPassage(segment, segmentCount, quote, quoteKey, beforeKey, afterKey),
         // A colour this version does not know (one a newer version wrote) still shows the passage, uncoloured.
         color = AnnotationColor.fromId(color),
         note = note,

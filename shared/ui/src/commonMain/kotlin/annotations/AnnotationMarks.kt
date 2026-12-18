@@ -158,6 +158,7 @@ internal fun DocumentSegments.passage(
         segment = first,
         count = count,
         quote = quote(first, count),
+        quoteKey = keys.subList(first, first + count).joinToString(""),
         beforeKey = keys.getOrNull(first - 1).orEmpty(),
         afterKey = keys.getOrNull(first + count).orEmpty(),
     )

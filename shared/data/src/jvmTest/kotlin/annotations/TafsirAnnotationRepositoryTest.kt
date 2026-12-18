@@ -25,7 +25,15 @@ class TafsirAnnotationRepositoryTest {
             now = { Instant.fromEpochMilliseconds(time) },
         )
     private val key = AyahKey(2, 30)
-    private val passage = AnnotationPassage(segment = 2, count = 1, quote = "أي: ننزهك.", beforeKey = "", afterKey = "")
+    private val passage =
+        AnnotationPassage(
+            segment = 2,
+            count = 1,
+            quote = "أي: ننزهك.",
+            quoteKey = "أي:ننزهك.",
+            beforeKey = "",
+            afterKey = "",
+        )
 
     @AfterTest
     fun close() = database.close()
@@ -35,7 +43,7 @@ class TafsirAnnotationRepositoryTest {
         runTest {
             val id = assertNotNull(repository.save(null, key, "saadi", passage, AnnotationColor.Benefit, null))
             time = 2_000L
-            val longer = passage.copy(count = 2, quote = "أي: ننزهك. ونقدس لك.")
+            val longer = passage.copy(count = 2, quote = "أي: ننزهك. ونقدس لك.", quoteKey = "أي:ننزهك.ونقدسلك.")
             assertEquals(id, repository.save(id, key, "saadi", longer, AnnotationColor.Question, "  لماذا؟  "))
 
             val saved = repository.onPage(PAGE).first().single()

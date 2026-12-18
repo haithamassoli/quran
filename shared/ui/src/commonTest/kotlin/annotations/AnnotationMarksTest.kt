@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
+import com.haithamassoli.aywabayan.ui.study.studyDocument
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -68,6 +69,19 @@ internal class AnnotationMarksTest {
     }
 
     @Test
+    fun aPassageOverAPieceThatIsNoSegmentIsFoundAgain() {
+        // The line of asterisks between the two sentences is in the quote, but in no segment.
+        val segments =
+            requireNotNull(
+                studyDocument("الحمد لله رب العالمين.\n* * *\nوهو الثناء على الله.", segmented = true).segments,
+            )
+        val passage = segments.passage(0, 2)
+        assertEquals("الحمد لله رب العالمين. * * * وهو الثناء على الله.", passage.quote)
+        val saved = annotation("a", 0, 2).copy(passage = passage)
+        assertEquals(listOf(0), resolveEntry(listOf(saved), segments.keys).placed.map { it.first })
+    }
+
+    @Test
     fun aQuotationNamesItsTafsirAndAyahInArabicDigits() {
         assertEquals(
             "«﴿الحمد لله﴾ هو: الثناء على الله.» — تفسير السعدي [الفاتحة: ٢]",
@@ -86,7 +100,7 @@ internal class AnnotationMarksTest {
         key = entry.ayah,
         page = 1,
         source = entry.source,
-        passage = AnnotationPassage(segment, count, quote, beforeKey = "", afterKey = ""),
+        passage = AnnotationPassage(segment, count, quote, segmentKey(quote), beforeKey = "", afterKey = ""),
         color = AnnotationColor.Benefit,
         note = null,
         createdAt = Instant.fromEpochMilliseconds(0),
