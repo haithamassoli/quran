@@ -206,6 +206,31 @@ test("a quick bookmark that cannot be saved says so and does not show as placed"
   await expect(place).toHaveAttribute("aria-pressed", "false");
 });
 
+test("while the next word loads from another page, the bookmark and «خيارات الآية» wait for it", async ({
+  page,
+}) => {
+  await tipSeen(page);
+  await reader(page);
+  await page.goto("/surah/1");
+  // The page's last word: the next one is on page 2, which answers only when the test lets it.
+  const sheet = await openWord(page, 1002001);
+  let release = () => {};
+  const answer = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/mushaf/page/2", async (route) => {
+    await answer;
+    await route.fallback();
+  });
+  await button(sheet, "التالي").click();
+  await expect(button(sheet, "خيارات الآية")).toBeDisabled();
+  await expect(button(sheet, "وضع الفاصل الأحمر على هذه الآية")).toBeDisabled();
+  release();
+  await expect(sheet.getByText("أولى", { exact: true })).toBeVisible();
+  await expect(button(sheet, "خيارات الآية")).toBeEnabled();
+  await expect(button(sheet, "وضع الفاصل الأحمر على هذه الآية")).toBeEnabled();
+});
+
 test("each panel opens on «الكلمة», and the tabs chosen in each segment come back", async ({
   page,
 }) => {

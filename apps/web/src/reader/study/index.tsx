@@ -167,7 +167,15 @@ interface Focus {
  * stays open. Once pressed, the panel keeps offering that same bookmark, even when taking it off makes another one
  * the last used. Its state is what was saved: a save that failed leaves it as it was, and the panel says why.
  */
-function QuickBookmark({ ayah, library }: { ayah: Ayah; library: ReturnType<typeof useLibrary> }) {
+function QuickBookmark({
+  ayah,
+  library,
+  disabled,
+}: {
+  ayah: Ayah;
+  library: ReturnType<typeof useLibrary>;
+  disabled: boolean;
+}) {
   const t = useTranslations("Study");
   const n = useTranslations("Navigation");
   const [pressed, press] = useState<number>();
@@ -184,6 +192,7 @@ function QuickBookmark({ ayah, library }: { ayah: Ayah; library: ReturnType<type
       className="icon-btn size-12 min-h-12 data-on:rounded-[0.9rem]"
       data-on={on ? "" : undefined}
       aria-pressed={on}
+      disabled={disabled}
       aria-label={label}
       title={label}
       style={{
@@ -233,8 +242,9 @@ function StudyPanel({
   const [failed, setFailed] = useState(false);
   // «خيارات الآية» turns this sheet into the ayah actions. The panel stays mounted underneath, hidden, so that the
   // way back finds its segment, its tab and its loaded text as they were; the scroll position is kept by hand,
-  // since both share the sheet's body.
-  const [actions, showActions] = useState(false);
+  // since both share the sheet's body. The actions keep the ayah and page they were opened for: a note being written
+  // there must be saved on that ayah whatever the panel underneath does.
+  const [actions, showActions] = useState<{ ayah: Ayah; page: ReaderPage }>();
   const body = useRef<HTMLDivElement>(null);
   const scrolled = useRef<number>(undefined);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -306,29 +316,30 @@ function StudyPanel({
     }
   }
   const actionProps = bridge &&
-    library && {
+    library &&
+    actions && {
       catalog,
-      ayah,
+      ayah: actions.ayah,
       library,
       onClose,
-      onStudy: () => bridge.onStudy(ayah, page),
-      onShare: (shared: Ayah) => bridge.onShare(shared, page),
+      onStudy: () => bridge.onStudy(actions.ayah, actions.page),
+      onShare: (shared: Ayah) => bridge.onShare(shared, actions.page),
       onListen: bridge.onListen,
     };
   return (
     <Sheet
-      title={actions ? reference : title}
+      title={actions ? ayahReference(catalog, actions.ayah) : title}
       onClose={onClose}
       bodyRef={body}
       back={
         actions
-          ? { label: t("returnToWord"), onBack: () => showActions(false), ref: backButton }
+          ? { label: t("returnToWord"), onBack: () => showActions(undefined), ref: backButton }
           : undefined
       }
-      actions={actions && actionProps ? <AyahHeaderActions {...actionProps} /> : undefined}
+      actions={actionProps ? <AyahHeaderActions {...actionProps} /> : undefined}
     >
-      {actions && actionProps && <AyahActions {...actionProps} />}
-      <div className="p-4 pt-0" hidden={actions}>
+      {actionProps && <AyahActions {...actionProps} />}
+      <div className="p-4 pt-0" hidden={!!actions}>
         {/* The segments and the ayah's actions stay at hand however far the reader has scrolled. */}
         <div className="sticky top-0 z-10 -mx-4 bg-muted px-4 pt-4 pb-1">
           <div className="flex items-center gap-0.5 rounded-full bg-secondary p-1">
@@ -350,14 +361,16 @@ function StudyPanel({
               <span className="min-w-0 flex-1 truncate ps-1 font-semibold text-primary">
                 {reference}
               </span>
-              <QuickBookmark ayah={ayah} library={library} />
+              {/* While a move is pending, the ayah shown is about to change: neither may act on it meanwhile. */}
+              <QuickBookmark ayah={ayah} library={library} disabled={busy} />
               <button
                 ref={optionsButton}
                 type="button"
+                disabled={busy}
                 className="pill min-h-12 bg-(--primary-container) text-(--on-primary-container) hover:bg-(--primary-container) hover:brightness-95"
                 onClick={() => {
                   scrolled.current = body.current?.scrollTop ?? 0;
-                  showActions(true);
+                  showActions({ ayah, page });
                 }}
               >
                 <List aria-hidden="true" />
