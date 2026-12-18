@@ -1,16 +1,7 @@
 package com.haithamassoli.aywabayan.ui.tour
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FiniteAnimationSpec
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +15,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,22 +28,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
@@ -64,20 +59,21 @@ import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.tour_begin
 import com.haithamassoli.aywabayan.ui.resources.tour_done
 import com.haithamassoli.aywabayan.ui.resources.tour_next
-import com.haithamassoli.aywabayan.ui.resources.tour_preview_note
 import com.haithamassoli.aywabayan.ui.resources.tour_previous
 import com.haithamassoli.aywabayan.ui.resources.tour_progress
-import com.haithamassoli.aywabayan.ui.resources.tour_progress_named
+import com.haithamassoli.aywabayan.ui.resources.tour_skip
 import com.haithamassoli.aywabayan.ui.resources.tour_start
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The first-run tour: a welcome, a goal choice that orders the lessons, four practice lessons and the display
- * setup. The pack gate owns the first visit, which ends only with the last button: there is no skip, so every new
- * reader sees where each feature lives. A replay is a regular destination with Settings underneath it, and Back or
- * the back button on its first step returns there.
+ * The first-run tour: a welcome, four pages that picture what the app does, and the display setup. The pages swipe
+ * like the mushaf, the next one coming in from the left. «تخطَّ» jumps to the setup, so a reader who knows the app
+ * still chooses the theme before the first page; the first visit ends only with the last button. A replay is a
+ * regular destination with Settings underneath it, and Back or the back button on its first page returns there.
  */
 @Composable
 internal fun AppTour(
@@ -85,45 +81,107 @@ internal fun AppTour(
     replay: Boolean = false,
 ) {
     if (!replay) ReportFullyDrawnWhen(true)
-    val state = rememberSaveable(saver = TourState.Saver) { TourState() }
+    val steps = TourStep.entries
+    val pager = rememberPagerState { steps.size }
+    val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
-    val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val verses = rememberFatiha()
+    // The page the reader is heading to, so the buttons change as soon as a swipe or a tap commits to a page.
+    val page = pager.targetPage
+    val isFirst = page == 0
+    val isLast = page == steps.lastIndex
+    val go = { to: Int -> scope.goTo(pager, to, reduced) }
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         // On the first launch Back on the welcome is taken and ignored, so it cannot leave the app half set up.
         // A replay lets it through to Settings.
-        isBackEnabled = !state.isFirst || !replay,
-        onBackCompleted = { state.back() },
+        isBackEnabled = !isFirst || !replay,
+        onBackCompleted = { if (!isFirst) go(page - 1) },
     )
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxSize().padding(horizontal = 20.dp)) {
-            TourTop(state, onLeave = if (replay && state.isFirst) onClose else null)
-            AnimatedContent(
-                targetState = state.index,
-                modifier = Modifier.weight(1f),
-                transitionSpec = { stepTransition(state.forward, reduced, slide) },
-            ) { index ->
-                state.steps.getOrNull(index)?.let { StepContent(it, state, reduced) }
-            }
-            TourButton(
-                label =
-                    when {
-                        state.isFirst -> Res.string.tour_begin
-                        !state.isLast -> Res.string.tour_next
-                        replay -> Res.string.tour_done
-                        else -> Res.string.tour_start
-                    },
-                opensMushaf = state.isLast && !replay,
-                onClick = { if (!state.next()) onClose() },
+            TourTop(
+                page = page,
+                replay = replay,
+                onBack = { if (isFirst) onClose() else go(page - 1) },
+                onSkip = { go(TourStep.SETUP.ordinal) },
             )
-            if (state.isFirst) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                pageSpacing = 20.dp,
+            ) { index ->
+                when (val step = steps[index]) {
+                    TourStep.SETUP -> SetupStep()
+                    else -> FeaturePage(step, verses, reduced)
+                }
+            }
+            PageDots(page, steps.size)
+            TourButton(
+                label = buttonLabel(page, steps.lastIndex, replay),
+                opensMushaf = isLast && !replay,
+                onClick = { if (isLast) onClose() else go(page + 1) },
+            )
+        }
+    }
+}
+
+/** A reader who asked for less motion gets the next page at once instead of a slide. */
+private fun CoroutineScope.goTo(
+    pager: PagerState,
+    page: Int,
+    reduced: Boolean,
+) {
+    launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
+}
+
+/** The picture of one feature, its title and two lines under it. Only the words reach screen readers. */
+@Composable
+private fun FeaturePage(
+    step: TourStep,
+    verses: Map<Int, String>,
+    reduced: Boolean,
+) {
+    StepColumn(
+        arrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
+            when (step) {
+                TourStep.WELCOME -> WelcomeArt(reduced)
+                TourStep.READ -> ReadScene(verses)
+                TourStep.STUDY -> StudyScene(verses)
+                TourStep.MEMORIZE -> MemorizeScene(verses)
+                TourStep.LISTEN -> ListenScene(verses, reduced)
+                TourStep.SETUP -> Unit
+            }
+        }
+        Column(
+            Modifier.padding(horizontal = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            step.title?.let {
                 Text(
-                    stringResource(Res.string.tour_preview_note),
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium,
+                    stringResource(it),
+                    Modifier.semantics { heading() },
+                    style =
+                        if (step == TourStep.WELCOME) {
+                            MaterialTheme.typography.headlineLargeEmphasized
+                        } else {
+                            MaterialTheme.typography.headlineMediumEmphasized
+                        },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            step.body?.let {
+                Text(
+                    stringResource(it),
+                    style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -132,54 +190,36 @@ internal fun AppTour(
     }
 }
 
-/** The next step comes in from the left, the way an RTL reader moves on; a step back comes from the right. */
-private fun AnimatedContentTransitionScope<Int>.stepTransition(
-    forward: Boolean,
-    reduced: Boolean,
-    slide: FiniteAnimationSpec<IntOffset>,
-): ContentTransform {
-    if (reduced) return fadeIn() togetherWith fadeOut()
-    val sign = if (forward) -1 else 1
-    val travel = { width: Int -> width / TRAVEL_DIVISOR }
-    return (slideInHorizontally(slide) { sign * travel(it) } + fadeIn()) togetherWith
-        (slideOutHorizontally(slide) { -sign * travel(it) } + fadeOut())
-}
-
-@Composable
-private fun StepContent(
-    step: TourStep,
-    state: TourState,
-    reduced: Boolean,
-) {
-    when (step) {
-        TourStep.WELCOME -> WelcomeStep(reduced)
-        TourStep.GOALS -> GoalsStep(state.goals, state::toggle)
-        TourStep.READ -> ReadLesson(state.done, state::complete)
-        TourStep.MARKS -> MarksLesson(state.done, state::complete)
-        TourStep.MEMORIZE -> MemorizeLesson(state.done, state::complete)
-        TourStep.LISTEN -> ListenLesson(state.done, state::complete, reduced)
-        TourStep.SETUP -> SetupStep()
+private fun buttonLabel(
+    page: Int,
+    last: Int,
+    replay: Boolean,
+): StringResource =
+    when {
+        page == 0 -> Res.string.tour_begin
+        page != last -> Res.string.tour_next
+        replay -> Res.string.tour_done
+        else -> Res.string.tour_start
     }
-}
 
 /**
- * The back button from the second step on (or, in a replay, a way back to Settings on the first), then the
- * segmented progress and its caption.
+ * The back button on the right, from the second page on (and on the first of a replay, back to Settings), and
+ * «تخطَّ» on the left until the setup page.
  */
 @Composable
 private fun TourTop(
-    state: TourState,
-    onLeave: (() -> Unit)?,
+    page: Int,
+    replay: Boolean,
+    onBack: () -> Unit,
+    onSkip: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp).heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val backVisible = !state.isFirst || onLeave != null
-        if (backVisible) {
+        if (page > 0 || replay) {
             FilledTonalIconButton(
-                onClick = { if (!state.back()) onLeave?.invoke() },
+                onClick = onBack,
                 modifier = Modifier.size(48.dp),
                 shapes = IconButtonDefaults.shapes(),
                 colors =
@@ -190,70 +230,53 @@ private fun TourTop(
             ) {
                 Icon(
                     painterResource(Res.drawable.ic_arrow_back),
-                    stringResource(if (state.isFirst) Res.string.action_back else Res.string.tour_previous),
+                    stringResource(if (page == 0) Res.string.action_back else Res.string.tour_previous),
                     Modifier.mirroredInRtl(),
                 )
             }
         }
-        TourProgress(
-            index = state.index,
-            count = state.steps.size,
-            name = state.step.caption?.let { stringResource(it) },
-            centered = !backVisible,
-            modifier = Modifier.weight(1f),
-        )
+        Spacer(Modifier.weight(1f))
+        if (page < TourStep.SETUP.ordinal) {
+            TextButton(onClick = onSkip, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(
+                    stringResource(Res.string.tour_skip),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
 /**
- * One segment per step; the current one is three times as wide, so the place shows without relying on colour.
- * Screen readers get the position as a progress value, and the caption announces each new step.
+ * One dot per page; the current one is three times as wide, so the place shows without relying on colour. Screen
+ * readers get the position as a progress value.
  */
 @Composable
-private fun TourProgress(
+private fun PageDots(
     index: Int,
     count: Int,
-    name: String?,
-    centered: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = MaterialTheme.motionScheme
-    val position = (index + 1).toArabicIndicDigits()
-    val total = count.toArabicIndicDigits()
-    val plain = stringResource(Res.string.tour_progress, position, total)
-    val caption = if (name == null) plain else stringResource(Res.string.tour_progress_named, position, total, name)
-    Column(
-        modifier,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    val position =
+        stringResource(Res.string.tour_progress, (index + 1).toArabicIndicDigits(), count.toArabicIndicDigits())
+    Row(
+        Modifier.fillMaxWidth().padding(top = 20.dp).clearAndSetSemantics {
+            progressBarRangeInfo = ProgressBarRangeInfo((index + 1).toFloat(), 1f..count.toFloat(), count - 2)
+            stateDescription = position
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        Row(
-            Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {
-                progressBarRangeInfo = ProgressBarRangeInfo((index + 1).toFloat(), 1f..count.toFloat(), count - 2)
-                stateDescription = plain
-            },
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            repeat(count) { segment ->
-                val weight by animateFloatAsState(
-                    if (segment == index) CURRENT_WEIGHT else 1f,
-                    motion.defaultSpatialSpec(),
-                )
-                val color by animateColorAsState(
-                    if (segment <= index) colors.primary else colors.surfaceDim,
-                    motion.defaultEffectsSpec(),
-                )
-                Spacer(Modifier.weight(weight.coerceAtLeast(MIN_WEIGHT)).height(6.dp).background(color, CircleShape))
-            }
+        repeat(count) { dot ->
+            val width by animateDpAsState(if (dot == index) 24.dp else 8.dp, motion.defaultSpatialSpec())
+            val color by animateColorAsState(
+                if (dot == index) colors.primary else colors.surfaceDim,
+                motion.defaultEffectsSpec(),
+            )
+            Spacer(Modifier.width(width).height(8.dp).background(color, CircleShape))
         }
-        Text(
-            caption,
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onSurfaceVariant,
-        )
     }
 }
 
@@ -266,7 +289,7 @@ private fun TourButton(
     val height = ButtonDefaults.MediumContainerHeight
     Button(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp).heightIn(min = height),
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 12.dp).heightIn(min = height),
         shapes = ButtonDefaults.shapesFor(height),
         contentPadding = ButtonDefaults.contentPaddingFor(height),
     ) {
@@ -277,7 +300,3 @@ private fun TourButton(
         Text(stringResource(label), fontSize = 19.sp, fontWeight = FontWeight.Bold)
     }
 }
-
-private const val CURRENT_WEIGHT = 3f
-private const val MIN_WEIGHT = 0.1f
-private const val TRAVEL_DIVISOR = 4

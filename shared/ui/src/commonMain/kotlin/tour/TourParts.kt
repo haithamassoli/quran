@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -38,9 +39,6 @@ import androidx.compose.ui.unit.em
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.tour_task_done
-import com.haithamassoli.aywabayan.ui.resources.tour_task_now
-import com.haithamassoli.aywabayan.ui.resources.tour_tasks
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,124 +90,10 @@ internal fun PracticeCard(
     Box(
         modifier
             .fillMaxWidth()
+            // Clipped, so a bar drawn across the top keeps the rounded corners.
+            .clip(shape)
             .background(AyWaBayanThemeTokens.colors.quranBackground, shape)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         content = content,
     )
 }
-
-/**
- * The tasks of a lesson. A row fills and gets a check once tried, and says so in words, so the state never rests on
- * colour; the first open task says «الآن». None of them gates the next step.
- */
-@Composable
-internal fun TaskList(
-    tasks: List<Pair<TourTask, String>>,
-    done: Set<TourTask>,
-) {
-    val label = stringResource(Res.string.tour_tasks)
-    val current = tasks.firstOrNull { it.first !in done }?.first
-    Column(
-        Modifier.semantics { contentDescription = label },
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        tasks.forEach { (task, text) ->
-            TaskRow(text, task in done, task == current)
-        }
-    }
-}
-
-@Composable
-private fun TaskRow(
-    text: String,
-    done: Boolean,
-    current: Boolean,
-) {
-    val colors = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val background by animateColorAsState(
-        if (done) colors.primaryContainer else colors.surfaceContainer,
-        motion.defaultEffectsSpec(),
-    )
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .background(background, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
-            Modifier
-                .size(26.dp)
-                .background(if (done) colors.primary else colors.surfaceContainer, CircleShape)
-                .border(2.dp, if (done) colors.primary else colors.outline, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (done) Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(16.dp), tint = colors.onPrimary)
-        }
-        Text(
-            text,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.onSurface,
-        )
-        val state =
-            when {
-                done -> stringResource(Res.string.tour_task_done)
-                current -> stringResource(Res.string.tour_task_now)
-                else -> null
-            }
-        if (state != null) {
-            Text(state, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-        }
-    }
-}
-
-/**
- * A short instruction floating over a practice card. Screen readers get the same words from the task list. Not a
- * Surface: a Surface takes the touches, and a reader who taps the bubble means the page under it.
- */
-@Composable
-internal fun HintBubble(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text,
-        modifier
-            .clearAndSetSemantics {}
-            .background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.inverseOnSurface,
-    )
-}
-
-/** A floating panel over a practice card: the search result, the swatches, the mode list. */
-@Composable
-internal fun PracticePanel(
-    modifier: Modifier = Modifier,
-    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        modifier,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 6.dp,
-    ) {
-        Column(Modifier.padding(6.dp), content = content)
-    }
-}
-
-/** The least height of the practice cards with a page and bars over it, as tall as the mockups' cards. */
-internal val CARD_HEIGHT = 318.dp
-
-/** Panels open from a little smaller than their size, like the reader's menus. */
-internal const val POP_SCALE = 0.92f

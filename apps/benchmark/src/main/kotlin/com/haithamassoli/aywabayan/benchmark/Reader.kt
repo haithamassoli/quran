@@ -29,8 +29,8 @@ internal const val INDEX = "الفهرس"
 private const val QUARTERS = "الأرباع"
 private const val JUZ_HEADER = "الجزء"
 
-// The tour a fresh install opens on has no skip: its button begins it, moves on and opens the mushaf at the end.
-private val TOUR_BUTTONS = listOf("لنبدأ", "التالي", "افتح المصحف")
+// The tour a fresh install opens on: «تخطَّ» jumps to its last page, whose button opens the mushaf.
+private val TOUR_BUTTONS = listOf("تخطَّ", "افتح المصحف")
 private const val SEARCH = "البحث"
 internal const val READING_MODE = "وضع القراءة"
 internal const val TAFSIR_MODE = "وضع التفسير"
@@ -102,7 +102,7 @@ internal fun UiDevice.showBars() {
             }
 
             TOUR_BUTTONS.firstNotNullOfOrNull { findObject(By.text(it)) }?.also { it.click() } != null -> {
-                // The next step of the tour slides in.
+                // The last page of the tour slides in.
                 SystemClock.sleep(BARS_ANIMATION_MS)
             }
 

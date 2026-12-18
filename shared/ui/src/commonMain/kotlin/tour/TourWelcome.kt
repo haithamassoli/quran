@@ -59,18 +59,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_listening
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_listening_body
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_memorizing
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_memorizing_body
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_reading
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_reading_body
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_study
-import com.haithamassoli.aywabayan.ui.resources.tour_goal_study_body
-import com.haithamassoli.aywabayan.ui.resources.tour_goals
-import com.haithamassoli.aywabayan.ui.resources.tour_goals_body
-import com.haithamassoli.aywabayan.ui.resources.tour_goals_count
-import com.haithamassoli.aywabayan.ui.resources.tour_goals_none
 import com.haithamassoli.aywabayan.ui.resources.tour_welcome
 import com.haithamassoli.aywabayan.ui.resources.tour_welcome_body
 import com.haithamassoli.aywabayan.ui.resources.tour_welcome_listen
@@ -82,35 +70,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-@Composable
-internal fun WelcomeStep(reduced: Boolean) {
-    StepColumn(
-        arrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        WelcomeArt(reduced)
-        Text(
-            stringResource(Res.string.tour_welcome),
-            Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineLargeEmphasized,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(Res.string.tour_welcome_body),
-            style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 1.7.em),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
 /**
  * The book on a slowly turning cookie, with the four things the app is for around it. Decorative: the body under
  * it says the same words, so screen readers skip it. The turn stops when the system asks for less motion.
  */
 @Composable
-private fun WelcomeArt(reduced: Boolean) {
+internal fun WelcomeArt(reduced: Boolean) {
     val colors = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, ART_SIZE.dp)
@@ -188,161 +153,6 @@ private fun WelcomeLabel(
         fontWeight = FontWeight.Bold,
         color = content,
     )
-}
-
-private class GoalCard(
-    val goal: TourGoal,
-    val title: StringResource,
-    val body: StringResource,
-    val icon: DrawableResource,
-    val directional: Boolean = false,
-)
-
-private val goalCards =
-    listOf(
-        GoalCard(
-            TourGoal.READING,
-            Res.string.tour_goal_reading,
-            Res.string.tour_goal_reading_body,
-            Res.drawable.ic_menu_book,
-        ),
-        GoalCard(
-            TourGoal.MEMORIZING,
-            Res.string.tour_goal_memorizing,
-            Res.string.tour_goal_memorizing_body,
-            Res.drawable.ic_visibility_off,
-        ),
-        GoalCard(
-            TourGoal.LISTENING,
-            Res.string.tour_goal_listening,
-            Res.string.tour_goal_listening_body,
-            Res.drawable.ic_headphones,
-        ),
-        GoalCard(
-            TourGoal.STUDY,
-            Res.string.tour_goal_study,
-            Res.string.tour_goal_study_body,
-            Res.drawable.ic_reader_tafsir,
-            directional = true,
-        ),
-    )
-
-@Composable
-internal fun GoalsStep(
-    goals: Set<TourGoal>,
-    toggle: (TourGoal) -> Unit,
-) {
-    StepColumn(arrangement = Arrangement.spacedBy(24.dp)) {
-        LessonIntro(stringResource(Res.string.tour_goals), stringResource(Res.string.tour_goals_body))
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            goalCards.chunked(2).forEach { row ->
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { card ->
-                        GoalTile(card, card.goal in goals, { toggle(card.goal) }, Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-        val summary =
-            if (goals.isEmpty()) {
-                stringResource(Res.string.tour_goals_none)
-            } else {
-                stringResource(
-                    Res.string.tour_goals_count,
-                    goals.size.toArabicIndicDigits(),
-                    goalCards.size.toArabicIndicDigits(),
-                )
-            }
-        Text(
-            summary,
-            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-/** A chosen card turns green, rounds out and gets a check, so it is told apart by shape and mark, not hue alone. */
-@Composable
-private fun GoalTile(
-    card: GoalCard,
-    selected: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val motion = MaterialTheme.motionScheme
-    val corner by animateDpAsState(if (selected) 32.dp else 20.dp, motion.defaultSpatialSpec())
-    val iconCorner by animateDpAsState(if (selected) 16.dp else 26.dp, motion.defaultSpatialSpec())
-    val container by animateColorAsState(
-        if (selected) colors.primaryContainer else colors.surfaceContainerLowest,
-        motion.defaultEffectsSpec(),
-    )
-    val edge by animateColorAsState(
-        if (selected) colors.primary else colors.surfaceVariant,
-        motion.defaultEffectsSpec(),
-    )
-    val shape = RoundedCornerShape(corner)
-    Box(
-        modifier
-            .fillMaxHeight()
-            .heightIn(min = 176.dp)
-            .clip(shape)
-            .background(container)
-            .border(2.dp, edge, shape)
-            .toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggle() }),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            GoalIcon(card, selected, iconCorner)
-            Text(
-                stringResource(card.title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.onSurface,
-            )
-            Text(
-                stringResource(card.body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        AnimatedVisibility(
-            selected,
-            Modifier.align(Alignment.TopEnd).padding(12.dp),
-            enter = scaleIn(motion.fastSpatialSpec()),
-        ) {
-            Box(
-                Modifier.size(26.dp).background(colors.primary, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(Res.drawable.ic_check), null, Modifier.size(16.dp), tint = colors.onPrimary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun GoalIcon(
-    card: GoalCard,
-    selected: Boolean,
-    corner: Dp,
-) {
-    val colors = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .padding(bottom = 6.dp)
-            .size(52.dp)
-            .background(if (selected) colors.primary else colors.primaryContainer, RoundedCornerShape(corner)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            painterResource(card.icon),
-            null,
-            if (card.directional) Modifier.mirroredInRtl() else Modifier,
-            tint = if (selected) colors.onPrimary else colors.primary,
-        )
-    }
 }
 
 private const val ART_SIZE = 300
