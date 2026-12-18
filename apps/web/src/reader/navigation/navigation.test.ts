@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   highlights,
+  isOnAyah,
+  lastUsedSlot,
   marksOf,
   placeOn,
   recordPage,
+  type Slot,
   savedMark,
   slotOn,
+  toggledOn,
   upsertAyah,
   validSaved,
 } from "./library";
@@ -113,5 +117,40 @@ describe("marks on a tafsir", () => {
     expect(slotOn(slots, 2067, 1)?.id).toBe(1);
     expect(slotOn(slots, 2067)).toBeUndefined();
     expect(JSON.parse(JSON.stringify(slots[0]))).toEqual(slots[0]);
+  });
+});
+
+describe("the bookmark offered at once on an ayah", () => {
+  const ayah = { page: 3, key: 2005 };
+  const slots: Slot[] = [
+    { id: 1, name: "", color: "red" },
+    { id: 2, name: "", color: "green", placed: { key: 1007, page: 1, at: 300 } },
+    { id: 3, name: "", color: "blue", placed: { key: 2005, page: 3, at: 100 } },
+  ];
+
+  it("is the one placed last, or the first before any is placed", () => {
+    expect(lastUsedSlot(slots)?.id).toBe(2);
+    expect(lastUsedSlot(slots.map(({ placed: _, ...slot }) => slot))?.id).toBe(1);
+    expect(lastUsedSlot([])).toBeUndefined();
+  });
+
+  it("moves to the ayah from elsewhere and comes off it on a second press", () => {
+    const [, green, blue] = slots as [Slot, Slot, Slot];
+    const moved = toggledOn(green, ayah, 400);
+    expect(moved.placed).toEqual({ key: 2005, page: 3, at: 400 });
+    expect(isOnAyah(moved, 2005)).toBe(true);
+    expect(toggledOn(moved, ayah, 500).placed).toBeUndefined();
+    expect(toggledOn(blue, ayah).placed).toBeUndefined();
+  });
+
+  it("moves from one of the ayah's tafsirs to the ayah instead of coming off", () => {
+    const onTafsir: Slot = {
+      id: 4,
+      name: "",
+      color: "yellow",
+      placed: { ...ayah, at: 1, book: 0 },
+    };
+    expect(isOnAyah(onTafsir, 2005)).toBe(false);
+    expect(toggledOn(onTafsir, ayah, 2).placed).toEqual({ key: 2005, page: 3, at: 2 });
   });
 });

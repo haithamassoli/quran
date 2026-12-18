@@ -245,7 +245,10 @@
     "getMore": "تحميل المزيد من التفاسير",
     "back": "رجوع",
     "loading": "جارٍ التحميل",
-    "storageFailed": "يتعذّر الوصول إلى تخزين المتصفّح."
+    "storageFailed": "يتعذّر الوصول إلى تخزين المتصفّح.",
+    "quickBookmarkPlace": "وضع {name} على هذه الآية",
+    "quickBookmarkRemove": "إزالة {name} من هذه الآية",
+    "returnToWord": "العودة إلى دراسة الكلمة"
   },
   "Similar": {
     "title": "المتشابهات ومعينات الحفظ",

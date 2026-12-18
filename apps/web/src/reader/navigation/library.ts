@@ -153,6 +153,27 @@ export function placeOn({ page, key }: Location, book?: number, at = Date.now())
   return book === undefined ? { page, key, at } : { page, key, at, book };
 }
 
+/**
+ * The bookmark placed most recently, the one the ayah sheet and the word panel offer at once. Before any is placed it
+ * is the first one, in the reader's order.
+ */
+export function lastUsedSlot(slots: Slot[]): Slot | undefined {
+  return slots.toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0))[0];
+}
+
+/** Whether [slot] sits on the ayah [key] itself, not on one of its tafsirs. */
+export function isOnAyah(slot: Slot, key: number) {
+  return slot.placed?.key === key && slot.placed.book === undefined;
+}
+
+/**
+ * [slot] toggled on [ayah]: taken off when it sits on the ayah itself, placed there otherwise. A bookmark on one of
+ * the ayah's tafsirs moves to the ayah instead of coming off.
+ */
+export function toggledOn(slot: Slot, ayah: Location, at = Date.now()): Slot {
+  return { ...slot, placed: isOnAyah(slot, ayah.key) ? undefined : placeOn(ayah, undefined, at) };
+}
+
 export function upsertAyah(items: Saved[], entry: Saved) {
   return [entry, ...items.filter((item) => !sameItem(item, entry))];
 }

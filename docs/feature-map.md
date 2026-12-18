@@ -611,7 +611,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «نسخ النص», as on the phones; its note shows as «ملاحظتك», its text can be selected, and a bookmark on it tints the
   ayah. Copying shows «نُسخت الآية» or «نُسخ النص» above the bottom bar. Click a word or hold it on a touchscreen for audio and «الكلمة»، «الآية»، «الصفحة»،
   «علوم السورة». Each word opens on «الكلمة»; the tab chosen in each segment and the book of «التفسير» come back for
-  the rest of the visit. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
+  the rest of the visit. In «الكلمة» and «الآية» a row under the segments, which stays in sight while the panel
+  scrolls, holds the ayah's reference, the last used bookmark (outlined, «وضع الفاصل … على هذه الآية»; filled in its
+  colour on a squircle once on the ayah, «إزالة … من هذه الآية»; hidden without bookmarks) and «خيارات الآية». The
+  bookmark toggles in place, moving from another ayah or from one of the ayah's tafsirs; a failed save says so
+  and stays off. «خيارات الآية» turns the panel into the ayah sheet's cards for the ayah shown, with ← «العودة إلى
+  دراسة الكلمة»; back finds the segment, the tab and the scroll as they were, and «مشاركة» opens over it, its
+  «رجوع» coming back to the actions. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and

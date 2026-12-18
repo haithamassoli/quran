@@ -1,0 +1,227 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+/**
+ * The word panel's way to the ayah actions and the tabs it remembers (study/index.tsx, study/tabs.ts).
+ * Synthetic pages, no data pack: two ayahs on line 8, the first number at 30% from the left between a word
+ * that nearly touches it and one further away.
+ */
+const long = Array.from({ length: 60 }, (_, i) => `سطر ${i + 1} من معنى طويل.`).join("\n");
+
+async function reader(page: Page) {
+  await page.route("**/api/mushaf/**", async (route) => {
+    const url = new URL(route.request().url());
+    const [, , , name, id, key] = url.pathname.split("/");
+    if (name === "catalog")
+      return route.fulfill({
+        json: {
+          surahs: [{ surah: 1, page: 1, end: 604, name: "نموذج", count: 2, title: 0, place: 0 }],
+          juz: [{ juz: 1, page: 1, name: "جزء", surah: 1, ayah: 1 }],
+          quarters: [],
+          books: [{ book: 1, name: "كتاب", author: "مؤلف" }],
+        },
+      });
+    if (name === "page") {
+      const number = Number(id);
+      const word = (n: number, ayah: number, left: number, right: number, text: string) => ({
+        key: 1000000 + ayah * 1000 + n,
+        surah: 1,
+        ayah,
+        word: n,
+        line: 8,
+        text,
+        left,
+        right,
+      });
+      return route.fulfill({
+        json: {
+          page: number,
+          surahs: [1],
+          juz: 1,
+          ayahs: [1, 2].map((ayah) => ({
+            surah: 1,
+            ayah,
+            key: 1000 + ayah,
+            page: number,
+            text: ayah === 1 ? "نص تجريبي" : "آية ثانية",
+            section: 1,
+          })),
+          lines: Array.from({ length: 15 }, (_, i) => ({
+            line: i + 1,
+            type: 3,
+            empty: Number(i !== 7),
+          })),
+          // Right to left: the first ayah's word, its number at 0.3, then the second ayah's word.
+          words: [word(1, 1, 0.33, 0.6, "أولى"), word(1, 2, 0.05, 0.2, "ثانية")],
+          rects: [],
+          markers: [
+            { key: 1001, line: 8, x: 0.3, y: 0.5 },
+            { key: 1002, line: 8, x: 0.7, y: 0.5 },
+          ],
+          headers: [],
+        },
+      });
+    }
+    if (name === "lines" || name === "ornaments")
+      return route.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="2"/></svg>',
+      });
+    if (name === "fonts") return route.abort();
+    if (name === "tafsir") return route.fulfill({ json: { 1001: "تفسير تجريبي" } });
+    if (name === "study" && id === "word")
+      return route.fulfill({
+        json: {
+          word:
+            key === "1001001"
+              ? { meaning: long, irab: "إعراب تجريبي" }
+              : { meaning: "معنى الكلمة الثانية" },
+        },
+      });
+    if (name === "study" && id === "ayah")
+      return route.fulfill({ json: { words: [], ayah: { irab: "إعراب الآية التجريبي" } } });
+    return route.fulfill({ status: 404 });
+  });
+}
+
+const button = (scope: Page | Locator, name: string) =>
+  scope.getByRole("button", { name, exact: true });
+const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+
+async function openWord(page: Page, key = 1001001) {
+  await page.locator(`[data-page='1'] [data-word='${key}']`).click();
+  const sheet = page.getByRole("dialog").last();
+  await expect(button(sheet, "خيارات الآية")).toBeVisible();
+  return sheet;
+}
+
+test("the quick bookmark places, removes and moves the last used bookmark without closing the panel", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  await expect(sheet.getByText("نموذج: ١", { exact: true })).toHaveCount(2);
+  const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  await expect(place).toHaveAttribute("aria-pressed", "false");
+  await place.click();
+  const remove = button(sheet, "إزالة الفاصل الأحمر من هذه الآية");
+  await expect(remove).toHaveAttribute("aria-pressed", "true");
+  expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
+  await remove.click();
+  await expect(place).toHaveAttribute("aria-pressed", "false");
+  expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed).toBeUndefined();
+
+  // Placed here, then the next word is in the second ayah: the same bookmark moves there.
+  await place.click();
+  await button(sheet, "التالي").click();
+  await expect(sheet.getByText("نموذج: ٢", { exact: true })).toHaveCount(2);
+  await button(sheet, "وضع الفاصل الأحمر على هذه الآية").click();
+  await expect(button(sheet, "إزالة الفاصل الأحمر من هذه الآية")).toBeVisible();
+  const slots = JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]");
+  expect(slots[0].placed.key).toBe(1002);
+  expect(slots.filter((slot: { placed?: unknown }) => slot.placed)).toHaveLength(1);
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+});
+
+test("«خيارات الآية» turns the panel into the ayah actions, shares over it and comes back as it was", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  await button(sheet, "الإعراب").click();
+  await expect(sheet.getByText("إعراب تجريبي")).toBeVisible();
+  await button(sheet, "المعنى").click();
+  const body = sheet.locator("div.overflow-y-auto").first();
+  await body.evaluate((element) => element.scrollTo({ top: 300 }));
+  const top = await body.evaluate((element) => element.scrollTop);
+  expect(top).toBeGreaterThan(100);
+
+  await button(sheet, "خيارات الآية").click();
+  const back = button(sheet, "العودة إلى دراسة الكلمة");
+  await expect(back).toBeFocused();
+  await expect(sheet.getByRole("heading", { name: "نموذج: ١" })).toBeVisible();
+  await expect(button(sheet, "نسخ الآية")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: /^تفسير الآية/ })).toBeVisible();
+  await expect(button(sheet, "المعنى")).toBeHidden();
+
+  // Sharing opens over the panel; its way back returns to the actions.
+  await button(sheet, "مشاركة").click();
+  const share = page.getByRole("dialog", { name: "مشاركة" });
+  await expect(share).toBeVisible();
+  await button(share, "رجوع").click();
+  await expect(share).toHaveCount(0);
+  await expect(back).toBeVisible();
+
+  await back.click();
+  await expect(button(sheet, "المعنى")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(sheet, "خيارات الآية")).toBeFocused();
+  expect(await body.evaluate((element) => element.scrollTop)).toBe(top);
+});
+
+test("the actions' «تفسير الآية» opens the ayah's tafsirs, and a bookmark placed there closes the sheet", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  let sheet = await openWord(page);
+  await button(sheet, "خيارات الآية").click();
+  await sheet.getByRole("button", { name: /^تفسير الآية/ }).click();
+  await expect(page.getByRole("dialog", { name: "تفسير نموذج: ١" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  sheet = await openWord(page);
+  await button(sheet, "خيارات الآية").click();
+  await sheet.getByRole("button", { name: /^الفاصل الأحمر/ }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(JSON.parse((await stored(page, "aywabayan.bookmarks")) ?? "[]")[0].placed.key).toBe(1001);
+});
+
+test("a quick bookmark that cannot be saved says so and does not show as placed", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+      if (key === "aywabayan.bookmarks") throw new DOMException("full", "QuotaExceededError");
+      setItem.call(this, key, value);
+    };
+  });
+  await reader(page);
+  await page.goto("/surah/1");
+  const sheet = await openWord(page);
+  const place = button(sheet, "وضع الفاصل الأحمر على هذه الآية");
+  await place.click();
+  await expect(sheet.getByRole("alert")).toHaveText(
+    "تعذّر حفظ التغييرات على هذا الجهاز. تحقّق من مساحة التخزين وأذونات المتصفح.",
+  );
+  await expect(place).toHaveAttribute("aria-pressed", "false");
+});
+
+test("each panel opens on «الكلمة», and the tabs chosen in each segment come back", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/surah/1");
+  let sheet = await openWord(page);
+  await button(sheet, "الإعراب").click();
+  await button(sheet, "الآية").click();
+  await button(sheet, "إعراب الآية").click();
+  await expect(sheet.getByText("إعراب الآية التجريبي")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // A word without «الإعراب» shows its first tab, and keeps the choice for the next word that has it.
+  sheet = await openWord(page, 1002001);
+  await expect(button(sheet, "الكلمة")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(sheet, "المعنى")).toHaveAttribute("aria-pressed", "true");
+  await button(sheet, "الآية").click();
+  await expect(button(sheet, "إعراب الآية")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  sheet = await openWord(page);
+  await expect(button(sheet, "الكلمة")).toHaveAttribute("aria-pressed", "true");
+  await expect(button(sheet, "الإعراب")).toHaveAttribute("aria-pressed", "true");
+});

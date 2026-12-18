@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 interface SheetProps {
@@ -16,13 +16,27 @@ interface SheetProps {
   size?: "wide" | "full";
   /** `onClose` only steps back inside the sheet, which then has nothing to fade out for. */
   stays?: boolean;
+  /** A way back inside the sheet, before its title: the word panel's ayah actions return to the panel. */
+  back?: { label: string; onBack: () => void; ref?: Ref<HTMLButtonElement> };
+  /** The scrolling body, whose position a sheet that changes its content keeps for the way back. */
+  bodyRef?: Ref<HTMLDivElement>;
 }
 
 // The time the leaving sheet needs in reader.css.
 const LEAVE_MS = 180;
 
 // A native dialog keeps focus inside the top sheet, including nested note and bookmark editors.
-export function Sheet({ title, onClose, children, actions, side, size, stays }: SheetProps) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  actions,
+  side,
+  size,
+  stays,
+  back,
+  bodyRef,
+}: SheetProps) {
   const t = useTranslations("Reader");
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -62,13 +76,30 @@ export function Sheet({ title, onClose, children, actions, side, size, stays }: 
       }}
     >
       <div className="flex items-center gap-2 px-3 py-2 border-b">
-        <h2 className="min-w-0 flex-1 truncate ps-2 font-semibold text-lg">{title}</h2>
+        {back && (
+          <button
+            ref={back.ref}
+            className="icon-btn"
+            aria-label={back.label}
+            title={back.label}
+            type="button"
+            onClick={back.onBack}
+          >
+            <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
+          </button>
+        )}
+        <h2 className={`min-w-0 flex-1 truncate font-semibold text-lg ${back ? "" : "ps-2"}`}>
+          {title}
+        </h2>
         {actions}
         <button className="icon-btn" aria-label={t("close")} type="button" onClick={leave}>
           <X />
         </button>
       </div>
-      <div className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        ref={bodyRef}
+        className="flex flex-col min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      >
         {children}
       </div>
       {/* Where a notice is read out while this sheet is on top: a modal dialog hides the rest from assistive tech. */}

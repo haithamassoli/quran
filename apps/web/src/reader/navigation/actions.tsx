@@ -16,14 +16,20 @@ import { useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import { ayahCopyText } from "../study/copy";
 import { parseStudyText } from "../study/text";
-import type { Ayah } from "../types";
+import type { Ayah, Catalog } from "../types";
 import { NewSlot, SlotButton, SlotEditor } from "./bookmarks";
 import { reference, rowClass, StorageError } from "./common";
-import { marksOf, type NavigationProps, placeOn, type Slot } from "./library";
+import { lastUsedSlot, marksOf, type NavigationProps, type Slot, toggledOn } from "./library";
 import { NoteEditor } from "./saved";
 
-interface Props extends NavigationProps {
+/** What the ayah actions need: the sheet over the page and the word panel's «خيارات الآية» both show them. */
+export interface AyahActionsProps {
+  catalog: Catalog;
   ayah: Ayah;
+  library: NavigationProps["library"];
+  /** Closes the whole sheet: a bookmark placed, a copy made. */
+  onClose: () => void;
+  /** «تفسير الآية»: the reader opens the study sheet on this ayah. */
   onStudy: () => void;
   /** «مشاركة»: the reader opens the share sheet on this ayah. */
   onShare: (ayah: Ayah) => void;
@@ -31,55 +37,81 @@ interface Props extends NavigationProps {
   onListen?: (ayah: Ayah) => void;
 }
 
+type Props = AyahActionsProps & NavigationProps;
+
+/** The ayah sheet opened from the page: the ayah's reference over its actions. */
 export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, onListen }: Props) {
+  const actions = { catalog, ayah, library, onClose, onStudy, onShare, onListen };
+  return (
+    <Sheet
+      title={reference(catalog, ayah.key)}
+      onClose={onClose}
+      actions={<AyahHeaderActions {...actions} />}
+    >
+      <AyahActions {...actions} />
+    </Sheet>
+  );
+}
+
+/** «نسخ الآية» and «مشاركة», beside the sheet's title. */
+export function AyahHeaderActions({
+  catalog,
+  ayah,
+  onClose,
+  onShare,
+}: Pick<AyahActionsProps, "catalog" | "ayah" | "onClose" | "onShare">) {
+  const t = useTranslations("Navigation");
+  const copy = useCopy();
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        onClick={() => {
+          // The sheet closes first, so that the message shows, and is read out, over the page as it does in
+          // the native app; the copy still starts within the click that allows it.
+          onClose();
+          void copy(ayahCopyText(ayah.text, reference(catalog, ayah.key)), t("copiedAyah"));
+        }}
+        aria-label={t("copyAyah")}
+        title={t("copyAyah")}
+      >
+        <Copy aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className="icon-btn"
+        onClick={() => onShare(ayah)}
+        aria-label={t("share")}
+        title={t("share")}
+      >
+        <Share2 aria-hidden="true" />
+      </button>
+    </>
+  );
+}
+
+/** The ayah's cards: its last used bookmark and the others, listening, the star, the note and its tafsir. */
+export function AyahActions({
+  catalog,
+  ayah,
+  library,
+  onClose,
+  onStudy,
+  onListen,
+}: AyahActionsProps) {
   const t = useTranslations("Navigation");
   const [all, setAll] = useState(false);
   const [editor, setEditor] = useState<"note" | "slot">();
-  const copy = useCopy();
-  const title = reference(catalog, ayah.key);
   const { favorite, note } = marksOf(library.saved, ayah.key);
-  const slots = all
-    ? library.slots
-    : library.slots.toSorted((a, b) => (b.placed?.at ?? 0) - (a.placed?.at ?? 0)).slice(0, 1);
-  // A bookmark on one of the ayah's tafsirs moves to the ayah itself instead of coming off.
+  const last = lastUsedSlot(library.slots);
+  const slots = all ? library.slots : last ? [last] : [];
   function place(slot: Slot) {
-    const placed =
-      slot.placed?.key === ayah.key && slot.placed.book === undefined ? undefined : placeOn(ayah);
-    if (library.saveSlot({ ...slot, placed })) onClose();
+    if (library.saveSlot(toggledOn(slot, ayah))) onClose();
   }
 
   return (
-    <Sheet
-      title={title}
-      onClose={onClose}
-      actions={
-        <>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => {
-              // The sheet closes first, so that the message shows, and is read out, over the page as it does in
-              // the native app; the copy still starts within the click that allows it.
-              onClose();
-              void copy(ayahCopyText(ayah.text, title), t("copiedAyah"));
-            }}
-            aria-label={t("copyAyah")}
-            title={t("copyAyah")}
-          >
-            <Copy aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => onShare(ayah)}
-            aria-label={t("share")}
-            title={t("share")}
-          >
-            <Share2 aria-hidden="true" />
-          </button>
-        </>
-      }
-    >
+    <>
       <div className="grid min-w-0 grid-cols-1 gap-3 p-3">
         {library.error && <StorageError />}
         {all && (
@@ -169,7 +201,7 @@ export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, o
           onClose={() => setEditor(undefined)}
         />
       )}
-    </Sheet>
+    </>
   );
 }
 
