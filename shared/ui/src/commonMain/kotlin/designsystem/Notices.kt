@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.copy_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -60,8 +61,11 @@ internal fun ProvideNotices(content: @Composable () -> Unit) {
 /** The reader's bottom bar (64 dp) and a gap. */
 private val AboveBottomBar = 72.dp
 
-/** A clip of plain [text]: Android and iOS build one differently. */
-internal expect fun plainTextClip(text: String): ClipEntry
+/** A clip of plain [text], named [label] where the system shows a name: Android and iOS build one differently. */
+internal expect fun plainTextClip(
+    text: String,
+    label: String,
+): ClipEntry
 
 /**
  * Whether the system confirms a copy itself: Android 13 and later show the copied text, so the app does not say it
@@ -79,14 +83,17 @@ internal fun rememberCopier(): (text: String, confirmation: String) -> Unit {
     val clipboard = LocalClipboard.current
     val notices = LocalNotices.current
     val failed = stringResource(Res.string.copy_failed)
-    return remember(clipboard, notices, failed) {
-        { text, confirmation -> notices.copy(clipboard, text, if (systemConfirmsCopy) null else confirmation, failed) }
+    val label = stringResource(Res.string.app_name)
+    return remember(clipboard, notices, failed, label) {
+        { text, confirmation ->
+            notices.copy(clipboard, plainTextClip(text, label), if (systemConfirmsCopy) null else confirmation, failed)
+        }
     }
 }
 
 private fun Notices?.copy(
     clipboard: Clipboard,
-    text: String,
+    clip: ClipEntry,
     confirmation: String?,
     failed: String,
 ) {
@@ -94,7 +101,7 @@ private fun Notices?.copy(
     scope.launch {
         val message =
             try {
-                clipboard.setClipEntry(plainTextClip(text))
+                clipboard.setClipEntry(clip)
                 confirmation
             } catch (e: CancellationException) {
                 throw e
