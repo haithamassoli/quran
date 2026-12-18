@@ -563,8 +563,9 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
   await expect(tip).toContainText("انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.");
-  // Not over another sheet.
+  // Not over another sheet, once it is there: the search comes in its own chunk, and an Escape before it would be lost.
   await button(page, "البحث").click();
+  await expect(page.getByRole("dialog", { name: "البحث" })).toBeVisible();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
@@ -613,6 +614,8 @@ test("a closed study tip stays away when the browser cannot remember it", async 
   await button(tip, "إغلاق التلميح").click();
   await expect(tip).toHaveCount(0);
   await button(page, "البحث").click();
+  // The search comes in its own chunk: an Escape before it is there would be lost.
+  await expect(page.getByRole("dialog", { name: "البحث" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // The page is bare again: past the 700 ms a tip not yet closed would wait before it comes back (tip.tsx).
