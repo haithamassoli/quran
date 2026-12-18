@@ -9,6 +9,7 @@ import {
   FIRST_GLYPH,
   findRow,
   fontMetrics,
+  hideColour,
   layoutRuns,
   parseRow,
   rules,
@@ -170,6 +171,44 @@ it("reads the vertical metrics of a font", () => {
   view.setInt16(98 + 4, 3940);
   view.setInt16(98 + 6, -2520);
   expect(fontMetrics(bytes)).toEqual({ ascent: 1.576, height: 2.584 });
+});
+
+describe("hideColour", () => {
+  /** A table directory with [tags], each table's offset and length written as nonzero bytes. */
+  function directory(tags: string[]) {
+    const bytes = new Uint8Array(12 + 16 * tags.length);
+    const view = new DataView(bytes.buffer);
+    view.setUint16(4, tags.length);
+    tags.forEach((tag, i) => {
+      bytes.set(
+        [...tag].map((c) => c.charCodeAt(0)),
+        12 + 16 * i,
+      );
+      view.setUint32(12 + 16 * i + 4, 0xabcdef);
+      view.setUint32(12 + 16 * i + 8, 100 + i);
+      view.setUint32(12 + 16 * i + 12, 50);
+    });
+    return bytes;
+  }
+  const tags = (bytes: Uint8Array) =>
+    Array.from({ length: new DataView(bytes.buffer).getUint16(4) }, (_, i) =>
+      String.fromCharCode(...bytes.subarray(12 + 16 * i, 16 + 16 * i)),
+    );
+
+  it("renames only the COLR tag, keeping the directory sorted", () => {
+    const bytes = directory(["COLR", "CPAL", "glyf", "head"]);
+    const before = [...bytes];
+    hideColour(bytes);
+    expect(tags(bytes)).toEqual(["COLr", "CPAL", "glyf", "head"]);
+    expect(tags(bytes)).toEqual([...tags(bytes)].sort());
+    // One byte changes: the tag's last letter. Offsets, lengths and checksums stay.
+    expect([...bytes].filter((byte, i) => byte !== before[i])).toEqual(["r".charCodeAt(0)]);
+  });
+
+  it("refuses a font without colour layers", () => {
+    expect(() => hideColour(directory(["CPAL", "glyf"]))).toThrow();
+    expect(() => hideColour(new Uint8Array(4))).toThrow();
+  });
 });
 
 it("stretches a run to its words' width", () => {

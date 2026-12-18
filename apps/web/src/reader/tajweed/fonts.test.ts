@@ -6,6 +6,7 @@ vi.mock("./layout", () => ({
   findRow: (_index: string, page: number) => ({ page, digest: "ok", palette: 0, lines: [] }),
   sha256: async () => "ok",
   applyPalette: () => {},
+  hideColour: () => {},
   fontMetrics: () => ({ ascent: 1, height: 2 }),
 }));
 
@@ -20,17 +21,22 @@ class FakeFace {
 
 let registered: Set<FakeFace>;
 let fontDownloads: AbortSignal[];
+/** The font downloads in flight, each answered when the test says so. */
+let answers: (() => void)[];
 
 beforeEach(() => {
   vi.resetModules();
   FakeFace.pending = [];
   registered = new Set();
   fontDownloads = [];
+  answers = [];
   vi.stubGlobal("FontFace", FakeFace);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url === "/api/tajweed") return new Response("index");
     if (init?.signal) fontDownloads.push(init.signal);
-    return new Response(new Uint8Array(8));
+    return new Promise<Response>((resolve) =>
+      answers.push(() => resolve(new Response(new Uint8Array(8)))),
+    );
   });
   vi.stubGlobal("document", {
     fonts: {
@@ -50,6 +56,15 @@ afterEach(() => {
 });
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Answers every download and lets every face load, until no load waits any more. */
+async function finishAll() {
+  await settle();
+  while (answers.length || FakeFace.pending.length) {
+    for (const answer of answers.splice(0)) answer();
+    for (const finish of FakeFace.pending.splice(0)) finish();
+    await settle();
+  }
+}
 const theme = { night: false, ink: "#000000" };
 
 describe("tajweed fonts", () => {
@@ -63,9 +78,7 @@ describe("tajweed fonts", () => {
     for (const load of loads) load.catch(() => {});
     // The first page's download stops with its eviction.
     expect(fontDownloads[0]?.aborted).toBe(true);
-    await settle();
-    for (const finish of FakeFace.pending) finish();
-    await settle();
+    await finishAll();
 
     await expect(loads[0]).rejects.toHaveProperty("name", "AbortError");
     expect(registered.size).toBe(12);
@@ -79,10 +92,42 @@ describe("tajweed fonts", () => {
     for (const load of loads) load.catch(() => {});
     await settle();
     const again = loadColouredPage(1, theme);
-    await settle();
-    for (const finish of FakeFace.pending) finish();
+    await finishAll();
     await expect(again).resolves.toHaveProperty("family", "qcf4-1-day-000000");
     // Page 2 made room for it.
     expect(registered.size).toBe(12);
+  });
+
+  it("downloads a page once for its plain and its coloured face", async () => {
+    const { loadColouredPage } = await import("./fonts");
+    const { loadPlainPage } = await import("../qcf");
+    const plain = loadPlainPage(5);
+    const coloured = loadColouredPage(5, theme);
+    await finishAll();
+    await expect(plain).resolves.toHaveProperty("family", "qcf4-5-plain");
+    await expect(coloured).resolves.toHaveProperty("family", "qcf4-5-day-000000");
+    expect(fontDownloads).toHaveLength(1);
+  });
+
+  it("never evicts a plain face a page on screen holds", async () => {
+    const { holdPlainPage, loadPlainPage, cachedPlainPage } = await import("../qcf");
+    const first = loadPlainPage(1);
+    await finishAll();
+    await first;
+    const release = holdPlainPage(1);
+    // A long scroll: more pages than are kept, the held one the oldest.
+    const loads = Array.from({ length: 20 }, (_, i) => loadPlainPage(i + 2));
+    for (const load of loads) load.catch(() => {});
+    await finishAll();
+    const held = () => [...registered].some((face) => face.family === "qcf4-1-plain");
+    expect(held()).toBe(true);
+    expect(registered.size).toBe(16);
+    // Let go, it is the oldest page and leaves with the next one.
+    release();
+    const next = loadPlainPage(30);
+    await finishAll();
+    await next;
+    expect(held()).toBe(false);
+    expect(cachedPlainPage(1)).toBeUndefined();
   });
 });

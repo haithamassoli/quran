@@ -368,6 +368,26 @@
   background-color: var(--ink);
   z-index: 2;
 }
+/*
+ * One ayah's glyphs in its page's QCF 4 font (qcf-runs.tsx), where the page draws its text with the font instead
+ * of the line image: in the page's ink, or the tajweed colours its palette holds (a palette entry of 0xFFFF takes
+ * the text colour). Sizes are in cqw of the page, like the rest of .mushaf, so the letters keep their place on the
+ * line images' geometry at every width: the baseline at 63 % of the line image, stretched from its left edge over
+ * its words.
+ */
+.qcf-run {
+  position: absolute;
+  top: calc(50% + var(--baseline));
+  z-index: 2;
+  pointer-events: none;
+  white-space: nowrap;
+  direction: rtl;
+  font-size: var(--font);
+  font-synthesis: none;
+  color: var(--ink);
+  transform: scaleX(var(--stretch));
+  transform-origin: 0 50%;
+}
 /* One word while memorizing: ink.tsx gives it its turn and takes it away once it has faded. */
 .word-ink {
   transition:

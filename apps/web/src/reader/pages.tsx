@@ -8,44 +8,92 @@ import {
   useState,
 } from "react";
 import { formatNumber } from "@/lib/format";
-import { readData } from "./data";
+import { offlineCache, readData } from "./data";
 import { Mushaf } from "./mushaf";
+import { decodeImage, lineImage, preparedLines, preparePage, within } from "./prepare";
+import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
 import type { ReaderPage } from "./types";
 
-// A CSS mask silently disappears on failure. Decode every required line before swapping the page
-// so a partial download cannot be mistaken for the complete text. Use the same CORS mode as CSS.
-async function prepare(page: ReaderPage) {
-  await Promise.all(
-    page.lines
-      .filter((line) => !line.empty)
-      .map(async ({ line, image: embedded }) => {
-        const image = new Image();
-        image.crossOrigin = "anonymous";
-        image.src = embedded ?? `/api/mushaf/lines/${page.page}/${line}.png`;
-        await image.decode();
-      }),
+// How long a page waits for its font before it is drawn from its line images instead: about what the images
+// themselves take on a slow connection. The font goes on loading, for the next time the page is prepared.
+const FONT_WAIT_MS = 2500;
+
+// The page the reader opens on, the first one prepared: see [prepare].
+let opening = true;
+
+/**
+ * Prepares page [number] with its font, or its line images when the font does not come in time.
+ *
+ * The page the reader opens on, on a visit that has not kept its font, races the two: the font host answers a
+ * first request in half a second or more on a mobile network, which the reader would see as a blank page where its
+ * line images, smaller and closer, could show it already. Whichever is ready first draws the page. The pages after
+ * it are fetched ahead of the reader (pager.tsx, Continuous), their fonts with them, so they never wait.
+ */
+function prepare(number: number, priority: RequestPriority) {
+  const first = opening;
+  opening = false;
+  // The font's address needs only the page's number: it downloads alongside the page's data, not after it. An
+  // installed mushaf is the exception: its pages carry their line images and take the font only when it is kept
+  // already (prepare.ts), so a download would go to waste on every page.
+  const early = Promise.resolve(installedHint(number)).then((yes) =>
+    yes ? undefined : loadPlainPage(number, priority),
   );
-  return page;
+  early.catch(() => {});
+  return readData<ReaderPage>(`page/${number}`, undefined, priority).then(async (page) => {
+    installed = page.lines.some((line) => line.image);
+    const race = first && !(await plainFontKept(number));
+    const font = () => {
+      const loading = early.then((face) => face ?? loadPlainPage(number, priority));
+      return within(race ? Promise.race([loading, imagesFirst(page)]) : loading, FONT_WAIT_MS);
+    };
+    return preparePage(page, { font, kept: plainFontKept, decode: decodeImage });
+  });
 }
+
+/**
+ * Whether the mushaf is installed for offline reading (offline.tsx), whose pages the service worker answers with
+ * their line images inside: learned from the last page read, and before the first from the cache that holds them.
+ */
+let installed: boolean | undefined;
+function installedHint(number: number) {
+  if (installed !== undefined || typeof caches === "undefined") return installed ?? false;
+  return caches
+    .match(`/api/mushaf/page/${number}`, { cacheName: offlineCache })
+    .then(Boolean, () => false);
+}
+
+/** Rejects once every line image of [page] is decoded, so that they draw it; never settles if one fails. */
+function imagesFirst(page: ReaderPage) {
+  return Promise.all(
+    page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
+  ).then(
+    () => Promise.reject(new Error("The line images came first")),
+    () => new Promise<never>(() => {}),
+  );
+}
+
+/** Whether a page that was ready can still be drawn as it was prepared: its font may have been evicted since. */
+const drawable = (page: ReaderPage) =>
+  !preparedLines(page) || cachedPlainPage(page.page) !== undefined;
 
 /**
  * The pages read or about to be read, most recent last. A hit moves the page to the end, so scrolling back and forth
  * over a few pages keeps them all; a page that failed leaves at once, so the next request asks for it again. [ready]
  * holds the same pages once they are complete, so a page coming back into view is drawn in its first frame instead
- * of after a blank one.
+ * of after a blank one. A page prepared with a font that has been evicted since is prepared again.
  */
 const cache = new Map<number, Promise<ReaderPage>>();
 const ready = new Map<number, ReaderPage>();
 const CACHE_SIZE = 12;
-export function loadPage(number: number) {
+function request(number: number, priority: RequestPriority) {
   const pending = cache.get(number);
-  if (pending) {
+  const done = ready.get(number);
+  if (pending && (!done || drawable(done))) {
     cache.delete(number);
     cache.set(number, pending);
     return pending;
   }
-  const request = readData<ReaderPage>(`page/${number}`)
-    .then(prepare)
+  const request: Promise<ReaderPage> = prepare(number, priority)
     .then((page) => {
       if (cache.get(number) === request) ready.set(number, page);
       return page;
@@ -54,6 +102,8 @@ export function loadPage(number: number) {
       if (cache.get(number) === request) cache.delete(number);
       throw error;
     });
+  cache.delete(number);
+  ready.delete(number);
   cache.set(number, request);
   if (cache.size > CACHE_SIZE) {
     const oldest = cache.keys().next().value ?? 0;
@@ -63,9 +113,65 @@ export function loadPage(number: number) {
   return request;
 }
 
+/** Page [number], complete: its data, and its font or its line images. */
+export function loadPage(number: number) {
+  return request(number, "auto");
+}
+
+/** Warms page [number] (its data and its font) at a low priority, for a page the reader is likely to turn to. */
+export function prefetchPage(number: number) {
+  if (Number.isInteger(number) && number >= 1 && number <= 604)
+    request(number, "low").catch(() => {});
+}
+
 /** Page [number] if it is complete already, without waiting. */
 function loadedPage(number: number) {
-  return ready.get(number);
+  const page = ready.get(number);
+  return page && drawable(page) ? page : undefined;
+}
+
+/**
+ * Every line image of [page] decoded. Memorization draws a page from its line images always, clipping each word out
+ * of its line (ink.tsx), and a page prepared with its font has not fetched them: a mask that fails to load would
+ * leave its words blank without a word. A page prepared with its images has them decoded already.
+ */
+const decodedLines = new WeakMap<ReaderPage, Promise<void>>();
+export function decodeLines(page: ReaderPage) {
+  if (!preparedLines(page)) return Promise.resolve();
+  let pending = decodedLines.get(page);
+  if (!pending) {
+    pending = Promise.all(
+      page.lines.filter((line) => !line.empty).map((line) => decodeImage(lineImage(page, line))),
+    ).then(() => {});
+    // A failure is not kept: a retry fetches again.
+    pending.catch(() => decodedLines.delete(page));
+    decodedLines.set(page, pending);
+  }
+  return pending;
+}
+
+/** Whether [page]'s line images are ready to draw it ([decodeLines]), whether they failed, and a retry. */
+export function useLineImages(page: ReaderPage) {
+  const [result, setResult] = useState<{ page: ReaderPage; failed: boolean }>();
+  const settled = result?.page === page ? result : undefined;
+  const failed = settled?.failed === true;
+  useEffect(() => {
+    if (failed) return;
+    let current = true;
+    decodeLines(page).then(
+      () => current && setResult({ page, failed: false }),
+      () => current && setResult({ page, failed: true }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [page, failed]);
+  return {
+    ready: !preparedLines(page) || settled?.failed === false,
+    failed,
+    // Forgetting the failure runs the effect again.
+    retry: () => setResult(undefined),
+  };
 }
 
 export function Retry({ retry }: { retry: () => void }) {

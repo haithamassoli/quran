@@ -19,6 +19,8 @@ async function reader(page: Page) {
   // Upright: one page, without its facing neighbour.
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  // No font host: the ordinary page draws from its line images. A test that stubs the host routes it again.
+  await page.route("https://verses.quran.foundation/**", (route) => route.abort());
   await page.route("**/api/mushaf/**", async (route) => {
     const [, , , name, id] = new URL(route.request().url()).pathname.split("/");
     if (name === "catalog")
@@ -138,12 +140,14 @@ test("the tajweed code that could not be loaded keeps the ordinary page, with a 
     .filter({ hasText: "تعذّر تحميل ألوان التجويد" });
   await expect(message).toBeVisible();
   await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
-  expect(downloads).toBe(0);
+  // The ordinary page asked for its fonts already (and drew from its images when they did not match): only the
+  // tajweed code's own request counts from here.
+  const before = downloads;
 
   // Back online, «إعادة المحاولة» imports the code again, which asks for the page's font.
   offline = false;
   await message.getByRole("button", { name: "إعادة المحاولة" }).click();
-  await expect.poll(() => downloads).toBeGreaterThan(0);
+  await expect.poll(() => downloads).toBeGreaterThan(before);
   await expect(message).toBeVisible();
 });
 
