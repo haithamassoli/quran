@@ -623,9 +623,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   device without touch) and leaves when closed with ✕ «إغلاق التلميح» or after the first resize. In landscape at
   900 × 600 or larger the mushaf page stays in the right half and the text in the left; a word or number of the page
   selects its ayah on both sides.
-- **Index and search.** «الفهرس» opens on the right with its four tabs at the top on a phone, and as a rail at the
+- **Index and search.** «الفهرس» opens on the right with its five tabs at the top on a phone, and as a rail at the
   drawer's right edge, icon over label, where the reader has rails. Check surahs, quarters, juz headers, reading
-  history, bookmark editing, favorites and notes with date and page filters. «البحث» or the slash key opens grouped
+  history, bookmark editing, favorites and notes with date and page filters, and «التظليلات» (below). «البحث» or the slash key opens grouped
   results. A favorite, note or bookmark on a tafsir names its book in the tint and opens the study sheet on that
   book. Search by Arabic text, surah name, Latin spelling or a reference like «٢:٢٥٥». Enter a page number and
   press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index
@@ -652,6 +652,22 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
   remove 29 more books from Wahy.
+- **Tafsir highlights and notes (web).** In «وضع التفسير» and in «تفسير الآية», a click or a tap on a passage of a
+  tafsir (a segment, about a clause) selects it: a tint with an outline, and a floating pill at the bottom (over the
+  tafsir half beside the page; inside the sheet in «تفسير الآية») with «فائدة» (yellow), «تدبّر» (green), «سؤال»
+  (blue), «مراجعة» (rose), «حاشية», «اقتباس» and «إغلاق». A click on another passage of the same tafsir extends the
+  selection, never across a highlight; a passage of a highlight selects all of it. A colour saves at once and the
+  current one, clicked again, takes it off. A highlight is a rounded tint behind each of its lines, in each theme's
+  own colours (light, dark, sepia); one with the reader's note ends in a small note circle («حاشيتك على هذه الجملة»)
+  that opens it. «حاشية» opens a sheet with the passage on its tint, «حاشيتك», «حذف» (then «حُذفت الحاشية» with
+  «تراجع»), «إلغاء» and «حفظ». «اقتباس» shows ««…» — المختصر في التفسير [البقرة: ٢٢٥]» with «نسخ» («نُسخ الاقتباس») and,
+  where the browser can share, «مشاركة». Escape, the close button, a page turn or a click outside the text lets go;
+  a drag, a text selection, a pinch or a swipe selects nothing. Keyboard: Tab to a tafsir's text, ← and → pick the
+  next or previous passage, Shift extends, Enter goes to the pill. «الفهرس» › «التظليلات» lists them newest first,
+  with colour chips «الكل»، فائدة، تدبّر، سؤال، مراجعة: each row its colour, reference, passage on its tint, book and
+  note; a row opens «تفسير الآية» on that book, scrolled to the passage, which flashes twice (a steady tint with
+  reduced motion). A passage the book no longer reads the same shows «تغيّر النص» and a «حذف التظليل» button.
+  Nothing yet: «لا تظليلات بعد» and the four colours. Stored in this browser only (IndexedDB), shared between its tabs.
 - **Share page.** Ayah sheet › «مشاركة»: «رجوع» back to the ayah, a preview, «مشاركة كـ» (صورة | نص) and «الآيات»
   with «من» and «إلى» steppers held within the surah (hold − or ＋ to step on). «صورة» adds «المظهر» (فاتحة | داكنة)
   and «إظهار اسم التطبيق»; the image has the surah frame with its title, the basmala when the range starts at ayah 1
