@@ -61,6 +61,7 @@ import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatus
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationStatusReader
+import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.label
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatus
 import com.haithamassoli.aywabayan.ui.annotations.rememberAnnotationStatusReader
@@ -86,6 +87,7 @@ import com.haithamassoli.aywabayan.ui.resources.annotations_empty_title
 import com.haithamassoli.aywabayan.ui.resources.annotations_filter
 import com.haithamassoli.aywabayan.ui.resources.annotations_meanings
 import com.haithamassoli.aywabayan.ui.resources.annotations_not_installed
+import com.haithamassoli.aywabayan.ui.resources.annotations_unreadable
 import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
 import com.haithamassoli.aywabayan.ui.resources.ic_info
@@ -146,7 +148,7 @@ internal fun AnnotationsList(onOpenTafsir: (page: Int, ayah: AyahKey, source: St
                     if (shown.isEmpty()) {
                         IndexMessage(stringResource(Res.string.annotations_empty_filtered))
                     } else {
-                        AnnotationRows(shown, titles, reader, onOpenTafsir, remove)
+                        AnnotationRows(shown, loaded, titles, reader, onOpenTafsir, remove)
                     }
                 }
             }
@@ -216,18 +218,22 @@ private fun Dot(
 @Composable
 private fun AnnotationRows(
     annotations: List<TafsirAnnotation>,
+    all: List<TafsirAnnotation>,
     titles: TafsirTitles,
     reader: AnnotationStatusReader,
     onOpenTafsir: (page: Int, ayah: AyahKey, source: String, annotation: String?) -> Unit,
     remove: (TafsirAnnotation) -> Unit,
 ) {
+    // A row's status depends on the other annotations of its entry, filtered out or not: one may hide it.
+    val byEntry = remember(all) { all.groupBy { EntryKey(it.key, it.source) } }
     LazyColumn(
         contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(annotations, key = { it.id }) { annotation ->
             // Looked up for the rows on screen only, as they come into view.
-            val status = rememberAnnotationStatus(reader, annotation)
+            val siblings = byEntry[EntryKey(annotation.key, annotation.source)] ?: listOf(annotation)
+            val status = rememberAnnotationStatus(reader, annotation, siblings)
             AnnotationRow(
                 annotation = annotation,
                 title = titles.of(annotation.source).orEmpty(),
@@ -354,6 +360,7 @@ private fun RowHeader(
         when (status) {
             AnnotationStatus.Changed -> Badge(Res.string.annotations_changed)
             AnnotationStatus.NotInstalled -> Badge(Res.string.annotations_not_installed)
+            AnnotationStatus.Unreadable -> Badge(Res.string.annotations_unreadable)
             else -> Unit
         }
         Spacer(Modifier.weight(1f))

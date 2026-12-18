@@ -34,6 +34,7 @@
     <string name="annotations_empty_body">المس جملة في التفسير ثم اختر لونًا لتظهر هنا.</string>
     <string name="annotations_empty_filtered">لا تظليلات بهذا اللون.</string>
     <string name="annotations_not_installed">الكتاب غير محمّل</string>
+    <string name="annotations_unreadable">تعذّرت قراءة الكتاب</string>
     <string name="annotations_meanings">معاني الألوان</string>
     <string name="annotation_benefit_meaning">ما تريد أن تنتفع به أو تعمل به.</string>
     <string name="annotation_reflection_meaning">ما يدعوك إلى التأمل والتدبّر.</string>
