@@ -63,31 +63,36 @@ export function ReciterSheet({
         </button>
       }
     >
-      <div className="grid gap-6 p-4">
-        <SpeedPicker speed={state.speed} onSpeed={(speed) => player.setSpeed(speed)} />
-        <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
-          <h3 id={`${ids}-reciter`} className="font-semibold">
-            {t("reciter")}
-          </h3>
-          <ReciterSearch query={query} onQuery={setQuery} />
-          {!reciters.length && (
-            <p role="status" className="py-4 text-center text-muted-foreground">
-              {t("none")}
-            </p>
-          )}
-          <div role="radiogroup" aria-labelledby={`${ids}-reciter`} className="grid gap-0.5">
-            {reciters.map((reciter) => (
-              <ReciterRow
-                key={reciter.id}
-                reciter={reciter}
-                group={`${ids}-voice`}
-                selected={reciter.id === state.reader}
-                source={voiceSource(transfers[reciter.id], catalog ?? player.catalog)}
-                onChoose={() => player.setReader(reciter.id)}
-              />
-            ))}
-          </div>
-        </section>
+      {/* On a phone on its side the speed and the reciters are side by side, each scrolling (reader.css). */}
+      <div className="sheet-split gap-6 p-4">
+        <div className="sheet-pane">
+          <SpeedPicker speed={state.speed} onSpeed={(speed) => player.setSpeed(speed)} />
+        </div>
+        <div className="sheet-pane">
+          <section className="grid gap-2" aria-labelledby={`${ids}-reciter`}>
+            <h3 id={`${ids}-reciter`} className="font-semibold">
+              {t("reciter")}
+            </h3>
+            <ReciterSearch query={query} onQuery={setQuery} />
+            {!reciters.length && (
+              <p role="status" className="py-4 text-center text-muted-foreground">
+                {t("none")}
+              </p>
+            )}
+            <div role="radiogroup" aria-labelledby={`${ids}-reciter`} className="grid gap-0.5">
+              {reciters.map((reciter) => (
+                <ReciterRow
+                  key={reciter.id}
+                  reciter={reciter}
+                  group={`${ids}-voice`}
+                  selected={reciter.id === state.reader}
+                  source={voiceSource(transfers[reciter.id], catalog ?? player.catalog)}
+                  onChoose={() => player.setReader(reciter.id)}
+                />
+              ))}
+            </div>
+          </section>
+        </div>
       </div>
     </Sheet>
   );

@@ -48,8 +48,10 @@ export function Tour({
   }, [step]);
   return (
     <Sheet title={t("tour")} onClose={onClose} bodyRef={body}>
+      {/* On a phone on its side the picture (or the setup's heading) and the rest are side by side (reader.css), so
+          the buttons stay in sight; upright, `.tour-copy` is not a box of its own. */}
       <div
-        className="grid gap-5 p-5 text-center"
+        className="tour grid gap-5 p-5 text-center"
         onTouchStart={(e) => {
           start.current = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 };
         }}
@@ -70,42 +72,50 @@ export function Tour({
         {page === "setup" ? (
           <Setup preferences={preferences} />
         ) : (
-          <>
-            <div className="flex h-72 items-center justify-center" aria-hidden="true">
-              <Scene page={page} />
-            </div>
-            <h3 className="text-2xl font-bold text-balance">{t(`${page}Title`)}</h3>
-            <p className="min-h-24 leading-8 text-pretty text-muted-foreground">
-              {t(`${page}Text`)}
-            </p>
-          </>
+          <div className="tour-picture flex h-72 items-center justify-center" aria-hidden="true">
+            <Scene page={page} />
+          </div>
         )}
-        <div className="flex items-center justify-center gap-1.5" role="img" aria-label={position}>
-          {pages.map((name, i) => (
-            <span
-              key={name}
-              className={`h-2 rounded-full transition-all ${step === i ? "w-6 bg-primary" : "w-2 bg-border"}`}
-            />
-          ))}
-        </div>
-        <div className="flex justify-between">
-          {step === 0 ? (
-            <button type="button" className="pill" onClick={() => set(SETUP)}>
-              {t("skip")}
-            </button>
-          ) : (
-            <button type="button" className="pill" onClick={() => set(step - 1)}>
-              {t("back")}
-            </button>
+        <div className="tour-copy">
+          {page !== "setup" && (
+            <>
+              <h3 className="text-2xl font-bold text-balance">{t(`${page}Title`)}</h3>
+              <p className="min-h-24 leading-8 text-pretty text-muted-foreground">
+                {t(`${page}Text`)}
+              </p>
+            </>
           )}
-          <button
-            type="button"
-            className="primary-btn"
-            onClick={() => (last ? onClose() : set(step + 1))}
+          <div
+            className="flex items-center justify-center gap-1.5"
+            role="img"
+            aria-label={position}
           >
-            {last && !replay && <BookOpen aria-hidden="true" />}
-            {t(last ? (replay ? "finish" : "open") : step ? "forward" : "begin")}
-          </button>
+            {pages.map((name, i) => (
+              <span
+                key={name}
+                className={`h-2 rounded-full transition-all ${step === i ? "w-6 bg-primary" : "w-2 bg-border"}`}
+              />
+            ))}
+          </div>
+          <div className="flex justify-between">
+            {step === 0 ? (
+              <button type="button" className="pill" onClick={() => set(SETUP)}>
+                {t("skip")}
+              </button>
+            ) : (
+              <button type="button" className="pill" onClick={() => set(step - 1)}>
+                {t("back")}
+              </button>
+            )}
+            <button
+              type="button"
+              className="primary-btn"
+              onClick={() => (last ? onClose() : set(step + 1))}
+            >
+              {last && !replay && <BookOpen aria-hidden="true" />}
+              {t(last ? (replay ? "finish" : "open") : step ? "forward" : "begin")}
+            </button>
+          </div>
         </div>
       </div>
     </Sheet>
@@ -118,7 +128,7 @@ function Setup({ preferences }: { preferences: Preferences }) {
   const { theme, setTheme } = useTheme();
   const { prefs, toggle, failed } = preferences;
   return (
-    <div className="grid gap-4">
+    <div className="tour-setup grid gap-4">
       <div className="grid gap-1">
         <h3 className="text-2xl font-bold text-balance">{t("Reader.setupTitle")}</h3>
         <p className="leading-8 text-muted-foreground">{t("Reader.setupText")}</p>

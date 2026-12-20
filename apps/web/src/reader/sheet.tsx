@@ -188,7 +188,7 @@ export function Sheet({
         if (!e.currentTarget.open && e.currentTarget.isConnected) onClose();
       }}
     >
-      <div className="flex items-center gap-2 px-3 py-2 border-b">
+      <div className="sheet-head flex items-center gap-2 px-3 py-2 border-b">
         {back && (
           <button
             ref={back.ref}

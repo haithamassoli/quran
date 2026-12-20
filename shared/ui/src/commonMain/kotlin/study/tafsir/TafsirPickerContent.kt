@@ -49,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
@@ -56,6 +57,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_drag_handle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_down
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_up
@@ -395,3 +399,35 @@ private const val HEADER_SELECTED = "#selected"
 private const val NONE_SELECTED = "#none"
 private const val HEADER_OTHERS = "#others"
 private const val MANAGER = "#manager"
+
+/** The name of a source as the picker and the cards show it. */
+@Composable
+internal fun TafsirSource.title(): String =
+    when (this) {
+        is TafsirSource.Book -> book.nameArabic
+        TafsirSource.Irab -> stringResource(Res.string.study_tafsir_irab)
+        TafsirSource.Nozool -> stringResource(Res.string.study_tafsir_nozool)
+    }
+
+/**
+ * The bar's title in the tafsir mode: the first chosen tafsir and how many more follow it («المختصر +٢»), or a call
+ * to choose when none is.
+ */
+@Composable
+internal fun tafsirModeTitle(choice: TafsirModeChoice): String {
+    val sources = choice.sources
+    return when {
+        sources.isEmpty() -> {
+            stringResource(Res.string.study_tafsir_picker_title)
+        }
+
+        sources.size == 1 -> {
+            sources.first().title()
+        }
+
+        else -> {
+            val more = (sources.size - 1).toArabicIndicDigits()
+            stringResource(Res.string.study_tafsir_mode_title_more, sources.first().title(), more)
+        }
+    }
+}

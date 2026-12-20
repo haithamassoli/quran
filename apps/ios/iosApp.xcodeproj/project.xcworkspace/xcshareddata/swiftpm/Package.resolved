@@ -6,7 +6,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/yazinsai/tilawa",
       "state" : {
-        "revision" : "e94d37cf0372e156b63f765798d67d61f3ecd34e",
+        "revision" : "dd54b48e923428b26e937e6808cf79f616ecd205",
         "version" : "2.5.1"
       }
     }

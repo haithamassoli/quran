@@ -35,7 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -168,7 +170,8 @@ private fun QuoteSheet(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 280.dp)
+                    // Lower on a phone on its side, so the buttons under it stay in view.
+                    .heightIn(max = if (LocalWindowShape.current.sideways) 140.dp else 280.dp)
                     .background(colors.secondaryGroupedBackground, Corner16)
                     .border(1.dp, colors.separator, Corner16)
                     .verticalScroll(rememberScrollState())
@@ -208,7 +211,11 @@ private fun QuoteSheet(
     }
 }
 
-/** A modal sheet of the annotations: the grouped background, a handle, [title] and [subtitle] over [content]. */
+/**
+ * A modal sheet of the annotations: the grouped background, a handle, [title] and [subtitle] over [content]. It
+ * scrolls when it is taller than the room, a phone on its side with the keyboard up, so its buttons stay within
+ * reach; there it has no handle, which would take a seventh of the height ([sheetDragHandle]).
+ */
 @Composable
 private fun AnnotationSheet(
     title: String,
@@ -222,14 +229,17 @@ private fun AnnotationSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = colors.groupedBackground,
         contentColor = colors.text,
+        dragHandle = sheetDragHandle,
     ) {
+        val top = if (LocalWindowShape.current.sideways) 16.dp else 0.dp
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, top = top, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -43,6 +43,8 @@ data class Fold(
  * - [halves]: where the upper and the lower half of a window with a horizontal fold end and start, clear of the hinge.
  * - [tabletop]: the screen is bent along a horizontal fold, with its lower half resting on a table: what is
  *   watched goes above the fold, what is touched below it.
+ * - [sideways]: a phone on its side, wide but too low for what a phone held upright stacks: the sheets lay their
+ *   content in two columns and the memorization puts its controls beside the page instead of above and below it.
  */
 @Immutable
 data class WindowShape(
@@ -59,6 +61,14 @@ data class WindowShape(
     val sideBars: Boolean = size.width >= MEDIUM_WIDTH || size.height < size.width * SHORT_WINDOW_RATIO
 
     val tabletop: Boolean = fold != null && !fold.vertical && fold.halfOpen
+
+    /**
+     * Wider than tall, too low for a sheet's sections or the memorization's rows one above the other, and wide enough
+     * for two columns: 780 × 360 on a Galaxy S23 on its side, 874 × 402 on an iPhone 17 Pro. The same thresholds
+     * put the listening screen's ayah beside its controls (`listeningArrangement`).
+     */
+    val sideways: Boolean =
+        size.width > size.height && size.height < SIDEWAYS_MAX_HEIGHT && size.width >= SIDEWAYS_MIN_WIDTH
 
     /**
      * From the left edge: a vertical fold, else the middle of a window wide enough and low enough for two panes, a
@@ -121,6 +131,12 @@ data class WindowShape(
          * one and a half times (iPhone Duo, 466 × 678 points).
          */
         const val SHORT_WINDOW_RATIO = 1.6f
+
+        /** Below this height a window on its side lays out [sideways]. */
+        val SIDEWAYS_MAX_HEIGHT = 480.dp
+
+        /** The narrowest window [sideways] splits into two columns of about 280 dp each, gaps and margins aside. */
+        val SIDEWAYS_MIN_WIDTH = 560.dp
     }
 }
 

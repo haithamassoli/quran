@@ -35,6 +35,18 @@ class WindowShapeTest {
         assertFalse(phone.sideBars)
         assertNull(phone.spine)
         assertFalse(phone.tabletop)
+        assertFalse(phone.sideways)
+    }
+
+    @Test
+    fun onlyAWindowOnItsSideTooLowForStackedSectionsIsSideways() {
+        // A Galaxy S23 and an iPhone 17 Pro Max on their side.
+        assertTrue(window(780, 360).sideways)
+        assertTrue(window(956, 440).sideways)
+        // A tablet on its side has the height; a cover screen and a narrow split screen have not the width.
+        assertFalse(window(1180, 820).sideways)
+        assertFalse(window(466, 678).sideways)
+        assertFalse(window(500, 320).sideways)
     }
 
     @Test

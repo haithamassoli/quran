@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -32,10 +33,9 @@ class PracticeLayoutTest {
     ) = Fold(DpRect(0.dp, at.dp, width.dp, at.dp), vertical = false, halfOpen = halfOpen)
 
     @Test
-    fun phonesAndTheCoverScreenKeepTheRows() {
+    fun phonesHeldUprightAndTheCoverScreenKeepTheRows() {
         listOf(
             window(402, 874) to "phone held upright",
-            window(874, 402) to "phone on its side, which has a spine",
             window(466, 678) to "iPhone Duo cover screen",
             window(820, 1180) to "tablet held upright",
             window(669, 951, horizontalFold(475, 669, halfOpen = false)) to "Duo upright, lying flat",
@@ -79,8 +79,23 @@ class PracticeLayoutTest {
     }
 
     @Test
-    fun aWideButLowWindowWithoutAFoldKeepsTheRows() {
-        assertEquals(PracticeLayout.Rows, practiceLayout(window(1000, 460)))
+    fun aPhoneOnItsSideSplitsInTheMiddleWithTheCompactPanel() {
+        // A Galaxy S23: the rows would leave the page about a sixth of the height.
+        val panes = assertIs<PracticeLayout.Panes>(practiceLayout(window(780, 360)))
+        assertTrue(panes.compact)
+        assertEquals(382.dp, panes.panelEnd)
+        assertEquals(396.dp, panes.pageStart)
+        // The page keeps clear of the step rail and of a navigation bar or a cutout at the right edge.
+        assertEquals(396.dp..712.dp, panes.page(780.dp, rightInset = 0.dp))
+        // An iPhone on its side, which has a spine, and a wide but low window without a fold: the same.
+        assertTrue(assertIs<PracticeLayout.Panes>(practiceLayout(window(874, 402))).compact)
+        assertTrue(assertIs<PracticeLayout.Panes>(practiceLayout(window(1000, 460))).compact)
+    }
+
+    @Test
+    fun aWindowTallEnoughForTheFullPanelIsNotCompact() {
+        assertFalse(assertIs<PracticeLayout.Panes>(practiceLayout(window(1180, 820))).compact)
+        assertFalse(assertIs<PracticeLayout.Panes>(practiceLayout(window(951, 669, verticalFold(475, 669)))).compact)
     }
 
     @Test

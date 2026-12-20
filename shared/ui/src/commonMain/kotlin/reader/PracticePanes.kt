@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -94,7 +95,16 @@ internal fun BoxScope.PracticeChrome(
         }
 
         is PracticeLayout.Panes -> {
-            PracticePanel(practice, layout.panel(railEdges().left), exits, engine, sheets, navigate, enter)
+            PracticePanel(
+                practice,
+                layout.panel(railEdges().left),
+                exits,
+                engine,
+                sheets,
+                navigate,
+                withTools = !layout.compact,
+                modifier = enter,
+            )
             StepRail(practice, rise)
         }
 
@@ -102,8 +112,10 @@ internal fun BoxScope.PracticeChrome(
             PracticeBelowFold(practice, layout, exits, engine, openTools, navigate, rise)
         }
     }
-    // The sheets themselves keep to the panel's half ([practiceSheetPlace]).
-    PracticeSheets(practice, sheets, engine, navigate, exits, besidePanel = layout is PracticeLayout.Panes)
+    // The sheets themselves keep to the panel's half ([practiceSheetPlace]); the compact panel of a phone on its side
+    // leaves the tools to their sheet, which then shows all of them.
+    val besidePanel = layout is PracticeLayout.Panes && !layout.compact
+    PracticeSheets(practice, sheets, engine, navigate, exits, besidePanel = besidePanel)
 }
 
 /** Which of the mode's sheets is open: the tools sheet or one it opened, and the marked words. */
@@ -167,6 +179,9 @@ private fun Memorization.reciteRange() {
  * the place of the step choice and the toolbar, as it does under the page of a phone.
  *
  * @param span the panel's left and right sides, from the window's left edge.
+ * @param withTools today's plan and the training cards between the top row and the foot. A phone on its side has
+ *   no room for them there, about a hundred dp; «الأدوات» in the toolbar opens them in their sheet, and the foot
+ *   keeps to the bottom, under the thumb.
  */
 @Composable
 private fun BoxScope.PracticePanel(
@@ -176,6 +191,7 @@ private fun BoxScope.PracticePanel(
     engine: Reciter,
     sheets: PracticeSheetState,
     navigate: (Int) -> Unit,
+    withTools: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val edges = railEdges()
@@ -193,7 +209,7 @@ private fun BoxScope.PracticePanel(
         verticalArrangement = Arrangement.spacedBy(PanelGap),
     ) {
         PracticeTopRow(practice, exits)
-        PanelTools(practice, sheets, Modifier.weight(1f))
+        if (withTools) PanelTools(practice, sheets, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
         if (practice.recitation.active) {
             Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
         } else {

@@ -85,6 +85,32 @@ test("a highlighted passage is listed in the index and its row reveals it", asyn
 });
 
 /**
+ * On a phone on its side the toolbar covers most of the last lines of the text: a passage tapped at the bottom edge
+ * scrolls up clear of it rather than staying under it. That needs the room the text keeps under its last lines while
+ * the toolbar shows, which the tafsir mode's toolbar (placed in the reader, not the body) once did not get.
+ */
+test("a passage tapped under the toolbar's place scrolls clear of it", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await reader(page);
+  await page.goto("/surah/1");
+  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
+  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+
+  const passage = page.locator("[data-segment]").filter({ hasText: "رقم ٢٠ من" });
+  // At the very bottom of the text, where the toolbar is about to appear.
+  await passage.evaluate((element) => element.scrollIntoView({ block: "end" }));
+  await passage.click();
+  const toolbar = page.getByRole("toolbar", { name: "أدوات الجملة" });
+  await expect(toolbar).toBeVisible();
+  await expect
+    .poll(async () => {
+      const [text, bar] = await Promise.all([passage.boundingBox(), toolbar.boundingBox()]);
+      return text && bar ? bar.y - (text.y + text.height) : Number.NEGATIVE_INFINITY;
+    })
+    .toBeGreaterThanOrEqual(0);
+});
+
+/**
  * A tab on the tafsir mode of the synthetic page, with its annotation toolbar. The first tab chooses the mode; a
  * later one opens in it, as the reader left it.
  */

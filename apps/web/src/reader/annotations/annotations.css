@@ -385,14 +385,50 @@ dialog > .annotation-undo {
   box-decoration-break: clone;
 }
 
-/* While the toolbar shows, the text can scroll its last lines clear of it. */
-body:has(> .annotation-toolbar) .reader-text {
+/*
+ * While the toolbar shows, the text can scroll its last lines clear of it. layer.tsx puts the toolbar in the sheet's
+ * dialog, else in the reader (the tafsir mode), else in the body.
+ */
+:is(body, .reader):has(> .annotation-toolbar) .reader-text {
   padding-block-end: calc(var(--reader-foot) + 6rem);
+  scroll-padding-block-end: calc(var(--reader-foot) + 6rem);
 }
 dialog:has(> .annotation-toolbar) > .overflow-y-auto {
   padding-block-end: 6rem;
+  scroll-padding-block-end: 6rem;
 }
 /* Beside the mushaf page the tafsir has the left half: the toolbar is centred over it, not over the spine. */
-body:has([data-panes]) > :is(.annotation-toolbar, .annotation-undo) {
+:is(body, .reader):has([data-panes]) > :is(.annotation-toolbar, .annotation-undo) {
   inset-inline: 50% 0;
+}
+/*
+ * A phone on its side (the short landscape of reader.css): a lower bar closer to the edge, the names left to the
+ * tooltips, so it covers less of the few lines the window shows.
+ */
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  .annotation-toolbar,
+  .annotation-undo {
+    bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  }
+  .annotation-toolbar {
+    height: 52px;
+  }
+  .annotation-tool {
+    height: 44px;
+  }
+  .annotation-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  :is(body, .reader):has(> .annotation-toolbar) .reader-text {
+    padding-block-end: calc(var(--reader-foot) + 4.5rem);
+    scroll-padding-block-end: calc(var(--reader-foot) + 4.5rem);
+  }
+  dialog:has(> .annotation-toolbar) > .overflow-y-auto {
+    padding-block-end: 4.5rem;
+    scroll-padding-block-end: 4.5rem;
+  }
 }

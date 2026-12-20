@@ -65,6 +65,26 @@ internal class TafsirAnnotatorTest {
             isInitiallyConsumed = false,
         )
 
+    /**
+     * The list scrolls to a passage once per tap: saving its colour (which gives the selection an id) must not ask
+     * again, or a reader who scrolled away is pulled back when the chunk is composed again.
+     */
+    @Test
+    fun aTappedPassageAsksToBeShownOnceNotAgainWhenItsColourIsSaved() =
+        runTest {
+            val annotator = annotator()
+            annotator.tap(key, 1)
+            val asked = requireNotNull(annotator.reveal.passage)
+            assertEquals(1, asked.first)
+            annotator.reveal.done(asked)
+            annotator.choose(AnnotationColor.Benefit)
+            advanceUntilIdle()
+            assertEquals(AnnotationColor.Benefit, annotator.selection?.color)
+            assertNull(annotator.reveal.passage)
+            annotator.tap(key, 2)
+            assertEquals(2, annotator.reveal.passage?.last)
+        }
+
     @Test
     fun twoQuickColoursOnANewPassageChangeOneAnnotation() =
         runTest {
