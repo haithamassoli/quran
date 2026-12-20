@@ -23,6 +23,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
+| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts from a running app and from a cold start, the widgets' links on iOS |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes |
@@ -74,6 +75,14 @@ progress ring and Arabic percentage show determinate progress.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
   next launch opens there.
+- **App icon shortcuts (Android and iOS).** A long press on the app's icon lists «بحث» («ابحث في القرآن»), «ورد
+  اليوم» («ورد الحفظ والمراجعة»), «استمع» («تابع الاستماع») and, once a bookmark is placed, the bookmark placed last
+  with its ayah («الفاصل الأحمر، البقرة: ٢٥٥»; on iOS the ayah is its subtitle). They appear after the first launch
+  and follow the bookmarks. «استمع» opens «وضع الاستماع» over the current screen and resumes the recitation, as the
+  player widget does. The others close the screens and sheets over the reader first: «بحث» opens the search over the
+  page, «ورد اليوم» ends a recitation or scroll and enters «وضع الحفظ» with its «ورد اليوم» sheet, and the bookmark
+  turns to its page and shows its ayah, or opens the tafsir it marks. Check each with the app running (from
+  Settings, and over a sheet of the memorization) and after ending it. On Android the reader stays one activity.
 - **Tafsir mode and the text mushaf are remembered.** If the last session left one on, the app opens in it; tap the
   mode («وضع التفسير» or «المصحف النصي») and choose «وضع القراءة» before checking the mushaf. A tafsir mode saved
   with the former «نص القرآن» choice of the tafsir picker opens as «المصحف النصي».

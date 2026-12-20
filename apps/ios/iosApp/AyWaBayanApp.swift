@@ -15,6 +15,8 @@ enum AppEntryPoint {
 
 struct AyWaBayanApp: App {
     @Environment(\.scenePhase) private var phase
+    // The Home Screen quick actions reach the app through a scene delegate (PhoneSceneDelegate.swift).
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         // Dependency injection lives in the shared Kotlin code; start it once, before the first view.

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    An icon shortcut (AndroidAppShortcuts.kt) as an adaptive icon, which the launcher masks to its own shape and
+    draws as large as its other shortcuts: the glyph in the widgets' colours, which follow the night mode.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/widget_button" />
+    <foreground android:drawable="@drawable/shortcut_search_glyph" />
+</adaptive-icon>

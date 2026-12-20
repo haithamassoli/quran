@@ -46,6 +46,8 @@ internal fun BoxScope.ReaderControls(
     selectMode: (ReaderMode) -> Unit,
     endPractice: () -> Unit,
     navigateToPage: (Int) -> Unit,
+    sheetRequest: PracticeSheetRequest?,
+    sheetRequestDone: () -> Unit,
 ) {
     val shape = LocalWindowShape.current
     val chrome = readerChrome(shape)
@@ -72,7 +74,16 @@ internal fun BoxScope.ReaderControls(
     val swapped = rememberSwapped(practice != null)
     if (practice != null) {
         val exits = PracticeExits(actions.index, onOpenSettings, exit = endPractice)
-        PracticeChrome(practice, exits, swapped, paused = obscured || position.moving, volumeButtons, navigateToPage)
+        PracticeChrome(
+            practice,
+            exits,
+            swapped,
+            paused = obscured || position.moving,
+            volumeButtons,
+            navigateToPage,
+            sheetRequest,
+            sheetRequestDone,
+        )
     } else {
         position.autoScroll?.let { AutoScrollEffect(it, obscured) }
         if (volumeButtons && !obscured) {

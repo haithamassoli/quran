@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The headphones of the listening mode (ic_headphones in shared/ui). The foreground of shortcut_listen.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.75"
+        android:scaleY="1.75"
+        android:translateX="33"
+        android:translateY="33">
+        <path
+            android:fillColor="@color/widget_accent"
+            android:fillType="evenOdd"
+            android:pathData="M2,12a10,10 0,0 1,20 0v6a3,3 0,0 1,-3 3h-3a1,1 0,0 1,-1 -1v-7a1,1 0,0 1,1 -1h4a8,8 0,1 0,-16 0h4a1,1 0,0 1,1 1v7a1,1 0,0 1,-1 1h-3a3,3 0,0 1,-3 -3zM4,14v4a1,1 0,0 0,1 1h2v-5zM17,14v5h2a1,1 0,0 0,1 -1v-4z" />
+    </group>
+</vector>
