@@ -34,6 +34,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_background
@@ -112,8 +115,11 @@ internal fun ListeningOptions(
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+        dragHandle = sheetDragHandle,
     ) {
-        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(bottom = 16.dp))
+        // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
+        val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
+        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(top = top, bottom = 16.dp))
     }
 }
 
@@ -156,6 +162,25 @@ private fun Settings(
     controller: ListeningController,
     dismiss: () -> Unit,
 ) {
+    if (sheet == ListeningSheet.VOICE) {
+        // The speed and the reciters side by side on a phone on its side, where the list would start below the fold.
+        val sideways = LocalWindowShape.current.sideways
+        SheetColumns(
+            gap = 14.dp,
+            columnGap = 24.dp,
+            first = {
+                SpeedChoices(state.speed, controller::setSpeed, compact = sideways)
+                if (!sideways) HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
+            },
+            second = {
+                Reciters(state) {
+                    controller.selectReciter(it)
+                    dismiss()
+                }
+            },
+        )
+        return
+    }
     Column(
         Modifier.verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -164,15 +189,6 @@ private fun Settings(
             ListeningSheet.TIMER -> {
                 Timers(state, controller) {
                     controller.setTimer(it)
-                    dismiss()
-                }
-            }
-
-            ListeningSheet.VOICE -> {
-                SpeedChoices(state.speed, controller::setSpeed)
-                HorizontalDivider(color = AyWaBayanThemeTokens.colors.separator)
-                Reciters(state) {
-                    controller.selectReciter(it)
                     dismiss()
                 }
             }
@@ -188,7 +204,7 @@ private fun Settings(
                 ListeningDownloads(state, controller)
             }
 
-            ListeningSheet.SURAHS -> {}
+            ListeningSheet.VOICE, ListeningSheet.SURAHS -> {}
         }
     }
 }

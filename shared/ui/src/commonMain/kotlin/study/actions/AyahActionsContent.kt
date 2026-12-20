@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -40,7 +39,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -99,33 +100,36 @@ internal fun AyahActionsContent(
         onShare = onShare,
         onCopy = onCopy,
     )
-    Column(
-        modifier =
-            Modifier
-                .fadesInOn(allBookmarks)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp)
-                .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val bookmarks = state.bookmarks
-        when {
-            allBookmarks && bookmarks != null -> {
-                GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
-                if (creating) {
-                    BookmarkDialog(
-                        slot = null,
-                        newColor = bookmarks.unusedColor(),
-                        onSave = { name, color ->
-                            creating = false
-                            onCreateBookmark(name, color)
-                        },
-                        onDismiss = { creating = false },
-                    )
-                }
+    val bookmarks = state.bookmarks
+    // Around each scroll's content: clear of the header above and of the navigation bar below.
+    val inside = sheetBodyPadding()
+    if (allBookmarks && bookmarks != null) {
+        Column(
+            modifier = Modifier.fadesInOn(allBookmarks).verticalScroll(rememberScrollState()).padding(inside),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
+            if (creating) {
+                BookmarkDialog(
+                    slot = null,
+                    newColor = bookmarks.unusedColor(),
+                    onSave = { name, color ->
+                        creating = false
+                        onCreateBookmark(name, color)
+                    },
+                    onDismiss = { creating = false },
+                )
             }
-
-            else -> {
+        }
+    } else {
+        // On a phone on its side, what places the ayah somewhere (bookmarks, listening) on the right, and what
+        // keeps or explains it (favorite, note, tafsir) on the left: every action above the fold.
+        SheetColumns(
+            gap = 16.dp,
+            modifier = Modifier.fadesInOn(allBookmarks),
+            columnGap = 0.dp,
+            columnPadding = inside,
+            first = {
                 if (bookmarks != null) {
                     GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
                 }
@@ -138,10 +142,12 @@ internal fun AyahActionsContent(
                         )
                     }
                 }
+            },
+            second = {
                 SavedActions(state.ayah)
                 GroupedCard { LibraryRows(state.tafsirPreview, onOpenLibrary) }
-            }
-        }
+            },
+        )
     }
 }
 
@@ -167,17 +173,13 @@ internal fun TafsirActionsContent(
         title = stringResource(Res.string.tafsir_mark_heading, title, state.ayah.arabicReference()),
         onBack = if (allBookmarks && !allBookmarksFirst) ({ allBookmarks = false }) else null,
     ) {}
-    Column(
-        modifier =
-            Modifier
-                .fadesInOn(allBookmarks)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp)
-                .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        val bookmarks = state.bookmarks
-        if (allBookmarks && bookmarks != null) {
+    val bookmarks = state.bookmarks
+    val inside = sheetBodyPadding()
+    if (allBookmarks && bookmarks != null) {
+        Column(
+            modifier = Modifier.fadesInOn(allBookmarks).verticalScroll(rememberScrollState()).padding(inside),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
             if (creating) {
                 BookmarkDialog(
@@ -190,19 +192,30 @@ internal fun TafsirActionsContent(
                     onDismiss = { creating = false },
                 )
             }
-        } else if (!allBookmarks) {
-            if (bookmarks != null) {
-                GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
-            }
-            SavedActions(state.ayah, source, title)
-            GroupedCard {
-                CardRow(
-                    icon = painterResource(Res.drawable.ic_copy),
-                    title = stringResource(Res.string.tafsir_mark_copy),
-                    onClick = onCopy,
-                )
-            }
         }
+    } else if (!allBookmarks) {
+        // As the ayah's own actions: the bookmarks on the right, the favorite, the note and the copy on the left.
+        SheetColumns(
+            gap = 16.dp,
+            modifier = Modifier.fadesInOn(allBookmarks),
+            columnGap = 0.dp,
+            columnPadding = inside,
+            first = {
+                if (bookmarks != null) {
+                    GroupedCard { QuickBookmarkRows(bookmarks, onToggleBookmark, onOther = { allBookmarks = true }) }
+                }
+            },
+            second = {
+                SavedActions(state.ayah, source, title)
+                GroupedCard {
+                    CardRow(
+                        icon = painterResource(Res.drawable.ic_copy),
+                        title = stringResource(Res.string.tafsir_mark_copy),
+                        onClick = onCopy,
+                    )
+                }
+            },
+        )
     }
 }
 

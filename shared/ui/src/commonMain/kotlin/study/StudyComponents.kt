@@ -47,6 +47,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -122,7 +123,8 @@ private class BodyFlingToSheet : NestedScrollConnection {
 
 /**
  * The 64 dp header of a sheet on the lighter card colour: [title] at the start edge, [actions] at the end, as in
- * the Ayah app's long-press sheet.
+ * the Ayah app's long-press sheet. 52 dp on a phone on its side, where the sheet's body has a third of the height
+ * it has upright; its buttons keep their 48 dp.
  */
 @Composable
 internal fun SheetHeader(
@@ -131,7 +133,11 @@ internal fun SheetHeader(
 ) {
     Surface(color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(64.dp).padding(start = 20.dp, end = 4.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(if (LocalWindowShape.current.sideways) 52.dp else 64.dp)
+                    .padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             title()

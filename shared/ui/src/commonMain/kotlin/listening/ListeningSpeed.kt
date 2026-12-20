@@ -111,11 +111,15 @@ internal fun SpeedPill(
  * The speed as one number between − and +, a slider under it for a long way, and the usual paces one tap away. The
  * sheet stays open: the voice answers at once, and the reader goes on until it sounds right. Slower is at the start
  * of the row, the right, as it is on the slider.
+ *
+ * @param compact the smaller buttons and number of a phone on its side, where the speed shares the sheet's height
+ *   with nothing but its title and has half its width.
  */
 @Composable
 internal fun SpeedChoices(
     selected: Int,
     choose: (percent: Int, keep: Boolean) -> Unit,
+    compact: Boolean = false,
 ) {
     val haptics = LocalHapticFeedback.current
     val tap = { percent: Int ->
@@ -145,6 +149,7 @@ internal fun SpeedChoices(
                 Res.string.listening_speed_slower,
                 value,
                 enabled = selected > MIN_SPEED,
+                compact = compact,
             ) {
                 tap(steppedSpeed(selected, -1))
             }
@@ -152,11 +157,22 @@ internal fun SpeedChoices(
             Text(
                 value,
                 Modifier.weight(1f).clearAndSetSemantics {},
-                style = MaterialTheme.typography.displaySmallEmphasized,
+                style =
+                    if (compact) {
+                        MaterialTheme.typography.headlineMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.displaySmallEmphasized
+                    },
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
-            SpeedStep(Res.drawable.ic_add, Res.string.listening_speed_faster, value, enabled = selected < MAX_SPEED) {
+            SpeedStep(
+                Res.drawable.ic_add,
+                Res.string.listening_speed_faster,
+                value,
+                enabled = selected < MAX_SPEED,
+                compact = compact,
+            ) {
                 tap(steppedSpeed(selected, 1))
             }
         }
@@ -177,18 +193,26 @@ private fun SpeedStep(
     label: StringResource,
     speed: String,
     enabled: Boolean,
+    compact: Boolean,
     click: () -> Unit,
 ) {
+    val wide = IconButtonDefaults.IconButtonWidthOption.Wide
     FilledTonalIconButton(
         onClick = click,
         modifier =
             Modifier
-                .size(IconButtonDefaults.mediumContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide))
-                .semantics { stateDescription = speed },
+                .size(
+                    if (compact) {
+                        IconButtonDefaults.smallContainerSize(wide)
+                    } else {
+                        IconButtonDefaults.mediumContainerSize(wide)
+                    },
+                ).semantics { stateDescription = speed },
         enabled = enabled,
         shapes = IconButtonDefaults.shapes(),
     ) {
-        Icon(painterResource(icon), stringResource(label), Modifier.size(IconButtonDefaults.mediumIconSize))
+        val iconSize = if (compact) IconButtonDefaults.smallIconSize else IconButtonDefaults.mediumIconSize
+        Icon(painterResource(icon), stringResource(label), Modifier.size(iconSize))
     }
 }
 

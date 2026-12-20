@@ -1,9 +1,9 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -33,12 +32,13 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -48,15 +48,10 @@ import com.haithamassoli.aywabayan.ui.resources.daily_far
 import com.haithamassoli.aywabayan.ui.resources.daily_fresh
 import com.haithamassoli.aywabayan.ui.resources.daily_near
 import com.haithamassoli.aywabayan.ui.resources.daily_title
-import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
-import com.haithamassoli.aywabayan.ui.resources.ic_check
-import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_similar
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.listen_title
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
@@ -72,21 +67,9 @@ import com.haithamassoli.aywabayan.ui.resources.practice_revise
 import com.haithamassoli.aywabayan.ui.resources.practice_settings
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_this_page
-import com.haithamassoli.aywabayan.ui.resources.practice_train
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_badge
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_few
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_many
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_none
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_one
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_other
-import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_two
-import com.haithamassoli.aywabayan.ui.resources.recite_range
 import com.haithamassoli.aywabayan.ui.resources.similar_title
-import com.haithamassoli.aywabayan.ui.resources.tools_quiz
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
-import com.haithamassoli.aywabayan.ui.resources.tools_review
 import com.haithamassoli.aywabayan.ui.resources.tools_title
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -121,59 +104,28 @@ internal fun ToolsSheet(
     val weak = remember(options) { practice.weakSpots().size }
     val today = remember { localDay() }
     PracticeSheet(Res.string.tools_title, close) {
-        Column(
-            Modifier.verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (!besidePanel) {
-                DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
-                TrainSection(weak, select, then(actions.reciteRange))
-            }
+        val review: @Composable ColumnScope.() -> Unit = {
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
             PageSection(practice, then)
             FootButtons(then(actions.settings), then(actions.exit))
         }
-    }
-}
-
-/** «تدرّب»: four cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
-@Composable
-internal fun TrainSection(
-    weak: Int,
-    select: (PracticeTool) -> Unit,
-    reciteRange: () -> Unit,
-    enabled: Boolean = true,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(Res.string.practice_train)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TrainCard(
-                Res.drawable.ic_bookmark_outline,
-                Res.string.tools_review,
-                RoundedCornerShape(22.dp, 22.dp, 22.dp, 8.dp),
-                badge = weak,
-                enabled = enabled,
-            ) { select(PracticeTool.REVIEW) }
-            TrainCard(
-                Res.drawable.ic_check,
-                Res.string.tools_quiz,
-                RoundedCornerShape(22.dp, 22.dp, 8.dp, 22.dp),
-                enabled = enabled,
-            ) { select(PracticeTool.QUIZ) }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TrainCard(
-                Res.drawable.ic_headphones,
-                Res.string.listen_title,
-                RoundedCornerShape(22.dp, 8.dp, 22.dp, 22.dp),
-                enabled = enabled,
-            ) { select(PracticeTool.LISTEN) }
-            TrainCard(
-                Res.drawable.ic_recite,
-                Res.string.recite_range,
-                RoundedCornerShape(8.dp, 22.dp, 22.dp, 22.dp),
-                enabled = enabled,
-                onClick = reciteRange,
+        if (besidePanel) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = review,
+            )
+        } else {
+            // On a phone on its side, today's plan and «تدرّب» on the right, «راجع», the page and the foot on the left.
+            val sideways = LocalWindowShape.current.sideways
+            SheetColumns(
+                gap = 10.dp,
+                columnGap = 16.dp,
+                first = {
+                    DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
+                    TrainSection(weak, select, then(actions.reciteRange), compact = sideways)
+                },
+                second = review,
             )
         }
     }
@@ -353,72 +305,13 @@ private fun dailyLine(progress: DailyProgress?): String {
 }
 
 @Composable
-private fun SectionTitle(title: StringResource) {
+internal fun SectionTitle(title: StringResource) {
     Text(
         stringResource(title),
         Modifier.padding(start = 4.dp, top = 2.dp).semantics { heading() },
         color = AyWaBayanThemeTokens.colors.secondaryText,
         style = MaterialTheme.typography.titleSmallEmphasized,
     )
-}
-
-/**
- * A training tool, as a card with its icon over its name. The weak-spot review is tinted and carries how many
- * ayahs wait, «١٠ للمراجعة», so the count is not taken for the marked words of «راجع»; a screen reader says it
- * after the name.
- */
-@Composable
-private fun RowScope.TrainCard(
-    icon: DrawableResource,
-    label: StringResource,
-    shape: Shape,
-    badge: Int? = null,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val tinted = badge != null
-    val count = badge?.let { countString(it, WeakSpotsForms, it.toArabicIndicDigits()) }
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = shape,
-        color = if (tinted) scheme.tertiaryContainer else scheme.surfaceContainerLowest,
-        contentColor = if (tinted) scheme.onTertiaryContainer else scheme.onSurface,
-        modifier =
-            Modifier.weight(1f).heightIn(min = 92.dp).semantics {
-                count?.let { stateDescription = it }
-            },
-    ) {
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // The badge shares the icon's row, so a longer label or a larger text size never lays it over the icon.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    painterResource(icon),
-                    null,
-                    Modifier.size(24.dp),
-                    tint = if (tinted) scheme.tertiary else scheme.primary,
-                )
-                Spacer(Modifier.weight(1f))
-                if (badge != null && badge > 0) {
-                    Text(
-                        stringResource(Res.string.practice_weak_badge, badge.toArabicIndicDigits()),
-                        Modifier
-                            .clearAndSetSemantics {}
-                            .background(scheme.tertiary, CircleShape)
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        color = scheme.onTertiary,
-                        style = MaterialTheme.typography.labelMediumEmphasized,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-            Text(stringResource(label), style = MaterialTheme.typography.titleSmallEmphasized)
-        }
-    }
 }
 
 @Composable
@@ -480,14 +373,4 @@ private val MarkedWordsForms =
         few = Res.string.practice_marked_words_few,
         many = Res.string.practice_marked_words_many,
         none = Res.string.practice_marked_words_none,
-    )
-
-private val WeakSpotsForms =
-    CountForms(
-        one = Res.string.practice_weak_spots_one,
-        two = Res.string.practice_weak_spots_two,
-        few = Res.string.practice_weak_spots_few,
-        many = Res.string.practice_weak_spots_many,
-        other = Res.string.practice_weak_spots_other,
-        none = Res.string.practice_weak_spots_none,
     )
