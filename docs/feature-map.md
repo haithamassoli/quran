@@ -121,6 +121,17 @@ progress ring and Arabic percentage show determinate progress.
   rounded corners, and keeps the status bar hidden while they show: settings, search, mode, display and auto scroll
   above; page, slider, index and listen below. A running recitation or automatic scroll keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
+- **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
+  560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
+  each scrolling on its own, with no drag handle and a lower header: the ayah sheet (bookmarks and «استمع من هنا» on
+  the right; the star, the note and «تفسير الآية» on the left; «فاصل آخر…» keeps the whole width), the tafsir's
+  «…» sheet, «القارئ والسرعة» (a smaller speed control on the right, the reciters on the left) and «أدوات الحفظ»
+  («ورد اليوم» and «تدرّب» as low cards with the icon beside the name on the right; «راجع», «هذه الصفحة» and the foot
+  on the left). Memorization puts its panel in the left half and the page, full height, in the right half with ＋
+  «التالية» over − «أخفِ» in a rail at the edge; the panel keeps the top row, «خطوة الإظهار» and the toolbar beside
+  «سمّع», and the tools stay in «الأدوات». In «وضع التفسير» and «تفسير الآية» the highlight toolbar shows icons
+  only (long press or a screen reader names them), is narrower, and the text ends above it: a selected passage
+  scrolls up clear of it. The «حاشية» sheet scrolls and the quote keeps to a shorter height.
 - **Tabletop (Android and iOS).** A folding phone half-open on a horizontal fold (iPhone Duo held sideways and bent
   like a laptop) shows the page above the fold and the toolbar centred below it, with «الإعدادات», «البحث», the
   mode and «الفهرس» in a row above the slider row.
@@ -291,7 +302,8 @@ progress ring and Arabic percentage show determinate progress.
     stand in a rail at the right edge beside the page (same spoken names and hold as the step row) and slide away
     during «تلقائي» or a take. «الأدوات» then omits «ورد اليوم» and «تدرّب», and the mode's sheets open over
     the panel's half. Bent like a laptop (tabletop), the page is above the fold and the top row, step row,
-    toolbar and «سمّع» below it. A phone held upright or on its side and the cover screen keep the rows.
+    toolbar and «سمّع» below it. A phone on its side has a smaller panel in the left half (see «Sheets and tools
+    on a phone on its side»). A phone held upright and the cover screen keep the rows.
     Folding, unfolding or turning keeps the page, the revealed words, a take and the open sheet.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «قائمة الحفظ» then «أدوات الحفظ»).
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
@@ -603,6 +615,12 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.
+- **A phone on its side (web).** In a window lower than 480 and wider than 560 CSS pixels, sheets take the whole
+  height with a lower header. The ayah sheet («فاصل آخر…» excepted) and «القارئ والسرعة» put their sections in two
+  columns that scroll on their own, and the tour puts its picture, smaller, beside its words and buttons (the setup
+  page its heading and buttons beside the preferences). The annotation toolbar is lower and shows icons only (their
+  names as tooltips), and the tafsir text keeps room under its last lines to scroll a passage clear of it. The
+  index rail's tabs are lower, and the rail scrolls from its first tab when they do not fit.
 - **Page slider (web).** Only letting go goes to the page. A finger does not jump the thumb to where it presses:
   the thumb follows the finger's movement from where it was, the whole Quran along the track, and more slowly as the
   finger moves off the track (a finger's width away half as fast, then a quarter, then a tenth), to land on one
