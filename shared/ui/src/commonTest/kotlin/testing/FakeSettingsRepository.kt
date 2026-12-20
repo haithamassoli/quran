@@ -131,6 +131,12 @@ internal class FakeSettingsRepository(
         textMushafScale.value = scale
     }
 
+    override val readingZoomScale = MutableStateFlow<Float?>(null)
+
+    override suspend fun setReadingZoomScale(scale: Float) {
+        readingZoomScale.value = scale
+    }
+
     override val tafsirTextScale = MutableStateFlow(1f)
 
     override suspend fun setTafsirTextScale(scale: Float) {
