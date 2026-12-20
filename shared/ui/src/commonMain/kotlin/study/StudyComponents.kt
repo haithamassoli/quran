@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -140,8 +139,10 @@ internal fun SheetHeader(
                     .padding(start = 20.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            title()
-            Spacer(Modifier.weight(1f))
+            // The title gets every width the actions leave, in a row of its own: a title that ellipsizes with a
+            // weight of its own beside a weighted spacer would take only half of that width, and the actions
+            // would sit in the middle of a wide sheet instead of at its end.
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, content = title)
             actions()
         }
     }
