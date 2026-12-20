@@ -21,6 +21,13 @@
   padding-inline: 0.25rem;
   padding-block: 0.5rem 2rem;
 }
+/* Let the last line reach the top before the turn. Even a page that fits in one window gets a full minute.
+ * Leave the space outside the article whose height sets the pace. Page 604 stops with its last lines in view. */
+.text-zoom-clip:has(.text-mushaf[data-advance])::after {
+  content: "";
+  display: block;
+  height: calc(100dvh - var(--reader-top) - var(--reader-foot));
+}
 .text-ayah {
   display: block;
   width: 100%;
@@ -165,8 +172,8 @@
   }
 }
 
-/* Beside the rails nothing takes the foot unless a recitation is docked there: the panes reach down to the margin. */
-.reader[data-rails]:not([data-docked]) .text-panes {
+/* Beside the rails the panes reach the margin unless a session takes the foot. */
+.reader[data-rails]:not(:has(.reader-session)) .text-panes {
   height: calc(100% + var(--reader-foot) - var(--float-margin));
   margin-bottom: calc(var(--float-margin) - var(--reader-foot));
 }

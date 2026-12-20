@@ -12,6 +12,7 @@ import { createStore } from "./store";
 import type { TajweedView } from "./tajweed/page";
 import { TajweedStatus } from "./tajweed/status";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
+import type { VoiceMark } from "./voice-position";
 
 /*
  * A page of the mushaf: its lines of text, and over them the reader's own word boxes, ayah markers, surah frames and
@@ -58,6 +59,7 @@ interface Props {
   selected?: number;
   /** The ayah being recited (`surah * 1000 + ayah`), drawn in `--playing`. */
   playing?: number;
+  voice?: VoiceMark;
   /** The tajweed mushaf: the page in its tajweed colours. */
   tajweed?: boolean;
   highlight?: (key: number) => string | undefined;
@@ -109,12 +111,18 @@ export function Mushaf(props: Props) {
   return <MushafPage {...props} colours={status ? { line: () => undefined, status } : undefined} />;
 }
 
+/** Only a page enlarged beyond the window needs scrolling here. The pager and continuous view turn themselves. */
+function revealWord(word: HTMLElement | null) {
+  if (word?.closest(".zoomed")) word.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
 function MushafPage({
   page,
   catalog,
   topics,
   selected,
   playing,
+  voice,
   highlight,
   onAyah,
   onWord,
@@ -130,6 +138,8 @@ function MushafPage({
   const waits = useTurns(
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
   );
+  const recited =
+    voice && page.words.some((w) => w.key === voice.key) ? Math.floor(voice.key / 1000) : playing;
   const ayahs = new Map(page.ayahs.map((a) => [a.key, a]));
   const quarter = catalog.quarters.find((q) => q.page === page.page);
   const name = (id: number) => catalog.surahs[id - 1]?.name ?? "";
@@ -170,7 +180,7 @@ function MushafPage({
                     const color =
                       selected === rect.key
                         ? "var(--selection)"
-                        : playing === rect.key
+                        : recited === rect.key
                           ? "var(--playing)"
                           : (highlight?.(rect.key) ??
                             (topics && ayah.section % 2 === 0 ? "var(--section)" : undefined));
@@ -259,6 +269,8 @@ function MushafPage({
                     <button
                       type="button"
                       data-word={word.key}
+                      data-heard={voice?.key === word.key ? "" : undefined}
+                      ref={voice?.locked && voice.key === word.key ? revealWord : undefined}
                       className="word"
                       style={span(word.left, word.right)}
                       aria-label={

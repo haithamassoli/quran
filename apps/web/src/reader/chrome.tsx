@@ -38,6 +38,7 @@ import {
   Library,
   List,
   type LucideIcon,
+  Mic,
   Palette,
   Search,
   Settings,
@@ -98,6 +99,7 @@ export interface ReaderActions {
   display: () => void;
   listen: () => void;
   scroll?: () => void;
+  voice?: { onClick: () => void; disabled: boolean };
   zoom?: { zoomed: boolean; toggle: () => void };
   /** A recitation or the automatic scroll runs: listening takes its lighter colours. */
   running: boolean;
@@ -132,7 +134,9 @@ function ChromeButton({
   label,
   onClick,
   tint,
+  disabled,
 }: {
+  disabled?: boolean;
   icon: LucideIcon;
   label: string;
   onClick: () => void;
@@ -143,6 +147,7 @@ function ChromeButton({
     <Tip label={label}>
       <button
         type="button"
+        disabled={disabled}
         className={tint ? "icon-btn" : "icon-btn plain"}
         aria-label={label}
         onClick={onClick}
@@ -517,6 +522,7 @@ function Runs({ actions }: { actions: ReaderActions }) {
       {actions.scroll && (
         <ChromeButton icon={ChevronsDown} label={t("autoScroll")} onClick={actions.scroll} />
       )}
+      {actions.voice && <ChromeButton icon={Mic} label={t("voiceFollow")} {...actions.voice} />}
       <ChromeButton icon={SlidersHorizontal} label={t("display")} onClick={actions.display} />
     </>
   );

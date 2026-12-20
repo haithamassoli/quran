@@ -377,6 +377,15 @@
 .reader-stage > .mushaf {
   width: min(100% - 2 * var(--side-room), calc((100cqh - var(--page-reserve)) * 0.587), 43rem);
 }
+/* Keep the recited line clear of the session row, including at the bottom of a tall page. */
+.reader[data-voice] .reader-stage {
+  margin-block: var(--reader-top) var(--reader-foot);
+  --page-reserve: 0px;
+}
+.reader [data-heard] {
+  border-radius: 0.4rem;
+  background-color: color-mix(in srgb, var(--primary) 25%, transparent);
+}
 .reader-stage.zoomed {
   overflow-y: auto;
   align-items: start;
@@ -468,6 +477,12 @@
   overscroll-behavior: contain;
   padding-block: var(--reader-top) var(--reader-foot);
   padding-inline: var(--side-room);
+}
+.reader[data-voice] .reader-text {
+  scroll-padding-block: var(--reader-top) var(--reader-foot);
+}
+.reader[data-voice] [data-heard] {
+  scroll-margin-block: 0.5rem;
 }
 /* Two pages that meet at the spine, as large as the height allows, between the rails. */
 .mushaf-spread {

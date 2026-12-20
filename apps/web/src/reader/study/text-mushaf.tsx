@@ -1,9 +1,13 @@
 import { useTranslations } from "next-intl";
-import { Fragment } from "react";
+import { Fragment, useRef } from "react";
 import { formatNumber } from "@/lib/format";
+import { useWindowShape } from "../chrome";
+import { type AutomaticScroll, useAutoScroll } from "../pages";
+import { markedText, type VoiceMark } from "../voice-position";
 import { revealRow, TextPage, type TextPageProps } from "./text-page";
 
 export interface TextMushafProps extends TextPageProps {
+  auto?: AutomaticScroll;
   /** The text size, a factor of the default (the `textScale` preference, 0.8 to 2.5). */
   scale: number;
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
@@ -20,12 +24,17 @@ export interface TextMushafProps extends TextPageProps {
 export function TextMushaf(props: TextMushafProps) {
   const t = useTranslations("Reader");
   const m = useTranslations("TextMushaf");
-  const { page, catalog, playing, onAyah } = props;
+  const { page, catalog, voice, onAyah } = props;
+  const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
+  const article = useRef<HTMLElement>(null);
+  useAutoScroll(article, props.auto, undefined, useWindowShape().spread);
   const name = (surah: number) => catalog.surahs[surah - 1]?.name ?? "";
   return (
     <TextPage mode="text" {...props}>
       {(selected) => (
         <article
+          ref={article}
+          data-advance={props.auto?.next ? "" : undefined}
           className="text-mushaf quran-font"
           aria-label={t("page", { page: formatNumber(page.page) })}
           data-page={page.page}
@@ -50,12 +59,35 @@ export function TextMushaf(props: TextMushafProps) {
                 })}
                 onClick={() => onAyah(ayah, page)}
               >
-                {ayah.text} <span className="ayah-end">{formatNumber(ayah.ayah)}</span>
+                {voice && playing === ayah.key ? (
+                  <Heard text={ayah.text} voice={voice} />
+                ) : (
+                  ayah.text
+                )}{" "}
+                <span className="ayah-end">{formatNumber(ayah.ayah)}</span>
               </button>
             </Fragment>
           ))}
         </article>
       )}
     </TextPage>
+  );
+}
+
+function revealToken(token: HTMLElement | null) {
+  token?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function Heard({ text, voice }: { text: string; voice: VoiceMark }) {
+  const parts = markedText(text, voice.key);
+  if (!parts) return text;
+  return (
+    <>
+      {parts.before}
+      <span key={voice.key} data-heard="" ref={voice.locked ? revealToken : undefined}>
+        {parts.heard}
+      </span>
+      {parts.after}
+    </>
   );
 }

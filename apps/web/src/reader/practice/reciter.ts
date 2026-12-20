@@ -8,11 +8,16 @@ interface Callbacks {
   progress: (percent: number) => void;
   listening: () => void;
   event: (event: EngineEvent) => void;
-  review: () => void;
+  review?: () => void;
+  level?: (db: number) => void;
   failed: (message: Failure) => void;
 }
 
-export function startTake(sdk: Sdk, passage: MemorizationPassage, callbacks: Callbacks) {
+export function startTake(
+  sdk: Sdk,
+  passage: MemorizationPassage | undefined,
+  callbacks: Callbacks,
+) {
   let prepared: PreparedMicrophone | undefined;
   let engine: Tilawa | undefined;
   let session: TilawaSession | undefined;
@@ -61,12 +66,22 @@ export function startTake(sdk: Sdk, passage: MemorizationPassage, callbacks: Cal
         },
       });
       if (signal.aborted) return void engine.dispose().catch(() => {});
-      session = engine.startMemorization(passage, { confirm: { after: "next-word" } });
+      session = passage
+        ? engine.startMemorization(passage, { confirm: { after: "next-word" } })
+        : engine.startFreeRecitation();
       session.subscribe((event) => {
         if (!signal.aborted) callbacks.event(event);
       });
       failure = "micError";
-      microphone = await engine.listen(session, { prepared, onError: () => fail("error") });
+      microphone = await engine.listen(session, {
+        prepared,
+        onLevel: callbacks.level
+          ? (db) => {
+              if (!signal.aborted) callbacks.level?.(db);
+            }
+          : undefined,
+        onError: () => fail("error"),
+      });
       if (signal.aborted) return void microphone.stop().catch(() => {});
       callbacks.listening();
     } catch (error) {
@@ -85,7 +100,7 @@ export function startTake(sdk: Sdk, passage: MemorizationPassage, callbacks: Cal
       await microphone.stop();
       if (signal.aborted) return;
       cancel();
-      callbacks.review();
+      callbacks.review?.();
     } catch {
       fail("error");
     }

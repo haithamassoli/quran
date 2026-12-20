@@ -16,6 +16,7 @@ function fakeSdk() {
   const stream = { getAudioTracks: () => [new EventTarget()] };
   const prepared = { release: vi.fn(), stream: Promise.resolve(stream) };
   const engine = {
+    startFreeRecitation: vi.fn(() => session),
     startMemorization: vi.fn(() => session),
     listen: vi.fn(async () => microphone),
     dispose: vi.fn(async () => {}),
@@ -53,20 +54,28 @@ describe("recitation lifecycle", () => {
     expect(sdk.createTilawa).not.toHaveBeenCalled();
     expect(callbacks.failed).not.toHaveBeenCalled();
   });
-  it("silences a cancelled take and ignores late events", async () => {
-    const { start, callbacks, session, engine, microphone } = fakeSdk();
-    const take = start();
-    await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
-    take.cancel();
-    const receive = session.subscribe.mock.calls[0]?.[0];
-    receive({ type: "position" });
-    await take.stop();
-    expect(callbacks.event).not.toHaveBeenCalled();
-    expect(callbacks.review).not.toHaveBeenCalled();
-    expect(microphone.stop).toHaveBeenCalledOnce();
-    expect(session.dispose).toHaveBeenCalledOnce();
-    expect(engine.dispose).toHaveBeenCalledOnce();
-  });
+  it.each(["memorization", "free"])(
+    "silences a cancelled %s session and ignores late events",
+    async (mode) => {
+      const { start, sdk, callbacks, session, engine, microphone } = fakeSdk();
+      const take =
+        mode === "free" ? startTake(sdk as unknown as Sdk, undefined, callbacks) : start();
+      await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
+      if (mode === "free") {
+        expect(engine.startFreeRecitation).toHaveBeenCalledOnce();
+        expect(engine.startMemorization).not.toHaveBeenCalled();
+      }
+      take.cancel();
+      const receive = session.subscribe.mock.calls[0]?.[0];
+      receive({ type: "position" });
+      await take.stop();
+      expect(callbacks.event).not.toHaveBeenCalled();
+      expect(callbacks.review).not.toHaveBeenCalled();
+      expect(microphone.stop).toHaveBeenCalledOnce();
+      expect(session.dispose).toHaveBeenCalledOnce();
+      expect(engine.dispose).toHaveBeenCalledOnce();
+    },
+  );
   it("drains the final decisions before review with telemetry and evidence off", async () => {
     const { start, sdk, callbacks, session, engine, microphone } = fakeSdk();
     const take = start();
