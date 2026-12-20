@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
+import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
 import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
 import com.haithamassoli.aywabayan.ui.annotations.selected
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
@@ -182,6 +183,7 @@ private fun TafsirBody(
         listOf(state.ayahText != null, state.issues.isNotEmpty() || state.missingSource != null, true, headed)
             .count { it }
     if (focus != null && focus.entry == entryKey) RevealFocus(focus, annotator, listState, beforeParts)
+    val toolbarBottom = padding.calculateBottomPadding() + 24.dp
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -192,6 +194,7 @@ private fun TafsirBody(
                 Modifier
                     .fillMaxSize()
                     .padding(top = padding.calculateTopPadding())
+                    .padding(bottom = annotationToolbarRoom(annotator, toolbarBottom))
                     .detectTapsOutside(annotator::tapInList),
             contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
         ) {
@@ -222,7 +225,7 @@ private fun TafsirBody(
             annotator,
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = padding.calculateBottomPadding() + 24.dp)
+                .padding(bottom = toolbarBottom)
                 .padding(horizontal = 16.dp),
         )
     }

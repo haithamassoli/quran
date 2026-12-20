@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -40,13 +41,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
+import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
 import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
 import com.haithamassoli.aywabayan.ui.designsystem.KeepUnderPinch
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
@@ -58,12 +59,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_no_text
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_none_chosen
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_page_failed
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
@@ -223,6 +221,20 @@ private fun TafsirPageContent(
     }
 }
 
+/** Scrolls to the ayah a search found on this page, [found]. */
+@Composable
+private fun ScrollToFound(
+    listState: LazyListState,
+    rows: List<TafsirRow>,
+    found: AyahKey?,
+) {
+    LaunchedEffect(found) {
+        // The rows are the list's items one for one, tafsir parts included, so a row's index is its item's.
+        val index = rows.indexOfFirst { it is TafsirRow.Ayah && it.ayah.key == found }
+        if (index >= 0) listState.scrollToItem(index)
+    }
+}
+
 @Composable
 private fun TafsirRows(
     page: Int,
@@ -241,21 +253,19 @@ private fun TafsirRows(
     if (current) KeepUnderPinch(listState, zoom)
     // Read here, so a step of the size recomposes the items on screen and no others.
     val scale = zoom.scale
-    LaunchedEffect(foundAyah) {
-        // The rows are the list's items one for one, tafsir parts included, so a row's index is its item's.
-        val index = rows.indexOfFirst { it is TafsirRow.Ayah && it.ayah.key == foundAyah }
-        if (index >= 0) listState.scrollToItem(index)
-    }
+    ScrollToFound(listState, rows, foundAyah)
     // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
     val hafs = rememberPackFont(PackFont.HAFS)
     val styles = rememberStudyTextStyles(hafs)
     val marks = rememberTafsirPageMarks(page)
     val annotator = rememberPageAnnotator(page, loaded, current)
+    val toolbarBottom = contentPadding.calculateBottomPadding() + 16.dp
+    val toolbarRoom = annotationToolbarRoom(annotator, toolbarBottom)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
             // On the list, not around the toolbar: its buttons act on the selection they would otherwise close.
-            modifier = Modifier.fillMaxSize().detectTapsOutside(annotator::tapInList),
+            modifier = Modifier.fillMaxSize().padding(bottom = toolbarRoom).detectTapsOutside(annotator::tapInList),
             contentPadding = contentPadding,
         ) {
             items(rows, key = { it.key }, contentType = { it.contentType() }) { row ->
@@ -299,7 +309,7 @@ private fun TafsirRows(
             annotator,
             Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = contentPadding.calculateBottomPadding() + 16.dp)
+                .padding(bottom = toolbarBottom)
                 .padding(horizontal = 16.dp),
         )
     }
@@ -411,36 +421,4 @@ private fun TafsirSlice(
         verticalArrangement = verticalArrangement,
         content = content,
     )
-}
-
-/** The name of a source as the picker and the cards show it. */
-@Composable
-internal fun TafsirSource.title(): String =
-    when (this) {
-        is TafsirSource.Book -> book.nameArabic
-        TafsirSource.Irab -> stringResource(Res.string.study_tafsir_irab)
-        TafsirSource.Nozool -> stringResource(Res.string.study_tafsir_nozool)
-    }
-
-/**
- * The bar's title in the tafsir mode: the first chosen tafsir and how many more follow it («المختصر +٢»), or a call
- * to choose when none is.
- */
-@Composable
-internal fun tafsirModeTitle(choice: TafsirModeChoice): String {
-    val sources = choice.sources
-    return when {
-        sources.isEmpty() -> {
-            stringResource(Res.string.study_tafsir_picker_title)
-        }
-
-        sources.size == 1 -> {
-            sources.first().title()
-        }
-
-        else -> {
-            val more = (sources.size - 1).toArabicIndicDigits()
-            stringResource(Res.string.study_tafsir_mode_title_more, sources.first().title(), more)
-        }
-    }
 }

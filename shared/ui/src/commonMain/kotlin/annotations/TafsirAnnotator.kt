@@ -76,6 +76,9 @@ internal class TafsirAnnotator(
     var selection: AnnotationSelection? by mutableStateOf(null)
         private set
 
+    /** The passage the reader has just chosen, until it is in view. */
+    val reveal = PassageReveal()
+
     /** The open note or quotation sheet; the toolbar and the sheets set it. */
     var sheet: AnnotationSheet? by mutableStateOf(null)
 
@@ -108,6 +111,7 @@ internal class TafsirAnnotator(
         val before = selection
         val next = tapSegment(before, entry, segment, marks)
         selection = next
+        reveal.ask(next)
         // A coloured passage whose first save is still on its way is an annotation all the same.
         val annotated = next != null && (next.id != null || next.color != null || next.note != null)
         val extended =
@@ -122,11 +126,14 @@ internal class TafsirAnnotator(
         segment: Int,
     ) {
         val marks = entries[entry]?.marks ?: return
-        selection = marks.at(segment)?.selected(entry) ?: AnnotationSelection(entry, segment, 1)
+        val next = marks.at(segment)?.selected(entry) ?: AnnotationSelection(entry, segment, 1)
+        selection = next
+        reveal.ask(next)
     }
 
     fun dismiss() {
         selection = null
+        reveal.ask(null)
     }
 
     /** Which taps the segments took, so the list can tell a tap outside them from one on them. */
@@ -369,5 +376,26 @@ private suspend fun attempt(
         @Suppress("TooGenericExceptionCaught") _: Exception,
     ) {
         failed()
+    }
+}
+
+/**
+ * The passage the reader has just chosen, until the chunk where it ends has brought it into view ([done]): once per
+ * tap, so that a colour saved, an id received or the chunk composed again when scrolled back to never pulls the list
+ * back to the passage against the reader's own scroll.
+ */
+@Stable
+internal class PassageReveal {
+    var passage: AnnotationSelection? by mutableStateOf(null)
+        private set
+
+    /** Asks for [passage] to be brought into view; `null` withdraws the request. */
+    fun ask(passage: AnnotationSelection?) {
+        this.passage = passage
+    }
+
+    /** [passage] is in view, or was asked to be: the request is spent unless a newer one replaced it. */
+    fun done(passage: AnnotationSelection) {
+        if (this.passage === passage) this.passage = null
     }
 }

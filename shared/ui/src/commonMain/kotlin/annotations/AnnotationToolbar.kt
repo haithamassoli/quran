@@ -40,9 +40,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
@@ -82,7 +84,10 @@ internal val AnnotationColor.label: StringResource
  * The floating toolbar of the selected passage, in Material 3 Expressive's [HorizontalFloatingToolbar]: from the
  * right, the four colours, then «حاشية», «اقتباس» and «إغلاق». The current colour is a filled rounded square with a
  * check, which takes the colour away when tapped again. It slides up while a passage is selected and leaves when none
- * is. As on the memorization toolbar, a narrow window or a large text size turns the names into tooltips.
+ * is. As on the memorization toolbar, a narrow window or a large text size turns the names into tooltips. So does a
+ * phone on its side, where the toolbar is also no wider than its buttons need: the names would make it a quarter of
+ * the height, over the text it acts on. The screens that hold it stop their text above it there
+ * ([annotationToolbarRoom]).
  */
 @Composable
 internal fun AnnotationToolbar(
@@ -105,13 +110,21 @@ internal fun AnnotationToolbar(
         val colors = AyWaBayanThemeTokens.colors
         val current = selection?.color
         val title = stringResource(Res.string.annotation_toolbar)
-        BoxWithConstraints(Modifier.fillMaxWidth().semantics { paneTitle = title }) {
+        val sideways = LocalWindowShape.current.sideways
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().semantics { paneTitle = title },
+            contentAlignment = Alignment.Center,
+        ) {
             val compact =
-                maxWidth < CompactWidth || maxWidth / ITEMS < LabelledItemWidth ||
+                sideways || maxWidth < CompactWidth || maxWidth / ITEMS < LabelledItemWidth ||
                     density.fontScale > COMPACT_FONT_SCALE
             HorizontalFloatingToolbar(
                 expanded = true,
-                modifier = Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
+                modifier =
+                    Modifier
+                        .then(if (sideways) Modifier.widthIn(max = SidewaysWidth) else Modifier)
+                        .fillMaxWidth()
+                        .semantics { isTraversalGroup = true },
                 colors =
                     FloatingToolbarDefaults.standardFloatingToolbarColors(
                         toolbarContainerColor = colors.quranBars,
@@ -123,27 +136,7 @@ internal fun AnnotationToolbar(
                 AnnotationColor.entries.forEach { color ->
                     Swatch(color, active = color == current, compact = compact) { annotator.choose(color) }
                 }
-                Box(
-                    Modifier
-                        .padding(horizontal = 2.dp)
-                        .width(1.dp)
-                        .height(32.dp)
-                        .background(colors.separator),
-                )
-                Action(Res.drawable.ic_note, Res.string.annotation_note, Res.string.annotation_note_action, compact) {
-                    annotator.openNote()
-                }
-                Action(
-                    Res.drawable.ic_quote,
-                    Res.string.annotation_quote,
-                    Res.string.annotation_quote_action,
-                    compact,
-                ) {
-                    annotator.sheet = annotator.selection?.let(AnnotationSheet::Quote)
-                }
-                Action(Res.drawable.ic_study_close, Res.string.annotation_close, Res.string.annotation_close, compact) {
-                    annotator.dismiss()
-                }
+                SelectionActions(annotator, compact)
             }
         }
     }
@@ -236,8 +229,52 @@ private fun RowScope.Item(
     }
 }
 
+/** After the colours: a separator, then «حاشية», «اقتباس» and «إغلاق». */
+@Composable
+private fun RowScope.SelectionActions(
+    annotator: TafsirAnnotator,
+    compact: Boolean,
+) {
+    Box(
+        Modifier
+            .padding(horizontal = 2.dp)
+            .width(1.dp)
+            .height(32.dp)
+            .background(AyWaBayanThemeTokens.colors.separator),
+    )
+    Action(Res.drawable.ic_note, Res.string.annotation_note, Res.string.annotation_note_action, compact) {
+        annotator.openNote()
+    }
+    Action(Res.drawable.ic_quote, Res.string.annotation_quote, Res.string.annotation_quote_action, compact) {
+        annotator.sheet = annotator.selection?.let(AnnotationSheet::Quote)
+    }
+    Action(Res.drawable.ic_study_close, Res.string.annotation_close, Res.string.annotation_close, compact) {
+        annotator.dismiss()
+    }
+}
+
 private val ItemHeight = 56.dp
 private val CompactWidth = 280.dp
+
+/** Seven 48 dp buttons, the separator and the toolbar's padding, with a little air: a phone on its side. */
+private val SidewaysWidth = 400.dp
+
+/**
+ * The height the toolbar covers at the foot of a phone on its side, from [bottom], its own distance from the window's
+ * bottom edge, to a little above it: the list of the text stops there while a passage is selected, so the passage
+ * scrolls above the toolbar instead of under it. Zero elsewhere, where the toolbar floats over the text as before,
+ * and while nothing is selected.
+ */
+@Composable
+internal fun annotationToolbarRoom(
+    annotator: TafsirAnnotator,
+    bottom: Dp,
+): Dp =
+    if (LocalWindowShape.current.sideways && annotator.selection != null) {
+        bottom + FloatingToolbarDefaults.ContainerSize + 8.dp
+    } else {
+        0.dp
+    }
 
 /** Under this width an item's name no longer fits beside its neighbours'. */
 private val LabelledItemWidth = 46.dp

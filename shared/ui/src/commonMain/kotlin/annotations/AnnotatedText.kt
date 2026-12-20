@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -11,9 +13,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -112,6 +116,7 @@ private fun AnnotatedChunk(
     // Registered with the annotator while composed, for the collection's scroll to a passage (TafsirAnnotator.topOf).
     val layout = remember(annotator, key, part.index) { ChunkLayout(annotator.layouts, key to part.index) }
     layout.offsets = offsets
+    val bringIntoView = rememberPassageReveal(annotator, key, chunk, offsets, layout)
     val fade = rememberHighlightFade(highlights)
     val drawn = highlights.isNotEmpty() || fade.previous.isNotEmpty() || flash != null
     val font = StudyBodyFontSize * scale
@@ -133,9 +138,43 @@ private fun AnnotatedChunk(
                     } else {
                         Modifier
                     },
-                ).segmentTaps(tap, LocalTextToolbar.current)
+                ).bringIntoViewRequester(bringIntoView)
+                .segmentTaps(tap, LocalTextToolbar.current)
                 .segmentActions(annotator, key, chunk, entry.segments.count),
     )
+}
+
+/**
+ * The chunk where a passage just chosen ends brings it into view ([TafsirAnnotator.reveal], once per tap): on a phone
+ * on its side the list stops above the toolbar while a passage is selected (annotationToolbarRoom), and a passage
+ * near the foot would stay under where the toolbar now stands. Nothing moves when it is in view already.
+ */
+@Composable
+private fun rememberPassageReveal(
+    annotator: TafsirAnnotator,
+    key: EntryKey,
+    chunk: ChunkSpan,
+    offsets: ChunkOffsets,
+    layout: ChunkLayout,
+): BringIntoViewRequester {
+    val bringIntoView = remember { BringIntoViewRequester() }
+    val reveal by remember(annotator, key, chunk) {
+        derivedStateOf { annotator.reveal.passage?.takeIf { it.entry == key && chunk.overlaps(it.last, it.last) } }
+    }
+    LaunchedEffect(reveal) {
+        val passage = reveal ?: return@LaunchedEffect
+        // Spent once done, not before: spending it changes this effect's key, which would cancel it.
+        try {
+            // A frame later the list has its new height, which the toolbar's arrival gave it.
+            withFrameNanos {}
+            val range = offsets.range(passage.first, passage.last) ?: return@LaunchedEffect
+            val text = layout.layout ?: return@LaunchedEffect
+            bringIntoView.bringIntoView(text.getPathForRange(range.first, range.second).getBounds())
+        } finally {
+            annotator.reveal.done(passage)
+        }
+    }
+    return bringIntoView
 }
 
 /** What a tap on one chunk acts on: its note markers first (their 48 dp target), then its segments. */
