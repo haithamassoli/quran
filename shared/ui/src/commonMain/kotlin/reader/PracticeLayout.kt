@@ -11,8 +11,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
  *
  * Nothing that is touched lies on a fold. An open folding phone or a tablet on its side holds the page in its right
  * half, the side the mushaf is bound on, and a panel of large controls in its left half; bent like a laptop, the page
- * is above the fold and the controls below it. A phone, held upright or on its side, and a cover screen keep the
- * rows above and below the page.
+ * is above the fold and the controls below it. A phone on its side does the same as the tablet with a smaller panel
+ * ([Panes.compact]): the rows above and below the page would leave it a sixth of the height. A phone held upright and
+ * a cover screen keep the rows above and below the page.
  */
 internal sealed interface PracticeLayout {
     /** The top row above the page and the step row, the toolbar and «سمّع» below it. */
@@ -21,10 +22,14 @@ internal sealed interface PracticeLayout {
     /**
      * The panel from the left edge to [panelEnd], the page from [pageStart] to the step rail at the right edge
      * ([page]).
+     *
+     * @param compact a phone on its side ([WindowShape.sideways]): the panel holds the top row and the controls
+     *   only, as the rows of a phone do, and the tools stay in their sheet, which opens across the window.
      */
     data class Panes(
         val panelEnd: Dp,
         val pageStart: Dp,
+        val compact: Boolean = false,
     ) : PracticeLayout {
         /** The page's span: from [pageStart] to the step rail, which stands at the right edge inside [rightInset]. */
         fun page(
@@ -42,15 +47,18 @@ internal sealed interface PracticeLayout {
 
 /**
  * The tabletop pose wherever the reader has it ([ReaderChrome.TABLETOP]). Two panes wherever the window has a spine
- * ([WindowShape.panes]) on a fold, or a spine in a window tall enough for the panel: a phone on its side has a
- * spine too, but too little height for the panel beside a page that could still be read.
+ * ([WindowShape.panes]) on a fold, or a spine in a window tall enough for the full panel. A window on its side too
+ * low for that ([WindowShape.sideways], a phone) splits in its middle as well, with the compact panel: the page,
+ * which the memorization always fits whole, is then as tall as the window instead of a sixth of it.
  */
 internal fun practiceLayout(shape: WindowShape): PracticeLayout {
     val tabletop = tabletopSplit(shape)
     val panes = shape.panes?.takeIf { it.onFold || shape.size.height >= PanesMinHeight }
+    val middle = shape.size.width / 2
     return when {
         tabletop != null -> PracticeLayout.Tabletop(tabletop.pageEnd, tabletop.controlsStart)
         panes != null -> PracticeLayout.Panes(panes.leftEnd - PanelGutter, panes.rightStart + PaneGutter)
+        shape.sideways -> PracticeLayout.Panes(middle - PanelGutter, middle + PaneGutter, compact = true)
         else -> PracticeLayout.Rows
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
@@ -43,9 +44,12 @@ internal fun PracticeSheet(
         modifier = place.modifier,
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         sheetMaxWidth = place.maxWidth,
+        dragHandle = sheetDragHandle,
     ) {
+        // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
+        val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = top, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -70,13 +74,15 @@ internal class SheetPlace(
 /**
  * Where the memorization's sheets open: over the panel on two panes ([PracticeLayout.Panes]), as wide as it, so that
  * a sheet neither crosses the fold nor covers the page; elsewhere as every bottom sheet does, centred at the foot of
- * the window. Every sheet of the mode opens from its controls, so the window's shape is enough to know.
+ * the window. Every sheet of the mode opens from its controls, so the window's shape is enough to know. The compact
+ * panel of a phone on its side is too narrow for a sheet's two columns: its sheets open as everywhere else.
  */
 @Composable
 internal fun practiceSheetPlace(): SheetPlace {
     val shape = LocalWindowShape.current
     val panes =
-        practiceLayout(shape) as? PracticeLayout.Panes ?: return SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth)
+        (practiceLayout(shape) as? PracticeLayout.Panes)?.takeIf { !it.compact }
+            ?: return SheetPlace(Modifier, BottomSheetDefaults.SheetMaxWidth)
     val pane = panes.panel(railEdges().left)
     val window = shape.size.width
     // A bottom sheet is centred in the window; the shift counts from the left edge, whatever the layout direction.
