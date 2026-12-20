@@ -30,12 +30,14 @@ internal fun PagesInMode(
     practice: Memorization?,
     longPressed: PageSelection?,
     recited: PageSelection?,
+    zoom: ReadingZoom?,
     onOpenTafsirPicker: () -> Unit,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
 ) {
     val images = koinInject<PackImageCache>()
     val logger = koinInject<Logger>()
+    val reflowPages = koinInject<ReflowPages>()
     val haptics = LocalHapticFeedback.current
     val textPages = mode.textPages
     val foundAyah by viewModel.foundAyah.collectAsStateWithLifecycle()
@@ -78,6 +80,9 @@ internal fun PagesInMode(
             modifier = modifier,
             // Beside the tafsir or the memorization panel the page stands in a pane already clear of the window's edges.
             margin = if (inPane) 0.dp else cutoutSide,
+            // The page alone shows its text to two fingers; beside the tafsir or under memorization it stays printed.
+            zoom = zoom.takeIf { !textPages && practice == null },
+            reflowPages = reflowPages,
             // Only on the page alone, in the reading and tajweed modes: beside the tafsir or the text mushaf a tap on
             // the page stays a tap on the page, and the memorization has its own taps ([Memorization]).
             onTapMarker = tapMarker.takeIf { !textPages && practice == null },

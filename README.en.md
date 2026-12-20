@@ -85,7 +85,7 @@ The full-size App Store images, with the header and the search results image, ar
 
 ## Features
 
-- **Read** — All 604 pages offline, turned sideways or scrolled, with two facing pages on wide screens.
+- **Read** — All 604 pages offline, turned sideways or scrolled, with two facing pages on wide screens. On the phone apps, spread two fingers on a page to turn it into larger continuous text that fills the screen's width; pinch to bring the page back.
 - **Tajweed mushaf** — Tajweed rules coloured on the page itself, with a key to its eight colours. Each page downloads its font the first time it opens, then works offline.
 - **Text mushaf** — The ayahs as text in the Hafs font. Pinch with two fingers to make the text larger or smaller, and the lines wrap again to the width of the screen. Tafsir mode keeps a text size of its own too.
 - **Search and index** — Jump to a surah, juz or page and search for a phrase from a verse.

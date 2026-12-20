@@ -25,6 +25,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_ayah_actions
 import com.haithamassoli.aywabayan.ui.resources.reader_study_words
+import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -39,6 +40,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param practicing the memorization is on: no node at all.
  * @param onActions opens the actions of an ayah; `null` for no node at all, where a tap on a number does not open
  *   them either.
+ * @param onZoomIn opens the page's text, larger ([ReadingZoom]), as two fingers spread on the page do; `null` where
+ *   the page does not zoom.
  * @param modifier the size of the page's content, in which the image area stands at [PageGeometry.imageLeft] and
  *   [PageGeometry.imageTop].
  */
@@ -50,10 +53,12 @@ internal fun AyahNumberNodes(
     onActions: ((AyahKey) -> Unit)?,
     onStudy: (AyahKey) -> Unit,
     modifier: Modifier = Modifier,
+    onZoomIn: (() -> Unit)? = null,
 ) {
     if (page == null || practicing || onActions == null) return
     val actions = stringResource(Res.string.reader_ayah_actions)
     val study = stringResource(Res.string.reader_study_words)
+    val zoomIn = stringResource(Res.string.text_zoom_in)
     val density = LocalDensity.current
     val places = remember(page, geometry) { page.ayahNumberPlaces(geometry) }
     // The frames count from the page's left edge, so the nodes are placed from it too: the RTL layout's TopStart
@@ -77,11 +82,12 @@ internal fun AyahNumberNodes(
                             true
                         }
                         customActions =
-                            listOf(
+                            listOfNotNull(
                                 CustomAccessibilityAction(study) {
                                     onStudy(ayah)
                                     true
                                 },
+                                onZoomIn?.let { CustomAccessibilityAction(zoomIn) { true.also { it() } } },
                             )
                     },
             )

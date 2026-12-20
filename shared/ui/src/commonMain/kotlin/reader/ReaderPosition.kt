@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import kotlinx.coroutines.flow.filterNotNull
@@ -52,6 +53,33 @@ internal class ReaderPosition(
     }
 
     val moving get() = list?.isScrollInProgress ?: pager.isScrollInProgress
+
+    /**
+     * The page under [at], a point of a pager [height] pixels high, and how far down that page it lies: in the
+     * vertical list the page at its height, of two facing pages the one on its side of the [spine] (the odd page on
+     * the right), else the current page.
+     */
+    fun spotAt(
+        at: Offset,
+        spine: Float,
+        height: Int,
+    ): PageSpot {
+        val fraction = at.y / height.coerceAtLeast(1)
+        val item =
+            list?.layoutInfo?.let { layout ->
+                val y = at.y.toInt() + layout.viewportStartOffset
+                layout.visibleItemsInfo
+                    .firstOrNull { y >= it.offset && y < it.offset + it.size }
+                    ?.let { PageSpot(it.index, (y - it.offset).toFloat() / it.size.coerceAtLeast(1)) }
+            }
+        val right = currentPage / step * step
+        return when {
+            item != null -> item
+            !spread || list != null -> PageSpot(currentPage, fraction)
+            at.x < spine -> PageSpot((right + 1).coerceAtMost(Mushaf.PAGE_COUNT - 1), fraction)
+            else -> PageSpot(right, fraction)
+        }
+    }
 
     /** Whether page [index] is the current one, or one of the current pair. */
     fun shows(index: Int) = index / step == currentPage / step
@@ -94,6 +122,12 @@ internal class ReaderPosition(
     }
 }
 
+/** A point on the pages: the zero-based [page] and the [fraction] of its height above the point. */
+internal data class PageSpot(
+    val page: Int,
+    val fraction: Float,
+)
+
 // A single saved position prevents navigation from restoring a stale horizontal page after a round trip
 // through Settings. Preserve the partially visible first page too when returning to the same vertical list.
 internal data class ReadingAnchor(
@@ -115,9 +149,12 @@ internal fun rememberReaderPosition(
     textPages: Boolean,
     compactSpread: Boolean,
     practicing: Boolean,
+    zoom: ReadingZoom,
     onSettle: (Int) -> Unit,
 ): ReaderPosition {
-    val vertical = verticalScroll && !textPages && !practicing
+    // The zoom shows one page at a time, turned like the printed pages ([ReadingZoom.handOff]).
+    val zoomed = zoom.zoomed
+    val vertical = verticalScroll && !textPages && !practicing && !zoomed
     var anchor by rememberSaveable(stateSaver = anchorSaver) { mutableStateOf(ReadingAnchor(startPage - 1)) }
     val pace = rememberSaveable { mutableIntStateOf(AutoScroll.NORMAL) }
     // Read from the window's shape, so folding, unfolding or turning the device opens the same exact page in the new
@@ -125,8 +162,11 @@ internal fun rememberReaderPosition(
     // on a phone on its side ([compactSpread]).
     val shape = LocalWindowShape.current
     val facing = fitsSpread(shape) || (compactSpread && fitsCompactSpread(shape))
-    val spread = facing && !vertical && !textPages && !practicing
-    val position = remember(vertical, spread) { ReaderPosition(anchor, vertical, pace, spread) }
+    val spread = facing && !vertical && !textPages && !practicing && !zoomed
+    val position = remember(vertical, spread) { ReaderPosition(zoom.handOff(anchor), vertical, pace, spread) }
+    // The view the zoom replaced is restored only as the zoom ends, and only if the layout changes back then: after,
+    // it is forgotten, so that it does not come back with a later change of layout.
+    LaunchedEffect(zoom, zoomed) { if (!zoomed) zoom.handOff(anchor) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
             if (position.moving) return@snapshotFlow null

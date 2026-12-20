@@ -36,6 +36,7 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
@@ -186,7 +187,10 @@ internal class TextZoom(
 internal val TextZoomSteps = listOf(0.8f, 0.9f, 1f, 1.1f, 1.25f, 1.4f, 1.6f, 1.8f, 2f, 2.25f, 2.5f)
 
 /** The step nearest [scale], the way the ear hears sizes: by their ratio. */
-internal fun nearestStep(scale: Float): Float = TextZoomSteps.minBy { abs(ln(scale / it)) }
+internal fun nearestStep(
+    scale: Float,
+    steps: List<Float> = TextZoomSteps,
+): Float = steps.minBy { abs(ln(scale / it)) }
 
 /**
  * The step for [target] while the text is laid out in [current]: the nearest one, but only once [target] is clearly
@@ -195,8 +199,9 @@ internal fun nearestStep(scale: Float): Float = TextZoomSteps.minBy { abs(ln(sca
 internal fun steppedFrom(
     current: Float,
     target: Float,
+    steps: List<Float> = TextZoomSteps,
 ): Float {
-    val nearest = nearestStep(target)
+    val nearest = nearestStep(target, steps)
     if (nearest == current) return current
     return if (abs(ln(target / nearest)) + HYSTERESIS < abs(ln(target / current))) nearest else current
 }
@@ -215,14 +220,45 @@ internal fun Modifier.pinchToZoomText(
     canStart: () -> Boolean,
     onStep: () -> Unit,
     onPinched: () -> Unit,
+): Modifier {
+    var started = zoom.scale
+    return pinchGesture(
+        key = zoom,
+        canStart = canStart,
+        onBegin = { at ->
+            started = zoom.scale
+            zoom.begin(at)
+        },
+        onPinch = { by, at -> if (zoom.pinch(by, at)) onStep() },
+        onEnd = { scope ->
+            zoom.end(started)
+            zoom.settleIn(scope.launch { zoom.springBack() })
+            onPinched()
+        },
+        onCancel = { zoom.interrupt(started) },
+    )
+}
+
+/**
+ * Two fingers that spread or pinch: [onBegin] once they are recognised as a pinch ([canStart] permitting), [onPinch]
+ * with each change of their span after it, and [onEnd] when the last finger lifts, or [onCancel] if the gesture is
+ * cancelled with the fingers down. One finger is left alone; two fingers are never passed on, so the pager, a list
+ * or a long press under them never sees them, even before they are recognised.
+ */
+internal fun Modifier.pinchGesture(
+    key: Any,
+    canStart: () -> Boolean,
+    onBegin: (at: Offset) -> Unit,
+    onPinch: (zoom: Float, at: Offset) -> Unit,
+    onEnd: (CoroutineScope) -> Unit,
+    onCancel: () -> Unit,
 ): Modifier =
-    pointerInput(zoom) {
+    pointerInput(key) {
         coroutineScope {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 var pinching = false
                 val recogniser = PinchRecogniser(viewConfiguration.touchSlop)
-                var started = zoom.scale
                 try {
                     do {
                         // The initial pass sees the fingers before the pager, the list and the ayahs do.
@@ -233,28 +269,23 @@ internal fun Modifier.pinchToZoomText(
                                 val recognised = recogniser.zoomOrNull(event)
                                 if (recognised != null && canStart()) {
                                     pinching = true
-                                    started = zoom.scale
                                     val at = event.calculateCentroid()
-                                    zoom.begin(at)
+                                    onBegin(at)
                                     // The span the fingers covered while the pinch was recognised counts too.
-                                    if (zoom.pinch(recognised, at)) onStep()
+                                    onPinch(recognised, at)
                                 }
-                            } else if (zoom.pinch(event.calculateZoom(), event.calculateCentroid())) {
-                                onStep()
+                            } else {
+                                onPinch(event.calculateZoom(), event.calculateCentroid())
                             }
                         }
                         // Two fingers on the text are a pinch, never a scroll, a page turn or a long press.
                         if (pinching || fingers >= 2) event.changes.forEach { it.consume() }
                     } while (event.changes.any { it.pressed })
                 } catch (cancelled: CancellationException) {
-                    if (pinching) zoom.interrupt(started)
+                    if (pinching) onCancel()
                     throw cancelled
                 }
-                if (pinching) {
-                    zoom.end(started)
-                    zoom.settleIn(launch { zoom.springBack() })
-                    onPinched()
-                }
+                if (pinching) onEnd(this@coroutineScope)
             }
         }
     }

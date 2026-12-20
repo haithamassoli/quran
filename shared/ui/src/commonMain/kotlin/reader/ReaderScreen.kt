@@ -103,6 +103,10 @@ private fun Reader(
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val compactSpread by viewModel.compactSpread.collectAsStateWithLifecycle()
     val scroll = panels.scroll
+    // Two fingers on the printed page of the reading and tajweed modes show its text; anything that needs the printed
+    // page (another mode, memorization, the automatic scroll) gives it back.
+    val zoomable = zoomsIn(mode, scrolling = scroll.active)
+    val zoom = rememberReadingZoom(viewModel.readingZoomSize, zoomable)
     val position =
         rememberReaderPosition(
             startPage,
@@ -110,10 +114,12 @@ private fun Reader(
             textPages,
             compactSpread,
             practicing,
+            zoom,
             viewModel::onPageSettled,
         )
     scroll.StartEffect(position.autoScroll)
-    val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
+    val listening =
+        rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump, zoom.zoomed)
     val sessions = remember(scroll, listening) { ReaderSessions(scroll, listening) }
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null
@@ -141,7 +147,7 @@ private fun Reader(
         if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
         navigateToPage(hit.page)
     }
-    ReaderBack(panels.back)
+    ReaderBack(panels.back ?: zoom.back)
 
     IndexDrawerHost(
         drawerState = drawerState,
@@ -176,7 +182,15 @@ private fun Reader(
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
                 Box(page.fadesInOn(mode.takeIf { textPages })) {
-                    PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
+                    PagesInMode(
+                        position,
+                        mode,
+                        practice,
+                        longPressed,
+                        listening.selection,
+                        zoom.takeIf { zoomable },
+                        onOpenTafsirPicker,
+                    )
                 }
                 ReaderControls(
                     barsVisible,
@@ -195,6 +209,7 @@ private fun Reader(
                             listen = listenFromPage,
                             scroll =
                                 {
+                                    zoom.exit()
                                     viewModel.hideBars()
                                     sessions.beginScroll()
                                 }.takeUnless { textPages },
@@ -225,7 +240,14 @@ private fun Reader(
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
                 StudyTip(
-                    visible = studyTipShown(studyTip, mode, overlays.obscured || popups.any, scrolling = scroll.active),
+                    visible =
+                        studyTipShown(
+                            studyTip,
+                            mode,
+                            overlays.obscured || popups.any,
+                            scrolling = scroll.active,
+                            zoomed = zoom.zoomed,
+                        ),
                     barsVisible = barsVisible,
                     onClose = viewModel.studyTip::close,
                 )
@@ -395,6 +417,7 @@ val readerModule: Module =
         includes(packModule)
         // Observed once, with the pages' creation, as PackImageCache is.
         single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
+        single { ReflowPages(get(), get()) }
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),

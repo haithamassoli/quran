@@ -267,13 +267,16 @@ class DataStoreSettingsRepositoryTest {
             val repository = DataStoreSettingsRepository(store)
             assertEquals(1f, repository.textMushafScale.first())
             assertEquals(1f, repository.tafsirTextScale.first())
+            assertEquals(null, repository.readingZoomScale.first())
 
             repository.setTextMushafScale(1.6f)
             repository.setTafsirTextScale(0.9f)
+            repository.setReadingZoomScale(2f)
 
             val reopened = DataStoreSettingsRepository(store)
             assertEquals(1.6f, reopened.textMushafScale.first())
             assertEquals(0.9f, reopened.tafsirTextScale.first())
+            assertEquals(2f, reopened.readingZoomScale.first())
         }
 
     @Test

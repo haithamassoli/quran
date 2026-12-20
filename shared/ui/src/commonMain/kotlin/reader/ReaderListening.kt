@@ -155,19 +155,28 @@ internal class ReaderListening(
     }
 }
 
-/** @param follow false in the tafsir mode, where the reader studies at their own pace. */
+/**
+ * @param follow false in the tafsir mode, where the reader studies at their own pace.
+ * @param zoomed the text of the reading zoom shows ([ReadingZoom]).
+ */
 @Composable
 internal fun rememberReaderListening(
     position: ReaderPosition,
     pages: ReaderPages,
     follow: Boolean,
     onJump: (Int) -> Unit,
+    zoomed: Boolean = false,
 ): ReaderListening {
     val controller = koinInject<ListeningController>()
     val state = controller.state.collectAsStateWithLifecycle()
     val following = rememberSaveable { mutableStateOf(false) }
     val listening = remember(controller) { ReaderListening(controller, state, following) }
     val recordJump by rememberUpdatedState(onJump)
+    // Two fingers that open the text of the other facing page leave the recited one, as a turn does: started before
+    // the effect below, this keeps the new layout from turning straight back to the recitation.
+    LaunchedEffect(position, zoomed) {
+        if (zoomed) listening.onPageSettled { page -> position.shows(page - 1) }
+    }
     LaunchedEffect(position, follow) {
         snapshotFlow { listening.ayah }.collect { ayah ->
             val page = ayah?.let { pages.pageOf(it) }

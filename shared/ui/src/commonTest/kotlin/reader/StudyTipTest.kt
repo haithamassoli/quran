@@ -16,6 +16,9 @@ internal class StudyTipTest {
         assertFalse(studyTipShown(pending = false, ReaderMode.READING, obscured = false, scrolling = false))
         assertFalse(studyTipShown(pending = true, ReaderMode.READING, obscured = true, scrolling = false))
         assertFalse(studyTipShown(pending = true, ReaderMode.READING, obscured = false, scrolling = true))
+        assertFalse(
+            studyTipShown(pending = true, ReaderMode.READING, obscured = false, scrolling = false, zoomed = true),
+        )
         for (mode in listOf(ReaderMode.TEXT, ReaderMode.TAFSIR, ReaderMode.PRACTICE, ReaderMode.LISTENING)) {
             assertFalse(studyTipShown(pending = true, mode, obscured = false, scrolling = false), "$mode")
         }

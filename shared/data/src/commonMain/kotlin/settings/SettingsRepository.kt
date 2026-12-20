@@ -22,6 +22,15 @@ interface ReadingTextSettings {
 
     suspend fun setTafsirTextScale(scale: Float)
 
+    /**
+     * The size the reading and tajweed modes reflow their page to when the reader spreads two fingers on it ([null]
+     * until they first do). Only the size: the reader always opens on the printed page, and the next spread comes
+     * back to this size.
+     */
+    val readingZoomScale: Flow<Float?>
+
+    suspend fun setReadingZoomScale(scale: Float)
+
     /** The modes whose pinch tip the reader has closed, or that the reader pinched in: they never show it again. */
     val pinchTipsSeen: Flow<Set<PageMode>>
 

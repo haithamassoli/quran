@@ -250,6 +250,13 @@ private class DataStoreReadingTextSettings(
         dataStore.edit { it[TAFSIR_TEXT_SCALE] = scale }
     }
 
+    override val readingZoomScale: Flow<Float?> =
+        preferences.map { it[READING_ZOOM_SCALE] }.distinctUntilChanged()
+
+    override suspend fun setReadingZoomScale(scale: Float) {
+        dataStore.edit { it[READING_ZOOM_SCALE] = scale }
+    }
+
     // By name: a mode added later, or one renamed, is simply not seen.
     override val pinchTipsSeen: Flow<Set<PageMode>> =
         preferences
@@ -269,6 +276,7 @@ private class DataStoreReadingTextSettings(
     private companion object {
         val TEXT_MUSHAF_SCALE = floatPreferencesKey("text_mushaf_scale")
         val TAFSIR_TEXT_SCALE = floatPreferencesKey("tafsir_text_scale")
+        val READING_ZOOM_SCALE = floatPreferencesKey("reading_zoom_scale")
         val PINCH_TIPS_SEEN = stringSetPreferencesKey("pinch_tips_seen")
     }
 }

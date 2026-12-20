@@ -107,6 +107,9 @@ internal class ReaderViewModel(
 
     val keepAwake = settings.keepAwake.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = true)
 
+    /** The size the reading zoom opens its text at ([ReadingZoom.remembered]). */
+    val readingZoomSize = ReadingZoomSize(settings, viewModelScope, logger)
+
     private val mutableBarsVisible = MutableStateFlow(true)
 
     /** Whether the top and bottom bars (and the system bars) are shown. */
