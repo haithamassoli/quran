@@ -65,14 +65,16 @@ internal fun BoxScope.StudyTip(
 /**
  * Whether the study tip shows over the reader in [mode] now, if the reader still needs it ([pending]): only over the
  * mushaf page of the reading and tajweed modes, where both gestures work, and while nothing else is over the page
- * ([obscured]: the search, the drawer, a sheet) or moves it ([scrolling]).
+ * ([obscured]: the search, the drawer, a sheet) or moves it ([scrolling]), and not over the text of the reading zoom
+ * ([zoomed]), whose gestures are not the page's.
  */
 internal fun studyTipShown(
     pending: Boolean,
     mode: ReaderMode,
     obscured: Boolean,
     scrolling: Boolean,
-): Boolean = pending && (mode == ReaderMode.READING || mode == ReaderMode.TAJWEED) && !obscured && !scrolling
+    zoomed: Boolean = false,
+): Boolean = pending && (mode == ReaderMode.READING || mode == ReaderMode.TAJWEED) && !obscured && !scrolling && !zoomed
 
 /**
  * Whether the study tip may still show ([pending]), and its closing ([close]). False until the setting is read, so a

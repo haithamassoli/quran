@@ -69,7 +69,8 @@ progress ring and Arabic percentage show determinate progress.
 - **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
   still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
   لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet or the
-  auto-scroll is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
+  auto-scroll is over the page, and never shows in memorization, the reading zoom, the text mushaf or the tafsir
+  mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
@@ -95,6 +96,19 @@ progress ring and Arabic percentage show determinate progress.
   continuous upward swipes across pages. The page at the centre is saved when scrolling stops. Choose «أفقية» to
   resume horizontal turns on that page. The preference survives relaunch and applies only to reading, leaving
   tafsir and memorization gestures unchanged.
+- **Reading zoom (Android and iOS).** In reading and tajweed, spread two fingers on the page: it grows under them,
+  then gives way to its text in the Hafs font, one page at a time, at the size the reader left it at last (125 %
+  the first time). The ayahs run on from one to the next, each ending in its medallion, under «سورة …» and the
+  basmala where a surah starts; the lines are justified and the text scrolls within the page. Spreading on goes on
+  growing it, a pinch shrinks it, a step at a time (a light tick on Android), from about the page's size to 250 %,
+  the line under the fingers staying there; pinched below the smallest size, or with Back, the printed page
+  returns. A swipe turns the page and keeps the zoom. The tints of bookmarks, favorites, notes and the topic
+  sections stay, a tap on a number opens the ayah sheet, a long press opens the word (36:22 opens its ayah) and the
+  recited ayah is highlighted and scrolled into sight. Tajweed shows the same text, without its colours. From two
+  facing pages or «عمودية» the zoom shows the page under the fingers alone, and gives the pair or the place in the
+  list back unless a page was turned. Memorization, «التمرير التلقائي» and the other modes return to the printed
+  page. The app always opens on the printed page; only the size is kept. A screen reader finds «تكبير النص» on each
+  ayah of the printed page, and «تكبير النص» and «تصغير النص» on the text.
 - **Facing pages (Android and iOS).** In a landscape window of at least 900 × 600 dp, or on an open folding phone
   whose halves each hold a page at least 300 dp wide (iPhone Duo open, flat or half-open like a book; Pixel Fold
   open), reading and tajweed show two pages that meet at the spine, the odd page on the right. On a folding phone

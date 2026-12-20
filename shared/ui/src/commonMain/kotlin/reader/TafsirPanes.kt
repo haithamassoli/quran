@@ -20,6 +20,7 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
@@ -118,10 +119,11 @@ internal fun tafsirBesidePage(): TafsirBesidePage? {
 
 /**
  * Room around the tafsir list when it fills the window: above and below it for the bars ([tafsirListRoom]); at the
- * sides for the rails, or for a notch or a Dynamic Island in landscape ([cutoutSide]).
+ * sides for the rails, or for a notch or a Dynamic Island in landscape ([cutoutSide]) unless [sides] is false, for a
+ * list in a pager item that keeps that margin already (the reading zoom, [ReflowPageView]).
  */
 @Composable
-private fun tafsirListPadding(): PaddingValues {
+internal fun tafsirListPadding(sides: Boolean = true): PaddingValues {
     val room = listRoom()
     if (readerChrome(LocalWindowShape.current).rails) {
         val rails = railsPadding()
@@ -132,7 +134,7 @@ private fun tafsirListPadding(): PaddingValues {
             bottom = room.bottom,
         )
     }
-    val side = cutoutSide
+    val side = if (sides) cutoutSide else 0.dp
     return PaddingValues(start = side, top = room.top, end = side, bottom = room.bottom)
 }
 

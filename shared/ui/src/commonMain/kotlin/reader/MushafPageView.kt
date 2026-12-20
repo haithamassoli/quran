@@ -79,6 +79,7 @@ import kotlinx.coroutines.CoroutineScope
  * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
  *   only toggles the bars (the page beside the tafsir mode or the text mushaf). Where it is set, screen readers
  *   reach the same actions, and the study of the ayah's words, on a node over each number ([AyahNumberNodes]).
+ * @param onZoomIn opens the page's text for a screen reader ([ReadingZoom]); `null` where the page does not zoom.
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -100,6 +101,7 @@ internal fun MushafPageView(
     modifier: Modifier = Modifier,
     facing: FacingSide? = null,
     onTapMarker: ((AyahKey) -> Unit)? = null,
+    onZoomIn: (() -> Unit)? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -193,6 +195,7 @@ internal fun MushafPageView(
                 practicing = practice != null,
                 onActions = onTapMarker,
                 onStudy = { currentOnLongPress(PageHit.Word(WordRef(it, 1))) },
+                onZoomIn = onZoomIn,
                 modifier = Modifier.fillMaxWidth().height(contentHeight),
             )
         }
