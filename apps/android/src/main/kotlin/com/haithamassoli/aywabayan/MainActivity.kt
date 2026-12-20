@@ -1,16 +1,22 @@
 package com.haithamassoli.aywabayan
 
+import android.app.SearchManager
 import android.content.Intent
 import android.os.Bundle
+import android.provider.MediaStore
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
 import com.haithamassoli.aywabayan.listening.openListeningIfRequested
 import com.haithamassoli.aywabayan.reminders.ReminderPermissions
 import com.haithamassoli.aywabayan.reminders.openRemindersIfRequested
 import com.haithamassoli.aywabayan.ui.app.App
+import com.haithamassoli.aywabayan.ui.listening.CarListening
+import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.reader.ReaderVolumeButtons
+import kotlinx.coroutines.launch
 
 class MainActivity :
     ComponentActivity(),
@@ -34,6 +40,20 @@ class MainActivity :
         super.onNewIntent(intent)
         intent.openRemindersIfRequested()
         intent.openListeningIfRequested()
+        playIfAsked(intent)
+    }
+
+    /**
+     * «شغّل سورة الكهف على آي وبيان» said to the Assistant: the request comes to the activity (the manifest's
+     * MEDIA_PLAY_FROM_SEARCH), so the recitation starts and listening mode opens over the reader. A request that
+     * names nothing leaves the app as it was.
+     */
+    private fun playIfAsked(intent: Intent) {
+        if (intent.action != MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) return
+        val query = intent.getStringExtra(SearchManager.QUERY).orEmpty()
+        lifecycleScope.launch {
+            if (CarListening.playSpoken(query)) ListeningLink.open()
+        }
     }
 
     override fun onKeyDown(
@@ -53,6 +73,7 @@ class MainActivity :
         if (savedInstanceState == null) {
             intent.openRemindersIfRequested()
             intent.openListeningIfRequested()
+            playIfAsked(intent)
         }
         setContent {
             App()

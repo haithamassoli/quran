@@ -43,6 +43,8 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
 kotlinx-serialization = "1.13.0"
 ktor = "3.6.2"
+# The media session and browse tree of the recitation, which Android Auto lists (RecitationLibraryService).
+media3 = "1.11.1"
 # Drag-to-reorder for lazy lists (the tafsir picker); Compose has no built-in one.
 reorderable = "3.1.0"
 tilawa = "2.5.1"
@@ -86,6 +88,7 @@ kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 tilawa-android = { module = "dev.tilawa:tilawa-android", version.ref = "tilawa" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }

@@ -19,10 +19,13 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.core.content.ContextCompat
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.context.GlobalContext
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 
 internal actual fun createPlatformPlayer(remote: RemoteControls): PlatformPlayer =
@@ -84,8 +87,11 @@ private class AndroidPlayer(
     private val artworks by lazy { GlobalContext.get().get<SurahArtworks>() }
     private val artworkFonts by lazy { createFontFamilyResolver(context) }
 
-    /** The last cover drawn, with the surah it shows, so a cover is never given another surah's title. */
-    private var artwork: Pair<Int, Bitmap>? = null
+    /**
+     * The last cover drawn, with the surah it shows, so a cover is never given another surah's title. Its PNG is what
+     * Media3 hands the system and a car.
+     */
+    private var artwork: Triple<Int, Bitmap, ByteArray>? = null
     private var artworkSurah = 0
     private var drawing: Job? = null
     private val main = Handler(Looper.getMainLooper())
@@ -160,14 +166,14 @@ private class AndroidPlayer(
             )
             session = AndroidSession(context, remote)
         }
-        session?.prepare(title, artist)
+        session?.prepare(title, artist, surah)
         showArtwork(surah)
     }
 
     /** Drawn off the main thread once per surah; a new session after a stop is given the same image. */
     private fun showArtwork(surah: Int) {
-        val ready = artwork?.takeIf { it.first == surah }?.second
-        session?.showArtwork(ready)
+        val ready = artwork?.takeIf { it.first == surah }
+        session?.showArtwork(ready?.second, ready?.third)
         if (ready != null || (artworkSurah == surah && drawing?.isActive == true)) return
         artworkSurah = surah
         drawing?.cancel()
@@ -176,8 +182,10 @@ private class AndroidPlayer(
                 val image = attempt { artworks.image(surah, SYSTEM_ARTWORK_PIXELS, artworkFonts) } ?: return@launch
                 if (artworkSurah != surah) return@launch
                 val bitmap = image.asAndroidBitmap()
-                artwork = surah to bitmap
-                session?.showArtwork(bitmap)
+                val png = withContext(Dispatchers.Default) { bitmap.png() } ?: return@launch
+                if (artworkSurah != surah) return@launch
+                artwork = Triple(surah, bitmap, png)
+                session?.showArtwork(bitmap, png)
             }
     }
 
@@ -432,3 +440,12 @@ private class StreamingLock(
         if (lock.isHeld) lock.release()
     }
 }
+
+/** The cover as Media3 carries it. Null for a bitmap Android cannot encode, which leaves the controls without one. */
+private fun Bitmap.png(): ByteArray? {
+    val out = ByteArrayOutputStream()
+    return if (compress(Bitmap.CompressFormat.PNG, LOSSLESS, out)) out.toByteArray() else null
+}
+
+/** PNG ignores the quality; the highest says so. */
+private const val LOSSLESS = 100
