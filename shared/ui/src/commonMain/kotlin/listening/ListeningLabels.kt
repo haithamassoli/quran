@@ -46,7 +46,7 @@ private fun countLabel(
     forms: CountForms,
 ): String = countString(n, forms, n.toArabicIndicDigits())
 
-private val ayahsWords =
+internal val ayahsWords =
     CountForms(
         // No surah has none; the form only completes the table.
         one = Res.string.listening_ayahs_one,

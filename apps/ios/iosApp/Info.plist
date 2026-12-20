@@ -64,7 +64,29 @@
 		<string>audio</string>
 		<string>fetch</string>
 	</array>
+	<!-- CarPlay is a scene of its own beside the phone's (CarPlaySceneDelegate.swift), which Apple's guide declares
+	     with multiple scenes on. -->
 	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>CPTemplateApplicationScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>CarPlay</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<!-- An iPad has no CarPlay: it keeps the one window it always had, rather than the windows multiple scenes allow. -->
+	<key>UIApplicationSceneManifest~ipad</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>

@@ -30,6 +30,10 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.AyWaBayan">
+        <!-- Lists the app among Android Auto's media apps, with the browse tree of RecitationLibraryService. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
         <!-- Hands an ayah image to the app the reader shares it with (ImageSharer.android.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -44,6 +48,21 @@
             android:name=".ui.listening.ListeningService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!--
+            The recitation's media library (Media3), which Android Auto and the system's media controls bind to: it
+            only serves the session, while ListeningService above holds the foreground and stays private.
+            ExportedService: those callers hold no permission of ours to require. Media3 checks each controller
+            itself and lets an app it does not trust only read the lists and what plays.
+        -->
+        <service
+            android:name=".ui.listening.RecitationLibraryService"
+            android:exported="true"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
         <service
             android:name=".reminders.ReminderSoundService"
             android:exported="false"
@@ -151,6 +170,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A recitation asked of the Assistant by voice, on the phone or in Android Auto (MainActivity). -->
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
     </application>

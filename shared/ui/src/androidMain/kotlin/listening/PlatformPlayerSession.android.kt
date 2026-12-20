@@ -9,9 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.Icon
-import android.media.MediaMetadata
 import android.media.MediaPlayer
-import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
@@ -37,14 +35,17 @@ private const val COMMAND = "command"
 private const val WIDGET_REQUESTS = 100
 
 /**
- * Only an explicit user action starts playback: a button of the app, of the system's media controls or of a home-screen
- * widget. A cold process has no controller to resume, so never restart the service on its own. All connections
+ * Only an explicit user action starts playback: a button of the app, of the system's media controls, of a home-screen
+ * widget or of a car. A cold process has no controller to resume, so never restart the service on its own. All connections
  * between the service and player are confined to the main looper.
  *
  * A widget's button starts this service in the foreground itself (Android lets a widget's tap do that from the
  * background, where the app could not), and its process may have just started for it: the controller has yet to
  * restore where the reader left off and to open a session. Until then the service holds the foreground with a plain
  * notification, which the session's replaces when it attaches.
+ *
+ * Nothing outside the app reaches it: cars and the system's media controls bind to [RecitationLibraryService], and
+ * their commands come here only through the session, as the app's own do.
  */
 internal class ListeningService : Service() {
     private val scope = MainScope()
@@ -165,16 +166,21 @@ internal class AndroidSession(
     private val context: Context,
     val remote: RemoteControls,
 ) {
-    private val media = MediaSession(context, CHANNEL)
+    private val media = RecitationMedia.session(context)
     private val serviceIntent = Intent(context, ListeningService::class.java)
     private val scope = MainScope()
     private var service: ListeningService? = null
     private var starting = false
     private var pending: ((Boolean) -> Unit)? = null
+    private var surah = 1
     private var title = ""
     private var artist = ""
+    private var state = PlaybackState.STATE_NONE
+    private var position = 0L
+    private var speed = 0f
     private var duration: Long? = null
     private var artwork: Bitmap? = null
+    private var artworkPng: ByteArray? = null
 
     /** The notification's own copy: Android 8.0 sends a large icon at full size, past what a binder call carries. */
     private var icon: Bitmap? = null
@@ -184,12 +190,6 @@ internal class AndroidSession(
 
     init {
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(listeningChannel(context))
-        media.setCallback(Transport(remote))
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-            it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            media.setSessionActivity(PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE))
-        }
-        media.isActive = true
         ListeningService.active = WeakReference(this)
         // Android 13+ builds the controls from PlaybackState. Older systems use notification actions.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
@@ -209,7 +209,9 @@ internal class AndroidSession(
     fun prepare(
         title: String,
         artist: String,
+        surah: Int,
     ) {
+        this.surah = surah
         this.title = title
         this.artist = artist
         publish(PlaybackState.STATE_BUFFERING, null)
@@ -257,18 +259,11 @@ internal class AndroidSession(
     ) {
         pending = null
         paused = state == PlaybackState.STATE_PAUSED
+        this.state = state
+        this.speed = speed
         duration = player?.duration?.toLong()
-        media.setMetadata(nowPlaying(title, artist, duration, artwork))
-        media.setPlaybackState(
-            PlaybackState
-                .Builder()
-                .setActions(ACTIONS)
-                .setState(
-                    state,
-                    player?.currentPosition?.toLong() ?: 0L,
-                    speed,
-                ).build(),
-        )
+        position = player?.currentPosition?.toLong() ?: 0L
+        RecitationMedia.player.show(nowPlaying)
         update()
     }
 
@@ -277,11 +272,15 @@ internal class AndroidSession(
      * settings, which on Android 13 and later fills its card with it and takes its colours from it. Null while the
      * new surah's cover is drawn, so the previous one never sits beside the new title.
      */
-    fun showArtwork(bitmap: Bitmap?) {
+    fun showArtwork(
+        bitmap: Bitmap?,
+        png: ByteArray?,
+    ) {
         if (artwork === bitmap) return
         artwork = bitmap
+        artworkPng = png
         icon = bitmap?.scale(ICON_PIXELS, ICON_PIXELS)
-        media.setMetadata(nowPlaying(title, artist, duration, artwork))
+        RecitationMedia.player.show(nowPlaying)
         update()
     }
 
@@ -293,8 +292,25 @@ internal class AndroidSession(
         context.stopService(serviceIntent)
         context.getSystemService(NotificationManager::class.java).cancel(NOW_PLAYING)
         service = null
-        media.release()
+        // The session stays for the car's lists and the next recitation; with nothing to show, no controls remain.
+        RecitationMedia.player.show(null)
     }
+
+    /** What the system's media controls and a car show: what the notification shows. */
+    private val nowPlaying
+        get() =
+            NowPlaying(
+                surah = surah,
+                title = title,
+                artist = artist,
+                artwork = artworkPng,
+                loading = state == PlaybackState.STATE_BUFFERING,
+                playing = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING,
+                held = state == PlaybackState.STATE_PLAYING && speed == 0f,
+                positionMillis = position,
+                durationMillis = duration,
+                speed = speed,
+            )
 
     private fun requestService() {
         if (starting) return
@@ -318,7 +334,7 @@ internal class AndroidSession(
 
     private fun update() {
         val host = service ?: return
-        val style = Notification.MediaStyle().setMediaSession(media.sessionToken)
+        val style = Notification.MediaStyle().setMediaSession(RecitationMedia.token(context))
         val builder =
             Notification
                 .Builder(context, CHANNEL)
@@ -327,7 +343,7 @@ internal class AndroidSession(
                 .setContentTitle(title)
                 .setContentText(artist)
                 .setLargeIcon(icon)
-                .setContentIntent(media.controller.sessionActivity)
+                .setContentIntent(media.sessionActivity)
                 .setStyle(style)
                 .setOnlyAlertOnce(true)
                 .setOngoing(!paused)
@@ -366,30 +382,7 @@ internal class AndroidSession(
 
     private companion object {
         const val ICON_PIXELS = 256
-        const val ACTIONS =
-            PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
-                PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SKIP_TO_NEXT
     }
-}
-
-/** What the system shows of the recitation: the surah and ayah, the reciter, and the surah's cover once drawn. */
-private fun nowPlaying(
-    title: String,
-    artist: String,
-    duration: Long?,
-    artwork: Bitmap?,
-): MediaMetadata {
-    val metadata =
-        MediaMetadata
-            .Builder()
-            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-    duration?.let { metadata.putLong(MediaMetadata.METADATA_KEY_DURATION, it) }
-    artwork?.let {
-        metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, it)
-        metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
-    }
-    return metadata.build()
 }
 
 private data class ActionLabels(
@@ -398,15 +391,3 @@ private data class ActionLabels(
     val pause: String,
     val next: String,
 )
-
-private class Transport(
-    private val remote: RemoteControls,
-) : MediaSession.Callback() {
-    override fun onPlay() = remote.play()
-
-    override fun onPause() = remote.pause()
-
-    override fun onSkipToPrevious() = remote.previousSurah()
-
-    override fun onSkipToNext() = remote.nextSurah()
-}

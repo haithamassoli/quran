@@ -58,6 +58,32 @@ class ListeningControllerTest {
         }
 
     @Test
+    fun aCarStartsASurahInAnotherVoiceAsOneStep() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.selectAyah(255)
+            runCurrent()
+            controller.selectSurah(18)
+            runCurrent()
+            val started = player.speeds.size
+            controller.choose(Reciters.require("alafasy"), 2)
+            runCurrent()
+            // Straight to where al-Baqarah was left, without al-Kahf in the new voice first.
+            assertEquals("alafasy/2:255", player.path)
+            assertEquals(started + 1, player.speeds.size)
+            // The pair being heard goes on rather than starting the ayah again.
+            controller.choose(Reciters.require("alafasy"), 2)
+            runCurrent()
+            assertEquals(started + 1, player.speeds.size)
+            controller.pause()
+            controller.choose(Reciters.require("alafasy"), 2)
+            assertEquals(1, player.resumes)
+            assertTrue(controller.state.value.playing)
+        }
+
+    @Test
     fun theMushafRecitesFromTheAyahOnIntoTheStartOfTheNextSurah() =
         runTest {
             val controller = ListeningController(library, this, clock, { player }) { it }
