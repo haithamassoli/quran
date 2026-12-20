@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The shortcuts of a long press on the app's icon (navigation/AppShortcuts.kt). The short title fits Android's
+        10 characters; the long one, which a launcher shows when it has room, stays within its 25.
+    -->
+    <string name="shortcut_search">بحث</string>
+    <string name="shortcut_search_long">ابحث في القرآن</string>
+    <string name="shortcut_daily">ورد اليوم</string>
+    <string name="shortcut_daily_long">ورد الحفظ والمراجعة</string>
+    <string name="shortcut_listen">استمع</string>
+    <string name="shortcut_listen_long">تابع الاستماع</string>
+    <!-- «الفاصل الأحمر، البقرة: ٢٥٥»: the bookmark placed last and the ayah it marks. -->
+    <string name="shortcut_bookmark_long">%1$s، %2$s</string>
+</resources>

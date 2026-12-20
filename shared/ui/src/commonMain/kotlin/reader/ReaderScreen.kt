@@ -142,6 +142,11 @@ private fun Reader(
         navigateToPage(hit.page)
     }
     ReaderBack(panels.back)
+    ReaderShortcutEffect { chosen, bookmark ->
+        viewModel.clearSelection()
+        ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
+            .open(chosen, bookmark, viewModel::showFoundAyah)
+    }
 
     IndexDrawerHost(
         drawerState = drawerState,
@@ -222,6 +227,8 @@ private fun Reader(
                     },
                     endPractice = { panels.practicing = false },
                     navigateToPage,
+                    sheetRequest = panels.sheetRequest,
+                    sheetRequestDone = { panels.sheetRequest = null },
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
                 StudyTip(
@@ -395,6 +402,7 @@ val readerModule: Module =
         includes(packModule)
         // Observed once, with the pages' creation, as PackImageCache is.
         single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
+        factory { LastBookmark(get(), get(), get()) }
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),

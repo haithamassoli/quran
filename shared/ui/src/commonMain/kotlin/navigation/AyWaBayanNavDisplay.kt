@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -20,8 +21,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
+import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
+import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
@@ -30,6 +34,8 @@ import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 
 /**
  * The app's screens over the reader. A launch after the app went away on the listening screen opens it again
@@ -61,6 +67,8 @@ internal fun AyWaBayanNavDisplay(
             ListeningLink.consumeOpen()
         }
     }
+
+    AppShortcutEffect(backStack)
 
     // Keep predictive back under platform control. For ordinary pushes and pops only the new
     // destination scales, so the printed page underneath stays still.
@@ -134,6 +142,29 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
             AppTour(onClose = { backStack.pop() }, replay = true)
         }
     }
+
+/**
+ * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
+ * the play button of a widget does; the others belong to the reader, so whatever screen is over it closes and
+ * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
+ */
+@Composable
+private fun AppShortcutEffect(backStack: NavBackStack<NavKey>) {
+    val shortcut by AppShortcuts.request.collectAsStateWithLifecycle()
+    val listening = koinInject<ListeningController>()
+    // Not the effect's own scope: consuming the request restarts the effect, which must not cancel the play.
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(shortcut) {
+        val chosen = shortcut ?: return@LaunchedEffect
+        if (chosen == AppShortcut.LISTEN) {
+            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+            scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }
+            AppShortcuts.consume(chosen)
+        } else {
+            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        }
+    }
+}
 
 /** Removes the top entry, but never the start destination. */
 private fun NavBackStack<NavKey>.pop() {

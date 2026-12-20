@@ -41,6 +41,12 @@ internal class ReaderPanels(
     var display by display
     val scroll = ScrollSession(scrolling)
 
+    /**
+     * What an icon shortcut asks of the memorization's sheets, which [PracticeChrome] does once it is on screen. Not
+     * saved: a shortcut that has not reached the reader is kept by the activity (see `AndroidAppShortcuts.kt`).
+     */
+    var sheetRequest by mutableStateOf<PracticeSheetRequest?>(null)
+
     /** What Back leaves first; null leaves Back to the system. */
     val back: (() -> Unit)?
         get() =

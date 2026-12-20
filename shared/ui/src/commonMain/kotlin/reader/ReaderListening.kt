@@ -50,6 +50,7 @@ import com.haithamassoli.aywabayan.ui.listening.SpeedText
 import com.haithamassoli.aywabayan.ui.listening.StepButton
 import com.haithamassoli.aywabayan.ui.listening.playbackToggled
 import com.haithamassoli.aywabayan.ui.listening.speedLabel
+import com.haithamassoli.aywabayan.ui.navigation.ClosedByAppShortcut
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_expand
@@ -206,6 +207,7 @@ internal fun ListeningBar(
         val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
         ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening) { choosing = true }
     }
+    ClosedByAppShortcut { choosing = false }
     if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller) { choosing = false }
 }
 

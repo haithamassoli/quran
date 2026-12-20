@@ -59,6 +59,13 @@ internal suspend fun bookmarkSlots(
 internal fun List<BookmarkSlot>.lastUsed(): BookmarkSlot? =
     mapNotNull { slot -> slot.placed?.let { slot to it.placedAt } }.maxByOrNull { it.second }?.first ?: firstOrNull()
 
+/**
+ * The bookmark placed most recently, or `null` when none marks an ayah: what the bookmark's icon shortcut names and
+ * opens. Unlike [lastUsed], never a bookmark that marks nothing.
+ */
+internal fun List<Bookmark>.lastPlaced(): Bookmark? =
+    mapNotNull { bookmark -> bookmark.placement?.let { bookmark to it.placedAt } }.maxByOrNull { it.second }?.first
+
 /** The colour a new bookmark starts with: the first one no bookmark has yet, or red when all are taken. */
 internal fun List<BookmarkSlot>.unusedColor(): BookmarkColor =
     BookmarkColor.entries.firstOrNull { color -> none { it.color == color } } ?: BookmarkColor.entries.first()

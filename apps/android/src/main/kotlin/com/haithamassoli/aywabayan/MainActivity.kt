@@ -12,6 +12,9 @@ import androidx.lifecycle.lifecycleScope
 import com.haithamassoli.aywabayan.listening.openListeningIfRequested
 import com.haithamassoli.aywabayan.reminders.ReminderPermissions
 import com.haithamassoli.aywabayan.reminders.openRemindersIfRequested
+import com.haithamassoli.aywabayan.shortcuts.openShortcutIfRequested
+import com.haithamassoli.aywabayan.shortcuts.restorePendingShortcut
+import com.haithamassoli.aywabayan.shortcuts.savePendingShortcut
 import com.haithamassoli.aywabayan.ui.app.App
 import com.haithamassoli.aywabayan.ui.listening.CarListening
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
@@ -40,6 +43,7 @@ class MainActivity :
         super.onNewIntent(intent)
         intent.openRemindersIfRequested()
         intent.openListeningIfRequested()
+        intent.openShortcutIfRequested(this)
         playIfAsked(intent)
     }
 
@@ -54,6 +58,11 @@ class MainActivity :
         lifecycleScope.launch {
             if (CarListening.playSpoken(query)) ListeningLink.open()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.savePendingShortcut()
     }
 
     override fun onKeyDown(
@@ -73,7 +82,10 @@ class MainActivity :
         if (savedInstanceState == null) {
             intent.openRemindersIfRequested()
             intent.openListeningIfRequested()
+            intent.openShortcutIfRequested(this)
             playIfAsked(intent)
+        } else {
+            savedInstanceState.restorePendingShortcut()
         }
         setContent {
             App()

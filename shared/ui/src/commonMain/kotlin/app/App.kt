@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
@@ -39,6 +40,7 @@ fun App() {
     val themeMode = storedThemeMode ?: ThemeMode.SYSTEM
 
     SystemAppearanceEffect(themeMode = themeMode, isDark = themeMode.isDark(isSystemInDarkTheme()))
+    AppShortcutsEffect()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {

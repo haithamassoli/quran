@@ -29,11 +29,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
@@ -79,10 +81,24 @@ internal fun BoxScope.PracticeChrome(
     paused: Boolean,
     volumeButtons: Boolean,
     navigate: (Int) -> Unit,
+    sheetRequest: PracticeSheetRequest?,
+    sheetRequestDone: () -> Unit,
 ) {
     val engine = rememberReciter()
     RecitationDialogs(practice.recitation, engine)
     val sheets = rememberPracticeSheets()
+    // What an icon shortcut asked for, in place of whatever sheet or dialog was open: one would cover where it leads.
+    // A take in progress is not thrown away; leaving the app for the home screen has already stopped it.
+    val requestDone by rememberUpdatedState(sheetRequestDone)
+    LaunchedEffect(sheetRequest) {
+        if (sheetRequest == null) return@LaunchedEffect
+        sheets.marks = false
+        sheets.tool = sheetRequest.tool
+        practice.comparison = null
+        practice.choosingColor = null
+        if (!practice.recitation.active) practice.recitation.close()
+        requestDone()
+    }
     PracticeEffects(practice, paused, sheets.open || practice.covered, volumeButtons)
     val layout = practiceLayout(LocalWindowShape.current)
     val enter = if (swapped) Modifier.fadesIn() else Modifier
