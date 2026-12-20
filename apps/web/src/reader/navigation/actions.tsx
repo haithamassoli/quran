@@ -126,52 +126,59 @@ export function AyahActions({
 
   return (
     <>
-      <div className="grid min-w-0 grid-cols-1 gap-3 p-3">
-        {library.error && <StorageError />}
-        {all && (
-          <button
-            ref={fewer}
-            type="button"
-            className="pill justify-self-start"
-            onClick={(e) => showAll(false, e.currentTarget)}
-          >
-            <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
-            {t("back")}
-          </button>
-        )}
-        <div className="divide-y rounded-2xl bg-card">
-          {slots.map((slot) => (
-            <SlotButton
-              key={slot.id}
-              catalog={catalog}
-              slot={slot}
-              quick={!all}
-              onClick={() => place(slot)}
-            />
-          ))}
-          {all ? (
-            <NewSlot onClick={() => setEditor("slot")} />
-          ) : (
+      {/* On a phone on its side the bookmarks and listening take one half, the ayah's own marks and its tafsir the
+          other (reader.css `.sheet-split`); the full list of bookmarks has the sheet to itself. */}
+      <div className="sheet-split min-w-0 gap-3 p-3" data-single={all ? "" : undefined}>
+        <div className="sheet-pane">
+          {library.error && <StorageError />}
+          {all && (
             <button
-              ref={other}
+              ref={fewer}
               type="button"
-              className={rowClass}
-              onClick={(e) => showAll(true, e.currentTarget)}
+              className="pill self-start justify-self-start"
+              onClick={(e) => showAll(false, e.currentTarget)}
             >
-              <Bookmark aria-hidden="true" className="text-primary" />
-              {t("other")}
+              <ChevronLeft className="size-5 rtl:rotate-180" aria-hidden="true" />
+              {t("back")}
             </button>
+          )}
+          <div className="divide-y rounded-2xl bg-card">
+            {slots.map((slot) => (
+              <SlotButton
+                key={slot.id}
+                catalog={catalog}
+                slot={slot}
+                quick={!all}
+                onClick={() => place(slot)}
+              />
+            ))}
+            {all ? (
+              <NewSlot onClick={() => setEditor("slot")} />
+            ) : (
+              <button
+                ref={other}
+                type="button"
+                className={rowClass}
+                onClick={(e) => showAll(true, e.currentTarget)}
+              >
+                <Bookmark aria-hidden="true" className="text-primary" />
+                {t("other")}
+              </button>
+            )}
+          </div>
+          {!all && onListen && (
+            <div className="joins-next rounded-2xl bg-card">
+              <button type="button" className={rowClass} onClick={() => onListen(ayah)}>
+                <Headphones aria-hidden="true" className="text-primary" />
+                {t("listenHere")}
+              </button>
+            </div>
           )}
         </div>
         {!all && (
-          <>
-            <div className="divide-y rounded-2xl bg-card">
-              {onListen && (
-                <button type="button" className={rowClass} onClick={() => onListen(ayah)}>
-                  <Headphones aria-hidden="true" className="text-primary" />
-                  {t("listenHere")}
-                </button>
-              )}
+          <div className="sheet-pane">
+            {/* One card with «استمع من هنا» above it in a single column. */}
+            <div className={`divide-y rounded-2xl bg-card ${onListen ? "joins-previous" : ""}`}>
               <button
                 type="button"
                 className={rowClass}
@@ -205,7 +212,7 @@ export function AyahActions({
               </span>
               <Preview ayah={ayah} title={catalog.books[0]?.name} />
             </button>
-          </>
+          </div>
         )}
       </div>
       {editor === "slot" && (

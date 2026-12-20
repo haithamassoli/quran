@@ -176,6 +176,117 @@
     border-radius: 1.65rem 1.65rem 0 0;
   }
 }
+/*
+ * A sheet's body in two halves (`.sheet-split` holding two `.sheet-pane`s). On a phone held upright and on a large
+ * window the halves are one column, as if the panes were not there: the split's own grid lays out their children.
+ */
+.sheet-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sheet-split > .sheet-pane {
+  display: contents;
+}
+/* The tour's words and buttons (tour.tsx), one box only beside its picture. */
+.tour-copy {
+  display: contents;
+}
+/*
+ * Two cards of a split that read as one in a single column, the second under the first's last row (the ayah
+ * actions' «استمع من هنا» over the star and the note); side by side, each is a card of its own. The pull is the
+ * split's gap, 0.75rem.
+ */
+@media not ((max-height: 479.98px) and (min-width: 560.02px)) {
+  .sheet-split .joins-next {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .sheet-split .joins-previous {
+    margin-top: -0.75rem;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    border-top: 1px solid var(--border);
+  }
+}
+/*
+ * A phone on its side, or any window as short (the same query as the listening screen's, listening.css, and the
+ * annotation toolbar's and the index rail's): a sheet takes the whole height with a tighter header, and a split body
+ * puts its halves side by side, each scrolling on its own, so nothing waits below the fold.
+ */
+@media (max-height: 479.98px) and (min-width: 560.02px) {
+  /* Still centred by its auto margins, which keep half a rem each once it reaches the height. */
+  .reader-sheet:not(.drawer) {
+    max-height: calc(100dvh - 1rem);
+  }
+  .reader-sheet:has(.sheet-split, .tour) {
+    width: min(52rem, 100vw - 2rem);
+  }
+  /* Not a drawer's: it starts at the window's top, which would clip the focus ring of its close button. */
+  .reader-sheet:not(.drawer) > .sheet-head {
+    padding-block: 0.25rem;
+  }
+  .sheet-split {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+  /*
+   * The tour: its picture, smaller, beside the words and the buttons. The setup page puts its heading and the
+   * buttons beside the preferences instead.
+   */
+  .tour {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding: 0.75rem 1.25rem;
+  }
+  .tour-picture {
+    grid-column: 1;
+    grid-row: 1;
+    height: auto;
+    zoom: 0.75;
+  }
+  .tour-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .tour-setup {
+    display: contents;
+  }
+  .tour-setup > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+  }
+  .tour-setup > :last-child {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .tour:has(.tour-setup) > .tour-copy {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+  }
+  /* One pane only (the ayah's full list of bookmarks): the whole width. */
+  .sheet-split[data-single] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sheet-split > .sheet-pane {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* The space the split no longer leaves under its last row, at the end of each pane's scroll. */
+    padding-bottom: 0.75rem;
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
