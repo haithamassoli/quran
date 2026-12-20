@@ -121,7 +121,7 @@ private class WordRun(
 )
 
 /** The word's own box, a pixel inside so that neighbouring guides and highlights stay apart. */
-private fun WordBox.inked(
+internal fun WordBox.inked(
     width: Float,
     density: DrawScope,
 ): Pair<Float, Float> {

@@ -54,9 +54,11 @@ import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.follow_voice
 import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
+import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
@@ -201,6 +203,7 @@ private fun ToolbarRow(
             color = AyWaBayanThemeTokens.colors.separator,
         )
         actions.scroll?.let { ToolbarButton(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) }
+        actions.follow?.let { ToolbarButton(Res.drawable.ic_recite, Res.string.follow_voice, it) }
         ToolbarButton(Res.drawable.ic_display, Res.string.reader_display, actions.display)
         ListenButton(running, actions.listen)
     }

@@ -114,7 +114,8 @@ private fun Reader(
         )
     scroll.StartEffect(position.autoScroll)
     val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
-    val sessions = remember(scroll, listening) { ReaderSessions(scroll, listening) }
+    val voice = rememberVoiceFollow(viewModel, mode, position, listening)
+    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice) }
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -141,7 +142,7 @@ private fun Reader(
         if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
         navigateToPage(hit.page)
     }
-    ReaderBack(panels.back)
+    ReaderBack(panels.back ?: voice::end.takeIf { voice.running })
     ReaderShortcutEffect { chosen, bookmark ->
         viewModel.clearSelection()
         ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
@@ -181,7 +182,16 @@ private fun Reader(
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
                 Box(page.fadesInOn(mode.takeIf { textPages })) {
-                    PagesInMode(position, mode, practice, longPressed, listening.selection, onOpenTafsirPicker)
+                    PagesInMode(
+                        position,
+                        mode,
+                        practice,
+                        longPressed,
+                        recited = sessions.recited,
+                        followed = voice.word,
+                        moving = sessions.moving,
+                        onOpenTafsirPicker = onOpenTafsirPicker,
+                    )
                 }
                 ReaderControls(
                     barsVisible,
@@ -202,8 +212,9 @@ private fun Reader(
                                 {
                                     viewModel.hideBars()
                                     sessions.beginScroll()
-                                }.takeUnless { textPages },
+                                }.takeUnless { mode == ReaderMode.TAFSIR },
                             display = { panels.display = true },
+                            follow = { sessions.follow(viewModel::hideBars) }.takeIf { mode.followsVoice },
                         ),
                     openSearch = { panels.searching = true },
                     onOpenSettings,
@@ -232,7 +243,13 @@ private fun Reader(
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
                 StudyTip(
-                    visible = studyTipShown(studyTip, mode, overlays.obscured || popups.any, scrolling = scroll.active),
+                    visible =
+                        studyTipShown(
+                            studyTip,
+                            mode,
+                            overlays.obscured || popups.any,
+                            scrolling = sessions.moving,
+                        ),
                     barsVisible = barsVisible,
                     onClose = viewModel.studyTip::close,
                 )

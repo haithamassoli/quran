@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.traceSection
 import com.haithamassoli.aywabayan.ui.pack.PageLineMasks
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.reader.rendering.FollowedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.HighlightOutlines
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
@@ -50,6 +53,8 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.ayahHighlights
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawFooter
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawHeader
 import com.haithamassoli.aywabayan.ui.reader.rendering.drawImageArea
+import com.haithamassoli.aywabayan.ui.reader.rendering.followedArea
+import com.haithamassoli.aywabayan.ui.reader.rendering.followedBox
 import com.haithamassoli.aywabayan.ui.reader.rendering.hitTest
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutFooterTexts
 import com.haithamassoli.aywabayan.ui.reader.rendering.layoutPageTexts
@@ -79,6 +84,9 @@ import kotlinx.coroutines.CoroutineScope
  * @param onTapMarker called with the ayah whose number was tapped ([markerTapAt]); `null` where a tap on a number
  *   only toggles the bars (the page beside the tafsir mode or the text mushaf). Where it is set, screen readers
  *   reach the same actions, and the study of the ayah's words, on a node over each number ([AyahNumberNodes]).
+ * @param followed the word the reader is reciting ([VoiceFollow]), tinted where this page prints it. When
+ *   [revealFollowed] says the page is the one on screen, its line is scrolled into view where the page scrolls (a
+ *   wide window, the vertical list).
  * @param facing one of two facing pages on a phone on its side: the lines fill the height and the header and the
  *   footer stand in the margin beside them ([PageGeometry.facing]); `null` for a page alone or on a wide screen.
  */
@@ -100,6 +108,8 @@ internal fun MushafPageView(
     modifier: Modifier = Modifier,
     facing: FacingSide? = null,
     onTapMarker: ((AyahKey) -> Unit)? = null,
+    followed: WordRef? = null,
+    revealFollowed: () -> Boolean = { false },
 ) {
     val colors = AyWaBayanThemeTokens.colors
     // The Density object, not only its density: the font scale changes the sp sizes of the texts.
@@ -143,6 +153,8 @@ internal fun MushafPageView(
                 }
             }
         val outlines = remember(page, geometry) { page?.let { HighlightOutlines(it.page, geometry) } }
+        val reveal = remember { BringIntoViewRequester() }
+        val followedBox = rememberFollowedBox(page, followed, geometry, reveal, revealFollowed)
         val contentHeight = with(densityScope) { geometry.contentHeight.toDp() }
         val scroll = if (geometry.scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier
 
@@ -157,6 +169,7 @@ internal fun MushafPageView(
                             PageGestures({ currentOnTap() }, { currentOnLongPress(it) }, { currentOnTapMarker })
                         pageGestures(page, geometry, practice, scope, gestures)
                     }.practiceInput(page, geometry, practice, scope)
+                    .bringIntoViewRequester(reveal)
                     .drawWithCache {
                         val tint = textTint(colors.quranText)
                         onDrawBehind {
@@ -177,6 +190,7 @@ internal fun MushafPageView(
                                     savedSymbols = savedSymbols,
                                     practice = ink,
                                     practiceColors = practiceColors,
+                                    followed = followedBox,
                                 )
                             }
                             if (texts != null) {
@@ -347,3 +361,20 @@ internal fun Density.facingGeometry(
         gutter = facing.gutter.roundToPx(),
         outerMargin = facing.outerMargin.roundToPx(),
     )
+
+/** Where this page prints [followed], its line brought into view by [requester] while [reveal] says it is on screen. */
+@Composable
+private fun rememberFollowedBox(
+    page: ReaderPage?,
+    followed: WordRef?,
+    geometry: PageGeometry,
+    requester: BringIntoViewRequester,
+    reveal: () -> Boolean,
+): FollowedBox? {
+    val box = remember(page, followed) { page?.page?.followedBox(followed) }
+    val revealNow by rememberUpdatedState(reveal)
+    LaunchedEffect(box, geometry) {
+        if (box != null && revealNow()) requester.bringIntoView(geometry.followedArea(box))
+    }
+    return box
+}

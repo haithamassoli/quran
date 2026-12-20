@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
@@ -59,7 +62,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_no_text
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_none_chosen
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_page_failed
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
@@ -82,6 +84,8 @@ import org.jetbrains.compose.resources.stringResource
  * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; the page that holds it scrolls to it.
  * @param contentPadding room for the reader's bars, which stay over the list.
+ * @param followed the word the reader is reciting, tinted where it is and kept in view on the page on screen.
+ * @param textPage told which page and which list are on screen, for the reader's automatic scroll.
  */
 @Composable
 internal fun TafsirReadingPager(
@@ -96,8 +100,16 @@ internal fun TafsirReadingPager(
     onOpenPicker: () -> Unit,
     onPinch: () -> Unit,
     modifier: Modifier = Modifier,
+    followed: WordRef? = null,
+    textPage: CurrentTextPage? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
+    if (textPage != null) {
+        DisposableEffect(textPage, state) {
+            textPage.pager = state
+            onDispose { if (textPage.pager === state) textPage.pager = null }
+        }
+    }
     val haptics = LocalHapticFeedback.current
     // The pinch's handler lives as long as [zoom]; it calls whatever is current when a pinch ends.
     val pinched by rememberUpdatedState(onPinch)
@@ -125,6 +137,11 @@ internal fun TafsirReadingPager(
             val number = index + 1
             // The page on screen keeps the line under the fingers in place; the neighbours keep their tops.
             val current by remember(state, index) { derivedStateOf { state.currentPage == index } }
+            // The recited word is brought into view only on a page that stands still: the request reaches the pager
+            // too, and in a turn it would take the pager over and end the turn halfway.
+            val settled by remember(state, index) {
+                derivedStateOf { state.settledPage == index && !state.isScrollInProgress }
+            }
             CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) {
                 if (choice == null) {
                     Loading()
@@ -141,6 +158,9 @@ internal fun TafsirReadingPager(
                         reportsFirstDraw = number == firstPage,
                         onLongPressAyah = { onLongPressAyah(number, it) },
                         onOpenPicker = onOpenPicker,
+                        followed = followed,
+                        revealFollowed = settled,
+                        textPage = textPage,
                     )
                 }
             }
@@ -177,6 +197,9 @@ private fun TafsirPageContent(
     reportsFirstDraw: Boolean,
     onLongPressAyah: (AyahKey) -> Unit,
     onOpenPicker: () -> Unit,
+    followed: WordRef?,
+    revealFollowed: Boolean,
+    textPage: CurrentTextPage?,
 ) {
     // Keeps showing the last page while the texts of a new selection load, instead of flashing a spinner.
     val load by produceState<PageLoad>(PageLoad.Loading, number, choice, loadPage) {
@@ -216,6 +239,9 @@ private fun TafsirPageContent(
                 contentPadding = contentPadding,
                 onLongPressAyah = onLongPressAyah,
                 onOpenPicker = onOpenPicker,
+                followed = followed,
+                revealFollowed = revealFollowed,
+                textPage = textPage,
             )
         }
     }
@@ -248,9 +274,13 @@ private fun TafsirRows(
     contentPadding: PaddingValues,
     onLongPressAyah: (AyahKey) -> Unit,
     onOpenPicker: () -> Unit,
+    followed: WordRef?,
+    revealFollowed: Boolean,
+    textPage: CurrentTextPage?,
 ) {
     val listState = rememberLazyListState()
-    if (current) KeepUnderPinch(listState, zoom)
+    if (current) CurrentPage(listState, zoom, textPage)
+    val following = rememberFollowedWord(listState, rows, followed, reveal = revealFollowed, contentPadding)
     // Read here, so a step of the size recomposes the items on screen and no others.
     val scale = zoom.scale
     ScrollToFound(listState, rows, foundAyah)
@@ -279,9 +309,16 @@ private fun TafsirRows(
                     }
 
                     is TafsirRow.Ayah -> {
-                        AyahText(row.ayah.key, row.ayah.text, hafs, row.ayah.key == selectedAyah, largeAyahs, zoom) {
-                            onLongPressAyah(row.ayah.key)
-                        }
+                        AyahText(
+                            row.ayah.key,
+                            row.ayah.text,
+                            hafs,
+                            row.ayah.key == selectedAyah,
+                            largeAyahs,
+                            zoom,
+                            onLongPress = { onLongPressAyah(row.ayah.key) },
+                            followed = following.takeIf { followed?.ayah == row.ayah.key },
+                        )
                     }
 
                     is TafsirRow.TafsirName -> {
@@ -293,14 +330,7 @@ private fun TafsirRows(
                     }
 
                     is TafsirRow.NoText -> {
-                        TafsirCard {
-                            Text(
-                                text = stringResource(Res.string.study_tafsir_mode_no_text),
-                                fontSize = 15.sp * scale,
-                                lineHeight = scaledLineHeight(scale),
-                                color = AyWaBayanThemeTokens.colors.secondaryText,
-                            )
-                        }
+                        NoTextCard(scale)
                     }
                 }
             }
@@ -314,6 +344,24 @@ private fun TafsirRows(
         )
     }
     AnnotationSheets(annotator)
+}
+
+/**
+ * The page on screen keeps the line under the fingers in place while they pinch, and its list is the one the reader's
+ * automatic scroll moves ([CurrentTextPage]).
+ */
+@Composable
+private fun CurrentPage(
+    listState: LazyListState,
+    zoom: TextZoom,
+    textPage: CurrentTextPage?,
+) {
+    KeepUnderPinch(listState, zoom)
+    if (textPage == null) return
+    DisposableEffect(textPage, listState) {
+        textPage.list = listState
+        onDispose { if (textPage.list === listState) textPage.list = null }
+    }
 }
 
 /** A part of a tafsir's text, in its slice of the card, highlighted and annotated. */
@@ -395,7 +443,7 @@ private fun NoneChosen(onOpenPicker: () -> Unit) {
 
 /** A tafsir card in one piece: the prompt to choose a tafsir, or the line saying an ayah has none. */
 @Composable
-private fun TafsirCard(
+internal fun TafsirCard(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {

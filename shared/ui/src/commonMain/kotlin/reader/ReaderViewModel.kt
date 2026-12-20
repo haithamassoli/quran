@@ -170,6 +170,20 @@ internal class ReaderViewModel(
     /** The exercise on screen, which outlives a visit to the settings. */
     val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
 
+    /**
+     * Whether the reader has seen the explanation of the download and the privacy, which the memorization's take and
+     * the reader's [VoiceFollow] share: the same model, the same microphone. Once seen it is saved.
+     */
+    var recitationIntroduced: Boolean
+        get() = practiceOptions.recitationIntroduced
+        set(seen) {
+            if (seen !=
+                practiceOptions.recitationIntroduced
+            ) {
+                savePractice(practiceOptions.copy(recitationIntroduced = seen))
+            }
+        }
+
     /** The pages of the mushaf with their header text, for the pager. */
     val pages = ReaderPages(mushaf, logger)
     private var autoHide: Job? = null

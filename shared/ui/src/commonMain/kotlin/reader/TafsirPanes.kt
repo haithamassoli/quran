@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
 import kotlinx.coroutines.flow.filterNotNull
@@ -48,6 +49,8 @@ import kotlin.math.abs
  * @param selectedAyah the long-pressed ayah, highlighted on the page and in the tafsir.
  * @param foundAyah the ayah a search result opened; the tafsir scrolls to it.
  * @param page the mushaf pager, placed by [Modifier] and calling back with what was long-pressed on it.
+ * @param followed the word the reader is reciting ([VoiceFollow]), in the text mushaf.
+ * @param tipWaits the pinch tip waits while the page moves by itself.
  */
 @Composable
 internal fun TafsirMode(
@@ -59,8 +62,11 @@ internal fun TafsirMode(
     onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
     onLongPressPage: (PageSelection) -> Unit,
     onOpenPicker: () -> Unit,
+    followed: WordRef?,
+    tipWaits: Boolean,
     page: @Composable (Modifier, onLongPress: (PageSelection) -> Unit) -> Unit,
 ) {
+    val textPage = position.textPage
     if (beside == null) {
         TafsirReading(
             pagerState = position.pager,
@@ -70,6 +76,9 @@ internal fun TafsirMode(
             contentPadding = tafsirListPadding(),
             onLongPressAyah = onLongPressAyah,
             onOpenPicker = onOpenPicker,
+            followed = followed,
+            textPage = textPage,
+            tipWaits = tipWaits,
         )
         return
     }
@@ -96,6 +105,9 @@ internal fun TafsirMode(
                     .absoluteOffset(x = beside.tafsirLeft)
                     .width(beside.tafsirRight - beside.tafsirLeft)
                     .fillMaxHeight(),
+            followed = followed,
+            textPage = textPage,
+            tipWaits = tipWaits,
         )
         page(Modifier.absoluteOffset(x = beside.pageLeft).width(beside.pageWidth).fillMaxHeight()) { target ->
             pressed = target.hit.ayah

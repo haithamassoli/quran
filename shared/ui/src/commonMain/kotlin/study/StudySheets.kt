@@ -59,6 +59,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
 import com.haithamassoli.aywabayan.ui.study.share.AyahShareViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.AnnotationFocus
+import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
@@ -429,6 +430,8 @@ fun TafsirPickerScreen(
  * @param selectedAyah the long-pressed ayah, highlighted while its sheet is open.
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
  * @param contentPadding room for the reader's bars.
+ * @param followed the word the reader is reciting, tinted and kept in view (the text mushaf).
+ * @param textPage told which page and list are on screen, for the reader's automatic scroll (the text mushaf).
  */
 @Composable
 fun TafsirReading(
@@ -440,6 +443,9 @@ fun TafsirReading(
     onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
+    followed: WordRef? = null,
+    textPage: CurrentTextPage? = null,
+    tipWaits: Boolean = false,
 ) {
     val viewModel = koinViewModel<TafsirReadingViewModel>()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -470,9 +476,11 @@ fun TafsirReading(
             onLongPressAyah = onLongPressAyah,
             onOpenPicker = onOpenPicker,
             onPinch = { if (tip) viewModel.tipSeen(mode) },
+            followed = followed,
+            textPage = textPage,
         )
         PinchTip(
-            visible = tip,
+            visible = tip && !tipWaits,
             onClose = { viewModel.tipSeen(mode) },
             modifier =
                 Modifier

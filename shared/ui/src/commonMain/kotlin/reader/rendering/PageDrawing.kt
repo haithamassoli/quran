@@ -251,9 +251,11 @@ internal fun DrawScope.drawImageArea(
     savedSymbols: SavedSymbols?,
     practice: PracticeInk?,
     practiceColors: PracticeColors,
+    followed: FollowedBox? = null,
 ) {
     if (page != null) {
         outlines?.run { draw(highlights) }
+        followed?.let { drawFollowedWord(it, geometry, colors.quranTint.copy(alpha = FOLLOWED_WORD_ALPHA)) }
         drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
@@ -457,3 +459,6 @@ private const val ALPHA_SHIFT = 24
 internal fun markerGlyph(ayah: AyahKey): String = (MARKER_GLYPH_BASE + ayah.ayah - 1).toChar().toString()
 
 private const val MARKER_GLYPH_BASE = 0xE900
+
+/** As in the text mushaf: over the recited ayah's highlight, the letters stay as legible as around them. */
+private const val FOLLOWED_WORD_ALPHA = 0.32f

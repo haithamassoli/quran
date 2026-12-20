@@ -132,7 +132,7 @@ private fun SimilarAyah(
     text?.let { AyahCard(it, key) }
 }
 
-private fun failureMessage(failure: Failure?) =
+internal fun failureMessage(failure: Failure?) =
     when (failure) {
         Failure.DENIED -> Res.string.recite_denied
         Failure.MICROPHONE -> Res.string.recite_mic_error

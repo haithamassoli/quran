@@ -12,9 +12,14 @@ class AutoScrollTest {
     private val scroll = AutoScroll(LazyListState())
 
     @Test
-    fun onlyVerticalReadingOffersPlaybackAndItStartsPaused() {
+    fun verticalReadingAndTextPagesOfferPlaybackAndItStartsPaused() {
         assertNull(ReaderPosition(ReadingAnchor(0), vertical = false).autoScroll)
         assertEquals(false, ReaderPosition(ReadingAnchor(0), vertical = true).autoScroll?.playing)
+        val text = ReaderPosition(ReadingAnchor(0), vertical = false, textPages = true).autoScroll
+        assertEquals(false, text?.playing)
+        // Nothing to scroll until the page on screen has its list.
+        text?.start()
+        assertEquals(false, text?.playing)
     }
 
     @Test

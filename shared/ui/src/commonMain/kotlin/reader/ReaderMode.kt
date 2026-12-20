@@ -104,6 +104,12 @@ internal enum class ReaderMode(
      */
     val textPages: Boolean get() = this == TAFSIR || this == TEXT
 
+    /**
+     * The modes that follow the reader's voice ([VoiceFollow]): the mushaf and the text mushaf. The tafsir mode is
+     * read at the reader's own pace, and the memorization has its own take.
+     */
+    val followsVoice: Boolean get() = this == READING || this == TAJWEED || this == TEXT
+
     companion object {
         fun current(
             mode: PageMode,
