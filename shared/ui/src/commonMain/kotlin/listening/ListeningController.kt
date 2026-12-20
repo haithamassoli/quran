@@ -163,6 +163,24 @@ internal class ListeningController(
         }
     }
 
+    /**
+     * [surah] in [reciter]'s voice, from where that surah was left, as one step: setting the voice first would start
+     * the surah being heard in it for a moment. The pair already being heard goes on as it is, or resumes if paused.
+     */
+    fun choose(
+        reciter: Reciter,
+        surah: Int,
+    ) {
+        if (surah !in 1..TOTAL_SURAHS) return
+        val same = reciter == current.reciter && surah == current.key.surah
+        if (same && (current.playing || resumable)) {
+            play()
+            return
+        }
+        current = current.copy(reciter = reciter)
+        selectSurah(surah)
+    }
+
     fun setTimer(timer: SleepTimer) {
         deadline = if (timer.minutes > 0) timeSource.markNow() + timer.minutes.minutes else null
         current = current.copy(timer = timer)
