@@ -95,12 +95,18 @@ function wasTap(root: HTMLElement) {
 }
 
 /** Moves the focus to the toolbar's first colour, once it is drawn. */
-function focusToolbar() {
-  requestAnimationFrame(() =>
+/*
+ * Focus moves to the toolbar once it is drawn, without scrolling to it. A tapped passage near the bottom would stay
+ * under the toolbar, which covers the last lines of the text (on a phone on its side, most of what is left of them):
+ * it scrolls up just enough, the text's scroll padding (annotations.css) keeping it clear of the toolbar.
+ */
+function focusToolbar(tapped?: HTMLElement) {
+  requestAnimationFrame(() => {
     document
       .querySelector<HTMLElement>("[data-annotation-toolbar] button")
-      ?.focus({ preventScroll: true }),
-  );
+      ?.focus({ preventScroll: true });
+    tapped?.scrollIntoView({ block: "nearest" });
+  });
 }
 
 type Entry = Omit<EntryTarget, "text">;
@@ -308,7 +314,7 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
       placed,
     );
     select(next);
-    if (next) focusToolbar();
+    if (next) focusToolbar(segment);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
