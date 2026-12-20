@@ -280,6 +280,41 @@ class RealPackTest {
             assertEquals(study.word(WordRef(AyahKey(2, 255), 1)), study.wordsOf(AyahKey(2, 255)).first())
         }
 
+    /**
+     * What the reading zoom builds its text from (`reflowPage` in shared/ui): every ayah lies on one page with its
+     * number, and the ordinary spaces of its Uthmani text part it into the words the page prints, one for one, so
+     * a long press on the text opens the word it is on. 36:22 is the one exception, which the zoom opens as an ayah.
+     */
+    @Test
+    fun theSpacesOfEveryAyahGiveTheWordsItsPagePrints() =
+        runBlocking<Unit> {
+            val printed = HashMap<AyahKey, MutableList<WordRef>>()
+            val pages = HashMap<AyahKey, MutableSet<Int>>()
+            val numbered = HashSet<AyahKey>()
+            for (number in 1..Mushaf.PAGE_COUNT) {
+                val page = mushaf.page(number)
+                numbered += page.markers.map { it.ayah }
+                for (line in page.lines) {
+                    // Al-Baqarah's basmala is printed apart from its ayah's text; Al-Fatiha's is its first ayah.
+                    if (line.type == LineType.BASMALA && line.words.none { it.word.ayah == AyahKey(1, 1) }) continue
+                    for (box in line.words) {
+                        printed.getOrPut(box.word.ayah) { mutableListOf() } += box.word
+                        pages.getOrPut(box.word.ayah) { HashSet() } += number
+                    }
+                }
+            }
+            val mismatched =
+                Surahs.all.flatMap { surah ->
+                    study.ayahTexts(surah.number, 1..surah.ayahCount).filter { texts ->
+                        val words = texts.uthmani.split(' ').filter { it.isNotEmpty() }
+                        words.size != printed[texts.key]?.size
+                    }
+                }
+            assertEquals(listOf(AyahKey(36, 22)), mismatched.map { it.key })
+            assertEquals(6236, numbered.size)
+            assertTrue(pages.values.all { it.size == 1 }, "${pages.filterValues { it.size > 1 }.keys}")
+        }
+
     @Test
     fun theBasmalaWordsOfAlBaqarahHaveTheStatisticsOfAlFatihahButNoRanks() =
         runBlocking<Unit> {
