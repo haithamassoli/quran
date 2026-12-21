@@ -108,16 +108,16 @@ test("reading, study, notes, favorites, tafsir and memorization use the same pag
   await button(page, "الملاحظات").click();
   await expect(page.getByText("ملاحظة للاختبار")).toBeVisible();
   await page.keyboard.press("Escape");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
-  await button(page, "وضع التفسير").click();
-  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await button(page, "القراءة والعرض: وضع التفسير").click();
+  await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   await expect(page.locator(".ink")).toHaveCount(0);
   await button(page, "إظهار الآية التالية").click();
   await expect(page.locator(".ink")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 });
 
 test("the continuous reader positions the current page inside the viewport", async ({ page }) => {
@@ -265,8 +265,8 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   );
   async function practice() {
     await page.goto("/surah/1");
-    await button(page, "وضع القراءة").click();
-    await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+    await button(page, "القراءة والعرض: وضع القراءة").click();
+    await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   }
   await practice();
   await page.locator(".practice-stage [data-ayah]").click({ delay: 650 });
@@ -365,8 +365,8 @@ async function trainingPage(page: Page) {
 
 async function enterPractice(page: Page) {
   await page.goto("/surah/1");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
 }
 
 async function openTool(page: Page, name: string) {
@@ -533,8 +533,8 @@ test("listen and repeat still says it needs the network for an interrupted downl
 
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع الاستماع", exact: true }).click();
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
 }
 
@@ -615,7 +615,7 @@ test("listening follows the selected reciter and resumes each station at its own
   await expect(page.locator('.listening[data-scene="pattern"]')).toBeVisible();
   await expect(page.getByRole("button", { name: /^القارئ مشاري راشد العفاسي،/ })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 });
 
 test("a saved recording plays offline and can be removed", async ({ page }) => {
@@ -709,16 +709,17 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
     }),
   );
   await page.goto("/#page-1");
-  await button(page, "وضع القراءة").click();
-  await expect(page.getByRole("menuitem")).toHaveCount(6);
-  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await expect(page.getByRole("region", { name: "الوضع" }).getByRole("button")).toHaveCount(6);
+  await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
   await expect(page.getByText("نص تجريبي")).toBeVisible();
-  await button(page, "المصحف النصي").click();
-  await page.getByRole("menuitem", { name: "المصحف المجوّد" }).click();
+  await button(page, "القراءة والعرض: المصحف النصي").click();
+  await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
   await button(page, "مفتاح ألوان التجويد").click();
   await expect(page.getByRole("dialog", { name: "مفتاح ألوان التجويد" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await button(page, "العرض").click();
+  // The rails hold «العرض» in the mode's button, with the modes.
+  await button(page, "القراءة والعرض: المصحف المجوّد").click();
   await expect(page.getByRole("radio", { name: "عمودية" })).toBeChecked();
   await page.getByRole("radio", { name: "أفقية" }).click();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-vertical"))).toBe("0");

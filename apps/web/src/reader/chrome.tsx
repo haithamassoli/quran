@@ -8,14 +8,16 @@
  * - A phone held upright: the top bar, with the index at the right edge and the mode beside it, search and settings
  *   at the left; and a rounded toolbar floating at the foot, with the page slider at the right, the page number,
  *   «التمرير التلقائي» and «العرض», and «استماع» filled at the left end.
- * - A window at least 600 px wide, or a phone on its side ([useWindowShape] `rails`): both bars stand up as two
- *   rails at the right and left edges, their lower ends at about three quarters of the height.
+ * - A window at least 600 px wide, or a phone on its side ([useWindowShape] `rails`): the bars stand up as rails at
+ *   the right and left edges, in small groups by what they are for, their lower ends at about three quarters of the
+ *   height ([Rails]).
  * - With a mouse, round arrows at the outer edges of the page turn it.
  *
  * What runs over the page (the recitation dock, the automatic scroll) takes the foot in [SessionRow], which stays
  * while the bars hide.
  *
- * CSS (reader.css): `.reader-top`, `.reader-toolbar`, `.reader-rail` (`.start` at the right, `.end` at the left),
+ * CSS (reader.css): `.reader-top`, `.reader-toolbar`, `.reader-side` (`.start` at the right, `.end` at the left),
+ * each holding its `.reader-rail` groups,
  * `.reader-session`, `.page-arrow`; the variables `--reader-top` and `--reader-foot` (the room the bars take in a
  * compact window) and `--rail-room` (the room a rail takes at its edge), which text pages use as their padding.
  */
@@ -33,7 +35,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronsDown,
+  createLucideIcon,
   Headphones,
   Library,
   List,
@@ -185,7 +187,19 @@ function MainButton({
   );
 }
 
-function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
+/**
+ * «التمرير التلقائي»: lines of text running down past an arrow, the page moving by itself rather than "go down"
+ * (native `ic_auto_scroll.xml`). Drawn for the right-to-left page, the lines starting at the right: never turned.
+ */
+const AutoScroll = createLucideIcon("auto-scroll", [
+  ["path", { d: "M11 6h9", key: "line-1" }],
+  ["path", { d: "M11 11h9", key: "line-2" }],
+  ["path", { d: "M15 16h5", key: "line-3" }],
+  ["path", { d: "M6 4v15", key: "shaft" }],
+  ["path", { d: "m3 16 3 3 3-3", key: "head" }],
+]);
+
+export function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
   const { icon: Icon, directional } = modes[mode];
   return (
     <Icon
@@ -196,9 +210,11 @@ function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
 }
 
 /**
- * The mode, which opens the menu of the six modes, the chosen one ticked and filled. As a title in the top bar it
- * shows its name (in the tafsir mode only its icon, the chosen tafsirs beside it say the rest); in a rail its icon.
- * In the tajweed mushaf the key of the colours follows it, in the tafsir mode the choice of tafsirs.
+ * The mode. As a title in the top bar it shows its name (in the tafsir mode only its icon, the chosen tafsirs beside
+ * it say the rest) and opens the menu of the six modes, the chosen one ticked and filled. In a rail it is the mode and
+ * the display in one button, its icon over a chevron, opening «القراءة والعرض» ([onSheet]): the modes and the display
+ * in one sheet (native `ModeRailButton`). In the tajweed mushaf the key of the colours follows it, in the tafsir mode
+ * the choice of tafsirs.
  */
 export function ModeButton({
   mode,
@@ -208,9 +224,12 @@ export function ModeButton({
   onTajweedKey,
   onPickTafsir,
   onMenu,
+  onSheet,
 }: {
   mode: Mode;
   rail?: boolean;
+  /** Opens «القراءة والعرض», from the rail. */
+  onSheet?: () => void;
   /** The names of the chosen tafsirs, beside the title in the tafsir mode. */
   tafsirTitle?: string;
   onChoose: (mode: Mode) => void;
@@ -228,45 +247,48 @@ export function ModeButton({
     latestOnMenu.current = onMenu;
   });
   useEffect(() => () => latestOnMenu.current?.(false), []);
+  const sheet = t("modeAndDisplayCurrent", { mode: name });
   return (
     <>
-      <Menu onOpenChange={(open) => onMenu?.(open)}>
-        <Tip label={name}>
-          <MenuTrigger aria-label={name} className={rail ? "icon-btn tonal" : "mode-title"}>
-            <ModeIcon
-              mode={mode}
-              className={rail || mode === "tafsir" ? "" : "max-[380px]:hidden"}
-            />
-            {!rail && mode !== "tafsir" && <span className="truncate">{name}</span>}
-            {!rail && <ChevronDown aria-hidden="true" className="mode-chevron" />}
-          </MenuTrigger>
+      {rail ? (
+        <Tip label={sheet}>
+          <button type="button" className="mode-rail" aria-label={sheet} onClick={onSheet}>
+            <ModeIcon mode={mode} />
+            <ChevronDown aria-hidden="true" className="mode-rail-chevron" />
+          </button>
         </Tip>
-        <AppMenuContent
-          side={rail ? "inline-end" : "bottom"}
-          align={rail ? "center" : "start"}
-          className="w-64 rounded-3xl p-2"
-        >
-          {modeList.map((value) => {
-            const { summary } = modes[value];
-            const chosen = mode === value;
-            return (
-              <AppMenuItem
-                key={value}
-                data-chosen={chosen ? "" : undefined}
-                className="mode-item"
-                onSelect={() => onChoose(value)}
-              >
-                <ModeIcon mode={value} className="size-5" />
-                <span className="flex-1">
-                  {t(value)}
-                  {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
-                </span>
-                {chosen && <Check aria-hidden="true" className="size-5" />}
-              </AppMenuItem>
-            );
-          })}
-        </AppMenuContent>
-      </Menu>
+      ) : (
+        <Menu onOpenChange={(open) => onMenu?.(open)}>
+          <Tip label={name}>
+            <MenuTrigger aria-label={name} className="mode-title">
+              <ModeIcon mode={mode} className={mode === "tafsir" ? "" : "max-[380px]:hidden"} />
+              {mode !== "tafsir" && <span className="truncate">{name}</span>}
+              <ChevronDown aria-hidden="true" className="mode-chevron" />
+            </MenuTrigger>
+          </Tip>
+          <AppMenuContent side="bottom" align="start" className="w-64 rounded-3xl p-2">
+            {modeList.map((value) => {
+              const { summary } = modes[value];
+              const chosen = mode === value;
+              return (
+                <AppMenuItem
+                  key={value}
+                  data-chosen={chosen ? "" : undefined}
+                  className="mode-item"
+                  onSelect={() => onChoose(value)}
+                >
+                  <ModeIcon mode={value} className="size-5" />
+                  <span className="flex-1">
+                    {t(value)}
+                    {summary && <small className="block text-muted-foreground">{t(summary)}</small>}
+                  </span>
+                  {chosen && <Check aria-hidden="true" className="size-5" />}
+                </AppMenuItem>
+              );
+            })}
+          </AppMenuContent>
+        </Menu>
+      )}
       {mode === "tajweed" && (
         <ChromeButton icon={Palette} label={t("tajweedKey")} onClick={onTajweedKey} tint />
       )}
@@ -505,25 +527,34 @@ function PageSlider({
   return children(slider, card, current);
 }
 
-/** The page number beside the slider, which already says it to a screen reader. */
-function PageNumber({ page }: { page: number }) {
+/**
+ * The page number beside the slider, which already says it to a screen reader. Over the rail's slider [short] reads
+ * «ص ٢٩٣»: no bar around it says that the number is a page.
+ */
+function PageNumber({ page, short }: { page: number; short?: boolean }) {
+  const t = useTranslations("Reader");
   return (
     <span className="page-label" aria-hidden="true">
-      {formatNumber(page)}
+      {short ? t("pageShort", { page: formatNumber(page) }) : formatNumber(page)}
     </span>
   );
 }
 
-/** The buttons after the slider, in the toolbar and in the left rail. */
-function Runs({ actions }: { actions: ReaderActions }) {
+/**
+ * The buttons after the slider, in the toolbar and in the left rail. The rails leave out «العرض», which their mode's
+ * button opens with the modes ([rail]).
+ */
+function Runs({ actions, rail }: { actions: ReaderActions; rail?: boolean }) {
   const t = useTranslations("Reader");
   return (
     <>
       {actions.scroll && (
-        <ChromeButton icon={ChevronsDown} label={t("autoScroll")} onClick={actions.scroll} />
+        <ChromeButton icon={AutoScroll} label={t("autoScroll")} onClick={actions.scroll} />
       )}
       {actions.voice && <ChromeButton icon={Mic} label={t("voiceFollow")} {...actions.voice} />}
-      <ChromeButton icon={SlidersHorizontal} label={t("display")} onClick={actions.display} />
+      {!rail && (
+        <ChromeButton icon={SlidersHorizontal} label={t("display")} onClick={actions.display} />
+      )}
     </>
   );
 }
@@ -559,9 +590,11 @@ export function BottomToolbar({
 }
 
 /**
- * The two rails of a wide or a short window. The right one, on the index's side: «الإعدادات», «البحث», the mode and
- * «الفهرس» filled. The left one: the page number over a vertical slider, page 1 at the top, its card beside the
- * rail, then «التمرير التلقائي», «العرض» and «استماع» filled.
+ * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right,
+ * on the index's side: «البحث» and «الإعدادات» on their own at the top, which leave the page; below, the mode with the
+ * display (the [ModeButton] of a rail, and what follows it) and «الفهرس» filled. At the left: «ص ١» over a vertical
+ * slider, page 1 at the top, its card beside the rail; below, what runs on the page, «التمرير التلقائي», «تتبّع
+ * التلاوة» and «استماع» filled.
  */
 export function Rails({
   visible,
@@ -572,36 +605,43 @@ export function Rails({
   const t = useTranslations("Reader");
   return (
     <>
-      <div className="reader-rail start" inert={!visible}>
+      <div className="reader-side start" inert={!visible}>
         <TipSide value="inline-end">
-          <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
-          <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
-          {mode}
-          <MainButton icon={List} label={t("index")} onClick={actions.index} />
+          <div className="reader-rail">
+            <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
+            <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
+          </div>
+          <div className="reader-rail">
+            {mode}
+            <MainButton icon={List} label={t("index")} onClick={actions.index} />
+          </div>
         </TipSide>
       </div>
       <TipSide value="inline-start">
         <PageSlider {...slider} vertical>
           {(input, card, shown) => (
-            <div className="reader-rail end" inert={!visible}>
-              {card}
-              <PageNumber page={shown} />
-              {input}
-              <span className="toolbar-divider" />
-              {actions.zoom && (
-                <ChromeButton
-                  icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
-                  label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
-                  onClick={actions.zoom.toggle}
+            <div className="reader-side end" inert={!visible}>
+              <div className="reader-rail pages">
+                {card}
+                <PageNumber page={shown} short />
+                {input}
+              </div>
+              <div className="reader-rail">
+                {actions.zoom && (
+                  <ChromeButton
+                    icon={actions.zoom.zoomed ? ZoomOut : ZoomIn}
+                    label={t(actions.zoom.zoomed ? "zoomOut" : "zoomIn")}
+                    onClick={actions.zoom.toggle}
+                  />
+                )}
+                <Runs actions={actions} rail />
+                <MainButton
+                  icon={Headphones}
+                  label={t("recite")}
+                  onClick={actions.listen}
+                  running={actions.running}
                 />
-              )}
-              <Runs actions={actions} />
-              <MainButton
-                icon={Headphones}
-                label={t("recite")}
-                onClick={actions.listen}
-                running={actions.running}
-              />
+              </div>
             </div>
           )}
         </PageSlider>

@@ -571,12 +571,12 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(tip).toBeVisible();
-  // Nor over the menu of the modes.
-  await button(page, "وضع القراءة").click();
-  await expect(page.getByRole("menu")).toBeVisible();
+  // Nor over «القراءة والعرض», the modes' sheet beside the page.
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toBeVisible();
   await expect(tip).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "القراءة والعرض" })).toHaveCount(0);
   await expect(tip).toBeVisible();
   await button(tip, "إغلاق التلميح").click();
   await expect(tip).toHaveCount(0);
@@ -587,16 +587,18 @@ test("the study tip shows once on the page, with a mouse's words, until it is cl
   await expect(tip).toHaveCount(0);
 });
 
-test("the study tip comes back when the menu of the modes goes with its rail", async ({ page }) => {
+test("the study tip comes back when the menu of the modes goes with its bar", async ({ page }) => {
   await reader(page);
+  // A phone held upright: the mode is a menu in the top bar.
+  await page.setViewportSize({ width: 400, height: 800 });
   await page.goto("/surah/1");
   const tip = page.getByRole("complementary", { name: "تلميح" });
   await expect(tip).toBeVisible();
   await button(page, "وضع القراءة").click();
   await expect(page.getByRole("menu")).toBeVisible();
   await expect(tip).toHaveCount(0);
-  // Narrower than the rails: the top bar takes the mode, and the open menu goes with the rail.
-  await page.setViewportSize({ width: 400, height: 800 });
+  // Wide enough for the rails: the mode moves to them, and the open menu goes with the bar.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole("menu")).toHaveCount(0);
   await expect(tip).toBeVisible();
 });

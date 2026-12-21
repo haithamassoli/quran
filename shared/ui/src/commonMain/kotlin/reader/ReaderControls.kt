@@ -68,7 +68,7 @@ internal fun BoxScope.ReaderControls(
             openSearch = openSearch,
             openSettings = onOpenSettings,
             onNavigateToPage = navigateToPage,
-        ) { ModeRailButton(mode, onOpenTafsirPicker, selectMode, stopScroll, popups) }
+        ) { ModeRailButton(mode, onOpenTafsirPicker, actions.display, stopScroll, popups) }
     }
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)

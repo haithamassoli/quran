@@ -123,13 +123,17 @@ progress ring and Arabic percentage show determinate progress.
   float over the margins. Upright, «عمودية», memorization and tafsir show one page as before.
 - **Side rails (Android and iOS).** In a window at least 600 dp wide, or a short one such as a folding phone's cover
   screen or a phone on its side, the top bar and the bottom toolbar become two floating rails that slide in from the
-  left and right edges, their lower ends at about three quarters of the height (centred in a phone on its side).
-  Right rail, top to bottom: «الإعدادات», «البحث», the mode (its icon; the same menu; in tajweed the palette and in
-  tafsir «اختيار التفاسير» follow it), and «الفهرس», filled. Left rail: the page number, a vertical page slider with
-  page 1 at the top (preview card beside the rail, a tick at each surah), then «التمرير التلقائي», «تتبّع التلاوة»,
-  «العرض» and «استماع», filled. An upright cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
-  rounded corners, and keeps the status bar hidden while they show: settings, search, mode, display and auto scroll
-  above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع التلاوة» keeps one row at the foot,
+  left and right edges, each side in small groups apart, the lower ones ending at about three quarters of the
+  height (at the foot of a phone on its side). Right side: «البحث» over «الإعدادات» on their own in the top corner;
+  below, «القراءة والعرض» (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette
+  and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a vertical page slider with
+  page 1 at the top and a round thumb (preview card beside the rail, a tick at each surah); below, «التمرير
+  التلقائي», «تتبّع التلاوة» and «استماع», filled. «القراءة والعرض» opens one sheet of the same name: «الوضع», the six
+  modes with the current one ticked (choosing one closes the sheet), and «العرض», the rows of the display sheet; on a
+  phone on its side the modes stand on the right and the display on the left, each scrolling on its own. An upright
+  cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
+  rounded corners, and keeps the status bar hidden while they show: search, settings, «القراءة والعرض», auto
+  scroll and «تتبّع التلاوة» above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع التلاوة» keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
@@ -669,10 +673,12 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   toolbar at the foot: from the right the slider «الانتقال إلى صفحة» (it fills from page 1 at its right end; a card
   shows the surah names and «الصفحة ٥٠ · الجزء ٣» while dragging), the page number, «التمرير التلقائي», «العرض» and
   «استماع» filled at the left end, with «تتبّع التلاوة» after «التمرير التلقائي» (the tafsir mode leaves both out). A window at
-  least 600 px wide, or a phone on its side, has two floating rails instead. Right rail, top to bottom: «الإعدادات»,
-  «البحث», the mode (in tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left
-  rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «تتبّع التلاوة», «العرض» and «استماع»,
-  filled. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
+  least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
+  side: «البحث» over «الإعدادات» in the top corner; below, «القراءة والعرض» (the mode's icon over a chevron; in
+  tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a
+  vertical page slider with page 1 at the top; below, «التمرير التلقائي», «تتبّع التلاوة» and «استماع», filled.
+  «القراءة والعرض» opens one sheet: «الوضع», the six modes (choosing one closes it), over «العرض», side by side on a
+  phone on its side. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
   move it. On touch screens they hide by themselves; tap the page to toggle them.

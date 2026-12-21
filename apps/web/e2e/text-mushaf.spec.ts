@@ -77,8 +77,8 @@ const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.ge
 
 async function openText(page: Page) {
   await page.goto("/#page-1");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "المصحف النصي" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
   await expect(page.getByText("سورة نموذج")).toBeVisible();
 }
 
@@ -139,8 +139,8 @@ test("a wide window shows the page beside the text, and the page points at its a
 test("the tafsir picker leaves the Quran text alone to the text mushaf", async ({ page }) => {
   await reader(page);
   await page.goto("/#page-1");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
   await button(page, "اختيار التفاسير").click();
   await expect(page.getByRole("checkbox", { name: "كتاب" })).toBeChecked();
@@ -158,10 +158,10 @@ test("a tafsir mode left on the Quran text alone opens as the text mushaf", asyn
   });
   await page.goto("/#page-1");
   await expect(page.getByText("سورة نموذج")).toBeVisible();
-  await expect(button(page, "المصحف النصي")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: المصحف النصي")).toBeVisible();
   expect(await stored(page, "reader-mode")).toBe("text");
   // The books chosen behind it stay chosen.
-  await button(page, "المصحف النصي").click();
-  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await button(page, "القراءة والعرض: المصحف النصي").click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   await expect(page.getByText("تفسير تجريبي")).toBeVisible();
 });
