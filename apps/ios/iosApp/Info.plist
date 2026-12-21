@@ -52,7 +52,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>يحسب التطبيق مواقيت الصلاة لموقعك التقريبي حين تختار «موقع الجهاز». لا يُرسَل موقعك إلى أي جهة.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>يستخدم التسميع الميكروفون لمتابعة تلاوتك وتنبيهك إلى أخطاء الحفظ. يُعالَج الصوت على جهازك فقط.</string>
+	<string>يستخدم التطبيق الميكروفون لمتابعة تلاوتك: في التسميع لتنبيهك إلى أخطاء الحفظ، وفي القراءة لتظليل الكلمة التي تتلوها. يُعالَج الصوت على جهازك فقط.</string>
 	<key>ReminderAppGroup</key>
 	<string>group.$(BUNDLE_ID)</string>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>

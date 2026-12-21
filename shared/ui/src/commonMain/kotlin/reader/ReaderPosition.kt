@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
 import kotlinx.coroutines.flow.filterNotNull
 import kotlin.math.abs
 
@@ -24,12 +25,15 @@ import kotlin.math.abs
  *
  * @param spread the pager turns pairs of facing pages, an odd page with the even page on its left, as in print.
  *   [currentPage] stays one exact page, so the slider, the history and the last page mean the same in every layout.
+ * @param textPages the pages are lists of text (the text mushaf, the tafsir mode): the automatic scroll moves the
+ *   list of the page on screen ([textPage]) and turns to the next page at its end.
  */
 internal class ReaderPosition(
     initial: ReadingAnchor,
     vertical: Boolean,
     pace: MutableIntState = mutableIntStateOf(AutoScroll.NORMAL),
     val spread: Boolean = false,
+    textPages: Boolean = false,
 ) {
     private val step = if (spread) 2 else 1
     val pager = PagerState(currentPage = initial.page / step) { Mushaf.PAGE_COUNT / step }
@@ -37,7 +41,13 @@ internal class ReaderPosition(
     /** The page last asked for, while its pair is open. After a turn it is the first page of the new pair. */
     private var exact by mutableIntStateOf(initial.page)
     val list = if (vertical) LazyListState(initial.first, initial.offset) else null
-    val autoScroll = list?.let { AutoScroll(it, pace) }
+    val textPage = CurrentTextPage()
+    val autoScroll =
+        when {
+            list != null -> AutoScroll(list, pace)
+            textPages -> AutoScroll(TextPagesScroll(textPage), pace)
+            else -> null
+        }
     var settledPage by mutableIntStateOf(initial.page)
 
     val currentPage by derivedStateOf {
@@ -126,7 +136,7 @@ internal fun rememberReaderPosition(
     val shape = LocalWindowShape.current
     val facing = fitsSpread(shape) || (compactSpread && fitsCompactSpread(shape))
     val spread = facing && !vertical && !textPages && !practicing
-    val position = remember(vertical, spread) { ReaderPosition(anchor, vertical, pace, spread) }
+    val position = remember(vertical, spread, textPages) { ReaderPosition(anchor, vertical, pace, spread, textPages) }
     LaunchedEffect(position, onSettle) {
         snapshotFlow {
             if (position.moving) return@snapshotFlow null

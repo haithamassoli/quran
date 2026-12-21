@@ -59,4 +59,11 @@
     <string name="recite_retry">تسميع جديد</string>
     <string name="recite_done">تم</string>
     <string name="recite_cancel">إلغاء</string>
+    <!-- Following the voice in the reading, tajweed and text mushaf modes: the same model, no notes and no review. -->
+    <string name="follow_voice">تتبّع التلاوة</string>
+    <string name="follow_voice_end">إنهاء تتبّع التلاوة</string>
+    <string name="follow_voice_intro">اقرأ بصوت مسموع من أي موضع، وسنظلّل الكلمة التي تتلوها وننتقل معك بين الصفحات. إذا تشابهت الآيات، واصل القراءة حتى يتّضح الموضع.</string>
+    <string name="follow_voice_start">بدء التتبّع</string>
+    <string name="follow_voice_preparing">جارٍ تجهيز التتبّع…</string>
+    <string name="follow_voice_retry">حاول مجددًا</string>
 </resources>

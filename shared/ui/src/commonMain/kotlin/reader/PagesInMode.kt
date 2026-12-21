@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
@@ -22,7 +23,13 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.dsl.viewModel
 
-/** The pages in the chosen mode. They collect what only they draw, so a new bookmark leaves the bars alone. */
+/**
+ * The pages in the chosen mode. They collect what only they draw, so a new bookmark leaves the bars alone.
+ *
+ * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
+ * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
+ *   does, rather than cover the lines being read.
+ */
 @Composable
 internal fun PagesInMode(
     position: ReaderPosition,
@@ -30,6 +37,8 @@ internal fun PagesInMode(
     practice: Memorization?,
     longPressed: PageSelection?,
     recited: PageSelection?,
+    followed: WordRef?,
+    moving: Boolean,
     onOpenTafsirPicker: () -> Unit,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
@@ -81,6 +90,7 @@ internal fun PagesInMode(
             // Only on the page alone, in the reading and tajweed modes: beside the tafsir or the text mushaf a tap on
             // the page stays a tap on the page, and the memorization has its own taps ([Memorization]).
             onTapMarker = tapMarker.takeIf { !textPages && practice == null },
+            followed = followed,
         )
     }
     if (textPages) {
@@ -93,6 +103,8 @@ internal fun PagesInMode(
             onLongPressAyah = { page, ayah -> longPress(PageSelection(page, PageHit.Ayah(ayah))) },
             onLongPressPage = pageLongPress,
             onOpenPicker = onOpenTafsirPicker,
+            followed = followed.takeIf { mode == ReaderMode.TEXT },
+            tipWaits = moving,
             page = mushaf,
         )
     } else {

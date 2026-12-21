@@ -363,7 +363,7 @@ class RecitationTest {
     private fun exercise(words: List<WordRef>) = Memorization(1, words, MemorizationPreferences(), save = {})
 }
 
-private class FakeReciter : Reciter {
+internal class FakeReciter : Reciter {
     lateinit var emit: (RecitationEvent) -> Unit
     var passage: Passage? = null
     var pronunciation: Boolean? = null

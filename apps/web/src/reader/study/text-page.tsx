@@ -4,6 +4,7 @@ import { type CSSProperties, type MouseEvent, type ReactNode, useRef, useState }
 import { useWindowShape } from "../chrome";
 import { Mushaf } from "../mushaf";
 import type { Ayah, Catalog, ReaderPage } from "../types";
+import type { VoiceMark } from "../voice-position";
 import { PinchTip, usePinchTip } from "./pinch-tip";
 import { useTextZoom } from "./use-text-zoom";
 import "./text-pages.css";
@@ -15,6 +16,8 @@ export interface TextPageProps {
   selected?: number;
   /** The ayah being recited, `surah * 1000 + ayah`. */
   playing?: number;
+  voice?: VoiceMark;
+  hideTip?: boolean;
   /** The text size, a factor of the default (0.8 to 2.5). */
   scale: number;
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
@@ -42,6 +45,8 @@ export function TextPage({
   catalog,
   selected,
   playing,
+  voice,
+  hideTip,
   scale,
   onScale,
   onAyah,
@@ -51,7 +56,7 @@ export function TextPage({
   const t = useTranslations("TextMushaf");
   const panes = useWindowShape().spread;
   const content = useRef<HTMLDivElement>(null);
-  const tip = usePinchTip(mode, Boolean(onScale), scale);
+  const tip = usePinchTip(mode, Boolean(onScale) && !hideTip, scale);
   const { stepBy } = useTextZoom({
     content,
     scale,
@@ -116,6 +121,7 @@ export function TextPage({
           catalog={catalog}
           selected={shown}
           playing={playing}
+          voice={voice}
           highlight={highlight}
           onAyah={onAyah}
         />

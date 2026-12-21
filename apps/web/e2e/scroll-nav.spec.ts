@@ -166,3 +166,85 @@ test("a favorite shows a star in its medallion and a note wins over it", async (
   await expect(medallion.locator("svg.lucide-star")).toHaveCount(0);
   await expect(medallion.locator("svg")).toHaveCount(1);
 });
+
+for (const width of [390, 1280]) {
+  test(`text auto-scroll follows the text height and stops on the final page at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addInitScript(() => {
+      localStorage.setItem("reader-mode", "text");
+      localStorage.setItem("reader-tip-text", "1");
+      localStorage.setItem("reader-autoSpeed", "3");
+    });
+    await page.clock.install();
+    await reader(page);
+    await page.goto("/#page-602");
+    const article = page.locator(".text-mushaf");
+    await expect(article).toHaveAttribute("data-page", "602");
+    const scroller = page.locator(width === 390 ? ".reader-text" : ".text-pane");
+    const top = () => scroller.evaluate((el) => el.scrollTop);
+    await button(page, "التمرير التلقائي").click();
+    await expect(button(page, "أسرع")).toBeDisabled();
+    if (width === 1280) {
+      const pane = await scroller.boundingBox();
+      const bar = await page.locator(".reader-session").boundingBox();
+      expect(pane && bar && pane.y + pane.height <= bar.y).toBe(true);
+    }
+    // This short page fits in a window. Its last line still gets time to be read.
+    const start = await top();
+    const height = await article.evaluate((el) => el.scrollHeight);
+    await page.clock.runFor(5000);
+    expect(Math.abs((await top()) - start - height / 4)).toBeLessThan(3);
+    await page.keyboard.press("PageDown");
+    await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
+    await page.clock.runFor(21000);
+    await expect(article).toHaveAttribute("data-page", "602");
+    await button(page, "متابعة التمرير التلقائي").click();
+    await page.clock.runFor(16000);
+    await expect(article).toHaveAttribute("data-page", "603");
+    await expect(button(page, "إيقاف التمرير التلقائي")).toBeVisible();
+    await page.clock.runFor(21000);
+    await expect(article).toHaveAttribute("data-page", "604");
+    await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(button(page, "التمرير التلقائي")).toBeVisible();
+  });
+}
+
+test("voice follow requests the mic only on start, retries and ends when hidden", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() => {
+    let requests = 0;
+    navigator.mediaDevices.getUserMedia = () => {
+      sessionStorage.setItem("requests", String(++requests));
+      return requests === 1
+        ? Promise.reject(new DOMException("Denied", "NotAllowedError"))
+        : new Promise(() => {});
+    };
+  });
+  await page.goto("/#page-1");
+  const requests = () => page.evaluate(() => sessionStorage.getItem("requests"));
+  const entry = button(page, "تتبّع التلاوة");
+  const end = button(page, "إنهاء تتبّع التلاوة");
+  await entry.click();
+  await expect(page.getByRole("dialog", { name: "تتبّع التلاوة" })).toBeVisible();
+  expect(await requests()).toBeNull();
+  await button(page, "بدء التتبّع").click();
+  await expect(page.getByText(/اسمح للموقع باستخدام الميكروفون/)).toBeVisible();
+  await button(page, "إعادة المحاولة").click();
+  await expect.poll(requests).toBe("2");
+  await end.click();
+  await entry.click();
+  await expect.poll(requests).toBe("3");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Reflect.deleteProperty(document, "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(end).toHaveCount(0);
+  await expect(entry).toBeVisible();
+});

@@ -3,7 +3,14 @@
 import { Pointer } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { formatNumber } from "@/lib/format";
 import {
   BottomToolbar,
@@ -61,6 +68,7 @@ import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useTip } from "./tip";
 import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
+import { useVoiceFollow } from "./voice-follow";
 import "./reader.css";
 
 const Listening = dynamic(loadListening);
@@ -188,6 +196,7 @@ type Overlay =
   | "search"
   | "settings"
   | "picker"
+  | "voice"
   | "tour"
   | "display"
   | "tajweed-key"
@@ -271,14 +280,33 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [jumps, setJumps] = useState(0);
   const touch = useRef({ x: 0, y: 0 });
   const visible = !paged || bars;
-  const playing = docked && recitation ? recitation.surah * 1000 + recitation.ayah : undefined;
+  const voice = useVoiceFollow({
+    catalog,
+    page,
+    facing: spread ? (page.page === first ? first + 1 : first) : undefined,
+    onStart: () => {
+      request.current++;
+      player?.pause();
+      setAuto(null);
+      select(undefined);
+    },
+    onTurn: (n, signal) => void openPage(n, undefined, "follow", signal),
+    intro: overlay === "voice",
+    openIntro: () => open("voice"),
+    close: () => close(),
+  });
+  const playing = voice.bar
+    ? undefined
+    : docked && recitation
+      ? recitation.surah * 1000 + recitation.ayah
+      : undefined;
   // The page turns with the recited ayah in the mushaf; the tafsir and the text mushaf only mark it.
   const following = useFollowRecitation({
     recitation,
     docked,
     page: page.page,
     shown: (n) => firstPage(n) === first,
-    follow: paged,
+    follow: paged && !voice.bar && !auto,
     view: `${mode}:${step}`,
     // The voice turns the page behind whatever is open: a note being written keeps its draft.
     goTo: (n) => turn(n),
@@ -301,6 +329,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // The system's media controls belong to a recitation under way, docked or on the listening screen: once it ends
   // they let go, and cannot start the hidden player again.
   const engaged = docked || mode === "listening";
+  // A headset can resume the paused dock even while another session occupies the foot.
+  const stopFollowing = useEffectEvent(() => {
+    voice.end();
+    if (auto) endAuto();
+  });
+  const phase = recitation?.phase;
+  useEffect(() => {
+    if (phase === "playing" || phase === "loading") {
+      stopFollowing();
+    }
+  }, [phase]);
   useEffect(() => (engaged ? player?.connect() : undefined), [player, engaged]);
   // The system's media controls show the surah's artwork for a recitation docked in the mushaf too.
   useEffect(() => {
@@ -365,6 +404,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   function listen(ayah = page.ayahs[0]) {
     close();
     if (!ayah) return;
+    voice.end();
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
     if (auto) endAuto();
@@ -381,6 +421,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       player?.end();
       dock(false);
     }
+    if (isSession(value) || value === "tafsir") voice.end();
     change(value);
     setAuto(null);
     enter(value === "practice" ? page.page : undefined);
@@ -411,17 +452,31 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     n: number,
     key: number | undefined,
     how: "jump" | "follow" | "scroll",
+    signal?: AbortSignal,
   ): Promise<boolean> {
     if (n < 1 || n > 604) return Promise.resolve(true);
     const target: Parameters<GoTo> = [n, key];
+    const before = pending.current;
     pending.current = target;
+    // A turn abandoned while its page loads (the scroll or the voice ended) hands the keys back the page they were
+    // on, or the next arrow would skip the page that never came. The voice also aborts a turn that already arrived,
+    // at its next word: that page stays.
+    let loading = true;
+    signal?.addEventListener(
+      "abort",
+      () => {
+        if (loading && pending.current === target) pending.current = before;
+      },
+      { once: true },
+    );
     jumping.current = how === "jump";
     if (how !== "follow") setError(undefined);
     // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
     if (how === "jump") close();
     return loadPage(n).then(
       (next) => {
-        if (pending.current !== target) return true;
+        loading = false;
+        if (signal?.aborted || pending.current !== target) return true;
         jumping.current = false;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
         if (location.hash !== hash) window.history.replaceState(ownAddress(), "", `/${hash}`);
@@ -435,8 +490,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         return true;
       },
       () => {
+        loading = false;
         // A later request replaced this one: its own outcome is what counts.
-        if (pending.current !== target) return true;
+        if (signal?.aborted || pending.current !== target) return true;
         jumping.current = false;
         if (how === "jump") setError(target);
         return false;
@@ -491,6 +547,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         return;
       if (e.key === "Escape") {
         if (auto) endAuto();
+        else if (voice.bar) voice.end();
         else if (mode === "listening") leaveListening();
         else if (mode === "practice") choose("reading");
         else show(true);
@@ -543,7 +600,12 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
    */
   const studyTip = useTip(
     "reader-tip-study",
-    (mode === "reading" || mode === "tajweed") && !overlay && !modeMenu && !error && !auto,
+    (mode === "reading" || mode === "tajweed") &&
+      !overlay &&
+      !modeMenu &&
+      !error &&
+      !auto &&
+      !voice.bar,
   );
   const coarse = useCoarsePointer();
   const nav = { catalog, page, library, goTo, openTafsir, onClose: close };
@@ -562,6 +624,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     topics: prefs.topics,
     selected,
     playing,
+    voice: voice.mark,
     tajweed: mode === "tajweed",
     highlight: library.highlight,
     onAyah: (ayah: Ayah, source: ReaderPage) => {
@@ -591,18 +654,21 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     settings: () => open("settings"),
     display: () => open("display"),
     listen: () => listen(),
-    scroll: paged
-      ? () => {
-          // The automatic scroll pauses the recitation, and one asked for while the player still loads never
-          // starts (native ReaderPanels): of the two, the later action wins.
-          request.current++;
-          player?.pause();
-          setAuto({ paused: false });
-          show(false);
-        }
-      : undefined,
+    voice: (paged || mode === "text") && !voice.bar ? voice.entry : undefined,
+    scroll:
+      (paged || mode === "text") && !auto
+        ? () => {
+            // The automatic scroll pauses the recitation, and one asked for while the player still loads never
+            // starts (native ReaderPanels): of the two, the later action wins.
+            request.current++;
+            player?.pause();
+            voice.end();
+            setAuto({ paused: false });
+            show(false);
+          }
+        : undefined,
     zoom: zoomable ? { zoomed: isZoomed, toggle: () => zoom(!isZoomed) } : undefined,
-    running: docked || auto !== null,
+    running: docked || auto !== null || !!voice.bar,
   };
   const modeButton = (rail: boolean) => (
     <ModeButton
@@ -616,6 +682,21 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     />
   );
   const speed = prefs.autoSpeed;
+  const scrolling = auto
+    ? {
+        speed,
+        paused: auto.paused,
+        pause: () => setAuto((current) => current && { paused: true }),
+        next:
+          mode === "text" && page.page < 604
+            ? (signal: AbortSignal) => {
+                void openPage(page.page + 1, undefined, "follow", signal).then((loaded) => {
+                  if (!loaded && !signal.aborted) setAuto({ paused: true });
+                });
+              }
+            : undefined,
+      }
+    : undefined;
   const session = auto ? (
     <AutoScrollBar
       speed={speed}
@@ -626,6 +707,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onResume={() => setAuto({ paused: false })}
       onEnd={endAuto}
     />
+  ) : voice.bar ? (
+    voice.bar
   ) : docked && player ? (
     <RecitationDock
       player={player}
@@ -645,7 +728,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     <div
       className={`reader ${prefs.black ? "black-paper" : ""}`}
       data-rails={shape.rails && mode !== "practice" ? "" : undefined}
-      data-docked={docked && !auto ? "" : undefined}
+      data-docked={docked && !auto && !voice.bar ? "" : undefined}
+      data-voice={voice.bar ? "" : undefined}
     >
       <h1 className="sr-only">
         {t("title")} · {t("page", { page: formatNumber(page.page) })}
@@ -740,6 +824,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               catalog={catalog}
               selected={selected}
               playing={playing}
+              auto={scrolling}
+              voice={voice.mark}
+              hideTip={!!voice.bar || !!auto}
               scale={prefs.textScale}
               onScale={(next) => setValue("textScale", next)}
               highlight={library.highlight}
@@ -757,13 +844,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
                 />
               )}
               {vertical ? (
-                <Continuous
-                  {...mushaf}
-                  onScrollTo={scrolledTo}
-                  jump={jumps}
-                  auto={auto ? { speed, paused: auto.paused } : undefined}
-                  onAutoPause={() => setAuto({ paused: true })}
-                />
+                <Continuous {...mushaf} onScrollTo={scrolledTo} jump={jumps} auto={scrolling} />
               ) : isZoomed ? (
                 <Mushaf key={page.page} {...mushaf} />
               ) : (
@@ -787,6 +868,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           )}
         </div>
       )}
+      {voice.dialog}
       {overlay === "tour" && (
         <Tour
           preferences={preferences}

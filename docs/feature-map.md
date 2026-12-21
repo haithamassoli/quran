@@ -69,8 +69,8 @@ progress ring and Arabic percentage show determinate progress.
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
 - **Study tip (Android and iOS).** Once, over the mushaf page of the reading or tajweed mode, a card «تلميح» with a
   still hand icon settles under the top bar (into its place while the bars are hidden): «اضغط مطوّلًا على كلمة
-  لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet or the
-  auto-scroll is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
+  لدراستها، والمس رقم الآية لخياراتها.» and ✕ «إغلاق التلميح». It waits while the search, the drawer, a sheet, the
+  auto-scroll or «تتبّع التلاوة» is over the page, and never shows in memorization, the text mushaf or the tafsir mode. It leaves for
   good when closed, or once a long press or a tap on a number opens the word study or the ayah sheet from the page.
 - **Reader navigation.** Widgets and reminders open «الصلاة والأذكار». The fastest way to a page: tap the page, tap «البحث», type the
   page number, press the keyboard's search key. The reader saves the page half a second after it settles, so the
@@ -125,10 +125,10 @@ progress ring and Arabic percentage show determinate progress.
   left and right edges, their lower ends at about three quarters of the height (centred in a phone on its side).
   Right rail, top to bottom: «الإعدادات», «البحث», the mode (its icon; the same menu; in tajweed the palette and in
   tafsir «اختيار التفاسير» follow it), and «الفهرس», filled. Left rail: the page number, a vertical page slider with
-  page 1 at the top (preview card beside the rail, a tick at each surah), then «التمرير التلقائي», «العرض» and
-  «استماع», filled. An upright cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
+  page 1 at the top (preview card beside the rail, a tick at each surah), then «التمرير التلقائي», «تتبّع التلاوة»,
+  «العرض» and «استماع», filled. An upright cover screen (iPhone Duo, 466 × 678) stacks both at the right edge, away from the
   rounded corners, and keeps the status bar hidden while they show: settings, search, mode, display and auto scroll
-  above; page, slider, index and listen below. A running recitation or automatic scroll keeps one row at the foot,
+  above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع التلاوة» keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
@@ -144,13 +144,28 @@ progress ring and Arabic percentage show determinate progress.
 - **Tabletop (Android and iOS).** A folding phone half-open on a horizontal fold (iPhone Duo held sideways and bent
   like a laptop) shows the page above the fold and the toolbar centred below it, with «الإعدادات», «البحث», the
   mode and «الفهرس» in a row above the slider row.
-- **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar (the left rail in a wide window) starts it from either direction in reading and
-  tajweed: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
+- **Automatic scroll (Android and iOS).** «التمرير التلقائي» in the bottom bar (the left rail in a wide window) starts it from either direction in reading,
+  tajweed and the text mushaf: a horizontal page turns vertical at the same page, the bars hide and one row of controls stays at the
   foot of the page. «أبطأ» and «أسرع» change the pace from ٠٫٥× to ٣× (١× is one page per minute), which the next
   session keeps. Pause with «إيقاف التمرير التلقائي» or drag the page. Tap the page to show or hide the bars above
   the controls. ✕ «إنهاء التمرير التلقائي», Back or another mode ends it, and a horizontal reader returns to
   horizontal turns on the page reached. Opening search, the index, a sheet or another screen pauses it, as does
-  reaching the bottom of page 604. It never starts or resumes on its own.
+  reaching the bottom of page 604. It never starts or resumes on its own. In the text mushaf the text of the page
+  scrolls, one page's text a minute at ١× whatever its size, and once its last lines had their time the next page
+  opens at its top and goes on; a drag on the text or a swipe to another page pauses it. The tafsir mode does not
+  offer it.
+- **Following the voice (Android and iOS).** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي» in the bottom
+  bar and the left rail) in reading, tajweed and the text mushaf. The first time, a dialog «تتبّع التلاوة» explains it
+  with «بدء التتبّع» and «إلغاء» (the same note as memorization's: the voice stays on the device), then the system
+  asks for the microphone. The bars hide and one row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the state
+  («تنزيل ملفات التسميع ٧٠٪» the first time, «جارٍ تجهيز التتبّع…», «أستمع إليك… ابدأ القراءة», then «البقرة · الآية ٤»)
+  and the microphone. Read aloud from anywhere: the memorization's model finds the place in the whole Quran, the
+  ayah is highlighted as a recited ayah, its current word is tinted darker, and the page turns (or, two pages away
+  or more, jumps) to follow the reader; in the text mushaf the word is tinted in the ayah's text and its line is
+  scrolled into view. While similar passages are told apart the last word stays and the page waits. A finger on the
+  page is never fought: the next word turns again. ✕, Back, another session (listening, automatic scroll), the tafsir
+  mode, memorization or leaving the app ends it. Nothing is recorded or kept. On an emulator the voice reaches the
+  model only if the host's microphone is passed through.
 - **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
   the surah «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah;
   the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
@@ -379,9 +394,9 @@ progress ring and Arabic percentage show determinate progress.
   initial download may still finish caching. Permission and loading errors offer another attempt.
 - **Bottom bar (Android and iOS).** A toolbar floating above the foot of the screen, rounded at both ends, with the
   page showing around it. From the right: the slider «الانتقال إلى صفحة», which fills from page 1 at its right end
-  and says «الصفحة ٢٩٣» to a screen reader, the page number, then «التمرير التلقائي» and «العرض» as small icons, and
-  «استماع» filled at the left end until something plays. A long press names an icon. In the tafsir mode «التمرير
-  التلقائي» is left out. A tap beside the toolbar reaches the page and toggles the bars.
+  and says «الصفحة ٢٩٣» to a screen reader, the page number, then «التمرير التلقائي», «تتبّع التلاوة» and «العرض» as small
+  icons, and «استماع» filled at the left end until something plays. A long press names an icon. In the tafsir mode
+  «التمرير التلقائي» and «تتبّع التلاوة» are left out. A tap beside the toolbar reaches the page and toggles the bars.
   While dragging, a card shows the surah names over «الصفحة ٥٠ · الجزء ٣», and lifting the finger opens that page.
 - **Display sheet (Android and iOS).** «العرض» in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the black background, «التفصيل الموضوعي» and «إبقاء الشاشة مضاءة», applied
@@ -457,7 +472,8 @@ progress ring and Arabic percentage show determinate progress.
   الجهاز.» with «تحميل».
 - **Text mushaf (Android and iOS).** Choose «المصحف النصي» in the mode menu. The tafsir mode's pager with the ayahs
   alone in the Hafs font, larger, each ending in its medallion, under «سورة …» where a surah starts. The bars stay;
-  automatic scroll is not offered and the recitation highlights its ayah without turning pages, as in tafsir mode.
+  automatic scroll and «تتبّع التلاوة» work here as in reading (see above), and a recitation from «استماع» highlights
+  its ayah without turning pages, as in tafsir mode.
   Spread two fingers to make the text larger, pinch them to make it smaller: the text is drawn larger or smaller at
   once and wraps again at each step (a light tick on Android), the line under the fingers stays there, and the size
   is kept for the next launch. Two fingers never turn the page or scroll. A screen reader finds «تكبير النص» and
@@ -629,10 +645,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
   toolbar at the foot: from the right the slider «الانتقال إلى صفحة» (it fills from page 1 at its right end; a card
   shows the surah names and «الصفحة ٥٠ · الجزء ٣» while dragging), the page number, «التمرير التلقائي», «العرض» and
-  «استماع» filled at the left end (the tafsir mode and the text mushaf leave out «التمرير التلقائي»). A window at
+  «استماع» filled at the left end, with «تتبّع التلاوة» after «التمرير التلقائي» (the tafsir mode leaves both out). A window at
   least 600 px wide, or a phone on its side, has two floating rails instead. Right rail, top to bottom: «الإعدادات»,
   «البحث», the mode (in tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left
-  rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «العرض» and «استماع»,
+  rail: the page number, a vertical page slider with page 1 at the top, «التمرير التلقائي», «تتبّع التلاوة», «العرض» and «استماع»,
   filled. Hovering an icon, or reaching it with Tab, names it in a small tooltip beside it, towards the page; a tap
   only presses it. With a mouse, round «الصفحة السابقة» and «الصفحة التالية» stand beside the
   rails; a compact window has none, and keeps the slider and the arrow keys. The bars float over the page and never
@@ -683,7 +699,16 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   halves; ١× is one page a minute, kept for the next visit), «أسرع», and «إيقاف التمرير التلقائي» / «متابعة التمرير
   التلقائي». The wheel, a drag, the scrollbar, a scrolling key, another tab, any sheet and the foot of page 604 pause
   it; it never starts or resumes by itself. ✕ or Escape ends it on the page reached, in the reader's own direction.
-  Starting it pauses a recitation, and starting a recitation ends it.
+  Starting it pauses a recitation, and starting a recitation ends it. The text mushaf offers it too: its text scrolls
+  one page's text a minute at ١×, whatever its size, and continues at the top of the next page; the final page stops
+  at its end.
+- **Following the voice.** «تتبّع التلاوة» (a microphone, after «التمرير التلقائي») in reading, tajweed and the text
+  mushaf. The first time a sheet «تتبّع التلاوة» explains it with «بدء التتبّع» and «إلغاء»; the browser asks for the
+  microphone only on start. One row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the microphone's level and the state
+  («تنزيل ملفات التسميع ٣٥٪», «واصل القراءة لتحديد الموضع…» while similar places fit, then «البقرة · الآية ٤»). The
+  recited ayah is highlighted and its current word tinted darker, and the page turns or scrolls with the reader;
+  where several places fit, a single match on screen may show meanwhile, and the page waits. ✕, Escape, another
+  session, the tafsir mode or leaving the tab ends it. No recording or result is kept.
 - **Tajweed.** «المصحف المجوّد» draws each page's lines with that page's QCF 4 colour font on the same word boxes,
   so word and ayah taps, marks, the selected and the recited ayah work as on the plain page, in one page, two pages
   and «عمودية». The first visit of a page downloads its font, checks its SHA-256 against the native index (a changed

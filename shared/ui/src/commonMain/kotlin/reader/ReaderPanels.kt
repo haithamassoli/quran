@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.settings.OpenSessions
@@ -19,13 +21,14 @@ import kotlinx.coroutines.launch
 
 /**
  * What the bottom bar opens. [scroll] is null where the page cannot scroll by itself: the tafsir mode, whose pages
- * are lists of their own.
+ * hold the tafsirs. [follow] is null there too: the tafsir mode is read at the reader's own pace.
  */
 internal class ReaderActions(
     val index: () -> Unit,
     val listen: () -> Unit,
     val scroll: (() -> Unit)?,
     val display: () -> Unit,
+    val follow: (() -> Unit)? = null,
 )
 
 /** What is open over the page or runs on it. Saved: a rotation or a visit to another screen brings it back. */
@@ -68,43 +71,94 @@ internal fun rememberReaderPanels(practicing: Boolean = false): ReaderPanels {
     return remember { ReaderPanels(searching, practicing, display, scrolling) }
 }
 
-/** What moves the page by itself, one at a time: the automatic scroll or the recitation. */
+/**
+ * What moves the page by itself, one at a time: the automatic scroll, the recitation or the reader's own voice
+ * ([VoiceFollow]). Starting one ends or pauses the others; the voice pauses a recitation, which the microphone would
+ * hear.
+ */
 @Stable
 internal class ReaderSessions(
     private val scroll: ScrollSession,
     private val listening: ReaderListening,
+    private val voice: VoiceFollow,
 ) {
     /** Controls stay at the foot of the page, which must not run under them. */
-    val docked get() = scroll.active || listening.ayah != null
+    val docked get() = scroll.active || listening.ayah != null || voice.running
+
+    /** The page moves by itself: the tips wait rather than cover the lines being read. */
+    val moving get() = scroll.active || voice.running
+
+    /** The recited ayah: the voice's while it is followed, not the paused recitation's. */
+    val recited get() = if (voice.running) voice.selection else listening.selection
 
     fun controls(
         autoScroll: AutoScroll?,
         navigateToPage: (Int) -> Unit,
         openListening: () -> Unit,
     ): (@Composable () -> Unit)? =
-        scroll.controls(autoScroll)
+        voiceControls()
+            ?: scroll.controls(autoScroll)
             ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
+
+    private fun voiceControls(): (@Composable () -> Unit)? = if (voice.running) ({ VoiceFollowBar(voice) }) else null
 
     fun listen(from: AyahKey) {
         scroll.end()
+        voice.end()
         listening.listen(from)
     }
 
     fun openListeningMode(open: () -> Unit) {
         scroll.end()
+        voice.end()
         open()
     }
 
     fun beginScroll() {
         listening.pause()
+        voice.end()
         scroll.begin()
+    }
+
+    /**
+     * A paused recitation keeps its place and its bar for when the voice ends. Nothing is stopped while the
+     * explanation shows: «إلغاء» leaves the scroll and the recitation as they were. [onStart] runs with them.
+     */
+    fun follow(onStart: () -> Unit) {
+        voice.request {
+            scroll.end()
+            listening.pause()
+            onStart()
+        }
     }
 
     /** The memorization tools take the place of the controls, so nothing may keep running behind them. */
     fun endAll() {
         scroll.end()
+        voice.end()
         listening.close()
     }
+
+    /** The paused recitation plays again without [listen]: whatever else moves the page gives way to it. */
+    fun yieldToRecitation() {
+        scroll.end()
+        voice.end()
+    }
+}
+
+/**
+ * A headset, the lock screen or the notification can resume the paused recitation behind the reader's back. The
+ * scroll would hide its controls and run under it, and the microphone would hear the reciter and turn the pages too.
+ */
+@Composable
+internal fun rememberReaderSessions(
+    scroll: ScrollSession,
+    listening: ReaderListening,
+    voice: VoiceFollow,
+): ReaderSessions {
+    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice) }
+    LaunchedEffect(sessions) { snapshotFlow { listening.playing }.collect { if (it) sessions.yieldToRecitation() } }
+    return sessions
 }
 
 /**

@@ -45,17 +45,53 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * What an [AutoScroll] moves: the list on screen, and what follows its end. The mushaf's vertical list ([MushafList])
+ * is one list of all the pages; the text mushaf ([TextPagesScroll]) has a list for each page, in a pager.
+ */
+internal interface ScrollSurface {
+    /** The list that scrolls now; `null` until one is laid out. */
+    val list: LazyListState?
+
+    /** The height normal speed scrolls in a minute: one page; `null` while it cannot be told. */
+    fun pageHeight(list: LazyListState): Int?
+
+    /** At the end of [list], how much longer the last lines stay, as a distance at the same pace. */
+    fun dwell(list: LazyListState): Float = 0f
+
+    /** Whether there is more after [list]: another page to open. */
+    val hasNext: Boolean get() = false
+
+    /** Something else is moving the pages, a finger on the pager: the session pauses. */
+    val interrupted: Boolean get() = false
+
+    /** Opens what follows [list] at its top; false when nothing does or it could not be opened. */
+    suspend fun next(): Boolean = false
+}
+
+/** The mushaf in one column ([ReaderPosition.list]): an item is a page, and the end of page 604 is the end. */
+internal class MushafList(
+    override val list: LazyListState,
+) : ScrollSurface {
+    override fun pageHeight(list: LazyListState): Int? =
+        list.layoutInfo.visibleItemsInfo
+            .firstOrNull()
+            ?.size
+}
+
 /** At normal speed each full page takes a minute, independent of screen density, rotation and frame rate. */
 internal class AutoScroll(
-    private val list: LazyListState,
+    private val surface: ScrollSurface,
     /** Outlives the list, which goes with the vertical layout: the next session keeps the reader's pace. */
     private val pace: MutableIntState = mutableIntStateOf(NORMAL),
 ) {
+    constructor(list: LazyListState, pace: MutableIntState = mutableIntStateOf(NORMAL)) : this(MushafList(list), pace)
+
     var playing by mutableStateOf(false)
         private set
     val speed get() = pace.intValue
 
-    val canStart get() = list.canScrollForward
+    val canStart get() = surface.list?.canScrollForward == true || surface.hasNext
     val canSlow get() = speed > STEP
     val canSpeedUp get() = speed < MAX_SPEED
 
@@ -69,7 +105,7 @@ internal class AutoScroll(
 
     /** A list just created for this session knows how far it can scroll only once it is laid out. */
     suspend fun startWhenReady() {
-        snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 }
+        snapshotFlow { surface.list?.layoutInfo?.totalItemsCount ?: 0 }.first { it > 0 }
         start()
     }
 
@@ -87,25 +123,63 @@ internal class AutoScroll(
     suspend fun run() {
         try {
             var previous = withFrameNanos { it }
-            var pending = 0f
-            while (playing && list.canScrollForward) {
+            pending = 0f
+            waited = 0f
+            while (playing) {
                 val now = withFrameNanos { it }
-                val height =
-                    list.layoutInfo.visibleItemsInfo
-                        .firstOrNull()
-                        ?.size
-                if (list.isScrollInProgress || height == null) break
-                pending += distance(height, now - previous)
-                if (pending >= 1f) {
-                    val pixels = pending.toInt()
-                    list.scrollBy(pixels.toFloat())
-                    pending -= pixels
-                }
+                val list = surface.list
+                val step =
+                    list
+                        ?.takeUnless { it.isScrollInProgress || surface.interrupted }
+                        ?.let(surface::pageHeight)
+                        ?.let { distance(it, now - previous) }
                 previous = now
+                if (list == null || step == null || !advance(list, step)) break
             }
         } finally {
             stop()
         }
+    }
+
+    // Fractions of a pixel not scrolled yet, and how far the last screen of a page has been read.
+    private var pending = 0f
+    private var waited = 0f
+
+    /** One frame: scrolls on, or lets the last lines be read and opens the next page. `false` ends the scroll. */
+    private suspend fun advance(
+        list: LazyListState,
+        step: Float,
+    ): Boolean =
+        if (list.canScrollForward) {
+            scrollOn(list, step)
+            true
+        } else {
+            waitOrTurn(list, step)
+        }
+
+    private suspend fun scrollOn(
+        list: LazyListState,
+        step: Float,
+    ) {
+        waited = 0f
+        pending += step
+        if (pending >= 1f) {
+            val pixels = pending.toInt()
+            list.scrollBy(pixels.toFloat())
+            pending -= pixels
+        }
+    }
+
+    // The last lines have only just come into view: they keep it as long as the lines before them.
+    private suspend fun waitOrTurn(
+        list: LazyListState,
+        step: Float,
+    ): Boolean {
+        waited += step
+        if (waited < surface.dwell(list)) return true
+        waited = 0f
+        pending = 0f
+        return surface.next()
     }
 
     companion object {

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
@@ -58,6 +59,7 @@ import kotlin.math.abs
  * @param onTapMarker opens the actions of the ayah whose number was tapped; `null` where a tap on a number toggles
  *   the bars like any other ([MushafPageView]).
  * @param margin kept from the left and the right edge of each page ([cutoutSide] for a pager across the window).
+ * @param followed the word the reader is reciting ([VoiceFollow]), tinted on its page and kept in view there.
  */
 @Composable
 internal fun MushafPager(
@@ -78,6 +80,7 @@ internal fun MushafPager(
     modifier: Modifier = Modifier,
     margin: Dp = cutoutSide,
     onTapMarker: ((PageSelection) -> Unit)? = null,
+    followed: WordRef? = null,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // One measurer for all pages: the marker numbers (286 glyphs) and titles repeat from page to page.
@@ -114,6 +117,8 @@ internal fun MushafPager(
                         },
                     logger = logger,
                     facing = facing,
+                    followed = followed,
+                    revealFollowed = { position.shows(index) && !position.moving },
                 )
             }
         }
@@ -264,6 +269,8 @@ private fun PageContent(
     onTapMarker: ((AyahKey) -> Unit)?,
     logger: Logger,
     facing: FacingSide?,
+    followed: WordRef?,
+    revealFollowed: () -> Boolean,
 ) {
     // Both start from what is already loaded, so a page that comes back into composition (after the tafsir mode or
     // another screen) draws in its first frame instead of one blank frame later. Otherwise they start empty and
@@ -308,6 +315,8 @@ private fun PageContent(
             onLongPress = onLongPress,
             facing = facing,
             onTapMarker = onTapMarker,
+            followed = followed,
+            revealFollowed = revealFollowed,
         )
     }
 }
