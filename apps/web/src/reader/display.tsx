@@ -1,9 +1,11 @@
-import { Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
+import { ModeIcon } from "./chrome";
+import { type Mode, modes as modeInfo, modeList } from "./modes";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
@@ -31,13 +33,88 @@ interface Props {
   /** Choosing a direction ends the automatic scroll first. */
   endScroll: () => void;
   onClose: () => void;
+  /**
+   * The modes, above the display: the rails open the sheet from the mode's button, «القراءة والعرض». A mode chosen
+   * here closes the sheet, as the menu of the top bar does.
+   */
+  modes?: { current: Mode; onChoose: (mode: Mode) => void };
 }
 
 /**
  * «العرض»: how the page looks and moves, one tap from the page instead of three (native `reader/DisplaySheet.kt`).
- * It writes the same preferences as Settings, and the page behind it follows at once.
+ * It writes the same preferences as Settings, and the page behind it follows at once. With [modes] it is «القراءة
+ * والعرض» of the rails: the modes, then the display, side by side on a phone on its side (reader.css).
  */
-export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose }: Props) {
+export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose, modes }: Props) {
+  const t = useTranslations("Reader");
+  const rows = (
+    <DisplayRows
+      preferences={preferences}
+      scale={scale}
+      scrolling={scrolling}
+      endScroll={endScroll}
+    />
+  );
+  return (
+    <Sheet title={t(modes ? "modeAndDisplay" : "display")} onClose={onClose}>
+      {modes ? (
+        <div className="display-columns p-4">
+          <section aria-labelledby="display-modes" className="grid content-start gap-0.5">
+            <h3 id="display-modes" className="display-heading">
+              {t("mode")}
+            </h3>
+            {modeList.map((value) => {
+              const { summary } = modeInfo[value];
+              const chosen = value === modes.current;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  className="display-row mode-row flex min-h-14 items-center gap-3 bg-card px-4 text-start"
+                  aria-pressed={chosen}
+                  // The summary describes the mode and stays out of its name, the name the mode has everywhere else.
+                  aria-label={t(value)}
+                  aria-describedby={summary ? `mode-summary-${value}` : undefined}
+                  onClick={() => {
+                    onClose();
+                    if (!chosen) modes.onChoose(value);
+                  }}
+                >
+                  <ModeIcon mode={value} className="size-5 shrink-0" />
+                  <span className="flex-1">
+                    {t(value)}
+                    {summary && (
+                      <small id={`mode-summary-${value}`} className="block text-muted-foreground">
+                        {t(summary)}
+                      </small>
+                    )}
+                  </span>
+                  {chosen && <Check aria-hidden="true" className="size-5 shrink-0" />}
+                </button>
+              );
+            })}
+          </section>
+          <section aria-labelledby="display-display" className="grid content-start gap-0.5">
+            <h3 id="display-display" className="display-heading">
+              {t("display")}
+            </h3>
+            {rows}
+          </section>
+        </div>
+      ) : (
+        <div className="settings grid gap-0.5 p-4">{rows}</div>
+      )}
+    </Sheet>
+  );
+}
+
+/** The display's own rows, alone in «العرض» or under the modes in «القراءة والعرض». */
+function DisplayRows({
+  preferences,
+  scale,
+  scrolling,
+  endScroll,
+}: Omit<Props, "onClose" | "modes">) {
   const t = useTranslations("Reader");
   const h = useTranslations("Header");
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -49,77 +126,75 @@ export function DisplaySheet({ preferences, scale, scrolling, endScroll, onClose
     if (scale && next) setValue(scale, next);
   };
   return (
-    <Sheet title={t("display")} onClose={onClose}>
-      <div className="settings grid gap-0.5 p-4">
-        {scale && size ? (
-          <Row>
-            <span className="flex-1">
-              {t("textSize")}
-              <small className="block text-muted-foreground" aria-live="polite">
-                {t("textSizeValue", { percent: formatNumber(Math.round(size * 100)) })}
-              </small>
-            </span>
-            <button
-              type="button"
-              className="icon-btn tonal"
-              aria-label={t("textZoomIn")}
-              title={t("textZoomIn")}
-              disabled={index >= textSteps.length - 1}
-              onClick={() => step(1)}
-            >
-              <Plus />
-            </button>
-            <button
-              type="button"
-              className="icon-btn tonal"
-              aria-label={t("textZoomOut")}
-              title={t("textZoomOut")}
-              disabled={index <= 0}
-              onClick={() => step(-1)}
-            >
-              <Minus />
-            </button>
-          </Row>
-        ) : (
-          <Row column>
-            <Legend>{t("direction")}</Legend>
-            <Segmented
-              label={t("direction")}
-              value={prefs.vertical || scrolling ? "vertical" : "horizontal"}
-              choices={[
-                { value: "horizontal", label: t("horizontal") },
-                { value: "vertical", label: t("verticalChoice") },
-              ]}
-              onChange={(choice) => {
-                endScroll();
-                if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
-              }}
-            />
-          </Row>
-        )}
+    <>
+      {scale && size ? (
+        <Row>
+          <span className="flex-1">
+            {t("textSize")}
+            <small className="block text-muted-foreground" aria-live="polite">
+              {t("textSizeValue", { percent: formatNumber(Math.round(size * 100)) })}
+            </small>
+          </span>
+          <button
+            type="button"
+            className="icon-btn tonal"
+            aria-label={t("textZoomIn")}
+            title={t("textZoomIn")}
+            disabled={index >= textSteps.length - 1}
+            onClick={() => step(1)}
+          >
+            <Plus />
+          </button>
+          <button
+            type="button"
+            className="icon-btn tonal"
+            aria-label={t("textZoomOut")}
+            title={t("textZoomOut")}
+            disabled={index <= 0}
+            onClick={() => step(-1)}
+          >
+            <Minus />
+          </button>
+        </Row>
+      ) : (
         <Row column>
-          <Legend>{h("theme")}</Legend>
+          <Legend>{t("direction")}</Legend>
           <Segmented
-            label={h("theme")}
-            value={theme ?? "system"}
-            choices={THEME_OPTIONS.map((value) => ({ value, label: h(`themeOptions.${value}`) }))}
-            onChange={setTheme}
+            label={t("direction")}
+            value={prefs.vertical || scrolling ? "vertical" : "horizontal"}
+            choices={[
+              { value: "horizontal", label: t("horizontal") },
+              { value: "vertical", label: t("verticalChoice") },
+            ]}
+            onChange={(choice) => {
+              endScroll();
+              if (prefs.vertical !== (choice === "vertical")) toggle("vertical");
+            }}
           />
         </Row>
-        {resolvedTheme === "dark" && (
-          <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
-        )}
-        {!scale && (
-          <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
-        )}
-        <Switch label={t("wake")} checked={prefs.wake} onChange={() => toggle("wake")} />
-        {prefs.wake && failed && (
-          <p role="alert" className="px-4 text-destructive text-sm">
-            {t("wakeError")}
-          </p>
-        )}
-      </div>
-    </Sheet>
+      )}
+      <Row column>
+        <Legend>{h("theme")}</Legend>
+        <Segmented
+          label={h("theme")}
+          value={theme ?? "system"}
+          choices={THEME_OPTIONS.map((value) => ({ value, label: h(`themeOptions.${value}`) }))}
+          onChange={setTheme}
+        />
+      </Row>
+      {resolvedTheme === "dark" && (
+        <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
+      )}
+      {!scale && (
+        <Switch label={t("topics")} checked={prefs.topics} onChange={() => toggle("topics")} />
+      )}
+      <Switch label={t("wake")} checked={prefs.wake} onChange={() => toggle("wake")} />
+      {prefs.wake && failed && (
+        <p role="alert" className="px-4 text-destructive text-sm">
+          {t("wakeError")}
+        </p>
+      )}
+    </>
   );
 }
 

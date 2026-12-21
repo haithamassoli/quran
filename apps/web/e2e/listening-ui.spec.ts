@@ -77,10 +77,23 @@ async function stub(page: Page) {
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
+/** Leaves the reading mode for another: from «القراءة والعرض» on the rails, from the top bar's menu on a phone held upright. */
+async function chooseMode(page: Page, mode: string) {
+  const rail = button(page, "القراءة والعرض: وضع القراءة");
+  const bar = button(page, "وضع القراءة");
+  await expect(rail.or(bar)).toBeVisible();
+  if (await rail.isVisible()) {
+    await rail.click();
+    await page.getByRole("button", { name: mode, exact: true }).click();
+  } else {
+    await bar.click();
+    await page.getByRole("menuitem", { name: mode }).click();
+  }
+}
+
 async function enterListening(page: Page) {
   await page.goto("/surah/1");
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await chooseMode(page, "وضع الاستماع");
   await expect(button(page, "تشغيل التلاوة")).toBeVisible();
 }
 
@@ -138,9 +151,9 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await button(page, "الزخرفة").click();
   await expect(backdrop).toHaveAttribute("data-scene", "pattern");
   await page.keyboard.press("Escape");
-  await expect(button(page, "وضع القراءة")).toBeVisible();
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الاستماع" }).click();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع الاستماع", exact: true }).click();
   await expect(backdrop).toHaveAttribute("data-scene", "pattern");
   await page.evaluate(() => localStorage.setItem("listening-scene", "aurora"));
   await enterListening(page);
@@ -191,31 +204,31 @@ test("a visit opens the listening screen or the memorization the last one left o
   await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
   // Back returns to the reader, and the visit after that opens in it.
   await page.keyboard.press("Escape");
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
   await page.reload();
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 
   // A turned page puts its number in the address: reloading it is the same visit, not a link.
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/#page-2$/);
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.reload();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.keyboard.press("Escape");
   await page.reload();
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 
   // A link to a surah opens that surah to read, not the memorization over it, and ends the memorization: reading on
   // from it and reloading stays in the reader.
-  await button(page, "وضع القراءة").click();
-  await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
   await expect(button(page, "إظهار الآية التالية")).toBeVisible();
   await page.goto("/surah/2");
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/#page-3$/);
   await page.reload();
-  await expect(button(page, "وضع القراءة")).toBeVisible();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 });

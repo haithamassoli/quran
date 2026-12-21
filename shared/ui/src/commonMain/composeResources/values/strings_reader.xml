@@ -10,6 +10,12 @@
     <string name="reader_stop_scroll">إنهاء التمرير التلقائي</string>
     <string name="reader_listen">استماع</string>
     <string name="reader_display">العرض</string>
+    <!-- One button in the side rails for the mode and the display, and the sheet it opens. -->
+    <string name="reader_mode_and_display">القراءة والعرض</string>
+    <string name="reader_mode_and_display_current">القراءة والعرض: %1$s</string>
+    <string name="reader_mode">الوضع</string>
+    <!-- The page number over the vertical slider of a side rail: «ص ٢٩٣». -->
+    <string name="reader_page_short">ص %1$s</string>
     <string name="reader_direction">حركة الصفحات</string>
     <string name="reader_direction_horizontal">أفقية</string>
     <string name="reader_direction_vertical">عمودية</string>

@@ -1,7 +1,13 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -20,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -83,6 +90,7 @@ internal fun PageSlider(
                 topToBottom = true,
                 modifier = modifier.fillMaxHeight().then(described),
                 colors = sliderColors,
+                thumb = { PageThumb() },
             )
         }
     } else {
@@ -93,7 +101,25 @@ internal fun PageSlider(
                 onValueChangeFinished = onValueChangeFinished,
                 modifier = modifier.fillMaxWidth().then(described),
                 colors = sliderColors,
+                thumb = { PageThumb() },
             )
         }
     }
 }
+
+/**
+ * A round handle, ringed in the colour of the bar it stands on. Material's handle is a thin bar across the track,
+ * which over the vertical slider of a rail read as a line under the page number rather than as something to drag.
+ */
+@Composable
+private fun PageThumb() {
+    Box(
+        Modifier
+            .size(ThumbSize)
+            .background(MaterialTheme.colorScheme.primary, CircleShape)
+            .border(ThumbRing, AyWaBayanThemeTokens.colors.quranBars, CircleShape),
+    )
+}
+
+private val ThumbSize = 24.dp
+private val ThumbRing = 3.dp

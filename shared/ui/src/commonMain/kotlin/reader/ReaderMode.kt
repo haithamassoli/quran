@@ -29,6 +29,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -52,6 +54,8 @@ import com.haithamassoli.aywabayan.ui.resources.ic_text_mushaf
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.listening_mode
 import com.haithamassoli.aywabayan.ui.resources.practice_enter
+import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
+import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display_current
 import com.haithamassoli.aywabayan.ui.resources.reader_reading
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_toggle
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
@@ -187,46 +191,43 @@ internal fun ModeTitle(
 }
 
 /**
- * The mode in a side rail ([ReaderRails]), where a title has no room: its icon on the tonal colours of [ModeTitle],
- * named by a long press and to a screen reader, opening the same menu. What the title adds beside the mode, the key
- * of the tajweed colours or the chosen tafsirs, follows it as a button of its own.
+ * The mode and the display in a side rail ([ReaderRails]), as one button: the icon of the mode over a small chevron,
+ * on the tonal colours of [ModeTitle], opening «القراءة والعرض» ([DisplaySheet] with the modes). A rail has no room
+ * for a title, and two buttons that both change how the page looks, a mode and «العرض», read as one thing there.
+ * What the title adds beside the mode, the key of the tajweed colours or the chosen tafsirs, follows it as a button
+ * of its own.
  */
 @Composable
 internal fun ModeRailButton(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
-    select: (ReaderMode) -> Unit,
-    onOpenMenu: () -> Unit,
+    openSheet: () -> Unit,
+    onOpenKey: () -> Unit,
     popups: ReaderPopups,
 ) {
-    var open by remember { mutableStateOf(false) }
-    popups.Track(open)
     val scheme = MaterialTheme.colorScheme
-    val name = stringResource(mode.label)
+    val name = stringResource(Res.string.reader_mode_and_display)
+    val described = stringResource(Res.string.reader_mode_and_display_current, stringResource(mode.label))
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box {
-            LabelledOnLongPress(name) {
-                FilledTonalIconButton(
-                    onClick = {
-                        onOpenMenu()
-                        open = true
-                    },
-                    shapes = IconButtonDefaults.shapes(),
-                    colors =
-                        IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = scheme.primaryContainer,
-                            contentColor = scheme.onPrimaryContainer,
-                        ),
-                ) {
-                    ModeIcon(mode, scheme.onPrimaryContainer, name)
+        LabelledOnLongPress(name) {
+            FilledTonalIconButton(
+                onClick = openSheet,
+                modifier = Modifier.size(width = 48.dp, height = 56.dp).semantics { contentDescription = described },
+                shapes = IconButtonDefaults.shapes(),
+                colors =
+                    IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = scheme.primaryContainer,
+                        contentColor = scheme.onPrimaryContainer,
+                    ),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ModeIcon(mode, scheme.onPrimaryContainer)
+                    // The chevron says it opens something, which the tonal colours alone read as a pressed state.
+                    Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.size(14.dp).rotate(DOWN))
                 }
             }
-            ModeMenu(open, mode, { open = false }) { choice ->
-                open = false
-                if (choice != mode) select(choice)
-            }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu, popups)
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenKey, popups)
         if (mode == ReaderMode.TAFSIR) {
             val picker = stringResource(Res.string.study_tafsir_picker_title)
             LabelledOnLongPress(picker) {
@@ -275,7 +276,7 @@ private fun ModeMenu(
 }
 
 @Composable
-private fun ModeIcon(
+internal fun ModeIcon(
     mode: ReaderMode,
     tint: Color,
     description: String? = null,

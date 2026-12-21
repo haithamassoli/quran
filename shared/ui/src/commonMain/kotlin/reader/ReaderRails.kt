@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,37 +49,37 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.follow_voice
 import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
-import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_settings
 import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
-import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_open_index
 import com.haithamassoli.aywabayan.ui.resources.reader_open_settings
 import com.haithamassoli.aywabayan.ui.resources.search_open
 
 /**
  * The reader's bars in a wide window or a short one ([ReaderChrome.rails]): the top bar and the floating toolbar
- * stand up as two rails at the left and the right edge, in the lower part of the window where the thumbs rest when
- * it is held with two hands ([railBand]). They take the toolbar's colours, shadow and rounded ends, and slide in and
- * out from their edge with the motion the bars use, following the same visibility.
+ * stand up as rails at the left and the right edge, in the lower part of the window where the thumbs rest when it is
+ * held with two hands ([railBand]). They take the toolbar's colours, shadow and rounded ends, and slide in and out
+ * from their edge with the motion the bars use, following the same visibility. Each side holds small rails grouped by
+ * what they are for, apart, so that a glance tells them apart:
  *
- * - The right rail, on the drawer's side: «الإعدادات», «البحث», the mode ([ModeRailButton]), and «الفهرس» last,
- *   filled, nearest the right thumb because it is used most.
- * - The left rail: the page number over a vertical page slider, page 1 at the top, then «التمرير التلقائي»,
- *   «العرض», and «استماع» last, filled as in the toolbar. While the slider is dragged, its preview card shows beside
- *   the rail, over the page rather than over the rail.
+ * - At the right, on the drawer's side: «البحث» and «الإعدادات» on their own at the top, which leave the page; below,
+ *   under the right thumb, «القراءة والعرض» ([ModeRailButton], with the tajweed key or the tafsir picker after it)
+ *   and «الفهرس» last, filled, because it is used most.
+ * - At the left: the page, «ص ١» over a vertical page slider, page 1 at the top; below, under the left thumb, what
+ *   runs on the page: «التمرير التلقائي», «تتبّع التلاوة» and «استماع» last, filled as in the toolbar. While the
+ *   slider is dragged, its preview card shows beside the rails, over the page rather than over them.
  *
- * A cover screen is too narrow for both: they stack at its right edge, clear of the rounded corners ([coverBand]),
- * what opens above and what moves through the mushaf below, under the right thumb.
+ * A cover screen is too narrow for both sides: they stack at its right edge, clear of the rounded corners
+ * ([coverBand]), what opens above and what moves through the mushaf below, under the right thumb.
  *
  * Everything here is placed from the window's left edge, as [railBand] and [sessionSpan] count, so the layout is
  * forced left to right and each rail gives the app's direction back to its buttons and the card.
  *
  * @param running a recitation or the automatic scroll runs: listening takes its lighter colours, as in the toolbar.
- * @param modeButton the mode, [ModeRailButton], and the buttons that go with it.
+ * @param modeButton the mode and the display, [ModeRailButton], and the buttons that go with it.
  */
 @Composable
 internal fun ReaderRails(
@@ -99,7 +101,9 @@ internal fun ReaderRails(
     val parts =
         RailParts(
             direction = direction,
-            pageNumber = { PageNumber(previewPage ?: currentPage(), Modifier.padding(vertical = 6.dp)) },
+            pageNumber = {
+                PageNumber(previewPage ?: currentPage(), Modifier.padding(top = 8.dp, bottom = 4.dp), short = true)
+            },
             slider = { space ->
                 SurahTickSlider(
                     currentPage(),
@@ -118,11 +122,11 @@ internal fun ReaderRails(
                     }
                 }
             },
-            opens = {
-                ToolbarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, openSettings, tint = true)
+            leaves = {
                 ToolbarButton(Res.drawable.ic_search, Res.string.search_open, openSearch, tint = true)
-                modeButton()
+                ToolbarButton(Res.drawable.ic_settings, Res.string.reader_open_settings, openSettings, tint = true)
             },
+            mode = modeButton,
             index = {
                 MainActionButton(
                     Res.drawable.ic_index,
@@ -134,7 +138,6 @@ internal fun ReaderRails(
             runs = {
                 actions.scroll?.let { ToolbarButton(Res.drawable.ic_auto_scroll, Res.string.reader_auto_scroll, it) }
                 actions.follow?.let { ToolbarButton(Res.drawable.ic_recite, Res.string.follow_voice, it) }
-                ToolbarButton(Res.drawable.ic_display, Res.string.reader_display, actions.display)
             },
             listen = { ListenButton(running, actions.listen) },
         )
@@ -156,8 +159,11 @@ private class RailParts(
     val pageNumber: @Composable () -> Unit,
     val slider: @Composable (Modifier) -> Unit,
     val preview: @Composable () -> Unit,
-    val opens: @Composable () -> Unit,
+    /** What opens over the page and leaves it: search and settings. */
+    val leaves: @Composable () -> Unit,
+    val mode: @Composable () -> Unit,
     val index: @Composable () -> Unit,
+    /** What starts moving the page: the automatic scroll and following the voice, where the mode offers them. */
     val runs: @Composable () -> Unit,
     val listen: @Composable () -> Unit,
 )
@@ -169,35 +175,41 @@ private fun SideRails(
     edges: RailEdges,
     parts: RailParts,
 ) {
+    // Anchored, the groups end at the band's lower edge, under the thumbs; otherwise they are centred in it.
+    val lower = if (band.anchored) Alignment.Bottom else Alignment.CenterVertically
     Box(Modifier.fillMaxWidth().padding(top = band.top).height(band.height)) {
-        RailVisibility(
-            visible,
-            fromLeft = true,
-            Modifier.align(if (band.anchored) Alignment.BottomStart else Alignment.CenterStart),
-        ) {
+        RailVisibility(visible, fromLeft = true, Modifier.align(Alignment.CenterStart)) {
             Row(
-                Modifier.padding(start = edges.left + FloatingBarMargin),
+                Modifier.padding(start = edges.left + FloatingBarMargin).height(band.height),
                 horizontalArrangement = Arrangement.spacedBy(RailGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Rail(parts.direction, Modifier.heightIn(max = band.height)) {
-                    parts.pageNumber()
-                    parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
-                    RailDivider()
-                    parts.runs()
-                    parts.listen()
+                Column(
+                    Modifier.fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(RailGroupGap, lower),
+                ) {
+                    Rail(parts.direction, Modifier.weight(1f, fill = false)) {
+                        parts.pageNumber()
+                        parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
+                    }
+                    Rail(parts.direction) {
+                        parts.runs()
+                        parts.listen()
+                    }
                 }
                 parts.preview()
             }
         }
-        RailVisibility(
-            visible,
-            fromLeft = false,
-            Modifier.align(if (band.anchored) Alignment.BottomEnd else Alignment.CenterEnd),
-        ) {
-            Box(Modifier.padding(end = edges.right + FloatingBarMargin)) {
+        RailVisibility(visible, fromLeft = false, Modifier.align(Alignment.CenterEnd)) {
+            Column(
+                Modifier.padding(end = edges.right + FloatingBarMargin).fillMaxHeight(),
+                horizontalAlignment = Alignment.End,
+            ) {
+                // Search and settings leave the page: on their own in the upper corner, away from the thumb.
+                Rail(parts.direction) { parts.leaves() }
+                Spacer(Modifier.weight(1f).heightIn(min = RailGroupGap))
                 Rail(parts.direction) {
-                    parts.opens()
+                    parts.mode()
                     parts.index()
                 }
             }
@@ -206,7 +218,7 @@ private fun SideRails(
 }
 
 /**
- * Both rails at the right edge of a cover screen. The upper one holds what opens over the page and what changes it;
+ * Both sides at the right edge of a cover screen. The upper rail holds what opens over the page and what changes it;
  * the lower one, under the thumb, the page, the index and listening. The slider takes the height that is left.
  */
 @Composable
@@ -224,7 +236,8 @@ private fun CoverRails(
                 verticalArrangement = Arrangement.spacedBy(CoverRailSpacing),
             ) {
                 Rail(parts.direction) {
-                    parts.opens()
+                    parts.leaves()
+                    parts.mode()
                     parts.runs()
                 }
                 Row(
@@ -397,3 +410,6 @@ private val SliderLength = 240.dp
 
 /** Between the two rails of a cover screen. */
 private val CoverRailSpacing = 12.dp
+
+/** Between the groups of one side: enough to read them as apart, little enough to keep each under its thumb. */
+private val RailGroupGap = 12.dp

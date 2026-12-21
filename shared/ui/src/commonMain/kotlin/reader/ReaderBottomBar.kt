@@ -64,6 +64,7 @@ import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
 import com.haithamassoli.aywabayan.ui.resources.reader_page_and_juz
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
+import com.haithamassoli.aywabayan.ui.resources.reader_page_short
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -237,14 +238,21 @@ internal fun SurahTickSlider(
     )
 }
 
-/** The slider already says its page to a screen reader. */
+/**
+ * The slider already says its page to a screen reader.
+ *
+ * @param short «ص ٢٩٣» rather than the number alone: over the vertical slider of a rail, where no bar around it says
+ *   that the number is a page.
+ */
 @Composable
 internal fun PageNumber(
     page: Int,
     modifier: Modifier = Modifier,
+    short: Boolean = false,
 ) {
+    val digits = page.toArabicIndicDigits()
     Text(
-        page.toArabicIndicDigits(),
+        if (short) stringResource(Res.string.reader_page_short, digits) else digits,
         modifier.widthIn(min = 36.dp).clearAndSetSemantics {},
         color = AyWaBayanThemeTokens.colors.text,
         style = MaterialTheme.typography.titleMediumEmphasized,

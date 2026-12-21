@@ -137,6 +137,25 @@ private fun Reader(
         scope.launch { position.jump(page - 1) }
     }
 
+    // From the mode menu of the top bar, and from «القراءة والعرض» in the side rails.
+    val selectMode: (ReaderMode) -> Unit = { choice ->
+        when (choice) {
+            ReaderMode.PRACTICE -> {
+                sessions.endAll()
+                panels.practicing = true
+            }
+
+            ReaderMode.LISTENING -> {
+                sessions.openListeningMode(onOpenListening)
+            }
+
+            else -> {
+                scroll.end()
+                choice.saved?.let(viewModel::setPageMode)
+            }
+        }
+    }
+
     val openSearchHit: (SearchHit) -> Unit = { hit ->
         panels.searching = false
         if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
@@ -219,23 +238,7 @@ private fun Reader(
                     openSearch = { panels.searching = true },
                     onOpenSettings,
                     onOpenTafsirPicker,
-                    selectMode = { choice ->
-                        when (choice) {
-                            ReaderMode.PRACTICE -> {
-                                sessions.endAll()
-                                panels.practicing = true
-                            }
-
-                            ReaderMode.LISTENING -> {
-                                sessions.openListeningMode(onOpenListening)
-                            }
-
-                            else -> {
-                                scroll.end()
-                                choice.saved?.let(viewModel::setPageMode)
-                            }
-                        }
-                    },
+                    selectMode = selectMode,
                     endPractice = { panels.practicing = false },
                     navigateToPage,
                     sheetRequest = panels.sheetRequest,
@@ -259,7 +262,14 @@ private fun Reader(
     }
 
     if (panels.display) {
-        DisplaySheet(scroll.active, mode.takeIf { textPages }, scroll::end, onDismiss = { panels.display = false })
+        DisplaySheet(
+            scroll.active,
+            mode.takeIf { textPages },
+            scroll::end,
+            onDismiss = { panels.display = false },
+            // The side rails open the display from the mode's button, so their sheet lists the modes too.
+            modes = ModeChoices(mode, selectMode).takeIf { readerChrome(windowShape).rails },
+        )
     }
     SelectionSheet(
         longPressed,

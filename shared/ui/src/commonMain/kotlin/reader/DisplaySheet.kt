@@ -29,10 +29,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
+import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
@@ -40,6 +44,8 @@ import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
+import com.haithamassoli.aywabayan.ui.resources.reader_mode
+import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
@@ -67,9 +73,15 @@ import kotlin.math.roundToInt
  * How the page looks and moves, one tap from the page instead of three. The settings screen keeps the same choices;
  * both write the same preferences.
  *
+ * In the side rails one button stands for the mode and the display ([ModeRailButton]), and the sheet then lists the
+ * [modes] too: «القراءة والعرض», the modes on the right and the display on the left on a phone on its side, one above
+ * the other elsewhere ([SheetColumns]). A mode chosen there closes the sheet, as the menu of the top bar does, since
+ * memorization and listening take the whole screen.
+ *
  * @param scrolling the page scrolls by itself, so it is vertical whatever the preference says.
  * @param textPages the tafsir mode or the text mushaf, `null` on the mushaf: their lists have neither the direction
  *   nor the topic sections, but a text size, the one a pinch sets.
+ * @param modes the modes to offer above the display, `null` for the display alone (the toolbar's «العرض»).
  */
 @Composable
 internal fun DisplaySheet(
@@ -77,22 +89,92 @@ internal fun DisplaySheet(
     textPages: ReaderMode?,
     endScroll: () -> Unit,
     onDismiss: () -> Unit,
+    modes: ModeChoices? = null,
 ) {
     StudySheet(onDismiss) {
         SheetHeader(
             title = {
                 Text(
-                    stringResource(Res.string.reader_display),
+                    stringResource(
+                        if (modes !=
+                            null
+                        ) {
+                            Res.string.reader_mode_and_display
+                        } else {
+                            Res.string.reader_display
+                        },
+                    ),
                     Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleLargeEmphasized,
                 )
             },
         )
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        if (modes == null) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                DisplayRows(scrolling, textPages, endScroll)
+            }
+        } else {
+            SheetColumns(
+                gap = SectionGap,
+                columnGap = 16.dp,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                columnPadding = sheetBodyPadding(),
+                first = {
+                    SheetSection(Res.string.reader_mode) {
+                        ModeRows(modes) { choice ->
+                            onDismiss()
+                            if (choice != modes.current) modes.select(choice)
+                        }
+                    }
+                },
+                second = {
+                    SheetSection(Res.string.reader_display) { DisplayRows(scrolling, textPages, endScroll) }
+                },
+            )
+        }
+    }
+}
+
+/** The mode in use, and what choosing another does. */
+internal class ModeChoices(
+    val current: ReaderMode,
+    val select: (ReaderMode) -> Unit,
+)
+
+@Composable
+private fun SheetSection(
+    title: StringResource,
+    rows: @Composable () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        SectionTitle(title)
+        rows()
+    }
+}
+
+/** The six modes as rows of one group, the one in use ticked, as in the mode menu of the top bar ([ModeTitle]). */
+@Composable
+private fun ModeRows(
+    modes: ModeChoices,
+    choose: (ReaderMode) -> Unit,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    ReaderMode.entries.forEachIndexed { index, mode ->
+        val chosen = mode == modes.current
+        SegmentedListItem(
+            selected = chosen,
+            onClick = { choose(mode) },
+            shapes = ListItemDefaults.segmentedShapes(index, ReaderMode.entries.size),
+            colors = settingsItemColors(),
+            leadingContent = { ModeIcon(mode, if (chosen) colors.tint else colors.text) },
+            supportingContent = mode.summary?.let { summary -> { Text(stringResource(summary)) } },
+            verticalAlignment = Alignment.CenterVertically,
+            trailingContent = { MenuCheck(chosen) },
         ) {
-            DisplayRows(scrolling, textPages, endScroll)
+            Text(stringResource(mode.label))
         }
     }
 }
@@ -230,6 +312,9 @@ private fun DirectionRow(
 }
 
 private const val ROWS = 5
+
+/** Between the modes and the display when one stands above the other. */
+private val SectionGap = 20.dp
 
 // The text size, the theme, the black background and keeping the screen on.
 private const val TAFSIR_ROWS = 4

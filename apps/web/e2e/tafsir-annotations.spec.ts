@@ -55,8 +55,8 @@ async function reader(page: Page) {
 test("a highlighted passage is listed in the index and its row reveals it", async ({ page }) => {
   await reader(page);
   await page.goto("/surah/1");
-  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
-  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
 
   const passage = page.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" });
   await passage.click();
@@ -93,8 +93,8 @@ test("a passage tapped under the toolbar's place scrolls clear of it", async ({ 
   await page.setViewportSize({ width: 844, height: 390 });
   await reader(page);
   await page.goto("/surah/1");
-  await page.getByRole("button", { name: "وضع القراءة", exact: true }).click();
-  await page.getByRole("menuitem", { name: "وضع التفسير" }).click();
+  await page.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
 
   const passage = page.locator("[data-segment]").filter({ hasText: "رقم ٢٠ من" });
   // At the very bottom of the text, where the toolbar is about to appear.
@@ -121,8 +121,8 @@ async function tafsirTab(context: BrowserContext, { later = false, clock = false
   await reader(tab);
   await tab.goto("/surah/1");
   if (!later) {
-    await tab.getByRole("button", { name: "وضع القراءة", exact: true }).click();
-    await tab.getByRole("menuitem", { name: "وضع التفسير" }).click();
+    await tab.getByRole("button", { name: "القراءة والعرض: وضع القراءة", exact: true }).click();
+    await tab.getByRole("button", { name: "وضع التفسير", exact: true }).click();
   }
   const passage = tab.locator("[data-segment]").filter({ hasText: "رقم ٣٥ من" });
   const toolbar = tab.getByRole("toolbar", { name: "أدوات الجملة" });
