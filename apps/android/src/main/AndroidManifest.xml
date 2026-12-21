@@ -122,6 +122,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasbih" />
         </receiver>
+        <!-- The launcher's answer to «إضافة إلى الشاشة الرئيسية», sent through the app's own pending intent. -->
+        <receiver
+            android:name=".widgets.WidgetPinReceiver"
+            android:exported="false" />
         <receiver
             android:name=".listening.CoverWidget"
             android:exported="false"

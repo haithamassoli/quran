@@ -11,9 +11,12 @@ import androidx.core.content.edit
 import com.haithamassoli.aywabayan.R
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
+import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.TasbihProgress
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
+import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 
 internal class PrayerWidget : DailyWidget()
 
@@ -113,15 +116,59 @@ internal fun Context.incrementTasbih() {
 internal fun Context.showTasbih() {
     val ids = widgetIds<TasbihWidget>()
     if (ids.isEmpty()) return
-    val progress = Reminders.tasbih.progress
-    val views =
-        widget(R.layout.widget_tasbih).apply {
-            setTextViewText(
-                R.id.tasbih_count,
-                getString(R.string.widget_count, progress.count.displayNumber()).displayDigits(),
-            )
-            setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.displayNumber()))
-            setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
+    AppWidgetManager.getInstance(this).updateAppWidget(ids, tasbih())
+}
+
+private fun Context.tasbih(progress: TasbihProgress = Reminders.tasbih.progress): RemoteViews =
+    widget(R.layout.widget_tasbih).apply {
+        setTextViewText(
+            R.id.tasbih_count,
+            getString(R.string.widget_count, progress.count.displayNumber()).displayDigits(),
+        )
+        setTextViewText(R.id.tasbih_round, getString(R.string.widget_round, progress.round.displayNumber()))
+        setOnClickPendingIntent(R.id.tasbih_add, reminderIntent(INCREMENT))
+    }
+
+/**
+ * What a reminder widget would show if placed now, for the launcher's «add to home screen» dialog: today's times,
+ * dhikr and dua and the reader's count, where the layout's own preview has placeholders. The player widgets keep their
+ * layout preview.
+ */
+internal fun Context.pinPreview(widget: HomeWidget): RemoteViews? {
+    val now = System.currentTimeMillis()
+    return when (widget) {
+        HomeWidget.PRAYER -> {
+            val (today, tomorrow) = Reminders.days(now, 2)
+            timetable(today, today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow.prayers.first())
         }
-    AppWidgetManager.getInstance(this).updateAppWidget(ids, views)
+
+        HomeWidget.DHIKR -> {
+            quote(Reminders.days(now, 1).first().dhikr)
+        }
+
+        HomeWidget.DUA -> {
+            quote(Reminders.days(now, 1).first().dua)
+        }
+
+        HomeWidget.TASBIH -> {
+            tasbih()
+        }
+
+        HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE -> {
+            null
+        }
+    }
+}
+
+/**
+ * The launcher picker's preview of a reminder widget and the key of what it shows: the day, the city, its times and
+ * the digits. The picker keeps a preview for good, so a new key is what tells it is out of date. The tasbih shows a
+ * new round there, not the reader's count of the moment.
+ */
+internal fun Context.pickerPreview(widget: HomeWidget): Pair<String, RemoteViews>? {
+    val digits = ReminderDigits.western
+    if (widget == HomeWidget.TASBIH) return "tasbih $digits" to tasbih(TasbihProgress(0))
+    return pinPreview(widget)?.let { views ->
+        "${Reminders.days(System.currentTimeMillis(), 1).first().hashCode()} $digits" to views
+    }
 }

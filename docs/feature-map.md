@@ -609,8 +609,17 @@ progress ring and Arabic percentage show determinate progress.
     asked for only from «موقع الجهاز».
     «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
-  - «الأدوات» explains how to add the four home-screen widgets. Verify the next prayer, daily dhikr, daily dua,
-    and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
+  - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»
+    («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة»): on Android with a launcher that pins widgets, «إضافة إلى
+    الشاشة الرئيسية» opens the launcher's own dialog, which shows the widget with today's times, quotes and count
+    (the player widgets show their layout); once it is placed, «أُضيفت الأداة إلى الشاشة الرئيسية». Cancelling says
+    nothing. Android 15 and later also show today's reminder widgets in the launcher's widget picker, renewed at the
+    app's first start of a day or after a change of city or digits (the system allows about two an hour, so some wait
+    for a later start). Elsewhere (iOS, which has no API that places a widget, and launchers that cannot pin) the
+    button reads «طريقة الإضافة» and opens the steps for that widget, with its name in the picker and, on iOS, its
+    size and the way into the gallery («تعديل» › «إضافة أداة» from iOS 18, the ＋ before); a launcher that refuses the
+    dialog opens the same steps. iOS 16 offers only the three daily widgets. The text under the list keeps the general steps. Verify the next prayer, daily dhikr,
+    daily dua, and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
     WidgetKit uses a 40-day snapshot. Open the app to refresh it. For iPhone signing, enable the same App Group
     (`group.$(BUNDLE_ID)`) for the app and Widgets extension. See [audio credits](reminder-audio.md).
 

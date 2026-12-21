@@ -3,10 +3,13 @@ package com.haithamassoli.aywabayan
 import android.app.Application
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
 import com.haithamassoli.aywabayan.reminders.AndroidReminders
+import com.haithamassoli.aywabayan.reminders.reminderWork
 import com.haithamassoli.aywabayan.shortcuts.AndroidAppShortcuts
 import com.haithamassoli.aywabayan.ui.app.initKoin
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
+import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
+import com.haithamassoli.aywabayan.widgets.AndroidWidgetPins
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.dsl.bind
@@ -27,10 +30,13 @@ class AyWaBayanApplication : Application() {
                 module {
                     single { AndroidListeningWidgets(get()) } bind RecitationWidgetHost::class
                     single { AndroidAppShortcuts(get()) } bind AppShortcutHost::class
+                    single { AndroidWidgetPins(get()) } bind WidgetPinHost::class
                 },
             )
         }
         // A new process recites nothing yet: a player widget left showing «إيقاف مؤقت» by the last one shows play.
         GlobalContext.get().get<AndroidListeningWidgets>().refresh()
+        val pins = GlobalContext.get().get<AndroidWidgetPins>()
+        reminderWork { pins.publishPreviews() }
     }
 }

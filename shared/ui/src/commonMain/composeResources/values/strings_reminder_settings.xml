@@ -135,7 +135,7 @@
     <string name="reminders_default">صوت الجهاز</string>
     <string name="reminders_silent">صامت</string>
     <string name="reminders_add_widgets">الإضافة إلى الشاشة الرئيسية</string>
-    <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تحرير» و«إضافة أداة». ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
+    <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تعديل» و«إضافة أداة» (أو زر «+» في iOS ١٧ وما قبله). ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
     <string name="reminders_widgets_android">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان». اسحب الأداة إلى المكان الذي تريده.</string>
     <string name="activities_title">شاشة القفل والجزيرة التفاعلية</string>
     <string name="activities_prayer">العدّ التنازلي للصلاة القادمة</string>
@@ -156,4 +156,28 @@
     <string name="widgets_countdown">بعد %1$s</string>
     <string name="widgets_clock">الآن %1$s</string>
     <string name="widgets_next">%1$s · %2$s %3$s</string>
+    <string name="widgets_prayer">مواقيت الصلاة</string>
+    <string name="widgets_pin">إضافة إلى الشاشة الرئيسية</string>
+    <string name="widgets_pin_named">إضافة «%1$s» إلى الشاشة الرئيسية</string>
+    <string name="widgets_pin_done">أُضيفت الأداة إلى الشاشة الرئيسية</string>
+    <string name="widgets_how">طريقة الإضافة</string>
+    <string name="widgets_how_title">إضافة «%1$s»</string>
+    <string name="widgets_how_ios">١. اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية حتى تهتزّ التطبيقات.\n٢. %1$s\n٣. ابحث عن «آي وبيان» واضغط عليه، ثم مرّر حتى تصل إلى «%2$s» بالحجم %3$s.\n٤. اضغط «إضافة أداة».</string>
+    <string name="widgets_how_ios_edit">اضغط «تعديل» في الأعلى، ثم «إضافة أداة».</string>
+    <string name="widgets_how_ios_plus">اضغط زر الإضافة «+» في أعلى الشاشة.</string>
+    <string name="widgets_how_android">١. اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية.\n٢. اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان».\n٣. اسحب «%1$s» إلى المكان الذي تريده.</string>
+    <string name="widgets_size_any">الذي تريده</string>
+    <string name="widgets_size_small">الصغير</string>
+    <string name="widgets_size_medium">المتوسط</string>
+    <string name="widgets_size_large">الكبير</string>
+    <string name="widgets_name_dhikr">الأذكار</string>
+    <string name="widgets_name_dua">الأدعية</string>
+    <string name="widgets_ios_player">مشغّل التلاوة</string>
+    <string name="widgets_player">أدوات الاستماع</string>
+    <string name="widgets_player_cover">غلاف التلاوة</string>
+    <string name="widgets_player_cover_hint">غلاف السورة التي تستمع إليها وزر التشغيل</string>
+    <string name="widgets_player_bar">شريط التلاوة</string>
+    <string name="widgets_player_bar_hint">السورة والقارئ وموضع التلاوة مع أزرار التشغيل</string>
+    <string name="widgets_player_stage">مسرح التلاوة</string>
+    <string name="widgets_player_stage_hint">غلاف السورة كبيرًا مع عدد الآيات وأزرار التشغيل</string>
 </resources>
