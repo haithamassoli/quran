@@ -83,6 +83,9 @@ class DefaultDownloadedTafsirRepositoryTest {
 
             assertEquals(listOf(entry(JALALAYN)), repository.downloadedTafsirs(ayah).entries)
             assertEquals(TafsirDownloadState.Downloaded, repository.stateOf(JALALAYN))
+            // What the file takes, not the catalog's estimate: the downloads screen adds it up.
+            assertEquals(installed(JALALAYN).length(), repository.bytes(JALALAYN))
+            assertEquals(0, repository.bytes(NASAFI))
         }
 
     @Test

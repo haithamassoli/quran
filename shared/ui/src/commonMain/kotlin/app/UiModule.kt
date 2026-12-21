@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.ui.downloads.DownloadsViewModel
 import com.haithamassoli.aywabayan.ui.index.indexModule
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningWidgets
@@ -29,4 +30,5 @@ val uiModule: Module =
         single<Logger> { Logger.withTag("AyWaBayan") }
         viewModelOf(::AppViewModel)
         viewModelOf(::SettingsViewModel)
+        viewModelOf(::DownloadsViewModel)
     }

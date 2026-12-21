@@ -25,6 +25,7 @@ internal fun ListeningOptionsPane(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     NavigationBackHandler(
@@ -37,7 +38,7 @@ internal fun ListeningOptionsPane(
         shape = RoundedCornerShape(PaneCorner),
         color = AyWaBayanThemeTokens.colors.groupedBackground,
     ) {
-        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(top = 12.dp, bottom = 16.dp))
+        OptionsContent(sheet, state, controller, dismiss, openDownloads, Modifier.padding(top = 12.dp, bottom = 16.dp))
     }
 }
 

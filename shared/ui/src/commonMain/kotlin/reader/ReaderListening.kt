@@ -208,7 +208,7 @@ internal fun ListeningBar(
         ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening) { choosing = true }
     }
     ClosedByAppShortcut { choosing = false }
-    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller) { choosing = false }
+    if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller, dismiss = { choosing = false })
 }
 
 @Composable

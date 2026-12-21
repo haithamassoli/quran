@@ -388,6 +388,7 @@ fun TafsirScreen(
 @Composable
 fun TafsirManagerScreen(
     onBack: () -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<TafsirManagerViewModel>()
@@ -398,6 +399,7 @@ fun TafsirManagerScreen(
         onDelete = viewModel::delete,
         onMessageDismiss = viewModel::messageShown,
         onBack = onBack,
+        onOpenDownloads = onOpenDownloads,
         modifier = modifier,
     )
 }

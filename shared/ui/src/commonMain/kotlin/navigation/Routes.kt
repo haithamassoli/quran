@@ -44,6 +44,12 @@ internal data object SettingsRoute : Route
 @Serializable
 internal data object RemindersRoute : Route
 
+/** «إدارة التنزيلات», on the tafsirs tab when [tafsirs] (opened from the tafsir manager), else on the recitations. */
+@Serializable
+internal data class DownloadsRoute(
+    val tafsirs: Boolean = false,
+) : Route
+
 @Serializable
 internal data object TourRoute : Route
 
@@ -60,6 +66,7 @@ internal val navSavedStateConfiguration =
                     subclass(ListeningRoute::class, ListeningRoute.serializer())
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(RemindersRoute::class, RemindersRoute.serializer())
+                    subclass(DownloadsRoute::class, DownloadsRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }
             }

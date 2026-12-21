@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -106,6 +105,7 @@ internal fun ListeningOptions(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = dismiss,
@@ -119,7 +119,7 @@ internal fun ListeningOptions(
     ) {
         // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
         val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
-        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(top = top, bottom = 16.dp))
+        OptionsContent(sheet, state, controller, dismiss, openDownloads, Modifier.padding(top = top, bottom = 16.dp))
     }
 }
 
@@ -130,6 +130,7 @@ internal fun OptionsContent(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
@@ -150,7 +151,7 @@ internal fun OptionsContent(
                 dismiss()
             }
         } else {
-            Settings(sheet, state, controller, dismiss)
+            Settings(sheet, state, controller, dismiss, openDownloads)
         }
     }
 }
@@ -161,6 +162,7 @@ private fun Settings(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)?,
 ) {
     if (sheet == ListeningSheet.VOICE) {
         // The speed and the reciters side by side on a phone on its side, where the list would start below the fold.
@@ -201,7 +203,7 @@ private fun Settings(
             }
 
             ListeningSheet.DOWNLOADS -> {
-                ListeningDownloads(state, controller)
+                ListeningDownloads(state, controller, openDownloads)
             }
 
             ListeningSheet.VOICE, ListeningSheet.SURAHS -> {}
@@ -315,32 +317,6 @@ private fun TimerStatus(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-    }
-}
-
-/** A letter or a number in front of a row: a rounded square while chosen, a circle otherwise. */
-@Composable
-internal fun InitialTile(
-    text: String,
-    selected: Boolean,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .size(44.dp)
-            .clearAndSetSemantics {}
-            .background(
-                if (selected) scheme.primary else scheme.surfaceVariant,
-                if (selected) RoundedCornerShape(14.dp) else CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            color = if (selected) scheme.onPrimary else scheme.onSurface,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 1,
-        )
     }
 }
 

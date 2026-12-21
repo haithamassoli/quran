@@ -62,6 +62,13 @@ interface ListeningLibrary {
      */
     suspend fun reciterFolders(): Set<String>
 
+    /**
+     * The bytes the reciter's downloaded recordings take on the device, those of a partial download included: what
+     * [remove] frees. The timings and the recent clips are left out, as [remove] keeps them, and so is a file still
+     * being written: a cancelled download deletes it as it stops, after the figure would have been taken.
+     */
+    suspend fun bytes(reciter: String): Long
+
     suspend fun remove(reciter: String)
 
     /** [progress] counts ayahs, the same for a reciter with a file per ayah and one with a file per surah. */
@@ -137,6 +144,16 @@ internal class DiskListeningLibrary(
             FileSystem.SYSTEM.list(root).mapTo(mutableSetOf()) { it.name }
         }
 
+    // Measured without the disk lock: a manager screen must not hold up playback while it walks thousands of files.
+    // A file that vanishes or is replaced meanwhile only makes the figure a little stale until the next count.
+    override suspend fun bytes(reciter: String): Long =
+        withContext(Dispatchers.IO) {
+            val folder = root() / Reciters.require(reciter).id
+            FileSystem.SYSTEM.listOrNull(folder).orEmpty().filterNot { it.inFlight() }.sumOf { file ->
+                runCatchingIo { FileSystem.SYSTEM.metadata(file).size } ?: 0L
+            }
+        }
+
     /** The timings stay: they are small, and streaming the surahs again needs them. */
     override suspend fun remove(reciter: String) =
         withContext(Dispatchers.IO) {
@@ -175,13 +192,19 @@ internal class DiskListeningLibrary(
         }
 }
 
+/** A file a download is still writing ([writeAtomically], [fetchFile]): it is renamed or deleted when it ends. */
+private fun Path.inFlight() = name == INCOMING || name.endsWith(PARTIAL_SUFFIX)
+
+private const val INCOMING = "incoming.tmp"
+internal const val PARTIAL_SUFFIX = ".part"
+
 /** Writes through a temporary file, so a reader never finds half of one. */
 internal fun FileSystem.writeAtomically(
     path: Path,
     bytes: ByteArray,
 ) {
     createDirectories(path.parent!!)
-    val temp = path.parent!! / "incoming.tmp"
+    val temp = path.parent!! / INCOMING
     try {
         write(temp) { write(bytes) }
         atomicMove(temp, path)

@@ -45,6 +45,12 @@ interface DownloadedTafsirRepository {
     suspend fun delete(slug: String)
 
     /**
+     * The bytes the file of [slug] takes on the device, 0 when there is none: measured, where the catalog's
+     * [DownloadableTafsir.sizeBytes] is approximate and says nothing of a damaged copy.
+     */
+    suspend fun bytes(slug: String): Long
+
+    /**
      * What the installed tafsirs hold for [key]; see [DownloadedTafsirTexts]. With [slugs], only those books are
      * read: the tafsir mode reads a whole page of ayahs and needs the books the reader chose, not every one.
      */

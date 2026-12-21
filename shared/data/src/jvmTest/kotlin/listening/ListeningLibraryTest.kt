@@ -86,8 +86,17 @@ class ListeningLibraryTest {
                 assertTrue("husary" in folders)
                 assertFalse("alafasy" in folders)
                 assertEquals(3, library.downloaded("husary"))
+                // The size is what removing frees: the reciter's own files, never the recent clips of another.
+                val husary = File(root, "husary").listFiles().orEmpty().sumOf { it.length() }
+                assertTrue(husary > 0)
+                assertEquals(husary, library.bytes("husary"))
+                // A surah still being written is not counted: a cancelled download deletes it as it stops.
+                File(root, "husary/002.mp3.part").writeBytes(ByteArray(1_000))
+                assertEquals(husary, library.bytes("husary"))
+                assertEquals(0, library.bytes("alafasy"))
                 library.remove("husary")
                 assertFalse("husary" in library.reciterFolders())
+                assertEquals(0, library.bytes("husary"))
             } finally {
                 root.deleteRecursively()
             }

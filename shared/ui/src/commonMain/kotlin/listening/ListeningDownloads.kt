@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,8 +29,10 @@ import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.downloads_open
 import com.haithamassoli.aywabayan.ui.resources.listening_download
 import com.haithamassoli.aywabayan.ui.resources.listening_download_cancel
 import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
@@ -43,14 +47,20 @@ import com.haithamassoli.aywabayan.ui.resources.listening_reciter_none
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_confirm
+import com.haithamassoli.aywabayan.ui.resources.listening_remove_failed
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. */
+/**
+ * A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. [openDownloads] leads to
+ * «إدارة التنزيلات», where the tafsirs' space is managed too; the link is left out without it.
+ */
 @Composable
 internal fun ListeningDownloads(
     state: ListeningState,
     controller: ListeningController,
+    openDownloads: (() -> Unit)?,
 ) {
     val field = rememberTextFieldState()
     val query = field.text.toString()
@@ -58,7 +68,12 @@ internal fun ListeningDownloads(
     val order = remember(query) { downloadOrder(searchReciters(query), state.reciter, state.downloads) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-        ListeningSearch(
+        openDownloads?.let { open ->
+            FilledTonalButton(onClick = open, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.downloads_open))
+            }
+        }
+        ListSearchField(
             field,
             stringResource(Res.string.listening_reciter_search),
             stringResource(Res.string.listening_reciter_search_hint),
@@ -93,9 +108,7 @@ private fun DownloadRow(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(name, style = MaterialTheme.typography.titleMediumEmphasized)
-        if (status.failed) {
-            Text(stringResource(Res.string.listening_download_failed), color = MaterialTheme.colorScheme.error)
-        }
+        status.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         if (complete) {
             Text(stringResource(Res.string.listening_download_complete), style = MaterialTheme.typography.bodyMedium)
         } else if (!status.active && status.count == 0) {
@@ -170,3 +183,12 @@ private fun DownloadActions(
 }
 
 private const val ARABIC_DECIMAL_SEPARATOR = '٫'
+
+/** What went wrong with the reciter's last download or removal, for the line under its name. */
+internal val DownloadState.error: StringResource?
+    get() =
+        when {
+            removalFailed -> Res.string.listening_remove_failed
+            failed -> Res.string.listening_download_failed
+            else -> null
+        }

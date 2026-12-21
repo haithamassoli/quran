@@ -22,7 +22,11 @@ internal class ListeningStore(
     private val scope: CoroutineScope,
     private val state: MutableStateFlow<ListeningState>,
 ) {
+    /** The last job of each reciter, whatever it does: the next one waits for it. */
     private val jobs = mutableMapOf<Reciter, Job>()
+
+    /** The recount after a cancel, which a new download waits for rather than taking for a running download. */
+    private val recounts = mutableMapOf<Reciter, Job>()
 
     init {
         scope.launch {
@@ -43,10 +47,10 @@ internal class ListeningStore(
 
     fun download(reciter: Reciter) {
         val previous = jobs[reciter]
-        if (previous?.isActive == true) return
+        if (previous?.isActive == true && previous !== recounts[reciter]) return
         jobs[reciter] =
             scope.launch {
-                publish(reciter, status(reciter).copy(active = true, failed = false))
+                publish(reciter, status(reciter).copy(active = true, failed = false, removalFailed = false))
                 // A cancelled download may still be writing until its next suspension point, and a per-surah
                 // reciter's partial file is outside the disk lock: its cleanup could delete this one's.
                 previous.awaitStopped()
@@ -62,19 +66,40 @@ internal class ListeningStore(
             }
     }
 
+    /**
+     * Stops the download, then counts what is on the disk once its writer has stopped: a file it finished just
+     * before the cancel is kept, while its report of it may never have arrived. The count is the reciter's next job,
+     * so a download or a removal asked meanwhile waits for it and is never overwritten by it.
+     */
     fun cancel(reciter: Reciter) {
+        val stopping = jobs[reciter]?.takeIf { it.isActive }
+        stop(reciter)
+        if (stopping == null) return
+        val recount =
+            scope.launch {
+                stopping.awaitStopped()
+                val count = attempt { library.downloaded(reciter.id) } ?: return@launch
+                publish(reciter, status(reciter).copy(count = count))
+            }
+        jobs[reciter] = recount
+        recounts[reciter] = recount
+    }
+
+    private fun stop(reciter: Reciter) {
         jobs[reciter]?.cancel()
         publish(reciter, status(reciter).copy(active = false))
     }
 
     fun remove(reciter: Reciter) {
         val previous = jobs[reciter]
-        cancel(reciter)
+        // A pending recount is cancelled, so it cannot publish the count this removes; waiting for it still waits for
+        // the writer behind it.
+        stop(reciter)
         jobs[reciter] =
             scope.launch {
                 previous.awaitStopped()
                 val removed = attempt { library.remove(reciter.id) }
-                publish(reciter, if (removed == null) status(reciter).copy(failed = true) else DownloadState())
+                publish(reciter, if (removed == null) status(reciter).copy(removalFailed = true) else DownloadState())
             }
     }
 

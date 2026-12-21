@@ -22,6 +22,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
+| `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways |
 | `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts from a running app and from a cold start, the widgets' links on iOS |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
@@ -230,7 +231,8 @@ progress ring and Arabic percentage show determinate progress.
     field as the reciter sheet, then the chosen reciter, those downloaded or downloading, and the rest. A reciter
     not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». It downloads all 6,236 ayahs of
     a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
-    test offline, then confirm removal. The 100 recent clips are kept separately.
+    test offline, then confirm removal. The 100 recent clips are kept separately. Under the hint, «إدارة التنزيلات»
+    opens the downloads screen (not from the reader's «القارئ والسرعة»).
   - «الخلفية» opens «خلفية الاستماع», which remembers «ألوان السورة» (the default), «السماء» (the colours of the
     hour, without sun or landscape, stars after sunset), «الزخرفة» (a faint gold star pattern on deep green) or
     «الحبر» (almost black). A former «الشفق القطبي» or «الكثبان» opens as «ألوان السورة». Sky colours follow
@@ -510,12 +512,24 @@ progress ring and Arabic percentage show determinate progress.
 - **Tafsir manager.** «التفاسير الإضافية» lists 34 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to download one from Wahy. The circle shows
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
-  confirmation and restores the download action. Development builds may supply some books locally.
+  confirmation and restores the download action. Development builds may supply some books locally. A card
+  «إدارة التنزيلات» at the top opens the downloads screen on «التفاسير».
+- **Downloads.** «الإعدادات» › «التنزيلات» › «إدارة التنزيلات», or the links in «التلاوات المحفوظة» and the tafsir
+  manager. «المساحة المستخدمة» shows the total the reciters and the downloaded tafsirs take, a bar split between
+  them (recitations in the accent, tafsirs in the tertiary colour) and each one's size under its name («لا شيء»
+  when empty); before any download it reads «لا شيء منزّل بعد…». Under it the tabs «التلاوات» and «التفاسير», a
+  search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل». A reciter
+  on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، متوقّف عند ٤٪» with resume and
+  delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a
+  loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
+  «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
+  take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
-  each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
+  each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «التنزيلات»: «إدارة
+  التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «ملاحظات واقتراحات» («أرسل
   فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.») opens the mail app the reader chose (on Android, a chooser when there are several; the default one on
@@ -527,9 +541,9 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «جولة في التطبيق»، «شارك التطبيق»، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
-  the left pane under its name («الواجهة» at first); «الصلاة والأذكار» and «جولة في التطبيق» keep a chevron and
-  open their screens, «شارك التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
+  «إدارة التنزيلات»، «جولة في التطبيق»، «شارك التطبيق»، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
+  the left pane under its name («الواجهة» at first); «الصلاة والأذكار»، «إدارة التنزيلات» and «جولة في التطبيق» keep a
+  chevron and open their screens, «شارك التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
   screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes

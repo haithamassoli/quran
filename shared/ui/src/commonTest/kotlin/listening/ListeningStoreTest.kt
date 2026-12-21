@@ -79,6 +79,38 @@ class ListeningStoreTest {
         }
 
     @Test
+    fun aFileFinishedJustBeforeACancelIsCountedOnceTheWriterStops() =
+        runTest {
+            val disk = UnreportedLibrary()
+            val state = MutableStateFlow(ListeningState())
+            val store = ListeningStore(disk, backgroundScope, state)
+            store.download(reciter)
+            runCurrent()
+            // The writer renamed a whole file, but its report never reached the store before the cancel.
+            disk.onDisk = 3
+            store.cancel(reciter)
+            runCurrent()
+            assertEquals(DownloadState(count = 3), state.value.downloads.getValue(reciter))
+        }
+
+    @Test
+    fun aRemovalRightAfterACancelIsNotUndoneByTheRecount() =
+        runTest {
+            // A disk that counts 12 ayahs: a recount published after the removal would show them again.
+            val disk = SlowToStopLibrary(InventoryLibrary(folders = null, failing = emptySet()))
+            val state = MutableStateFlow(ListeningState())
+            val store = ListeningStore(disk, backgroundScope, state)
+            store.download(reciter)
+            runCurrent()
+            store.cancel(reciter)
+            store.remove(reciter)
+            advanceTimeBy(STOPPING_MS * 2)
+            runCurrent()
+            assertEquals(1, disk.mostWriters)
+            assertEquals(DownloadState(), state.value.downloads.getValue(reciter))
+        }
+
+    @Test
     fun theInventoryCountsOnlyTheRecitersWithAFolder() =
         runTest {
             val husary = Reciters.require("husary")
@@ -158,4 +190,16 @@ private class InventoryLibrary(
         check(reciter !in failing) { "Unreadable" }
         return 12
     }
+}
+
+/** A download that writes files without reporting them, as one cancelled between a rename and its report. */
+private class UnreportedLibrary : ListeningLibrary by TestLibrary() {
+    var onDisk = 0
+
+    override suspend fun downloaded(reciter: String): Int = onDisk
+
+    override suspend fun download(
+        reciter: String,
+        progress: suspend (Int) -> Unit,
+    ) = awaitCancellation()
 }
