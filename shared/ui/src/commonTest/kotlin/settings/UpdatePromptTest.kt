@@ -14,8 +14,8 @@ class UpdatePromptTest {
     @Test
     fun laterWaitsThreeDaysForTheSameVersionOnly() {
         assertTrue(UpdatePromptRecord().dueFor("7", putOff), "never put off")
-        assertFalse(later.dueFor("7", putOff + UpdatePrompt.LATER - 1.hours))
-        assertTrue(later.dueFor("7", putOff + UpdatePrompt.LATER))
+        assertFalse(later.dueFor("7", putOff + 71.hours))
+        assertTrue(later.dueFor("7", putOff + 72.hours))
         assertTrue(later.dueFor("8", putOff + 1.hours), "a newer version is offered at once")
     }
 

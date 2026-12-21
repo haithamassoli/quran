@@ -31,8 +31,6 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
 import platform.darwin.NSObject
-import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_main_queue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 
@@ -64,21 +62,25 @@ internal actual fun AppUpdateEffect(settings: SettingsRepository) {
     val store = remember(viewController) { StoreSheet(viewController) }
     val scope = rememberCoroutineScope()
     offer?.let { release ->
-        // «تحديث» puts the version off too: a reader who opened the store and left without updating is not asked
-        // again at the next launch. One who updated has nothing left to be offered.
-        val answer = { update: Boolean ->
-            offer = null
+        val putOff: () -> Unit = {
             scope.launch {
                 attemptOrNull({ settings.updateUpdatePrompt { laterRecord(release.version, Clock.System.now()) } }) {
                     Logger.w(it) { "Could not remember the update put off" }
                 }
             }
-            if (update) store.show()
         }
         UpdateDialog(
             version = release.version.withArabicIndicDigits(),
-            onUpdate = { answer(true) },
-            onLater = { answer(false) },
+            onUpdate = {
+                offer = null
+                // A reader who saw the store and left without updating is not asked again at the next launch; one
+                // who updated has nothing left to be offered. A store that did not open at all leaves the offer.
+                store.show(opened = { putOff() })
+            },
+            onLater = {
+                offer = null
+                putOff()
+            },
         )
     }
 }
@@ -111,21 +113,26 @@ private class StoreSheet(
     private val host: UIViewController,
 ) : NSObject(),
     SKStoreProductViewControllerDelegateProtocol {
-    fun show() {
+    /** Shows the page, or the App Store app when the page cannot be shown, and calls [opened] once either is. */
+    fun show(opened: () -> Unit) {
+        // Over whatever the app shows now: UIKit refuses to present from a controller that already presents one.
+        var front = host
+        while (true) front = front.presentedViewController ?: break
+        if (front.isBeingDismissed() || front.isBeingPresented()) return openAppStore(opened)
         val page = SKStoreProductViewController()
         page.delegate = this
-        val product =
-            mapOf<Any?, Any>(SKStoreProductParameterITunesItemIdentifier to NSNumber(longLong = AppLinks.APP_STORE_ID))
-        page.loadProductWithParameters(product) { loaded, error ->
-            if (!loaded) {
-                Logger.w { "The App Store page did not load: ${error?.localizedDescription}" }
-                // StoreKit does not promise the main queue; UIKit needs it.
-                dispatch_async(dispatch_get_main_queue()) {
-                    page.dismissViewControllerAnimated(true) { openAppStore() }
+        front.presentViewController(page, animated = true) {
+            // Loading only once the page is on screen, so a failure never dismisses a page still sliding in.
+            // StoreKit calls back on the main queue.
+            page.loadProductWithParameters(product) { loaded, error ->
+                if (loaded) {
+                    opened()
+                } else {
+                    Logger.w { "The App Store page did not load: ${error?.localizedDescription}" }
+                    page.dismissViewControllerAnimated(true) { openAppStore(opened) }
                 }
             }
         }
-        host.presentViewController(page, animated = true, completion = null)
     }
 
     override fun productViewControllerDidFinish(viewController: SKStoreProductViewController) {
@@ -133,9 +140,12 @@ private class StoreSheet(
     }
 }
 
-private fun openAppStore() {
+private val product: Map<Any?, Any> =
+    mapOf(SKStoreProductParameterITunesItemIdentifier to NSNumber(longLong = AppLinks.APP_STORE_ID))
+
+private fun openAppStore(opened: () -> Unit) {
     val url = NSURL.URLWithString(AppLinks.APP_STORE) ?: return
-    UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { opened ->
-        if (!opened) Logger.w { "The App Store did not open" }
+    UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { success ->
+        if (success) opened() else Logger.w { "The App Store did not open" }
     }
 }
