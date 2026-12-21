@@ -33,6 +33,14 @@ export async function wordPage(
     return start + 1;
 }
 
+/**
+ * The page to show while `key`, printed on `page`, is recited: this one, or the next once its last printed word is
+ * heard, so the reader sees how the next page opens before reciting it. The last page has nothing after it.
+ */
+export function pageAfter(key: number, page: { page: number; words: { key: number }[] }) {
+  return page.page < 604 && page.words.at(-1)?.key === key ? page.page + 1 : page.page;
+}
+
 /** Split on ordinary spaces alone: the quarter mark belongs to its word across a non-breaking space. */
 export function markedText(text: string, key: number) {
   const ayah = Math.floor(key / 1000);

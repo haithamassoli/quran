@@ -10,7 +10,7 @@ import { type Failure, type Sdk, startTake } from "./practice/reciter";
 import { recall, remember } from "./settings";
 import { Sheet } from "./sheet";
 import type { Catalog, ReaderPage } from "./types";
-import { voiceMark, wordPage } from "./voice-position";
+import { pageAfter, voiceMark, wordPage } from "./voice-position";
 
 const introduced = "reader-voice-introduced";
 
@@ -117,13 +117,38 @@ export function useVoiceFollow({
   const mark = position && voiceMark(position, visible);
   const locked = mark?.locked ? mark.key : undefined;
   // A manual turn or scroll is left alone until the next distinct word. A new word, a lost lock or cancellation
-  // also invalidates an outstanding lookup or page load before it can move the reader.
+  // also invalidates an outstanding lookup or page load before it can move the reader. The last printed word of a
+  // page opens the next one (pageAfter), unless it is already open: the other page of the pair, or the centred one of
+  // the vertical view. A page on screen tells its own last word at once, without the ayah lookup (which may be missing
+  // offline) and without awaiting, so a turn by hand meanwhile is never undone.
   const follow = useEffectEvent(async (key: number, signal: AbortSignal) => {
-    if (visible(key) || inWindow(key)) return;
+    const drawn = Number(
+      document
+        .querySelector(`[data-word="${key}"]`)
+        ?.closest("[data-page]")
+        ?.getAttribute("data-page"),
+    );
+    const here = [
+      page,
+      facing ? loadedPage(facing) : undefined,
+      drawn ? loadedPage(drawn) : undefined,
+    ].find((p) => p?.words.some((w) => w.key === key));
+    if (here) {
+      const shown = pageAfter(key, here);
+      const open =
+        shown === here.page
+          ? visible(key) || inWindow(key)
+          : shown === page.page || shown === facing;
+      if (!open) onTurn(shown, signal);
+      return;
+    }
+    if (inWindow(key)) return;
     const start = await pageOf(catalog, Math.floor(key / 1_000_000), Math.floor(key / 1000) % 1000);
     if (!start || signal.aborted) return;
     const number = await wordPage(key, start, loadPage);
-    if (number && !signal.aborted) onTurn(number, signal);
+    if (!number || signal.aborted) return;
+    const shown = pageAfter(key, await loadPage(number));
+    if (!signal.aborted) onTurn(shown, signal);
   });
   useEffect(() => {
     if (!locked) return;

@@ -1,6 +1,6 @@
 import type { PositionCandidate } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
-import { markedText, voiceMark, wordPage } from "./voice-position";
+import { markedText, pageAfter, voiceMark, wordPage } from "./voice-position";
 
 const candidate = (ayah: number, n: number): PositionCandidate => {
   const word = { surah: 2, ayah, word: n };
@@ -32,6 +32,13 @@ describe("following the voice", () => {
     expect(await wordPage(2005001, 2, load)).toBe(2);
     expect(await wordPage(2005002, 2, load)).toBe(3);
     expect(await wordPage(2005003, 2, load)).toBeUndefined();
+  });
+
+  it("opens the next page on the last printed word of a page, not at the end of an ayah", () => {
+    const page = { page: 10, words: [{ key: 2062024 }, { key: 2063001 }, { key: 2063002 }] };
+    expect(pageAfter(2062024, page)).toBe(10);
+    expect(pageAfter(2063002, page)).toBe(11);
+    expect(pageAfter(2063002, { ...page, page: 604 })).toBe(604);
   });
 });
 
