@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +30,7 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.UpdatePromptRecord
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -59,63 +60,93 @@ internal actual fun AppUpdateEffect(settings: SettingsRepository) {
     val context = LocalContext.current
     if (!remember(context) { context.installedFromPlay() }) return
     val manager = remember(context) { AppUpdateManagerFactory.create(context) }
+    val offerRestart = rememberRestartOffer(manager)
+    val offerUpdate = rememberFlexibleOffer(manager, settings)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(manager, owner, offerRestart, offerUpdate) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            val info = manager.updateInfo() ?: return@repeatOnLifecycle
+            if (info.installStatus() == InstallStatus.DOWNLOADED) offerRestart() else offerUpdate(info)
+        }
+    }
+}
+
+/** Returns what offers «أعد التشغيل», and offers it itself as soon as Play says the download is done. */
+@Composable
+private fun rememberRestartOffer(manager: AppUpdateManager): () -> Unit {
     val notices = LocalNotices.current
-    val scope = rememberCoroutineScope()
     val downloaded = stringResource(Res.string.update_downloaded)
     val restart = stringResource(Res.string.update_restart)
-    // The version whose sheet is open, kept across a rotation, so a return to the front does not open a second one.
-    // Whether it may be offered again is the record's to say.
-    var pending by rememberSaveable { mutableStateOf<Int?>(null) }
-
-    val launcher =
-        rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            val version = pending
-            pending = null
-            // OK: the download started, and Play no longer offers the version. CANCELED: «لا، شكرًا», unless the sheet
-            // never opened. A failure of Play waits as long, rather than coming back at every return to the front.
-            val unseen =
-                result.data?.hasExtra(ActivityResultContracts.StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION) ==
-                    true
-            if (version != null && result.resultCode != Activity.RESULT_OK && !unseen) {
-                scope.launch {
-                    attemptOrNull(
-                        { settings.updateUpdatePrompt { laterRecord(version.toString(), Clock.System.now()) } },
-                    ) {
-                        Logger.w(it) { "Could not remember the update put off" }
-                    }
-                }
-            }
-        }
-
-    val offerRestart by rememberUpdatedState<() -> Unit> {
+    val offer by rememberUpdatedState<() -> Unit> {
         notices?.say(downloaded, restart) { manager.completeUpdate() }
     }
     DisposableEffect(manager) {
         val listener =
             InstallStateUpdatedListener { state ->
-                if (state.installStatus() == InstallStatus.DOWNLOADED) offerRestart()
+                if (state.installStatus() == InstallStatus.DOWNLOADED) offer()
             }
         manager.registerListener(listener)
         onDispose { manager.unregisterListener(listener) }
     }
+    return remember { { offer() } }
+}
 
-    val owner = LocalLifecycleOwner.current
-    LaunchedEffect(manager, owner, settings) {
-        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val info = manager.updateInfo() ?: return@repeatOnLifecycle
+/** Returns what opens Play's sheet for the update in an [AppUpdateInfo], when the reader has not put it off. */
+@Composable
+private fun rememberFlexibleOffer(
+    manager: AppUpdateManager,
+    settings: SettingsRepository,
+): suspend (AppUpdateInfo) -> Unit {
+    val scope = rememberCoroutineScope()
+    // The version whose sheet is open, kept across a rotation, so a return to the front does not open a second one.
+    // Whether it may be offered again is the record's to say.
+    var pending by rememberSaveable { mutableStateOf<Int?>(null) }
+    // «لا، شكرًا» as soon as it is said: the resume that follows the sheet comes before the stored record is written.
+    var declined by remember { mutableStateOf<UpdatePromptRecord?>(null) }
+    // Play failed, or the sheet could not open: not again until the next launch, so that a broken Play does not try
+    // at every return to the front, nor after a rotation or a theme change. The reader never said no, so nothing is
+    // stored.
+    var failed by rememberSaveable { mutableStateOf(false) }
+
+    val launcher =
+        rememberLauncherForActivityResult(StartIntentSenderForResult()) { result ->
+            val version = pending
+            pending = null
+            val unseen = result.data?.hasExtra(StartIntentSenderForResult.EXTRA_SEND_INTENT_EXCEPTION) == true
             when {
-                info.installStatus() == InstallStatus.DOWNLOADED -> {
-                    offerRestart()
+                // The download started, and Play no longer offers the version.
+                version == null || result.resultCode == Activity.RESULT_OK -> {
+                    Unit
                 }
 
-                pending == null && info.offersFlexibleUpdate() -> {
-                    val version = info.availableVersionCode()
-                    val record =
-                        attemptOrNull({ settings.updatePrompt.first() }) { Logger.w(it) { "No update record" } }
-                    if (record?.dueFor(version.toString(), Clock.System.now()) == true) {
-                        pending = version
-                        val options = AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE)
-                        if (!manager.startUpdateFlowForResult(info, launcher, options)) pending = null
+                result.resultCode == Activity.RESULT_CANCELED && !unseen -> {
+                    val record = laterRecord(version.toString(), Clock.System.now())
+                    declined = record
+                    scope.launch {
+                        attemptOrNull({ settings.updateUpdatePrompt { record } }) {
+                            Logger.w(it) { "Could not remember the update put off" }
+                        }
+                    }
+                }
+
+                else -> {
+                    failed = true
+                }
+            }
+        }
+
+    return remember(manager, settings, launcher) {
+        { info ->
+            if (pending == null && !failed && info.offersFlexibleUpdate()) {
+                val version = info.availableVersionCode()
+                val record =
+                    declined ?: attemptOrNull({ settings.updatePrompt.first() }) { Logger.w(it) { "No update record" } }
+                if (record?.dueFor(version.toString(), Clock.System.now()) == true) {
+                    pending = version
+                    val options = AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE)
+                    if (!manager.startUpdateFlowForResult(info, launcher, options)) {
+                        pending = null
+                        failed = true
                     }
                 }
             }
