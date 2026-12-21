@@ -145,13 +145,16 @@ jobs:
         run: |
           if [ "$VERCEL_TARGET" = production ]; then vercel build --prod; else vercel build; fi
 
+      # --archive=tgz uploads the output as one archive. Without it the CLI uploads each new file on its own, and
+      # the free plan allows 5000 file uploads a day ("api-upload-free"): a few pushes to a pull request used them
+      # up, and Vercel then refused every deployment for 24 hours.
       - name: Deploy
         id: deploy
         run: |
           if [ "$VERCEL_TARGET" = production ]; then
-            url=$(vercel deploy --prebuilt --prod)
+            url=$(vercel deploy --prebuilt --archive=tgz --prod)
           else
-            url=$(vercel deploy --prebuilt)
+            url=$(vercel deploy --prebuilt --archive=tgz)
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"

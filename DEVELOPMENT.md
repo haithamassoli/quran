@@ -157,8 +157,9 @@ downloaded after microphone permission. Keep ONNX Runtime Web aligned with the T
 
 The site runs on Vercel as the project `aywabayan`. Vercel cannot build it: `@aywabayan/core` needs Gradle,
 a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHub Actions with
-`vercel build` and uploads the result with `vercel deploy --prebuilt`. Pushes to `main` deploy production;
-pull requests from this repository get a preview. Git deployments are off in `apps/web/vercel.json`.
+`vercel build` and uploads the result as one archive with `vercel deploy --prebuilt --archive=tgz`. Pushes to
+`main` deploy production; pull requests from this repository get a preview. Git deployments are off in
+`apps/web/vercel.json`.
 
 A Vercel function has no pack mount and a size limit, so the pack is split:
 
