@@ -126,7 +126,8 @@ private fun Reader(
     val popups = remember { ReaderPopups() }
     // The store's review prompt waits for plain reading: not over memorization, reading aloud, the search, the
     // drawer, a sheet or a popup.
-    ReviewPromptEffect(calm = overlays.plainReading(practicing, voice.running, popups))
+    // Not while reading aloud is introduced or failed either: both show a dialog.
+    ReviewPromptEffect(calm = overlays.plainReading(practicing, voice.phase != VoiceFollow.Phase.IDLE, popups))
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -469,9 +470,9 @@ private class ReaderOverlays(
     /** Nothing but the page: no session, no reading aloud, nothing over it. */
     fun plainReading(
         practicing: Boolean,
-        readingAloud: Boolean,
+        voiceBusy: Boolean,
         popups: ReaderPopups,
-    ) = !practicing && !readingAloud && !obscured && !popups.any
+    ) = !practicing && !voiceBusy && !obscured && !popups.any
 
     fun drawerGestures(
         bars: Boolean,

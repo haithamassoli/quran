@@ -53,7 +53,8 @@ internal fun ReviewPromptRecord.seenOn(today: Long): ReviewPromptRecord {
 /** Whether the app may ask on [today]. */
 internal fun ReviewPromptRecord.dueOn(today: Long): Boolean {
     val first = firstDay ?: return false
-    val rested = askedDay.let { it == null || today - it >= ReviewPrompt.DAYS_BETWEEN_ASKS || today < it }
+    // A clock set back after an ask (or a flight across the date line) waits too: the rest is never shortened.
+    val rested = askedDay.let { it == null || today - it >= ReviewPrompt.DAYS_BETWEEN_ASKS }
     return !storeOpened &&
         activeDays >= ReviewPrompt.MIN_ACTIVE_DAYS &&
         today - first >= ReviewPrompt.MIN_DAYS_KNOWN &&
@@ -63,9 +64,10 @@ internal fun ReviewPromptRecord.dueOn(today: Long): Boolean {
 private fun today(): Long = Clock.System.todayIn(TimeZone.currentSystemDefault()).toEpochDays()
 
 /**
- * Counts the day the reader is opened, and asks for a review once [calm] has held for [ReviewPrompt.QUIET_READING]
- * with the app in front, if [dueOn] says so. [calm] is false while the reader is busy with something the prompt
- * would interrupt (memorization, reading aloud, the search, a sheet); each time it becomes true the wait starts again.
+ * Counts each day the reader comes to the front, and asks for a review once [calm] has held for
+ * [ReviewPrompt.QUIET_READING] with the app in front, if [dueOn] says so. [calm] is false while the reader is busy
+ * with something the prompt would interrupt (memorization, reading aloud, the search, a sheet); each time it becomes
+ * true the wait starts again. Leaving the front or losing [calm] also cancels a request still waiting on the store.
  */
 @Composable
 internal fun ReviewPromptEffect(
@@ -74,9 +76,12 @@ internal fun ReviewPromptEffect(
 ) {
     val request by rememberUpdatedState(rememberReviewRequester())
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(settings) {
-        attemptOrNull({ settings.updateReviewPrompt { it.seenOn(today()) } }) { error ->
-            Logger.w(error) { "Could not count the day for the review prompt" }
+    // On every return to the front, not once per composition: the reader screen can stay composed for days.
+    LaunchedEffect(owner, settings) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            attemptOrNull({ settings.updateReviewPrompt { it.seenOn(today()) } }) { error ->
+                Logger.w(error) { "Could not count the day for the review prompt" }
+            }
         }
     }
     LaunchedEffect(calm, owner, settings) {
@@ -84,15 +89,18 @@ internal fun ReviewPromptEffect(
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             delay(ReviewPrompt.QUIET_READING)
             val day = today()
-            var ask = false
-            attemptOrNull({
-                settings.updateReviewPrompt { record ->
-                    ask = record.dueOn(day)
-                    if (ask) record.copy(askedDay = day) else record
-                }
-            }) { error -> Logger.w(error) { "Could not read the review prompt record" } }
+            var due = false
+            val saved =
+                attemptOrNull({
+                    settings.updateReviewPrompt { record ->
+                        // The day counts here too, for a reader who kept the app open past midnight.
+                        val seen = record.seenOn(day)
+                        due = seen.dueOn(day)
+                        if (due) seen.copy(askedDay = day) else seen
+                    }
+                }) { error -> Logger.w(error) { "Could not save the review prompt record" } } != null
             // Asked only once the day is saved: a failed write must not let the prompt come back at every launch.
-            if (ask) request()
+            if (saved && due) request()
         }
     }
 }
@@ -107,10 +115,12 @@ internal fun rememberStoreReview(settings: SettingsRepository = koinInject()): (
     val scope = rememberCoroutineScope()
     return remember(open, scope, settings) {
         {
-            open()
-            scope.launch {
-                attemptOrNull({ settings.updateReviewPrompt { it.copy(storeOpened = true) } }) { error ->
-                    Logger.w(error) { "Could not remember the store visit" }
+            // Only a store that opened counts: a reader who never got there may still be asked later.
+            open {
+                scope.launch {
+                    attemptOrNull({ settings.updateReviewPrompt { it.copy(storeOpened = true) } }) { error ->
+                        Logger.w(error) { "Could not remember the store visit" }
+                    }
                 }
             }
         }
@@ -119,11 +129,15 @@ internal fun rememberStoreReview(settings: SettingsRepository = koinInject()): (
 
 /**
  * Returns a function that shows the system's review prompt over the app. The system decides whether it shows: it
- * may not, and the app never learns which (both platforms keep that private), so nothing follows it.
+ * may not, and the app never learns which (both platforms keep that private), so nothing follows it. It suspends
+ * while the store prepares the prompt, and a caller cancelled meanwhile shows nothing.
  */
 @Composable
-internal expect fun rememberReviewRequester(): () -> Unit
+internal expect fun rememberReviewRequester(): suspend () -> Unit
 
-/** Returns a function that opens the app's page in the store of this platform, on the review form where it can. */
+/**
+ * Returns a function that opens the app's page in the store of this platform, on the review form where it can, and
+ * calls `opened` once the store is open; never when no app could open it.
+ */
 @Composable
-internal expect fun rememberStoreOpener(): () -> Unit
+internal expect fun rememberStoreOpener(): (opened: () -> Unit) -> Unit

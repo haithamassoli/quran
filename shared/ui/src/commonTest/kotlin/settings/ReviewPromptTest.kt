@@ -36,8 +36,8 @@ class ReviewPromptTest {
         val asked = seen(0, 2, 4, 6, 8).copy(askedDay = start + 8)
         assertFalse(asked.dueOn(start + 8 + ReviewPrompt.DAYS_BETWEEN_ASKS - 1))
         assertTrue(asked.dueOn(start + 8 + ReviewPrompt.DAYS_BETWEEN_ASKS))
-        // A clock that was set ahead when the app asked must not silence it for good.
-        assertTrue(asked.dueOn(start + 7))
+        // A clock set back after the app asked must not shorten the rest.
+        assertFalse(asked.dueOn(start + 7))
 
         assertFalse(seen(0, 2, 4, 6, 8).copy(storeOpened = true).dueOn(start + 30))
     }

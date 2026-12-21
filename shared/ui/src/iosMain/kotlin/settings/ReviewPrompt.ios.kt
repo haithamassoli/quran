@@ -14,7 +14,7 @@ import platform.UIKit.UIWindowScene
  * still works and shows the same prompt, under the same quota.
  */
 @Composable
-internal actual fun rememberReviewRequester(): () -> Unit =
+internal actual fun rememberReviewRequester(): suspend () -> Unit =
     remember {
         {
             val scene =
@@ -25,15 +25,18 @@ internal actual fun rememberReviewRequester(): () -> Unit =
         }
     }
 
-/** The App Store app opens `apps.apple.com` links itself, on the review form with `action=write-review`. */
+/**
+ * The App Store app opens `apps.apple.com` links itself, on the review form with `action=write-review`. UIKit calls
+ * back on the main queue, so `opened` runs where Compose expects it.
+ */
 @Composable
-internal actual fun rememberStoreOpener(): () -> Unit =
+internal actual fun rememberStoreOpener(): (opened: () -> Unit) -> Unit =
     remember {
-        {
+        { opened ->
             val url = NSURL.URLWithString(AppLinks.APP_STORE_REVIEW)
             if (url != null) {
-                UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { opened ->
-                    if (!opened) Logger.w { "The App Store did not open" }
+                UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { success ->
+                    if (success) opened() else Logger.w { "The App Store did not open" }
                 }
             }
         }
