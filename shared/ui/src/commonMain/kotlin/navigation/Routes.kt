@@ -10,10 +10,14 @@ import kotlinx.serialization.modules.polymorphic
 @Serializable
 internal sealed interface Route : NavKey
 
-/** The mushaf. [page] `null` = the last read page. */
+/**
+ * The mushaf. [page] `null` = the last read page. A new [generation] is a new reader with new view models, even on
+ * the same page: an imported backup opens one, so nothing of the data it replaced stays in memory.
+ */
 @Serializable
 internal data class ReaderRoute(
     val page: Int? = null,
+    val generation: Int = 0,
 ) : Route
 
 /**

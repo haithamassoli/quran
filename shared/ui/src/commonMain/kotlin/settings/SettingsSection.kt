@@ -21,6 +21,7 @@ internal enum class SettingsSection(
     TEXT,
     MEMORIZATION,
     DOWNLOADS(opensScreen = true),
+    BACKUP,
     TOUR(opensScreen = true),
     SHARE(opensScreen = true),
     RATE(opensScreen = true),
@@ -38,6 +39,7 @@ internal enum class SettingsSection(
                 listOf(REMINDERS),
                 listOf(INTERFACE, TEXT, MEMORIZATION),
                 listOf(DOWNLOADS),
+                listOf(BACKUP),
                 listOf(TOUR, SHARE, RATE, FEEDBACK, ABOUT),
             )
 

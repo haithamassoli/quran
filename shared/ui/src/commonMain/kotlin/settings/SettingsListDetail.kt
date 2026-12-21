@@ -37,11 +37,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.backup.AfterRestore
+import com.haithamassoli.aywabayan.ui.backup.BackupRows
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.backup_title
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
+import com.haithamassoli.aywabayan.ui.resources.ic_devices
 import com.haithamassoli.aywabayan.ui.resources.ic_display
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_info
@@ -85,10 +89,12 @@ internal fun SettingsListDetail(
     chosen: SettingsSection,
     onChoose: (SettingsSection) -> Unit,
     onBack: () -> Unit,
+    onRestore: (AfterRestore) -> Unit,
 ) {
     Box(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
         SectionDetail(
             chosen,
+            onRestore,
             Modifier
                 .align(AbsoluteAlignment.TopLeft)
                 .width(panes.detailEnd)
@@ -203,6 +209,7 @@ private fun sectionColors(): ListItemColors {
 @Composable
 private fun SectionDetail(
     chosen: SettingsSection,
+    onRestore: (AfterRestore) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // A fade, which is also what the app does when the reader asked for less motion.
@@ -239,14 +246,17 @@ private fun SectionDetail(
                     ).absolutePadding(left = 16.dp, right = SPINE_GUTTER, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
-                SectionRows(section)
+                SectionRows(section, onRestore)
             }
         }
     }
 }
 
 @Composable
-private fun SectionRows(section: SettingsSection) {
+private fun SectionRows(
+    section: SettingsSection,
+    onRestore: (AfterRestore) -> Unit,
+) {
     when (section) {
         SettingsSection.INTERFACE -> {
             InterfaceRows()
@@ -258,6 +268,10 @@ private fun SectionRows(section: SettingsSection) {
 
         SettingsSection.MEMORIZATION -> {
             MemorizationRows()
+        }
+
+        SettingsSection.BACKUP -> {
+            BackupRows(onRestore)
         }
 
         SettingsSection.ABOUT -> {
@@ -291,6 +305,7 @@ private val SettingsSection.title: StringResource
             SettingsSection.TEXT -> Res.string.settings_category_text
             SettingsSection.MEMORIZATION -> Res.string.practice_category
             SettingsSection.DOWNLOADS -> Res.string.downloads_title
+            SettingsSection.BACKUP -> Res.string.backup_title
             SettingsSection.TOUR -> Res.string.tour_title
             SettingsSection.SHARE -> Res.string.settings_share_app
             SettingsSection.RATE -> Res.string.settings_rate_app
@@ -311,6 +326,9 @@ private val SettingsSection.icon: DrawableResource
             SettingsSection.MEMORIZATION -> Res.drawable.ic_visibility_off
 
             SettingsSection.DOWNLOADS -> Res.drawable.ic_download_recitation
+
+            // Two devices: the section carries the reader's data from one to the other.
+            SettingsSection.BACKUP -> Res.drawable.ic_devices
 
             // A play symbol, like media controls never mirrored: the tour plays, it does not point anywhere.
             SettingsSection.TOUR -> Res.drawable.ic_study_play

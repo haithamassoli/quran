@@ -23,6 +23,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways |
+| `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts from a running app and from a cold start, the widgets' links on iOS |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
@@ -565,10 +566,19 @@ progress ring and Arabic percentage show determinate progress.
   simulator) a dialog «تعذّر فتح البريد» shows the address, selectable, with «نسخ العنوان» and «إغلاق». A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
   same way: the accent's light container and a check.
+- **«النسخ الاحتياطي والنقل» (Android and iOS).** In «الإعدادات» after «التنزيلات», and as a section with the devices
+  icon on a wide window. «تصدير بياناتي» warns that the file holds the reader's notes, then opens the share sheet
+  (a popover in the middle of an iPad) with `aywabayan-backup-YYYY-MM-DD.json`. «استيراد نسخة احتياطية» opens the
+  system's file picker; a file from Android, iOS or the web shows «من أندرويد، …» or the like, the day it was
+  made and its counts of bookmarks, stars, notes and highlights before «استيراد» replaces the data. Another file
+  says «هذا الملف ليس نسخة احتياطية من آي وبيان.», a cut one «الملف تالف أو ناقص…», one from a newer app asks to
+  update. After an import the books and reciters the old device had downloaded and this one has not are listed,
+  with «إدارة التنزيلات»; «تم» or that button opens a fresh reader. «التراجع عن الاستيراد» then shows under the
+  two rows and puts the data back once. The web's sepia theme arrives as «فاتح».
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «إدارة التنزيلات»، «جولة في التطبيق»، «شارك التطبيق»، «قيّم التطبيق» (an outlined star)، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
+  «إدارة التنزيلات»، «النسخ الاحتياطي والنقل»، «جولة في التطبيق»، «شارك التطبيق»، «قيّم التطبيق» (an outlined star)، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
   the left pane under its name («الواجهة» at first); «الصلاة والأذكار»، «إدارة التنزيلات» and «جولة في التطبيق» keep a
   chevron and open their screens, «شارك التطبيق», «قيّم التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet, the store or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover

@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.app
 
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsViewModel
 import com.haithamassoli.aywabayan.ui.index.indexModule
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
@@ -13,6 +14,7 @@ import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.study.studyModule
 import org.koin.core.module.Module
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
@@ -31,4 +33,6 @@ val uiModule: Module =
         viewModelOf(::AppViewModel)
         viewModelOf(::SettingsViewModel)
         viewModelOf(::DownloadsViewModel)
+        // Not viewModelOf: it would look up the time zone, which keeps its default.
+        viewModel { BackupViewModel(get(), get(), get()) }
     }
