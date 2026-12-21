@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- «العرض» of the reader: a page with a half-dark circle on it, its look and colours. The sliders it replaced
+         read as "adjust" rather than as the page. Symmetric, so never mirrored. -->
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="2"
+        android:strokeLineJoin="round"
+        android:pathData="M7.5,3h9a3.5,3.5 0,0 1,3.5 3.5v11a3.5,3.5 0,0 1,-3.5 3.5h-9a3.5,3.5 0,0 1,-3.5 -3.5v-11a3.5,3.5 0,0 1,3.5 -3.5z" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="2"
+        android:pathData="M12,8a4,4 0,1 1,0 8a4,4 0,1 1,0 -8z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M12,8a4,4 0,0 1,0 8z" />
+</vector>

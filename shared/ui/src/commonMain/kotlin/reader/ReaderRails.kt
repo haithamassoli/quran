@@ -315,7 +315,7 @@ private fun RailDivider() {
 @Composable
 internal fun SessionRow(
     chrome: ReaderChrome,
-    session: (@Composable () -> Unit)?,
+    session: SessionControls?,
 ) {
     val direction = LocalLayoutDirection.current
     val shape = LocalWindowShape.current
@@ -323,7 +323,7 @@ internal fun SessionRow(
     val span = sessionSpan(chrome, shape.size.width, seamStart(shape), edges.left, edges.right)
     // A row that slides away keeps what it showed: nothing disappears under the finger.
     val held = remember { HeldSession() }
-    if (session != null) held.content = session
+    if (session != null) held.session = session
     val motion = MaterialTheme.motionScheme
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(Modifier.fillMaxSize()) {
@@ -351,7 +351,7 @@ internal fun SessionRow(
                                 .consumeTaps()
                                 // Inset from the rounded ends, as in the toolbar.
                                 .padding(horizontal = 4.dp),
-                        ) { held.content?.invoke() }
+                        ) { held.session?.content(null) }
                     }
                 }
             }
@@ -375,7 +375,7 @@ internal fun railsPadding(): PaddingValues {
 }
 
 private class HeldSession {
-    var content: (@Composable () -> Unit)? = null
+    var session: SessionControls? = null
 }
 
 /**
