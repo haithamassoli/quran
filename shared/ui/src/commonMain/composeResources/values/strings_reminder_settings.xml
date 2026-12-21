@@ -135,7 +135,7 @@
     <string name="reminders_default">صوت الجهاز</string>
     <string name="reminders_silent">صامت</string>
     <string name="reminders_add_widgets">الإضافة إلى الشاشة الرئيسية</string>
-    <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تحرير» و«إضافة أداة». ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
+    <string name="reminders_widgets_ios">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «تعديل» و«إضافة أداة» (أو زر «+» في iOS ١٧ وما قبله). ابحث عن «آي وبيان» واختر الأداة والحجم. تتوفر المسبحة التفاعلية بدءًا من iOS ١٧.</string>
     <string name="reminders_widgets_android">اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية، ثم اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان». اسحب الأداة إلى المكان الذي تريده.</string>
     <string name="activities_title">شاشة القفل والجزيرة التفاعلية</string>
     <string name="activities_prayer">العدّ التنازلي للصلاة القادمة</string>
