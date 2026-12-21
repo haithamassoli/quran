@@ -34,6 +34,19 @@ class BackupJsonTest {
     }
 
     @Test
+    fun aNoteWithBytesThatAreNotUtf8IsDamagedNotChanged() {
+        val bytes = encodeBackup(sampleBackup()).encodeToByteArray()
+        val note = bytes.indexOfFirst { it == 0xD8.toByte() }
+        bytes[note] = 0xFF.toByte()
+
+        val reading = decodeBackup(bytes)
+
+        assertEquals(BackupProblem.DAMAGED, (reading as BackupReading.Invalid).problem)
+        val binary = decodeBackup(byteArrayOf(0x25, 0xFF.toByte()))
+        assertEquals(BackupProblem.NOT_JSON, (binary as BackupReading.Invalid).problem)
+    }
+
+    @Test
     fun anotherFileIsNotABackup() {
         assertEquals(BackupProblem.NOT_JSON, problemOf("{\"a\":"))
         assertEquals(BackupProblem.DAMAGED, problemOf(encodeBackup(sampleBackup()).dropLast(20)))
@@ -46,9 +59,11 @@ class BackupJsonTest {
         // Leading zeros or Arabic-Indic digits would make two keys for one ayah, and a duplicate row on import.
         val padded = sampleBackup().copy(saved = listOf(saved("2:0255", note = null)))
         val missing = sampleBackup().copy(saved = listOf(saved("1:8", note = null)))
+        val position = sampleBackup().let { it.copy(listening = it.listening.copy(positions = mapOf("018" to 10))) }
 
         assertEquals(BackupProblem.DAMAGED, problemOf(encodeBackup(padded)))
         assertEquals(BackupProblem.DAMAGED, problemOf(encodeBackup(missing)))
+        assertEquals(BackupProblem.DAMAGED, problemOf(encodeBackup(position)))
     }
 
     @Test
@@ -127,61 +142,14 @@ internal fun sampleBackup() =
                 BookmarkBackup(null, BookmarkColorBackup.YELLOW, null),
             ),
         saved = listOf(saved("2:255", null), saved("2:255", "آية الكرسي"), saved("1:1", null).copy(source = "saadi")),
-        annotations =
-            listOf(
-                AnnotationBackup(
-                    id = "a1",
-                    ayah = "1:2",
-                    source = "moyassar",
-                    page = 1,
-                    segment = 0,
-                    count = 2,
-                    quote = "الحمد لله",
-                    quoteKey = "k",
-                    beforeKey = "",
-                    afterKey = "after",
-                    color = "benefit",
-                    note = null,
-                    createdAt = TIME,
-                    updatedAt = TIME,
-                ),
-            ),
+        annotations = listOf(sampleAnnotation()),
         reading =
             ReadingBackup(
                 lastPage = 42,
                 mode = PageModeBackup.TAFSIR,
                 history = listOf(ReadingSessionBackup(40, 42, TIME)),
             ),
-        memorization =
-            MemorizationBackup(
-                tenths = 9,
-                defaultColor = MarkColorBackup.BLUE,
-                byWord = true,
-                pronunciation = null,
-                marks = mapOf("2:255:3" to WordMarkBackup(42, MarkColorBackup.GREEN)),
-                comparisons = mapOf("2:3|2:4" to ""),
-                dailyPlan = DailyPlanBackup(1, 20_000, 2, 5, 10, 20_001, listOf(1, 2)),
-                review =
-                    ReviewBackup(
-                        peeks = mapOf("2:255:3" to 2),
-                        retries = mapOf("2:255" to 1),
-                        confirmed = listOf("2:255", "2:256:4"),
-                        mastered = listOf("1:1"),
-                    ),
-                reports =
-                    listOf(
-                        ReportBackup(
-                            timestamp = TIME,
-                            first = "2:1",
-                            range = null,
-                            seconds = 60,
-                            ayahs = 5,
-                            hints = 1,
-                            warnings = listOf(ReportWarningBackup("2:2:1", "wrong_word")),
-                            ambiguous = listOf("2:3"),
-                        ),
-                    ),
-            ),
+        memorization = sampleMemorization(),
         listening =
             ListeningBackup(
                 surah = 18,
@@ -211,4 +179,53 @@ internal fun sampleBackup() =
                 showAppName = false,
             ),
         downloads = DownloadsBackup(tafsirs = listOf("saadi"), reciters = listOf("husary")),
+    )
+
+private fun sampleAnnotation() =
+    AnnotationBackup(
+        id = "a1",
+        ayah = "1:2",
+        source = "moyassar",
+        page = 1,
+        segment = 0,
+        count = 2,
+        quote = "الحمد لله",
+        quoteKey = "k",
+        beforeKey = "",
+        afterKey = "after",
+        color = "benefit",
+        note = null,
+        createdAt = TIME,
+        updatedAt = TIME,
+    )
+
+private fun sampleMemorization() =
+    MemorizationBackup(
+        tenths = 9,
+        defaultColor = MarkColorBackup.BLUE,
+        byWord = true,
+        pronunciation = null,
+        marks = mapOf("2:255:3" to WordMarkBackup(42, MarkColorBackup.GREEN)),
+        comparisons = mapOf("2:3|2:4" to ""),
+        dailyPlan = DailyPlanBackup(1, 20_000, 2, 5, 10, 20_001, listOf(1, 2)),
+        review =
+            ReviewBackup(
+                peeks = mapOf("2:255:3" to 2),
+                retries = mapOf("2:255" to 1),
+                confirmed = listOf("2:255", "2:256:4"),
+                mastered = listOf("1:1"),
+            ),
+        reports =
+            listOf(
+                ReportBackup(
+                    timestamp = TIME,
+                    first = "2:1",
+                    range = null,
+                    seconds = 60,
+                    ayahs = 5,
+                    hints = 1,
+                    warnings = listOf(ReportWarningBackup("2:2:1", "wrong_word")),
+                    ambiguous = listOf("2:3"),
+                ),
+            ),
     )

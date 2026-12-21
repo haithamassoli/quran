@@ -9,7 +9,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
 
 /** What reading a file gave: a backup checked whole, or why it cannot be one. */
 sealed interface BackupReading {
@@ -43,39 +42,79 @@ enum class BackupProblem {
  * nothing. Fields this version does not know are ignored; every section it knows must be there. The history and
  * the reports beyond what the apps keep are dropped rather than refused.
  */
-fun decodeBackup(text: String): BackupReading {
-    val root =
-        try {
-            json.parseToJsonElement(text) as? JsonObject
-        } catch (_: SerializationException) {
-            // A backup cut short is still one: damaged, not another kind of file.
-            val problem = if (BACKUP_FORMAT in text) BackupProblem.DAMAGED else BackupProblem.NOT_JSON
-            return BackupReading.Invalid(problem, "not JSON")
-        } ?: return BackupReading.Invalid(BackupProblem.NOT_A_BACKUP, "not an object")
-    if ((root["format"] as? JsonPrimitive)?.takeIf { it.isString }?.content != BACKUP_FORMAT) {
-        return BackupReading.Invalid(BackupProblem.NOT_A_BACKUP, "format")
+fun decodeBackup(text: String): BackupReading =
+    try {
+        val backup = decodeChecked(text)
+        BackupReading.Valid(
+            backup.copy(
+                reading = backup.reading.copy(history = backup.reading.history.take(MAX_HISTORY)),
+                memorization = backup.memorization.copy(reports = backup.memorization.reports.take(MAX_REPORTS)),
+            ),
+        )
+    } catch (refused: Refused) {
+        BackupReading.Invalid(refused.problem, refused.detail)
     }
+
+/** Why [decodeChecked] stopped; an exception so that each step can refuse the file in one line. */
+private class Refused(
+    val problem: BackupProblem,
+    val detail: String,
+) : Exception(detail)
+
+private fun refuse(
+    problem: BackupProblem,
+    detail: String,
+): Nothing = throw Refused(problem, detail)
+
+private fun decodeChecked(text: String): Backup {
+    val root = backupRoot(text)
     val version =
         (root["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull
-            ?: return BackupReading.Invalid(BackupProblem.DAMAGED, "version")
-    if (version > BACKUP_VERSION) return BackupReading.Invalid(BackupProblem.NEWER_VERSION, "version $version")
-    if (version < 1) return BackupReading.Invalid(BackupProblem.DAMAGED, "version $version")
+            ?: refuse(BackupProblem.DAMAGED, "version")
+    if (version > BACKUP_VERSION) refuse(BackupProblem.NEWER_VERSION, "version $version")
+    if (version < 1) refuse(BackupProblem.DAMAGED, "version $version")
     val backup =
         try {
-            json.decodeFromJsonElement(Backup.serializer(), root.jsonObject)
-        } catch (error: SerializationException) {
-            return BackupReading.Invalid(BackupProblem.DAMAGED, error.message ?: "structure")
-        } catch (error: IllegalArgumentException) {
-            return BackupReading.Invalid(BackupProblem.DAMAGED, error.message ?: "structure")
+            json.decodeFromJsonElement(Backup.serializer(), root)
+        } catch (
+            // SerializationException is one too, and so is a `require` of the model that a field breaks.
+            error: IllegalArgumentException,
+        ) {
+            refuse(BackupProblem.DAMAGED, error.message ?: "structure")
         }
-    val problem = BackupChecks(backup).firstProblem()
-    if (problem != null) return BackupReading.Invalid(BackupProblem.DAMAGED, problem)
-    return BackupReading.Valid(
-        backup.copy(
-            reading = backup.reading.copy(history = backup.reading.history.take(MAX_HISTORY)),
-            memorization = backup.memorization.copy(reports = backup.memorization.reports.take(MAX_REPORTS)),
-        ),
-    )
+    BackupChecks(backup).firstProblem()?.let { refuse(BackupProblem.DAMAGED, it) }
+    return backup
+}
+
+/** The file's top object, once it is known to be this app's backup and not some other JSON. */
+private fun backupRoot(text: String): JsonObject {
+    val element =
+        try {
+            json.parseToJsonElement(text)
+        } catch (_: SerializationException) {
+            // A backup cut short is still one: damaged, not another kind of file.
+            refuse(if (BACKUP_FORMAT in text) BackupProblem.DAMAGED else BackupProblem.NOT_JSON, "not JSON")
+        }
+    val root = element as? JsonObject ?: refuse(BackupProblem.NOT_A_BACKUP, "not an object")
+    if ((root["format"] as? JsonPrimitive)?.takeIf { it.isString }?.content != BACKUP_FORMAT) {
+        refuse(BackupProblem.NOT_A_BACKUP, "format")
+    }
+    return root
+}
+
+/**
+ * As [decodeBackup] for the file's [bytes], which must be UTF-8: a byte that is not would be read as «�», and a note
+ * would change without a word.
+ */
+fun decodeBackup(bytes: ByteArray): BackupReading {
+    val text =
+        try {
+            bytes.decodeToString(throwOnInvalidSequence = true)
+        } catch (_: CharacterCodingException) {
+            val problem = if (BACKUP_FORMAT in bytes.decodeToString()) BackupProblem.DAMAGED else BackupProblem.NOT_JSON
+            return BackupReading.Invalid(problem, "not UTF-8")
+        }
+    return decodeBackup(text)
 }
 
 /** [backup] as the file's text. Every field is written, `null`s and defaults included. */
@@ -98,18 +137,22 @@ private class BackupChecks(
     private var problem: String? = null
 
     fun firstProblem(): String? {
-        backup.bookmarks.forEachIndexed { i, it -> bookmark("bookmarks[$i]", it) }
-        check(backup.bookmarks.size <= MAX_BOOKMARKS, "bookmarks")
+        backup.bookmarks.forEachIndexed { i, entry -> bookmark("bookmarks[$i]", entry) }
+        check(backup.bookmarks.size <= BackupLimits.MAX_BOOKMARKS, "bookmarks")
         saved()
         annotations()
-        reading(backup.reading)
+        check(backup.reading.lastPage == null || Mushaf.isValidPage(backup.reading.lastPage), "reading.lastPage")
+        backup.reading.history.forEachIndexed { i, session ->
+            check(Mushaf.isValidPage(session.startPage) && Mushaf.isValidPage(session.page), "reading.history[$i].page")
+            check(BackupIds.isTime(session.updatedAt), "reading.history[$i].updatedAt")
+        }
         memorization(backup.memorization)
         listening(backup.listening)
         display(backup.display)
-        sharing(backup.sharing)
-        backup.downloads.tafsirs.forEach { check(isBookSlug(it), "downloads.tafsirs") }
-        backup.downloads.reciters.forEach { check(isReciterId(it), "downloads.reciters") }
-        check(backup.exportedAt.isTime(), "exportedAt")
+        check(backup.sharing.tafsir == null || BackupIds.isBookSlug(backup.sharing.tafsir), "sharing.tafsir")
+        backup.downloads.tafsirs.forEach { check(BackupIds.isBookSlug(it), "downloads.tafsirs") }
+        backup.downloads.reciters.forEach { check(BackupIds.isReciter(it), "downloads.reciters") }
+        check(BackupIds.isTime(backup.exportedAt), "exportedAt")
         return problem
     }
 
@@ -124,72 +167,79 @@ private class BackupChecks(
         field: String,
         bookmark: BookmarkBackup,
     ) {
-        check(bookmark.name == null || bookmark.name.length <= MAX_NAME, "$field.name")
+        check(bookmark.name == null || bookmark.name.length <= BackupLimits.MAX_NAME, "$field.name")
         val placed = bookmark.placed ?: return
-        check(isAyah(placed.ayah), "$field.ayah")
-        check(placed.source == null || isSource(placed.source), "$field.source")
+        check(BackupIds.isAyah(placed.ayah), "$field.ayah")
+        check(placed.source == null || BackupIds.isSource(placed.source), "$field.source")
         check(Mushaf.isValidPage(placed.page), "$field.page")
-        check(placed.at.isTime(), "$field.at")
+        check(BackupIds.isTime(placed.at), "$field.at")
     }
 
     private fun saved() {
-        check(backup.saved.size <= MAX_ROWS, "saved")
+        check(backup.saved.size <= BackupLimits.MAX_ROWS, "saved")
         val seen = HashSet<Triple<String, String?, Boolean>>()
-        backup.saved.forEachIndexed { i, it ->
-            check(isAyah(it.ayah), "saved[$i].ayah")
-            check(it.source == null || isSource(it.source), "saved[$i].source")
-            check(Mushaf.isValidPage(it.page), "saved[$i].page")
-            check(it.updatedAt.isTime(), "saved[$i].updatedAt")
-            check(it.note == null || (it.note.isNotBlank() && it.note.length <= MAX_TEXT), "saved[$i].note")
-            check(seen.add(Triple(it.ayah, it.source, it.note != null)), "saved[$i] twice")
+        backup.saved.forEachIndexed { i, saved ->
+            check(BackupIds.isAyah(saved.ayah), "saved[$i].ayah")
+            check(saved.source == null || BackupIds.isSource(saved.source), "saved[$i].source")
+            check(Mushaf.isValidPage(saved.page), "saved[$i].page")
+            check(BackupIds.isTime(saved.updatedAt), "saved[$i].updatedAt")
+            check(
+                saved.note == null || (saved.note.isNotBlank() && saved.note.length <= BackupLimits.MAX_TEXT),
+                "saved[$i].note",
+            )
+            check(seen.add(Triple(saved.ayah, saved.source, saved.note != null)), "saved[$i] twice")
         }
     }
 
     private fun annotations() {
-        check(backup.annotations.size <= MAX_ROWS, "annotations")
+        check(backup.annotations.size <= BackupLimits.MAX_ROWS, "annotations")
         val ids = HashSet<String>()
-        backup.annotations.forEachIndexed { i, it ->
+        backup.annotations.forEachIndexed { i, row ->
             val field = "annotations[$i]"
-            check(it.id.isNotEmpty() && it.id.length <= MAX_NAME && ids.add(it.id), "$field.id")
-            check(isAyah(it.ayah), "$field.ayah")
-            check(isSource(it.source), "$field.source")
-            check(Mushaf.isValidPage(it.page), "$field.page")
-            check(it.segment >= 0 && it.count >= 1, "$field.segment")
-            check(it.quote.length <= MAX_TEXT && it.quoteKey.isNotEmpty(), "$field.quote")
-            check(listOf(it.quoteKey, it.beforeKey, it.afterKey).all { key -> key.length <= MAX_TEXT }, "$field.keys")
-            check(it.color == null || AnnotationColor.fromId(it.color) != null, "$field.color")
-            check(it.note == null || it.note.length <= MAX_TEXT, "$field.note")
-            check(it.color != null || !it.note.isNullOrBlank(), "$field empty")
-            check(it.createdAt.isTime() && it.updatedAt.isTime(), "$field.time")
-        }
-    }
-
-    private fun reading(reading: ReadingBackup) {
-        check(reading.lastPage == null || Mushaf.isValidPage(reading.lastPage), "reading.lastPage")
-        reading.history.forEachIndexed { i, it ->
-            check(Mushaf.isValidPage(it.startPage) && Mushaf.isValidPage(it.page), "reading.history[$i].page")
-            check(it.updatedAt.isTime(), "reading.history[$i].updatedAt")
+            check(row.id.isNotEmpty() && row.id.length <= BackupLimits.MAX_NAME && ids.add(row.id), "$field.id")
+            check(BackupIds.isAyah(row.ayah), "$field.ayah")
+            check(BackupIds.isSource(row.source), "$field.source")
+            check(Mushaf.isValidPage(row.page), "$field.page")
+            check(row.segment >= 0 && row.count >= 1, "$field.segment")
+            check(row.quote.length <= BackupLimits.MAX_TEXT && row.quoteKey.isNotEmpty(), "$field.quote")
+            check(
+                listOf(row.quoteKey, row.beforeKey, row.afterKey).all { key ->
+                    key.length <= BackupLimits.MAX_TEXT
+                },
+                "$field.keys",
+            )
+            check(row.color == null || AnnotationColor.fromId(row.color) != null, "$field.color")
+            check(row.note == null || row.note.length <= BackupLimits.MAX_TEXT, "$field.note")
+            check(row.color != null || !row.note.isNullOrBlank(), "$field empty")
+            check(BackupIds.isTime(row.createdAt) && BackupIds.isTime(row.updatedAt), "$field.time")
         }
     }
 
     private fun memorization(memorization: MemorizationBackup) {
-        check(memorization.tenths in 1..MAX_TENTHS, "memorization.tenths")
-        check(memorization.marks.size <= MAX_ROWS, "memorization.marks")
+        check(memorization.tenths in 1..BackupLimits.MAX_TENTHS, "memorization.tenths")
+        check(memorization.marks.size <= BackupLimits.MAX_ROWS, "memorization.marks")
         memorization.marks.forEach { (word, mark) ->
-            check(isWord(word) && Mushaf.isValidPage(mark.page), "memorization.marks.$word")
+            check(BackupIds.isWord(word) && Mushaf.isValidPage(mark.page), "memorization.marks.$word")
         }
         memorization.comparisons.forEach { (pair, mnemonic) ->
-            check(isComparison(pair) && mnemonic.length <= MAX_TEXT, "memorization.comparisons.$pair")
+            check(
+                BackupIds.isComparison(pair) && mnemonic.length <= BackupLimits.MAX_TEXT,
+                "memorization.comparisons.$pair",
+            )
         }
         memorization.dailyPlan?.let(::dailyPlan)
         review(memorization.review)
-        memorization.reports.forEachIndexed { i, it -> report("memorization.reports[$i]", it) }
+        memorization.reports.forEachIndexed { i, entry -> report("memorization.reports[$i]", entry) }
     }
 
     private fun dailyPlan(plan: DailyPlanBackup) {
         check(Mushaf.isValidPage(plan.startPage), "dailyPlan.startPage")
         check(plan.startDay >= 0 && plan.checkedDay >= 0, "dailyPlan.day")
-        check(plan.fresh in 1..MAX_FRESH && plan.near in 0..MAX_NEAR && plan.far in 0..MAX_FAR, "dailyPlan.counts")
+        check(
+            plan.fresh in 1..BackupLimits.MAX_FRESH && plan.near in 0..BackupLimits.MAX_NEAR &&
+                plan.far in 0..BackupLimits.MAX_FAR,
+            "dailyPlan.counts",
+        )
         check(
             plan.checked.all(Mushaf::isValidPage) && plan.checked.toSet().size == plan.checked.size,
             "dailyPlan.checked",
@@ -197,95 +247,44 @@ private class BackupChecks(
     }
 
     private fun review(review: ReviewBackup) {
-        review.peeks.forEach { (word, n) -> check(isWord(word) && n >= 0, "review.peeks.$word") }
-        review.retries.forEach { (ayah, n) -> check(isAyah(ayah) && n >= 0, "review.retries.$ayah") }
-        review.confirmed.forEach { check(isAyah(it) || isWord(it), "review.confirmed.$it") }
-        review.mastered.forEach { check(isAyah(it), "review.mastered.$it") }
+        review.peeks.forEach { (word, n) -> check(BackupIds.isWord(word) && n >= 0, "review.peeks.$word") }
+        review.retries.forEach { (ayah, n) -> check(BackupIds.isAyah(ayah) && n >= 0, "review.retries.$ayah") }
+        review.confirmed.forEach { check(BackupIds.isAyah(it) || BackupIds.isWord(it), "review.confirmed.$it") }
+        review.mastered.forEach { check(BackupIds.isAyah(it), "review.mastered.$it") }
     }
 
     private fun report(
         field: String,
         report: ReportBackup,
     ) {
-        check(report.timestamp.isTime(), "$field.timestamp")
-        check(report.first == null || isAyah(report.first), "$field.first")
+        check(BackupIds.isTime(report.timestamp), "$field.timestamp")
+        check(report.first == null || BackupIds.isAyah(report.first), "$field.first")
         report.range?.let { range ->
             val count = Surahs.ayahCount(range.surah) ?: 0
             check(range.fromAyah in 1..range.toAyah && range.toAyah <= count, "$field.range")
         }
         check(report.seconds >= 0 && report.ayahs >= 0 && report.hints >= 0, "$field.counts")
-        report.warnings.forEach { check(isWord(it.word) && it.kind.length in 1..MAX_NAME, "$field.warnings") }
-        report.ambiguous.forEach { check(isAyah(it), "$field.ambiguous") }
+        report.warnings.forEach {
+            check(BackupIds.isWord(it.word) && it.kind.length in 1..BackupLimits.MAX_NAME, "$field.warnings")
+        }
+        report.ambiguous.forEach { check(BackupIds.isAyah(it), "$field.ambiguous") }
     }
 
     private fun listening(listening: ListeningBackup) {
         check(listening.surah == null || Surahs.ayahCount(listening.surah) != null, "listening.surah")
         listening.positions.forEach { (surah, ayah) ->
             val number = surah.toIntOrNull()
-            check(number != null && AyahKey.isValid(number, ayah), "listening.positions.$surah")
+            // "018" would be read as 18 on the phones and not at all on the web.
+            check(number?.toString() == surah && AyahKey.isValid(number, ayah), "listening.positions.$surah")
         }
-        check(listening.reciter == null || isReciterId(listening.reciter), "listening.reciter")
-        check(listening.speed in MIN_SPEED..MAX_SPEED, "listening.speed")
+        check(listening.reciter == null || BackupIds.isReciter(listening.reciter), "listening.reciter")
+        check(listening.speed in BackupLimits.MIN_SPEED..BackupLimits.MAX_SPEED, "listening.speed")
     }
 
     private fun display(display: DisplayBackup) {
-        check(display.textMushafScale in MIN_SCALE..MAX_SCALE, "display.textMushafScale")
-        check(display.tafsirTextScale in MIN_SCALE..MAX_SCALE, "display.tafsirTextScale")
+        check(display.textMushafScale in BackupLimits.MIN_SCALE..BackupLimits.MAX_SCALE, "display.textMushafScale")
+        check(display.tafsirTextScale in BackupLimits.MIN_SCALE..BackupLimits.MAX_SCALE, "display.tafsirTextScale")
         val selection = display.tafsirSelection.orEmpty()
-        check(selection.all(::isSource) && selection.toSet().size == selection.size, "display.tafsirSelection")
-    }
-
-    private fun sharing(sharing: SharingBackup) {
-        check(sharing.tafsir == null || isBookSlug(sharing.tafsir), "sharing.tafsir")
+        check(selection.all(BackupIds::isSource) && selection.toSet().size == selection.size, "display.tafsirSelection")
     }
 }
-
-private fun Long.isTime() = this in 1..MAX_TIME
-
-private fun isAyah(id: String) = canonicalAyah(id) != null
-
-/** `surah:ayah` written exactly as [AyahKey.toString] writes it: no spaces, no other digits, no leading zeros. */
-internal fun canonicalAyah(id: String): AyahKey? = AyahKey.parse(id)?.takeIf { it.toString() == id }
-
-private fun isWord(id: String): Boolean {
-    val ayah = id.substringBeforeLast(':', "")
-    val word = id.substringAfterLast(':').toIntOrNull() ?: return false
-    return canonicalAyah(ayah) != null && word in 1..MAX_WORD && "$ayah:$word" == id
-}
-
-private fun isComparison(pair: String): Boolean {
-    val parts = pair.split('|')
-    if (parts.size != 2) return false
-    val first = canonicalAyah(parts[0]) ?: return false
-    val second = canonicalAyah(parts[1]) ?: return false
-    return first < second
-}
-
-/** A book's slug: what native ids and the catalog use. A slug this version does not know is kept, not refused. */
-internal fun isBookSlug(id: String) = SLUG.matches(id)
-
-internal fun isSource(id: String) = id == IRAB_SOURCE || id == NOZOOL_SOURCE || isBookSlug(id)
-
-private fun isReciterId(id: String) = id.length <= MAX_NAME && RECITER.matches(id)
-
-private val SLUG = Regex("[a-z0-9][a-z0-9-]{0,63}")
-private val RECITER = Regex("[A-Za-z0-9][A-Za-z0-9_.-]*")
-
-private const val MAX_BOOKMARKS = 1000
-private const val MAX_ROWS = 200_000
-private const val MAX_NAME = 200
-private const val MAX_TEXT = 100_000
-
-/** The longest ayah has 129 words; a little room for the printed basmala of 2:1. */
-private const val MAX_WORD = 200
-private const val MAX_TENTHS = 50
-private const val MAX_FRESH = 10
-private const val MAX_NEAR = 20
-private const val MAX_FAR = 30
-private const val MIN_SPEED = 25
-private const val MAX_SPEED = 400
-private const val MIN_SCALE = 0.5f
-private const val MAX_SCALE = 4f
-
-/** The largest time JavaScript's `Date` holds. */
-private const val MAX_TIME = 8_640_000_000_000_000L

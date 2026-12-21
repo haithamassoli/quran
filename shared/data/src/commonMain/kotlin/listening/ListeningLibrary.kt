@@ -110,11 +110,10 @@ internal class DiskListeningLibrary(
     private val root = suspend { directory().toPath() }
     private val ayahs = AyahRecitations(disk, root, fetch)
     private val surahs = SurahRecitations(disk, root, fetchTiming, fetchSurah)
-    private val preferenceKey = stringPreferencesKey("listening")
 
     override suspend fun restore(): ListeningPreferences =
         try {
-            settings.data.first()[preferenceKey]?.let { Json.decodeFromString<ListeningPreferences>(it) }
+            settings.data.first()[LISTENING_PREFERENCES]?.let { Json.decodeFromString<ListeningPreferences>(it) }
                 ?: ListeningPreferences()
         } catch (_: SerializationException) {
             ListeningPreferences()
@@ -123,7 +122,7 @@ internal class DiskListeningLibrary(
         }
 
     override suspend fun save(preferences: ListeningPreferences) {
-        settings.edit { it[preferenceKey] = Json.encodeToString(preferences) }
+        settings.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(preferences) }
     }
 
     override suspend fun downloaded(reciter: String): Int =
@@ -191,6 +190,9 @@ internal class DiskListeningLibrary(
             }
         }
 }
+
+/** Where [ListeningPreferences] are kept in the settings file; internal for the backup, which carries them. */
+internal val LISTENING_PREFERENCES = stringPreferencesKey("listening")
 
 /** A file a download is still writing ([writeAtomically], [fetchFile]): it is renamed or deleted when it ends. */
 private fun Path.inFlight() = name == INCOMING || name.endsWith(PARTIAL_SUFFIX)

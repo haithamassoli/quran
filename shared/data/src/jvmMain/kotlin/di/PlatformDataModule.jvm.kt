@@ -35,6 +35,11 @@ internal actual fun platformDataModule(): Module =
             val directory: suspend () -> String = { path }
             directory
         }
+        single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
+            val path = File(appDataDirectory(), "backup").absolutePath
+            val directory: suspend () -> String = { path }
+            directory
+        }
         // QURAN_TAFSIRS_DIR (system property or environment variable) names a folder of <slug>.db files, such as
         // the tafsir builder's output; otherwise ~/.quran/downloadable-tafsirs.
         single<TafsirSource> {

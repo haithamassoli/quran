@@ -49,6 +49,12 @@ internal actual fun platformDataModule(): Module =
             directory
         }
         single<TafsirSource> { WahyTafsirSource(AssetTafsirSource(get<Context>().assets)) }
+        // Next to the database and settings it can put back, so the system's backup keeps it with them.
+        single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
+            val path = get<Context>().filesDir.resolve("backup").absolutePath
+            val directory: suspend () -> String = { path }
+            directory
+        }
     }
 
 internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<AyWaBayanDatabase> {

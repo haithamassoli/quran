@@ -3,6 +3,10 @@ package com.haithamassoli.aywabayan.data.di
 import androidx.room3.RoomDatabase
 import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
+import com.haithamassoli.aywabayan.data.backup.LocalUserDataBackup
+import com.haithamassoli.aywabayan.data.backup.UserDataBackup
+import com.haithamassoli.aywabayan.data.backup.backupPlatform
+import com.haithamassoli.aywabayan.data.backup.downloadsOn
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
@@ -61,6 +65,16 @@ val dataModule: Module =
         single { get<AyWaBayanDatabase>().readingSessionDao() }
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(dataStore = get()) }
+        single<UserDataBackup> {
+            LocalUserDataBackup(
+                database = get(),
+                settings = get(),
+                pageOf = get<MushafRepository>()::pageOf,
+                downloads = { downloadsOn(get(), get()) },
+                directory = get(named(BACKUP_STORAGE_DIR)),
+                platform = backupPlatform,
+            )
+        }
 
         // The install outlives any screen that triggers it, so it runs in a scope of its own.
         single {
@@ -101,10 +115,13 @@ internal const val AUDIO_STORAGE_DIR = "audioStorageDir"
 
 internal const val TAFSIR_STORAGE_DIR = "tafsirStorageDir"
 
+/** The private folder that keeps the data an import replaced, for its undo ([UserDataBackup]). */
+internal const val BACKUP_STORAGE_DIR = "backupStorageDir"
+
 /**
  * Platform bindings: a `RoomDatabase.Builder<AyWaBayanDatabase>` and a `DataStore<Preferences>` that point at
  * the place where the platform keeps app-private files, plus the [com.haithamassoli.aywabayan.data.pack.BundledPack]
  * and [com.haithamassoli.aywabayan.data.pack.DatabaseStore] of the data pack, the folder for downloaded tafsirs
- * ([TAFSIR_STORAGE_DIR]) and the [com.haithamassoli.aywabayan.data.study.TafsirSource] they are installed from.
+ * ([TAFSIR_STORAGE_DIR]), the folder of the data an import replaced ([BACKUP_STORAGE_DIR]) and the [com.haithamassoli.aywabayan.data.study.TafsirSource] they are installed from.
  */
 internal expect fun platformDataModule(): Module
