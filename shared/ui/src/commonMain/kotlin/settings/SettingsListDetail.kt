@@ -41,7 +41,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.downloads_title
 import com.haithamassoli.aywabayan.ui.resources.ic_display
+import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_mail
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
@@ -266,7 +268,12 @@ private fun SectionRows(section: SettingsSection) {
         }
 
         // Never chosen: they open their own screens, the share sheet or the mail app (SettingsSection.restore).
-        SettingsSection.REMINDERS, SettingsSection.TOUR, SettingsSection.SHARE, SettingsSection.FEEDBACK -> {
+        SettingsSection.REMINDERS,
+        SettingsSection.DOWNLOADS,
+        SettingsSection.TOUR,
+        SettingsSection.SHARE,
+        SettingsSection.FEEDBACK,
+        -> {
             Unit
         }
     }
@@ -279,6 +286,7 @@ private val SettingsSection.title: StringResource
             SettingsSection.INTERFACE -> Res.string.settings_category_interface
             SettingsSection.TEXT -> Res.string.settings_category_text
             SettingsSection.MEMORIZATION -> Res.string.practice_category
+            SettingsSection.DOWNLOADS -> Res.string.downloads_title
             SettingsSection.TOUR -> Res.string.tour_title
             SettingsSection.SHARE -> Res.string.settings_share_app
             SettingsSection.FEEDBACK -> Res.string.settings_feedback
@@ -296,6 +304,8 @@ private val SettingsSection.icon: DrawableResource
             SettingsSection.TEXT -> Res.drawable.ic_menu_book
 
             SettingsSection.MEMORIZATION -> Res.drawable.ic_visibility_off
+
+            SettingsSection.DOWNLOADS -> Res.drawable.ic_download_recitation
 
             // A play symbol, like media controls never mirrored: the tour plays, it does not point anywhere.
             SettingsSection.TOUR -> Res.drawable.ic_study_play

@@ -150,7 +150,7 @@ internal fun TafsirManagerContent(
     }
 }
 
-private val TafsirManagerMessage.text: StringResource
+internal val TafsirManagerMessage.text: StringResource
     get() =
         when (this) {
             TafsirManagerMessage.SourceUnavailable -> Res.string.study_tafsir_manager_error_unavailable

@@ -1,0 +1,34 @@
+<resources>
+    <string name="downloads_title">إدارة التنزيلات</string>
+    <string name="downloads_category">التنزيلات</string>
+    <string name="downloads_summary">التلاوات والتفاسير المحفوظة على جهازك للاستخدام دون اتصال</string>
+    <string name="downloads_open">إدارة التنزيلات</string>
+    <string name="downloads_used">المساحة المستخدمة</string>
+    <string name="downloads_nothing">لا شيء منزّل بعد. نزّل تلاوة أو تفسيرًا لتستخدمه دون اتصال.</string>
+    <string name="downloads_recitations">التلاوات</string>
+    <string name="downloads_tafsirs">التفاسير</string>
+    <string name="downloads_none">لا شيء</string>
+    <string name="downloads_on_device">على الجهاز</string>
+    <string name="downloads_available">متاحة للتنزيل</string>
+    <string name="downloads_none_recitations">لم تُنزَّل تلاوة بعد. اختر قارئًا من القائمة لتستمع إليه دون اتصال.</string>
+    <string name="downloads_none_tafsirs">لم يُنزَّل تفسير بعد. اختر كتابًا من القائمة لتقرأه دون اتصال.</string>
+    <string name="downloads_search_recitations">ابحث عن قارئ</string>
+    <string name="downloads_search_tafsirs">ابحث عن تفسير أو مؤلف</string>
+    <string name="downloads_no_match">لا نتائج لهذا البحث.</string>
+    <string name="downloads_delete_all">حذف الكل</string>
+    <string name="downloads_delete_all_recitations">حذف كل التلاوات المنزّلة؟</string>
+    <string name="downloads_delete_all_tafsirs">حذف كل التفاسير المنزّلة؟</string>
+    <string name="downloads_delete_all_detail">سيتوفّر %1$s على جهازك، وستحتاج إلى الإنترنت لتنزيلها من جديد.</string>
+    <string name="downloads_delete_recitation_detail">ستحتاج إلى الإنترنت لتنزيلها من جديد.</string>
+    <string name="downloads_delete_tafsir_detail">ستحتاج إلى الإنترنت لتنزيله من جديد.</string>
+    <string name="downloads_size_gb">%1$s غيغابايت</string>
+    <string name="downloads_complete">%1$s، متاحة دون اتصال</string>
+    <string name="downloads_partial">%1$s، %2$s</string>
+    <string name="downloads_paused">متوقّف عند %1$s٪</string>
+    <string name="downloads_downloading">جارٍ التنزيل %1$s٪</string>
+    <string name="downloads_download">تنزيل %1$s</string>
+    <string name="downloads_resume">استكمال تنزيل %1$s</string>
+    <string name="downloads_cancel">إيقاف تنزيل %1$s</string>
+    <string name="downloads_delete">حذف %1$s</string>
+    <string name="downloads_waiting">في الانتظار</string>
+</resources>

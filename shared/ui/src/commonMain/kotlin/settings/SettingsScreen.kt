@@ -37,6 +37,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.downloads_category
+import com.haithamassoli.aywabayan.ui.resources.downloads_summary
+import com.haithamassoli.aywabayan.ui.resources.downloads_title
 import com.haithamassoli.aywabayan.ui.resources.practice_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_category
 import com.haithamassoli.aywabayan.ui.resources.reminders_summary
@@ -85,6 +88,7 @@ internal fun SettingsScreen(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenDownloads: () -> Unit,
 ) {
     var chosen by rememberSaveable { mutableStateOf(SettingsSection.DEFAULT.name) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +101,7 @@ internal fun SettingsScreen(
             onBack,
             onOpenTour,
             onOpenReminders,
+            onOpenDownloads,
             onShareApp = shareApp,
             onFeedback = feedback,
             onOpenAbout = { showAbout = true },
@@ -108,6 +113,7 @@ internal fun SettingsScreen(
             onChoose = { section ->
                 when (section) {
                     SettingsSection.REMINDERS -> onOpenReminders()
+                    SettingsSection.DOWNLOADS -> onOpenDownloads()
                     SettingsSection.TOUR -> onOpenTour()
                     SettingsSection.SHARE -> shareApp()
                     SettingsSection.FEEDBACK -> feedback()
@@ -130,6 +136,7 @@ private fun SettingsList(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
     onOpenReminders: () -> Unit,
+    onOpenDownloads: () -> Unit,
     onShareApp: () -> Unit,
     onFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -151,6 +158,14 @@ private fun SettingsList(
 
         SettingsCategory(stringResource(Res.string.practice_category))
         MemorizationRows()
+
+        SettingsCategory(stringResource(Res.string.downloads_category))
+        SettingsRow(
+            title = stringResource(Res.string.downloads_title),
+            summary = stringResource(Res.string.downloads_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+            onClick = onOpenDownloads,
+        )
 
         SettingsCategory(stringResource(Res.string.settings_category_other))
         SettingsRow(

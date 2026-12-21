@@ -9,8 +9,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
  * The sections of Settings, in the order of the single list a phone shows. On a window with a [WindowShape.spine]
  * they become the list of the right pane; the left pane shows the rows of the one chosen.
  *
- * A section that [opensScreen] keeps doing so on every window (the reminders and the tour are whole screens of
- * their own, sharing opens the system's share sheet and feedback the mail app); choosing it never changes what the
+ * A section that [opensScreen] keeps doing so on every window (the reminders, the downloads and the tour are whole
+ * screens of their own, sharing opens the system's share sheet and feedback the mail app); choosing it never changes what the
  * left pane shows, so
  * the left pane is never empty.
  */
@@ -21,6 +21,7 @@ internal enum class SettingsSection(
     INTERFACE,
     TEXT,
     MEMORIZATION,
+    DOWNLOADS(opensScreen = true),
     TOUR(opensScreen = true),
     SHARE(opensScreen = true),
     FEEDBACK(opensScreen = true),
@@ -33,7 +34,12 @@ internal enum class SettingsSection(
 
         /** The categories of the single list, which the list pane keeps apart as groups of rows. */
         val GROUPS: List<List<SettingsSection>> =
-            listOf(listOf(REMINDERS), listOf(INTERFACE, TEXT, MEMORIZATION), listOf(TOUR, SHARE, FEEDBACK, ABOUT))
+            listOf(
+                listOf(REMINDERS),
+                listOf(INTERFACE, TEXT, MEMORIZATION),
+                listOf(DOWNLOADS),
+                listOf(TOUR, SHARE, FEEDBACK, ABOUT),
+            )
 
         /**
          * The section saved by name (it survives rotation and folding that way), or [DEFAULT] for a name that is

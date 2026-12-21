@@ -21,6 +21,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
+import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
@@ -128,11 +130,18 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
         entry<ListeningRoute> {
             ListeningScreen(onBack = { backStack.pop() })
         }
+        entry<DownloadsRoute> { route ->
+            DownloadsScreen(
+                onBack = { backStack.pop() },
+                initialTab = if (route.tafsirs) DownloadsTab.TAFSIRS else DownloadsTab.RECITATIONS,
+            )
+        }
         entry<SettingsRoute> {
             SettingsScreen(
                 onBack = { backStack.pop() },
                 onOpenTour = { backStack.add(TourRoute) },
                 onOpenReminders = { backStack.add(RemindersRoute) },
+                onOpenDownloads = { backStack.add(DownloadsRoute()) },
             )
         }
         entry<RemindersRoute> {
