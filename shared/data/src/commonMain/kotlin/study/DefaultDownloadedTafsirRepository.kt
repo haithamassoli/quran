@@ -26,6 +26,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okio.FileSystem
+import okio.IOException
+import okio.Path.Companion.toPath
 import kotlin.coroutines.cancellation.CancellationException
 
 private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadState>>
@@ -112,6 +115,18 @@ internal class DefaultDownloadedTafsirRepository(
             } catch (e: TafsirFileException) {
                 // The state was not touched, so a failed deletion leaves the book as it was.
                 throw TafsirOperationException(TafsirOperationException.Reason.Storage, e.message.orEmpty(), e)
+            }
+        }
+    }
+
+    // Without the book's lock: a size read while the file is replaced is only stale until the next change.
+    override suspend fun bytes(slug: String): Long {
+        val path = storage.pathFor(slug).toPath()
+        return withContext(io) {
+            try {
+                FileSystem.SYSTEM.metadataOrNull(path)?.size ?: 0L
+            } catch (_: IOException) {
+                0L
             }
         }
     }

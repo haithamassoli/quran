@@ -33,6 +33,7 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
             DownloadableTafsirs.all.map { it to TafsirDownloadState.NotDownloaded },
         )
     private val texts = mutableMapOf<String, Map<AyahKey, String>>()
+    private val files = mutableSetOf<String>()
 
     /** Thrown by [download] instead of installing the book. */
     var downloadFailure: Exception? = null
@@ -67,6 +68,9 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
         state: TafsirDownloadState,
     ) {
         require(DownloadableTafsirs.all.any { it.slug == slug }) { "$slug is not in the catalog" }
+        // A file stays through a new download of the book, as the real one keeps it until the new copy replaces it.
+        if (state.isOnDevice) files += slug
+        if (state == TafsirDownloadState.NotDownloaded) files -= slug
         states.update { list -> list.map { if (it.first.slug == slug) it.first to state else it } }
     }
 
@@ -88,6 +92,10 @@ internal class FakeDownloadedTafsirRepository : DownloadedTafsirRepository {
         deleteFailure?.let { throw it }
         if (stateOf(slug).isOnDevice) setState(slug, TafsirDownloadState.NotDownloaded)
     }
+
+    /** A book with a file weighs what the catalog says. */
+    override suspend fun bytes(slug: String): Long =
+        if (slug in files) DownloadableTafsirs.all.first { it.slug == slug }.sizeBytes else 0L
 
     override suspend fun downloadedTafsirs(
         key: AyahKey,
