@@ -171,6 +171,56 @@ test("the page slider lets go of a drag that comes back, and of one Escape took 
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
 });
 
+test("a phone's toolbar opens the navigator and the tools above it, and Escape gives the focus back", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-50");
+  // Named by the page and surah it shows; its action is its description.
+  const chip = page.getByRole("button", { name: /^الصفحة .+، نموذج$/ });
+  const navigator = page.getByRole("group", { name: "الانتقال إلى سورة أو صفحة" });
+  await expect(button(page, "الصفحة ٥٠، نموذج")).toHaveAccessibleDescription(
+    "الانتقال إلى سورة أو صفحة",
+  );
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-expanded", "true");
+  // Mid-surah, back is the start of the surah; the one surah has nothing after it.
+  await button(page, "السورة السابقة: نموذج").click();
+  await expect(page).toHaveURL(/#page-1$/);
+  await expect(navigator.getByRole("button", { name: "السورة التالية" })).toBeDisabled();
+  // The step just pressed has nothing before it now, and its focus went to nothing, which closes nothing; where the
+  // focus goes next, outside the toolbar, does.
+  await expect(navigator.getByRole("button", { name: "السورة السابقة" })).toBeDisabled();
+  await expect(navigator).toBeVisible();
+  await button(page, "وضع القراءة").focus();
+  await expect(navigator).toHaveCount(0);
+  await chip.click();
+  // Escape closes the navigator without reaching the reader's own Escape, and the chip has the focus again.
+  await page.keyboard.press("Escape");
+  await expect(navigator).toHaveCount(0);
+  await expect(chip).toBeFocused();
+  await expect(chip).toHaveAttribute("aria-expanded", "false");
+
+  const tools = button(page, "الأدوات");
+  await tools.click();
+  await expect(tools).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(button(page, "التمرير التلقائي")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "التمرير التلقائي")).toHaveCount(0);
+  await expect(tools).toBeFocused();
+  // Tab out of the toolbar, past its tools and «استماع», closes the menu: the scrim keeps only the pointer away.
+  await tools.click();
+  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
+  await expect(button(page, "التمرير التلقائي")).toHaveCount(0);
+  // A tool runs and closes the menu.
+  await tools.click();
+  await button(page, "العرض").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(tools).toHaveAttribute("aria-expanded", "false");
+});
+
 test("a screen reader steps the rail's page slider off its first and its last page", async ({
   page,
 }) => {

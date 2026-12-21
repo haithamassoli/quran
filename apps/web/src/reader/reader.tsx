@@ -20,6 +20,7 @@ import {
   type ReaderActions,
   SessionRow,
   TopBar,
+  useListenMorph,
   useWindowShape,
 } from "./chrome";
 import { readData } from "./data";
@@ -247,6 +248,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     };
   }, []);
   const [docked, dock] = useState(false);
+  const morph = useListenMorph();
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");
@@ -413,10 +415,12 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     // The recitation takes the automatic scroll's place at the foot of the page (native ReaderPanels.listen): left
     // running, the scroll would hide the dock and go on turning pages.
     if (auto) endAuto();
+    // The dock's code, fetched beside the player's: «استماع», moving into the dock, waits for it (chrome.tsx).
+    void loadRecitationDock();
     withPlayer((made) => {
       following.start();
       made.playFrom(ayah.surah, ayah.ayah, ayah.page);
-      dock(true);
+      morph(true, () => dock(true));
     });
   }
   function apply(value: Mode) {
@@ -725,17 +729,20 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       onReturn={following.returnTo}
       onEnd={() => {
         player.end();
-        dock(false);
+        morph(false, () => dock(false));
       }}
     />
   ) : null;
   const slider = { page: page.page, catalog, goTo };
+  const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
     <div
       className={`reader ${prefs.black ? "black-paper" : ""}`}
       data-rails={shape.rails && mode !== "practice" ? "" : undefined}
       data-docked={docked && !auto && !voice.bar ? "" : undefined}
       data-voice={voice.bar ? "" : undefined}
+      // A session's row above the toolbar (chrome.tsx SessionRow): what must stay clear of the foot keeps more room.
+      data-stacked={stacked ? "" : undefined}
     >
       <h1 className="sr-only">
         {t("title")} · {t("page", { page: formatNumber(page.page) })}
@@ -752,10 +759,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           ) : (
             <TopBar visible={visible} actions={actions} mode={modeButton(false)} />
           )}
-          {session ? (
-            <SessionRow>{session}</SessionRow>
-          ) : (
-            !shape.rails && <BottomToolbar {...slider} visible={visible} actions={actions} />
+          {session && <SessionRow raised={stacked}>{session}</SessionRow>}
+          {!shape.rails && (
+            <BottomToolbar
+              {...slider}
+              visible={visible}
+              actions={actions}
+              docked={docked && !auto && !voice.bar}
+            />
           )}
         </>
       )}

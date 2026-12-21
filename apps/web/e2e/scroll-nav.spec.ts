@@ -184,7 +184,10 @@ for (const width of [390, 1280]) {
     await expect(article).toHaveAttribute("data-page", "602");
     const scroller = page.locator(width === 390 ? ".reader-text" : ".text-pane");
     const top = () => scroller.evaluate((el) => el.scrollTop);
-    await button(page, "التمرير التلقائي").click();
+    // A phone keeps it in the toolbar's «الأدوات»; the rail shows it.
+    const tools = width === 390 ? "الأدوات" : "التمرير التلقائي";
+    await button(page, tools).click();
+    if (width === 390) await button(page, "التمرير التلقائي").click();
     await expect(button(page, "أسرع")).toBeDisabled();
     if (width === 1280) {
       const pane = await scroller.boundingBox();
@@ -208,7 +211,7 @@ for (const width of [390, 1280]) {
     await expect(article).toHaveAttribute("data-page", "604");
     await expect(button(page, "متابعة التمرير التلقائي")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(button(page, "التمرير التلقائي")).toBeVisible();
+    await expect(button(page, tools)).toBeVisible();
   });
 }
 

@@ -680,9 +680,13 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   1200 × 630 card (the canvas "Ay wa Bayan OG image"), with the surah's own title and description on `/surah/N`.
 - **Bars and rails.** A compact window (a phone held upright) has a top bar, laid out as on the phones:
   «الفهرس» at the right edge with the mode beside it, «البحث» and «الإعدادات» on the left; and a floating rounded
-  toolbar at the foot: from the right the slider «الانتقال إلى صفحة» (it fills from page 1 at its right end; a card
-  shows the surah names and «الصفحة ٥٠ · الجزء ٣» while dragging), the page number, «التمرير التلقائي», «العرض» and
-  «استماع» filled at the left end, with «تتبّع التلاوة» after «التمرير التلقائي» (the tafsir mode leaves both out). A window at
+  toolbar at the foot with «استماع», a filled play button, beside it at the left. The toolbar holds the page and
+  its surah as a chip, «٣٨٥ · القصص», which opens a card above the bar: the surah before and after by name around
+  the surah names over «الصفحة ٥٠ · الجزء ٣», and the slider «الانتقال إلى صفحة» (it fills from page 1 at its right
+  end; the names follow the thumb). At its left end, «الأدوات» (⋯) stacks «التمرير التلقائي», «تتبّع التلاوة» and
+  «العرض» above it; the tafsir mode leaves only «العرض», shown in place of ⋯. The page dims while either is open, and
+  a tap on it or Escape closes it. A running session floats above the toolbar while the bars show; when the
+  recitation starts, the play button shrinks away and its shape moves into the player's play button. A window at
   least 600 px wide, or a phone on its side, has floating rails instead, in small groups as on the phones. Right
   side: «البحث» over «الإعدادات» in the top corner; below, «القراءة والعرض» (the mode's icon over a chevron; in
   tajweed the palette and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a
