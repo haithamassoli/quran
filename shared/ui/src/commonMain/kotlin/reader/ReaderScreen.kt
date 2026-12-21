@@ -114,8 +114,8 @@ private fun Reader(
         )
     scroll.StartEffect(position.autoScroll)
     val listening = rememberReaderListening(position, viewModel.pages, follow = !textPages, viewModel::onJump)
-    val voice = rememberVoiceFollow(viewModel, mode, position, listening)
-    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice) }
+    val voice = rememberVoiceFollow(viewModel, mode, position)
+    val sessions = rememberReaderSessions(scroll, listening, voice)
     val listenFromPage = rememberListenFromPage(position, viewModel.pages, sessions::listen)
     val practice = if (practicing) rememberPractice(viewModel, position) else null
     val drawerState = rememberDrawerState(DrawerValue.Closed)

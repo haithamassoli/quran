@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -8,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.settings.OpenSessions
@@ -136,6 +138,27 @@ internal class ReaderSessions(
         voice.end()
         listening.close()
     }
+
+    /** The paused recitation plays again without [listen]: whatever else moves the page gives way to it. */
+    fun yieldToRecitation() {
+        scroll.end()
+        voice.end()
+    }
+}
+
+/**
+ * A headset, the lock screen or the notification can resume the paused recitation behind the reader's back. The
+ * scroll would hide its controls and run under it, and the microphone would hear the reciter and turn the pages too.
+ */
+@Composable
+internal fun rememberReaderSessions(
+    scroll: ScrollSession,
+    listening: ReaderListening,
+    voice: VoiceFollow,
+): ReaderSessions {
+    val sessions = remember(scroll, listening, voice) { ReaderSessions(scroll, listening, voice) }
+    LaunchedEffect(sessions) { snapshotFlow { listening.playing }.collect { if (it) sessions.yieldToRecitation() } }
+    return sessions
 }
 
 /**

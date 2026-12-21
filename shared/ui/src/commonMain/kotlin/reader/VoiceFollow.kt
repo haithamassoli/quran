@@ -227,7 +227,6 @@ internal fun rememberVoiceFollow(
     viewModel: ReaderViewModel,
     mode: ReaderMode,
     position: ReaderPosition,
-    listening: ReaderListening,
 ): VoiceFollow {
     val voice =
         remember(viewModel) {
@@ -237,9 +236,6 @@ internal fun rememberVoiceFollow(
     // However the mode changes (the menu, a shortcut, memorization reopened), the voice is not followed where the
     // mode does not offer it.
     LaunchedEffect(mode, voice) { if (!mode.followsVoice) voice.end() }
-    // A headset, the lock screen or the notification can resume the paused recitation: the voice gives way to it, as
-    // the microphone would hear the reciter and both would turn the pages.
-    LaunchedEffect(voice, listening) { snapshotFlow { listening.playing }.collect { if (it) voice.end() } }
     return voice
 }
 
