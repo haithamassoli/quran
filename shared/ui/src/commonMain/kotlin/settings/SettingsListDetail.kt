@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_mail
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
+import com.haithamassoli.aywabayan.ui.resources.ic_star_outline
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
@@ -58,6 +59,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_about
 import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
 import com.haithamassoli.aywabayan.ui.resources.settings_category_text
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback
+import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_title
 import com.haithamassoli.aywabayan.ui.resources.tour_title
@@ -267,11 +269,13 @@ private fun SectionRows(section: SettingsSection) {
             }
         }
 
-        // Never chosen: they open their own screens, the share sheet or the mail app (SettingsSection.restore).
+        // Never chosen: they open their own screens, the share sheet, the store or the mail app
+        // (SettingsSection.restore).
         SettingsSection.REMINDERS,
         SettingsSection.DOWNLOADS,
         SettingsSection.TOUR,
         SettingsSection.SHARE,
+        SettingsSection.RATE,
         SettingsSection.FEEDBACK,
         -> {
             Unit
@@ -289,6 +293,7 @@ private val SettingsSection.title: StringResource
             SettingsSection.DOWNLOADS -> Res.string.downloads_title
             SettingsSection.TOUR -> Res.string.tour_title
             SettingsSection.SHARE -> Res.string.settings_share_app
+            SettingsSection.RATE -> Res.string.settings_rate_app
             SettingsSection.FEEDBACK -> Res.string.settings_feedback
             SettingsSection.ABOUT -> Res.string.settings_about
         }
@@ -312,6 +317,9 @@ private val SettingsSection.icon: DrawableResource
 
             // The share symbol of the ayah sheet: sharing the app is the same gesture.
             SettingsSection.SHARE -> Res.drawable.ic_study_share
+
+            // The outlined star of the stores' own ratings; filled, it marks a favourite ayah elsewhere.
+            SettingsSection.RATE -> Res.drawable.ic_star_outline
 
             SettingsSection.FEEDBACK -> Res.drawable.ic_mail
 

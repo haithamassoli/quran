@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.search.SearchHit
 import com.haithamassoli.aywabayan.ui.search.SearchUiState
 import com.haithamassoli.aywabayan.ui.search.SearchViewModel
 import com.haithamassoli.aywabayan.ui.search.coversPage
+import com.haithamassoli.aywabayan.ui.settings.ReviewPromptEffect
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import kotlinx.coroutines.launch
@@ -123,6 +124,10 @@ private fun Reader(
     val search = openSearch(panels.searching)
     val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
     val popups = remember { ReaderPopups() }
+    // The store's review prompt waits for plain reading: not over memorization, reading aloud, the search, the
+    // drawer, a sheet or a popup.
+    // Not while reading aloud is introduced or failed either: both show a dialog.
+    ReviewPromptEffect(calm = overlays.plainReading(practicing, voice.phase != VoiceFollow.Phase.IDLE, popups))
     // Remembered: a new lambda on each recomposition of the reader would make a new draw modifier, and that redraws
     // the whole page under it.
     val windowShape = LocalWindowShape.current
@@ -461,6 +466,13 @@ private class ReaderOverlays(
     display: Boolean,
 ) {
     val obscured = searching || drawerOpen || selection != null || display
+
+    /** Nothing but the page: no session, no reading aloud, nothing over it. */
+    fun plainReading(
+        practicing: Boolean,
+        voiceBusy: Boolean,
+        popups: ReaderPopups,
+    ) = !practicing && !voiceBusy && !obscured && !popups.any
 
     fun drawerGestures(
         bars: Boolean,

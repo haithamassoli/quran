@@ -543,9 +543,15 @@ progress ring and Arabic percentage show determinate progress.
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «مدة الإظهار التلقائي» (＋ and −, half a second
   each), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «التنزيلات»: «إدارة
-  التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
+  التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
-  middle of an iPad) with one message holding the web, App Store and Google Play links. «ملاحظات واقتراحات» («أرسل
+  middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
+  في المتجر، فيعين غيرك على إيجاد التطبيق.») opens the app in Google Play (the Play Store app, or its web page on a
+  device without it) or on the review form of the App Store, and the app stops asking on its own after that. On its
+  own, the store's review prompt (Play In-App Review, the App Store's rating sheet) may show over the reader after
+  two quiet minutes of reading, never over memorization, reading aloud, the search, the drawer or a sheet, and only
+  once the reader has opened the app on five different days over at least a week, at most once in 120 days. The
+  system may still show nothing (Apple: three times a year; Play: only for an app installed from Play). «ملاحظات واقتراحات» («أرسل
   فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.») opens the mail app the reader chose (on Android, a chooser when there are several; the default one on
   iOS) with a message to haitham.b.assoli@gmail.com: «ملاحظات واقتراحات حول آي وبيان», «السلام عليكم،», room to
   write, then under a line the app's version, the system and the device's model. Without a mail app (the iOS
@@ -555,9 +561,9 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «إدارة التنزيلات»، «جولة في التطبيق»، «شارك التطبيق»، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
+  «إدارة التنزيلات»، «جولة في التطبيق»، «شارك التطبيق»، «قيّم التطبيق» (an outlined star)، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
   the left pane under its name («الواجهة» at first); «الصلاة والأذكار»، «إدارة التنزيلات» and «جولة في التطبيق» keep a
-  chevron and open their screens, «شارك التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
+  chevron and open their screens, «شارك التطبيق», «قيّم التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet, the store or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
   the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
   screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes

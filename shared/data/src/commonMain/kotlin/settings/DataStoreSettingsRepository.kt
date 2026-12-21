@@ -76,6 +76,15 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { it[SHARING] = practiceJson.encodeToString(transform(decodeSharing(it[SHARING]))) }
     }
 
+    override val reviewPrompt: Flow<ReviewPromptRecord> =
+        preferences.map { it[REVIEW_PROMPT] }.distinctUntilChanged().map(::decodeReviewPrompt)
+
+    override suspend fun updateReviewPrompt(transform: (ReviewPromptRecord) -> ReviewPromptRecord) {
+        dataStore.edit {
+            it[REVIEW_PROMPT] = practiceJson.encodeToString(transform(decodeReviewPrompt(it[REVIEW_PROMPT])))
+        }
+    }
+
     override val themeMode: Flow<ThemeMode> =
         preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
 
@@ -140,6 +149,7 @@ internal class DataStoreSettingsRepository(
         val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
         val MEMORIZATION = stringPreferencesKey("memorization")
         val SHARING = stringPreferencesKey("sharing")
+        val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
         val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
@@ -290,6 +300,14 @@ private fun decodeSharing(encoded: String?): SharePreferences =
         encoded?.let { practiceJson.decodeFromString<SharePreferences>(it) } ?: SharePreferences()
     } catch (_: SerializationException) {
         SharePreferences()
+    }
+
+// A damaged record starts the count again rather than failing: the worst it does is ask a little later.
+private fun decodeReviewPrompt(encoded: String?): ReviewPromptRecord =
+    try {
+        encoded?.let { practiceJson.decodeFromString<ReviewPromptRecord>(it) } ?: ReviewPromptRecord()
+    } catch (_: SerializationException) {
+        ReviewPromptRecord()
     }
 
 private fun legacyAwake(encoded: String?): Boolean =

@@ -56,6 +56,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
+import com.haithamassoli.aywabayan.ui.resources.settings_rate_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app
 import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_theme
@@ -94,6 +96,7 @@ internal fun SettingsScreen(
     var showAbout by rememberSaveable { mutableStateOf(false) }
     val panes = settingsPanes(LocalWindowShape.current)
     val shareApp = rememberAppSharer()
+    val rateApp = rememberStoreReview()
     val feedback = rememberFeedback()
 
     if (panes == null) {
@@ -103,6 +106,7 @@ internal fun SettingsScreen(
             onOpenReminders,
             onOpenDownloads,
             onShareApp = shareApp,
+            onRateApp = rateApp,
             onFeedback = feedback,
             onOpenAbout = { showAbout = true },
         )
@@ -116,6 +120,7 @@ internal fun SettingsScreen(
                     SettingsSection.DOWNLOADS -> onOpenDownloads()
                     SettingsSection.TOUR -> onOpenTour()
                     SettingsSection.SHARE -> shareApp()
+                    SettingsSection.RATE -> rateApp()
                     SettingsSection.FEEDBACK -> feedback()
                     else -> chosen = section.name
                 }
@@ -138,6 +143,7 @@ private fun SettingsList(
     onOpenReminders: () -> Unit,
     onOpenDownloads: () -> Unit,
     onShareApp: () -> Unit,
+    onRateApp: () -> Unit,
     onFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
@@ -170,24 +176,30 @@ private fun SettingsList(
         SettingsCategory(stringResource(Res.string.settings_category_other))
         SettingsRow(
             title = stringResource(Res.string.tour_title),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
             onClick = onOpenTour,
         )
         SettingsRow(
             title = stringResource(Res.string.settings_share_app),
             summary = stringResource(Res.string.settings_share_app_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5),
             onClick = onShareApp,
+        )
+        SettingsRow(
+            title = stringResource(Res.string.settings_rate_app),
+            summary = stringResource(Res.string.settings_rate_app_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
+            onClick = onRateApp,
         )
         SettingsRow(
             title = stringResource(Res.string.settings_feedback),
             summary = stringResource(Res.string.settings_feedback_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
             onClick = onFeedback,
         )
         SettingsRow(
             title = stringResource(Res.string.settings_about),
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
             summary = stringResource(Res.string.settings_version, appVersionName()),
             onClick = onOpenAbout,
         )

@@ -63,6 +63,7 @@ kotlin {
             implementation(libs.androidx.tracing)
             implementation(libs.androidx.window)
             implementation(libs.media3.session)
+            implementation(libs.play.review)
             implementation(libs.tilawa.android)
         }
         commonTest.dependencies {

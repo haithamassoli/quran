@@ -71,6 +71,25 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun theReviewPromptRecordSurvivesReopeningAndADamagedOneStartsAgain() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            DataStoreSettingsRepository(store).updateReviewPrompt {
+                it.copy(firstDay = 20_000, lastDay = 20_010, activeDays = 6, askedDay = 20_010)
+            }
+            assertEquals(
+                ReviewPromptRecord(firstDay = 20_000, lastDay = 20_010, activeDays = 6, askedDay = 20_010),
+                DataStoreSettingsRepository(store).reviewPrompt.first(),
+            )
+
+            val damaged = preferencesOf(stringPreferencesKey("review_prompt") to """{"activeDays":"many"}""")
+            assertEquals(
+                ReviewPromptRecord(),
+                DataStoreSettingsRepository(InMemoryPreferencesDataStore(damaged)).reviewPrompt.first(),
+            )
+        }
+
+    @Test
     fun practiceSettingsAndMarksSurviveReopening() =
         runTest {
             val store = InMemoryPreferencesDataStore()
