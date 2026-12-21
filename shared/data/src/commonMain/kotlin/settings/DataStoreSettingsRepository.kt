@@ -33,7 +33,8 @@ internal class DataStoreSettingsRepository(
 ) : SettingsRepository,
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
     ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
-    OpenSessions by DataStoreOpenSessions(dataStore) {
+    OpenSessions by DataStoreOpenSessions(dataStore),
+    UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore) {
     private val preferences = dataStore.readPreferences()
 
     override val tourCompleted: Flow<Boolean> =
@@ -241,6 +242,27 @@ private class DataStoreOpenSessions(
     }
 }
 
+private class DataStoreUpdatePromptSettings(
+    private val dataStore: DataStore<Preferences>,
+) : UpdatePromptSettings {
+    override val updatePrompt: Flow<UpdatePromptRecord> =
+        dataStore
+            .readPreferences()
+            .map { it[UPDATE_PROMPT] }
+            .distinctUntilChanged()
+            .map(::decodeUpdatePrompt)
+
+    override suspend fun updateUpdatePrompt(transform: (UpdatePromptRecord) -> UpdatePromptRecord) {
+        dataStore.edit {
+            it[UPDATE_PROMPT] = practiceJson.encodeToString(transform(decodeUpdatePrompt(it[UPDATE_PROMPT])))
+        }
+    }
+
+    private companion object {
+        val UPDATE_PROMPT = stringPreferencesKey("update_prompt")
+    }
+}
+
 private class DataStoreReadingTextSettings(
     private val dataStore: DataStore<Preferences>,
 ) : ReadingTextSettings {
@@ -308,6 +330,14 @@ private fun decodeReviewPrompt(encoded: String?): ReviewPromptRecord =
         encoded?.let { practiceJson.decodeFromString<ReviewPromptRecord>(it) } ?: ReviewPromptRecord()
     } catch (_: SerializationException) {
         ReviewPromptRecord()
+    }
+
+// A damaged record forgets a «لاحقًا»: the worst it does is offer the update again.
+private fun decodeUpdatePrompt(encoded: String?): UpdatePromptRecord =
+    try {
+        encoded?.let { practiceJson.decodeFromString<UpdatePromptRecord>(it) } ?: UpdatePromptRecord()
+    } catch (_: SerializationException) {
+        UpdatePromptRecord()
     }
 
 private fun legacyAwake(encoded: String?): Boolean =

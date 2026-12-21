@@ -20,6 +20,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
+import com.haithamassoli.aywabayan.ui.settings.AppUpdateEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -62,6 +63,7 @@ fun App() {
                                 true -> {
                                     ProvideNotices {
                                         AyWaBayanNavDisplay(viewModel.reopenListening, viewModel::onListeningChange)
+                                        AppUpdateEffect()
                                     }
                                 }
                             }
