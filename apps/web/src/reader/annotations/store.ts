@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { currentTab } from "../backup/tabs";
 
 /**
  * The reader's highlights and personal notes on tafsir passages (native `tafsir_annotations`): each covers a run of
@@ -325,6 +326,10 @@ const indexedBackend: Backend = {
     transaction<Written>("readwrite", (store, done) => {
       const request = store.getAll();
       request.onsuccess = () => {
+        if (!currentTab()) {
+          store.transaction.abort();
+          return;
+        }
         const written = change(request.result);
         if ("put" in written) store.put(written.put);
         else if ("remove" in written) store.delete(written.remove);
@@ -332,6 +337,26 @@ const indexedBackend: Backend = {
       };
     }),
 };
+
+/** Read from disk even if the collection has never been opened. Never snapshot a failed read as empty. */
+export async function readAnnotations() {
+  const rows = await indexedBackend.readAll();
+  if (!rows.every(validAnnotation)) throw new Error("Invalid stored annotation");
+  return rows;
+}
+
+/** A clear and all inserts commit together. A synchronous exception must also abort the clear. */
+export function replaceAnnotations(rows: Annotation[]) {
+  return transaction<void>("readwrite", (store) => {
+    try {
+      store.clear();
+      for (const row of rows) store.add(row);
+    } catch (error) {
+      store.transaction.abort();
+      throw error;
+    }
+  });
+}
 
 function broadcastChannel(): Channel | undefined {
   if (typeof BroadcastChannel === "undefined") return undefined;

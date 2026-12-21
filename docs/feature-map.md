@@ -908,6 +908,10 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   without changing the left pane. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
   system and the browser by name and major version in place of the device) and shows under the row «إن لم يُفتح تطبيق
   البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان». Other windows show one centred list.
+- **«النسخ الاحتياطي والنقل».** In «الإعدادات» before «أخرى», «تصدير بياناتي» saves a JSON file after a privacy
+  warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
+  replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
+  «التراجع عن الاستيراد» restores the previous data once.
 - **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, and «ورقي», in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.

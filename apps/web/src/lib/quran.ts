@@ -24,6 +24,13 @@ import {
   tafsirSegments,
 } from "@aywabayan/core";
 
+export {
+  backupFileName,
+  backupSourceOfBook,
+  bookOfBackupSource,
+  readBackup,
+} from "@aywabayan/core";
+
 type RevelationPlace = "makkah" | "madinah";
 
 export interface Surah {

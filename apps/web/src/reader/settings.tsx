@@ -5,6 +5,7 @@
  * neither shows before a tap or the first visit's tour, so the reader's first load carries none of them.
  */
 import { useEffect, useState } from "react";
+import { currentTab } from "./backup/tabs";
 // Loaded with the reader rather than with Settings: the display sheet draws its rows with these rules too, and they
 // keep their place before reader.css in the cascade.
 import "./settings.css";
@@ -18,6 +19,7 @@ export function recall(key: string) {
 }
 export function remember(key: string, value: string) {
   try {
+    if (!currentTab()) return;
     localStorage.setItem(key, value);
   } catch {
     /* Preferences still apply for this session in private browsing. */

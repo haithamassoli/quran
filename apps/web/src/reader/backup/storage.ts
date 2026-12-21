@@ -1,0 +1,155 @@
+import { backupFileName, backupSourceOfBook } from "@/lib/quran";
+import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
+import { downloadComplete, downloadedReciters } from "../listening/audio";
+import { listReciters } from "../listening/reciters";
+import { extraBooks } from "../study/catalog";
+import { installedBooks } from "../study/downloads";
+import type { Catalog } from "../types";
+import { checked, collect, type Downloads, restore } from "./convert";
+import { type Receipt, receiptKey, replaceData, whileUnchanged } from "./tabs";
+
+const undoKey = "before-import";
+
+/** The largest file an app opens, on the phones too (BackupFiles.kt): a bigger one is never written. */
+export const maxBackupBytes = 32 * 1024 * 1024;
+
+/** One slot in its own database, separate from the downloaded books and the annotations being replaced. */
+async function snapshot<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+) {
+  const db = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("aywabayan-backup", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("snapshots");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction("snapshots", mode);
+      const request = run(tx.objectStore("snapshots"));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export function hasUndo() {
+  return snapshot("readonly", (store) => store.count(undoKey)).then((count) => count > 0);
+}
+
+async function downloads(catalog: Catalog): Promise<Downloads> {
+  const [books, ids] = await Promise.all([
+    installedBooks(),
+    downloadedReciters().catch((): string[] => []),
+  ]);
+  const voices = listReciters().filter((r) => ids.includes(r.id));
+  const complete = await Promise.all(voices.map((r) => downloadComplete(r.id, catalog)));
+  return {
+    tafsirs: books.map((book) => backupSourceOfBook(book)).filter((id) => id != null),
+    reciters: voices.filter((_, i) => complete[i]).map((r) => r.id),
+  };
+}
+
+function missing(wanted: Downloads, here: Downloads) {
+  const books = extraBooks
+    .filter(({ book }) => {
+      const slug = backupSourceOfBook(book);
+      return slug && wanted.tafsirs.includes(slug) && !here.tafsirs.includes(slug);
+    })
+    .map(({ book }) => book);
+  const reciters = listReciters()
+    .map((r) => r.id)
+    .filter((id) => wanted.reciters.includes(id) && !here.reciters.includes(id));
+  return { books, reciters };
+}
+
+function capture(annotations: Annotation[], here: Downloads) {
+  const data = collect((key) => localStorage.getItem(key), annotations, here);
+  return checked(JSON.stringify(data));
+}
+
+export async function downloadBackup(catalog: Catalog) {
+  const { json, backup } = await whileUnchanged(async () =>
+    capture(...(await Promise.all([readAnnotations(), downloads(catalog)]))),
+  );
+  const file = new Blob([json], { type: "application/json" });
+  if (file.size > maxBackupBytes) throw new Error("Too large to import anywhere");
+  const date = new Date(backup.exportedAt);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+  const link = document.createElement("a");
+  link.download = backupFileName(local);
+  link.href = URL.createObjectURL(file);
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+
+// Free space before growing any value, including on rollback after a quota failure.
+function write(values: Record<string, string | null>) {
+  const growing: [string, string][] = [];
+  for (const [key, value] of Object.entries(values)) {
+    const old = localStorage.getItem(key);
+    if (value === old) continue;
+    if (value === null) localStorage.removeItem(key);
+    else if (old === null || value.length > old.length) growing.push([key, value]);
+    else localStorage.setItem(key, value);
+  }
+  for (const [key, value] of growing) localStorage.setItem(key, value);
+}
+
+/**
+ * Only the annotation writes share a transaction. Keep the exact local strings too, so even absent
+ * values and web-only state survive an aborted import. The previous undo survives a failed second one.
+ */
+export async function applyBackup(catalog: Catalog, file?: string) {
+  const previous: string | undefined = await snapshot("readonly", (store) => store.get(undoKey));
+  const { backup } = checked(file ?? previous ?? "");
+  const { local, annotations, skipped } = restore(backup);
+  return replaceData(async () => {
+    const [before, here] = await Promise.all([readAnnotations(), downloads(catalog)]);
+    const raw = Object.fromEntries(
+      Object.keys(local).map((key) => [key, localStorage.getItem(key)]),
+    );
+    const receipt: Receipt = {
+      undo: !file,
+      skipped,
+      ...missing(backup.downloads, here),
+    };
+    if (file) {
+      const { json } = capture(before, here);
+      await snapshot("readwrite", (store) => store.put(json, undoKey));
+    }
+    let replaced = false;
+    try {
+      sessionStorage.setItem(receiptKey, JSON.stringify(receipt));
+      write(local);
+      await replaceAnnotations(annotations);
+      replaced = true;
+      if (!file) await snapshot("readwrite", (store) => store.delete(undoKey));
+    } catch (error) {
+      write(raw);
+      if (replaced) await replaceAnnotations(before);
+      if (file) {
+        if (previous === undefined) await snapshot("readwrite", (store) => store.delete(undoKey));
+        else await snapshot("readwrite", (store) => store.put(previous, undoKey));
+      }
+      sessionStorage.removeItem(receiptKey);
+      throw error;
+    }
+  });
+}
+
+/** The file's text, which must be UTF-8: a byte that is not would be read as «�», changing a note unseen. */
+export async function readFile(file: File) {
+  const bytes = await file.arrayBuffer();
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    const loose = new TextDecoder().decode(bytes);
+    throw new Error(loose.includes("aywabayan-backup") ? "damaged" : "not-json");
+  }
+}

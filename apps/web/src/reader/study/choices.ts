@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { currentTab } from "../backup/tabs";
 import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
 import { installedBooks } from "./downloads";
@@ -38,6 +39,7 @@ export function takeQuranOnly() {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
     if (saved?.only === true) {
       quranOnly = true;
+      if (!currentTab()) return quranOnly;
       localStorage.setItem(storageKey, JSON.stringify({ books: restore() }));
     }
   } catch {
@@ -88,6 +90,7 @@ export function useTafsir(catalog: Catalog) {
   function choose(books: number[]) {
     setSelection(books);
     try {
+      if (!currentTab()) return;
       localStorage.setItem(storageKey, JSON.stringify({ books }));
     } catch {
       setStorageFailed(true);

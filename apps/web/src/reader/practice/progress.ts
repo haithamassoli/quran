@@ -9,24 +9,45 @@ const item = z.object({
   confirmed: z.array(count).optional(),
   mastered: z.boolean().optional(),
 });
-const result = z.object({
-  surah: count.min(1).max(114),
-  fromAyah: count.min(1).max(286),
-  toAyah: count.min(1).max(286),
-  date: count.max(8640000000000000),
-  seconds: count,
-  verses: count,
-  hints: count,
-  notes: z.array(
-    z.object({ key: count, reason: z.enum(["skipped", "added", "missing", "wrong"]) }),
-  ),
-  similar: z.array(count),
-});
+const result = z
+  .object({
+    first: count.optional(),
+    surah: count.min(1).max(114).optional(),
+    fromAyah: count.min(1).max(286).optional(),
+    toAyah: count.min(1).max(286).optional(),
+    date: count.positive().max(8640000000000000),
+    seconds: count,
+    verses: count,
+    hints: count,
+    notes: z.array(
+      z.object({
+        key: count,
+        kind: z.string().min(1).max(200).optional(),
+        reason: z.enum(["skipped", "added", "missing", "wrong"]),
+      }),
+    ),
+    similar: z.array(count),
+  })
+  .refine(
+    ({ surah, fromAyah, toAyah }) =>
+      (surah === undefined && fromAyah === undefined && toAyah === undefined) ||
+      (surah !== undefined && fromAyah !== undefined && toAyah !== undefined && fromAyah <= toAyah),
+  );
 
 // Local references and counts only. Never serialize Tilawa events or audio.
 export const training = z.object({
   items: z.record(z.string(), item).optional(),
-  reports: z.array(result).optional(),
+  // A damaged report must not take the plan, review queue or even the other reports with it.
+  reports: z
+    .array(z.unknown())
+    .catch([])
+    .transform((rows) =>
+      rows.flatMap((row) => {
+        const parsed = result.safeParse(row);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    )
+    .optional(),
   plan: z
     .object({
       start: page,
