@@ -6,15 +6,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onVisibilityChanged
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +44,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
@@ -57,8 +67,20 @@ import com.haithamassoli.aywabayan.ui.resources.reminders_tomorrow
 import com.haithamassoli.aywabayan.ui.resources.widgets_clock
 import com.haithamassoli.aywabayan.ui.resources.widgets_countdown
 import com.haithamassoli.aywabayan.ui.resources.widgets_gallery
+import com.haithamassoli.aywabayan.ui.resources.widgets_how
+import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
 import com.haithamassoli.aywabayan.ui.resources.widgets_next
+import com.haithamassoli.aywabayan.ui.resources.widgets_pin
+import com.haithamassoli.aywabayan.ui.resources.widgets_pin_named
+import com.haithamassoli.aywabayan.ui.resources.widgets_player
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar_hint
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover_hint
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
+import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage_hint
+import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_progress
 import com.haithamassoli.aywabayan.ui.resources.widgets_round
 import com.haithamassoli.aywabayan.ui.resources.widgets_subhan
@@ -78,6 +100,7 @@ internal fun WidgetGallery(
     next: PrayerTime,
     openLocation: () -> Unit,
 ) {
+    val adder = rememberWidgetAdder()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -87,7 +110,7 @@ internal fun WidgetGallery(
             )
             LocationButton(settings, openLocation)
         }
-        WidgetFrame {
+        WidgetFrame(Res.string.widgets_prayer, HomeWidget.PRAYER, adder) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -108,14 +131,21 @@ internal fun WidgetGallery(
                 PrayerTimes(today, next)
             }
         }
-        TasbihPreview()
-        QuotePreview(Res.string.reminders_dhikr_widget, Res.drawable.ic_star, today.dhikr)
-        QuotePreview(Res.string.reminders_dua, Res.drawable.ic_moon, today.dua)
+        TasbihPreview(adder)
+        QuotePreview(Res.string.reminders_dhikr_widget, Res.drawable.ic_star, today.dhikr, HomeWidget.DHIKR, adder)
+        QuotePreview(Res.string.reminders_dua, Res.drawable.ic_moon, today.dua, HomeWidget.DUA, adder)
     }
+    PlayerWidgets(adder)
 }
 
+/** A sample in the widget's frame, and the button that adds that [widget] to the home screen. */
 @Composable
-private fun WidgetFrame(content: @Composable () -> Unit) {
+private fun WidgetFrame(
+    name: StringResource,
+    widget: HomeWidget,
+    adder: WidgetAdder,
+    content: @Composable () -> Unit,
+) {
     val accent = MaterialTheme.colorScheme.primary
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -135,8 +165,85 @@ private fun WidgetFrame(content: @Composable () -> Unit) {
                 Modifier.align(Alignment.TopStart).offset(x = (-26).dp, y = (-32).dp).size(108.dp),
                 tint = accent.copy(alpha = 0.09f),
             )
-            Box(Modifier.padding(16.dp)) { content() }
+            Column(
+                Modifier.padding(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                content()
+                if (adder.offers(widget)) AddButton(name, widget, adder)
+            }
         }
+    }
+}
+
+/**
+ * «إضافة إلى الشاشة الرئيسية» where the launcher places it, «طريقة الإضافة» where only the reader can (iOS, some
+ * launchers). Four of these sit on one screen, so each names its widget for a screen reader: on the label, which the
+ * button reads out in place of the visible text, as both Android and iOS would otherwise read the two together.
+ */
+@Composable
+private fun AddButton(
+    name: StringResource,
+    widget: HomeWidget,
+    adder: WidgetAdder,
+) {
+    val title = stringResource(name)
+    val label =
+        if (adder.direct) {
+            stringResource(Res.string.widgets_pin_named, title)
+        } else {
+            stringResource(Res.string.widgets_how_title, title)
+        }
+    FilledTonalButton({ adder.add(widget) }) {
+        if (adder.direct) {
+            Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(ButtonDefaults.IconSize))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        }
+        Text(
+            stringResource(if (adder.direct) Res.string.widgets_pin else Res.string.widgets_how),
+            Modifier.semantics { contentDescription = label },
+        )
+    }
+}
+
+/** The player widgets have no sample here: they show the recitation, which this page does not play. */
+@Composable
+private fun PlayerWidgets(adder: WidgetAdder) {
+    val widgets =
+        listOf(
+            Triple(HomeWidget.LISTENING_COVER, Res.string.widgets_player_cover, Res.string.widgets_player_cover_hint),
+            Triple(HomeWidget.LISTENING_BAR, Res.string.widgets_player_bar, Res.string.widgets_player_bar_hint),
+            Triple(HomeWidget.LISTENING_STAGE, Res.string.widgets_player_stage, Res.string.widgets_player_stage_hint),
+        ).filter { adder.offers(it.first) }
+    if (widgets.isEmpty()) return
+    SettingsCategory(stringResource(Res.string.widgets_player))
+    widgets.forEachIndexed { index, (widget, title, hint) ->
+        val name = stringResource(title)
+        val label =
+            stringResource(if (adder.direct) Res.string.widgets_pin_named else Res.string.widgets_how_title, name)
+        SegmentedListItem(
+            onClick = { adder.add(widget) },
+            // TalkBack reads «اضغط مرتين لإضافة…» instead of a bare «اضغط مرتين للتفعيل».
+            modifier =
+                Modifier.semantics {
+                    onClick(label) {
+                        adder.add(widget)
+                        true
+                    }
+                },
+            shapes = ListItemDefaults.segmentedShapes(index = index, count = widgets.size),
+            colors = settingsItemColors(),
+            supportingContent = { Text(stringResource(hint)) },
+            // The plus promises a widget placed from here; where the row only explains the steps, it has none.
+            trailingContent =
+                if (adder.direct) {
+                    { Icon(painterResource(Res.drawable.ic_add), null, tint = MaterialTheme.colorScheme.primary) }
+                } else {
+                    null
+                },
+            content = { Text(name) },
+        )
     }
 }
 
@@ -145,8 +252,10 @@ private fun QuotePreview(
     title: StringResource,
     icon: DrawableResource,
     quote: String,
+    widget: HomeWidget,
+    adder: WidgetAdder,
 ) {
-    WidgetFrame {
+    WidgetFrame(title, widget, adder) {
         Column(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -163,11 +272,11 @@ private fun QuotePreview(
 }
 
 @Composable
-private fun TasbihPreview() {
+private fun TasbihPreview(adder: WidgetAdder) {
     val progress by Reminders.tasbih.state.collectAsStateWithLifecycle()
     val type = MaterialTheme.typography
     val accent = MaterialTheme.colorScheme.primary
-    WidgetFrame {
+    WidgetFrame(Res.string.reminders_counter, HomeWidget.TASBIH, adder) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {},

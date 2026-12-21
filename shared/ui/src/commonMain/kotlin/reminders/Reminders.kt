@@ -111,6 +111,9 @@ data class ReminderDay(
 
 internal expect val isAppleHost: Boolean
 
+/** The iOS major version, for what WidgetKit offers there; 0 on Android. */
+internal expect val appleMajorVersion: Int
+
 /** Native hosts own authorization, persistence and OS queues. Settings are mutated on the main thread.
  * Workers read an immutable snapshot for the entire planning window, including on a cold widget launch.
  */
