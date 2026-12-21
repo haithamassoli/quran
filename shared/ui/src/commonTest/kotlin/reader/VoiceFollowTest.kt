@@ -96,7 +96,9 @@ class VoiceFollowTest {
     @Test
     fun aFailureOffersAnotherAttemptThatStartsANewTake() {
         listen()
-        engine.emit(Failure.MICROPHONE)
+        engine.emit(Heard(2, 6, 1))
+        val failed = engine.emit
+        failed(Failure.MICROPHONE)
         assertEquals(Phase.FAILED, follow.phase)
         assertEquals(Failure.MICROPHONE, follow.failure)
         follow.request()
@@ -104,6 +106,9 @@ class VoiceFollowTest {
         follow.retry()
         assertEquals(Phase.LOADING, follow.phase)
         assertNull(follow.failure)
+        assertNull(follow.word, "the failed take's word is not shown before the new take hears one")
+        failed(Heard(2, 7, 1))
+        assertNull(follow.word, "the failed take's late events are dropped")
         assertTrue(follow.pending)
         follow.start(engine)
         engine.emit(RecitationEvent.Ended)

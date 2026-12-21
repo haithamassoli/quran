@@ -141,6 +141,11 @@ internal class VoiceFollow(
 
     private fun prepare() {
         begin()
+        // A retry starts afresh: the failed take's word is no longer where the reader is, and its late events are
+        // dropped.
+        take++
+        word = null
+        page = null
         failure = null
         progress = 0f
         searching = false
