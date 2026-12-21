@@ -53,7 +53,7 @@ internal suspend fun fetchFile(
     target: Path,
 ) {
     val files = FileSystem.SYSTEM
-    val partial = target.parent!! / "${target.name}.part"
+    val partial = target.parent!! / "${target.name}$PARTIAL_SUFFIX"
     files.createDirectories(target.parent!!)
     try {
         surahClient.prepareGet(url).execute { response ->
