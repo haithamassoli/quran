@@ -456,13 +456,26 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   ): Promise<boolean> {
     if (n < 1 || n > 604) return Promise.resolve(true);
     const target: Parameters<GoTo> = [n, key];
+    const before = pending.current;
     pending.current = target;
+    // A turn abandoned while its page loads (the scroll or the voice ended) hands the keys back the page they were
+    // on, or the next arrow would skip the page that never came. The voice also aborts a turn that already arrived,
+    // at its next word: that page stays.
+    let loading = true;
+    signal?.addEventListener(
+      "abort",
+      () => {
+        if (loading && pending.current === target) pending.current = before;
+      },
+      { once: true },
+    );
     jumping.current = how === "jump";
     if (how !== "follow") setError(undefined);
     // A scroll reports its page once it has settled, by which time a sheet may have been opened on purpose.
     if (how === "jump") close();
     return loadPage(n).then(
       (next) => {
+        loading = false;
         if (signal?.aborted || pending.current !== target) return true;
         jumping.current = false;
         const hash = key ? `#ayah-${key}` : `#page-${n}`;
@@ -477,6 +490,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         return true;
       },
       () => {
+        loading = false;
         // A later request replaced this one: its own outcome is what counts.
         if (signal?.aborted || pending.current !== target) return true;
         jumping.current = false;
