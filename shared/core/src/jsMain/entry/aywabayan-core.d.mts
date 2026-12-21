@@ -2,6 +2,11 @@
 // (aywabayan-core-kotlin.d.mts), with the two constants unwrapped into plain numbers (see aywabayan-core.mjs).
 export {
   AyahKey,
+  BackupCheck,
+  backupFileName,
+  backupSourceOfBook,
+  bookOfBackupSource,
+  readBackup,
   ayahSpans,
   dailyPages,
   quizOrder,

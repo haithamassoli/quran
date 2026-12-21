@@ -1,0 +1,378 @@
+package com.haithamassoli.aywabayan.core.backup
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * A reader's own data in a file they carry to another device: Android, iOS or the web, whichever wrote it. One
+ * format for every platform, so each app maps its own stores to it and back ([decodeBackup], [encodeBackup]).
+ *
+ * The file is the reader's work and choices, never what can be fetched again: no data pack, no downloaded book or
+ * recording (only their ids, in [downloads], to offer them again), no prompt timers, tips or permissions, nothing
+ * of the prayer reminders yet. References are portable: an ayah is `surah:ayah` ([AyahId]), a word
+ * `surah:ayah:word` ([WordId]), a tafsir a book's slug or `@irab`/`@nozool` ([SourceId]), never a row id or a
+ * number that one platform alone gives a book.
+ *
+ * Every section is required, so a cut file cannot pass for one that empties a section. Times are Unix
+ * milliseconds; calendar days ([DailyPlanBackup]) are days since 1970-01-01 in the device's own time zone, kept as
+ * they are: a plan is about the reader's days, not about instants.
+ *
+ * [version] changes only when an older app could not read the file right. Fields an app may lack ([MemorizationBackup.pronunciation],
+ * [DisplayBackup.compactSpread]) are `null` rather than invented.
+ */
+@Serializable
+data class Backup(
+    val format: String = BACKUP_FORMAT,
+    val version: Int = BACKUP_VERSION,
+    val exportedAt: Long,
+    val source: BackupPlatform,
+    val bookmarks: List<BookmarkBackup>,
+    val saved: List<SavedBackup>,
+    val annotations: List<AnnotationBackup>,
+    val reading: ReadingBackup,
+    val memorization: MemorizationBackup,
+    val listening: ListeningBackup,
+    val display: DisplayBackup,
+    val sharing: SharingBackup,
+    val downloads: DownloadsBackup,
+)
+
+/** What [Backup.format] says in every backup: how a file is told from any other JSON. */
+const val BACKUP_FORMAT = "aywabayan-backup"
+
+/** The version this app writes and the newest it reads. */
+const val BACKUP_VERSION = 1
+
+/** `surah:ayah`, as [com.haithamassoli.aywabayan.core.AyahKey] writes it. */
+typealias AyahId = String
+
+/** `surah:ayah:word`, word 1-based, as [com.haithamassoli.aywabayan.core.mushaf.WordRef] writes it. */
+typealias WordId = String
+
+/** A tafsir: a book's slug, or [IRAB_SOURCE] / [NOZOOL_SOURCE] for the ayah-level sections of the pack. */
+typealias SourceId = String
+
+const val IRAB_SOURCE = "@irab"
+const val NOZOOL_SOURCE = "@nozool"
+
+@Serializable
+enum class BackupPlatform {
+    @SerialName("android")
+    ANDROID,
+
+    @SerialName("ios")
+    IOS,
+
+    @SerialName("web")
+    WEB,
+}
+
+/** A bookmark (فاصل), in the order the reader's list shows them. [name] `null` names it after its colour. */
+@Serializable
+data class BookmarkBackup(
+    val name: String?,
+    val color: BookmarkColorBackup,
+    val placed: BookmarkPlacementBackup?,
+)
+
+@Serializable
+enum class BookmarkColorBackup {
+    @SerialName("red")
+    RED,
+
+    @SerialName("yellow")
+    YELLOW,
+
+    @SerialName("green")
+    GREEN,
+
+    @SerialName("blue")
+    BLUE,
+
+    @SerialName("orange")
+    ORANGE,
+
+    @SerialName("purple")
+    PURPLE,
+}
+
+/** The ayah a bookmark marks since [at], or its tafsir [source]. [page] is the ayah's: the web app needs it. */
+@Serializable
+data class BookmarkPlacementBackup(
+    val ayah: AyahId,
+    val source: SourceId?,
+    val page: Int,
+    val at: Long,
+)
+
+/**
+ * A star ([note] `null`) or a note on an ayah, or on one of its tafsirs ([source]). A star and a note on the same
+ * place are two entries, each with its own time.
+ */
+@Serializable
+data class SavedBackup(
+    val ayah: AyahId,
+    val source: SourceId?,
+    val page: Int,
+    val updatedAt: Long,
+    val note: String?,
+)
+
+/**
+ * A highlight or note on a passage of a tafsir: [count] segments of the entry's running text from [segment], which
+ * read [quote]; [quoteKey], [beforeKey] and [afterKey] find it again when the text changes
+ * (`resolveSegments`). At least one of [color] and [note].
+ */
+@Serializable
+data class AnnotationBackup(
+    val id: String,
+    val ayah: AyahId,
+    val source: SourceId,
+    val page: Int,
+    val segment: Int,
+    val count: Int,
+    val quote: String,
+    val quoteKey: String,
+    val beforeKey: String,
+    val afterKey: String,
+    /** An [com.haithamassoli.aywabayan.core.study.AnnotationColor] id. */
+    val color: String?,
+    val note: String?,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Serializable
+data class ReadingBackup(
+    val lastPage: Int?,
+    val mode: PageModeBackup,
+    /** The reading sessions, most recent first; at most [MAX_HISTORY] are kept. */
+    val history: List<ReadingSessionBackup>,
+)
+
+@Serializable
+enum class PageModeBackup {
+    @SerialName("reading")
+    READING,
+
+    @SerialName("tajweed")
+    TAJWEED,
+
+    @SerialName("tafsir")
+    TAFSIR,
+
+    @SerialName("text")
+    TEXT,
+}
+
+@Serializable
+data class ReadingSessionBackup(
+    val startPage: Int,
+    val page: Int,
+    val updatedAt: Long,
+)
+
+@Serializable
+data class MemorizationBackup(
+    /** The reveal pace, in tenths of a second. */
+    val tenths: Int,
+    val defaultColor: MarkColorBackup,
+    val byWord: Boolean,
+    /** Recitation also checks pronunciation; `null` from an app without the option. */
+    val pronunciation: Boolean?,
+    val marks: Map<WordId, WordMarkBackup>,
+    /** Two ayahs, `a|b` in mushaf order, to the reader's mnemonic for telling them apart (empty for none). */
+    val comparisons: Map<String, String>,
+    val dailyPlan: DailyPlanBackup?,
+    val review: ReviewBackup,
+    /** Newest first; at most [MAX_REPORTS] are kept. */
+    val reports: List<ReportBackup>,
+)
+
+@Serializable
+enum class MarkColorBackup {
+    @SerialName("orange")
+    ORANGE,
+
+    @SerialName("blue")
+    BLUE,
+
+    @SerialName("green")
+    GREEN,
+
+    @SerialName("gray")
+    GRAY,
+}
+
+@Serializable
+data class WordMarkBackup(
+    val page: Int,
+    val color: MarkColorBackup,
+)
+
+@Serializable
+data class DailyPlanBackup(
+    val startPage: Int,
+    val startDay: Int,
+    val fresh: Int,
+    val near: Int,
+    val far: Int,
+    val checkedDay: Int,
+    val checked: List<Int>,
+)
+
+/**
+ * The review queue: words the reader peeked at ([peeks]), ayahs recited again ([retries]), spots they confirmed
+ * as weak (an ayah, or one of its words), and ayahs they marked as mastered.
+ */
+@Serializable
+data class ReviewBackup(
+    val peeks: Map<WordId, Int>,
+    val retries: Map<AyahId, Int>,
+    val confirmed: List<String>,
+    val mastered: List<AyahId>,
+)
+
+/**
+ * A recitation's summary. [first] is the first ayah heard, [range] the passage the reader chose; an app knows one
+ * or the other, and neither is guessed from the other.
+ */
+@Serializable
+data class ReportBackup(
+    val timestamp: Long,
+    val first: AyahId?,
+    val range: ReportRangeBackup?,
+    val seconds: Int,
+    val ayahs: Int,
+    val hints: Int,
+    val warnings: List<ReportWarningBackup>,
+    val ambiguous: List<AyahId>,
+)
+
+@Serializable
+data class ReportRangeBackup(
+    val surah: Int,
+    val fromAyah: Int,
+    val toAyah: Int,
+)
+
+/** A note on a word of a recitation; [kind] as the app that heard it names it (`wrong_word`, `omitted_word`…). */
+@Serializable
+data class ReportWarningBackup(
+    val word: WordId,
+    val kind: String,
+)
+
+@Serializable
+data class ListeningBackup(
+    /** The surah the listening screen was on; `null` when the reader never chose one. */
+    val surah: Int?,
+    /** The ayah reached in each surah, keyed by the surah's number. */
+    val positions: Map<String, Int>,
+    val reciter: String?,
+    /** In percent of the recorded pace. */
+    val speed: Int,
+    val background: ListeningBackgroundBackup,
+)
+
+@Serializable
+enum class ListeningBackgroundBackup {
+    @SerialName("surah")
+    SURAH,
+
+    @SerialName("sky")
+    SKY,
+
+    @SerialName("pattern")
+    PATTERN,
+
+    @SerialName("ink")
+    INK,
+}
+
+@Serializable
+data class DisplayBackup(
+    val theme: ThemeBackup,
+    val blackBackground: Boolean,
+    val topicSections: Boolean,
+    val textMushafScale: Float,
+    val tafsirTextScale: Float,
+    val verticalScroll: Boolean,
+    /** Two pages on a phone held sideways; `null` from an app without the option. */
+    val compactSpread: Boolean?,
+    val keepAwake: Boolean,
+    /** The tafsirs of the tafsir mode in their order; `null` until the reader chose, empty when they chose none. */
+    val tafsirSelection: List<SourceId>?,
+)
+
+/** [SEPIA] is the web app's alone: the phones show it light. */
+@Serializable
+enum class ThemeBackup {
+    @SerialName("system")
+    SYSTEM,
+
+    @SerialName("light")
+    LIGHT,
+
+    @SerialName("dark")
+    DARK,
+
+    @SerialName("sepia")
+    SEPIA,
+}
+
+@Serializable
+data class SharingBackup(
+    val format: ShareFormatBackup,
+    val script: ShareScriptBackup,
+    /** A book's slug, never a section. */
+    val tafsir: String?,
+    val imageTheme: ShareImageThemeBackup,
+    val showAppName: Boolean,
+)
+
+@Serializable
+enum class ShareFormatBackup {
+    @SerialName("image")
+    IMAGE,
+
+    @SerialName("text")
+    TEXT,
+}
+
+@Serializable
+enum class ShareScriptBackup {
+    @SerialName("uthmani")
+    UTHMANI,
+
+    @SerialName("full")
+    FULL,
+
+    @SerialName("partial")
+    PARTIAL,
+
+    @SerialName("none")
+    NONE,
+}
+
+@Serializable
+enum class ShareImageThemeBackup {
+    @SerialName("light")
+    LIGHT,
+
+    @SerialName("dark")
+    DARK,
+}
+
+/** What was fully downloaded on the device that wrote the file: offered again, never fetched by itself. */
+@Serializable
+data class DownloadsBackup(
+    val tafsirs: List<String>,
+    val reciters: List<String>,
+)
+
+/** The reading sessions an app keeps. */
+const val MAX_HISTORY = 20
+
+/** The recitation reports an app keeps. */
+const val MAX_REPORTS = 50
