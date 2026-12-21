@@ -82,14 +82,14 @@ class PrayerPlannerTest {
                 .atMillis
         val events = plan.events(midnight, 1)
         assertEquals(listOf(-10L, 0L, 5L, 20L), events.map { (it.atMillis - fajr) / 60_000 })
-        assertEquals(listOf("dhikr_before", "adhan_mishary", "dhikr_wasilah", "dhikr_iqama"), events.map { it.sound })
+        assertEquals(listOf("dhikr_before", "prayer_fajr", "dhikr_wasilah", "dhikr_iqama"), events.map { it.sound })
         assertEquals("label Fajr", events.first().title)
         assertEquals(events.takeLast(2), plan.events(fajr, 1))
     }
 
     @Test
-    fun theSoundByPrayerNamesEachPrayerAndLeavesItsCompanionsAlone() {
-        val plan = planner(ReminderSettings(prayers = (0..4).toSet(), prayerSound = BY_PRAYER, iqamaAlert = true))
+    fun theDefaultSoundNamesEachPrayerAndLeavesItsCompanionsAlone() {
+        val plan = planner(readSettings("""{"prayers":[0,1,2,3,4],"iqamaAlert":true}"""))
         val events = plan.events(midnight, 1)
         val adhans = events.filter { it.kind == ReminderKind.ADHAN }.map { it.sound }
         assertEquals(listOf("fajr", "dhuhr", "asr", "maghrib", "isha").map { "prayer_$it" }, adhans)
@@ -169,6 +169,7 @@ class PrayerPlannerTest {
         val all =
             ReminderSettings(
                 prayers = (0..4).toSet(),
+                prayerSound = "adhan_mishary",
                 beforeMinutes = 10,
                 iqamaAlert = true,
                 wasilah = true,
