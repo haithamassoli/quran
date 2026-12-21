@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_download
@@ -60,7 +61,7 @@ internal fun ListeningDownloads(
     val order = remember(query) { downloadOrder(searchReciters(query), state.reciter, state.downloads) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
-        ListeningSearch(
+        ListSearchField(
             field,
             stringResource(Res.string.listening_reciter_search),
             stringResource(Res.string.listening_reciter_search_hint),

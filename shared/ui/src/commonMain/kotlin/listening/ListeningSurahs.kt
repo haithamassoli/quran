@@ -17,19 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -42,26 +34,22 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.search.searchSurahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.ic_search
-import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.listening_now
-import com.haithamassoli.aywabayan.ui.resources.listening_search_clear
 import com.haithamassoli.aywabayan.ui.resources.listening_stopped_at
 import com.haithamassoli.aywabayan.ui.resources.listening_surah_none
 import com.haithamassoli.aywabayan.ui.resources.listening_surah_search
 import com.haithamassoli.aywabayan.ui.resources.listening_surah_search_hint
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -89,7 +77,7 @@ internal fun SurahList(
     }
     // The keyboard opens over the sheet: the list ends above it, so its last matches can be reached.
     Column(Modifier.imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ListeningSearch(
+        ListSearchField(
             field,
             stringResource(Res.string.listening_surah_search),
             stringResource(Res.string.listening_surah_search_hint),
@@ -125,56 +113,6 @@ internal fun SurahList(
             }
         }
     }
-}
-
-/** A search field for a long list of the listening mode: surahs or reciters. */
-@Composable
-internal fun ListeningSearch(
-    field: TextFieldState,
-    label: String,
-    hint: String,
-) {
-    val scheme = MaterialTheme.colorScheme
-    SearchBarDefaults.InputField(
-        textFieldState = field,
-        searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Collapsed),
-        onSearch = {},
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
-        textStyle = MaterialTheme.typography.bodyLarge,
-        colors =
-            SearchBarDefaults.inputFieldColors(
-                focusedPlaceholderColor = scheme.onSurface.copy(alpha = HINT),
-                unfocusedPlaceholderColor = scheme.onSurface.copy(alpha = HINT),
-                focusedContainerColor = scheme.surfaceVariant,
-                unfocusedContainerColor = scheme.surfaceVariant,
-            ),
-        // The field announces its label, also once the placeholder has gone.
-        placeholder = {
-            Text(
-                hint,
-                Modifier.clearAndSetSemantics {},
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        leadingIcon = { Icon(painterResource(Res.drawable.ic_search), null) },
-        trailingIcon =
-            if (field.text.isEmpty()) {
-                null
-            } else {
-                {
-                    IconButton(
-                        shapes = IconButtonDefaults.shapes(),
-                        onClick = { field.setTextAndPlaceCursorAtEnd("") },
-                    ) {
-                        Icon(
-                            painterResource(Res.drawable.ic_study_close),
-                            stringResource(Res.string.listening_search_clear),
-                        )
-                    }
-                }
-            },
-    )
 }
 
 @Composable
@@ -260,4 +198,3 @@ private const val BARS = 3
 private const val BEAT_MILLIS = 450
 private const val LOW = 0.35f
 private val Resting = listOf(0.6f, 1f, 0.8f)
-private const val HINT = 0.76f

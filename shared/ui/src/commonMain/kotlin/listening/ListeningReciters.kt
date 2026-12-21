@@ -24,6 +24,8 @@ import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
@@ -53,7 +55,7 @@ internal fun Reciters(
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmallEmphasized,
         )
-        ListeningSearch(
+        ListSearchField(
             field,
             stringResource(Res.string.listening_reciter_search),
             stringResource(Res.string.listening_reciter_search_hint),
