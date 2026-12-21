@@ -167,7 +167,10 @@ progress ring and Arabic percentage show determinate progress.
   and the microphone. Read aloud from anywhere: the memorization's model finds the place in the whole Quran, the
   ayah is highlighted as a recited ayah, its current word is tinted darker, and the page turns (or, two pages away
   or more, jumps) to follow the reader; in the text mushaf the word is tinted in the ayah's text and its line is
-  scrolled into view. While similar passages are told apart the last word stays and the page waits. A finger on the
+  scrolled into view. The last word of a page opens the next one, so the reader sees how it begins before reading
+  on: of two facing pages, the last word of the left page turns the pair; in «عمودية» the next page scrolls to the
+  top unless it is already the page in the middle; page 604 stays. Check: finishing 78:30, the last ayah of
+  page 582, opens page 583 before 78:31 is read. While similar passages are told apart the last word stays and the page waits. A finger on the
   page is never fought: the next word turns again. ✕, Back, another session (listening, automatic scroll), the tafsir
   mode, memorization or leaving the app ends it. Nothing is recorded or kept. On an emulator the voice reaches the
   model only if the host's microphone is passed through.
@@ -735,7 +738,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   mushaf. The first time a sheet «تتبّع التلاوة» explains it with «بدء التتبّع» and «إلغاء»; the browser asks for the
   microphone only on start. One row stays at the foot: ✕ «إنهاء تتبّع التلاوة», the microphone's level and the state
   («تنزيل ملفات التسميع ٣٥٪», «واصل القراءة لتحديد الموضع…» while similar places fit, then «البقرة · الآية ٤»). The
-  recited ayah is highlighted and its current word tinted darker, and the page turns or scrolls with the reader;
+  recited ayah is highlighted and its current word tinted darker, and the page turns or scrolls with the reader; the
+  last word of a page opens the next one (the next pair of facing pages; page 604 stays), before its first word is read;
   where several places fit, a single match on screen may show meanwhile, and the page waits. ✕, Escape, another
   session, the tafsir mode or leaving the tab ends it. No recording or result is kept.
 - **Tajweed.** «المصحف المجوّد» draws each page's lines with that page's QCF 4 colour font on the same word boxes,

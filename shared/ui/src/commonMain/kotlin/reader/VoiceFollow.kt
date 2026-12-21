@@ -36,6 +36,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.haithamassoli.aywabayan.core.mushaf.LineType
+import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -226,6 +229,22 @@ internal val VoiceFollow.selection: PageSelection?
         return page?.let { PageSelection(it, PageHit.Ayah(ayah)) }
     }
 
+/**
+ * The page to show while [word], printed on this page, is recited: this one, or the next once its last printed word
+ * is heard. The reader reads from the page, so the next one opens before its first word is due rather than after,
+ * when the voice would already have had to find it without the text. Of two facing pages the turn after the right
+ * one stays in the pair; the last page has nothing after it.
+ */
+internal fun MushafPage.pageAfter(word: WordRef): Int {
+    val last =
+        lines
+            .lastOrNull { it.type == LineType.TEXT && it.words.isNotEmpty() }
+            ?.words
+            ?.last()
+            ?.word
+    return if (word == last && number < Mushaf.PAGE_COUNT) number + 1 else number
+}
+
 /** The reader's [VoiceFollow], ended wherever another mode or a recitation takes over. */
 @Composable
 internal fun rememberVoiceFollow(
@@ -266,11 +285,12 @@ internal fun VoiceFollowHost(
         snapshotFlow { follow.word }.filterNotNull().collect { word ->
             val page = pages.pageOf(word)
             follow.located(word, page)
+            val shown = page?.let { pages.load(it)?.page?.pageAfter(word) ?: it } ?: return@collect
             // Never against a finger on the page; the next word tries again. Each turn ends before the next word,
-            // and in a coroutine of its own: a finger that stops the turn cancels the turn, not the following.
-            if (page != null && !position.shows(page - 1) && !position.moving) {
-                launch { position.follow(page - 1) { recordJump(page) } }.join()
-            }
+            // and in a coroutine of its own: a finger that stops the turn cancels the turn, not the following. A word
+            // heard while the page was looked up has its own turn to come.
+            if (follow.word != word || position.shows(shown - 1) || position.moving) return@collect
+            launch { position.follow(shown - 1) { recordJump(shown) } }.join()
         }
     }
     when (follow.phase) {

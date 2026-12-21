@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
 import com.haithamassoli.aywabayan.ui.reader.VoiceFollow.Phase
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
+import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,6 +78,16 @@ class VoiceFollowTest {
         follow.located(WordRef(AyahKey(2, 6), 1), 3)
         follow.located(WordRef(AyahKey(2, 2), 3), 2)
         assertEquals(PageSelection(3, PageHit.Ayah(AyahKey(2, 6))), follow.selection)
+    }
+
+    @Test
+    fun theLastPrintedWordOfAPageOpensTheNextOne() {
+        // The only text of this page is line 3: 2:62 words 18–24, then 2:63 words 1–2.
+        val page = page10Line3()
+        assertEquals(10, page.pageAfter(WordRef(AyahKey(2, 62), 24)), "the end of an ayah is not the end of a page")
+        assertEquals(11, page.pageAfter(WordRef(AyahKey(2, 63), 2)))
+        assertEquals(10, page.pageAfter(WordRef(AyahKey(2, 64), 1)), "a word the page does not print")
+        assertEquals(604, page10Line3(604).pageAfter(WordRef(AyahKey(2, 63), 2)), "nothing comes after the last page")
     }
 
     @Test
