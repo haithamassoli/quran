@@ -41,6 +41,7 @@
     <string name="listening_download_size_gb">نحو %1$s غيغابايت</string>
     <string name="listening_download_size_mb">نحو %1$s ميغابايت</string>
     <string name="listening_download_failed">تعذّر التنزيل. تحقّق من الاتصال والمساحة المتاحة.</string>
+    <string name="listening_remove_failed">تعذّر حذف التلاوة. حاول مرة أخرى.</string>
     <string name="listening_surahs">قائمة السور</string>
     <string name="listening_surahs_title">السور</string>
     <string name="listening_surah_search">ابحث عن سورة</string>

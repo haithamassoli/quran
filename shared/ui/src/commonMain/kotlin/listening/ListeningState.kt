@@ -47,6 +47,8 @@ internal data class DownloadState(
     val count: Int = 0,
     val active: Boolean = false,
     val failed: Boolean = false,
+    /** The last removal failed: told apart from [failed], whose advice (connection, space) does not fit a removal. */
+    val removalFailed: Boolean = false,
 )
 
 internal data class ListeningState(

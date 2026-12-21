@@ -50,7 +50,7 @@ internal class ListeningStore(
         if (previous?.isActive == true && previous !== recounts[reciter]) return
         jobs[reciter] =
             scope.launch {
-                publish(reciter, status(reciter).copy(active = true, failed = false))
+                publish(reciter, status(reciter).copy(active = true, failed = false, removalFailed = false))
                 // A cancelled download may still be writing until its next suspension point, and a per-surah
                 // reciter's partial file is outside the disk lock: its cleanup could delete this one's.
                 previous.awaitStopped()
@@ -99,7 +99,7 @@ internal class ListeningStore(
             scope.launch {
                 previous.awaitStopped()
                 val removed = attempt { library.remove(reciter.id) }
-                publish(reciter, if (removed == null) status(reciter).copy(failed = true) else DownloadState())
+                publish(reciter, if (removed == null) status(reciter).copy(removalFailed = true) else DownloadState())
             }
     }
 

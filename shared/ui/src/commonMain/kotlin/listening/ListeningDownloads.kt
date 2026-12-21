@@ -43,7 +43,9 @@ import com.haithamassoli.aywabayan.ui.resources.listening_reciter_none
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_confirm
+import com.haithamassoli.aywabayan.ui.resources.listening_remove_failed
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. */
@@ -93,9 +95,7 @@ private fun DownloadRow(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(name, style = MaterialTheme.typography.titleMediumEmphasized)
-        if (status.failed) {
-            Text(stringResource(Res.string.listening_download_failed), color = MaterialTheme.colorScheme.error)
-        }
+        status.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
         if (complete) {
             Text(stringResource(Res.string.listening_download_complete), style = MaterialTheme.typography.bodyMedium)
         } else if (!status.active && status.count == 0) {
@@ -170,3 +170,12 @@ private fun DownloadActions(
 }
 
 private const val ARABIC_DECIMAL_SEPARATOR = '٫'
+
+/** What went wrong with the reciter's last download or removal, for the line under its name. */
+internal val DownloadState.error: StringResource?
+    get() =
+        when {
+            removalFailed -> Res.string.listening_remove_failed
+            failed -> Res.string.listening_download_failed
+            else -> null
+        }
