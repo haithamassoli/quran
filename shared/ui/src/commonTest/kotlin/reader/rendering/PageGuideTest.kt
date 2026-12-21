@@ -70,6 +70,26 @@ internal class PageGuideTest {
         assertFalse(guide.crossesSurah(10, 10))
     }
 
+    @Test
+    fun theSurahBeforeIsTheStartOfThisSurahUntilItsFirstPage() {
+        // Inside Al-Baqarah (pages 2 to 49) it goes back to its start; from its first page, to Al-Fatiha.
+        assertEquals(2, guide.surahBefore(30)?.number)
+        assertEquals(1, guide.surahBefore(2)?.number)
+        // Page 106 opens Al-Ma'idah below the end of An-Nisa: An-Nisa is the one before.
+        assertEquals(4, guide.surahBefore(106)?.number)
+        assertNull(guide.surahBefore(1))
+    }
+
+    @Test
+    fun theSurahAfterStartsOnALaterPage() {
+        assertEquals(3, guide.surahAfter(30)?.number)
+        // Al-Ma'idah starts on page 106 itself, so from there the next surah is further on.
+        assertEquals(5, guide.surahAfter(105)?.number)
+        // From page 603 the next page holds three surahs; the first of them is the one to open.
+        assertEquals(112, guide.surahAfter(603)?.number)
+        assertNull(guide.surahAfter(604))
+    }
+
     private companion object {
         val juzAmmaEnd =
             listOf(

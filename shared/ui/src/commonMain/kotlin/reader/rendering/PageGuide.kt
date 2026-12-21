@@ -5,7 +5,8 @@ import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 
 /**
- * Where a page sits in the mushaf, for the page slider's preview: the surahs it holds and its juz.
+ * Where a page sits in the mushaf, for the page slider's preview and the toolbar's surah button: the surahs it holds,
+ * its juz and the surahs on either side of it.
  *
  * Built from the surah and juz indexes, which are loaded once, so it answers for every page the thumb passes
  * without reading the page itself.
@@ -37,6 +38,16 @@ internal class PageGuide(
     ): Boolean = lastSurahOn(from) != lastSurahOn(to)
 
     private fun lastSurahOn(page: Int): Int? = surahs.lastOrNull { page in it.startPage..it.endPage }?.number
+
+    /**
+     * Where «السورة السابقة» goes from [page]: the last surah starting before it. Inside a surah that is the surah
+     * itself, as a player's "previous" first goes back to the start of the track; on a surah's first page it is the
+     * surah before. `null` on the first page.
+     */
+    fun surahBefore(page: Int): SurahEntry? = surahs.lastOrNull { it.startPage < page }
+
+    /** Where «السورة التالية» goes from [page]: the first surah starting after it, `null` from the last page. */
+    fun surahAfter(page: Int): SurahEntry? = surahs.firstOrNull { it.startPage > page }
 
     /** The juz of [page], or `null` before the first juz (only with an incomplete index). */
     fun juzOf(page: Int): Int? = juzs.lastOrNull { it.startPage <= page }?.number
