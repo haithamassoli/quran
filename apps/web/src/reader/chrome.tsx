@@ -36,15 +36,14 @@ import {
   ChevronLeft,
   ChevronRight,
   createLucideIcon,
-  Headphones,
   Library,
   List,
   type LucideIcon,
   Mic,
   Palette,
+  Play,
   Search,
   Settings,
-  SlidersHorizontal,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -166,11 +165,14 @@ function MainButton({
   label,
   onClick,
   running,
+  filled,
 }: {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
   running?: boolean;
+  /** Fills the icon's shape, as the play buttons of the recitation are. */
+  filled?: boolean;
 }) {
   return (
     <Tip label={label}>
@@ -181,7 +183,7 @@ function MainButton({
         aria-label={label}
         onClick={onClick}
       >
-        <Icon aria-hidden="true" />
+        <Icon aria-hidden="true" fill={filled ? "currentColor" : undefined} />
       </button>
     </Tip>
   );
@@ -197,6 +199,16 @@ const AutoScroll = createLucideIcon("auto-scroll", [
   ["path", { d: "M15 16h5", key: "line-3" }],
   ["path", { d: "M6 4v15", key: "shaft" }],
   ["path", { d: "m3 16 3 3 3-3", key: "head" }],
+]);
+
+/**
+ * «العرض»: a page with a half-filled circle, the look of the page (its theme, its paper) rather than settings in
+ * general, which «الإعدادات» shows with its gear. Symmetric but for the filled half: never turned.
+ */
+const PageAppearance = createLucideIcon("page-appearance", [
+  ["rect", { x: "4", y: "3", width: "16", height: "18", rx: "3.5", key: "page" }],
+  ["circle", { cx: "12", cy: "12", r: "4", key: "dial" }],
+  ["path", { d: "M12 8a4 4 0 0 1 0 8z", fill: "currentColor", key: "half" }],
 ]);
 
 export function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
@@ -553,7 +565,7 @@ function Runs({ actions, rail }: { actions: ReaderActions; rail?: boolean }) {
       )}
       {actions.voice && <ChromeButton icon={Mic} label={t("voiceFollow")} {...actions.voice} />}
       {!rail && (
-        <ChromeButton icon={SlidersHorizontal} label={t("display")} onClick={actions.display} />
+        <ChromeButton icon={PageAppearance} label={t("display")} onClick={actions.display} />
       )}
     </>
   );
@@ -577,7 +589,8 @@ export function BottomToolbar({
             <span className="toolbar-divider" />
             <Runs actions={actions} />
             <MainButton
-              icon={Headphones}
+              icon={Play}
+              filled
               label={t("recite")}
               onClick={actions.listen}
               running={actions.running}
@@ -636,7 +649,8 @@ export function Rails({
                 )}
                 <Runs actions={actions} rail />
                 <MainButton
-                  icon={Headphones}
+                  icon={Play}
+                  filled
                   label={t("recite")}
                   onClick={actions.listen}
                   running={actions.running}
