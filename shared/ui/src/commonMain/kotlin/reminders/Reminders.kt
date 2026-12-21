@@ -41,7 +41,7 @@ data class ReminderSettings(
     val dua: Boolean = false,
     val night: Boolean = false,
     val friday: Boolean = false,
-    val prayerSound: String = "adhan_mishary",
+    val prayerSound: String = BY_PRAYER,
     val reminderSound: String = "spoken",
     val prayerOverSilent: Boolean = false,
     val dhikrOverSilent: Boolean = false,
