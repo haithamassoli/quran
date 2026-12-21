@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.testing
 
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.ReviewPromptRecord
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
@@ -141,5 +142,11 @@ internal class FakeSettingsRepository(
 
     override suspend fun markPinchTipSeen(mode: PageMode) {
         pinchTipsSeen.value += mode
+    }
+
+    override val reviewPrompt = MutableStateFlow(ReviewPromptRecord())
+
+    override suspend fun updateReviewPrompt(transform: (ReviewPromptRecord) -> ReviewPromptRecord) {
+        reviewPrompt.value = transform(reviewPrompt.value)
     }
 }

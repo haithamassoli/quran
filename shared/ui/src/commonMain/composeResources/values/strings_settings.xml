@@ -26,6 +26,8 @@
     <string name="settings_share_app">شارك التطبيق</string>
     <string name="settings_share_app_summary">أرسل رابط آي وبيان على الويب وآيفون وأندرويد.</string>
     <string name="share_app_text">آي وبيان: لقراءة القرآن الكريم وتدبّره وحفظه والاستماع إليه.\n\nعلى الويب: %1$s\nعلى آيفون وآيباد: %2$s\nعلى أندرويد: %3$s</string>
+    <string name="settings_rate_app">قيّم التطبيق</string>
+    <string name="settings_rate_app_summary">اكتب رأيك في المتجر، فيعين غيرك على إيجاد التطبيق.</string>
     <string name="settings_feedback">ملاحظات واقتراحات</string>
     <string name="settings_feedback_summary">أرسل فكرة أو أبلغ عن مشكلة بالبريد الإلكتروني.</string>
     <string name="feedback_subject">ملاحظات واقتراحات حول آي وبيان</string>

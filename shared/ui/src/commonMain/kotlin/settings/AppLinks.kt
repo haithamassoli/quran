@@ -17,7 +17,16 @@ import org.jetbrains.compose.resources.stringResource
 internal object AppLinks {
     const val WEB = "https://quran.assoli.site"
     const val APP_STORE = "https://apps.apple.com/app/id6846642919"
-    const val GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=com.haithamassoli.aywabayan"
+
+    /** The App Store page opened on its review form, for «قيّم التطبيق». */
+    const val APP_STORE_REVIEW = "$APP_STORE?action=write-review"
+
+    /**
+     * The app on Google Play. Written out, not read from the running app: a debug build has another application id,
+     * and «قيّم التطبيق» must still open the published app.
+     */
+    const val PLAY_PACKAGE = "com.haithamassoli.aywabayan"
+    const val GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=$PLAY_PACKAGE"
 }
 
 /** Returns what «شارك التطبيق» does: the system share sheet with the three links. */

@@ -82,7 +82,8 @@ interface OpenSessions {
 interface SettingsRepository :
     ReaderNavigationSettings,
     ReadingTextSettings,
-    OpenSessions {
+    OpenSessions,
+    ReviewPromptSettings {
     /** Shared by all reader modes, independent of any previous memorization tips. */
     val tourCompleted: Flow<Boolean>
 
