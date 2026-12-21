@@ -125,10 +125,13 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
             )
         }
         entry<TafsirManagerRoute> {
-            TafsirManagerScreen(onBack = { backStack.pop() })
+            TafsirManagerScreen(
+                onBack = { backStack.pop() },
+                onOpenDownloads = { backStack.add(DownloadsRoute(tafsirs = true)) },
+            )
         }
         entry<ListeningRoute> {
-            ListeningScreen(onBack = { backStack.pop() })
+            ListeningScreen(onBack = { backStack.pop() }, onOpenDownloads = { backStack.add(DownloadsRoute()) })
         }
         entry<DownloadsRoute> { route ->
             DownloadsScreen(

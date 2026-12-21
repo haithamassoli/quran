@@ -105,6 +105,7 @@ internal fun ListeningOptions(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(
         onDismissRequest = dismiss,
@@ -118,7 +119,7 @@ internal fun ListeningOptions(
     ) {
         // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
         val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
-        OptionsContent(sheet, state, controller, dismiss, Modifier.padding(top = top, bottom = 16.dp))
+        OptionsContent(sheet, state, controller, dismiss, openDownloads, Modifier.padding(top = top, bottom = 16.dp))
     }
 }
 
@@ -129,6 +130,7 @@ internal fun OptionsContent(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
@@ -149,7 +151,7 @@ internal fun OptionsContent(
                 dismiss()
             }
         } else {
-            Settings(sheet, state, controller, dismiss)
+            Settings(sheet, state, controller, dismiss, openDownloads)
         }
     }
 }
@@ -160,6 +162,7 @@ private fun Settings(
     state: ListeningState,
     controller: ListeningController,
     dismiss: () -> Unit,
+    openDownloads: (() -> Unit)?,
 ) {
     if (sheet == ListeningSheet.VOICE) {
         // The speed and the reciters side by side on a phone on its side, where the list would start below the fold.
@@ -200,7 +203,7 @@ private fun Settings(
             }
 
             ListeningSheet.DOWNLOADS -> {
-                ListeningDownloads(state, controller)
+                ListeningDownloads(state, controller, openDownloads)
             }
 
             ListeningSheet.VOICE, ListeningSheet.SURAHS -> {}

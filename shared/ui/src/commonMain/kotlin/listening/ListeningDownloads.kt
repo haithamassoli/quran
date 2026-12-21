@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +32,7 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.downloads_open
 import com.haithamassoli.aywabayan.ui.resources.listening_download
 import com.haithamassoli.aywabayan.ui.resources.listening_download_cancel
 import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
@@ -49,11 +52,15 @@ import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. */
+/**
+ * A paused download keeps its complete ayahs. Deleting them is a separate, confirmed action. [openDownloads] leads to
+ * «إدارة التنزيلات», where the tafsirs' space is managed too; the link is left out without it.
+ */
 @Composable
 internal fun ListeningDownloads(
     state: ListeningState,
     controller: ListeningController,
+    openDownloads: (() -> Unit)?,
 ) {
     val field = rememberTextFieldState()
     val query = field.text.toString()
@@ -61,6 +68,11 @@ internal fun ListeningDownloads(
     val order = remember(query) { downloadOrder(searchReciters(query), state.reciter, state.downloads) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(Res.string.listening_download_hint), style = MaterialTheme.typography.bodyMedium)
+        openDownloads?.let { open ->
+            FilledTonalButton(onClick = open, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(Res.string.downloads_open))
+            }
+        }
         ListSearchField(
             field,
             stringResource(Res.string.listening_reciter_search),

@@ -87,7 +87,10 @@ import kotlin.time.Duration.Companion.minutes
  * screen, so it opens again in its new place.
  */
 @Composable
-internal fun ListeningScreen(onBack: () -> Unit) {
+internal fun ListeningScreen(
+    onBack: () -> Unit,
+    onOpenDownloads: () -> Unit,
+) {
     val controller = koinInject<ListeningController>()
     val state by controller.state.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<ListeningSheet?>(null) }
@@ -109,7 +112,15 @@ internal fun ListeningScreen(onBack: () -> Unit) {
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
             contentAlignment = Alignment.Center,
         ) {
-            val scene = ListeningScene(state, controller, onBack, open = { sheet = it }, close = { sheet = null })
+            val scene =
+                ListeningScene(
+                    state,
+                    controller,
+                    onBack,
+                    open = { sheet = it },
+                    close = { sheet = null },
+                    onOpenDownloads,
+                )
             val arrangement = listeningArrangement(shape, DpRect(origin, DpSize(maxWidth, maxHeight)))
             val inPane = sheet.takeIf { state.ready && arrangement is ListeningArrangement.Panes }
             when {
@@ -121,7 +132,9 @@ internal fun ListeningScreen(onBack: () -> Unit) {
             }
             if (inPane == null) {
                 sheet?.let {
-                    ListeningSheetTheme(state.key.surah) { ListeningOptions(it, state, controller) { sheet = null } }
+                    ListeningSheetTheme(state.key.surah) {
+                        ListeningOptions(it, state, controller, dismiss = { sheet = null }, onOpenDownloads)
+                    }
                 }
             }
         }
@@ -148,6 +161,8 @@ private class ListeningScene(
     val back: () -> Unit,
     val open: (ListeningSheet) -> Unit,
     val close: () -> Unit,
+    /** «التلاوات المحفوظة» leads to «إدارة التنزيلات», and back to the sheet it was opened from. */
+    val openDownloads: () -> Unit,
 )
 
 /** Half of a split screen keeps the height for the ayah: the dial gives way, the surah list stays. */
@@ -204,7 +219,9 @@ private fun BoxScope.TwoPanes(
     )
     val pane = Modifier.align(AbsoluteAlignment.TopRight).width(width - arrangement.controlsStart).fillMaxHeight()
     if (sheet != null) {
-        ListeningSheetTheme(state.key.surah) { ListeningOptionsPane(sheet, state, controller, close, pane) }
+        ListeningSheetTheme(state.key.surah) {
+            ListeningOptionsPane(sheet, state, controller, close, openDownloads, pane)
+        }
     } else {
         Column(
             pane.verticalScroll(rememberScrollState()).heightIn(min = height),

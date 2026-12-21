@@ -49,11 +49,17 @@ import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
+import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.downloads_open
+import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.ic_add
+import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
+import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete_cancel
@@ -89,6 +95,7 @@ internal fun TafsirManagerContent(
     onDelete: (String) -> Unit,
     onMessageDismiss: () -> Unit,
     onBack: () -> Unit,
+    onOpenDownloads: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -127,6 +134,8 @@ internal fun TafsirManagerContent(
             contentPadding = PaddingValues(top = 16.dp, bottom = padding.calculateBottomPadding() + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // The recitations and the space both kinds take are managed together, in «إدارة التنزيلات».
+            item(key = "downloads") { DownloadsLink(onOpenDownloads) }
             item(key = "card") {
                 GroupedCard {
                     state.items.forEachIndexed { index, (tafsir, downloadState) ->
@@ -147,6 +156,25 @@ internal fun TafsirManagerContent(
             },
             onDismiss = { pendingDelete = null },
         )
+    }
+}
+
+@Composable
+private fun DownloadsLink(onClick: () -> Unit) {
+    GroupedCard {
+        CardRow(
+            icon = painterResource(Res.drawable.ic_download_recitation),
+            title = stringResource(Res.string.downloads_open),
+            subtitle = stringResource(Res.string.downloads_summary),
+            onClick = onClick,
+        ) {
+            Icon(
+                painterResource(Res.drawable.ic_study_chevron),
+                contentDescription = null,
+                tint = AyWaBayanThemeTokens.colors.tertiaryText,
+                modifier = Modifier.mirroredInRtl(),
+            )
+        }
     }
 }
 
