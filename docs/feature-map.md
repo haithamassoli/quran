@@ -46,6 +46,13 @@ progress ring and Arabic percentage show determinate progress.
 - **Launch** shows the pack gate until the data pack is ready, then «جولة في التطبيق» once, then the
   reader on the last page read (page 1 on a fresh install). A build without a pack stops at
   «لا تتضمن هذه النسخة بيانات المصحف».
+- **Update offer.** At launch, past the pack gate and the tour, when the store has a newer version. Android: Google
+  Play's own flexible-update sheet (only for an app installed from Play); the download runs while the reader reads,
+  then a message «نُزّل التحديث. أعد تشغيل التطبيق لتثبيته.» with «أعد التشغيل», again at each return to the app
+  until it is installed. iOS: a dialog «يتوفّر إصدار جديد» («الإصدار ١.٤.٠ من آي وبيان متاح الآن في متجر
+  التطبيقات.») with «تحديث», which opens the app's App Store page over the app (the App Store app if it cannot
+  load), and «لاحقًا». Only the published app, for a version out for a day that the device's iOS can run. Declining
+  puts that version off for three days; a newer one is offered at once.
 - **App tour.** On first launch with this version, even after the former memorization tips. Six pages in a pager
   that swipes like the mushaf (the next page comes in from the left), with a dot per page (the current one wider)
   that screen readers hear as «الخطوة N من ٦». The first five picture what the app does and react to nothing but

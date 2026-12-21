@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.data.settings.ReviewPromptRecord
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.settings.UpdatePromptRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -148,5 +149,11 @@ internal class FakeSettingsRepository(
 
     override suspend fun updateReviewPrompt(transform: (ReviewPromptRecord) -> ReviewPromptRecord) {
         reviewPrompt.value = transform(reviewPrompt.value)
+    }
+
+    override val updatePrompt = MutableStateFlow(UpdatePromptRecord())
+
+    override suspend fun updateUpdatePrompt(transform: (UpdatePromptRecord) -> UpdatePromptRecord) {
+        updatePrompt.value = transform(updatePrompt.value)
     }
 }

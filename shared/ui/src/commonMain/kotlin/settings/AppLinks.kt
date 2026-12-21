@@ -16,7 +16,8 @@ import org.jetbrains.compose.resources.stringResource
  */
 internal object AppLinks {
     const val WEB = "https://quran.assoli.site"
-    const val APP_STORE = "https://apps.apple.com/app/id6846642919"
+    const val APP_STORE_ID = 6846642919L
+    const val APP_STORE = "https://apps.apple.com/app/id$APP_STORE_ID"
 
     /** The App Store page opened on its review form, for «قيّم التطبيق». */
     const val APP_STORE_REVIEW = "$APP_STORE?action=write-review"
@@ -26,6 +27,9 @@ internal object AppLinks {
      * and «قيّم التطبيق» must still open the published app.
      */
     const val PLAY_PACKAGE = "com.haithamassoli.aywabayan"
+
+    /** The published iOS app's bundle id: a debug build has another one, and is offered no update. */
+    const val APP_STORE_BUNDLE = "com.haithamassoli.aywabayan"
     const val GOOGLE_PLAY = "https://play.google.com/store/apps/details?id=$PLAY_PACKAGE"
 }
 

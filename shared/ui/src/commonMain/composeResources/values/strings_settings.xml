@@ -48,6 +48,13 @@
 
     <string name="settings_dialog_close">إغلاق</string>
 
+    <string name="update_available_title">يتوفّر إصدار جديد</string>
+    <string name="update_available_text">الإصدار %1$s من آي وبيان متاح الآن في متجر التطبيقات.</string>
+    <string name="update_now">تحديث</string>
+    <string name="update_later">لاحقًا</string>
+    <string name="update_downloaded">نُزّل التحديث. أعد تشغيل التطبيق لتثبيته.</string>
+    <string name="update_restart">أعد التشغيل</string>
+
     <string name="about_mushaf">المصحف: نص مصحف المدينة النبوية وصور صفحاته من مجمع الملك فهد لطباعة المصحف الشريف.</string>
     <string name="about_ayah">تصميم الصفحات: الزخارف والخطوط والألوان وتخطيط الصفحات من تطبيق آية، بإذن من أصحابه.</string>
     <string name="about_surah">الدراسة: معاني الكلمات والإعراب والتصريف والرسم والقراءات والترجمة وتلاوة الكلمات والتفاسير من تطبيق سورة (surahapp.com)، بإذن من أصحابه.</string>
