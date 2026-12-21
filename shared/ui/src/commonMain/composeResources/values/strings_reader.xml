@@ -10,6 +10,14 @@
     <string name="reader_stop_scroll">إنهاء التمرير التلقائي</string>
     <string name="reader_listen">استماع</string>
     <string name="reader_display">العرض</string>
+    <!-- The toolbar's ⋯, which opens its tools with their names above it. -->
+    <string name="reader_tools">الأدوات</string>
+    <!-- The same button as ✕ while the tools show. -->
+    <string name="reader_tools_close">إغلاق الأدوات</string>
+    <!-- The page and surah button of the toolbar, and the card it opens: the surah before and after the page. -->
+    <string name="reader_surah_picker">الانتقال إلى سورة أو صفحة</string>
+    <string name="reader_previous_surah">السورة السابقة: %1$s</string>
+    <string name="reader_next_surah">السورة التالية: %1$s</string>
     <!-- One button in the side rails for the mode and the display, and the sheet it opens. -->
     <string name="reader_mode_and_display">القراءة والعرض</string>
     <string name="reader_mode_and_display_current">القراءة والعرض: %1$s</string>

@@ -65,16 +65,17 @@ internal fun SessionBar(
 internal fun SessionPlayButton(
     playing: Boolean,
     label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     loading: Boolean = false,
-    onClick: () -> Unit,
 ) {
     val size = IconButtonDefaults.smallContainerSize(IconButtonDefaults.IconButtonWidthOption.Wide)
     val presses = remember { MutableInteractionSource() }
     FilledIconButton(
         onClick = onClick,
         // Wider than the buttons beside it, and squarer while it plays: the state shows without reading the icon.
-        modifier = Modifier.size(size),
+        modifier = modifier.size(size),
         enabled = enabled,
         shapes = morphingShapes(playing, size.height, presses),
         interactionSource = presses,

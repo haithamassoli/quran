@@ -92,6 +92,8 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 async function surahFile(page: Page, starts: number[]) {
   await page.addInitScript(() => {
     localStorage.setItem("reader-tour", "1");
+    // The study tip, under the top bar, covers the first ayah's medallion that some of these tests tap.
+    localStorage.setItem("reader-tip-study", "1");
     localStorage.setItem("listening-reader", "maher-muaiqly");
   });
   await mushaf(page);
@@ -222,6 +224,65 @@ test("the page the recitation turns to keeps an open note and its draft", async 
   await draft.fill("ملاحظة لم تُحفظ بعد");
   await expect(page).toHaveURL(/#page-2$/, { timeout: 15_000 });
   await expect(draft).toHaveValue("ملاحظة لم تُحفظ بعد");
+});
+
+test("the dock's pause works at once, while «استماع» is still moving into it", async ({ page }) => {
+  await surahFile(page, [0, 3000, 6000]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  await button(page, "استماع").click();
+  const pause = button(page, "إيقاف التلاوة مؤقّتًا");
+  await expect(pause).toBeAttached();
+  // Pressed where it is as soon as it is there, without waiting for the page to take taps again: a tap that
+  // something over the page swallows while «استماع» moves would leave the recitation playing.
+  await pause.click({ force: true });
+  await expect(button(page, "متابعة التلاوة")).toBeVisible();
+});
+
+test("a recitation ended as soon as it started takes «استماع» back in one flight, and leaves nothing behind", async ({
+  page,
+}) => {
+  await surahFile(page, [0, 3000, 6000]);
+  // The most copies of «استماع» in flight at once, counted from the first.
+  await page.addInitScript(() => {
+    const counted = window as unknown as { flights: number };
+    counted.flights = 0;
+    new MutationObserver(() => {
+      const now = document.querySelectorAll(".listen-ghost").length;
+      counted.flights = Math.max(counted.flights, now);
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  const listen = button(page, "استماع");
+  await listen.click();
+  const end = button(page, "إنهاء التلاوة");
+  await expect(end).toBeAttached();
+  // While «استماع» is still on its way into the dock.
+  await end.click({ force: true });
+  await expect(page.locator(".recitation-dock")).toHaveCount(0);
+  await expect(page.locator(".listen-ghost")).toHaveCount(0);
+  await expect(listen).toBeVisible();
+  await expect(listen).toHaveCSS("opacity", "1");
+  expect(await page.evaluate(() => (window as unknown as { flights: number }).flights)).toBe(1);
+  // Neither button is left hidden under a flight that was stopped: the dock's comes up again too.
+  await listen.click();
+  await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".listen-ghost")).toHaveCount(0);
+});
+
+test("the focus goes with «استماع» into the dock and back out of it", async ({ page }) => {
+  await surahFile(page, [0, 3000, 6000]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#page-1");
+  const listen = button(page, "استماع");
+  await listen.focus();
+  await page.keyboard.press("Enter");
+  // To the same control in its new place, not to the start of the page.
+  await expect(button(page, "إيقاف التلاوة مؤقّتًا")).toBeFocused();
+  await button(page, "إنهاء التلاوة").focus();
+  await page.keyboard.press("Enter");
+  await expect(listen).toBeFocused();
 });
 
 test("a recitation asked for just before the memorization never starts behind it", async ({

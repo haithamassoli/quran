@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firstOf, juzStep, readingKey, viewOf } from "./turns";
+import { firstOf, juzStep, readingKey, surahStep, viewOf } from "./turns";
 
 describe("the reading keys", () => {
   it("turn forward with the left arrow, as a page read from the right", () => {
@@ -41,5 +41,33 @@ describe("the juz steps of the page slider", () => {
     expect(juzStep(starts, 30, false)).toBe(22);
     expect(juzStep(starts, 22, false)).toBe(1);
     expect(juzStep(starts, 1, false)).toBe(1);
+  });
+});
+
+describe("the surah steps of the navigator", () => {
+  // النمل from 377, القصص from page 385, which it shares with the end of النمل; three short surahs on page 604.
+  const surahs = [
+    { name: "الفاتحة", page: 1 },
+    { name: "النمل", page: 377 },
+    { name: "القصص", page: 385 },
+    { name: "العنكبوت", page: 396 },
+    { name: "الإخلاص", page: 604 },
+    { name: "الفلق", page: 604 },
+  ];
+  const step = (n: number, forward: boolean) => surahStep(surahs, n, forward)?.name;
+
+  it("go back to the start of the surah, then to the one before from its first page", () => {
+    expect(step(390, false)).toBe("القصص");
+    expect(step(385, false)).toBe("النمل");
+  });
+
+  it("go forward to the first surah that starts after the page", () => {
+    expect(step(385, true)).toBe("العنكبوت");
+    expect(step(603, true)).toBe("الإخلاص");
+  });
+
+  it("offer nothing past either end", () => {
+    expect(step(1, false)).toBeUndefined();
+    expect(step(604, true)).toBeUndefined();
   });
 });

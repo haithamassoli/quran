@@ -21,6 +21,9 @@
   --bars: #f2e9dd;
   --slider: #f5ede4;
   --track: #e4d8ca;
+  /* A button filled on the bars, a step darker than them (the toolbar's surah chip). */
+  --chip: color-mix(in srgb, var(--foreground) 9%, var(--bars));
+  --scrim: #40280d33;
   --chapter: url("/api/mushaf/ornaments/chapter_header.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker.png");
   --frame: url("/api/mushaf/ornaments/page_marker.png");
@@ -33,6 +36,7 @@
   --bars: #272829;
   --slider: #252527;
   --track: #3a3a3d;
+  --scrim: #00000073;
   --chapter: url("/api/mushaf/ornaments/chapter_header_night.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
@@ -333,18 +337,31 @@
   --rail-width: 3.5rem;
   --rail-room: calc(var(--float-margin) + var(--rail-width) + 0.5rem);
   --reader-top: calc(3.5rem + env(safe-area-inset-top));
-  --reader-foot: calc(var(--toolbar) + var(--float-margin) + env(safe-area-inset-bottom));
+  --toolbar-room: calc(var(--toolbar) + var(--float-margin) + env(safe-area-inset-bottom));
+  /* A session's row that floats above the toolbar ([data-stacked]) takes its own height more. */
+  --session-room: 0px;
+  --reader-foot: calc(var(--toolbar-room) + var(--session-room));
   /*
    * What the page leaves at each side: the rails, and with a mouse the round arrows that turn it (.page-arrow),
    * so that neither covers the text.
    */
   --arrow-room: 0px;
   --side-room: calc(var(--rail-room) + var(--arrow-room));
-  /* The height a single page leaves free: the bars' room in a compact window, a margin beside rails. */
-  --page-reserve: calc(var(--reader-top) + var(--reader-foot));
+  /*
+   * The height a single page leaves free: the bars' room in a compact window, a margin beside rails. Not the
+   * session's: the page keeps its size when the bars show or hide over it.
+   */
+  --page-reserve: calc(var(--reader-top) + var(--toolbar-room));
 }
 .reader:not([data-rails]) {
   --rail-room: 0px;
+}
+/*
+ * What stays clear of the foot (the text's last lines, the line voice follow marks) stays clear of the session's row
+ * too while it floats above the toolbar.
+ */
+.reader[data-stacked] {
+  --session-room: calc(var(--toolbar) + 0.5rem);
 }
 /* A compact window keeps the width for the page; it has no margin for the arrows either (.page-arrow). */
 @media (hover: hover) and (pointer: fine) {
@@ -480,6 +497,10 @@
 }
 .reader[data-voice] .reader-text {
   scroll-padding-block: var(--reader-top) var(--reader-foot);
+}
+/* The recited ayah, scrolled to in the text and the tafsir, stops above the session's row. */
+.reader[data-stacked] .reader-text {
+  scroll-padding-block-end: var(--reader-foot);
 }
 .reader[data-voice] [data-heard] {
   scroll-margin-block: 0.5rem;
@@ -866,7 +887,11 @@ body:has(.reader) > footer {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
-/* The foot of the page: the toolbar of a compact window, or the row of a running session. */
+/*
+ * The foot of the page (chrome.tsx): the toolbar of a compact window, and the row of a running session (`.session`).
+ * The session's row floats above the toolbar while the bars show ([data-raised]) and comes down to the foot when the
+ * toolbar leaves.
+ */
 .reader-foot {
   position: absolute;
   z-index: 5;
@@ -884,38 +909,301 @@ body:has(.reader) > footer {
   translate: 0 150%;
   opacity: 0;
 }
+.reader-foot.session[data-raised] {
+  translate: 0 calc(-1 * (var(--toolbar) + 0.5rem));
+}
 .reader-toolbar,
 .reader-session,
-.reader-rail {
+.reader-rail,
+.listen-fab,
+.surah-navigator,
+.tool-pill {
   pointer-events: auto;
   background: var(--bars);
-  border-radius: 2rem;
   box-shadow:
     0 3px 14px #0000001f,
     0 1px 3px #00000014;
 }
 .reader-toolbar,
+.reader-session,
+.reader-rail {
+  border-radius: 2rem;
+}
 .reader-session {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  display: block;
+  align-content: center;
   width: 100%;
   max-width: 40rem;
   min-height: var(--toolbar);
-  padding-inline: 0.75rem 0.5rem;
-}
-.reader-session {
-  display: block;
-  align-content: center;
   padding-inline: 0.25rem;
 }
-.toolbar-divider {
+/* The toolbar and «استماع» beside it, at the left. What opens above the toolbar takes the row's width. */
+.toolbar-row {
+  position: relative;
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 40rem;
+}
+.reader-toolbar {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: var(--toolbar);
+  padding-inline: 0.625rem 0.5rem;
+}
+/*
+ * «استماع», as tall as the toolbar and squarer than it. Docked ([data-gone]) it shrinks away and the toolbar takes its
+ * width, while its shape moves into the dock's play button (`.listen-ghost` below).
+ */
+.listen-fab {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  width: 1px;
-  height: 1.75rem;
-  margin-inline: 0.125rem;
-  background: var(--border);
+  width: var(--toolbar);
+  height: var(--toolbar);
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  transition:
+    width 0.4s var(--gentle),
+    margin 0.4s var(--gentle),
+    opacity 0.25s,
+    scale 0.4s var(--gentle),
+    border-radius 0.25s var(--spatial),
+    background-color 0.2s;
+}
+.listen-fab svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  flex-shrink: 0;
+}
+.listen-fab:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--foreground));
+}
+.listen-fab:active {
+  border-radius: 2rem;
+  scale: 0.96;
+}
+.listen-fab[data-running] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.listen-fab[data-gone] {
+  width: 0;
+  margin-inline-start: -0.5rem;
+  opacity: 0;
+  scale: 0.6;
+}
+/*
+ * The copy of «استماع» that flies between the toolbar and the dock's play button (chrome.tsx `morphListen`), over the
+ * page but never in the way of a tap.
+ */
+.listen-ghost {
+  position: fixed;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  pointer-events: none;
+}
+.listen-ghost svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(0.875rem) scale(0.9);
+  }
+}
+/* An icon that takes another's place, the chip's chevrons or ⋯ and ✕, turns in. */
+@keyframes turn-in {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.5;
+  }
+}
+.turns-in {
+  animation: turn-in 0.32s var(--spatial);
+}
+/* What the page dims under while something is open above the toolbar; a tap on it closes that. */
+.toolbar-scrim {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: var(--scrim);
+  animation: appear 0.25s ease-out;
+}
+/* The page and its first surah, which open the [Navigator]: tinted while it is open. */
+.surah-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem 0.625rem;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--foreground);
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.15s;
+}
+.surah-chip:active {
+  scale: 0.96;
+}
+.surah-chip[aria-expanded="true"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.surah-chip-page {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.surah-chip-dot {
+  opacity: 0.6;
+}
+.surah-chip svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+/*
+ * The way to another surah or page, above the toolbar. It springs open from the chip, at the right: the origin is
+ * placed from the left because the page is always right to left.
+ */
+.surah-navigator,
+.tools-menu {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.surah-navigator {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0.875rem 0.5rem;
+  border-radius: 1.75rem;
+  transform-origin: calc(100% - 4rem) 100%;
+  animation: pop 0.42s var(--spatial);
+}
+.navigator-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.navigator-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex-shrink: 0;
+  width: 5.75rem;
+  min-height: 3rem;
+  padding-inline: 0.375rem;
+  border-radius: 1.5rem;
+  background: var(--chip);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+  transition:
+    background-color 0.2s,
+    scale 0.15s;
+}
+.navigator-step:active {
+  scale: 0.94;
+}
+.navigator-step span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.navigator-step svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+}
+.navigator-place {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.page-place-surahs {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.page-place-page {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+.navigator-place .page-place-surahs {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+/* «الأدوات»: what else runs on the page, stacked above the left end of the toolbar, the lowest first. */
+.tools-anchor {
+  position: relative;
+  display: inline-flex;
+}
+.tools-btn[aria-expanded="true"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.tools-menu {
+  position: absolute;
+  /* The toolbar's padding above the button, and a gap. */
+  bottom: calc(100% + (var(--toolbar) - 2.75rem) / 2 + 0.5rem);
+  inset-inline-end: -0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.tool-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 3.25rem;
+  padding-inline: 1rem 1.125rem;
+  border-radius: 999px;
+  color: var(--foreground);
+  font-weight: 500;
+  white-space: nowrap;
+  /* Out of the button, at the left. */
+  transform-origin: 15% 100%;
+  animation: pop 0.38s var(--spatial) both;
+  animation-delay: calc(var(--order) * 50ms);
+  transition:
+    background-color 0.2s,
+    scale 0.15s;
+}
+.tool-pill:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--bars));
+}
+.tool-pill:active {
+  scale: 0.96;
+}
+.tool-pill svg {
+  width: 1.375rem;
+  height: 1.375rem;
 }
 .page-label {
   min-width: 2.25rem;
@@ -928,6 +1216,9 @@ body:has(.reader) > footer {
   flex: 1;
   min-width: 0;
   height: 2.75rem;
+}
+.surah-navigator .page-slider {
+  flex: none;
 }
 .page-slider-control {
   display: flex;
@@ -980,27 +1271,19 @@ body:has(.reader) > footer {
 .page-slider[data-orientation="vertical"] .page-slider-fill {
   background: var(--track);
 }
-/* What the slider would open: above the toolbar, or beside the rail. */
+/* What the rail's slider shows while it is dragged, beside the rail (the toolbar's navigator names the page itself). */
 .page-card {
   position: absolute;
-  bottom: calc(100% + 0.5rem);
-  inset-inline: 0;
-  width: min(16.5rem, 100%);
-  margin-inline: auto;
+  top: 50%;
+  translate: 0 -50%;
+  inset-inline-end: calc(100% + 0.5rem);
+  width: 16.5rem;
   padding: 0.5rem 1rem;
   border-radius: 1.75rem;
   background: var(--slider);
   box-shadow: 0 2px 12px #0000001f;
   text-align: center;
   pointer-events: none;
-}
-.reader-rail .page-card {
-  bottom: auto;
-  top: 50%;
-  translate: 0 -50%;
-  inset-inline: auto;
-  inset-inline-end: calc(100% + 0.5rem);
-  width: 16.5rem;
 }
 /*
  * The rails: the bars stood on their ends at the right (.start) and left (.end) edges, in small groups by what they
@@ -1043,11 +1326,6 @@ body:has(.reader) > footer {
 .reader-rail.pages {
   min-height: 0;
   flex-shrink: 1;
-}
-.reader-rail .toolbar-divider {
-  width: 1.75rem;
-  height: 1px;
-  margin-block: 0.125rem;
 }
 .reader-rail .page-label {
   min-height: 2rem;

@@ -118,14 +118,14 @@ internal class ReaderListening(
     fun controls(
         navigateToPage: (Int) -> Unit,
         openListening: () -> Unit,
-    ): (@Composable () -> Unit)? {
+    ): (@Composable (morph: ListenMorph?) -> Unit)? {
         if (ayah == null) return null
         val returnToAyah = {
             following = true
             page?.let(navigateToPage)
             Unit
         }
-        return { ListeningBar(this, returnToAyah, openListening) }
+        return { ListeningBar(this, returnToAyah, openListening, it) }
     }
 
     fun close() = controller.close()
@@ -188,11 +188,13 @@ internal fun rememberReaderListening(
     return listening
 }
 
+/** @param morph makes the play button the one the toolbar's moves into as the recitation starts ([ToolbarRow]). */
 @Composable
 internal fun ListeningBar(
     listening: ReaderListening,
     returnToAyah: () -> Unit,
     openListening: () -> Unit,
+    morph: ListenMorph? = null,
 ) {
     val controller = koinInject<ListeningController>()
     val state = listening.state
@@ -205,7 +207,7 @@ internal fun ListeningBar(
         val room = maxWidth - AllButtons
         val allSteps = room >= needed
         val hint = room + (if (allSteps) 0.dp else StepBack) >= needed + ExpandHint
-        ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening) { choosing = true }
+        ListeningBarRow(listening, allSteps, hint, returnToAyah, openListening, morph) { choosing = true }
     }
     ClosedByAppShortcut { choosing = false }
     if (choosing) ListeningOptions(ListeningSheet.VOICE, state, controller, dismiss = { choosing = false })
@@ -218,6 +220,7 @@ private fun ListeningBarRow(
     hint: Boolean,
     returnToAyah: () -> Unit,
     openListening: () -> Unit,
+    morph: ListenMorph?,
     chooseSpeed: () -> Unit,
 ) {
     val controller = koinInject<ListeningController>()
@@ -246,11 +249,13 @@ private fun ListeningBarRow(
                     else -> Res.string.listening_play
                 },
             ),
+            onClick = {
+                haptics.playbackToggled(state)
+                controller.toggle()
+            },
+            modifier = Modifier.morphingPlayButton(morph),
             loading = state.loading,
-        ) {
-            haptics.playbackToggled(state)
-            controller.toggle()
-        }
+        )
         val last = state.key.ayah == state.key.surahInfo.ayahCount
         StepButton(previous = false, !last, { listening.step(forward = true) }, colors.tint)
     }

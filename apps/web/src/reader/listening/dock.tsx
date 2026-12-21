@@ -31,16 +31,17 @@ export interface RecitationDockProps {
   onOpenPlayer: () => void;
   /** Turns the reader to the ayah being recited. */
   onReturn: () => void;
-  /** Stops the recitation and gives the foot back to the toolbar. */
+  /** Stops the recitation and gives «استماع» back to the toolbar. */
   onEnd: () => void;
 }
 
 /**
- * The recitation docked in the mushaf (native ReaderListening.kt): one row at the foot of the page, in place of the
- * bottom toolbar (between the rails in a wide window), that stays while the bars hide. From the right: ✕ «إنهاء
- * التلاوة», the ayah over its reciter with ⌃ (the full player), the speed (the reciter and speed sheet), the previous
- * ayah, play or pause and the next ayah. Where the row is narrow, the ⌃ goes first and then the previous ayah, so the
- * ayah's number always shows (dock.css). Away from the recited page the ayah offers the way back instead.
+ * The recitation docked in the mushaf (native ReaderListening.kt): one row floating above the bottom toolbar (between
+ * the rails in a wide window), that stays at the foot while the bars hide. Its play button is the toolbar's «استماع»
+ * come up into the row (chrome.tsx `morphListen`), which is why the toolbar's own goes meanwhile. From the right:
+ * ✕ «إنهاء التلاوة», the ayah over its reciter with ⌃ (the full player), the speed (the reciter and speed sheet), the
+ * previous ayah, play or pause and the next ayah. Where the row is narrow, the ⌃ goes first and then the previous
+ * ayah, so the ayah's number always shows (dock.css). Away from the recited page the ayah offers the way back instead.
  */
 export function RecitationDock({
   player,
@@ -123,7 +124,7 @@ export function RecitationDock({
         </button>
         <button
           type="button"
-          className="main-btn"
+          className="main-btn dock-play"
           aria-label={active ? t("pause") : failed ? a("retry") : t("play")}
           title={active ? t("pause") : failed ? a("retry") : t("play")}
           onClick={active ? player.pause : player.play}

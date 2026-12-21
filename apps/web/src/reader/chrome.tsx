@@ -6,20 +6,25 @@
  * or hide.
  *
  * - A phone held upright: the top bar, with the index at the right edge and the mode beside it, search and settings
- *   at the left; and a rounded toolbar floating at the foot, with the page slider at the right, the page number,
- *   «التمرير التلقائي» and «العرض», and «استماع» filled at the left end.
+ *   at the left; and at the foot a rounded toolbar with «استماع» beside it as a button of its own, at the left
+ *   ([BottomToolbar]). The toolbar holds the page and its first surah at the right, which open the way to another
+ *   surah or page above it ([Navigator]), and «الأدوات» at the left, which stacks what else runs on the page above
+ *   it: «التمرير التلقائي», «تتبّع التلاوة» and «العرض».
  * - A window at least 600 px wide, or a phone on its side ([useWindowShape] `rails`): the bars stand up as rails at
  *   the right and left edges, in small groups by what they are for, their lower ends at about three quarters of the
  *   height ([Rails]).
  * - With a mouse, round arrows at the outer edges of the page turn it.
  *
- * What runs over the page (the recitation dock, the automatic scroll) takes the foot in [SessionRow], which stays
- * while the bars hide.
+ * What runs over the page (the recitation dock, the automatic scroll, the voice follow) floats in [SessionRow]: above
+ * the toolbar of a compact window while the bars show, at the foot once they hide, and between the rails in a wide
+ * window. The recitation takes «استماع»'s place: the button shrinks away and its shape moves into the dock's play
+ * button ([morphListen]).
  *
- * CSS (reader.css): `.reader-top`, `.reader-toolbar`, `.reader-side` (`.start` at the right, `.end` at the left),
- * each holding its `.reader-rail` groups,
- * `.reader-session`, `.page-arrow`; the variables `--reader-top` and `--reader-foot` (the room the bars take in a
- * compact window) and `--rail-room` (the room a rail takes at its edge), which text pages use as their padding.
+ * CSS (reader.css): `.reader-top`, `.reader-foot` (`.session` for the session's own), `.toolbar-row` with
+ * `.reader-toolbar` and `.listen-fab`, `.surah-navigator`, `.tools-menu`, `.reader-side` (`.start` at the right,
+ * `.end` at the left), each holding its `.reader-rail` groups, `.reader-session`, `.page-arrow`; the variables
+ * `--reader-top` and `--reader-foot` (the room the bars take in a compact window) and `--rail-room` (the room a rail
+ * takes at its edge), which text pages use as their padding.
  */
 import {
   Slider,
@@ -35,27 +40,35 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   createLucideIcon,
-  Headphones,
+  Ellipsis,
   Library,
   List,
   type LucideIcon,
   Mic,
   Palette,
+  Play,
   Search,
   Settings,
-  SlidersHorizontal,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  type CSSProperties,
   createContext,
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type Ref,
+  useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -64,7 +77,7 @@ import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/men
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
 import { afterRelease, primaryPress } from "./pointers";
-import { juzStep } from "./turns";
+import { juzStep, surahStep } from "./turns";
 import type { Catalog, GoTo } from "./types";
 
 const railsQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
@@ -114,14 +127,36 @@ export interface ReaderActions {
 const TipSide = createContext<"top" | "bottom" | "inline-start" | "inline-end">("top");
 
 /**
+ * Whether the tooltips of a bar hold back an opening for [reason] for now: its buttons moved under a pointer that
+ * did not ([BottomToolbar]).
+ */
+const HushTips = createContext<(reason: string) => boolean>(() => false);
+
+/**
  * The name of an icon button, shown in a tooltip when a mouse rests on it or the keyboard reaches it. A tap only
  * presses the button. The tooltip names the button for screen readers too (`type="label"`), in place of its
- * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates.
+ * `aria-label`, so they do not hear the name twice; the `aria-label` stays for the page before it hydrates. With
+ * [describes] it is the description of a button named by what it shows.
  */
-function Tip({ label, children }: { label: string; children: ReactElement }) {
+function Tip({
+  label,
+  describes,
+  children,
+}: {
+  label: string;
+  /** Says what the button does beside the name it has of its own, which it keeps. */
+  describes?: boolean;
+  children: ReactElement;
+}) {
   const side = useContext(TipSide);
+  const hushed = useContext(HushTips);
   return (
-    <Tooltip type="label">
+    <Tooltip
+      type={describes ? "description" : "label"}
+      onOpenChange={(open, details) => {
+        if (open && hushed(details.reason)) details.cancel();
+      }}
+    >
       <TooltipTrigger render={children} />
       <TooltipContent side={side} sideOffset={6} className="chrome-tooltip">
         {label}
@@ -166,11 +201,14 @@ function MainButton({
   label,
   onClick,
   running,
+  filled,
 }: {
   icon: LucideIcon;
   label: string;
   onClick: () => void;
   running?: boolean;
+  /** Fills the icon's shape, as the play buttons of the recitation are. */
+  filled?: boolean;
 }) {
   return (
     <Tip label={label}>
@@ -181,7 +219,7 @@ function MainButton({
         aria-label={label}
         onClick={onClick}
       >
-        <Icon aria-hidden="true" />
+        <Icon aria-hidden="true" fill={filled ? "currentColor" : undefined} />
       </button>
     </Tip>
   );
@@ -197,6 +235,16 @@ const AutoScroll = createLucideIcon("auto-scroll", [
   ["path", { d: "M15 16h5", key: "line-3" }],
   ["path", { d: "M6 4v15", key: "shaft" }],
   ["path", { d: "m3 16 3 3 3-3", key: "head" }],
+]);
+
+/**
+ * «العرض»: a page with a half-filled circle, the look of the page (its theme, its paper) rather than settings in
+ * general, which «الإعدادات» shows with its gear. Symmetric but for the filled half: never turned.
+ */
+const PageAppearance = createLucideIcon("page-appearance", [
+  ["rect", { x: "4", y: "3", width: "16", height: "18", rx: "3.5", key: "page" }],
+  ["circle", { cx: "12", cy: "12", r: "4", key: "dial" }],
+  ["path", { d: "M12 8a4 4 0 0 1 0 8z", fill: "currentColor", key: "half" }],
 ]);
 
 export function ModeIcon({ mode, className }: { mode: Mode; className?: string }) {
@@ -350,9 +398,35 @@ function scrubGain(off: number) {
   return 1 / 10;
 }
 
+/** The surahs on page [n], the first one first: a page can hold the end of one and the start of the next. */
+function surahsOn(catalog: Catalog, n: number) {
+  return catalog.surahs.filter((s) => s.page <= n && (s.end ?? 604) >= n);
+}
+
+/** The surahs on page [page] over the page and its juz, as the slider's card and the navigator show them. */
+function PagePlace({ catalog, page }: { catalog: Catalog; page: number }) {
+  const t = useTranslations("Reader");
+  return (
+    <>
+      <p className="page-place-surahs">
+        {surahsOn(catalog, page)
+          .map((s) => s.name)
+          .join(" · ")}
+      </p>
+      <p className="page-place-page">
+        {t("page", { page: formatNumber(page) })} ·{" "}
+        {t("juz", {
+          juz: formatNumber(catalog.juz.findLast((j) => j.page <= page)?.juz ?? 1),
+        })}
+      </p>
+    </>
+  );
+}
+
 /**
  * The page slider, page 1 at its right end (at the top when [vertical]), with a card naming the surahs, page and
- * juz while it is dragged. [children] are laid out around it by the bar or the rail that holds it.
+ * juz while it is dragged (the rail shows it beside itself; the toolbar's [Navigator] names them in place).
+ * [children] are laid out around it by the bar or the rail that holds it.
  *
  * A `Slider` of @ui-sdk/react. Its vertical axis grows upward, and the rail's runs from page 1 at the top as on
  * Android and iOS: the vertical slider holds the page negated, and says the page itself to a screen reader. Its
@@ -392,19 +466,9 @@ function PageSlider({
   // The key that moved the slider by our own steps, whose release goes to the page.
   const stepping = useRef<string | undefined>(undefined);
   const sign = vertical ? -1 : 1;
-  const names = catalog.surahs
-    .filter((s) => s.page <= current && (s.end ?? 604) >= current)
-    .map((s) => s.name);
-  const label = t("page", { page: formatNumber(current) });
   const card = preview && (
     <div className="page-card settles" aria-hidden="true">
-      <p className="truncate font-medium">{names.join(" · ")}</p>
-      <p className="text-muted-foreground text-sm">
-        {label} ·{" "}
-        {t("juz", {
-          juz: formatNumber(catalog.juz.findLast((j) => j.page <= current)?.juz ?? 1),
-        })}
-      </p>
+      <PagePlace catalog={catalog} page={current} />
     </div>
   );
   // Letting go, however the move ends: the slider reports no commit when the value is back where it started, and
@@ -527,66 +591,487 @@ function PageSlider({
   return children(slider, card, current);
 }
 
-/**
- * The page number beside the slider, which already says it to a screen reader. Over the rail's slider [short] reads
- * «ص ٢٩٣»: no bar around it says that the number is a page.
- */
-function PageNumber({ page, short }: { page: number; short?: boolean }) {
+/** The page number over the rail's slider, which already says it to a screen reader: «ص ٢٩٣». */
+function PageNumber({ page }: { page: number }) {
   const t = useTranslations("Reader");
   return (
     <span className="page-label" aria-hidden="true">
-      {short ? t("pageShort", { page: formatNumber(page) }) : formatNumber(page)}
+      {t("pageShort", { page: formatNumber(page) })}
+    </span>
+  );
+}
+
+interface Tool {
+  key: "scroll" | "voice" | "display";
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}
+
+/**
+ * What runs on the page besides the recitation, in the order the toolbar's «الأدوات» stacks them from the top and the
+ * left rail lists them. The rails leave out «العرض», which their mode's button opens with the modes.
+ */
+function useTools(actions: ReaderActions, rail?: boolean): Tool[] {
+  const t = useTranslations("Reader");
+  const tools: Tool[] = [];
+  if (actions.scroll)
+    tools.push({
+      key: "scroll",
+      icon: AutoScroll,
+      label: t("autoScroll"),
+      onClick: actions.scroll,
+    });
+  if (actions.voice)
+    tools.push({ key: "voice", icon: Mic, label: t("voiceFollow"), ...actions.voice });
+  if (!rail)
+    tools.push({
+      key: "display",
+      icon: PageAppearance,
+      label: t("display"),
+      onClick: actions.display,
+    });
+  return tools;
+}
+
+/** What the toolbar has opened above itself. */
+type Opened = "navigator" | "tools" | undefined;
+
+/**
+ * Above the toolbar, opened by its surah chip: the surah before and the surah after around the surahs of the page,
+ * its page and juz, over the page slider. The middle follows the slider's thumb while it is dragged, so the slider
+ * needs no card of its own here.
+ * The surah before and after are those of [surahStep].
+ */
+function Navigator({
+  id,
+  catalog,
+  page,
+  shown,
+  goTo,
+  slider,
+}: SliderProps & { id: string; shown: number; slider: ReactNode }) {
+  const t = useTranslations("Reader");
+  const previous = surahStep(catalog.surahs, page, false);
+  const next = surahStep(catalog.surahs, page, true);
+  // A name for the buttons at the ends, which have no surah to name: the label without its blank placeholder.
+  const bare = (key: "previousSurah" | "nextSurah") => t(key, { surah: "" }).replace(/[:\s]+$/, "");
+  return (
+    <fieldset id={id} className="surah-navigator" aria-label={t("surahPicker")}>
+      <div className="navigator-row">
+        <button
+          type="button"
+          className="navigator-step"
+          disabled={!previous}
+          aria-label={
+            previous ? t("previousSurah", { surah: previous.name }) : bare("previousSurah")
+          }
+          onClick={() => previous && goTo(previous.page)}
+        >
+          {/* Back, towards the start of the line: the right. */}
+          <ChevronLeft aria-hidden="true" className="rtl:rotate-180" />
+          <span>{previous?.name}</span>
+        </button>
+        <div className="navigator-place">
+          <PagePlace catalog={catalog} page={shown} />
+        </div>
+        <button
+          type="button"
+          className="navigator-step"
+          disabled={!next}
+          aria-label={next ? t("nextSurah", { surah: next.name }) : bare("nextSurah")}
+          onClick={() => next && goTo(next.page)}
+        >
+          <span>{next?.name}</span>
+          <ChevronRight aria-hidden="true" className="rtl:rotate-180" />
+        </button>
+      </div>
+      {slider}
+    </fieldset>
+  );
+}
+
+/**
+ * The toolbar's «الأدوات»: [tools] as labelled buttons stacked above it, which pop in from the bottom one. With one
+ * tool only (the tafsir mode has neither the automatic scroll nor the voice follow) that tool's own button stands in
+ * its place.
+ */
+function ToolsButton({
+  id,
+  tools,
+  open,
+  onToggle,
+  onChoose,
+  trigger,
+}: {
+  id: string;
+  tools: Tool[];
+  open: boolean;
+  onToggle: () => void;
+  onChoose: () => void;
+  trigger: Ref<HTMLButtonElement>;
+}) {
+  const t = useTranslations("Reader");
+  const [only] = tools;
+  if (tools.length === 1 && only) {
+    const { key: _, ...tool } = only;
+    return <ChromeButton {...tool} />;
+  }
+  return (
+    <span className="tools-anchor">
+      <Tip label={t("tools")}>
+        <button
+          ref={trigger}
+          type="button"
+          className="icon-btn plain tools-btn"
+          aria-label={t("tools")}
+          aria-expanded={open}
+          aria-controls={open ? id : undefined}
+          onClick={onToggle}
+        >
+          {/* Keyed, so that the icon that comes turns in. */}
+          {open ? (
+            <X key="close" aria-hidden="true" className="turns-in" />
+          ) : (
+            <Ellipsis key="open" aria-hidden="true" className="turns-in" />
+          )}
+        </button>
+      </Tip>
+      {open && (
+        <fieldset id={id} className="tools-menu" aria-label={t("tools")}>
+          {tools.map(({ key, icon: Icon, label, onClick, disabled }, i) => (
+            <button
+              key={key}
+              type="button"
+              className="tool-pill"
+              disabled={disabled}
+              // The lowest pops first, nearest the button.
+              style={{ "--order": tools.length - 1 - i } as CSSProperties}
+              onClick={() => {
+                onChoose();
+                onClick();
+              }}
+            >
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </fieldset>
+      )}
     </span>
   );
 }
 
 /**
- * The buttons after the slider, in the toolbar and in the left rail. The rails leave out «العرض», which their mode's
- * button opens with the modes ([rail]).
+ * The foot of a compact window: the toolbar, with the page and its first surah at the right ([Navigator]) and
+ * «الأدوات» at the left ([ToolsButton]), and «استماع» beside it at the left, filled and as tall as the toolbar.
+ * While the recitation is docked ([docked]) «استماع» shrinks away and the toolbar takes its width: the dock's play
+ * button stands for it.
+ *
+ * What opens above the toolbar closes with Escape, a tap beside it (on the scrim that dims the page meanwhile), or
+ * when the bars hide, and gives the focus back to the button that opened it. It follows its button in the order of
+ * the page, so that Tab reaches it next.
  */
-function Runs({ actions, rail }: { actions: ReaderActions; rail?: boolean }) {
+export function BottomToolbar({
+  visible,
+  actions,
+  docked,
+  ...slider
+}: SliderProps & { visible: boolean; actions: ReaderActions; docked: boolean }) {
   const t = useTranslations("Reader");
+  const tools = useTools(actions);
+  const [opened, setOpened] = useState<Opened>();
+  const chip = useRef<HTMLButtonElement>(null);
+  const toolsButton = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const ids = useId();
+  // «استماع» shrinks away or grows back, and the buttons beside it slide under a pointer that stays where it pressed:
+  // their tooltips, which open at once while the one of «استماع» has just been open, wait for the pointer to move.
+  // The focus that moves with «استماع» (morphListen) opens none either.
+  const hush = useRef({ still: false, until: 0 });
+  const wasDocked = useRef(docked);
+  useLayoutEffect(() => {
+    if (wasDocked.current === docked) return;
+    wasDocked.current = docked;
+    hush.current = { still: true, until: performance.now() + 1000 };
+    const moved = (e: PointerEvent) => {
+      if (!e.movementX && !e.movementY) return;
+      hush.current.still = false;
+      document.removeEventListener("pointermove", moved);
+    };
+    document.addEventListener("pointermove", moved);
+    return () => document.removeEventListener("pointermove", moved);
+  }, [docked]);
+  const hushed = useCallback(
+    (reason: string) =>
+      reason === "trigger-hover" ? hush.current.still : performance.now() < hush.current.until,
+    [],
+  );
+  // The bars hid under it: nothing is left to return the focus to.
+  if (!visible && opened) setOpened(undefined);
+  const close = () => {
+    (opened === "navigator" ? chip : toolsButton).current?.focus();
+    setOpened(undefined);
+  };
+  useEffect(() => {
+    if (!opened) return;
+    const trigger = opened === "navigator" ? chip : toolsButton;
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // Before the reader's own Escape (reader.tsx), which skips a key taken already.
+      e.preventDefault();
+      trigger.current?.focus();
+      setOpened(undefined);
+    };
+    // The scrim keeps the pointer from what it dims, not the keyboard: Tab out of the toolbar closes what is open.
+    // Where the focus lands decides, not where it leaves from: a focus lost to nothing (a button that went disabled
+    // under it) closes nothing, but where it goes from there does, if that is outside the toolbar.
+    const onFocus = (e: globalThis.FocusEvent) => {
+      if (e.target instanceof Node && !row.current?.contains(e.target)) setOpened(undefined);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [opened]);
+  const toggle = (which: Opened) => setOpened((current) => (current === which ? undefined : which));
   return (
     <>
-      {actions.scroll && (
-        <ChromeButton icon={AutoScroll} label={t("autoScroll")} onClick={actions.scroll} />
+      {opened && (
+        // A tap beside what opened closes it, rather than reaching the page under it. Keyboard users have Escape.
+        <div className="toolbar-scrim" aria-hidden="true" onClick={close} />
       )}
-      {actions.voice && <ChromeButton icon={Mic} label={t("voiceFollow")} {...actions.voice} />}
-      {!rail && (
-        <ChromeButton icon={SlidersHorizontal} label={t("display")} onClick={actions.display} />
-      )}
+      <div className="reader-foot" inert={!visible}>
+        <HushTips value={hushed}>
+          <PageSlider {...slider}>
+            {(input, _card, shown) => {
+              const first = surahsOn(slider.catalog, shown)[0];
+              const navigator = opened === "navigator";
+              return (
+                <div ref={row} className="toolbar-row">
+                  <div className="reader-toolbar">
+                    <TipSide value="top">
+                      <Tip label={t("surahPicker")} describes>
+                        <button
+                          ref={chip}
+                          type="button"
+                          className="surah-chip"
+                          // Named by what it shows, as on Android and iOS; its tooltip says what it does.
+                          aria-label={t("pageSurah", {
+                            page: formatNumber(shown),
+                            surah: first?.name ?? "",
+                          })}
+                          aria-expanded={navigator}
+                          aria-controls={navigator ? `${ids}-navigator` : undefined}
+                          onClick={() => toggle("navigator")}
+                        >
+                          <span className="surah-chip-page">{formatNumber(shown)}</span>
+                          <span className="surah-chip-dot">·</span>
+                          <span className="truncate">{first?.name}</span>
+                          {navigator ? (
+                            <ChevronsDownUp key="open" aria-hidden="true" className="turns-in" />
+                          ) : (
+                            <ChevronsUpDown key="closed" aria-hidden="true" className="turns-in" />
+                          )}
+                        </button>
+                      </Tip>
+                    </TipSide>
+                    {navigator && (
+                      <Navigator {...slider} id={`${ids}-navigator`} shown={shown} slider={input} />
+                    )}
+                    <span className="flex-1" />
+                    <TipSide value="top">
+                      <ToolsButton
+                        id={`${ids}-tools`}
+                        tools={tools}
+                        open={opened === "tools"}
+                        trigger={toolsButton}
+                        onToggle={() => toggle("tools")}
+                        onChoose={() => setOpened(undefined)}
+                      />
+                    </TipSide>
+                  </div>
+                  <Tip label={t("recite")}>
+                    <button
+                      type="button"
+                      className="listen-fab"
+                      data-running={actions.running ? "" : undefined}
+                      data-gone={docked ? "" : undefined}
+                      inert={docked}
+                      aria-label={t("recite")}
+                      onClick={() => {
+                        // The dock comes up where the open card or menu is.
+                        setOpened(undefined);
+                        actions.listen();
+                      }}
+                    >
+                      <Play aria-hidden="true" fill="currentColor" />
+                    </button>
+                  </Tip>
+                </div>
+              );
+            }}
+          </PageSlider>
+        </HushTips>
+      </div>
     </>
   );
 }
 
-/** The floating toolbar at the foot of a compact window. */
-export function BottomToolbar({
-  visible,
-  actions,
-  ...slider
-}: SliderProps & { visible: boolean; actions: ReaderActions }) {
-  const t = useTranslations("Reader");
-  return (
-    <div className="reader-foot" inert={!visible}>
-      <PageSlider {...slider}>
-        {(input, card, shown) => (
-          <div className="reader-toolbar">
-            {card}
-            {input}
-            <PageNumber page={shown} />
-            <span className="toolbar-divider" />
-            <Runs actions={actions} />
-            <MainButton
-              icon={Headphones}
-              label={t("recite")}
-              onClick={actions.listen}
-              running={actions.running}
-            />
-          </div>
-        )}
-      </PageSlider>
-    </div>
+/**
+ * Docks the recitation ([dock] true) or ends the dock, [update] being the change of state: «استماع» of the toolbar
+ * and the dock's play button are the one shape, which moves from one to the other. A copy of it flies between the
+ * two places over the page (reader.css `.listen-ghost`) while the button it lands on waits under its place, unseen
+ * but live: a tap reaches it during the flight, the dock's pause included, which a view transition of the document
+ * would hold back for as long as it ran. Without motion, or when «استماع» is not on screen (the bars hidden, a wide
+ * window's rails, a sheet over the page), the change happens in place.
+ *
+ * One flight at a time: the next change (a recitation ended as soon as it started), the reader leaving, either end
+ * leaving the page, the bars hiding or the window changing its size stops the one under way, takes its copy away at
+ * once and shows the real button where it is.
+ */
+export function useListenMorph() {
+  const stop = useRef<() => void>(undefined);
+  useEffect(() => () => stop.current?.(), []);
+  return useCallback((dock: boolean, update: () => void) => {
+    stop.current?.();
+    stop.current = morphListen(dock, update);
+  }, []);
+}
+
+/** Starts the flight of [useListenMorph], and returns what stops it, if it started. */
+function morphListen(dock: boolean, update: () => void) {
+  const fab = document.querySelector<HTMLElement>(".listen-fab");
+  const from = dock ? fab : document.querySelector<HTMLElement>(".dock-play");
+  const flies = !(
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    !fab ||
+    !from ||
+    // Docked already, or not yet: nothing moves.
+    fab.hasAttribute("data-gone") === dock ||
+    // The bars hidden: the toolbar is inert, out of sight.
+    fab.parentElement?.closest("[inert]") ||
+    document.querySelector("dialog[open]")
   );
+  // The focus on what goes («استماع», or the dock with its «إنهاء التلاوة») goes to the button that comes, the same
+  // control in its new place, rather than to nothing; with or without the flight.
+  const focused = document.activeElement;
+  const hands = dock ? focused === fab : Boolean(focused?.closest(".recitation-dock"));
+  if (!fab || (!flies && !hands)) {
+    update();
+    return undefined;
+  }
+  let flight:
+    | { ghost: HTMLElement; start: DOMRect; radius: string; animation?: Animation }
+    | undefined;
+  if (flies && from) {
+    const start = from.getBoundingClientRect();
+    const radius = getComputedStyle(from).borderRadius;
+    // The play icon all the way, whichever button it leaves: the pause it may land on comes with the dock.
+    const ghost = document.createElement("div");
+    ghost.className = "listen-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.innerHTML = fab.innerHTML;
+    Object.assign(ghost.style, box(start), { borderRadius: radius });
+    document.body.append(ghost);
+    flight = { ghost, start, radius };
+  }
+  update();
+  // Where it lands: the dock's play button once it has mounted (its code may still be loading), or «استماع» once
+  // it is back. The ghost holds its place meanwhile.
+  const landing = () =>
+    dock
+      ? document.querySelector<HTMLElement>(".dock-play")
+      : fab.isConnected && !fab.hasAttribute("data-gone")
+        ? fab
+        : null;
+  let target: HTMLElement | undefined;
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    observer.disconnect();
+    clearTimeout(timer);
+    removeEventListener("resize", stop);
+    flight?.animation?.cancel();
+    flight?.ghost.remove();
+    if (target) reveal(target);
+  };
+  const look = () => {
+    // Either end gone from the page (the dock closed under the flight, or the toolbar with a mode that has none),
+    // or out of sight: the bars hid.
+    if (
+      !fab.isConnected ||
+      (target && !target.isConnected) ||
+      fab.parentElement?.closest("[inert]")
+    )
+      return stop();
+    if (target) return;
+    target = landing() ?? undefined;
+    if (!target) return;
+    clearTimeout(timer);
+    // Unless it went somewhere of its own meanwhile.
+    const now = document.activeElement;
+    if (hands && (!now || now === document.body || now === fab))
+      target.focus({ preventScroll: true });
+    if (!flight) return stop();
+    const end = dock ? settled(target) : restingFab(target);
+    target.style.opacity = "0";
+    flight.animation = flight.ghost.animate(
+      [
+        { ...box(flight.start), borderRadius: flight.radius },
+        { ...box(end), borderRadius: getComputedStyle(target).borderRadius },
+      ],
+      { duration: 420, easing: "cubic-bezier(0.34, 1.32, 0.64, 1)", fill: "forwards" },
+    );
+    flight.animation.onfinish = stop;
+  };
+  const observer = new MutationObserver(look);
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ["data-gone", "inert"],
+  });
+  // The window turned, or crossed into the rails: where the flight was going is not where its button is any more.
+  addEventListener("resize", stop);
+  // The dock's code took too long: the change has happened in place by then.
+  const timer = setTimeout(stop, 1500);
+  look();
+  return stop;
+}
+
+/** Shows [button] at once where the ghost leaves it, not faded in by its own transition. */
+function reveal(button: HTMLElement) {
+  button.style.transition = "none";
+  button.style.opacity = "";
+  void button.offsetWidth;
+  button.style.transition = "";
+}
+
+function box(rect: DOMRect) {
+  return {
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+  };
+}
+
+/** Where the dock's play button will be once its row has settled in (reader.css `.settles` moves it a little). */
+function settled(play: HTMLElement) {
+  const rect = play.getBoundingClientRect();
+  const row = play.closest(".reader-session");
+  const shift = row ? new DOMMatrix(getComputedStyle(row).transform).m42 : 0;
+  return new DOMRect(rect.left, rect.top - shift, rect.width, rect.height);
+}
+
+/** Where «استماع» will be once it has grown back: as tall as its row, at the row's left end. */
+function restingFab(fab: HTMLElement) {
+  const row = (fab.parentElement ?? fab).getBoundingClientRect();
+  return new DOMRect(row.left, row.top, row.height, row.height);
 }
 
 /**
@@ -603,6 +1088,7 @@ export function Rails({
   ...slider
 }: SliderProps & { visible: boolean; actions: ReaderActions; mode: ReactNode }) {
   const t = useTranslations("Reader");
+  const tools = useTools(actions, true);
   return (
     <>
       <div className="reader-side start" inert={!visible}>
@@ -623,7 +1109,7 @@ export function Rails({
             <div className="reader-side end" inert={!visible}>
               <div className="reader-rail pages">
                 {card}
-                <PageNumber page={shown} short />
+                <PageNumber page={shown} />
                 {input}
               </div>
               <div className="reader-rail">
@@ -634,9 +1120,12 @@ export function Rails({
                     onClick={actions.zoom.toggle}
                   />
                 )}
-                <Runs actions={actions} rail />
+                {tools.map(({ key, ...tool }) => (
+                  <ChromeButton key={key} {...tool} />
+                ))}
                 <MainButton
-                  icon={Headphones}
+                  icon={Play}
+                  filled
                   label={t("recite")}
                   onClick={actions.listen}
                   running={actions.running}
@@ -697,12 +1186,13 @@ export function PageArrows({
 }
 
 /**
- * The controls of what runs over the page, the recitation or the automatic scroll: one floating row at the foot,
- * in place of the toolbar in a compact window and between the rails in a wide one. It stays while the bars hide.
+ * The controls of what runs over the page, the recitation, the automatic scroll or the voice follow: one floating row
+ * that stays while the bars hide. In a compact window it floats above the toolbar while the bars show ([raised]) and
+ * comes down to the foot once they hide; in a wide one it keeps to the foot, between the rails.
  */
-export function SessionRow({ children }: { children: ReactNode }) {
+export function SessionRow({ raised, children }: { raised: boolean; children: ReactNode }) {
   return (
-    <div className="reader-foot">
+    <div className="reader-foot session" data-raised={raised ? "" : undefined}>
       <div className="reader-session settles">{children}</div>
     </div>
   );

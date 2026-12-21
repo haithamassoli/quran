@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -95,12 +96,15 @@ internal class ReaderSessions(
         autoScroll: AutoScroll?,
         navigateToPage: (Int) -> Unit,
         openListening: () -> Unit,
-    ): (@Composable () -> Unit)? =
+    ): SessionControls? =
         voiceControls()
-            ?: scroll.controls(autoScroll)
-            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }
+            ?: scroll.controls(autoScroll)?.let { bar -> SessionControls(listening = false) { bar() } }
+            ?: listening.controls(navigateToPage) { openListeningMode(openListening) }?.let {
+                SessionControls(listening = true, it)
+            }
 
-    private fun voiceControls(): (@Composable () -> Unit)? = if (voice.running) ({ VoiceFollowBar(voice) }) else null
+    private fun voiceControls(): SessionControls? =
+        if (voice.running) SessionControls(listening = false) { VoiceFollowBar(voice) } else null
 
     fun listen(from: AyahKey) {
         scroll.end()
@@ -145,6 +149,19 @@ internal class ReaderSessions(
         voice.end()
     }
 }
+
+/**
+ * The row of what runs over the page, for the foot of the reader.
+ *
+ * @param listening the recitation's: the toolbar's play button gives way to it, and moves into its play button.
+ * @param content the row. The recitation's makes its play button the one the toolbar's moves into, with the
+ *   [ListenMorph] the toolbar gives it ([ToolbarRow]); the rails, which have no such button, give none.
+ */
+@Immutable
+internal class SessionControls(
+    val listening: Boolean,
+    val content: @Composable (morph: ListenMorph?) -> Unit,
+)
 
 /**
  * A headset, the lock screen or the notification can resume the paused recitation behind the reader's back. The

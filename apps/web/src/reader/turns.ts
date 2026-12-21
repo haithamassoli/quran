@@ -41,3 +41,16 @@ export function juzStep(starts: readonly number[], n: number, forward: boolean):
   if (forward) return starts.find((start) => start > n) ?? 604;
   return starts.findLast((start) => start < n) ?? 1;
 }
+
+/**
+ * The surah the toolbar's navigator steps to from page [n], given the surahs in order: back, the last one that starts
+ * before [n] (the start of the surah [n] is in, or the one before from its first page, as [juzStep] goes); forward,
+ * the first one that starts after [n]. None past either end.
+ */
+export function surahStep<T extends { page: number }>(
+  surahs: readonly T[],
+  n: number,
+  forward: boolean,
+): T | undefined {
+  return forward ? surahs.find((s) => s.page > n) : surahs.findLast((s) => s.page < n);
+}
