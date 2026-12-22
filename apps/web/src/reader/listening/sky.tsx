@@ -8,12 +8,18 @@
  *   screen's registered custom properties, so they move into the next surah's (listening.css).
  * - `sky` («السماء»): the colours of the hour, from fajr to the night, darkened so that noon stays a calm blue, with
  *   the horizon as a glow from below and stars after sunset. The hour comes from `listeningSky` of shared/core:
- *   approximate prayer times for the time zone's reference city, without asking for the location.
+ *   approximate prayer times for the time zone's reference city, without asking for the location. Thin clouds in the
+ *   horizon's colour pass over it.
  * - `pattern` («الزخرفة»): a faint gold eight-pointed star pattern on deep green.
- * - `ink` («الحبر»): almost black.
+ * - `ink` («الحبر»): almost black, and always still.
  *
- * The gradients themselves are in listening.css (`.listen-backdrop[data-scene]`); this file gives the sky its
- * colours of the hour and draws the stars.
+ * While the voice is heard the screen's scene lives: its lights wander, its clouds pass and its stars twinkle, slowly
+ * enough to be felt rather than watched. A pause stops it where it is; reduced motion and the thumbnails keep it still.
+ * What moves is an element of its own that only `translate`, `transform` or `opacity` animate, which a browser can do
+ * without painting the screen again.
+ *
+ * The gradients and the motion are in listening.css (`.listen-backdrop[data-scene]`); this file gives the sky its
+ * colours of the hour and places the lights, the clouds and the stars.
  */
 import { type CSSProperties, useEffect, useState } from "react";
 import { listeningSky } from "@/lib/quran";
@@ -105,7 +111,8 @@ function skyStyle(phase: number): CSSProperties {
     "--sky-middle": sky,
     "--sky-floor": floor,
     "--sky-horizon": horizon,
-    "--sky-night": night,
+    "--sky-cloud": mix(horizon, "#fff7de", 0.4),
+    "--sky-clouds": 1 - 0.55 * night,
   } as CSSProperties;
 }
 
@@ -116,9 +123,26 @@ const stars = Array.from({ length: 64 }, (_, i) => {
     x: (i * 67.315) % 100,
     y: (i * i * 0.113 + i * 12.345) % 55,
     radius: 0.25 + brightness * 0.8,
-    opacity: brightness * 0.6,
+    opacity: brightness * 0.8,
   };
 });
+/** The stars twinkle in four groups, each at its own pace: sixty-four animations would cost more than they show. */
+const constellations = [0, 1, 2, 3].map((group) => stars.filter((_, i) => i % 4 === group));
+
+// As native `Clouds`: how far along its way each starts, its height and its reach to either side in hundredths, and
+// the seconds one crossing takes.
+const clouds = [
+  { at: 0.3, y: 10, reach: 24, seconds: 170 },
+  { at: 0.78, y: 21, reach: 30, seconds: 260 },
+  { at: 0.12, y: 35, reach: 20, seconds: 130 },
+  { at: 0.55, y: 46, reach: 27, seconds: 210 },
+];
+
+/** The lights of each scene that wander: listening.css paints and moves them. */
+const lights: Partial<Record<Scene, readonly string[]>> = {
+  surah: ["mid", "accent"],
+  pattern: ["lamp"],
+};
 
 /**
  * The scene filling its box: the whole screen, or a thumbnail in «خلفية الاستماع». Decoration only.
@@ -142,20 +166,48 @@ export function Backdrop({
       style={scene === "sky" ? { ...skyStyle(phase), ...style } : style}
       aria-hidden="true"
     >
+      {lights[scene]?.map((light) => (
+        <span key={light} className="listen-light" data-light={light} />
+      ))}
       {night > 0 && (
-        <svg width="100%" height="100%" style={{ opacity: night }} aria-hidden="true">
-          {stars.map(({ x, y, radius, opacity }) => (
-            <circle
-              key={`${x}-${y}`}
-              cx={`${x}%`}
-              cy={`${y}%`}
-              r={radius}
-              fill="#fff7de"
-              opacity={opacity}
-            />
+        <div className="listen-stars" style={{ opacity: night }}>
+          {constellations.map((group) => (
+            <svg
+              key={group[0]?.x}
+              className="listen-constellation"
+              width="100%"
+              height="100%"
+              aria-hidden="true"
+            >
+              {group.map(({ x, y, radius, opacity }) => (
+                <circle
+                  key={`${x}-${y}`}
+                  cx={`${x}%`}
+                  cy={`${y}%`}
+                  r={radius}
+                  fill="#fff7de"
+                  opacity={opacity}
+                />
+              ))}
+            </svg>
           ))}
-        </svg>
+        </div>
       )}
+      {scene === "sky" &&
+        clouds.map(({ at, y, reach, seconds }) => (
+          <span
+            key={at}
+            className="listen-cloud"
+            style={
+              {
+                "--at": at,
+                "--y": `${y}cqh`,
+                "--reach": `${reach}cqmax`,
+                "--crossing": `${seconds}s`,
+              } as CSSProperties
+            }
+          />
+        ))}
     </div>
   );
 }

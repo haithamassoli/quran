@@ -161,6 +161,70 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await expect(page.getByRole("heading", { name: "سورة الثانية" })).toBeVisible();
 });
 
+test.describe("a screen nobody touches", () => {
+  test.use({ hasTouch: true });
+
+  test("loses its controls and centres the ayah while the voice is heard, and the press that brings them back does nothing else", async ({
+    page,
+  }) => {
+    await stub(page);
+    await page.clock.install();
+    await enterListening(page);
+    const screen = page.locator(".reader.listening");
+    const controls = page.locator(".listen-controls");
+    const light = page.locator(".listen-screen-backdrop .listen-light").first();
+    // Paused, the controls stay however long it takes, and the scene is still.
+    await page.clock.fastForward(60_000);
+    await expect(controls).toHaveCSS("opacity", "1");
+    await expect(light).toHaveCSS("animation-play-state", /paused/);
+    // How far the ayah's middle is from the screen's, across and down.
+    const stage = page.locator(".listen-stage");
+    const offMiddle = () =>
+      stage.evaluate((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return Math.round(
+          Math.hypot(x + width / 2 - innerWidth / 2, y + height / 2 - innerHeight / 2),
+        );
+      });
+    const place = await offMiddle();
+    expect(place).toBeGreaterThan(20);
+    const play = await button(page, "تشغيل التلاوة").boundingBox();
+    if (!play) throw new Error("The play button has no box");
+    const [x, y] = [play.x + play.width / 2, play.y + play.height / 2];
+    await page.mouse.move(x, y);
+    // Without a move, which would wake the screen before the press.
+    const click = async () => {
+      await page.mouse.down();
+      await page.mouse.up();
+    };
+    // Where the hidden pause button is, the first press only wakes the screen and the second one pauses.
+    for (const press of [click, () => page.touchscreen.tap(x, y)]) {
+      await press();
+      await expect(screen).toHaveAttribute("data-playing", "true");
+      await expect(light).toHaveCSS("animation-play-state", /running/);
+      await page.clock.fastForward(10_000);
+      await expect(controls).toHaveCSS("opacity", "0");
+      await expect.poll(offMiddle).toBeLessThanOrEqual(1);
+      await press();
+      await expect(controls).toHaveCSS("opacity", "1");
+      await expect.poll(offMiddle).toBe(place);
+      await expect(screen).toHaveAttribute("data-playing", "true");
+      await press();
+      await expect(screen).toHaveAttribute("data-playing", "false");
+      await expect(light).toHaveCSS("animation-play-state", /paused/);
+    }
+    // Turned while it rests, the window has the ayah in its new middle at once, not on its way there.
+    await click();
+    await expect(screen).toHaveAttribute("data-playing", "true");
+    await page.clock.fastForward(10_000);
+    await expect.poll(offMiddle).toBeLessThanOrEqual(1);
+    const way = (await stage.getAttribute("style")) ?? "";
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(stage).not.toHaveAttribute("style", way);
+    expect(await offMiddle()).toBeLessThanOrEqual(1);
+  });
+});
+
 test("the listening screen puts the ayah beside the controls in a wide window without overflowing", async ({
   page,
 }) => {

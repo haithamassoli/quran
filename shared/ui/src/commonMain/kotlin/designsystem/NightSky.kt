@@ -1,4 +1,4 @@
-// The gradient stops, glow centres and star positions are artwork in fractions of the canvas, shared with thumbnails.
+// The gradient stops, lights, clouds and stars are artwork in fractions of the canvas, shared with thumbnails.
 @file:Suppress("MagicNumber")
 
 package com.haithamassoli.aywabayan.ui.designsystem
@@ -15,9 +15,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.random.Random
 
 /*
@@ -30,19 +34,20 @@ internal val DeepInk = Color(0xFF101929)
 
 /**
  * The scenes behind the listening screen. They are quiet on purpose: soft light and at most a faint pattern, never a
- * picture that competes with the ayah. Each keeps [Pearl] text above 4.5:1 everywhere text can stand.
+ * picture that competes with the ayah. Each keeps [Pearl] text above 4.5:1 everywhere text can stand, wherever its
+ * lights and clouds have drifted to.
  */
 internal enum class NightScene {
     /** The colours of the surah being heard, as its artwork shows them. */
     SURAH,
 
-    /** The sky of the hour, from fajr to the night, without sun or landscape. */
+    /** The sky of the hour, from fajr to the night, with thin clouds and no sun or landscape. */
     SKY,
 
     /** A faint eight-pointed star pattern in gold on deep green. */
     PATTERN,
 
-    /** Almost black, for the night and OLED screens. */
+    /** Almost black, for the night and OLED screens, and always still. */
     INK,
 }
 
@@ -81,8 +86,11 @@ private fun skyAt(phase: Float): Light {
 }
 
 /**
- * [scene] behind light text: [phase] of the day for [NightScene.SKY], [palette] for [NightScene.SURAH]. The pattern
- * and the stars are built once per size, so a new phase or palette only repaints the gradients.
+ * [scene] behind light text: [phase] of the day for [NightScene.SKY], [palette] for [NightScene.SURAH].
+ *
+ * [clock] is how many seconds the scene has been moving: its lights wander, its clouds pass and its stars twinkle with
+ * it, all slowly enough to be felt rather than watched. It is read only while drawing, so a moving scene repaints
+ * without recomposing. At 0, the default, it is the still picture of the thumbnails.
  */
 @Composable
 internal fun NightSky(
@@ -90,6 +98,7 @@ internal fun NightSky(
     phase: Float,
     modifier: Modifier = Modifier,
     palette: SurahPalette = surahPalette(1),
+    clock: () -> Float = { 0f },
 ) {
     val light = remember(scene, phase) { if (scene == NightScene.SKY) skyAt(phase) else null }
     Spacer(
@@ -104,9 +113,9 @@ internal fun NightSky(
                 }
             onDrawBehind {
                 when (scene) {
-                    NightScene.SURAH -> surah(palette, pattern)
-                    NightScene.SKY -> sky(light ?: skyAt(phase))
-                    NightScene.PATTERN -> ornament(pattern)
+                    NightScene.SURAH -> surah(palette, pattern, clock())
+                    NightScene.SKY -> sky(light ?: skyAt(phase), clock())
+                    NightScene.PATTERN -> ornament(pattern, clock())
                     NightScene.INK -> ink()
                 }
             }
@@ -121,11 +130,12 @@ internal fun NightSky(
 private fun DrawScope.surah(
     palette: SurahPalette,
     pattern: Path?,
+    seconds: Float,
 ) {
     val floor = lerp(palette.base, Color.Black, 0.45f)
     drawRect(Brush.verticalGradient(listOf(palette.base, floor)))
-    glow(palette.mid, Offset(size.width * 0.85f, size.height * 0.05f), size.maxDimension * 0.62f, 0.85f)
-    glow(palette.accent, Offset(size.width * 0.1f, size.height * 0.55f), size.maxDimension * 0.42f, 0.14f)
+    glow(palette.mid, wander(0.85f, 0.05f, seconds, 41f, 29f), size.maxDimension * 0.62f, 0.85f)
+    glow(palette.accent, wander(0.1f, 0.55f, seconds, 31f, 47f), size.maxDimension * 0.42f, 0.14f)
     pattern?.let { drawPath(it, palette.accent, alpha = 0.06f, style = Stroke(1.dp.toPx())) }
     // The controls stand on the lower half: keep it the darkest.
     drawRect(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f)))
@@ -133,22 +143,35 @@ private fun DrawScope.surah(
 
 /**
  * The sky of the hour, darkened toward the night so that noon stays a calm blue, with its horizon as a soft glow
- * from below and stars after sunset.
+ * from below, stars after sunset and thin clouds that take the horizon's colour.
  */
-private fun DrawScope.sky(light: Light) {
+private fun DrawScope.sky(
+    light: Light,
+    seconds: Float,
+) {
     val zenith = lerp(light.zenith, DeepInk, 0.3f)
     val sky = lerp(light.sky, DeepInk, 0.35f)
     drawRect(Brush.verticalGradient(0f to zenith, 0.6f to sky, 1f to lerp(zenith, Color.Black, 0.4f)))
     // At 0.3 the brightest horizon (noon's) still leaves Pearl above 4.5:1 where the controls are.
     glow(light.horizon, Offset(size.width / 2, size.height), size.maxDimension * 0.6f, 0.3f)
-    if (light.night > 0f) stars(light.night)
+    if (light.night > 0f) stars(light.night, seconds)
+    clouds(lerp(light.horizon, Pearl, 0.4f), alpha = 0.09f - 0.05f * light.night, seconds)
     drawRect(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.3f)))
 }
 
-private fun DrawScope.ornament(pattern: Path?) {
+/** The gold lines catch the light that wanders behind them. */
+private fun DrawScope.ornament(
+    pattern: Path?,
+    seconds: Float,
+) {
     drawRect(OrnamentGround)
-    glow(OrnamentLight, Offset(size.width / 2, size.height * 0.35f), size.maxDimension * 0.5f, 1f)
-    pattern?.let { drawPath(it, Gold, alpha = 0.14f, style = Stroke(1.dp.toPx())) }
+    val light = wander(0.5f, 0.35f, seconds, 37f, 53f)
+    val reach = size.maxDimension * 0.5f
+    glow(OrnamentLight, light, reach, 1f)
+    pattern?.let {
+        val gilt = Brush.radialGradient(listOf(Gold.copy(alpha = 0.2f), Gold.copy(alpha = 0.1f)), light, reach)
+        drawPath(it, gilt, style = Stroke(1.dp.toPx()))
+    }
     drawRect(
         Brush.radialGradient(
             0.55f to Color.Transparent,
@@ -168,13 +191,89 @@ private fun DrawScope.glow(
     alpha: Float,
 ) = drawRect(Brush.radialGradient(listOf(color.copy(alpha = alpha), color.copy(alpha = 0f)), center, radius))
 
-private fun DrawScope.stars(night: Float) {
+/**
+ * A light resting at [x] and [y], fractions of the canvas, that wanders around it: once across in [across] seconds and
+ * once up and down in [down]. The two never meet at the same place soon, so the path does not look like a loop.
+ */
+private fun DrawScope.wander(
+    x: Float,
+    y: Float,
+    seconds: Float,
+    across: Float,
+    down: Float,
+) = Offset(
+    size.width * (x + 0.14f * sin(TURN * seconds / across)),
+    size.height * (y + 0.07f * sin(TURN * seconds / down)),
+)
+
+private fun DrawScope.stars(
+    night: Float,
+    seconds: Float,
+) {
     // A fixed seed keeps the stars where they are while the sky changes colour.
     val random = Random(115)
     repeat(64) {
         val location = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height * 0.55f)
         val brightness = random.nextFloat()
-        drawCircle(Pearl.copy(alpha = brightness * night * 0.6f), (0.25f + brightness * 0.8f).dp.toPx(), location)
+        // Each at its own pace and point of it, down to a third of its light and back in four to nine seconds.
+        val turn = random.nextFloat() + seconds / (4 + 5 * random.nextFloat())
+        val twinkle = 0.67f + 0.33f * cos(TURN * turn)
+        drawCircle(
+            Pearl.copy(alpha = brightness * night * twinkle * 0.8f),
+            (0.25f + brightness * 0.8f).dp.toPx(),
+            location,
+        )
+    }
+}
+
+/**
+ * A cloud drifting across the upper half: [x] of its way across when the scene starts, at [y] of the height, reaching
+ * [reach] to either side and moving by [pace] a second, both fractions of the canvas's longer side.
+ */
+private class Cloud(
+    val x: Float,
+    val y: Float,
+    val reach: Float,
+    val pace: Float,
+)
+
+/** One soft round of a cloud, in the cloud's reach: its centre, half its width and how much of the light it takes. */
+private class Puff(
+    val x: Float,
+    val y: Float,
+    val radius: Float,
+    val light: Float,
+)
+
+/** Every puff is the same soft disc, stretched and moved into place, so all the clouds share one shader. */
+private fun DrawScope.clouds(
+    color: Color,
+    alpha: Float,
+    seconds: Float,
+) {
+    val disc =
+        Brush.radialGradient(
+            0f to color,
+            0.35f to color.copy(alpha = 0.72f),
+            0.7f to color.copy(alpha = 0.22f),
+            1f to color.copy(alpha = 0f),
+            center = Offset.Zero,
+            radius = DISC,
+        )
+    for (cloud in Clouds) {
+        val reach = cloud.reach * size.maxDimension
+        // From fully outside one side to fully outside the other, then around again.
+        val way = size.width + 2 * reach
+        val x = (cloud.x * way + cloud.pace * size.maxDimension * seconds) % way - reach
+        for (puff in Puffs) {
+            val radius = puff.radius * reach
+            withTransform({
+                translate(x + puff.x * reach, cloud.y * size.height + puff.y * reach)
+                scale(radius / DISC, radius * FLATNESS / DISC, Offset.Zero)
+            }) {
+                drawCircle(disc, DISC, Offset.Zero, alpha * puff.light)
+            }
+        }
     }
 }
 
@@ -210,6 +309,26 @@ internal fun girih(
     return path
 }
 
+private const val TURN = 2 * PI.toFloat()
+private const val DISC = 100f
+private const val FLATNESS = 0.42f
+private val Clouds =
+    listOf(
+        Cloud(x = 0.3f, y = 0.1f, reach = 0.24f, pace = 0.0055f),
+        Cloud(x = 0.78f, y = 0.21f, reach = 0.3f, pace = 0.0038f),
+        Cloud(x = 0.12f, y = 0.35f, reach = 0.2f, pace = 0.0068f),
+        Cloud(x = 0.55f, y = 0.46f, reach = 0.27f, pace = 0.0046f),
+    )
+
+/** A long flat floor with a few rounds standing on it, inside the cloud's reach. */
+private val Puffs =
+    listOf(
+        Puff(0f, 0.1f, 1f, 0.7f),
+        Puff(-0.5f, 0.04f, 0.42f, 0.8f),
+        Puff(-0.12f, -0.07f, 0.5f, 1f),
+        Puff(0.34f, 0f, 0.44f, 0.9f),
+        Puff(0.66f, 0.09f, 0.3f, 0.7f),
+    )
 private val PatternCell = 44.dp
 private val OrnamentGround = Color(0xFF08211A)
 private val OrnamentLight = Color(0xFF134636)

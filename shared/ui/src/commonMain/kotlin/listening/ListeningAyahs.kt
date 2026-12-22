@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -98,7 +99,8 @@ internal fun ListeningAyahs(
     ) { key ->
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val text = verses[key]
-            val preview = maxHeight >= 320.dp && text != null && text.length < LONG_AYAH
+            val stage = maxHeight
+            val preview = stage >= 320.dp && text != null && text.length < LONG_AYAH
             Column(
                 Modifier.fillMaxSize().padding(horizontal = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -110,7 +112,8 @@ internal fun ListeningAyahs(
                         LitAyah(
                             "$text\u00a0${key.ayah.toArabicIndicDigits()}",
                             hafs,
-                            state.playing && !state.loading && current == key,
+                            state.heard && current == key,
+                            stage,
                             Modifier.weight(1f, fill = false),
                         )
                     }
@@ -136,6 +139,7 @@ private fun LitAyah(
     text: String,
     hafs: FontFamily?,
     playing: Boolean,
+    stage: Dp,
     modifier: Modifier = Modifier,
 ) {
     val glow by animateFloatAsState(if (playing) 1f else 0f, tween(ARRIVAL))
@@ -152,7 +156,7 @@ private fun LitAyah(
         modifier =
             modifier
                 .fillMaxWidth()
-                .readingLight(glow, text.length >= MEDIUM_AYAH)
+                .readingLight(glow, text.length >= MEDIUM_AYAH, stage)
                 .scrollIndicator(scroll)
                 .verticalScroll(scroll)
                 .padding(vertical = 14.dp),
@@ -170,15 +174,17 @@ private fun LitAyah(
 
 /**
  * The halo of the ayah being heard, fainter behind a long one. No shade is needed under the text: every scene keeps
- * the stage dark (see NightSky), and a shade showed as a darker band on the lighter skies.
+ * the stage dark (see NightSky), and a shade showed as a darker band on the lighter skies. It stays inside the height
+ * of the [stage]: cut off there, its edges showed as two lines once the controls beside them faded away.
  */
 private fun Modifier.readingLight(
     glow: Float,
     long: Boolean,
+    stage: Dp,
 ): Modifier =
     drawBehind {
         val halo = Gold.copy(alpha = glow * if (long) LONG_HALO else SHORT_HALO)
-        val spread = size.width / 2
+        val spread = minOf(size.width, stage.toPx()) / 2
         drawCircle(Brush.radialGradient(listOf(halo, Color.Transparent), radius = spread), spread)
     }
 
