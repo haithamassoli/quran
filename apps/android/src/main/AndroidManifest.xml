@@ -207,12 +207,14 @@
             The window changes shape without recreating the activity: folding, unfolding, turning the device or
             resizing a split screen only recomposes what reads the window's size. Recreating it would end what lives
             in the composition, such as a take of «سمّع», which owns the microphone. Compose reads the new
-            configuration itself, and the app has no resources that depend on these qualifiers. A change of theme or
-            language still recreates the activity.
+            configuration itself, and the app has no resources that depend on these qualifiers. So does a change
+            between light and dark, which a phone can make by itself at sunset in the middle of a take: of the
+            resources only the window's background depends on it, which MainActivity sets again. A change of language
+            still recreates the activity.
         -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
