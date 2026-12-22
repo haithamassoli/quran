@@ -20,7 +20,7 @@ internal val dailyAyahs: List<AyahKey> =
     4:110 18:46 64:11 10:57 33:56 3:8 15:9 49:10 7:199 23:118
     """.trim().split(Regex("\\s+")).mapNotNull(AyahKey::parse)
 
-internal const val AYAHS_EDITION = 1
+internal const val AYAHS_EDITION = 2
 
 /** The ayah of the calendar day [day], in days since 1970-01-01. The native widgets pick theirs by the same rule. */
 internal fun ayahOf(day: Int): AyahKey = dailyAyahs[day.mod(dailyAyahs.size)]

@@ -136,7 +136,8 @@ internal suspend fun StudyRepository.dailyAyah(
             DailyAyah(
                 key.surah,
                 key.ayah,
-                it.uthmani.withoutQuranMarks(),
+                // The sign of a new quarter belongs to the mushaf's page: beside an ayah alone it reads as an asterisk.
+                it.uthmani.replace(QUARTER_SIGN, "").withoutQuranMarks(),
                 key.arabicReference(),
                 AyahLink(key).id,
             )
@@ -152,3 +153,4 @@ internal fun ReadingWidgetsEffect() {
 }
 
 private const val WIRD_DAYS = 40
+private const val QUARTER_SIGN = "\u06DE"

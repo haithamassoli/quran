@@ -62,6 +62,9 @@ private fun picture(
     largest: Int,
 ): ImageBitmap? {
     val density = Density(1f)
+    // The marks and tails of the outer letters reach past the width they are measured by.
+    val margin = width / MARGIN
+    val room = width - 2 * margin
     val measurer = TextMeasurer(widgetFonts(), density, LayoutDirection.Rtl)
 
     // BasicText rules: a TextMeasurer does not read the theme, so the direction is set here (docs/rtl.md, 7).
@@ -76,11 +79,11 @@ private fun picture(
                 textAlign = TextAlign.Center,
                 textDirection = TextDirection.Content,
             ),
-            constraints = Constraints.fixedWidth(width),
+            constraints = Constraints.fixedWidth(room),
         )
 
     fun fits(size: Int): Boolean =
-        layout(size).let { it.size.height <= height && it.multiParagraph.minIntrinsicWidth <= width }
+        layout(size).let { it.size.height <= height && it.multiParagraph.minIntrinsicWidth <= room }
 
     var small = SMALLEST
     var large = maxOf(largest, SMALLEST)
@@ -92,12 +95,15 @@ private fun picture(
     val result = layout(small)
     return ImageBitmap(width, height).also { bitmap ->
         CanvasDrawScope().draw(density, LayoutDirection.Rtl, Canvas(bitmap), Size(width.toFloat(), height.toFloat())) {
-            drawText(result, topLeft = Offset(0f, (height - result.size.height) / 2f))
+            drawText(result, topLeft = Offset(margin.toFloat(), (height - result.size.height) / 2f))
         }
     }
 }
 
 private const val SMALLEST = 8
+
+/** The part of the width left free at each side. */
+private const val MARGIN = 50
 
 /** Tighter than the app's own ayahs (2), so a long one stays large; the font's highest marks still clear the line. */
 private const val LINE_HEIGHT = 1.75f

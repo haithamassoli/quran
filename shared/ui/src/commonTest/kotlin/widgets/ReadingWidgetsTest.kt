@@ -74,6 +74,16 @@ internal class ReadingWidgetsTest : MainDispatcherTest() {
             assertTrue(host.ayahs.isEmpty())
         }
 
+    // 35:15 opens a quarter: beside an ayah alone, the sign of it looks like an asterisk in the mushaf's font.
+    @Test
+    fun theSignOfAQuarterIsLeftOnTheMushafsPage() =
+        runTest {
+            val key = AyahKey(35, 15)
+            val study = AyahStudy(key, "\u06DE\u00A0يَٰٓأَيُّهَا", irab = null, nozool = null, tajweedNotes = null)
+            val ayah = FakeStudyRepository(ayahs = mapOf(key to study)).dailyAyah(key, logger)
+            assertEquals("يَٰٓأَيُّهَا", ayah?.text)
+        }
+
     // The widget finds a day's ayah by its place: a list with a gap would show every later day another ayah.
     @Test
     fun anAyahThatCannotBeReadHoldsBackTheWholeCycle() =
