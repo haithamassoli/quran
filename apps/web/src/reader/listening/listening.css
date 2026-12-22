@@ -318,11 +318,12 @@
 
 /*
  * At rest (rest.ts) only the ayah and its scene are left. The controls go slowly and come back at once; hidden, they
- * hear no press and nothing in them moves.
+ * hear no press and nothing in them moves. The ayah sets off for the middle of the screen once they have begun to
+ * fade, and sets off back before they return (.listen-stage).
  */
 .listen-header,
 .listen-controls {
-  transition: opacity 0.22s;
+  transition: opacity 0.26s 0.1s;
 }
 .listening[data-resting] {
   cursor: none;
@@ -330,7 +331,7 @@
 .listening[data-resting] > :is(.listen-header, .listen-controls) {
   opacity: 0;
   pointer-events: none;
-  transition-duration: 0.9s;
+  transition: opacity 0.9s;
 }
 
 /* The header: «رجوع», the artwork, the surah and «قائمة السور». */
@@ -398,6 +399,12 @@
     black max(calc(100% - 0.75rem), 75%),
     transparent
   );
+  transition: translate 0.48s var(--gentle);
+}
+/* To the middle of the screen (rest.ts `useWayToMiddle`) and, by the rule above, back. */
+.listening[data-resting] > .listen-stage {
+  translate: var(--to-middle);
+  transition: translate 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.3s;
 }
 .listen-ayah {
   position: relative;
@@ -499,6 +506,8 @@
 /* From what is heard (the voice, then where in the surah) to what plays it, then what it is set to. */
 .listen-controls {
   grid-area: controls;
+  /* Over the ayah on its way back from the middle: a press meant for a button must not land on it. */
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;

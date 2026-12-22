@@ -11,8 +11,8 @@
  * The surah's palette (palettes.ts) colours the artwork, the play button, the part of the slider already heard and
  * the «ألوان السورة» background, and moves into the next surah's colours with the recitation.
  *
- * Left alone while the voice is heard, the header and the controls fade away and the ayah keeps its place over the
- * scene, which moves slowly behind it (rest.ts, sky.tsx).
+ * Left alone while the voice is heard, the header and the controls fade away and the ayah moves to the middle of
+ * the screen over the scene, which moves slowly behind it (rest.ts, sky.tsx).
  *
  * Its [player] belongs to the reader, so the recitation goes on when this screen closes and the reader shows it in
  * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
@@ -48,7 +48,7 @@ import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { listReciters } from "./reciters";
-import { useRest } from "./rest";
+import { useRest, useWayToMiddle } from "./rest";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
 import { SurahList } from "./surah-list";
 import { TimerSheet, useTimerLabel } from "./timer";
@@ -109,8 +109,10 @@ function Stage({ page, state }: { page: ReaderPage; state: State }) {
         : "short"
     : undefined;
   const lit = state.phase === "playing";
+  const stage = useRef<HTMLDivElement>(null);
+  useWayToMiddle(stage);
   return (
-    <div className="listen-stage" data-length={length}>
+    <div ref={stage} className="listen-stage" data-length={length}>
       <div
         className="listen-ayah"
         key={key}

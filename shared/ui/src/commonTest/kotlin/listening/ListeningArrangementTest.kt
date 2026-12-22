@@ -135,4 +135,19 @@ class ListeningArrangementTest {
         assertEquals(ListeningArrangement.Single(dial = true), arrange(700, 840, verticalFold(650, 840)))
         assertEquals(ListeningArrangement.Single(dial = true), arrange(669, 951, horizontalFold(900, 669)))
     }
+
+    /** At rest the ayah goes to the middle of the screen, except where that would put it across a fold. */
+    @Test
+    fun onlyAFoldKeepsTheAyahFromTheMiddle() {
+        fun split(
+            width: Int,
+            height: Int,
+            fold: Fold? = null,
+        ) = arrange(width, height, fold).splitByFold(WindowShape(DpSize(width.dp, height.dp), fold))
+        assertEquals(false, split(1180, 820))
+        assertEquals(false, split(874, 402))
+        assertEquals(false, split(402, 874))
+        assertTrue(split(951, 669, verticalFold(475, 669)))
+        assertTrue(split(669, 951, horizontalFold(475, 669)))
+    }
 }

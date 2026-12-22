@@ -47,6 +47,10 @@ internal sealed interface ListeningArrangement {
     ) : ListeningArrangement
 }
 
+/** Whether the ayah and the controls stand on two sides of a fold of [shape], not of a line on a flat screen. */
+internal fun ListeningArrangement.splitByFold(shape: WindowShape): Boolean =
+    this is ListeningArrangement.Stacked || (this is ListeningArrangement.Panes && shape.panes?.onFold == true)
+
 /**
  * The arrangement for [shape] when the screen draws in [content], the part of the window inside its insets, in the
  * window's coordinates.
