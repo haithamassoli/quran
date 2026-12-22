@@ -31,10 +31,7 @@ internal suspend fun PointerInputScope.practiceStrokes(
 
         fun reveal(position: Offset) {
             val current = position - origin
-            page.crossedWords(geometry, previous, current) {
-                practice.playing = false
-                hint.show(it)
-            }
+            page.crossedWords(geometry, previous, current) { hint.show(it) }
             previous = current
         }
         try {

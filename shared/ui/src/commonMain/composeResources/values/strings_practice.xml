@@ -4,11 +4,8 @@
     <string name="practice_hide">أخفِ آخر آية</string>
     <string name="practice_show_word">إظهار الكلمة التالية</string>
     <string name="practice_hide_word">أخفِ آخر كلمة</string>
-    <string name="practice_auto">الإظهار التلقائي</string>
-    <string name="practice_pause">إيقاف الإظهار التلقائي</string>
     <string name="practice_slower">أبطأ</string>
     <string name="practice_faster">أسرع</string>
-    <string name="practice_seconds">%1$s ث</string>
     <string name="practice_next_page">الصفحة التالية</string>
     <string name="practice_previous_page">الصفحة السابقة</string>
     <string name="practice_index">الفهرس</string>
@@ -21,29 +18,11 @@
     <string name="practice_gray">الرمادي</string>
     <string name="practice_category">الحفظ</string>
     <string name="practice_default_color">اللون الأساسي للعلامات</string>
-    <string name="practice_pace">مدة الإظهار التلقائي</string>
-    <string name="practice_pace_summary">%1$s ث لكل كلمة</string>
-    <string name="practice_pace_longer">زيادة المدة</string>
-    <string name="practice_pace_shorter">تقليل المدة</string>
     <string name="practice_by_word">إظهار كلمة كلمة</string>
-    <string name="practice_by_word_summary">يجعل «＋ الكلمة التالية» و«− أخفِ» يُظهران ويُخفيان كلمة واحدة بدل آية كاملة. وهو اختيار «آية / كلمة» نفسه بجانبهما.</string>
+    <string name="practice_by_word_summary">يجعل «＋ الكلمة التالية» و«−» يُظهران ويُخفيان كلمة واحدة بدل آية كاملة. وهو اختيار «خطوة الإظهار» نفسه في «أدوات الحفظ».</string>
     <!-- The top row of the mode -->
-    <string name="practice_finish">إنهاء</string>
     <string name="practice_title">%1$s · الصفحة %2$s</string>
     <string name="practice_page">الصفحة %1$s</string>
-    <string name="practice_progress_one">ظاهر %1$s من آية واحدة</string>
-    <string name="practice_progress_two">ظاهر %1$s من آيتين</string>
-    <string name="practice_progress_few">ظاهر %1$s من %2$s آيات</string>
-    <string name="practice_progress_many">ظاهر %1$s من %2$s آية</string>
-    <!-- Nothing revealed yet: a lone «٠» reads like the «·» separator, so the caption counts what is hidden. -->
-    <string name="practice_progress_none_one">الآية مخفية</string>
-    <string name="practice_progress_none_two">الآيتان مخفيتان</string>
-    <string name="practice_progress_none_few">%1$s آيات مخفية</string>
-    <string name="practice_progress_none_many">%1$s آية مخفية</string>
-    <string name="practice_progress_all_one">ظهرت الآية</string>
-    <string name="practice_progress_all_two">ظهرت الآيتان</string>
-    <string name="practice_progress_all_few">ظهرت الآيات كلها</string>
-    <string name="practice_progress_all_many">ظهرت الآيات كلها</string>
     <!-- The stepping row -->
     <string name="practice_next_ayah">الآية التالية</string>
     <string name="practice_next_word">الكلمة التالية</string>
@@ -53,16 +32,12 @@
     <string name="practice_unit_ayah">آية</string>
     <string name="practice_unit_word">كلمة</string>
     <string name="practice_step_unit">خطوة الإظهار: %1$s</string>
-    <string name="practice_pace_caption">بين كل كلمة وأخرى</string>
-    <!-- The floating toolbar -->
+    <!-- The bar under the page -->
     <string name="practice_tools">الأدوات</string>
-    <string name="practice_auto_short">تلقائي</string>
-    <string name="practice_pause_short">إيقاف</string>
     <string name="practice_recite_short">سمّع</string>
     <!-- The tools sheet -->
     <string name="practice_train">تدرّب</string>
     <string name="practice_revise">راجع</string>
-    <string name="practice_this_page">هذه الصفحة</string>
     <string name="practice_daily_next">أتممت %1$s من %2$s · التالي: %3$s، الصفحة %4$s</string>
     <string name="practice_daily_complete">أتممت ورد اليوم كله</string>
     <string name="practice_daily_begin">ابدأ خطة · حفظ جديد ومراجعة كل يوم</string>

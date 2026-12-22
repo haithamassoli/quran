@@ -5,20 +5,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,45 +27,31 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.designsystem.countString
+import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
+import com.haithamassoli.aywabayan.ui.resources.ic_visibility
+import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
-import com.haithamassoli.aywabayan.ui.resources.practice_finish
 import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_few
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_many
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_one
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_all_two
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_few
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_many
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_few
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_many
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_one
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_none_two
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_one
-import com.haithamassoli.aywabayan.ui.resources.practice_progress_two
+import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_title
-import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,7 +86,7 @@ internal fun rememberPractice(
             position.jump(target - 1)
         }
     }
-    // The settings screen can change the default colour, the pace or the stepping while a page is open.
+    // The settings screen can change the default colour or the stepping while a page is open.
     LaunchedEffect(practice) { viewModel.practiceChanges.collect(practice::adopt) }
     return practice
 }
@@ -119,7 +102,7 @@ internal class PracticeExits(
  * The room the memorization controls take around the page, which shrinks to stay clear of them. Computed, not
  * measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
  * During a take the bottom keeps room for the card with its warning, so the page changes size only when the take
- * starts and ends; the top grows with the text size, as its two lines do.
+ * starts and ends; the top grows with the text size, as its title does.
  *
  * On two panes the page keeps to the right one, between the fold and the step rail; in the tabletop pose to the
  * upper half, above the fold ([practiceLayout]).
@@ -151,14 +134,14 @@ internal fun practicePadding(practice: Memorization): PaddingValues {
     }
 }
 
-/** Above the page the top row, below it the step row and the toolbar, or the card of a take. */
+/** Above the page the top row, below it the step row and the bar, or the card of a take. */
 @Composable
 private fun rowsPadding(
     practice: Memorization,
     top: Dp,
     bottom: Dp,
 ): PaddingValues {
-    val controls = StepRowHeight + PracticeRowGap + ReciteButtonSize
+    val controls = StepRowHeight + PracticeRowGap + DockHeight
     val reciting = practice.recitation.active
     return PaddingValues(
         top = top + practiceTopHeight(),
@@ -168,20 +151,21 @@ private fun rowsPadding(
     )
 }
 
-/** The top row's height: 56dp, or its caption's two lines when the text size makes them taller. */
+/** The top row's height: 56dp, or its title and padding when the text size makes them taller. */
 @Composable
 private fun practiceTopHeight(): Dp {
-    val typography = MaterialTheme.typography
-    val lines =
+    val line =
         with(LocalDensity.current) {
-            (typography.titleSmallEmphasized.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp())
+            MaterialTheme.typography.titleSmallEmphasized.lineHeight
+                .toDp()
         }
-    return maxOf(PracticeTopHeight, lines + PracticeTopPadding * 2)
+    return maxOf(PracticeTopHeight, line + PracticeTopPadding * 2)
 }
 
 /**
- * The slim row over the page while memorizing, in place of the reader's top bar: «إنهاء» on the right leaves the
- * mode, the surah and page in the middle with how many ayahs are showing, and the index on the left.
+ * The slim row over the page while memorizing, in place of the reader's top bar: ✕ on the right leaves the mode, the
+ * surah and page in the middle, then the eye that shows or covers the whole page and the index on the left. How
+ * much of the page shows needs no caption: the page shows it.
  */
 @Composable
 internal fun PracticeTopRow(
@@ -195,52 +179,80 @@ internal fun PracticeTopRow(
             .consumeTaps()
             .windowInsetsPadding(WindowInsets.stableStatusBars)
             .height(practiceTopHeight())
-            .padding(horizontal = 12.dp, vertical = PracticeTopPadding),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = 4.dp, vertical = PracticeTopPadding),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val exitLabel = stringResource(Res.string.practice_exit)
         // A take owns the microphone and the page until the card under the page cancels or finishes it: leaving
-        // the mode or opening the index here would throw the take away without a word.
+        // the mode, opening the index or covering the page here would throw the take away without a word.
         val free = !practice.recitation.active
-        FilledTonalButton(
-            onClick = exits.exit,
-            enabled = free,
-            shapes = ButtonDefaults.shapes(),
-            contentPadding = PaddingValues(start = 12.dp, end = 14.dp),
-            // The visible «إنهاء» is the start of what a screen reader says, «إنهاء وضع الحفظ».
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = exitLabel },
-        ) {
-            Icon(painterResource(Res.drawable.ic_study_close), null, Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                stringResource(Res.string.practice_finish),
-                Modifier.clearAndSetSemantics {},
-                style = MaterialTheme.typography.labelLargeEmphasized,
-            )
-        }
-        PageCaption(practice, Modifier.weight(1f))
-        FilledTonalIconButton(
-            onClick = exits.openIndex,
-            enabled = free,
+        TopIcon(Res.drawable.ic_study_close, stringResource(Res.string.practice_exit), free, exits.exit)
+        PageTitle(practice, Modifier.weight(1f))
+        WholePageToggle(practice, free)
+        TopIcon(Res.drawable.ic_index, stringResource(Res.string.practice_index), free, exits.openIndex)
+    }
+}
+
+@Composable
+private fun TopIcon(
+    icon: DrawableResource,
+    name: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    LabelledOnLongPress(name) {
+        IconButton(
+            onClick = onClick,
+            enabled = enabled,
             shapes = IconButtonDefaults.shapes(),
             modifier = Modifier.size(48.dp),
         ) {
-            Icon(painterResource(Res.drawable.ic_index), stringResource(Res.string.practice_index))
+            Icon(painterResource(icon), name, tint = if (enabled) colors.secondaryText else colors.tertiaryText)
         }
     }
 }
 
 /**
- * «الكهف · الصفحة ٣٠٠» over «ظاهر ٣ من ٨ آيات», «٨ آيات مخفية» before any is shown or «ظهرت الآيات كلها», which a
- * screen reader says again each time it changes.
+ * The eye: on, tinted and open, while every word of the page shows. A tap covers the whole page, or shows it all
+ * from any other state ([Memorization.toggleWholePage]); it takes the place of «أظهر الصفحة كاملة» and «أخفِ الصفحة
+ * كاملة» in the tools. A screen reader says its one name with on or off.
  */
 @Composable
-private fun PageCaption(
+private fun WholePageToggle(
+    practice: Memorization,
+    enabled: Boolean,
+) {
+    val name = stringResource(Res.string.practice_show_page)
+    val shown = practice.wholePageShown
+    val scheme = MaterialTheme.colorScheme
+    LabelledOnLongPress(name) {
+        FilledTonalIconToggleButton(
+            checked = shown,
+            onCheckedChange = { practice.toggleWholePage() },
+            enabled = enabled && practice.words.isNotEmpty(),
+            shapes = IconButtonDefaults.toggleableShapes(),
+            colors =
+                IconButtonDefaults.filledTonalIconToggleButtonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = AyWaBayanThemeTokens.colors.secondaryText,
+                    checkedContainerColor = scheme.primaryContainer,
+                    checkedContentColor = scheme.onPrimaryContainer,
+                ),
+            // The name sits on the toggle, not on its icon: on iOS a named icon is a second element after the switch.
+            modifier = Modifier.size(48.dp).semantics { contentDescription = name },
+        ) {
+            Icon(painterResource(if (shown) Res.drawable.ic_visibility else Res.drawable.ic_visibility_off), null)
+        }
+    }
+}
+
+/** «الكهف · الصفحة ٣٠٠», on one line. */
+@Composable
+private fun PageTitle(
     practice: Memorization,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     val page = practice.page.toArabicIndicDigits()
     val surah =
         practice.words
@@ -248,48 +260,24 @@ private fun PageCaption(
             ?.ayah
             ?.surahInfo
             ?.nameArabic
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            if (surah == null) {
-                stringResource(Res.string.practice_page, page)
-            } else {
-                stringResource(Res.string.practice_title, surah, page)
-            },
-            color = colors.tint,
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val total = practice.ayahCount
-        if (total > 0) {
-            val count = total.toArabicIndicDigits()
-            Text(
-                when (practice.revealProgress) {
-                    RevealProgress.NONE -> {
-                        countString(total, ProgressNoneForms, count)
-                    }
-
-                    RevealProgress.ALL -> {
-                        countString(total, ProgressAllForms)
-                    }
-
-                    RevealProgress.SOME -> {
-                        countString(total, ProgressForms, practice.revealedAyahs.size.toArabicIndicDigits(), count)
-                    }
-                },
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = colors.secondaryText,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    Text(
+        if (surah == null) {
+            stringResource(Res.string.practice_page, page)
+        } else {
+            stringResource(Res.string.practice_title, surah, page)
+        },
+        modifier.semantics { heading() },
+        color = AyWaBayanThemeTokens.colors.text,
+        style = MaterialTheme.typography.titleSmallEmphasized,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**
- * The controls under the page, always shown: they are the tool, not chrome around the page. Two rows: showing and
- * hiding (or, while the words reveal themselves, their pace), then a floating toolbar beside the «سمّع» button.
+ * The controls under the page, always shown: they are the tool, not chrome around the page. Two short rows: showing
+ * and hiding, then one bar with «سمّع», the page arrows and the tools ([PracticeDock]).
  * While the microphone listens, a card with the take's status takes their place. What they open and what runs
  * behind them belong to [PracticeChrome], which keeps them while the window changes shape.
  */
@@ -313,16 +301,8 @@ internal fun PracticeBar(
         if (practice.recitation.active) {
             Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
         } else {
-            Box(Modifier.fadesIn(BarRise)) {
-                if (practice.playing) PaceRow(practice) else StepRow(practice)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PracticeToolbar(practice, openTools, navigate, Modifier.weight(1f))
-                ReciteButton(practice.words.isNotEmpty()) { practice.recitation.recite(engine) }
-            }
+            Box(Modifier.fadesIn(BarRise)) { StepRow(practice) }
+            PracticeDock(practice, { practice.recitation.recite(engine) }, openTools, navigate)
         }
     }
 }
@@ -331,13 +311,11 @@ internal fun PracticeBar(
 internal val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
 private val PracticeTopPadding = 4.dp
-internal val StepRowHeight = 56.dp
-internal val PracticeRowGap = 8.dp
-internal val ReciteButtonSize = 72.dp
+internal val StepRowHeight = 48.dp
+internal val PracticeRowGap = 6.dp
 internal val MaxPracticeWidth = 640.dp
-private const val MILLIS_PER_TENTH = 100L
 
-/** The automatic reveal and the volume buttons, which wait while something covers the page or a take listens. */
+/** The volume buttons, which step the page while nothing covers it and no take listens. */
 @Composable
 internal fun PracticeEffects(
     practice: Memorization,
@@ -345,42 +323,8 @@ internal fun PracticeEffects(
     covered: Boolean,
     volumeButtons: Boolean,
 ) {
-    val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    val resumed = lifecycle == Lifecycle.State.RESUMED
     val manual = !paused && !covered && practice.recitation.phase == Recitation.Phase.IDLE
     if (volumeButtons && manual) {
         VolumeButtonEffect(practice::step)
     }
-    LaunchedEffect(practice, practice.playing, resumed, paused, covered) {
-        if (resumed && !paused && !covered) {
-            while (practice.playing) {
-                delay(practice.options.tenths * MILLIS_PER_TENTH)
-                practice.advance()
-            }
-        }
-    }
 }
-
-private val ProgressForms =
-    CountForms(
-        one = Res.string.practice_progress_one,
-        two = Res.string.practice_progress_two,
-        few = Res.string.practice_progress_few,
-        many = Res.string.practice_progress_many,
-    )
-
-private val ProgressNoneForms =
-    CountForms(
-        one = Res.string.practice_progress_none_one,
-        two = Res.string.practice_progress_none_two,
-        few = Res.string.practice_progress_none_few,
-        many = Res.string.practice_progress_none_many,
-    )
-
-private val ProgressAllForms =
-    CountForms(
-        one = Res.string.practice_progress_all_one,
-        two = Res.string.practice_progress_all_two,
-        few = Res.string.practice_progress_all_few,
-        many = Res.string.practice_progress_all_many,
-    )

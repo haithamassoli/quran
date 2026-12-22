@@ -26,14 +26,12 @@ class MemorizationTest {
     private fun session() = Memorization(1, words, stored, save = { stored = it })
 
     @Test
-    fun comparingPausesTheExerciseWithoutChangingRevealsOrMarks() {
+    fun comparingCoversTheExerciseWithoutChangingRevealsOrMarks() {
         val practice = session()
         practice.toggle(first.ayah)
-        practice.playing = true
         practice.compare(first.ayah)
         assertTrue(practice.covered)
         assertEquals(first.ayah, practice.comparison?.start)
-        assertFalse(practice.playing)
         practice.comparison = null
         assertFalse(practice.covered)
         assertEquals(listOf(first, second), words.filter(practice::visible))
@@ -110,7 +108,7 @@ class MemorizationTest {
     fun stepCompletesPartialAyahAndSkipsRevealedOnes() {
         val practice = session()
         practice.toggle(next.ayah)
-        practice.advance()
+        practice.reveal(first)
         assertTrue(practice.visible(first))
         assertFalse(practice.visible(second))
         practice.step(true)
@@ -126,9 +124,7 @@ class MemorizationTest {
     fun onlyMarksSurviveResetAndPageChanges() {
         val practice = session()
         practice.marks.toggle(first)
-        practice.playing = true
-        repeat(words.size) { practice.advance() }
-        assertFalse(practice.playing)
+        practice.setPageVisible(true)
         practice.setPageVisible(false)
         assertFalse(words.any(practice::visible))
         assertTrue(session().marks.color(first) == MarkColor.ORANGE)
@@ -197,13 +193,7 @@ class MemorizationTest {
     }
 
     @Test
-    fun paceMovesByHalfSecondsWithinBounds() {
-        assertEquals(15, paced(10, slower = true))
-        assertEquals(5, paced(10, slower = false))
-        assertEquals(10, paced(9, slower = true))
-        assertEquals(5, paced(9, slower = false))
-        assertEquals(5, paced(5, slower = false))
-        assertEquals(50, paced(50, slower = true))
+    fun secondsReadWithTheArabicDecimalSeparator() {
         assertEquals("١٫٥", secondsLabel(15))
         assertEquals("٢", secondsLabel(20))
     }
@@ -228,9 +218,8 @@ class MemorizationTest {
         }
 
     @Test
-    fun theCaptionCountsOnlyAyahsRevealedEntirely() {
+    fun onlyAyahsRevealedEntirelyCountAsShown() {
         val practice = session()
-        assertEquals(2, practice.ayahCount)
         assertEquals(0, practice.revealedAyahs.size)
         practice.reveal(first)
         assertEquals(0, practice.revealedAyahs.size)
@@ -251,16 +240,19 @@ class MemorizationTest {
     }
 
     @Test
-    fun theCaptionSaysNoneSomeOrAllOfTheAyahs() {
+    fun theEyeShowsThePageUnlessAllOfItShowsAndThenCoversIt() {
         val practice = session()
-        assertEquals(RevealProgress.NONE, practice.revealProgress)
-        // A partly shown ayah is not counted yet.
+        assertFalse(practice.wholePageShown)
+        // Part of the page shown: the eye shows the rest rather than covering what the reader has recalled.
         practice.reveal(first)
-        assertEquals(RevealProgress.NONE, practice.revealProgress)
-        practice.reveal(second)
-        assertEquals(RevealProgress.SOME, practice.revealProgress)
-        practice.reveal(next)
-        assertEquals(RevealProgress.ALL, practice.revealProgress)
+        practice.toggleWholePage()
+        assertTrue(words.all(practice::visible))
+        assertTrue(practice.wholePageShown)
+        practice.toggleWholePage()
+        assertFalse(words.any(practice::visible))
+        assertFalse(practice.wholePageShown)
+        // A page still loading has no words: nothing to show, so the eye is not on.
+        assertFalse(Memorization(2, emptyList(), stored, save = {}).wholePageShown)
     }
 
     @Test

@@ -62,13 +62,12 @@ import org.jetbrains.compose.resources.stringResource
  * - [PracticeLayout.Rows]: the top row above the page and [PracticeBar] below it, as on a phone.
  * - [PracticeLayout.Panes]: the page in the right half, and in the left half a panel that holds what the rows and
  *   the tools sheet hold on a phone, laid out at once and large: the top row, today's plan («ورد اليوم») and the
- *   training cards («تدرّب»), then the step choice, the toolbar and «سمّع» at its foot. ＋ and − stand in a rail at
+ *   training cards («تدرّب»), then the step choice and the bar with «سمّع» at its foot. ＋ and − stand in a rail at
  *   the right edge beside the page, under the right thumb ([StepRail]); the sheets open over the panel's half.
  * - [PracticeLayout.Tabletop]: the page above the fold, the top row and the bar below it, centred in the lower half
  *   where the screen rests on the table.
  *
- * What the controls open and what runs behind them (the reciter, the automatic reveal, the volume buttons, the
- * sheets) live here, above the three layouts, so folding, unfolding or turning the device moves the controls without
+ * What the controls open and what runs behind them (the reciter, the volume buttons, the sheets) live here, above the three layouts, so folding, unfolding or turning the device moves the controls without
  * closing a sheet or stopping a take. On Android the activity is not recreated when the window changes shape
  * (`configChanges` in the app's manifest), so the take goes on there too; which sheet is open is saved besides, for
  * the changes that still recreate it.
@@ -192,11 +191,11 @@ private fun Memorization.reciteRange() {
 /**
  * The left half of two panes. Its top row and its foot stay in place; between them today's plan and the training
  * cards scroll when a large text size makes them taller than the room left. While a take listens, its card takes
- * the place of the step choice and the toolbar, as it does under the page of a phone.
+ * the place of the step choice and the bar, as it does under the page of a phone.
  *
  * @param span the panel's left and right sides, from the window's left edge.
  * @param withTools today's plan and the training cards between the top row and the foot. A phone on its side has
- *   no room for them there, about a hundred dp; «الأدوات» in the toolbar opens them in their sheet, and the foot
+ *   no room for them there, about a hundred dp; «الأدوات» in the bar opens them in their sheet, and the foot
  *   keeps to the bottom, under the thumb.
  */
 @Composable
@@ -229,22 +228,13 @@ private fun BoxScope.PracticePanel(
         if (practice.recitation.active) {
             Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
         } else {
-            Box(Modifier.fadesIn(BarRise)) {
-                if (practice.playing) PaceRow(practice) else StepChoice(practice)
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PracticeToolbar(
-                    practice,
-                    { sheets.tool = PracticeTool.MENU },
-                    navigate,
-                    Modifier.weight(1f),
-                    labelledArrows = true,
-                )
-                ReciteButton(practice.words.isNotEmpty()) { practice.recitation.recite(engine) }
-            }
+            Box(Modifier.fadesIn(BarRise)) { StepChoice(practice) }
+            PracticeDock(
+                practice,
+                { practice.recitation.recite(engine) },
+                { sheets.tool = PracticeTool.MENU },
+                navigate,
+            )
         }
     }
 }
@@ -260,7 +250,7 @@ private fun PanelTools(
     val weak = remember(options) { practice.weakSpots().size }
     val today = remember { localDay() }
     // A take owns the microphone and the page until its card cancels or finishes it, as under the page of a phone,
-    // where the toolbar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
+    // where the bar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
     val free = !practice.recitation.active
     Column(
         modifier.verticalScroll(rememberScrollState()).alpha(if (free) 1f else BUSY_TOOLS_ALPHA),
@@ -292,8 +282,7 @@ private fun StepChoice(practice: Memorization) {
 /**
  * ＋ over −, in a rail at the right edge beside the page of two panes, where the right thumb rests ([railBand]): the
  * buttons used most while memorizing, at the hand that holds that half. ＋ is the taller, as the wider in the step
- * row of a phone. While the words reveal themselves or a take listens, the rail slides away, as the step row gives
- * way to the pace or the take's card.
+ * row of a phone. While a take listens, the rail slides away, as the step row gives way to the take's card.
  */
 @Composable
 private fun BoxScope.StepRail(
@@ -306,7 +295,7 @@ private fun BoxScope.StepRail(
         railBand(height, edges.top + FloatingBarMargin, height - edges.bottom - FloatingBarMargin, StepRailHeight)
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
-        visible = !practice.playing && !practice.recitation.active,
+        visible = !practice.recitation.active,
         modifier =
             modifier
                 .align(AbsoluteAlignment.TopRight)

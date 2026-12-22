@@ -28,10 +28,8 @@ class RecitationTest {
     @Test
     fun rangeResetsOnlyAfterListeningAndOnlyWithinTheSelectedSurah() {
         practice.setPageVisible(true)
-        practice.playing = true
         assertEquals(listOf(Passage(112, 4, 4), Passage(113, 1, 2)), take.passages)
         take.choose()
-        assertFalse(practice.playing)
         take.start(engine, passage)
         assertEquals(passage, engine.passage)
         assertTrue(page.all(practice::visible))
