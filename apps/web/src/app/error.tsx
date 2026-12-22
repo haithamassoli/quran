@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, buttonVariants } from "@aywabayan/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { StatusPage } from "@/components/status-page";
@@ -25,9 +25,13 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
       title={t("title")}
       actions={
         <>
-          <Button size="lg" className="px-4" onClick={() => retry()}>
+          <button
+            type="button"
+            className={buttonVariants({ size: "lg", className: "px-4" })}
+            onClick={() => retry()}
+          >
             {t("retry")}
-          </Button>
+          </button>
           {/* A full load, not a client navigation: the router state may be what failed. */}
           <a
             href="/"

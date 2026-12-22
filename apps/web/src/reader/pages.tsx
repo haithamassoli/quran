@@ -10,7 +10,8 @@ import {
   useState,
 } from "react";
 import { formatNumber } from "@/lib/format";
-import { offlineCache, readData } from "./data";
+import { offlineCache, readData, takeEarly } from "./data";
+import { LINES_AFTER_MS } from "./late";
 import { Mushaf } from "./mushaf";
 import { decodeImage, lineImage, preparedLines, preparePage, within } from "./prepare";
 import { cachedPlainPage, loadPlainPage, plainFontKept } from "./qcf";
@@ -26,10 +27,10 @@ let opening = true;
 /**
  * Prepares page [number] with its font, or its line images when the font does not come in time.
  *
- * The page the reader opens on, on a visit that has not kept its font, races the two: the font host answers a
- * first request in half a second or more on a mobile network, which the reader would see as a blank page where its
- * line images, smaller and closer, could show it already. Whichever is ready first draws the page. The pages after
- * it are fetched ahead of the reader (pager.tsx, Continuous), their fonts with them, so they never wait.
+ * The page the reader opens on, on a visit that has not kept its font, does not wait that long: once the font is
+ * late (late.ts) the line images are asked for too, by the page's first script (boot.tsx) or else here, and
+ * whichever is ready first draws the page. The pages after it are fetched ahead of the reader (pager.tsx,
+ * Continuous), their fonts with them, so they never wait.
  */
 function prepare(number: number, priority: RequestPriority) {
   const first = opening;
@@ -41,12 +42,21 @@ function prepare(number: number, priority: RequestPriority) {
     yes ? undefined : loadPlainPage(number, priority),
   );
   early.catch(() => {});
+  const inTime = first
+    ? (takeEarly(`lines/${number}`) ?? within(early, LINES_AFTER_MS))
+    : Promise.resolve();
+  inTime.catch(() => {});
   return readData<ReaderPage>(`page/${number}`, undefined, priority).then(async (page) => {
     installed = page.lines.some((line) => line.image);
     const race = first && !(await plainFontKept(number));
     const font = () => {
       const loading = early.then((face) => face ?? loadPlainPage(number, priority));
-      return within(race ? Promise.race([loading, imagesFirst(page)]) : loading, FONT_WAIT_MS);
+      if (!race) return within(loading, FONT_WAIT_MS);
+      const images = inTime.then(
+        () => new Promise<never>(() => {}),
+        () => imagesFirst(page),
+      );
+      return within(Promise.race([loading, images]), FONT_WAIT_MS);
     };
     return preparePage(page, { font, kept: plainFontKept, decode: decodeImage });
   });
@@ -72,6 +82,30 @@ function imagesFirst(page: ReaderPage) {
     () => Promise.reject(new Error("The line images came first")),
     () => new Promise<never>(() => {}),
   );
+}
+
+// How long the neighbours of the opening page wait for its ayah numbers at the most: see [useOpened].
+const NUMBERS_WAIT_MS = 3000;
+let opened = false;
+
+/**
+ * Whether the page the reader opened on is whole, its ayah numbers included, so that the pages around it may load.
+ * The numbers have a font of their own, which the stylesheet asks for once the page is drawn: the fonts of three
+ * neighbours, asked for in the same moment, kept the numbers away for two seconds on a slow connection. A reader who
+ * turns the page before that has the page they turn to loaded at once.
+ */
+export function useOpened() {
+  const [done, set] = useState(opened);
+  useEffect(() => {
+    if (done) return;
+    within(document.fonts.load("1em Markers"), NUMBERS_WAIT_MS)
+      .catch(() => {})
+      .then(() => {
+        opened = true;
+        set(true);
+      });
+  }, [done]);
+  return done;
 }
 
 /** Whether a page that was ready can still be drawn as it was prepared: its font may have been evicted since. */
@@ -463,12 +497,15 @@ export function Continuous({
     reported.current = n;
     onScrollTo(n);
   });
+  const around = useOpened();
   useEffect(() => {
-    if (flinging) return;
-    report(center);
+    if (!flinging) report(center);
+  }, [center, flinging]);
+  useEffect(() => {
+    if (flinging || !around) return;
     const ahead = center + 2 * direction.current;
     if (ahead >= 1 && ahead <= 604) loadPage(ahead).catch(() => {});
-  }, [center, flinging]);
+  }, [center, flinging, around]);
   useAutoScroll(ref, auto, slot);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -577,7 +614,7 @@ export function Continuous({
                 <Slot
                   number={n}
                   page={page}
-                  load={!flinging}
+                  load={!flinging && (around || n === center)}
                   // A page the reader could not load, retried here: the reader takes it once it has come.
                   onLoaded={() => n === target.current && n !== page.page && onScrollTo(n)}
                   {...props}

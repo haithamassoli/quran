@@ -4,7 +4,20 @@ import createNextIntlPlugin from "next-intl/plugin";
 // Importing the module validates the environment variables at build time.
 import { env } from "./src/env";
 
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  experimental: {
+    // The build parses the ICU messages, so the browser gets them ready to format, without the parser (10 KB) every
+    // page loaded for it. An imported ar.json holds those parsed messages, not text: read one with a translator.
+    messages: {
+      path: "./messages",
+      format: "json",
+      locales: ["ar"],
+      sourceLocale: "ar",
+      precompile: true,
+    },
+  },
+});
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -15,10 +28,11 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@aywabayan/ui"],
   // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the
   // images and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern is resolved from apps/web and matches
-  // pack.ts's default location, which the route resolves from the same folder.
+  // pack.ts's default location, which the route resolves from the same folder. The route is named to the letter:
+  // the pages (/api/mushaf/page/[page]) are written by the build, and their function must not take 170 MB as well.
   ...(env.QURAN_PACK_BUNDLE === "1" && {
     outputFileTracingIncludes: {
-      "/api/mushaf/**": ["../../build/quran-pack/quran-data/quran-{core,study}.db"],
+      "/api/mushaf/\\[...path\\]": ["../../build/quran-pack/quran-data/quran-{core,study}.db"],
       "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
     },
   }),

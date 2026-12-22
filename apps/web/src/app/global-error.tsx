@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, buttonVariants } from "@aywabayan/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { type AbstractIntlMessages, NextIntlClientProvider, useTranslations } from "next-intl";
 import { Suspense, use, useEffect } from "react";
 import { StatusPage } from "@/components/status-page";
@@ -62,9 +62,13 @@ function Content({ retry }: { retry: () => void }) {
         title={t("title")}
         actions={
           <>
-            <Button size="lg" className="px-4" onClick={() => retry()}>
+            <button
+              type="button"
+              className={buttonVariants({ size: "lg", className: "px-4" })}
+              onClick={() => retry()}
+            >
               {t("retry")}
-            </Button>
+            </button>
             <a
               href="/"
               className={buttonVariants({ size: "lg", variant: "outline", className: "px-4" })}

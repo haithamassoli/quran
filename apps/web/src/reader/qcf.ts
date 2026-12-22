@@ -10,8 +10,8 @@
  * page's font crosses the network once even when both modes draw it.
  *
  * The font host answers with `Access-Control-Allow-Origin: *` and immutable caching, so the fonts are fetched from
- * it directly; the page's own script (boot.tsx) may have started the index and the first page's font already, and
- * its responses are taken over here. Verified fonts and the index go to a Cache Storage of their own, so a page
+ * it directly; the page's own script (boot.tsx) may have started the first page's rows and font already, and its
+ * responses are taken over here. Verified fonts and the index go to a Cache Storage of their own, so a page
  * read once works offline without the reader's offline download. A cached font that no longer matches is fetched
  * again, and a font that still does not match is never used (fail closed: the line images stay).
  */
@@ -24,11 +24,13 @@ import {
   sha256,
   type TajweedRow,
 } from "./tajweed/layout";
+import { PART_PAGES, tajweedPart } from "./tajweed/parts";
 
 // boot.tsx fetches the opening page's font from the same address.
 const fontUrl = (page: number) =>
   `https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p${page}.ttf`;
-const indexUrl = "/api/tajweed";
+// The whole index in one file, as earlier versions kept it: the rows of the pages read then, still wanted offline.
+const wholeIndexUrl = "/api/tajweed";
 // boot.tsx looks for the opening page's font under this name too.
 const cacheName = "aywabayan-tajweed-v1";
 
@@ -48,28 +50,53 @@ function open() {
     : caches.open(cacheName).catch(() => undefined);
 }
 
-let index: Promise<string> | undefined;
-/** The index from the network, so a deployment's reviewed fonts apply at once, or the last copy offline. */
-function readIndex() {
-  index ??= (async () => {
-    const cache = await open();
-    try {
-      const early = takeEarly("tajweed");
-      const response = await (early ? early.catch(() => fetch(indexUrl)) : fetch(indexUrl));
-      if (!response.ok) throw new Error(`Tajweed index: ${response.status}`);
-      const text = await response.text();
-      cache?.put(indexUrl, new Response(text)).catch(() => {});
-      return text;
-    } catch (error) {
-      const saved = await cache?.match(indexUrl).catch(() => undefined);
-      if (saved) return saved.text();
-      throw error;
-    }
-  })().catch((error) => {
-    index = undefined;
-    throw error;
-  });
+/**
+ * [index], when it holds the row of every page in the part with [page], to its end: kept, it answers for all of them.
+ * A last row cut inside its runs still reads as a row, one that would leave words of the page undrawn.
+ */
+function whole(index: string, page: number) {
+  if (!index.endsWith("\n")) throw new Error("Tajweed index cut short");
+  const first = page - ((page - 1) % PART_PAGES);
+  for (let n = first; n < first + PART_PAGES && n <= 604; n++) findRow(index, n);
   return index;
+}
+
+/**
+ * The part of the index with the row of [page], from the network, so that a deployment's reviewed fonts apply at once,
+ * or the last copy offline. An answer that is something else, a login page of the network's say, or cut short, is
+ * not kept.
+ */
+async function readPart(part: string, page: number) {
+  const url = `/api/${part}`;
+  const cache = await open();
+  try {
+    const early = takeEarly(part);
+    const response = await (early ? early.catch(() => fetch(url)) : fetch(url));
+    if (!response.ok) throw new Error(`Tajweed index: ${response.status}`);
+    const text = whole(await response.text(), page);
+    cache?.put(url, new Response(text)).catch(() => {});
+    return text;
+  } catch (error) {
+    const saved = await cache
+      ?.match(url)
+      .then((kept) => kept ?? cache.match(wholeIndexUrl))
+      .catch(() => undefined);
+    if (saved) return whole(await saved.text(), page);
+    throw error;
+  }
+}
+
+/** The parts of the index asked for on this visit, by name; one that failed leaves, so the next page asks again. */
+const parts = new Map<string, Promise<string>>();
+async function readRow(page: number) {
+  const name = tajweedPart(page);
+  let part = parts.get(name);
+  if (!part) {
+    part = readPart(name, page);
+    part.catch(() => parts.delete(name));
+    parts.set(name, part);
+  }
+  return findRow(await part, page);
 }
 
 async function download(row: TajweedRow, signal: AbortSignal, priority: RequestPriority) {
@@ -219,7 +246,7 @@ export function pageFaces(capacity: number) {
     priority: RequestPriority,
   ) {
     const { signal } = entry.controller;
-    const row = findRow(await readIndex(), page);
+    const row = await readRow(page);
     signal.throwIfAborted();
     const bytes = await verifiedFont(row, signal, priority);
     signal.throwIfAborted();

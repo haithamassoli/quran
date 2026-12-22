@@ -15,9 +15,10 @@ declare global {
 
 /**
  * The response boot.tsx already asked for, once: a body can be read only once, and a later read must be fresh. A
- * page's path stays behind, empty, so that the script does not ask for a page the reader already has. Besides the
- * catalog and pages, the script asks for the tajweed index (`tajweed`) and the first page's font (`font/N`), which
- * qcf.ts takes over.
+ * page's path stays behind, empty, so that the script does not ask for a page the reader already has. Besides what
+ * [readData] reads, the script asks for the first page's part of the tajweed index (`tajweed/N`) and its font
+ * (`font/N`), which qcf.ts takes over; `lines/N` is the font's answer once more, or a rejection when it was late
+ * and the script asked for the page's line images as well (pages.tsx).
  */
 export function takeEarly(path: string) {
   const boot = typeof window === "undefined" ? undefined : window.__readerBoot;

@@ -2,54 +2,76 @@
 
 /**
  * Starts the reader's first requests while the HTML is still being parsed, instead of after its code has loaded
- * and hydrated: the catalog, the page the reader will open, the tajweed index and that page's QCF 4 font (which
- * draw its text, qcf.ts), and the ornament of a surah's header on it. Without it they form a chain behind the
- * JavaScript (code, then the catalog, then the page, then its font), and the mushaf appears seconds after the page
- * itself. The ayah numbers' font is left to the stylesheet: preloaded, its 75 KB went at the highest priority and
- * delayed the stylesheets themselves on a slow connection.
+ * and hydrated: the catalog, the page the reader will open, that page's rows of the tajweed index and its QCF 4
+ * font (which draw its text, qcf.ts), and the ornament of a surah's header on it. Without it they form a chain
+ * behind the JavaScript (code, then the catalog, then the page, then its font), and the mushaf appears seconds after
+ * the page itself.
  *
- * The script picks the page as `start()` in reader.tsx does: `#page-N`, else the surah's first page (once the
- * catalog is there), else the page last read on the home page; `#ayah-…` needs a search and is left to the reader.
- * It only fetches: [readData] takes the catalog and page responses over, qcf.ts the index and the font (data.ts
- * `takeEarly`), which it still verifies against the index before it uses it; the ornament lands in the browser's
- * cache, where the stylesheet finds it. The font is fetched as qcf.ts fetches it (`cors`), so either can use the
- * other's cache entry. It is left out when the mushaf is installed (offline.tsx): its pages draw their own line
- * images then, and take the font only when it is kept already (prepare.ts). The page's line images come too when the
- * font is not kept in Cache Storage yet (qcf.ts): on a first visit the opening page draws from whichever of the two
- * arrives first (pages.tsx `prepare`), and the font host is slower to answer a first request than the site. A page
- * the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone. A guess
- * that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the script,
- * and the reader then asks for everything itself as before.
+ * It is an async module in the <head>: the browser runs one at once, where a classic script waits for the
+ * stylesheets above it, which on a slow connection held every one of these requests back for a second. There it runs
+ * on every page of the site, and goes no further on one without the reader; and it works the theme out by itself,
+ * before next-themes has written it on <html>.
+ *
+ * The script picks the page as `start()` in reader.tsx does: `#page-N`, else the page of `#ayah-…`, else the
+ * surah's first page ([starts], or the catalog when the site was built without the pack), else the page last read
+ * on the home page. An installed mushaf finds the page of an ayah without the network, so that search is left to the
+ * reader. It only fetches: [readData] takes the catalog, page and search responses over, qcf.ts the index
+ * rows and the font (data.ts `takeEarly`), which it still verifies against the index before it uses it. The font is
+ * fetched as qcf.ts fetches it (`cors`), so either can use the other's cache entry. It is left out when it is kept
+ * already (qcf.ts), and when the mushaf is installed (offline.tsx), whose pages draw their own line images
+ * (prepare.ts). The ornament lands in the browser's cache, where the stylesheet finds it; as large as the font,
+ * which draws the text, it waits for the font.
+ *
+ * The page's line images, larger together than its font, are asked for only when the font host has not answered
+ * within [LINES_AFTER_MS], or failed: then the opening page draws from whichever arrives first (pages.tsx
+ * `prepare`). `lines/N` tells the reader which it was.
+ *
+ * A page the reader asked for first (the catalog having arrived before this script's own copy of it) is left alone.
+ * A guess that turns out wrong costs one page of downloads, never a wrong page. A soft navigation does not run the
+ * script, and the reader then asks for everything itself as before.
  */
-const script = `(function(){try{
-var b=window.__readerBoot={},d=document,t=d.documentElement.getAttribute("data-theme")==="dark"?"_night":"";
+import { LINES_AFTER_MS } from "./late";
+import { PART_PAGES } from "./tajweed/parts";
+
+const script = (starts: number[]) => `(function(){try{
+var m=/^\\/(?:surah\\/([1-9]\\d{0,2}))?$/.exec(location.pathname);if(!m)return;
+var b=window.__readerBoot={},k=window.caches,s=${JSON.stringify(starts)};
+function saved(n){try{return localStorage.getItem(n)}catch(e){return null}}
 function keep(p,r){b[p]=r;r.catch(function(){});return r}
+function json(q){q=q.then(function(r){return r.ok&&r.clone().json()});q.catch(function(){});return q}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
-function img(u){var i=new Image();i.crossOrigin="anonymous";i.src=u}
+function img(u){var i=new Image();i.crossOrigin="anonymous";i.src="/api/mushaf/"+u}
+function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&matchMedia("(prefers-color-scheme: dark)").matches}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
-keep("tajweed",fetch("/api/tajweed"));var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",k=window.caches;
-function font(){keep("font/"+n,fetch(f,{mode:"cors"}))}
-if(k)k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)font()},font);else font();
-get("page/"+n).then(function(r){return r.ok&&r.clone().json()}).then(function(p){if(!p)return;
-if(p.headers.length)img("/api/mushaf/ornaments/chapter_header"+t+".webp");
-function lines(){p.lines.forEach(function(l){if(!l.empty&&!l.image)img("/api/mushaf/lines/"+n+"/"+l.line+".png")})}
-if(!k)return lines();k.open("aywabayan-tajweed-v1").then(function(c){return c.match(f)}).then(function(r){if(!r)lines()},lines)}).catch(function(){})}
-var c=get("catalog"),h=location.hash,m=/^#page-(\\d{1,3})$/.exec(h),s=/^\\/surah\\/(\\d{1,3})$/.exec(location.pathname);
-if(m)page(+m[1]);else if(h)return;else if(s)c.then(function(r){return r.ok&&r.clone().json()}).then(function(k){var e=k&&k.surahs[s[1]-1];if(e)page(e.page)}).catch(function(){});
-else{var n=Number(localStorage.getItem("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n:1)}
+var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
+keep(i,fetch("/api/"+i));
+function frame(){p.then(function(d){if(d&&d.headers.length)img("ornaments/chapter_header"+(night()?"_night":"")+".webp")}).catch(function(){})}
+function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
+a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
+keep("lines/"+n,new Promise(function(y,x){setTimeout(x,${LINES_AFTER_MS});a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){
+return p.then(function(d){if(d)d.lines.forEach(function(l){if(!l.empty&&!l.image)img("lines/"+n+"/"+l.line+".png")})})}).catch(function(){})}
+if(!k)return font();
+Promise.all([k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}),k.match(f,{cacheName:"aywabayan-tajweed-v1"})]).then(function(r){if(r[0]||r[1])frame();else font()},font).catch(function(){})}
+var c=get("catalog"),h=location.hash,l=/^#page-(\\d{1,3})$/.exec(h),a=/^#ayah-(\\d{4,6})$/.exec(h);
+function find(){json(get("search?q="+Math.floor(a[1]/1000)+":"+a[1]%1000)).then(function(d){if(d&&d.ayahs[0])page(d.ayahs[0].page)}).catch(function(){})}
+if(l)page(+l[1]);
+else if(a){if(k)k.match("/api/mushaf/lookup",{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)find()},find);else find()}
+else if(m[1]){if(s[m[1]-1])page(s[m[1]-1]);else json(c).then(function(d){var e=d&&d.surahs[m[1]-1];if(e)page(e.page)}).catch(function(){})}
+else{var n=Number(saved("reader-page"));page(Number.isInteger(n)&&n>=1&&n<=604?n:1)}
 }catch(e){}})()`;
 
 /**
  * The script as the guide "Preventing flash before hydration" writes an inline script: run by the browser from the
  * server's HTML, inert when React renders it on the client, which would otherwise warn about a script element.
  */
-export function ReaderBoot() {
+export function ReaderBoot({ starts }: { starts: number[] }) {
   return (
     <script
-      type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+      type={typeof window === "undefined" ? "module" : "text/plain"}
+      async
       suppressHydrationWarning
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: a constant written here, with no outside input.
-      dangerouslySetInnerHTML={{ __html: script }}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: written here, with only page numbers put into it.
+      dangerouslySetInnerHTML={{ __html: script(starts) }}
     />
   );
 }

@@ -30,7 +30,7 @@ import { useTranslations } from "next-intl";
 import { type ComponentProps, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Mushaf } from "./mushaf";
-import { prefetchPage, Slot } from "./pages";
+import { prefetchPage, Slot, useOpened } from "./pages";
 import { firstOf, viewOf } from "./turns";
 import type { ReaderPage } from "./types";
 
@@ -80,13 +80,15 @@ export function Pager({
     if (far) restart((current) => ({ view: target, key: current.key + 1 }));
     else controller.setPage(target + 1);
   }, [page.page, step, jump, controller]);
+  const around = useOpened();
   // The views two away, loaded while the reader reads this one.
   useEffect(() => {
+    if (!around) return;
     for (const next of [view + 2, view - 2])
       if (next >= 0 && next < views)
         for (let n = firstOf(next, step); n < firstOf(next + 1, step) && n <= PAGES; n++)
           prefetchPage(n);
-  }, [view, views, step]);
+  }, [view, views, step, around]);
   // A page the reader could not load, retried here: the reader takes its view once it has come, if it is on screen.
   // Any page of a view calls this as it loads, a neighbour too, so the view's first page is the one reported,
   // whichever of two facing pages came first.
@@ -164,12 +166,24 @@ export function Pager({
                       <div className="mushaf-spread">
                         {numbers.map((n) => (
                           <div key={n}>
-                            <Slot number={n} page={page} load onLoaded={arrived(i)} {...props} />
+                            <Slot
+                              number={n}
+                              page={page}
+                              load={around || i === view}
+                              onLoaded={arrived(i)}
+                              {...props}
+                            />
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <Slot number={first} page={page} load onLoaded={arrived(i)} {...props} />
+                      <Slot
+                        number={first}
+                        page={page}
+                        load={around || i === view}
+                        onLoaded={arrived(i)}
+                        {...props}
+                      />
                     )}
                   </>
                 )}

@@ -1,9 +1,9 @@
 import { useTranslations } from "next-intl";
 import { Fragment, useRef } from "react";
 import { formatNumber } from "@/lib/format";
-import { useWindowShape } from "../chrome";
 import { type AutomaticScroll, useAutoScroll } from "../pages";
 import { markedText, type VoiceMark } from "../voice-position";
+import { useWindowShape } from "../window-shape";
 import { revealRow, TextPage, type TextPageProps } from "./text-page";
 
 export interface TextMushafProps extends TextPageProps {

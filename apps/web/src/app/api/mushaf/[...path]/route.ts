@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { env } from "@/env";
-import { Pack, packRoot } from "@/reader/pack";
+import { packHeaders as headers, openPack, packRoot } from "@/reader/pack";
 import { searchAyahs } from "@/reader/search";
 
-let pack: Pack | undefined;
-const headers = { "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600" };
 const missing = () => new Response(null, { status: 404 });
 const json = (body: unknown) => (body === undefined ? missing() : Response.json(body, { headers }));
 
@@ -25,12 +22,8 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
   const { path } = await context.params;
   const root = packRoot();
   const resource = path.join("/");
-  if (
-    !pack &&
-    (!existsSync(join(root, "quran-core.db")) || !existsSync(join(root, "quran-study.db")))
-  ) {
-    return resource === "catalog" ? Response.json(null) : missing();
-  }
+  const pack = openPack();
+  if (!pack) return resource === "catalog" ? Response.json(null) : missing();
   if (
     /^lines\/[1-9]\d{0,2}\/(?:[1-9]|1[0-5])\.png$/.test(resource) ||
     /^ornaments\/(?:chapter_header|verse_marker|page_marker|quarter_marker_(?:left|right))(?:_night)?\.png$/.test(
@@ -55,7 +48,6 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
       return missing();
     }
   }
-  pack ??= new Pack(root);
   if (resource === "catalog") return json(pack.catalog());
   if (/^print\/[1-9]\d{0,2}$/.test(resource)) {
     const page = pack.page(Number(path[1]));
@@ -73,7 +65,6 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     }
     return Response.json(page, { headers: { "Cache-Control": "no-store" } });
   }
-  if (/^page\/[1-9]\d{0,2}$/.test(resource)) return json(pack.page(Number(path[1])));
   if (/^study\/(?:word|ayah|page|surah)\/[1-9]\d{0,8}$/.test(resource))
     return json(pack.details(String(path[1]), Number(path[2])));
   if (/^words\/\d{6,9}(,\d{6,9}){0,63}$/.test(resource))

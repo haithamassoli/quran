@@ -114,6 +114,33 @@ test("a font that is not the reviewed one keeps the ordinary page, with a retry"
   await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-mode"))).toBe("tajweed");
 });
 
+test("a font host that never answers leaves the opening page to its line images, with nothing asked for twice", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("https://verses.quran.foundation/**", () => {});
+  // The page's first script (boot.tsx) asks before the site's own code and stylesheets are here, and the reader takes
+  // its answers over (data.ts `takeEarly`): without the script, or with a name the two no longer agree on, the reader
+  // would still open, only later or with everything downloaded twice.
+  let release = () => {};
+  const code = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/_next/static/**", (route) => code.then(() => route.continue()));
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (/^\/api\/(tajweed\/|mushaf\/(catalog|page\/1$))|\/p1\.ttf$/.test(pathname))
+      asked.push(pathname.split("/").slice(-2).join("/"));
+  });
+  const opening = ["mushaf/catalog", "page/1", "tajweed/1", "ttf/p1.ttf"];
+  await page.goto("/", { waitUntil: "commit" });
+  await expect.poll(() => asked.toSorted()).toEqual(opening);
+  release();
+  await expect(page.locator("[data-page='1'] .ink")).toHaveCount(7);
+  expect(asked.toSorted()).toEqual(opening);
+});
+
 test("the tajweed code that could not be loaded keeps the ordinary page, with a retry that loads it", async ({
   page,
 }) => {

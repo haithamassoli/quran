@@ -10,15 +10,16 @@
  *   ([BottomToolbar]). The toolbar holds the page and its first surah at the right, which open the way to another
  *   surah or page above it ([Navigator]), and «الأدوات» at the left, which stacks what else runs on the page above
  *   it: «التمرير التلقائي», «تتبّع التلاوة» and «العرض».
- * - A window at least 600 px wide, or a phone on its side ([useWindowShape] `rails`): the bars stand up as rails at
+ * - A window at least 600 px wide, or a phone on its side (window-shape.ts `rails`): the bars stand up as rails at
  *   the right and left edges, in small groups by what they are for, their lower ends at about three quarters of the
  *   height ([Rails]).
  * - With a mouse, round arrows at the outer edges of the page turn it.
  *
- * What runs over the page (the recitation dock, the automatic scroll, the voice follow) floats in [SessionRow]: above
+ * What runs over the page (the recitation dock, the automatic scroll, the voice follow) floats in a row of its
+ * own (reader.tsx `SessionRow`): above
  * the toolbar of a compact window while the bars show, at the foot once they hide, and between the rails in a wide
  * window. The recitation takes «استماع»'s place: the button shrinks away and its shape moves into the dock's play
- * button ([morphListen]).
+ * button (listen-morph.ts).
  *
  * CSS (reader.css): `.reader-top`, `.reader-foot` (`.session` for the session's own), `.toolbar-row` with
  * `.reader-toolbar` and `.listen-fab`, `.surah-navigator`, `.tools-menu`, `.reader-side` (`.start` at the right,
@@ -57,6 +58,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  type ComponentProps,
   type CSSProperties,
   createContext,
   type KeyboardEvent,
@@ -70,7 +72,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
@@ -79,32 +80,6 @@ import { type Mode, modeList, modes } from "./modes";
 import { afterRelease, primaryPress } from "./pointers";
 import { juzStep, surahStep } from "./turns";
 import type { Catalog, GoTo } from "./types";
-
-const railsQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
-const spreadQuery = "(orientation: landscape) and (min-width: 900px) and (min-height: 600px)";
-
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    (change) => {
-      const list = matchMedia(query);
-      list.addEventListener("change", change);
-      return () => list.removeEventListener("change", change);
-    },
-    () => matchMedia(query).matches,
-    () => false,
-  );
-}
-
-/**
- * The shape of the window, for the layouts that follow it (native `designsystem/WindowShape.kt`).
- *
- * - `rails`: at least 600 px wide, or landscape and lower than 500 px (a phone on its side): the bars stand at the
- *   left and right edges as rails.
- * - `spread`: landscape and at least 900 × 600: reading and tajweed show two facing pages.
- */
-export function useWindowShape(): { rails: boolean; spread: boolean } {
-  return { rails: useMedia(railsQuery), spread: useMedia(spreadQuery) };
-}
 
 /** What the toolbar and the rails offer; `scroll` and `zoom` only where they apply. */
 export interface ReaderActions {
@@ -264,7 +239,7 @@ export function ModeIcon({ mode, className }: { mode: Mode; className?: string }
  * in one sheet (native `ModeRailButton`). In the tajweed mushaf the key of the colours follows it, in the tafsir mode
  * the choice of tafsirs.
  */
-export function ModeButton({
+function ModeButton({
   mode,
   rail,
   tafsirTitle,
@@ -322,7 +297,7 @@ export function ModeButton({
                 <AppMenuItem
                   key={value}
                   data-chosen={chosen ? "" : undefined}
-                  className="mode-item"
+                  className="mode-item py-1"
                   onSelect={() => onChoose(value)}
                 >
                   <ModeIcon mode={value} className="size-5" />
@@ -359,7 +334,7 @@ export function ModeButton({
 }
 
 /** The top bar of a compact window: the index at the right edge, the mode beside it, search and settings at the left. */
-export function TopBar({
+function TopBar({
   visible,
   actions,
   mode,
@@ -922,166 +897,13 @@ export function BottomToolbar({
 }
 
 /**
- * Docks the recitation ([dock] true) or ends the dock, [update] being the change of state: «استماع» of the toolbar
- * and the dock's play button are the one shape, which moves from one to the other. A copy of it flies between the
- * two places over the page (reader.css `.listen-ghost`) while the button it lands on waits under its place, unseen
- * but live: a tap reaches it during the flight, the dock's pause included, which a view transition of the document
- * would hold back for as long as it ran. Without motion, or when «استماع» is not on screen (the bars hidden, a wide
- * window's rails, a sheet over the page), the change happens in place.
- *
- * One flight at a time: the next change (a recitation ended as soon as it started), the reader leaving, either end
- * leaving the page, the bars hiding or the window changing its size stops the one under way, takes its copy away at
- * once and shows the real button where it is.
- */
-export function useListenMorph() {
-  const stop = useRef<() => void>(undefined);
-  useEffect(() => () => stop.current?.(), []);
-  return useCallback((dock: boolean, update: () => void) => {
-    stop.current?.();
-    stop.current = morphListen(dock, update);
-  }, []);
-}
-
-/** Starts the flight of [useListenMorph], and returns what stops it, if it started. */
-function morphListen(dock: boolean, update: () => void) {
-  const fab = document.querySelector<HTMLElement>(".listen-fab");
-  const from = dock ? fab : document.querySelector<HTMLElement>(".dock-play");
-  const flies = !(
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
-    !fab ||
-    !from ||
-    // Docked already, or not yet: nothing moves.
-    fab.hasAttribute("data-gone") === dock ||
-    // The bars hidden: the toolbar is inert, out of sight.
-    fab.parentElement?.closest("[inert]") ||
-    document.querySelector("dialog[open]")
-  );
-  // The focus on what goes («استماع», or the dock with its «إنهاء التلاوة») goes to the button that comes, the same
-  // control in its new place, rather than to nothing; with or without the flight.
-  const focused = document.activeElement;
-  const hands = dock ? focused === fab : Boolean(focused?.closest(".recitation-dock"));
-  if (!fab || (!flies && !hands)) {
-    update();
-    return undefined;
-  }
-  let flight:
-    | { ghost: HTMLElement; start: DOMRect; radius: string; animation?: Animation }
-    | undefined;
-  if (flies && from) {
-    const start = from.getBoundingClientRect();
-    const radius = getComputedStyle(from).borderRadius;
-    // The play icon all the way, whichever button it leaves: the pause it may land on comes with the dock.
-    const ghost = document.createElement("div");
-    ghost.className = "listen-ghost";
-    ghost.setAttribute("aria-hidden", "true");
-    ghost.innerHTML = fab.innerHTML;
-    Object.assign(ghost.style, box(start), { borderRadius: radius });
-    document.body.append(ghost);
-    flight = { ghost, start, radius };
-  }
-  update();
-  // Where it lands: the dock's play button once it has mounted (its code may still be loading), or «استماع» once
-  // it is back. The ghost holds its place meanwhile.
-  const landing = () =>
-    dock
-      ? document.querySelector<HTMLElement>(".dock-play")
-      : fab.isConnected && !fab.hasAttribute("data-gone")
-        ? fab
-        : null;
-  let target: HTMLElement | undefined;
-  let stopped = false;
-  const stop = () => {
-    if (stopped) return;
-    stopped = true;
-    observer.disconnect();
-    clearTimeout(timer);
-    removeEventListener("resize", stop);
-    flight?.animation?.cancel();
-    flight?.ghost.remove();
-    if (target) reveal(target);
-  };
-  const look = () => {
-    // Either end gone from the page (the dock closed under the flight, or the toolbar with a mode that has none),
-    // or out of sight: the bars hid.
-    if (
-      !fab.isConnected ||
-      (target && !target.isConnected) ||
-      fab.parentElement?.closest("[inert]")
-    )
-      return stop();
-    if (target) return;
-    target = landing() ?? undefined;
-    if (!target) return;
-    clearTimeout(timer);
-    // Unless it went somewhere of its own meanwhile.
-    const now = document.activeElement;
-    if (hands && (!now || now === document.body || now === fab))
-      target.focus({ preventScroll: true });
-    if (!flight) return stop();
-    const end = dock ? settled(target) : restingFab(target);
-    target.style.opacity = "0";
-    flight.animation = flight.ghost.animate(
-      [
-        { ...box(flight.start), borderRadius: flight.radius },
-        { ...box(end), borderRadius: getComputedStyle(target).borderRadius },
-      ],
-      { duration: 420, easing: "cubic-bezier(0.34, 1.32, 0.64, 1)", fill: "forwards" },
-    );
-    flight.animation.onfinish = stop;
-  };
-  const observer = new MutationObserver(look);
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true,
-    attributeFilter: ["data-gone", "inert"],
-  });
-  // The window turned, or crossed into the rails: where the flight was going is not where its button is any more.
-  addEventListener("resize", stop);
-  // The dock's code took too long: the change has happened in place by then.
-  const timer = setTimeout(stop, 1500);
-  look();
-  return stop;
-}
-
-/** Shows [button] at once where the ghost leaves it, not faded in by its own transition. */
-function reveal(button: HTMLElement) {
-  button.style.transition = "none";
-  button.style.opacity = "";
-  void button.offsetWidth;
-  button.style.transition = "";
-}
-
-function box(rect: DOMRect) {
-  return {
-    left: `${rect.left}px`,
-    top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-  };
-}
-
-/** Where the dock's play button will be once its row has settled in (reader.css `.settles` moves it a little). */
-function settled(play: HTMLElement) {
-  const rect = play.getBoundingClientRect();
-  const row = play.closest(".reader-session");
-  const shift = row ? new DOMMatrix(getComputedStyle(row).transform).m42 : 0;
-  return new DOMRect(rect.left, rect.top - shift, rect.width, rect.height);
-}
-
-/** Where «استماع» will be once it has grown back: as tall as its row, at the row's left end. */
-function restingFab(fab: HTMLElement) {
-  const row = (fab.parentElement ?? fab).getBoundingClientRect();
-  return new DOMRect(row.left, row.top, row.height, row.height);
-}
-
-/**
  * The rails of a wide or a short window, in small groups by what they are for (native `ReaderRails.kt`). At the right,
  * on the index's side: «البحث» and «الإعدادات» on their own at the top, which leave the page; below, the mode with the
  * display (the [ModeButton] of a rail, and what follows it) and «الفهرس» filled. At the left: «ص ١» over a vertical
  * slider, page 1 at the top, its card beside the rail; below, what runs on the page, «التمرير التلقائي», «تتبّع
  * التلاوة» and «استماع» filled.
  */
-export function Rails({
+function Rails({
   visible,
   actions,
   mode,
@@ -1143,7 +965,7 @@ export function Rails({
  * The previous and next page as round buttons at the outer edges of the page, for a mouse: a touch screen swipes.
  * The previous page is at the right, where a mushaf turns back.
  */
-export function PageArrows({
+function PageArrows({
   previous,
   next,
   visible,
@@ -1186,14 +1008,45 @@ export function PageArrows({
 }
 
 /**
- * The controls of what runs over the page, the recitation, the automatic scroll or the voice follow: one floating row
- * that stays while the bars hide. In a compact window it floats above the toolbar while the bars show ([raised]) and
- * comes down to the foot once they hide; in a wide one it keeps to the foot, between the rails.
+ * The arrows with the rails, or with the top bar of a compact window, whose foot is [BottomToolbar]. The reader draws
+ * the page before this file and the library of its menus and tooltips have loaded (split.ts), and the row of what
+ * runs over it between the two, which stays as it is when they come.
  */
-export function SessionRow({ raised, children }: { raised: boolean; children: ReactNode }) {
+export function Bars({
+  rails,
+  visible,
+  previous,
+  next,
+  arrows,
+  actions,
+  mode,
+  ...slider
+}: SliderProps & {
+  /** The controls stand as rails ([useWindowShape]). */
+  rails: boolean;
+  visible: boolean;
+  /** The pages the arrows turn to, where they show. */
+  previous: number;
+  next: number;
+  arrows: boolean;
+  actions: ReaderActions;
+  mode: Omit<ComponentProps<typeof ModeButton>, "rail">;
+}) {
   return (
-    <div className="reader-foot session" data-raised={raised ? "" : undefined}>
-      <div className="reader-session settles">{children}</div>
-    </div>
+    <>
+      {arrows && (
+        <PageArrows previous={previous} next={next} visible={visible} goTo={slider.goTo} />
+      )}
+      {rails ? (
+        <Rails
+          {...slider}
+          visible={visible}
+          actions={actions}
+          mode={<ModeButton {...mode} rail />}
+        />
+      ) : (
+        <TopBar visible={visible} actions={actions} mode={<ModeButton {...mode} />} />
+      )}
+    </>
   );
 }

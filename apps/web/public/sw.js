@@ -7,8 +7,8 @@
 // versions: the shell in it carries its own version, so an older one still opens offline until the reader downloads
 // the new one over it.
 const readerCache = "aywabayan-reader-v1";
-// The offline page with its stylesheets and preloaded faces, taken again whenever this file changes. A few dozen
-// kilobytes, so every visitor can have it; the 150 MB of the mushaf stay behind the download.
+// The offline page with its stylesheets, taken again whenever this file changes. A few dozen kilobytes, so every
+// visitor can have it; the 150 MB of the mushaf stay behind the download.
 const pageCache = "aywabayan-offline-v1";
 const offlinePage = "/offline";
 
@@ -27,9 +27,10 @@ async function keepOfflinePage() {
   )
     return false;
   const html = await response.clone().text();
-  // Next.js writes the stylesheets and preloaded faces as <link href="/_next/static/…">, hashed and immutable.
+  // Next.js writes the stylesheets as <link href="/_next/static/…">, hashed and immutable. The faces are not among
+  // them, since nothing preloads one (src/lib/fonts.ts): offline, this page is written in the system's.
   const assets = new Set(
-    [...html.matchAll(/<link[^>]*\shref="(\/_next\/static\/[^"?#]+\.(?:css|woff2))"/g)].map(
+    [...html.matchAll(/<link[^>]*\shref="(\/_next\/static\/[^"?#]+\.css)"/g)].map(
       (match) => match[1],
     ),
   );

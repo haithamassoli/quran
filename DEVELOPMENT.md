@@ -140,7 +140,9 @@ The Next.js server needs Node.js 26 with `node:sqlite`. For production run `pnpm
 `pnpm --filter @aywabayan/web start`. Mount the pack read-only on the application server,
 outside the public web root. Point `QURAN_PACK_DIR` at its absolute path, either the directory containing
 `quran-data` or that directory itself. The default is the checkout's `build/quran-pack/quran-data`.
-Restart the process after switching packs. The server returns only reader resources through
+Restart the process after switching packs. A build that finds the pack also notes the first page of each surah in
+its pages, a hint that lets a surah's address ask for its page without waiting for the catalog; it is never relied on, so a build without the pack, or
+with another one, works the same. The server returns only reader resources through
 `/api/mushaf` and never serves the SQLite files. A deployment without the mount shows the missing-pack
 message, searchable surah index and surah metadata. Keep the pack out of PRs and out of build artifacts,
 except the Vercel build below, which bundles the two databases.
@@ -165,6 +167,8 @@ A Vercel function has no pack mount and a size limit, so the pack is split:
 
 - The two databases go into the function of `/api/mushaf`. The workflow downloads them from the release named
   by `PACK_RELEASE` and builds with `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
+  Such a build also writes the data of the 604 pages (`/api/mushaf/page/…`), which every visit waits for, so that
+  no page depends on the function having started.
 - The line images, ornaments and fonts are in the R2 bucket `aywabayan-pack`, one folder per pack release.
   `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites
   `/api/mushaf/{lines,ornaments,fonts}/…` to it, so pages, the stylesheet and the offline copy keep their

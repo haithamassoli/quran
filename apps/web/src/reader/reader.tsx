@@ -13,26 +13,18 @@ import {
 } from "react";
 import { formatNumber } from "@/lib/format";
 import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
-import {
-  BottomToolbar,
-  ModeButton,
-  PageArrows,
-  Rails,
-  type ReaderActions,
-  SessionRow,
-  TopBar,
-  useListenMorph,
-  useWindowShape,
-} from "./chrome";
+import type { ReaderActions } from "./chrome";
 import { readData } from "./data";
 import {
   loadAutoScrollBar,
   loadAyahSheet,
+  loadChrome,
   loadDisplaySheet,
   loadDownloadOffer,
   loadIndexDrawer,
   loadListening,
   loadMediaSession,
+  loadPager,
   loadPlayer,
   loadPractice,
   loadRecitationDock,
@@ -46,6 +38,7 @@ import {
   loadTextMushaf,
   loadTour,
 } from "./features";
+import { useListenMorph } from "./listen-morph";
 import { useFollowRecitation } from "./listening/follow";
 import type { Player } from "./listening/player";
 import {
@@ -61,17 +54,19 @@ import {
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
 import { Notices, notify } from "./notice";
-import { Pager } from "./pager";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
 import { Continuous, loadPage, Retry } from "./pages";
+import { within } from "./prepare";
 import { recall, remember, usePreferences } from "./settings";
+import { split, useSplit } from "./split";
 import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useTip } from "./tip";
 import { readingKey } from "./turns";
 import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
+import { useWindowShape } from "./window-shape";
 import "./reader.css";
 
 const DownloadOffer = dynamic(loadDownloadOffer);
@@ -94,6 +89,19 @@ const SharePage = dynamic(loadSharePage);
 const SettingsSheet = dynamic(loadSettingsSheet, { loading: () => null });
 const Tour = dynamic(loadTour, { loading: () => null });
 
+// The page does not wait for its controls, a quarter of the reader's own JavaScript with their menus and tooltips.
+// Asked for as soon as this file runs: on a later visit the browser has them, and they are here before the page. The
+// turning pages draw the page, for a reader who chose them, and go before the controls. While either is missing, a
+// slow connection or a lost one, the reader still shows the page, alone, and what runs over it.
+const chrome = split(loadChrome);
+const pager = split(loadPager);
+const turnsPages = () =>
+  recall("reader-vertical") === "0" && showsPages(savedMode(recall("reader-mode")));
+// How long a page that is ready waits for them at the most, not to be drawn alone first and again in their place.
+const PAGER_WAIT_MS = 2000;
+if (typeof window !== "undefined")
+  (turnsPages() ? pager.ask() : Promise.resolve()).then(chrome.ask, chrome.ask).catch(() => {});
+
 /**
  * Marks the history entries whose address the reader wrote itself ([reopenedSession]). A new object each time: Next.js
  * copies its router state into the one it is given, and skips its own bookkeeping for an object that already has it.
@@ -108,6 +116,8 @@ interface Start {
   reopen?: SessionMode;
 }
 async function start(surah?: number): Promise<Start | null> {
+  const turning = turnsPages() ? pager.ask() : undefined;
+  turning?.catch(() => {});
   const catalog = await readData<Catalog | null>("catalog");
   if (!catalog) return null;
   // The offline shell is the home page, even on a direct surah URL.
@@ -136,6 +146,7 @@ async function start(surah?: number): Promise<Start | null> {
   const reopen = reopenedSession(recall("reader-session"), linked);
   // A link ends the session it did not open: reading on from it and reloading must not bring memorization back.
   if (linked) remember("reader-session", "");
+  if (turning && !reopen) await within(turning, PAGER_WAIT_MS).catch(() => {});
   return { catalog, page, selected, reopen };
 }
 
@@ -169,7 +180,14 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   if (!initial)
     return (
       <div className="reader items-center justify-center">
-        {error ? <Retry retry={() => fail(false)} /> : <p role="status">{t("loading")}</p>}
+        {error ? (
+          <Retry retry={() => fail(false)} />
+        ) : (
+          // In the system's font: the interface font would load for this line alone, ahead of the page it announces.
+          <p role="status" className="font-[system-ui]">
+            {t("loading")}
+          </p>
+        )}
       </div>
     );
   return (
@@ -214,6 +232,20 @@ type Auto = { paused: boolean } | null;
 const noRecitation = () => undefined;
 const noSubscription = () => () => {};
 
+/**
+ * The controls of what runs over the page, the recitation, the automatic scroll or the voice follow: one floating row
+ * that stays while the bars hide. In a compact window it floats above the toolbar while the bars show ([raised]) and
+ * comes down to the foot once they hide; in a wide one it keeps to the foot, between the rails. It is not part of the
+ * bars' code: a recitation may start from the page before they have come, and must not play without its pause.
+ */
+function SessionRow({ raised, children }: { raised: boolean; children: ReactNode }) {
+  return (
+    <div className="reader-foot session" data-raised={raised ? "" : undefined}>
+      <div className="reader-session settles">{children}</div>
+    </div>
+  );
+}
+
 function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const t = useTranslations("Reader");
   const { catalog } = initial;
@@ -255,6 +287,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   }, []);
   const [docked, dock] = useState(false);
   const morph = useListenMorph();
+  const Controls = useSplit(chrome);
   // The listening screen the last visit left open needs the player first: until it is made, a loading line stands in
   // for the mushaf, which would otherwise flash between the two.
   const [reopening, setReopening] = useState(initial.reopen === "listening");
@@ -272,13 +305,17 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   // Beside the rails the modes are in «القراءة والعرض», a sheet with its own code: fetch it with the page, so that
   // a connection lost later does not take away the way to another mode, which the top bar's menu never needed.
   useEffect(() => {
-    if (shape.rails) void loadDisplaySheet();
+    if (shape.rails) loadDisplaySheet().catch(() => {});
   }, [shape.rails]);
   const paged = showsPages(mode);
   const vertical = prefs.vertical || auto !== null;
   const zoomable = shape.rails && paged && !vertical;
   const isZoomed = zoomed && zoomable;
-  const spread = shape.spread && paged && !vertical && !isZoomed;
+  const turns = paged && !vertical && !isZoomed;
+  const Pager = useSplit(pager, turns);
+  // One page on the stage by itself: enlarged, or until the turning pages have come. The reader turns it then.
+  const alone = isZoomed || (turns && !Pager);
+  const spread = shape.spread && turns && !alone;
   const step = spread ? 2 : 1;
   const firstPage = (n: number) => n - ((n - 1) % step);
   const first = firstPage(page.page);
@@ -345,7 +382,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   });
   const toggle = () => {
     select(undefined);
-    show((value) => !value);
+    // A tap before the bars have come asks for them: it must not hide them before they were ever seen.
+    show((value) => !Controls || !value);
   };
   // Whatever opens over the page pauses the automatic scroll; it never resumes on its own.
   const open = (next: Overlay) => {
@@ -564,6 +602,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     const closedSheet = sheetWasOpen.current && !overlay;
     sheetWasOpen.current = Boolean(overlay);
     if (
+      !Controls ||
       overlay ||
       closedSheet ||
       !paged ||
@@ -574,7 +613,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [overlay, paged, practicing, auto]);
+  }, [Controls, overlay, paged, practicing, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
@@ -715,18 +754,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     zoom: zoomable ? { zoomed: isZoomed, toggle: () => zoom(!isZoomed) } : undefined,
     running: docked || auto !== null || !!voice.bar,
   };
-  const modeButton = (rail: boolean) => (
-    <ModeButton
-      mode={mode}
-      rail={rail}
-      tafsirTitle={tafsir.title}
-      onChoose={choose}
-      onTajweedKey={() => open("tajweed-key")}
-      onPickTafsir={() => open("picker")}
-      onMenu={setModeMenu}
-      onSheet={() => open("display")}
-    />
-  );
   const speed = prefs.autoSpeed;
   const scrolling = auto
     ? {
@@ -777,7 +804,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       data-rails={shape.rails && mode !== "practice" ? "" : undefined}
       data-docked={docked && !auto && !voice.bar ? "" : undefined}
       data-voice={voice.bar ? "" : undefined}
-      // A session's row above the toolbar (chrome.tsx SessionRow): what must stay clear of the foot keeps more room.
+      // A session's row above the toolbar ([SessionRow]): what must stay clear of the foot keeps more room.
       data-stacked={stacked ? "" : undefined}
     >
       <h1 className="sr-only">
@@ -787,17 +814,29 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           They float over it all the same (reader.css). */}
       {mode !== "practice" && (
         <>
-          {!auto && (
-            <PageArrows previous={first - step} next={first + step} visible={visible} goTo={goTo} />
-          )}
-          {shape.rails ? (
-            <Rails {...slider} visible={visible} actions={actions} mode={modeButton(true)} />
-          ) : (
-            <TopBar visible={visible} actions={actions} mode={modeButton(false)} />
+          {Controls && (
+            <Controls.Bars
+              {...slider}
+              rails={shape.rails}
+              visible={visible}
+              previous={first - step}
+              next={first + step}
+              arrows={!auto}
+              actions={actions}
+              mode={{
+                mode,
+                tafsirTitle: tafsir.title,
+                onChoose: choose,
+                onTajweedKey: () => open("tajweed-key"),
+                onPickTafsir: () => open("picker"),
+                onMenu: setModeMenu,
+                onSheet: () => open("display"),
+              }}
+            />
           )}
           {session && <SessionRow raised={stacked}>{session}</SessionRow>}
-          {!shape.rails && (
-            <BottomToolbar
+          {Controls && !shape.rails && (
+            <Controls.BottomToolbar
               {...slider}
               visible={visible}
               actions={actions}
@@ -858,7 +897,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               return;
             if (dx < 0 && touch.current.x > innerWidth - 32 && visible) open("index");
             // The turning pages follow the finger themselves (pager.tsx); the vertical ones scroll.
-            else if (!paged || isZoomed) goTo(first + (dx > 0 ? step : -step));
+            else if (!paged || alone) goTo(first + (dx > 0 ? step : -step));
           }}
         >
           {mode === "tafsir" ? (
@@ -890,7 +929,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
             />
           ) : (
             <>
-              {isZoomed && (
+              {alone && (
                 <button
                   type="button"
                   tabIndex={-1}
@@ -901,7 +940,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
               )}
               {vertical ? (
                 <Continuous {...mushaf} onScrollTo={scrolledTo} jump={jumps} auto={scrolling} />
-              ) : isZoomed ? (
+              ) : alone || !Pager ? (
                 <Mushaf key={page.page} {...mushaf} />
               ) : (
                 <>

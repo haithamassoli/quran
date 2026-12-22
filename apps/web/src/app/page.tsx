@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
-import { SurahIndex } from "@/components/surah-index";
+import { SurahIndexLater } from "@/components/surah-index-later";
 import { formatNumber } from "@/lib/format";
 import { openGraph } from "@/lib/metadata";
 import { ayahCount, listSurahs, surahCount } from "@/lib/quran";
 import { absoluteUrl } from "@/lib/site";
-import { ReaderBoot } from "@/reader/boot";
 import { Reader } from "@/reader/reader";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -34,7 +33,6 @@ export default async function HomePage() {
           inLanguage: "ar",
         }}
       />
-      <ReaderBoot />
       <Reader>
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="pt-10 pb-8 sm:pt-14">
@@ -48,7 +46,7 @@ export default async function HomePage() {
               })}
             </p>
           </div>
-          <SurahIndex surahs={listSurahs()} />
+          <SurahIndexLater surahs={listSurahs()} />
         </div>
       </Reader>
     </>

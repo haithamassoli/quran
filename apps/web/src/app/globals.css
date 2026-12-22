@@ -26,6 +26,12 @@
     outline-offset: 2px;
   }
 
+  /* Text for screen readers alone is laid out all the same, and would have the interface font load for it ahead of
+     the mushaf, the skip link and the reader's title on every first visit. */
+  .sr-only:not(:focus) {
+    font-family: system-ui, sans-serif;
+  }
+
   ::selection {
     background-color: color-mix(in oklab, var(--primary) 22%, transparent);
   }

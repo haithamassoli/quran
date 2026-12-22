@@ -1,4 +1,4 @@
-import { buttonVariants } from "@aywabayan/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";

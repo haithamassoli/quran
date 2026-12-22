@@ -8,11 +8,11 @@ import { Amiri, IBM_Plex_Sans_Arabic } from "next/font/google";
  * IBM Plex Sans Arabic: the interface face; one design covers Arabic and Latin.
  */
 /*
- * Preloads compete with the reader's own first requests (boot.tsx), so only the interface face's Arabic files are
- * preloaded: the reader's bars and sheets are written in it. Amiri is not on the reader's first screen (the site
- * header that uses it is hidden there, and the mushaf has its own face), so it loads when a heading needs it. The
- * Latin files load the same way, for the rare Latin text. `subsets` only chooses what is preloaded: every subset's
- * @font-face rule is still in the stylesheet.
+ * Neither face is preloaded: a preload goes ahead of the page the reader is waiting for (boot.tsx), at the highest
+ * priority, and the interface face alone is 100 KB. Its files load as the first text written in them is laid out,
+ * which on a first visit is the reader's controls, after the page (what shows or hides before that keeps to the
+ * system's font: the loading line in reader.tsx, `.sr-only` in globals.css). Amiri waits for a heading that needs
+ * it; the mushaf has its own face.
  */
 const naskh = Amiri({
   variable: "--font-naskh-face",
@@ -24,9 +24,10 @@ const naskh = Amiri({
 
 const ui = IBM_Plex_Sans_Arabic({
   variable: "--font-ui",
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
   weight: ["400", "500", "600"],
   display: "swap",
+  preload: false,
 });
 
 /** The class names that define the two faces' CSS variables, for `<html>`. */
