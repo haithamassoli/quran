@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        The vibration of «وضع المعلّم» (reader/TeacherAlert.android.kt). Declared here as well as in the app because
+        Android Lint checks this module by itself and does not see the manifest of the app it is merged into.
+    -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+
+</manifest>
