@@ -12,11 +12,14 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
  * Nothing that is touched lies on a fold. An open folding phone or a tablet on its side holds the page in its right
  * half, the side the mushaf is bound on, and a panel of large controls in its left half; bent like a laptop, the page
  * is above the fold and the controls below it. A phone on its side does the same as the tablet with a smaller panel
- * ([Panes.compact]): the rows above and below the page would leave it a sixth of the height. A phone held upright and
- * a cover screen keep the rows above and below the page.
+ * ([Panes.compact]): the bar below the page and its controls would leave it too little of the height. A phone held
+ * upright and a cover screen have the bar under the page.
  */
 internal sealed interface PracticeLayout {
-    /** The top row above the page and the step row, the toolbar and «سمّع» below it. */
+    /**
+     * The page as wide as the window over one slim bar, which stays; the other controls float over the page and hide
+     * ([PracticeOverPage]).
+     */
     data object Rows : PracticeLayout
 
     /**
@@ -62,6 +65,13 @@ internal fun practiceLayout(shape: WindowShape): PracticeLayout {
         else -> PracticeLayout.Rows
     }
 }
+
+/**
+ * Whether a tap off the text shows and hides the controls: where they float over the page, and only while no take
+ * listens, which leaves nothing on screen but its own bar.
+ */
+internal fun Memorization.hidesControls(shape: WindowShape): Boolean =
+    practiceLayout(shape) == PracticeLayout.Rows && !recitation.active
 
 /** The panel's span: from its margin at the left edge, inside [leftInset], to [PracticeLayout.Panes.panelEnd]. */
 internal fun PracticeLayout.Panes.panel(leftInset: Dp): ClosedRange<Dp> {

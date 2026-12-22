@@ -31,6 +31,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun BoxScope.ReaderControls(
     barsVisible: Boolean,
+    toggleBars: () -> Unit,
+    hideBars: () -> Unit,
     mode: ReaderMode,
     practice: Memorization?,
     position: ReaderPosition,
@@ -78,6 +80,7 @@ internal fun BoxScope.ReaderControls(
             practice,
             exits,
             swapped,
+            PracticeControls(barsVisible, toggleBars, hideBars),
             paused = obscured || position.moving,
             volumeButtons,
             navigateToPage,

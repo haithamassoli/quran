@@ -753,6 +753,106 @@ body:has(.reader) > footer {
 .practice-stage .word {
   touch-action: none;
 }
+/* A take's bar: five bars that move while the microphone listens, and stand still while it is prepared. */
+.take-tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1875rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--destructive) 16%, transparent);
+  color: var(--destructive);
+}
+.take-tile i {
+  width: 0.1875rem;
+  height: 1.25rem;
+  border-radius: 999px;
+  background: currentColor;
+  scale: 1 0.35;
+}
+.take-tile[data-listening] i {
+  animation: take-bar 1s ease-in-out infinite alternate;
+}
+.take-tile i:nth-child(2),
+.take-tile i:nth-child(4) {
+  animation-delay: -0.35s;
+}
+.take-tile i:nth-child(3) {
+  animation-delay: -0.7s;
+}
+@keyframes take-bar {
+  to {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .take-tile[data-listening] i {
+    animation: none;
+  }
+}
+/* The slim bar under a memorization page, and the row of its other controls, which floats over the page above it. */
+.practice-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  /* Fixed, a take's bar included: the page above takes the room that is left, and must not move. */
+  height: 3.5rem;
+  padding-inline: 0.375rem;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  box-shadow:
+    0 3px 14px #0000001f,
+    0 1px 3px #00000014;
+}
+/*
+ * On the narrowest phones the words of the steps matter most: «الصفحة التالية» must not be cut. «سمّع» keeps its icon
+ * alone there, as in the apps at large text sizes, and its name for a screen reader.
+ */
+@media (width < 22.5rem) {
+  .practice-bar .pill {
+    padding-inline: 0.5rem;
+    white-space: nowrap;
+  }
+  .practice-bar .pill svg,
+  .take-tile ~ .primary-btn svg {
+    display: none;
+  }
+  .take-tile ~ [role="status"] {
+    font-size: 0.875rem;
+  }
+  .practice-bar .primary-btn:has(.recite-label) {
+    padding-inline: 0.75rem;
+  }
+  .recite-label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (width < 18rem) {
+  .practice-bar .pill {
+    padding-inline: 0.25rem;
+    font-size: 0.8125rem;
+  }
+}
+.practice-row {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 0.375rem);
+  transition:
+    translate 0.35s var(--spatial),
+    opacity 0.2s;
+}
+.practice-row[inert] {
+  translate: 0 50%;
+  opacity: 0;
+}
 /* A page turned to. It starts half there, so the paper does not seem to blink. */
 .reader-stage > .mushaf,
 .practice-stage:not([data-entering]) > .mushaf {
@@ -865,7 +965,8 @@ body:has(.reader) > footer {
 .icon-btn.plain {
   color: var(--foreground);
 }
-.icon-btn.tonal {
+.icon-btn.tonal,
+.pill.tonal {
   background: var(--primary-container);
   color: var(--on-primary-container);
 }

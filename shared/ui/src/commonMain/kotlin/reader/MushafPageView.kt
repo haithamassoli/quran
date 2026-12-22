@@ -266,7 +266,8 @@ private fun rememberPagePlace(geometry: PageGeometry): PagePlace {
 }
 
 /**
- * What a tap and a long press on the page do outside the memorization.
+ * What a tap and a long press on the page do outside the memorization, where only a tap off the text is
+ * [onTap].
  *
  * @param onTapMarker read on each tap: where it gives a callback, a tap on an ayah number opens its actions
  *   ([markerTapAt]) and any other tap still toggles the bars. Resolved on the tap itself: [detectTapGestures]
@@ -311,11 +312,15 @@ private suspend fun PointerInputScope.pageGestures(
             onLongPress = { hit(it)?.let(gestures.onLongPress) },
         )
     } else if (page?.page?.number == practice.page) {
+        // Off the text (the names above the page, its number, a surah's title) a tap shows or hides the controls, as
+        // in reading. A gap inside an ayah is a missed hint, and hidden words must not turn a miss into a surprise.
+        fun offTheText(position: Offset) =
+            page.page.hitTest(geometry, position.x - geometry.imageLeft, position.y - geometry.imageTop) == null
         // A peek starts on release. Waiting for detectTapGestures to rule out a double tap would
         // delay every hint, and two quick taps on different words must never create a mark.
         val taps = PracticeTaps(practice, scope, viewConfiguration.doubleTapTimeoutMillis)
         detectTapGestures(
-            onTap = { taps.tap(hit(it)) },
+            onTap = { if (offTheText(it)) gestures.onTap() else taps.tap(hit(it)) },
             onLongPress = {
                 when (val target = hit(it)) {
                     is PageHit.Ayah -> practice.compare(target.ayah)

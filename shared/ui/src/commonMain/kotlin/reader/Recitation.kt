@@ -73,6 +73,9 @@ internal class Recitation(
     var latest by mutableStateOf<String?>(null)
         private set
 
+    /** The live note whose seconds are over. Kept here, since turning the phone rebuilds what shows the note. */
+    var expiredNote by mutableStateOf<Pair<String, Warning>?>(null)
+
     private var reciter: Reciter? = null
     private var take = 0
     private var selected by mutableStateOf<Passage?>(null)
@@ -142,6 +145,7 @@ internal class Recitation(
         reciter = null
         current = null
         latest = null
+        expiredNote = null
         selected = null
         metrics = TakeMetrics()
         report = null

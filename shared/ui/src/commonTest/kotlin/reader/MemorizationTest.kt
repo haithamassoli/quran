@@ -268,6 +268,24 @@ class MemorizationTest {
     }
 
     @Test
+    fun theControlsOverThePageLeaveOnEachRecallButStayForTheEye() =
+        runTest {
+            val practice = session()
+            var before = practice.recalls
+
+            fun leaves(action: () -> Unit): Boolean {
+                action()
+                return (practice.recalls != before).also { before = practice.recalls }
+            }
+            assertTrue(leaves { practice.step(forward = true) })
+            assertTrue(leaves { practice.step(forward = false) })
+            assertTrue(leaves { practice.toggle(first.ayah) })
+            assertTrue(leaves { practice.peek(next, this) })
+            assertTrue(leaves { practice.stepWholePage(forward = true) })
+            assertFalse(leaves { practice.toggleWholePage() })
+        }
+
+    @Test
     fun showingAnAyahFromTheWordCardNeverHidesIt() {
         val practice = session()
         practice.showAyah(first.ayah)

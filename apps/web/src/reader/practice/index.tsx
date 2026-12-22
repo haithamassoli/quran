@@ -1,6 +1,7 @@
 import {
   ChevronLeft,
   ChevronRight,
+  Ellipsis,
   Eye,
   EyeOff,
   LayoutGrid,
@@ -31,22 +32,28 @@ interface Props {
   onExit: () => void;
   onIndex: () => void;
   onSettings: () => void;
+  /** Whether the controls over the page show; they are the reader's bars in this mode, so a turned page keeps them. */
+  controls: boolean;
+  onControls: (show: boolean) => void;
   /** The reader was just looking at this page: its words take their leave instead of being gone. */
   entering: boolean;
 }
 
 /**
  * ＋ shows the next ayah or word and − hides the last one; held, they show or hide the whole page. ＋ is a tinted pill
- * that names its step, − a small round button beside it: 40 px drawn in a 44 px target.
+ * that names its step and takes the room the bar has left, − a round button beside it. With [turn] ＋ goes to the next
+ * page instead; it stays the same button, or the keyboard would lose its place when it changes.
  */
 function StepButton({
   show,
   byWord,
   change,
+  turn,
 }: {
   show: boolean;
   byWord: boolean;
   change: (show: boolean, all: boolean) => void;
+  turn?: () => void;
 }) {
   const t = useTranslations("Practice");
   const timer = useRef<number>(0);
@@ -56,11 +63,17 @@ function StepButton({
   return (
     <button
       type="button"
-      className="group grid h-11 min-w-11 shrink-0 touch-manipulation place-items-center rounded-full select-none"
-      aria-label={t(show ? (byWord ? "showWord" : "show") : byWord ? "hideWord" : "hide")}
+      className={
+        show
+          ? "pill tonal min-w-0 flex-1 touch-manipulation select-none"
+          : "icon-btn touch-manipulation bg-secondary select-none"
+      }
+      aria-label={t(
+        turn ? "next" : show ? (byWord ? "showWord" : "show") : byWord ? "hideWord" : "hide",
+      )}
       onPointerDown={(e) => {
-        if (!e.isPrimary || e.button !== 0) return;
         held.current = false;
+        if (turn || !e.isPrimary || e.button !== 0) return;
         timer.current = window.setTimeout(() => {
           held.current = true;
           change(show, true);
@@ -71,26 +84,63 @@ function StepButton({
       onPointerUp={stop}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => {
-        if (!held.current || !e.detail) change(show, false);
+        if (turn) turn();
+        else if (!held.current || !e.detail) change(show, false);
         held.current = false;
       }}
     >
-      {show ? (
-        <span className="flex h-10 items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 font-medium text-on-primary-container transition-transform group-active:scale-96">
-          <Plus size={20} aria-hidden />
-          {t(byWord ? "nextWord" : "nextAyah")}
-        </span>
+      {turn ? (
+        <>
+          <span className="truncate">{t("next")}</span>
+          <ChevronRight className="rtl:rotate-180" aria-hidden />
+        </>
+      ) : show ? (
+        <>
+          <Plus aria-hidden />
+          <span className="truncate">{t(byWord ? "nextWord" : "nextAyah")}</span>
+        </>
       ) : (
-        <span className="grid size-10 place-items-center rounded-full bg-secondary text-primary transition-transform group-active:scale-96">
-          <Minus size={20} aria-hidden />
-        </span>
+        <Minus aria-hidden />
       )}
     </button>
   );
 }
 
-/** The reader keys this component by page. Only saved progress and preferences survive a page turn. */
-export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, entering }: Props) {
+/**
+ * ＋ once the whole page shows and it has nothing left to show: the way to the next page. It comes a moment late, or
+ * quick taps through the last words would turn the page.
+ */
+function useTurns(whole: boolean) {
+  const [turns, setTurns] = useState(false);
+  useEffect(() => {
+    if (!whole) return;
+    const timer = setTimeout(() => setTurns(true), 600);
+    return () => {
+      clearTimeout(timer);
+      setTurns(false);
+    };
+  }, [whole]);
+  return turns;
+}
+
+/**
+ * As on the phones (native `reader/PracticeOverPage.kt`), the page is as large as in reading. What recalling needs
+ * stays in one slim bar under it: «سمّع», ＋, − and «⋯». The rest floats over the page and leaves it its size: ✕, the
+ * eye and the index at the top, «أدوات الحفظ» and the page arrows over the bar. «⋯» or a tap off the text brings it;
+ * going on with the page sends it away. A take leaves nothing but its own bar.
+ *
+ * The reader keys this component by page. Only saved progress and preferences survive a page turn. */
+export function Practice({
+  page,
+  catalog,
+  goTo,
+  onExit,
+  onIndex,
+  onSettings,
+  controls,
+  onControls,
+  entering,
+}: Props) {
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
   const reader = useTranslations("Reader");
@@ -123,6 +173,7 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
   }, []);
 
   function peek(key: number) {
+    onControls(false);
     if (!shown.has(key) && !peeks.has(key)) {
       if (reciting && !hints.current(key)) return;
       track("peek", key);
@@ -138,17 +189,25 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
     );
   }
   function change(show: boolean, all = false) {
+    onControls(false);
     setPeeks(new Set());
     setShown((prior) =>
       all ? new Set(show ? words.map((w) => w.key) : []) : step(words, prior, show, byWord),
     );
+  }
+  /** The eye is one of the controls over the page: they stay for its second tap. */
+  function toggleWhole() {
+    setPeeks(new Set());
+    setShown(new Set(whole ? [] : words.map((w) => w.key)));
   }
   const gestures = useGestures({
     peek,
     choose: setChoice,
     compare: setComparison,
     toggleMark: (key) => mark(key, page.page, marks[key] ? undefined : color),
+    away: () => onControls(!controls),
     toggleAyah: (ayah) => {
+      onControls(false);
       const keys = ayahWords(words, ayah);
       if (keys.some((key) => !shown.has(key))) track("repeat", ayah * 1000);
       setShown((prior) =>
@@ -160,60 +219,48 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
       );
       setPeeks((prior) => visibility(prior, keys, false));
     },
-    reveal: (keys) => setShown((prior) => visibility(prior, keys, true)),
+    reveal: (keys) => {
+      onControls(false);
+      setShown((prior) => visibility(prior, keys, true));
+    },
   });
 
   // The words are drawn from the line images, which a page drawn with its font has not decoded yet.
   const images = useLineImages(page);
   // The eye hides a page that shows every word and shows any other whole, as the hold of ＋ and − does.
   const whole = words.length > 0 && words.every((w) => shown.has(w.key));
-  const surah = catalog.surahs[(page.surahs[0] ?? 0) - 1]?.name;
-  const number = formatNumber(page.page);
+  const last = page.page >= 604;
+  const turns = useTurns(whole && !last);
+  const floating = controls && !reciting;
   return (
     <>
       {/* The mode's only top bar: the reader hides its own in practice (reader.tsx), and its heading stays for
-          screen readers alone. */}
-      <div className="flex shrink-0 justify-center px-1 pt-[env(safe-area-inset-top)]">
-        <div className="flex h-12 w-full max-w-lg items-center gap-1">
-          {/* Leaving the page, by ✕ or the index, would drop a take without asking: as in the apps, both wait for
-              its end. */}
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t("exit")}
-            disabled={reciting}
-            onClick={onExit}
-          >
+          screen readers alone. The page prints its surah and its number itself. */}
+      <div className="reader-top justify-center" inert={!floating}>
+        <div className="flex w-full max-w-lg items-center gap-1">
+          <button type="button" className="icon-btn" aria-label={t("exit")} onClick={onExit}>
             <X aria-hidden />
           </button>
-          <p className="min-w-0 flex-1 truncate text-center font-medium text-primary">
-            {surah ? t("place", { surah, page: number }) : reader("page", { page: number })}
-          </p>
+          <p className="min-w-0 flex-1 truncate text-center font-medium">{reader("practice")}</p>
           <button
             type="button"
             className={whole ? "icon-btn tonal" : "icon-btn"}
             aria-label={t("showPage")}
             aria-pressed={whole}
-            disabled={!words.length || reciting}
-            onClick={() => change(!whole, true)}
+            disabled={!words.length}
+            onClick={toggleWhole}
           >
             {/* As in the apps: one name, pressed while the whole page shows, and the icon says the state (an open eye
                 while every word shows), not the action. */}
             {whole ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
           </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={t("index")}
-            disabled={reciting}
-            onClick={onIndex}
-          >
+          <button type="button" className="icon-btn" aria-label={t("index")} onClick={onIndex}>
             <IndexIcon aria-hidden />
           </button>
         </div>
       </div>
       <div
-        className="practice-stage grid min-h-0 flex-1 touch-none place-items-center select-none"
+        className="practice-stage grid min-h-0 flex-1 touch-none place-items-center pt-[env(safe-area-inset-top)] select-none"
         data-entering={leaveWords ? "" : undefined}
         {...(reciting
           ? {
@@ -256,16 +303,38 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
           />
         ) : null}
       </div>
-      {!reciting && (
-        <div className="settles flex shrink-0 items-center justify-center gap-2 pt-1">
-          <StepButton show byWord={byWord} change={change} />
-          <StepButton show={false} byWord={byWord} change={change} />
-        </div>
-      )}
       <div className="flex shrink-0 justify-center px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex min-h-15 w-full max-w-lg items-center gap-1 rounded-[1.875rem] bg-(--bars) px-2">
-          {reciting ? (
-            <div className="w-full ps-2">
+        <div className="relative w-full max-w-lg">
+          <div className="practice-row practice-bar" inert={!floating}>
+            <button type="button" className="pill tonal" onClick={() => setTools("tools")}>
+              <LayoutGrid aria-hidden />
+              {training("tools")}
+            </button>
+            <button
+              type="button"
+              className="icon-btn ms-auto"
+              aria-label={t("previous")}
+              disabled={page.page <= 1}
+              onClick={() => goTo(page.page - 1)}
+            >
+              <ChevronLeft className="rtl:rotate-180" aria-hidden />
+            </button>
+            {/* The row covers the number the page prints. */}
+            <span className="text-sm font-medium">
+              {reader("page", { page: formatNumber(page.page) })}
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t("next")}
+              disabled={last}
+              onClick={() => goTo(page.page + 1)}
+            >
+              <ChevronRight className="rtl:rotate-180" aria-hidden />
+            </button>
+          </div>
+          <div className="practice-bar">
+            {reciting ? (
               <Recitation
                 catalog={catalog}
                 words={words}
@@ -281,51 +350,40 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
                 onTint={setCurrent}
                 onWarnings={setWarnings}
               />
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="primary-btn"
-                disabled={!words.length}
-                onClick={() => {
-                  setPeeks(new Set());
-                  setReciting(true);
-                }}
-              >
-                <Mic aria-hidden />
-                {t("reciteShort")}
-              </button>
-              <div className="flex-1" />
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t("previous")}
-                disabled={page.page <= 1}
-                onClick={() => goTo(page.page - 1)}
-              >
-                <ChevronLeft className="rtl:rotate-180" aria-hidden />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={t("next")}
-                disabled={page.page >= 604}
-                onClick={() => goTo(page.page + 1)}
-              >
-                <ChevronRight className="rtl:rotate-180" aria-hidden />
-              </button>
-              <span aria-hidden className="mx-1 h-6 w-px bg-border" />
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={training("tools")}
-                onClick={() => setTools("tools")}
-              >
-                <LayoutGrid aria-hidden />
-              </button>
-            </>
-          )}
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="primary-btn"
+                  disabled={!words.length}
+                  onClick={() => {
+                    setPeeks(new Set());
+                    onControls(false);
+                    setReciting(true);
+                  }}
+                >
+                  <Mic aria-hidden />
+                  <span className="recite-label">{t("reciteShort")}</span>
+                </button>
+                <StepButton
+                  show
+                  byWord={byWord}
+                  change={change}
+                  turn={turns ? () => goTo(page.page + 1) : undefined}
+                />
+                <StepButton show={false} byWord={byWord} change={change} />
+                <button
+                  type="button"
+                  className={controls ? "icon-btn tonal" : "icon-btn plain"}
+                  aria-label={t("more")}
+                  aria-expanded={controls}
+                  onClick={() => onControls(!controls)}
+                >
+                  <Ellipsis aria-hidden />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
       {choice && (

@@ -46,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility
 import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
+import com.haithamassoli.aywabayan.ui.resources.practice_enter
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
@@ -98,17 +99,22 @@ internal class PracticeExits(
     val exit: () -> Unit,
 )
 
+/** The controls that float over the page: whether they show, and how to change it. The reader's bars in this mode. */
+internal class PracticeControls(
+    val shown: Boolean,
+    val toggle: () -> Unit,
+    val hide: () -> Unit,
+)
+
 /**
- * The room the memorization controls take around the page, which shrinks to stay clear of them. Computed, not
- * measured: the page would otherwise be laid out again whenever the recitation card grew for a moment to warn.
- * During a take the bottom keeps room for the card with its warning, so the page changes size only when the take
- * starts and ends; the top grows with the text size, as its title does.
+ * The room around the page for the memorization controls that stay. Computed, not measured: the page would otherwise
+ * be laid out again whenever a control grew for a moment.
  *
  * On two panes the page keeps to the right one, between the fold and the step rail; in the tabletop pose to the
  * upper half, above the fold ([practiceLayout]).
  */
 @Composable
-internal fun practicePadding(practice: Memorization): PaddingValues {
+internal fun practicePadding(): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
@@ -129,27 +135,21 @@ internal fun practicePadding(practice: Memorization): PaddingValues {
         }
 
         PracticeLayout.Rows -> {
-            rowsPadding(practice, top, bottom)
+            rowsPadding(top, bottom)
         }
     }
 }
 
-/** Above the page the top row, below it the step row and the bar, or the card of a take. */
+/**
+ * Below the page the slim bar, or the bar of a take, which is as high: the page keeps its size and its place when a
+ * take starts and ends. The controls that come and go float over it ([PracticeOverPage]). Above it the status bar's
+ * height, though the bar is hidden: under a notch or between rounded corners the names above the page would be cut.
+ */
 @Composable
 private fun rowsPadding(
-    practice: Memorization,
     top: Dp,
     bottom: Dp,
-): PaddingValues {
-    val controls = StepRowHeight + PracticeRowGap + DockHeight
-    val reciting = practice.recitation.active
-    return PaddingValues(
-        top = top + practiceTopHeight(),
-        bottom =
-            bottom + (if (reciting) maxOf(controls, recitationCardHeight()) else controls) +
-                FloatingBarMargin + PracticeRowGap,
-    )
-}
+): PaddingValues = PaddingValues(top = top, bottom = bottom + practiceBarHeight() + FloatingBarMargin + PracticeRowGap)
 
 /** The top row's height: 56dp, or its title and padding when the text size makes them taller. */
 @Composable
@@ -163,9 +163,8 @@ private fun practiceTopHeight(): Dp {
 }
 
 /**
- * The slim row over the page while memorizing, in place of the reader's top bar: ✕ on the right leaves the mode, the
- * surah and page in the middle, then the eye that shows or covers the whole page and the index on the left. How
- * much of the page shows needs no caption: the page shows it.
+ * The row at the top of the memorization's controls: ✕ on the right leaves the mode, the mode's name beside it, then
+ * the eye that shows or covers the whole page and the index on the left. The page prints its own surah and number.
  */
 @Composable
 internal fun PracticeTopRow(
@@ -187,7 +186,7 @@ internal fun PracticeTopRow(
         // the mode, opening the index or covering the page here would throw the take away without a word.
         val free = !practice.recitation.active
         TopIcon(Res.drawable.ic_study_close, stringResource(Res.string.practice_exit), free, exits.exit)
-        PageTitle(practice, Modifier.weight(1f))
+        ModeHeading(practice, Modifier.weight(1f))
         WholePageToggle(practice, free)
         TopIcon(Res.drawable.ic_index, stringResource(Res.string.practice_index), free, exits.openIndex)
     }
@@ -247,9 +246,12 @@ private fun WholePageToggle(
     }
 }
 
-/** «الكهف · الصفحة ٣٠٠», on one line. */
+/**
+ * «وضع الحفظ», on one line. A screen reader hears the surah and the page after it: it cannot read them off the page,
+ * which is drawn.
+ */
 @Composable
-private fun PageTitle(
+private fun ModeHeading(
     practice: Memorization,
     modifier: Modifier = Modifier,
 ) {
@@ -260,13 +262,19 @@ private fun PageTitle(
             ?.ayah
             ?.surahInfo
             ?.nameArabic
-    Text(
+    val name = stringResource(Res.string.practice_enter)
+    val place =
         if (surah == null) {
             stringResource(Res.string.practice_page, page)
         } else {
             stringResource(Res.string.practice_title, surah, page)
+        }
+    Text(
+        name,
+        modifier.semantics {
+            heading()
+            contentDescription = "$name، $place"
         },
-        modifier.semantics { heading() },
         color = AyWaBayanThemeTokens.colors.text,
         style = MaterialTheme.typography.titleSmallEmphasized,
         textAlign = TextAlign.Center,
@@ -276,8 +284,8 @@ private fun PageTitle(
 }
 
 /**
- * The controls under the page, always shown: they are the tool, not chrome around the page. Two short rows: showing
- * and hiding, then one bar with «سمّع», the page arrows and the tools ([PracticeDock]).
+ * The controls below the fold in the tabletop pose, where they take nothing from the page and all stay: showing
+ * and hiding, then a bar with «سمّع», the page arrows and the tools ([PracticeDock]).
  * While the microphone listens, a card with the take's status takes their place. What they open and what runs
  * behind them belong to [PracticeChrome], which keeps them while the window changes shape.
  */

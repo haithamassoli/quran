@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateSetOf
@@ -37,6 +38,13 @@ internal class Memorization(
     var comparison by mutableStateOf<ComparisonRequest?>(null)
     val covered get() = comparison != null || choosingColor != null
     private val peeks = mutableStateMapOf<WordRef, Hint>()
+
+    /**
+     * Grows each time the reader goes on with the exercise: a hint, a stroke, an ayah's number, ＋ or −. The controls
+     * that float over the page give way to it then ([PracticeOverPage]). The eye does not count: it is one of them.
+     */
+    var recalls by mutableIntStateOf(0)
+        private set
 
     /** The marks of this page's words; every change is saved with the other preferences. */
     val marks =
@@ -80,6 +88,7 @@ internal class Memorization(
         private val requested = mutableSetOf<WordRef>()
 
         fun show(word: WordRef) {
+            recalls++
             if (!visible(word)) {
                 requested.add(word)
                 recitation.metrics.hint(word)
@@ -109,6 +118,7 @@ internal class Memorization(
     }
 
     fun toggle(ayah: AyahKey) {
+        recalls++
         val group = words.filter { it.ayah == ayah }
         if (group.all { it in revealed }) {
             revealed.removeAll(group)
@@ -122,11 +132,18 @@ internal class Memorization(
 
     /** The show (`forward`) and hide buttons: the next hidden ayah or word, or the last revealed one. */
     fun step(forward: Boolean) {
+        recalls++
         val target = if (forward) words.firstOrNull { it !in revealed } else words.lastOrNull { it in revealed }
         target ?: return
         val group = if (options.byWord) listOf(target) else words.filter { it.ayah == target.ayah }
         if (forward) revealed.addAll(group) else revealed.removeAll(group.toSet())
         group.forEach(peeks::remove)
+    }
+
+    /** ＋ or − held: the whole page. */
+    fun stepWholePage(forward: Boolean) {
+        recalls++
+        setPageVisible(forward)
     }
 
     /** The page's ayahs whose words on this page the reader has revealed entirely. */
@@ -136,14 +153,14 @@ internal class Memorization(
     /** Every word of the page revealed, not peeked: what the eye of the top row hides again ([toggleWholePage]). */
     val wholePageShown: Boolean
         get() = words.isNotEmpty() && revealed.containsAll(words)
+}
 
-    /**
-     * The eye of the top row: covers the whole page when all of it shows, and otherwise shows all of it, so one tap
-     * always checks the page and the next one starts the recall over.
-     */
-    fun toggleWholePage() {
-        setPageVisible(!wholePageShown)
-    }
+/**
+ * The eye of the top row: covers the whole page when all of it shows, and otherwise shows all of it, so one tap
+ * always checks the page and the next one starts the recall over.
+ */
+internal fun Memorization.toggleWholePage() {
+    setPageVisible(!wholePageShown)
 }
 
 /**

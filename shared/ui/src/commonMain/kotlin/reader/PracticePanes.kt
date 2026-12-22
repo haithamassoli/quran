@@ -59,7 +59,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The memorization's controls for the shape of the window ([practiceLayout]), in place of the reader's bars:
  *
- * - [PracticeLayout.Rows]: the top row above the page and [PracticeBar] below it, as on a phone.
+ * - [PracticeLayout.Rows]: one slim bar under a page as wide as the window, as on a phone, and the other controls
+ *   over the page when they are asked for ([PracticeOverPage]).
  * - [PracticeLayout.Panes]: the page in the right half, and in the left half a panel that holds what the rows and
  *   the tools sheet hold on a phone, laid out at once and large: the top row, today's plan («ورد اليوم») and the
  *   training cards («تدرّب»), then the step choice and the bar with «سمّع» at its foot. ＋ and − stand in a rail at
@@ -77,6 +78,7 @@ internal fun BoxScope.PracticeChrome(
     practice: Memorization,
     exits: PracticeExits,
     swapped: Boolean,
+    controls: PracticeControls,
     paused: Boolean,
     volumeButtons: Boolean,
     navigate: (Int) -> Unit,
@@ -105,8 +107,7 @@ internal fun BoxScope.PracticeChrome(
     val openTools = { sheets.tool = PracticeTool.MENU }
     when (layout) {
         PracticeLayout.Rows -> {
-            PracticeTopRow(practice, exits, Modifier.align(Alignment.TopCenter).then(enter))
-            PracticeBar(practice, engine, openTools, navigate, Modifier.align(Alignment.BottomCenter).then(rise))
+            PracticeOverPage(practice, exits, engine, controls, openTools, navigate, rise)
         }
 
         is PracticeLayout.Panes -> {

@@ -29,6 +29,7 @@ import org.koin.core.module.dsl.viewModel
  * @param followed the word the reader is reciting ([VoiceFollow]): on the mushaf page, and in the text mushaf.
  * @param moving the automatic scroll or the voice moves the page: the text mushaf's pinch tip waits, as the study tip
  *   does, rather than cover the lines being read.
+ * @param onTap a tap on the mushaf page that is not for a word or a number: it shows or hides the bars.
  */
 @Composable
 internal fun PagesInMode(
@@ -39,6 +40,7 @@ internal fun PagesInMode(
     recited: PageSelection?,
     followed: WordRef?,
     moving: Boolean,
+    onTap: () -> Unit,
     onOpenTafsirPicker: () -> Unit,
     // The reader's own: both are kept by the screen's entry.
     viewModel: ReaderViewModel = koinViewModel(),
@@ -80,8 +82,7 @@ internal fun PagesInMode(
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
             selection = selection,
-            // The tafsir mode and the text mushaf keep their bars: a tap on the page has nothing to show or hide.
-            onTap = { if (!textPages) viewModel.toggleBars() },
+            onTap = onTap,
             onLongPress = onLongPress,
             logger = logger,
             modifier = modifier,

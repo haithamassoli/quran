@@ -9,6 +9,8 @@ interface Handlers {
   compare: (ayah: number) => void;
   toggleAyah: (ayah: number) => void;
   reveal: (keys: number[]) => void;
+  /** A tap off the text: the names above the page, its number, a surah's title or the room around the page. */
+  away: () => void;
 }
 
 interface Stroke {
@@ -17,9 +19,30 @@ interface Stroke {
   boxes?: { rect: DOMRect; key: number }[];
   hit?: HTMLElement;
   held?: boolean;
+  away: boolean;
 }
 
-export function useGestures({ peek, toggleMark, choose, compare, toggleAyah, reveal }: Handlers) {
+/**
+ * Whether a tap missed the text altogether. One between two words, or on a number the exercise hides, is a missed
+ * hint: hidden words must not turn a miss into a surprise.
+ */
+function offTheText(target: EventTarget, x: number) {
+  const row = target instanceof Element ? target.closest(".mushaf-row") : null;
+  const boxes = Array.from(row?.querySelectorAll("[data-word],[data-ayah]") ?? [], (el) =>
+    el.getBoundingClientRect(),
+  );
+  return !boxes.length || boxes.every((b) => x < b.left) || boxes.every((b) => x > b.right);
+}
+
+export function useGestures({
+  peek,
+  toggleMark,
+  choose,
+  compare,
+  toggleAyah,
+  reveal,
+  away,
+}: Handlers) {
   const stroke = useRef<Stroke | undefined>(undefined);
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const heldAyah = useRef<number | undefined>(undefined);
@@ -52,7 +75,12 @@ export function useGestures({ peek, toggleMark, choose, compare, toggleAyah, rev
     heldAyah.current = undefined;
     e.currentTarget.setPointerCapture(e.pointerId);
     const element = hit(e.target);
-    const start: Stroke = { id: e.pointerId, point: { x: e.clientX, y: e.clientY }, hit: element };
+    const start: Stroke = {
+      id: e.pointerId,
+      point: { x: e.clientX, y: e.clientY },
+      hit: element,
+      away: !element && offTheText(e.target, e.clientX),
+    };
     stroke.current = start;
     if (element?.dataset.word || element?.dataset.ayah) {
       const key = Number(element.dataset.word);
@@ -96,7 +124,10 @@ export function useGestures({ peek, toggleMark, choose, compare, toggleAyah, rev
     cancel(e);
     // The click after pointerup would light-dismiss a dialog opened during the gesture.
     if (s.held && s.hit?.dataset.ayah) heldAyah.current = Number(s.hit.dataset.ayah);
-    else if (!s.boxes && !s.held) tap(s.hit);
+    else if (!s.boxes && !s.held) {
+      if (s.away) away();
+      else tap(s.hit);
+    }
   }
 
   function onContextMenu(e: MouseEvent<HTMLDivElement>) {

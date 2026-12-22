@@ -24,7 +24,7 @@
     <string name="practice_hide_guides_summary">يبقى مكان الكلمات المخفية خاليًا، فلا تدلّك الخطوط على طول الآية.</string>
     <string name="practice_hide_numbers">إخفاء أرقام الآيات</string>
     <string name="practice_hide_numbers_summary">يختفي رقم الآية بإطاره حتى تظهر الآية كلها.</string>
-    <!-- The top row of the mode -->
+    <!-- What a screen reader hears after the mode's name, and the page between its arrows -->
     <string name="practice_title">%1$s · الصفحة %2$s</string>
     <string name="practice_page">الصفحة %1$s</string>
     <!-- The stepping row -->
@@ -37,6 +37,7 @@
     <string name="practice_unit_word">كلمة</string>
     <string name="practice_step_unit">خطوة الإظهار: %1$s</string>
     <!-- The bar under the page -->
+    <string name="practice_more">بقية أزرار الحفظ</string>
     <string name="practice_tools">الأدوات</string>
     <string name="practice_recite_short">سمّع</string>
     <!-- The tools sheet -->
