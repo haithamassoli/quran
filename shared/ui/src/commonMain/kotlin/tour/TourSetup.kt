@@ -54,17 +54,21 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The display settings a new reader cares about first. They write the same preferences as Settings and the
  * display sheet, so the whole app, this screen included, changes as they are chosen.
+ *
+ * @param shown false while the tour keeps the page composed off screen: Tab would otherwise move from the welcome to
+ *   these controls and pull the pager to them.
  */
 @Composable
 internal fun SetupStep(
     verses: Map<Int, String>,
+    shown: Boolean,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val black by viewModel.blackBackground.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val awake by viewModel.keepAwake.collectAsStateWithLifecycle()
-    StepColumn {
+    StepColumn(focusable = shown) {
         LessonIntro(stringResource(Res.string.tour_setup), stringResource(Res.string.tour_setup_body))
         PagePreview(verses, vertical)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

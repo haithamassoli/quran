@@ -1,10 +1,9 @@
 package com.haithamassoli.aywabayan.ui.tour
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,7 +20,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,30 +42,32 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The book on a slowly turning cookie, with the four things the app is for around it. Decorative: the body under
- * it says the same words, so screen readers skip it. The turn stops when the system asks for less motion.
+ * it says the same words, so screen readers skip it.
+ *
+ * @param turning false when the system asks for less motion, and while the page is off screen: the tour keeps it
+ *   composed there, and a turn nobody sees would still draw every frame. It goes on from the angle it stopped at.
  */
 @Composable
-internal fun WelcomeArt(reduced: Boolean) {
+internal fun WelcomeArt(turning: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val angle = remember { Animatable(0f) }
+    LaunchedEffect(turning) {
+        if (turning) {
+            angle.animateTo(
+                angle.value + FULL_TURN,
+                infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+            )
+        }
+    }
     BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, ART_SIZE.dp)
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-            val turn =
-                if (reduced) {
-                    0f
-                } else {
-                    val transition = rememberInfiniteTransition()
-                    val angle by transition.animateFloat(
-                        0f,
-                        FULL_TURN,
-                        infiniteRepeatable(tween(TURN_MILLIS, easing = LinearEasing), RepeatMode.Restart),
-                    )
-                    angle
-                }
             Box(
                 Modifier
                     .size(side - 40.dp)
-                    .graphicsLayer { rotationZ = turn }
+                    // Read by the layer alone: read in composition, each frame of the turn would compose and lay
+                    // out the whole picture.
+                    .graphicsLayer { rotationZ = angle.value }
                     .background(colors.primaryContainer, MaterialShapes.Cookie12Sided.toShape()),
             )
             Box(
