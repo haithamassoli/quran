@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { formatNumber } from "@/lib/format";
+import { type Receipt, receiptKey, watchImports } from "./backup/tabs";
 import {
   BottomToolbar,
   ModeButton,
@@ -28,6 +29,7 @@ import {
   loadAutoScrollBar,
   loadAyahSheet,
   loadDisplaySheet,
+  loadDownloadOffer,
   loadIndexDrawer,
   loadListening,
   loadMediaSession,
@@ -58,7 +60,7 @@ import {
 } from "./modes";
 import { Mushaf } from "./mushaf";
 import { useLibrary } from "./navigation/library";
-import { Notices } from "./notice";
+import { Notices, notify } from "./notice";
 import { Pager } from "./pager";
 // Counts the pointers pressed from the start; the sheets that read it load later (pointers.ts).
 import "./pointers";
@@ -72,6 +74,7 @@ import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
 import "./reader.css";
 
+const DownloadOffer = dynamic(loadDownloadOffer);
 const Listening = dynamic(loadListening);
 const Practice = dynamic(loadPractice);
 const StudySheet = dynamic(loadStudySheet);
@@ -138,6 +141,7 @@ async function start(surah?: number): Promise<Start | null> {
 
 export function Reader({ surah, children }: { surah?: number; children: ReactNode }) {
   const t = useTranslations("Reader");
+  useEffect(watchImports, []);
   const [initial, set] = useState<Start | null>();
   const [error, fail] = useState(false);
   useEffect(() => {
@@ -278,6 +282,25 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const first = firstPage(page.page);
   const library = useLibrary(page.page);
   const tafsir = useTafsir(catalog);
+  const [offer, setOffer] = useState<Receipt & { message: string }>();
+  const backup = useTranslations("Backup");
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(receiptKey);
+      if (!raw) return;
+      sessionStorage.removeItem(receiptKey);
+      const receipt: Receipt = JSON.parse(raw);
+      const success = backup(receipt.undo ? "undone" : "success");
+      const message = receipt.skipped
+        ? `${success} ${backup("skipped", { count: receipt.skipped, formatted: formatNumber(receipt.skipped) })}`
+        : success;
+      // A modal download offer would hide a snackbar beneath it.
+      if (receipt.books.length || receipt.reciters.length) setOffer({ ...receipt, message });
+      else notify(message);
+    } catch {
+      // Storage can be disabled independently of the reader.
+    }
+  }, [backup]);
   // The word panel's tabs outlive the panel: the next one opens on the tabs chosen in this one (study/tabs.ts).
   const [studyChoices, setStudyChoices] = useState<StudyChoices>({ tabs: {} });
   const pending = useRef<Parameters<GoTo>>([page.page]);
@@ -897,6 +920,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       )}
       {overlay === "settings" && (
         <SettingsSheet
+          catalog={catalog}
           preferences={preferences}
           onClose={close}
           practiceOnly={mode === "practice"}
@@ -966,6 +990,14 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         />
       )}
       <Notices />
+      {offer && (
+        <DownloadOffer
+          receipt={offer}
+          catalog={catalog}
+          tafsir={tafsir}
+          onClose={() => setOffer(undefined)}
+        />
+      )}
     </div>
   );
 }

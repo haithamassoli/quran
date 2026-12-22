@@ -1,0 +1,293 @@
+/**
+ * The web keeps references as base-1000 numbers and books as local ids. Only the portable forms cross
+ * this boundary. shared/core's BackupJson checks both directions, including snapshots used for undo.
+ */
+import { backupSourceOfBook, bookOfBackupSource, readBackup, surahCount } from "@/lib/quran";
+import type { Annotation } from "../annotations/store";
+import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
+import { reportNote, warningKinds } from "../practice/metrics";
+import { type Training, training } from "../practice/progress";
+import { defaults, type Preferences } from "../practice/settings";
+import { parseOptions } from "../share/options";
+
+const ayahId = (key: number) => `${Math.floor(key / 1000)}:${key % 1000}`;
+const wordId = (key: number) => `${ayahId(Math.floor(key / 1000))}:${key % 1000}`;
+const pack = (id: string) => id.split(":").reduce((n, part) => n * 1000 + Number(part), 0);
+/** A book the file cannot name (one no longer offered) leaves its rows out, as on the phones. */
+const source = (book: number) => backupSourceOfBook(book) ?? null;
+function place({ key, page, book, at }: Saved) {
+  return { ayah: ayahId(key), page, source: book === undefined ? null : source(book), at };
+}
+const named = (row: { book?: number }) => row.book === undefined || source(row.book) !== null;
+
+function memorization(p: Preferences) {
+  const { plan, items, reports } = training.parse(p);
+  const peeks: Record<string, number> = {};
+  const retries: Record<string, number> = {};
+  const confirmed: string[] = [];
+  const mastered: string[] = [];
+  for (const [key, item] of Object.entries(items ?? {})) {
+    const id = ayahId(Number(key));
+    for (const [word, n] of Object.entries(item.peeks ?? {})) peeks[`${id}:${word}`] = n;
+    if (item.retries !== undefined) retries[id] = item.retries;
+    for (const word of item.confirmed ?? []) confirmed.push(word ? `${id}:${word}` : id);
+    if (item.mastered) mastered.push(id);
+  }
+  return {
+    tenths: Math.round(p.seconds * 10),
+    defaultColor: p.color,
+    byWord: p.byWord,
+    pronunciation: null as boolean | null,
+    marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
+    comparisons: Object.fromEntries(
+      Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
+        pair
+          .split("|")
+          .map((k) => ayahId(Number(k)))
+          .join("|"),
+        text,
+      ]),
+    ),
+    dailyPlan: plan
+      ? {
+          startPage: plan.start,
+          startDay: plan.since,
+          fresh: plan.fresh,
+          near: plan.near,
+          far: plan.far,
+          checkedDay: plan.day,
+          checked: plan.done,
+        }
+      : null,
+    review: { peeks, retries, confirmed, mastered },
+    reports: (reports ?? []).map((r) => ({
+      timestamp: r.date,
+      first: r.first ? ayahId(r.first) : null,
+      range:
+        r.surah && r.fromAyah && r.toAyah
+          ? { surah: r.surah, fromAyah: r.fromAyah, toAyah: r.toAyah }
+          : null,
+      seconds: r.seconds,
+      ayahs: r.verses,
+      hints: r.hints,
+      warnings: r.notes.map(({ key, kind, reason }) => ({
+        word: wordId(key),
+        kind: kind ?? warningKinds[reason],
+      })),
+      ambiguous: r.similar.map(ayahId),
+    })),
+  };
+}
+
+function practice(m: ReturnType<typeof memorization>): Preferences {
+  const { dailyPlan: plan, review } = m;
+  type Item = NonNullable<Training["items"]>[string];
+  const items: Record<string, Item> = {};
+  function item(id: string): Item {
+    const key = pack(id);
+    items[key] ??= {};
+    return items[key];
+  }
+  for (const [id, n] of Object.entries(review.peeks)) {
+    const at = id.lastIndexOf(":");
+    const row = item(id.slice(0, at));
+    row.peeks ??= {};
+    row.peeks[id.slice(at + 1)] = n;
+  }
+  for (const [id, n] of Object.entries(review.retries)) item(id).retries = n;
+  for (const id of review.confirmed) {
+    const [s, a, w] = id.split(":");
+    const row = item(`${s}:${a}`);
+    row.confirmed ??= [];
+    row.confirmed.push(Number(w ?? 0));
+  }
+  for (const id of review.mastered) item(id).mastered = true;
+  return {
+    seconds: m.tenths / 10,
+    color: m.defaultColor,
+    byWord: m.byWord,
+    marks: Object.fromEntries(Object.entries(m.marks).map(([id, mark]) => [pack(id), mark])),
+    comparisons: Object.fromEntries(
+      Object.entries(m.comparisons).map(([pair, text]) => [
+        pair.split("|").map(pack).join("|"),
+        text,
+      ]),
+    ),
+    plan: plan
+      ? {
+          start: plan.startPage,
+          since: plan.startDay,
+          fresh: plan.fresh,
+          near: plan.near,
+          far: plan.far,
+          day: plan.checkedDay,
+          done: plan.checked,
+        }
+      : undefined,
+    items,
+    reports: m.reports.map((r) => ({
+      date: r.timestamp,
+      first: r.first ? pack(r.first) : undefined,
+      ...r.range,
+      seconds: r.seconds,
+      verses: r.ayahs,
+      hints: r.hints,
+      notes: r.warnings.map(({ word, kind }) => reportNote(pack(word), kind)),
+      similar: r.ambiguous.map(pack),
+    })),
+  };
+}
+
+export interface Downloads {
+  tafsirs: string[];
+  reciters: string[];
+}
+const surahs = Array.from({ length: surahCount }, (_, i) => i + 1);
+
+export function collect(
+  get: (key: string) => string | null,
+  annotations: Annotation[],
+  downloads: Downloads,
+) {
+  function json<T>(key: string, fallback: T): T {
+    const raw = get(`aywabayan.${key}`);
+    return raw === null ? fallback : JSON.parse(raw);
+  }
+  function number(key: string) {
+    const value = get(key);
+    return value === null ? null : Number(value);
+  }
+  const selection = json<{ books: number[] } | null>("tafsir", null);
+  const sharing = parseOptions(get("aywabayan.share"));
+  const positions: Record<string, number> = {};
+  for (const s of surahs) {
+    const ayah = number(`listening-ayah-${s}`);
+    if (ayah !== null) positions[s] = ayah;
+  }
+  const scene = get("listening-scene");
+  return {
+    format: "aywabayan-backup",
+    version: 1,
+    exportedAt: Date.now(),
+    source: "web" as "web" | "android" | "ios",
+    bookmarks: json("bookmarks", defaultSlots).map(({ color, name, placed }) => ({
+      color,
+      name: name || null,
+      placed: placed ? place(placed) : null,
+    })),
+    saved: json<Saved[]>("saved", [])
+      .filter(named)
+      .map((row) => {
+        const { at, ...location } = place(row);
+        return { ...location, updatedAt: at, note: row.note ?? null };
+      }),
+    annotations: annotations.filter(named).map(({ book, key, ...row }) => ({
+      ...row,
+      source: source(book) as string,
+      ayah: ayahId(key),
+    })),
+    reading: {
+      lastPage: number("reader-page"),
+      mode: get("reader-mode") ?? "reading",
+      history: json<Reading[]>("history", []).map(({ start, page, at }) => ({
+        startPage: start,
+        page,
+        updatedAt: at,
+      })),
+    },
+    memorization: memorization(json("practice", defaults)),
+    listening: {
+      surah: number("listening-surah"),
+      positions,
+      reciter: get("listening-reader"),
+      speed: Math.round((number("listening-speed") ?? 1) * 100),
+      background: scene === "sky" || scene === "pattern" || scene === "ink" ? scene : "surah",
+    },
+    display: {
+      theme: get("theme") ?? "system",
+      blackBackground: get("reader-black") === "1",
+      topicSections: get("reader-topics") === "1",
+      textMushafScale: number("reader-textScale") ?? 1,
+      tafsirTextScale: number("reader-tafsirScale") ?? 1,
+      verticalScroll: get("reader-vertical") !== "0",
+      compactSpread: null as boolean | null,
+      keepAwake: get("reader-wake") === "1",
+      tafsirSelection: selection?.books.map(source).filter((id) => id !== null) ?? null,
+    },
+    sharing: { ...sharing, tafsir: sharing.tafsir === null ? null : source(sharing.tafsir) },
+    downloads,
+  };
+}
+
+export type Backup = ReturnType<typeof collect>;
+
+export function checked(text: string) {
+  const { json, problem } = readBackup(text);
+  if (json == null) throw new Error(problem ?? "damaged");
+  return { json, backup: JSON.parse(json) as Backup };
+}
+
+/** Include absent keys in the replacement: a position from the previous reader must not survive. */
+export function restore(backup: Backup) {
+  const { reading, listening, display, sharing } = backup;
+  let skipped = 0;
+  function bookOf(id: string) {
+    const book = bookOfBackupSource(id);
+    if (book == null) skipped++;
+    return book ?? null;
+  }
+  function saved(ayah: string, page: number, at: number, source: string | null): Saved | null {
+    const row = { key: pack(ayah), page, at };
+    if (source === null) return row;
+    const book = bookOf(source);
+    return book === null ? null : { ...row, book };
+  }
+  const slots: Slot[] = backup.bookmarks.flatMap(({ color, name, placed }, id) => {
+    const slot = { id, color, name: name ?? "" };
+    if (!placed) return [slot];
+    const row = saved(placed.ayah, placed.page, placed.at, placed.source);
+    return row ? [{ ...slot, placed: row }] : [];
+  });
+  const rows: Saved[] = backup.saved.flatMap(({ ayah, page, source, updatedAt, note }) => {
+    const row = saved(ayah, page, updatedAt, source);
+    return row ? [{ ...row, note: note ?? undefined }] : [];
+  });
+  const annotations: Annotation[] = backup.annotations.flatMap(({ source, ayah, ...row }) => {
+    const book = bookOf(source);
+    return book === null ? [] : [{ ...row, key: pack(ayah), book }];
+  });
+  const books = display.tafsirSelection?.map(bookOf).filter((n) => n !== null);
+  const local: Record<string, string | null> = {
+    "aywabayan.bookmarks": JSON.stringify(slots),
+    "aywabayan.saved": JSON.stringify(rows),
+    "aywabayan.history": JSON.stringify(
+      reading.history.map(({ startPage, page, updatedAt }) => ({
+        start: startPage,
+        page,
+        at: updatedAt,
+      })),
+    ),
+    "reader-page": reading.lastPage?.toString() ?? null,
+    "reader-mode": reading.mode,
+    "reader-session": null,
+    "aywabayan.practice": JSON.stringify(practice(backup.memorization)),
+    "listening-surah": listening.surah?.toString() ?? null,
+    "listening-reader": listening.reciter,
+    "listening-speed": String(listening.speed / 100),
+    "listening-scene": listening.background,
+    theme: display.theme,
+    "reader-black": display.blackBackground ? "1" : "0",
+    "reader-topics": display.topicSections ? "1" : "0",
+    "reader-textScale": String(display.textMushafScale),
+    "reader-tafsirScale": String(display.tafsirTextScale),
+    "reader-vertical": display.verticalScroll ? "1" : "0",
+    "reader-wake": display.keepAwake ? "1" : "0",
+    "aywabayan.tafsir": books ? JSON.stringify({ books }) : null,
+    "aywabayan.share": JSON.stringify({
+      ...sharing,
+      tafsir: sharing.tafsir === null ? null : bookOf(sharing.tafsir),
+    }),
+  };
+  for (const s of surahs) local[`listening-ayah-${s}`] = listening.positions[s]?.toString() ?? null;
+  return { local, annotations, skipped };
+}

@@ -21,6 +21,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
@@ -145,6 +146,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenTour = { backStack.add(TourRoute) },
                 onOpenReminders = { backStack.add(RemindersRoute) },
                 onOpenDownloads = { backStack.add(DownloadsRoute()) },
+                onRestore = { next -> backStack.openRestored(next) },
             )
         }
         entry<RemindersRoute> {
@@ -175,6 +177,21 @@ private fun AppShortcutEffect(backStack: NavBackStack<NavKey>) {
         } else {
             while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
         }
+    }
+}
+
+/**
+ * After a backup replaced the reader's data: a new reader on the imported last page in place of every screen, whose
+ * view models still hold the data of before, with the downloads over it when the reader asked for them.
+ */
+private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
+    val generation = filterIsInstance<ReaderRoute>().maxOfOrNull { it.generation }?.plus(1) ?: 1
+    clear()
+    add(ReaderRoute(generation = generation))
+    when (next) {
+        AfterRestore.READER -> Unit
+        AfterRestore.TAFSIR_DOWNLOADS -> add(DownloadsRoute(tafsirs = true))
+        AfterRestore.RECITATION_DOWNLOADS -> add(DownloadsRoute())
     }
 }
 

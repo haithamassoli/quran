@@ -29,6 +29,8 @@ internal abstract class AyWaBayanDatabase : RoomDatabase() {
     abstract fun readingSessionDao(): ReadingSessionDao
 
     abstract fun tafsirAnnotationDao(): TafsirAnnotationDao
+
+    abstract fun backupDao(): BackupDao
 }
 
 // The Room compiler generates the `actual` object for every target.

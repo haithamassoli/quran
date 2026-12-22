@@ -1,0 +1,306 @@
+package com.haithamassoli.aywabayan.data.backup
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.room3.Room
+import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.backup.BackupPlatform
+import com.haithamassoli.aywabayan.core.backup.BackupReading
+import com.haithamassoli.aywabayan.core.backup.DownloadsBackup
+import com.haithamassoli.aywabayan.core.backup.ThemeBackup
+import com.haithamassoli.aywabayan.core.backup.decodeBackup
+import com.haithamassoli.aywabayan.core.study.AnnotationColor
+import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
+import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
+import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
+import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
+import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
+import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
+import com.haithamassoli.aywabayan.data.settings.MarkColor
+import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.data.settings.WordMark
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class UserDataBackupTest {
+    private val phone = Device()
+    private val tablet = Device()
+
+    @AfterTest
+    fun close() {
+        phone.close()
+        tablet.close()
+    }
+
+    @Test
+    fun anImportGivesTheOtherDeviceTheSameData() =
+        runTest {
+            phone.fill()
+
+            tablet.backup.restore(phone.exported())
+
+            // What the tablet exports now is what the phone exported, but for when and what it had downloaded.
+            assertEquals(
+                phone.exported().copy(exportedAt = 0, downloads = NONE),
+                tablet.exported().copy(exportedAt = 0, downloads = NONE),
+            )
+            assertEquals(
+                listOf("ورد الفجر", null, null, null),
+                tablet.bookmarks.bookmarks
+                    .first()
+                    .map { it.name },
+            )
+            assertEquals(
+                "آية الكرسي",
+                tablet.saved
+                    .entries(notes = true)
+                    .first()
+                    .single()
+                    .note,
+            )
+            assertEquals(42, tablet.settings.lastPage.first())
+            assertEquals(PageMode.TAFSIR, tablet.settings.pageMode.first())
+        }
+
+    @Test
+    fun anImportReplacesTheBookmarksANewInstallStartsWith() =
+        runTest {
+            phone.fill()
+            phone.bookmarks.bookmarks
+                .first()
+                .drop(1)
+                .forEach { phone.bookmarks.delete(it.id) }
+
+            tablet.backup.restore(phone.exported())
+
+            assertEquals(
+                1,
+                tablet.bookmarks.bookmarks
+                    .first()
+                    .size,
+            )
+        }
+
+    @Test
+    fun anImportKeepsWhatTheFileDoesNotCarry() =
+        runTest {
+            phone.fill()
+            tablet.settings.completeTour()
+            tablet.settings.updateMemorization { it.copy(recitationIntroduced = true) }
+
+            tablet.backup.restore(phone.exported())
+
+            assertTrue(tablet.settings.tourCompleted.first())
+            assertTrue(
+                tablet.settings.memorization
+                    .first()
+                    .recitationIntroduced,
+            )
+        }
+
+    @Test
+    fun undoPutsBackWhatTheImportReplaced() =
+        runTest {
+            phone.fill()
+            tablet.saved.save(AyahKey(1, 1), "ملاحظة الجهاز الآخر")
+            val before = tablet.exported()
+            assertFalse(tablet.backup.canUndo.first())
+
+            tablet.backup.restore(phone.exported())
+            assertTrue(tablet.backup.canUndo.first())
+            tablet.backup.undo()
+
+            assertEquals(before.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+            assertFalse(tablet.backup.canUndo.first())
+        }
+
+    @Test
+    fun aFailedImportChangesNothing() =
+        runTest {
+            phone.fill()
+            tablet.saved.save(AyahKey(1, 1), "ملاحظة الجهاز الآخر")
+            val before = tablet.exported()
+            tablet.store.failures = 1
+
+            assertFailsWith<BackupFailure> { tablet.backup.restore(phone.exported()) }
+
+            assertEquals(before.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+            assertFalse(tablet.backup.canUndo.first())
+        }
+
+    @Test
+    fun anImportThatCannotPutTheDataBackKeepsItForAnUndo() =
+        runTest {
+            phone.fill()
+            tablet.saved.save(AyahKey(1, 1), "ملاحظة الجهاز الآخر")
+            val before = tablet.exported()
+            // The import's write and the write that would put the data back.
+            tablet.store.failures = 2
+
+            assertFailsWith<BackupFailure> { tablet.backup.restore(phone.exported()) }
+
+            assertTrue(tablet.backup.canUndo.first())
+            tablet.backup.undo()
+            assertEquals(before.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+        }
+
+    @Test
+    fun aFailedUndoKeepsTheImportAndCanBeTriedAgain() =
+        runTest {
+            phone.fill()
+            tablet.saved.save(AyahKey(1, 1), "ملاحظة الجهاز الآخر")
+            val before = tablet.exported()
+            tablet.backup.restore(phone.exported())
+            val imported = tablet.exported()
+            tablet.store.failures = 1
+
+            assertFailsWith<BackupFailure> { tablet.backup.undo() }
+
+            assertEquals(imported.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+            assertTrue(tablet.backup.canUndo.first())
+            tablet.backup.undo()
+            assertEquals(before.copy(exportedAt = 0), tablet.exported().copy(exportedAt = 0))
+        }
+
+    @Test
+    fun anImportCutShortByTheAppDyingCanBeUndone() =
+        runTest {
+            phone.fill()
+            tablet.saved.save(AyahKey(1, 1), "ملاحظة الجهاز الآخر")
+            val before = tablet.backup.export()
+            // What an import leaves when the app dies after staging the data it replaces and writing some rows.
+            Files.writeString(Path.of(tablet.folder, "before-import.json.next"), before)
+            tablet.saved.save(AyahKey(2, 2), "من الملف")
+            val restarted = tablet.reopened()
+
+            assertTrue(restarted.canUndo.first())
+            restarted.undo()
+
+            assertEquals(
+                (decodeBackup(before) as BackupReading.Valid).backup.copy(exportedAt = 0),
+                tablet.exported().copy(exportedAt = 0),
+            )
+        }
+
+    @Test
+    fun theWebsSepiaOpensLight() =
+        runTest {
+            phone.fill()
+            val web = phone.exported().let { it.copy(display = it.display.copy(theme = ThemeBackup.SEPIA)) }
+
+            tablet.backup.restore(web)
+
+            assertEquals(ThemeMode.LIGHT, tablet.settings.themeMode.first())
+        }
+
+    private class Device {
+        val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
+        val store = FailingStore()
+        val settings = DataStoreSettingsRepository(store)
+        val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
+        val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
+        val annotations = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
+        val history = RoomReadingHistoryRepository(database.readingSessionDao())
+        val folder: String = Files.createTempDirectory("backup").toString()
+        val backup = reopened()
+
+        /** The backup as the app makes it at its next launch, on the same database, settings and folder. */
+        fun reopened() =
+            LocalUserDataBackup(
+                database = database,
+                settings = store,
+                pageOf = PageOf::pageOf,
+                downloads = { DownloadsBackup(listOf("saadi"), listOf("husary")) },
+                directory = { folder },
+                platform = BackupPlatform.ANDROID,
+                now = { 1_800_000_000_000 },
+            )
+
+        suspend fun exported() = (decodeBackup(backup.export()) as BackupReading.Valid).backup
+
+        suspend fun fill() {
+            val (first, second) = bookmarks.bookmarks.first()
+            bookmarks.edit(first.id, "ورد الفجر", BookmarkColor.RED)
+            bookmarks.place(first.id, AyahKey(2, 255), "saadi")
+            bookmarks.edit(second.id, null, BookmarkColor.PURPLE)
+            saved.save(AyahKey(2, 255), null)
+            saved.save(AyahKey(2, 255), "آية الكرسي")
+            saved.save(AyahKey(2, 255), null, source = "@irab")
+            annotations.save(
+                null,
+                AyahKey(2, 30),
+                "saadi",
+                AnnotationPassage(2, 1, "أي: ننزهك.", "أي:ننزهك.", "", ""),
+                AnnotationColor.Benefit,
+                "فائدة",
+            )
+            val session = history.begin(40)
+            history.moveTo(session.id, 41)
+            history.begin(10)
+            settings.setLastPage(42)
+            settings.setPageMode(PageMode.TAFSIR)
+            settings.setThemeMode(ThemeMode.DARK)
+            settings.setTafsirSelection(listOf("saadi", "@irab"))
+            settings.setTextMushafScale(1.25f)
+            settings.updateMemorization {
+                it.copy(tenths = 9, marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)), pronunciation = true)
+            }
+            settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
+            store.edit { it[booleanPreferencesKey("compact_spread")] = true }
+        }
+
+        fun close() = database.close()
+    }
+
+    /** The settings in memory, with writes that fail on demand, as a full disk would. */
+    private class FailingStore : DataStore<Preferences> {
+        private val inner = InMemoryPreferencesDataStore()
+
+        /** How many of the next writes fail. */
+        var failures = 0
+
+        override val data: Flow<Preferences> = inner.data
+
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            if (failures > 0) {
+                failures--
+                throw IOException("disk full")
+            }
+            return inner.updateData(transform)
+        }
+    }
+
+    private object PageOf : MushafRepository {
+        override suspend fun pageOf(ayah: AyahKey): Int = 42
+
+        override suspend fun page(number: Int) = error("unused")
+
+        override suspend fun surahs() = error("unused")
+
+        override suspend fun juzs() = error("unused")
+
+        override suspend fun quarters() = error("unused")
+    }
+
+    private companion object {
+        val NONE = DownloadsBackup(emptyList(), emptyList())
+    }
+}

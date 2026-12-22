@@ -6,6 +6,11 @@ import { TOTAL_AYAHS as totalAyahs, TOTAL_SURAHS as totalSurahs } from "./aywaba
 
 export {
   AyahKey,
+  BackupCheck,
+  backupFileName,
+  backupSourceOfBook,
+  bookOfBackupSource,
+  readBackup,
   ayahSpans,
   dailyPages,
   quizOrder,

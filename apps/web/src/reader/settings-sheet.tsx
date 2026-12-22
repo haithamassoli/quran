@@ -3,8 +3,8 @@
  * the Kotlin core with them, which the reader does not need before Settings opens.
  */
 import {
+  Archive,
   BookOpen,
-  ChevronRight,
   Download,
   EyeOff,
   Info,
@@ -20,6 +20,8 @@ import { Fragment, useEffect, useId, useRef, useState, useSyncExternalStore } fr
 import { THEME_OPTIONS } from "@/components/theme-provider";
 import { browserDetails, FEEDBACK_ADDRESS, mailtoLink } from "@/lib/feedback";
 import { APP_LINKS } from "@/lib/links";
+import { BackupRows } from "./backup/rows";
+import { Chevron, LinkRow } from "./link-row";
 import { Offline } from "./offline";
 import { PracticeSettings } from "./practice/settings";
 import { Segmented } from "./segmented";
@@ -27,6 +29,7 @@ import type { BooleanKey, Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { SwitchRow } from "./switch-row";
 import { Tour } from "./tour";
+import type { Catalog } from "./types";
 
 /**
  * Settings, shaped by the window as on Android and iOS (native `settings/SettingsScreen.kt` and
@@ -55,6 +58,7 @@ type Section =
   | "interface"
   | "text"
   | "memorize"
+  | "backup"
   | "offline"
   | "tour"
   | "share"
@@ -62,7 +66,7 @@ type Section =
   | "about";
 /** The sections of the list pane, in the order of the single list; the gaps between groups part them. */
 const sectionGroups: Section[][] = [
-  ["interface", "text", "memorize"],
+  ["interface", "text", "memorize", "backup"],
   ["offline", "tour", "share", "feedback", "about"],
 ];
 // The icons the same features carry elsewhere: the display button, the reading and memorization modes.
@@ -70,6 +74,7 @@ const sectionIcons: Record<Section, LucideIcon> = {
   interface: SlidersHorizontal,
   text: BookOpen,
   memorize: EyeOff,
+  backup: Archive,
   offline: Download,
   // A play symbol, never mirrored: the tour plays, it does not point anywhere.
   tour: Play,
@@ -81,6 +86,7 @@ const sectionTitles = {
   interface: "Reader.interface",
   text: "Reader.font",
   memorize: "Reader.memorize",
+  backup: "Backup.title",
   offline: "ScrollNav.offline",
   tour: "Reader.tour",
   share: "Reader.shareApp",
@@ -96,10 +102,12 @@ const offlineSupported = () =>
 
 export function SettingsSheet({
   onClose,
+  catalog,
   preferences,
   practiceOnly = false,
 }: {
   onClose: () => void;
+  catalog: Catalog;
   preferences: Preferences;
   practiceOnly?: boolean;
 }) {
@@ -111,7 +119,13 @@ export function SettingsSheet({
   const feedback = useFeedback();
   const title = (section: Section) => t(sectionTitles[section]);
   const rows = (section: Section) => (
-    <SectionRows section={section} preferences={preferences} share={share} feedback={feedback} />
+    <SectionRows
+      catalog={catalog}
+      section={section}
+      preferences={preferences}
+      share={share}
+      feedback={feedback}
+    />
   );
   return (
     <Sheet
@@ -173,6 +187,8 @@ export function SettingsSheet({
           {rows("memorize")}
           {!practiceOnly && (
             <>
+              <h3>{title("backup")}</h3>
+              {rows("backup")}
               <h3>{t("Reader.other")}</h3>
               <div className="settings-group">
                 <Offline />
@@ -204,11 +220,13 @@ export function SettingsSheet({
 /** The rows of one section, in the single list as in the left pane. */
 function SectionRows({
   section,
+  catalog,
   preferences,
   share,
   feedback,
 }: {
   section: Section;
+  catalog: Catalog;
   preferences: Preferences;
   share: ReturnType<typeof useShareApp>;
   feedback: ReturnType<typeof useFeedback>;
@@ -262,6 +280,8 @@ function SectionRows({
           <PracticeSettings />
         </div>
       );
+    case "backup":
+      return <BackupRows catalog={catalog} />;
     case "offline":
       return (
         <div className="settings-group">
@@ -288,20 +308,6 @@ function SectionRows({
         </div>
       );
   }
-}
-
-/** The chevron of a row that opens a screen: it points the way the page reads. */
-function Chevron() {
-  return <ChevronRight aria-hidden="true" className="size-5 shrink-0 rtl:rotate-180" />;
-}
-
-function LinkRow({ title, onClick }: { title: string; onClick: () => void }) {
-  return (
-    <button type="button" className="settings-row" onClick={onClick}>
-      <span className="flex-1 text-start">{title}</span>
-      <Chevron />
-    </button>
-  );
 }
 
 /** «عن التطبيق»: the app icon beside its name, what it is, and where its text and its pages come from. */

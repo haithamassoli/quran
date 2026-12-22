@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «النسخ الاحتياطي والنقل» in Settings (backup/). The web app shows the same words (apps/web/messages/ar.json). -->
+<resources>
+    <string name="backup_title">النسخ الاحتياطي والنقل</string>
+    <string name="backup_export">تصدير بياناتي</string>
+    <string name="backup_export_summary">ملف بعلاماتك وملاحظاتك وتقدّمك في الحفظ وإعداداتك، تنقله إلى جهاز آخر.</string>
+    <string name="backup_export_warning">يحتوي الملف على ملاحظاتك وعلاماتك وتقدّمك في الحفظ. احفظه في مكان آمن، ولا ترسله إلا لنفسك.</string>
+    <string name="backup_export_confirm">تصدير</string>
+    <string name="backup_export_failed">تعذّر تصدير بياناتك.</string>
+
+    <string name="backup_import">استيراد نسخة احتياطية</string>
+    <string name="backup_import_summary">من ملف صدّرته من آي وبيان على أي جهاز.</string>
+    <string name="backup_import_title">استيراد النسخة الاحتياطية؟</string>
+    <!-- %1$s: «أندرويد», «iOS» or «الويب»; %2$s: the day it was exported. -->
+    <string name="backup_import_from">من %1$s، %2$s</string>
+    <string name="backup_import_bookmarks">العلامات المرجعية: %1$s</string>
+    <string name="backup_import_stars">الآيات المفضلة: %1$s</string>
+    <string name="backup_import_notes">الملاحظات: %1$s</string>
+    <string name="backup_import_highlights">التظليلات: %1$s</string>
+    <string name="backup_import_replaces">ستحلّ محلّ بيانات هذا الجهاز، ويمكنك التراجع عن ذلك من الإعدادات.</string>
+    <string name="backup_import_confirm">استيراد</string>
+    <string name="backup_imported">استُوردت بياناتك.</string>
+    <string name="backup_import_failed">تعذّر استيراد النسخة، ولم تتغيّر بياناتك.</string>
+
+    <string name="backup_not_a_backup">هذا الملف ليس نسخة احتياطية من آي وبيان.</string>
+    <string name="backup_newer_version">صُدّرت هذه النسخة من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.</string>
+    <string name="backup_damaged">الملف تالف أو ناقص، فلم يُستورد منه شيء.</string>
+
+    <string name="backup_undo">التراجع عن الاستيراد</string>
+    <string name="backup_undo_summary">يعيد بياناتك كما كانت قبل آخر استيراد.</string>
+    <string name="backup_undo_title">التراجع عن الاستيراد؟</string>
+    <string name="backup_undo_text">ستعود بياناتك كما كانت قبل آخر استيراد.</string>
+    <string name="backup_undo_confirm">تراجع</string>
+    <string name="backup_undone">أُعيدت بياناتك كما كانت قبل الاستيراد.</string>
+    <string name="backup_undo_failed">تعذّر التراجع عن الاستيراد. حاول مرة أخرى.</string>
+
+    <string name="backup_previous_downloads">كان على جهازك السابق:</string>
+    <string name="backup_open_downloads">إدارة التنزيلات</string>
+
+    <string name="backup_done">تم</string>
+    <string name="backup_cancel">إلغاء</string>
+    <!-- Read by a screen reader while the data is written or read. -->
+    <string name="backup_busy">لحظة من فضلك</string>
+
+    <string name="backup_platform_android">أندرويد</string>
+    <string name="backup_platform_ios">iOS</string>
+    <string name="backup_platform_web">الويب</string>
+</resources>

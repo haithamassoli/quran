@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.bookmarks
 
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
@@ -28,10 +29,15 @@ internal fun formatPlacedAt(
                 .withArabicIndicDigits()
         return "${hour.toArabicIndicDigits()}:$minute ${if (at.hour < 12) amLabel else pmLabel}"
     }
+    return formatDate(at.date)
+}
+
+/** [date] as «١١/٩/٢٠٢٦», day first, kept in that order inside right-to-left text. */
+internal fun formatDate(date: LocalDate): String {
     val separator = "$RLM/"
-    val day = at.day.toArabicIndicDigits()
-    val month = (at.month.ordinal + 1).toArabicIndicDigits()
-    val year = at.year.toArabicIndicDigits()
+    val day = date.day.toArabicIndicDigits()
+    val month = (date.month.ordinal + 1).toArabicIndicDigits()
+    val year = date.year.toArabicIndicDigits()
     return "$day$separator$month$separator$year"
 }
 

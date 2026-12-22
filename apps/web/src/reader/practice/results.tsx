@@ -6,6 +6,28 @@ import type { Catalog, Word } from "../types";
 import type { Result } from "./progress";
 import { usePracticeSettings } from "./settings";
 
+const detailedWarnings = [
+  "short_vowel",
+  "long_vowel",
+  "vowel_length",
+  "consonant_qaf_kaf",
+  "consonant_sad_sin",
+  "consonant_dad_dal",
+  "consonant_ta_ta",
+  "consonant_h_ha",
+  "consonant_ain_hamza",
+  "consonant_dhal_zay",
+  "consonant_tha_sin",
+  "consonant_zha_dhal",
+  "consonant_kha_ha",
+  "consonant_shin_sin",
+  "missing_shadda",
+  "madd_natural",
+  "tafkheem",
+  "ghunna",
+  "qalqalah",
+] as const;
+
 function Stats({ result }: { result: Result }) {
   const t = useTranslations("Training");
   const entries = [
@@ -71,14 +93,16 @@ export function Review({
       {result.notes.length || result.similar.length ? (
         <details className="rounded-2xl bg-card px-4">
           <summary className="cursor-pointer py-3 text-primary">{t("Training.details")}</summary>
-          {result.notes.map(({ key, reason }) => (
-            <div key={`${key}-${reason}`} className="border-t py-2">
+          {result.notes.map(({ key, reason, kind }) => (
+            <div key={`${key}-${kind ?? reason}`} className="border-t py-2">
               <p className="quran-font text-2xl">{words?.find((w) => w.key === key)?.text}</p>
               <p>
                 {t("Practice.note", {
                   ayah: formatNumber(Math.floor(key / 1000) % 1000),
                   word: formatNumber(key % 1000),
-                  reason: t(`Practice.${reason}`),
+                  reason: t(
+                    `Practice.${detailedWarnings.find((label) => label === kind) ?? reason}`,
+                  ),
                 })}
               </p>
               <Confirm id={key} />
@@ -126,8 +150,14 @@ export function History({ catalog }: { catalog: Catalog }) {
       {reports.map((result) => (
         <details key={result.date} className="border-b pb-3">
           <summary className="cursor-pointer py-2">
-            {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
-            {formatNumber(result.toAyah)}
+            {result.surah && result.fromAyah && result.toAyah ? (
+              <>
+                {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
+                {formatNumber(result.toAyah)}
+              </>
+            ) : result.first ? (
+              reference(catalog, result.first)
+            ) : null}
             <span className="ms-3 text-sm text-muted-foreground">
               {new Date(result.date).toLocaleString("ar-u-nu-arab", {
                 dateStyle: "medium",

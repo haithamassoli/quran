@@ -2,13 +2,14 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import { currentTab } from "../backup/tabs";
 import { ReaderSwitch } from "../switch";
 
 import { type Action, record, type Training, training } from "./progress";
 
 const colors = ["orange", "blue", "green", "gray"] as const;
 export type Color = (typeof colors)[number];
-type Preferences = Training & {
+export type Preferences = Training & {
   color: Color;
   byWord: boolean;
   seconds: number;
@@ -17,7 +18,7 @@ type Preferences = Training & {
 };
 
 const storageKey = "aywabayan.practice";
-const defaults: Preferences = { color: "orange", byWord: false, seconds: 1, marks: {} };
+export const defaults: Preferences = { color: "orange", byWord: false, seconds: 1, marks: {} };
 
 function load(): Preferences {
   try {
@@ -41,8 +42,8 @@ function load(): Preferences {
     if (
       colors.includes(p.color) &&
       typeof p.byWord === "boolean" &&
-      Number.isInteger(p.seconds * 2) &&
-      p.seconds >= 0.5 &&
+      Number.isInteger(p.seconds * 10) &&
+      p.seconds >= 0.1 &&
       p.seconds <= 5 &&
       typeof p.marks === "object" &&
       !Array.isArray(p.marks) &&
@@ -89,6 +90,7 @@ export function usePracticeSettings() {
     const next = { ...snapshot(), ...changes };
     let saved = true;
     try {
+      if (!currentTab()) return false;
       localStorage.setItem(storageKey, JSON.stringify(next));
     } catch {
       // Report history drives the Save button. Keep a failed save retryable while other settings work in memory.
@@ -149,7 +151,7 @@ export function Pace({ playing = false }: { playing?: boolean }) {
         className={playing ? "pill" : "icon-btn bg-muted"}
         aria-label={t(playing ? "slower" : "longer")}
         disabled={seconds >= 5}
-        onClick={() => update({ seconds: seconds + 0.5 })}
+        onClick={() => update({ seconds: Math.min(50, Math.round(seconds * 10) + 5) / 10 })}
       >
         {playing ? t("slower") : <Plus size={18} />}
       </button>
@@ -161,7 +163,7 @@ export function Pace({ playing = false }: { playing?: boolean }) {
         className={playing ? "pill" : "icon-btn bg-muted"}
         aria-label={t(playing ? "faster" : "shorter")}
         disabled={seconds <= 0.5}
-        onClick={() => update({ seconds: seconds - 0.5 })}
+        onClick={() => update({ seconds: Math.max(5, Math.round(seconds * 10) - 5) / 10 })}
       >
         {playing ? t("faster") : <Minus size={18} />}
       </button>

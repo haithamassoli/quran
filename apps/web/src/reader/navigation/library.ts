@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { currentTab } from "../backup/tabs";
 import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
 import "./bookmarks.css";
 
@@ -30,13 +31,15 @@ export interface Slot {
   placed?: Saved;
 }
 
-interface Reading {
+export interface Reading {
   start: number;
   page: number;
   at: number;
 }
 
-const defaultSlots: Slot[] = colors.slice(0, 4).map((color, id) => ({ id, color, name: "" }));
+export const defaultSlots: Slot[] = colors
+  .slice(0, 4)
+  .map((color, id) => ({ id, color, name: "" }));
 const validPage = (page: number) => Number.isInteger(page) && page >= 1 && page <= 604;
 const validTime = (at: number) => Number.isSafeInteger(at) && at > 0 && at <= 8.64e15;
 const validReading = (v: Reading) => validPage(v.start) && validPage(v.page) && validTime(v.at);
@@ -79,6 +82,7 @@ function useList<T>(key: string, valid: (row: T) => boolean, initial: T[] = []) 
 
   function save(rows: T[]) {
     try {
+      if (!currentTab()) return false;
       localStorage.setItem(key, JSON.stringify(rows));
       setItems(rows);
       setError(false);

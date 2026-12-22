@@ -68,19 +68,32 @@ internal class ListeningController(
 
     init {
         refreshSky()
-        scope.launch {
-            val saved = attempt { library.restore() } ?: ListeningPreferences()
-            positions.putAll(saved.positions)
-            val theme = ListeningBackground.entries.find { it.name == saved.background }
-            current =
-                current.copy(
-                    ready = true,
-                    key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
-                    reciter = Reciters.find(saved.reciter) ?: current.reciter,
-                    background = theme ?: current.background,
-                    speed = saved.speed.takeIf(::isRecitationSpeed) ?: current.speed,
-                )
-        }
+        scope.launch { restoreSaved() }
+    }
+
+    /**
+     * Takes up the choices saved for listening again, after a backup replaced them: the recitation stops, and the
+     * surah, the ayahs reached, the reciter, the speed and the background are the file's. Without this, the next save
+     * would write back the choices of before the import.
+     */
+    fun reload() {
+        close()
+        scope.launch { restoreSaved() }
+    }
+
+    private suspend fun restoreSaved() {
+        val saved = attempt { library.restore() } ?: ListeningPreferences()
+        positions.clear()
+        positions.putAll(saved.positions)
+        val theme = ListeningBackground.entries.find { it.name == saved.background }
+        current =
+            current.copy(
+                ready = true,
+                key = position(saved.surah.coerceIn(1, TOTAL_SURAHS)),
+                reciter = Reciters.find(saved.reciter) ?: current.reciter,
+                background = theme ?: current.background,
+                speed = saved.speed.takeIf(::isRecitationSpeed) ?: current.speed,
+            )
     }
 
     fun toggle() = if (current.playing) pause() else play()

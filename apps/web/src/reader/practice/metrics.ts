@@ -2,11 +2,20 @@ import type { ErrorClass, MemorizationPassage, PositionEvent } from "@tilawa/cor
 import { printedKey } from "./exercise";
 import type { Result } from "./progress";
 
-const reasons: Partial<Record<ErrorClass, Result["notes"][number]["reason"]>> = {
-  skipped_passage: "skipped",
-  added_word: "added",
-  omitted_word: "missing",
+export const warningKinds = {
+  skipped: "skipped_passage",
+  added: "added_word",
+  missing: "omitted_word",
+  wrong: "wrong_word",
 };
+
+// Older web reports kept just the four labels. Keep unfamiliar kinds verbatim across a second export.
+export function reportNote(key: number, kind: string): Result["notes"][number] {
+  for (const reason of ["skipped", "added", "missing", "wrong"] as const) {
+    if (kind === warningKinds[reason]) return { key, reason };
+  }
+  return { key, reason: "wrong", kind };
+}
 
 // Count distinct printed locations, not the overlapping recognition spans or audio samples.
 export class TakeMetrics {
@@ -46,10 +55,7 @@ export class TakeMetrics {
       seconds: this.elapsed,
       verses: this.heardAyahs.size,
       hints: this.hints.size,
-      notes: Array.from(warnings, ({ word, kind }) => ({
-        key: word.key,
-        reason: reasons[kind] ?? "wrong",
-      })),
+      notes: Array.from(warnings, ({ word, kind }) => reportNote(word.key, kind)),
       similar: [...this.similar],
     };
   }

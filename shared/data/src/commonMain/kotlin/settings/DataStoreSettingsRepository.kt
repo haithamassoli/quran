@@ -114,16 +114,7 @@ internal class DataStoreSettingsRepository(
         dataStore.edit { preferences -> preferences[LAST_PAGE] = page }
     }
 
-    override val pageMode: Flow<PageMode> =
-        preferences
-            .map { prefs ->
-                // Honour the old switches until the first mode change after an upgrade.
-                val stored =
-                    PageMode.entries.find { it.name == prefs[PAGE_MODE] }
-                        ?: if (prefs[TAFSIR_MODE] == true) PageMode.TAFSIR else PageMode.READING
-                // The tafsir picker's former «نص القرآن» is the text mushaf now.
-                if (stored == PageMode.TAFSIR && prefs[QURAN_TEXT_ONLY] == true) PageMode.TEXT else stored
-            }.distinctUntilChanged()
+    override val pageMode: Flow<PageMode> = preferences.map(::pageModeOf).distinctUntilChanged()
 
     override suspend fun setPageMode(mode: PageMode) {
         dataStore.edit {
@@ -134,35 +125,63 @@ internal class DataStoreSettingsRepository(
     }
 
     // One string rather than a string set: a set does not keep the order the reader chose.
-    override val tafsirSelection: Flow<List<String>?> =
-        preferences
-            .map { preferences ->
-                preferences[TAFSIR_SELECTION]?.split(SELECTION_SEPARATOR)?.filter { it.isNotEmpty() }
-            }.distinctUntilChanged()
+    override val tafsirSelection: Flow<List<String>?> = preferences.map(::tafsirSelectionOf).distinctUntilChanged()
 
     override suspend fun setTafsirSelection(ids: List<String>) {
         val joined = joinedSelection(ids)
         dataStore.edit { preferences -> preferences[TAFSIR_SELECTION] = joined }
     }
-
-    private companion object {
-        val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
-        val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
-        val MEMORIZATION = stringPreferencesKey("memorization")
-        val SHARING = stringPreferencesKey("sharing")
-        val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
-        val THEME_MODE = stringPreferencesKey("theme_mode")
-        val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
-        val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
-        val LAST_PAGE = intPreferencesKey("last_page")
-        val PAGE_MODE = stringPreferencesKey("page_mode")
-        val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
-        val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
-
-        // Written by earlier versions only: the tafsir picker's «نص القرآن», which the text mushaf replaced.
-        val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
-    }
 }
+
+// The keys of the settings file, internal so that a backup (backup/UserDataBackup.kt) reads and writes the same
+// entries the settings do.
+internal val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
+internal val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
+internal val MEMORIZATION = stringPreferencesKey("memorization")
+internal val SHARING = stringPreferencesKey("sharing")
+internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
+internal val THEME_MODE = stringPreferencesKey("theme_mode")
+internal val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
+internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
+internal val LAST_PAGE = intPreferencesKey("last_page")
+internal val PAGE_MODE = stringPreferencesKey("page_mode")
+internal val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
+internal val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
+
+// Written by earlier versions only: the tafsir picker's «نص القرآن», which the text mushaf replaced.
+internal val QURAN_TEXT_ONLY = booleanPreferencesKey("quran_text_only")
+
+internal val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
+internal val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
+internal val COMPACT_SPREAD = booleanPreferencesKey("compact_spread")
+internal val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
+internal val STUDY_TIP_SEEN = booleanPreferencesKey("study_tip_seen")
+
+internal val MEMORIZATION_OPEN = booleanPreferencesKey("memorization_open")
+internal val LISTENING_OPEN = booleanPreferencesKey("listening_open")
+
+internal val UPDATE_PROMPT = stringPreferencesKey("update_prompt")
+
+internal val TEXT_MUSHAF_SCALE = floatPreferencesKey("text_mushaf_scale")
+internal val TAFSIR_TEXT_SCALE = floatPreferencesKey("tafsir_text_scale")
+internal val PINCH_TIPS_SEEN = stringSetPreferencesKey("pinch_tips_seen")
+
+/** The view the reader opens in, as [SettingsRepository.pageMode] reads it. */
+internal fun pageModeOf(prefs: Preferences): PageMode {
+    // Honour the old switches until the first mode change after an upgrade.
+    val stored =
+        PageMode.entries.find { it.name == prefs[PAGE_MODE] }
+            ?: if (prefs[TAFSIR_MODE] == true) PageMode.TAFSIR else PageMode.READING
+    // The tafsir picker's former «نص القرآن» is the text mushaf now.
+    return if (stored == PageMode.TAFSIR && prefs[QURAN_TEXT_ONLY] == true) PageMode.TEXT else stored
+}
+
+/** [SettingsRepository.tafsirSelection] of [prefs]. */
+internal fun tafsirSelectionOf(prefs: Preferences): List<String>? =
+    prefs[TAFSIR_SELECTION]?.split(SELECTION_SEPARATOR)?.filter { it.isNotEmpty() }
+
+/** [SettingsRepository.keepAwake] of [prefs]. */
+internal fun keepAwakeOf(prefs: Preferences): Boolean = prefs[KEEP_AWAKE] ?: legacyAwake(prefs[MEMORIZATION])
 
 // An unreadable file must not take the app down: fall back to the defaults.
 private fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
@@ -207,14 +226,6 @@ private class DataStoreNavigationSettings(
     override suspend fun markStudyTipSeen() {
         dataStore.edit { it[STUDY_TIP_SEEN] = true }
     }
-
-    private companion object {
-        val VOLUME_BUTTONS = booleanPreferencesKey("volume_buttons")
-        val VERTICAL_SCROLL = booleanPreferencesKey("vertical_scroll")
-        val COMPACT_SPREAD = booleanPreferencesKey("compact_spread")
-        val BARS_INTRODUCED = booleanPreferencesKey("bars_introduced")
-        val STUDY_TIP_SEEN = booleanPreferencesKey("study_tip_seen")
-    }
 }
 
 private class DataStoreOpenSessions(
@@ -235,11 +246,6 @@ private class DataStoreOpenSessions(
     override suspend fun setListeningOpen(open: Boolean) {
         dataStore.edit { it[LISTENING_OPEN] = open }
     }
-
-    private companion object {
-        val MEMORIZATION_OPEN = booleanPreferencesKey("memorization_open")
-        val LISTENING_OPEN = booleanPreferencesKey("listening_open")
-    }
 }
 
 private class DataStoreUpdatePromptSettings(
@@ -256,10 +262,6 @@ private class DataStoreUpdatePromptSettings(
         dataStore.edit {
             it[UPDATE_PROMPT] = practiceJson.encodeToString(transform(decodeUpdatePrompt(it[UPDATE_PROMPT])))
         }
-    }
-
-    private companion object {
-        val UPDATE_PROMPT = stringPreferencesKey("update_prompt")
     }
 }
 
@@ -297,19 +299,13 @@ private class DataStoreReadingTextSettings(
     override suspend fun markPinchTipSeen(mode: PageMode) {
         dataStore.edit { it[PINCH_TIPS_SEEN] = it[PINCH_TIPS_SEEN].orEmpty() + mode.name }
     }
-
-    private companion object {
-        val TEXT_MUSHAF_SCALE = floatPreferencesKey("text_mushaf_scale")
-        val TAFSIR_TEXT_SCALE = floatPreferencesKey("tafsir_text_scale")
-        val PINCH_TIPS_SEEN = stringSetPreferencesKey("pinch_tips_seen")
-    }
 }
 
 // Earlier test builds stored keepAwake alongside marks. Retiring that field must not discard them, and the share
 // choices read with it keep the rest when a field is retired.
-private val practiceJson = Json { ignoreUnknownKeys = true }
+internal val practiceJson = Json { ignoreUnknownKeys = true }
 
-private fun decodePractice(encoded: String?): MemorizationPreferences =
+internal fun decodePractice(encoded: String?): MemorizationPreferences =
     try {
         encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
     } catch (_: SerializationException) {
@@ -317,7 +313,7 @@ private fun decodePractice(encoded: String?): MemorizationPreferences =
     }
 
 // A choice a later version drops or renames falls back to the defaults rather than failing.
-private fun decodeSharing(encoded: String?): SharePreferences =
+internal fun decodeSharing(encoded: String?): SharePreferences =
     try {
         encoded?.let { practiceJson.decodeFromString<SharePreferences>(it) } ?: SharePreferences()
     } catch (_: SerializationException) {
@@ -340,7 +336,7 @@ private fun decodeUpdatePrompt(encoded: String?): UpdatePromptRecord =
         UpdatePromptRecord()
     }
 
-private fun legacyAwake(encoded: String?): Boolean =
+internal fun legacyAwake(encoded: String?): Boolean =
     try {
         val options = encoded?.let { Json.parseToJsonElement(it) as? JsonObject }
         (options?.get("keepAwake") as? JsonPrimitive)?.booleanOrNull ?: true
@@ -350,7 +346,7 @@ private fun legacyAwake(encoded: String?): Boolean =
 
 private const val SELECTION_SEPARATOR = ","
 
-private fun joinedSelection(ids: List<String>): String {
+internal fun joinedSelection(ids: List<String>): String {
     require(ids.none { SELECTION_SEPARATOR in it }) { "A tafsir id cannot contain the separator: $ids" }
     return ids.joinToString(SELECTION_SEPARATOR)
 }

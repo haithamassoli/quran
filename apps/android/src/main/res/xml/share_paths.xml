@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the image being shared, which ImageSharer.android.kt writes to cache/shared. -->
+<!--
+    Only the file being shared: the image ImageSharer.android.kt writes to cache/shared, and the backup
+    BackupFiles.android.kt writes to cache/backup.
+-->
 <paths>
     <cache-path name="shared" path="shared/" />
+    <cache-path name="backup" path="backup/" />
 </paths>

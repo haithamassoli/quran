@@ -1,9 +1,15 @@
 plugins {
     id("aywabayan.kmp.library")
+    // The backup file's format (backup/), read and written by the apps and, through the JS facade, the web app.
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 kotlin {
     jvm()
+
+    sourceSets {
+        commonMain.dependencies { implementation(libs.kotlinx.serialization.json) }
+    }
 
     js {
         // Consumed by apps/web as the `@aywabayan/core` workspace package (see package.json next to this file).

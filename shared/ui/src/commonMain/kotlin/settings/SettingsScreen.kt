@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import com.haithamassoli.aywabayan.ui.backup.AfterRestore
+import com.haithamassoli.aywabayan.ui.backup.BackupRows
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
@@ -37,6 +39,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.backup_title
 import com.haithamassoli.aywabayan.ui.resources.downloads_category
 import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
@@ -91,6 +94,7 @@ internal fun SettingsScreen(
     onOpenTour: () -> Unit,
     onOpenReminders: () -> Unit,
     onOpenDownloads: () -> Unit,
+    onRestore: (AfterRestore) -> Unit,
 ) {
     var chosen by rememberSaveable { mutableStateOf(SettingsSection.DEFAULT.name) }
     var showAbout by rememberSaveable { mutableStateOf(false) }
@@ -109,6 +113,7 @@ internal fun SettingsScreen(
             onRateApp = rateApp,
             onFeedback = feedback,
             onOpenAbout = { showAbout = true },
+            onRestore = onRestore,
         )
     } else {
         SettingsListDetail(
@@ -126,6 +131,7 @@ internal fun SettingsScreen(
                 }
             },
             onBack = onBack,
+            onRestore = onRestore,
         )
     }
 
@@ -146,6 +152,7 @@ private fun SettingsList(
     onRateApp: () -> Unit,
     onFeedback: () -> Unit,
     onOpenAbout: () -> Unit,
+    onRestore: (AfterRestore) -> Unit,
 ) {
     SettingsPage(stringResource(Res.string.settings_title), onBack, maxContentWidth = SINGLE_LIST_MAX_WIDTH) {
         SettingsCategory(stringResource(Res.string.reminders_category))
@@ -172,6 +179,9 @@ private fun SettingsList(
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
             onClick = onOpenDownloads,
         )
+
+        SettingsCategory(stringResource(Res.string.backup_title))
+        BackupRows(onRestore)
 
         SettingsCategory(stringResource(Res.string.settings_category_other))
         SettingsRow(
