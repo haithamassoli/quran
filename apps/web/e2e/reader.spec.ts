@@ -285,8 +285,8 @@ test("compare and recall a saved pair without revealing the page", async ({ page
   await page.route("**/api/mushaf/lookup", (route) => route.abort());
   await page.reload();
   await practice();
-  await button(page, "قائمة الحفظ").click();
-  await page.getByRole("menuitem", { name: "المتشابهات ومعينات الحفظ" }).click();
+  await button(page, "أدوات الحفظ").click();
+  await button(page, "المتشابهات ومعينات الحفظ").click();
   await button(page, "للمراجعة").click();
   await page.getByRole("button", { name: /نموذج.*١.*نموذج.*٢/ }).click();
   await expect(page.getByText("تذكير")).toHaveCount(0);
@@ -365,10 +365,57 @@ async function enterPractice(page: Page) {
 }
 
 async function openTool(page: Page, name: string) {
-  await button(page, "قائمة الحفظ").click();
-  await page.getByRole("menuitem", { name: "أدوات الحفظ" }).click();
-  await button(page, name).click();
+  await button(page, "أدوات الحفظ").click();
+  // A row may say more after its name: «ورد اليوم» how much of today's plan is done.
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: new RegExp(`^${name}`) })
+    .click();
 }
+
+test("memorization steps, shows the whole page with the eye and keeps the rest in the tools", async ({
+  page,
+}) => {
+  await reader(page);
+  await enterPractice(page);
+  // One bar at the top: the way out, the page, the eye and the index; no automatic reveal anywhere.
+  await expect(page.getByText("نموذج · الصفحة ١", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /التلقائي/ })).toHaveCount(0);
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await button(page, "أظهر الصفحة كاملة").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "أظهر الصفحة كاملة").click();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  // The page is whole again: the eye is on, and a tap would cover it.
+  await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "true");
+  await button(page, "إخفاء آخر آية").click();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "false");
+  await button(page, "الفهرس").click();
+  await expect(button(page, "الملاحظات")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // The step of ＋ and − is chosen in the tools, and ＋ says it.
+  await button(page, "أدوات الحفظ").click();
+  const tools = page.getByRole("dialog");
+  await tools.getByRole("radio", { name: "كلمة", exact: true }).click();
+  await button(page, "إغلاق").click();
+  await expect(button(page, "إظهار الكلمة التالية")).toBeVisible();
+  // What the menu of «⋯» held is in the tools now.
+  await button(page, "أدوات الحفظ").click();
+  await tools.getByRole("button", { name: "الكلمات المعلَّمة" }).click();
+  await expect(page.getByText(/لم تعلّم أي كلمة بعد/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "أدوات الحفظ").click();
+  await tools.getByRole("button", { name: "إعدادات الحفظ" }).click();
+  await expect(page.getByText("اللون الأساسي للعلامات")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await button(page, "أدوات الحفظ").click();
+  await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
+  await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+});
 
 test("repeated hints create a review prompt and mastery persists", async ({ page }) => {
   await trainingPage(page);

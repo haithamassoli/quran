@@ -7,7 +7,7 @@ import { NumberField } from "./fields";
 import { usePracticeSettings } from "./settings";
 
 // Use local calendar dates, including across daylight saving transitions.
-function dayNumber() {
+export function dayNumber() {
   const d = new Date();
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
 }

@@ -1,23 +1,18 @@
 import {
-  BookOpen,
   ChevronLeft,
   ChevronRight,
-  Ellipsis,
+  Eye,
   EyeOff,
-  GraduationCap,
-  Highlighter,
-  List,
-  LogOut,
+  LayoutGrid,
   Mic,
   Minus,
-  Pause,
-  Play,
   Plus,
-  Settings,
+  X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
+import { IndexIcon } from "@/components/index-icon";
+import { formatNumber } from "@/lib/format";
 import { Mushaf } from "../mushaf";
 import { Retry, useLineImages } from "../pages";
 import type { Catalog, GoTo, ReaderPage } from "../types";
@@ -25,7 +20,7 @@ import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
 import { MarkPopover, Marks } from "./marks";
 import { Recitation } from "./recitation";
-import { Pace, usePracticeSettings } from "./settings";
+import { usePracticeSettings } from "./settings";
 import { SimilarSheet } from "./similar";
 import { Tools } from "./tools";
 
@@ -40,6 +35,10 @@ interface Props {
   entering: boolean;
 }
 
+/**
+ * ＋ shows the next ayah or word and − hides the last one; held, they show or hide the whole page. ＋ is a tinted pill
+ * that names its step, − a small round button beside it: 40 px drawn in a 44 px target.
+ */
 function StepButton({
   show,
   byWord,
@@ -57,7 +56,7 @@ function StepButton({
   return (
     <button
       type="button"
-      className="primary-btn h-11 w-12 shrink-0 touch-manipulation px-0 select-none"
+      className="group grid h-11 min-w-11 shrink-0 touch-manipulation place-items-center rounded-full select-none"
       aria-label={t(show ? (byWord ? "showWord" : "show") : byWord ? "hideWord" : "hide")}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
@@ -76,7 +75,16 @@ function StepButton({
         held.current = false;
       }}
     >
-      {show ? <Plus size={22} /> : <Minus size={22} />}
+      {show ? (
+        <span className="flex h-10 items-center gap-1.5 rounded-full bg-primary-container ps-3 pe-4 font-medium text-on-primary-container transition-transform group-active:scale-96">
+          <Plus size={20} aria-hidden />
+          {t(byWord ? "nextWord" : "nextAyah")}
+        </span>
+      ) : (
+        <span className="grid size-10 place-items-center rounded-full bg-secondary text-primary transition-transform group-active:scale-96">
+          <Minus size={20} aria-hidden />
+        </span>
+      )}
     </button>
   );
 }
@@ -85,9 +93,10 @@ function StepButton({
 export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, entering }: Props) {
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
+  const reader = useTranslations("Reader");
   const [tools, setTools] = useState<"tools" | "review">();
   const hints = useRef<(key: number) => boolean>(() => false);
-  const { byWord, color, seconds, marks, mark, track } = usePracticeSettings();
+  const { byWord, color, marks, mark, track } = usePracticeSettings();
   const words = page.words;
   const [leaveWords] = useState(entering);
   const [shown, setShown] = useState(() => new Set(leaveWords ? words.map((w) => w.key) : []));
@@ -100,8 +109,6 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
   const [peeks, setPeeks] = useState(new Set<number>());
   const timers = useRef(new Map<number, number>());
   const [choice, setChoice] = useState<Choice>();
-  const [playing, setPlaying] = useState(false);
-  const similar = useTranslations("Similar");
   const [comparison, setComparison] = useState<number>();
   const [listing, setListing] = useState(false);
   const [reciting, setReciting] = useState(false);
@@ -114,20 +121,6 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
       for (const id of active.values()) clearTimeout(id);
     };
   }, []);
-
-  useEffect(() => {
-    if (!playing || choice) return;
-    const timer = window.setTimeout(() => {
-      if (document.hidden) {
-        setPlaying(false);
-        return;
-      }
-      const next = step(words, shown, true, true);
-      setShown(next);
-      if (next === shown || next.size === words.length) setPlaying(false);
-    }, seconds * 1000);
-    return () => clearTimeout(timer);
-  }, [playing, choice, words, shown, seconds]);
 
   function peek(key: number) {
     if (!shown.has(key) && !peeks.has(key)) {
@@ -145,7 +138,6 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
     );
   }
   function change(show: boolean, all = false) {
-    setPlaying(false);
     setPeeks(new Set());
     setShown((prior) =>
       all ? new Set(show ? words.map((w) => w.key) : []) : step(words, prior, show, byWord),
@@ -154,13 +146,9 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
   const gestures = useGestures({
     peek,
     choose: setChoice,
-    compare: (ayah) => {
-      setPlaying(false);
-      setComparison(ayah);
-    },
+    compare: setComparison,
     toggleMark: (key) => mark(key, page.page, marks[key] ? undefined : color),
     toggleAyah: (ayah) => {
-      setPlaying(false);
       const keys = ayahWords(words, ayah);
       if (keys.some((key) => !shown.has(key))) track("repeat", ayah * 1000);
       setShown((prior) =>
@@ -172,16 +160,58 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
       );
       setPeeks((prior) => visibility(prior, keys, false));
     },
-    reveal: (keys) => {
-      setPlaying(false);
-      setShown((prior) => visibility(prior, keys, true));
-    },
+    reveal: (keys) => setShown((prior) => visibility(prior, keys, true)),
   });
 
   // The words are drawn from the line images, which a page drawn with its font has not decoded yet.
   const images = useLineImages(page);
+  // The eye hides a page that shows every word and shows any other whole, as the hold of ＋ and − does.
+  const whole = words.length > 0 && words.every((w) => shown.has(w.key));
+  const surah = catalog.surahs[(page.surahs[0] ?? 0) - 1]?.name;
+  const number = formatNumber(page.page);
   return (
     <>
+      {/* The mode's only top bar: the reader hides its own in practice (reader.tsx), and its heading stays for
+          screen readers alone. */}
+      <div className="flex shrink-0 justify-center px-1 pt-[env(safe-area-inset-top)]">
+        <div className="flex h-12 w-full max-w-lg items-center gap-1">
+          {/* Leaving the page, by ✕ or the index, would drop a take without asking: as in the apps, both wait for
+              its end. */}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("exit")}
+            disabled={reciting}
+            onClick={onExit}
+          >
+            <X aria-hidden />
+          </button>
+          <p className="min-w-0 flex-1 truncate text-center font-medium text-primary">
+            {surah ? t("place", { surah, page: number }) : reader("page", { page: number })}
+          </p>
+          <button
+            type="button"
+            className={whole ? "icon-btn tonal" : "icon-btn"}
+            aria-label={t("showPage")}
+            aria-pressed={whole}
+            disabled={!words.length || reciting}
+            onClick={() => change(!whole, true)}
+          >
+            {/* As in the apps: one name, pressed while the whole page shows, and the icon says the state (an open eye
+                while every word shows), not the action. */}
+            {whole ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t("index")}
+            disabled={reciting}
+            onClick={onIndex}
+          >
+            <IndexIcon aria-hidden />
+          </button>
+        </div>
+      </div>
       <div
         className="practice-stage grid min-h-0 flex-1 touch-none place-items-center select-none"
         data-entering={leaveWords ? "" : undefined}
@@ -224,119 +254,74 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
           />
         ) : null}
       </div>
-      <div className="flex shrink-0 justify-center border-t bg-(--bars) px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        <div className="flex min-h-11 w-full max-w-lg items-center gap-1">
+      {!reciting && (
+        <div className="settles flex shrink-0 items-center justify-center gap-2 pt-1">
+          <StepButton show byWord={byWord} change={change} />
+          <StepButton show={false} byWord={byWord} change={change} />
+        </div>
+      )}
+      <div className="flex shrink-0 justify-center px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="flex min-h-15 w-full max-w-lg items-center gap-1 rounded-[1.875rem] bg-(--bars) px-2">
           {reciting ? (
-            <Recitation
-              catalog={catalog}
-              words={words}
-              onHints={(capture) => {
-                hints.current = capture;
-              }}
-              onClose={() => {
-                setReciting(false);
-                setCurrent(undefined);
-                setWarnings(new Set());
-              }}
-              onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
-              onTint={setCurrent}
-              onWarnings={setWarnings}
-            />
+            <div className="w-full ps-2">
+              <Recitation
+                catalog={catalog}
+                words={words}
+                onHints={(capture) => {
+                  hints.current = capture;
+                }}
+                onClose={() => {
+                  setReciting(false);
+                  setCurrent(undefined);
+                  setWarnings(new Set());
+                }}
+                onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
+                onTint={setCurrent}
+                onWarnings={setWarnings}
+              />
+            </div>
           ) : (
             <>
-              <div className="flex flex-1 items-center justify-between gap-1 overflow-x-auto">
-                {playing ? (
-                  <div className="settles">
-                    <Pace playing />
-                  </div>
-                ) : (
-                  <>
-                    <div className="settles flex gap-1">
-                      <StepButton show byWord={byWord} change={change} />
-                      <StepButton show={false} byWord={byWord} change={change} />
-                    </div>
-                    <button
-                      type="button"
-                      className="icon-btn text-primary"
-                      aria-label={t("recite")}
-                      disabled={!words.length}
-                      onClick={() => {
-                        setPeeks(new Set());
-                        setReciting(true);
-                      }}
-                    >
-                      <Mic />
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={t(playing ? "pause" : "auto")}
-                  onClick={() => setPlaying(!playing)}
-                >
-                  {playing ? <Pause /> : <Play />}
-                </button>
-                <div className="flex">
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t("previous")}
-                    disabled={page.page <= 1}
-                    onClick={() => goTo(page.page - 1)}
-                  >
-                    <ChevronLeft className="rtl:rotate-180" />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    aria-label={t("next")}
-                    disabled={page.page >= 604}
-                    onClick={() => goTo(page.page + 1)}
-                  >
-                    <ChevronRight className="rtl:rotate-180" />
-                  </button>
-                </div>
-              </div>
-              <Menu
-                onOpenChange={(open) => {
-                  if (open) setPlaying(false);
+              <button
+                type="button"
+                className="primary-btn"
+                disabled={!words.length}
+                onClick={() => {
+                  setPeeks(new Set());
+                  setReciting(true);
                 }}
               >
-                <MenuTrigger className="icon-btn" aria-label={t("menu")}>
-                  <Ellipsis />
-                </MenuTrigger>
-                <AppMenuContent align="end" side="top" className="w-56 rounded-2xl p-2">
-                  <AppMenuItem className="min-h-11" onSelect={() => setTools("tools")}>
-                    <GraduationCap />
-                    {training("tools")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={onIndex}>
-                    <List />
-                    {t("index")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={() => setComparison(0)}>
-                    <BookOpen />
-                    {similar("title")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={() => setListing(true)}>
-                    <Highlighter />
-                    {t("marks")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={() => change(false, true)}>
-                    <EyeOff />
-                    {t("reset")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={onSettings}>
-                    <Settings />
-                    {t("settings")}
-                  </AppMenuItem>
-                  <AppMenuItem className="min-h-11" onSelect={onExit}>
-                    <LogOut className="rtl:rotate-180" />
-                    {t("exit")}
-                  </AppMenuItem>
-                </AppMenuContent>
-              </Menu>
+                <Mic aria-hidden />
+                {t("reciteShort")}
+              </button>
+              <div className="flex-1" />
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("previous")}
+                disabled={page.page <= 1}
+                onClick={() => goTo(page.page - 1)}
+              >
+                <ChevronLeft className="rtl:rotate-180" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("next")}
+                disabled={page.page >= 604}
+                onClick={() => goTo(page.page + 1)}
+              >
+                <ChevronRight className="rtl:rotate-180" aria-hidden />
+              </button>
+              <span aria-hidden className="mx-1 h-6 w-px bg-border" />
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={training("tools")}
+                onClick={() => setTools("tools")}
+              >
+                <LayoutGrid aria-hidden />
+              </button>
             </>
           )}
         </div>
@@ -359,6 +344,19 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
           goTo={goTo}
           start={tools}
           onClose={() => setTools(undefined)}
+          onMarks={() => {
+            setTools(undefined);
+            setListing(true);
+          }}
+          onSimilar={() => {
+            setTools(undefined);
+            setComparison(0);
+          }}
+          onSettings={() => {
+            setTools(undefined);
+            onSettings();
+          }}
+          onExit={onExit}
         />
       )}
       {listing && (

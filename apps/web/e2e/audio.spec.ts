@@ -301,7 +301,7 @@ test("a recitation asked for just before the memorization never starts behind it
   await button(page, "استماع").click();
   await button(page, "وضع القراءة").click();
   await page.getByRole("menuitem", { name: "وضع الحفظ" }).click();
-  await expect(button(page, "قائمة الحفظ")).toBeVisible({ timeout: 15_000 });
+  await expect(button(page, "أدوات الحفظ")).toBeVisible({ timeout: 15_000 });
   // The player arrived, and the «استماع» that waited for it has been dropped.
   await expect.poll(recitation.made, { timeout: 15_000 }).toBe(true);
   expect(await recitation.started()).toBe(false);
