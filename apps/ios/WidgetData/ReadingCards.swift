@@ -45,10 +45,12 @@ enum LocalDay {
     }
 
     /// `now` and the next midnights, for a timeline of `count` days. Midnight is not 24 hours away on the nights the
-    /// clocks change.
+    /// clocks change, and where they change at midnight a day starts at one: a day added to such a start is not one.
     static func starts(from now: Date, count: Int, calendar: Calendar = .current) -> [Date] {
         let today = calendar.startOfDay(for: now)
-        return [now] + (1..<max(count, 1)).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+        return [now] + (1..<max(count, 1)).compactMap { days in
+            calendar.date(byAdding: .day, value: days, to: today).map(calendar.startOfDay(for:))
+        }
     }
 }
 

@@ -19,13 +19,16 @@ struct ReadingCardsTests {
     }
 
     // On the night the clocks go forward a day has 23 hours: each entry must still fall on a new day's first moment.
-    @Test("A timeline has one entry per day over a change of the clocks")
-    func midnights() throws {
+    // In Santiago they change at midnight, so that day starts at one, and the next ones at midnight again.
+    @Test("A timeline has one entry per day over a change of the clocks", arguments: [
+        ("Europe/Berlin", "2026-03-28T20:00:00Z", 20_540), ("America/Santiago", "2026-09-06T15:00:00Z", 20_702)
+    ])
+    func midnights(zone: String, now: String, day: Int) throws {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Berlin"))
-        let evening = try #require(ISO8601DateFormatter().date(from: "2026-03-28T20:00:00Z"))
-        let starts = LocalDay.starts(from: evening, count: 3, calendar: calendar)
-        #expect(starts.map { LocalDay.number(of: $0, in: calendar.timeZone) } == [20_540, 20_541, 20_542])
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let now = try #require(ISO8601DateFormatter().date(from: now))
+        let starts = LocalDay.starts(from: now, count: 3, calendar: calendar)
+        #expect(starts.map { LocalDay.number(of: $0, in: calendar.timeZone) } == [day, day + 1, day + 2])
         #expect(starts.dropFirst().allSatisfy { calendar.startOfDay(for: $0) == $0 })
     }
 

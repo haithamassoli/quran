@@ -673,9 +673,10 @@ progress ring and Arabic percentage show determinate progress.
     asked for only from «موقع الجهاز».
     «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
-  - «الصلاة القادمة» is the next prayer alone, with its time and a countdown: on the iOS Lock Screen in its three
-    shapes (circle, rectangle and the line over the clock), on Android on the home screen and on the lock screen of
-    phones that take widgets there. The countdown leaves the iOS shapes when «تفعيل التحديث المباشر» is off.
+  - «الصلاة القادمة» is the next prayer alone, with its time. On the iOS Lock Screen: a circle whose ring fills until
+    the prayer, a rectangle with a countdown, and the line over the clock with neither; «تفعيل التحديث المباشر» off
+    takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
+    screen of phones that take widgets there.
   - «الأدوات» also holds «أدوات القراءة»: samples of the three reading widgets with the reader's own bookmarks, plan and
     the ayah of the day.
   - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»

@@ -37,7 +37,10 @@ final class ReadingWidgets: @preconcurrency ReadingWidgetHost {
                 for (index, ayah) in ayahs.enumerated() {
                     for shape in ReadingStore.Shape.allCases {
                         guard let png = try await picture(of: ayah, shape) else { return }
-                        try ReadingStore.savePicture(png, index, shape, edition: edition)
+                        // The task runs on the main actor, as this class does: 120 files are not written there.
+                        try await Task.detached(priority: .utility) {
+                            try ReadingStore.savePicture(png, index, shape, edition: edition)
+                        }.value
                     }
                 }
                 let saved = ayahs.map { SavedAyah(text: $0.text, reference: $0.reference, link: $0.link) }

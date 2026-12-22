@@ -200,6 +200,8 @@ private val Size.textScale: Float get() = (height / 190f).coerceIn(1f, 1.4f)
 private const val TALL = 130
 
 /** In sp. */
+private const val LOW_TITLE = 14f
+private const val LOW_REFERENCE = 12f
 private const val TALL_TITLE = 16f
 private const val TALL_REFERENCE = 14f
 
@@ -210,7 +212,7 @@ private fun RemoteViews.label(size: Size): Float? {
     return if (tall) size.textScale else null
 }
 
-/** The layout's text sizes are for the lowest widget; a taller one has a [scale] for those of the other widgets. */
+/** A low widget has no [scale] and keeps its texts small; a taller one has room for the sizes of the other widgets. */
 private fun RemoteViews.show(
     card: BookmarkCard,
     scale: Float?,
@@ -218,10 +220,11 @@ private fun RemoteViews.show(
     setImageViewResource(R.id.bookmark_icon, bookmarkIcon(card.color))
     setTextViewText(R.id.bookmark_title, card.title)
     setTextViewText(R.id.bookmark_reference, card.reference)
-    if (scale != null) {
-        setTextViewTextSize(R.id.bookmark_title, TypedValue.COMPLEX_UNIT_SP, TALL_TITLE * scale)
-        setTextViewTextSize(R.id.bookmark_reference, TypedValue.COMPLEX_UNIT_SP, TALL_REFERENCE * scale)
-    }
+    // Set in both cases: a launcher can reuse the views of a taller widget.
+    val title = if (scale == null) LOW_TITLE else TALL_TITLE * scale
+    val reference = if (scale == null) LOW_REFERENCE else TALL_REFERENCE * scale
+    setTextViewTextSize(R.id.bookmark_title, TypedValue.COMPLEX_UNIT_SP, title)
+    setTextViewTextSize(R.id.bookmark_reference, TypedValue.COMPLEX_UNIT_SP, reference)
 }
 
 /** By `BookmarkColor.storageId`; red for a colour this version does not know. */
