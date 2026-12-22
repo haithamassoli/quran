@@ -458,6 +458,8 @@ A change to the workflow file runs every job. So does starting the workflow by h
 
 Actions are pinned to commit SHAs. Gradle and Turborepo caches are written on `main` and only read elsewhere.
 
+`.github/workflows/ci-retry.yml` follows every CI run. GitHub drops a job that has waited 15 minutes for one of the scarce `xcode-27` runners, which fails `ci-ok`; this workflow starts such jobs again, up to four attempts in all. It leaves a run alone when any job really failed, or when its commit is no longer the newest of an open pull request or of `main`.
+
 `.github/workflows/deploy-web.yml` deploys the web app to Vercel ("Deploying to Vercel" above).
 
 `.github/workflows/codeql.yml` runs CodeQL on the same events and once a week, for the TypeScript, Python and workflow code. Its results are code scanning alerts in the Security tab. Kotlin is not analysed yet: CodeQL does not support Kotlin 2.5.
