@@ -1133,7 +1133,7 @@ body:has(.reader) > footer {
   scale: 0.6;
 }
 /*
- * The copy of «استماع» that flies between the toolbar and the dock's play button (chrome.tsx `morphListen`), over the
+ * The copy of «استماع» that flies between the toolbar and the dock's play button (listen-morph.ts), over the
  * page but never in the way of a tap.
  */
 .listen-ghost {

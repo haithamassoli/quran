@@ -38,7 +38,7 @@ export interface RecitationDockProps {
 /**
  * The recitation docked in the mushaf (native ReaderListening.kt): one row floating above the bottom toolbar (between
  * the rails in a wide window), that stays at the foot while the bars hide. Its play button is the toolbar's «استماع»
- * come up into the row (chrome.tsx `morphListen`), which is why the toolbar's own goes meanwhile. From the right:
+ * come up into the row (listen-morph.ts), which is why the toolbar's own goes meanwhile. From the right:
  * ✕ «إنهاء التلاوة», the ayah over its reciter with ⌃ (the full player), the speed (the reciter and speed sheet), the
  * previous ayah, play or pause and the next ayah. Where the row is narrow, the ⌃ goes first and then the previous
  * ayah, so the ayah's number always shows (dock.css). Away from the recited page the ayah offers the way back instead.

@@ -24,7 +24,7 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
-// The tabs stand as a rail wherever the reader's bars do (chrome.tsx `useWindowShape().rails`).
+// The tabs stand as a rail wherever the reader's bars do (window-shape.ts `rails`).
 const railQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
 
 function useRail() {

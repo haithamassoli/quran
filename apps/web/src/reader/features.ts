@@ -1,4 +1,6 @@
 // Use the very same split points when preparing offline access and when opening a feature.
+export const loadChrome = () =>
+  import("./chrome").then(({ Bars, BottomToolbar }) => ({ Bars, BottomToolbar }));
 export const loadDownloadOffer = () => import("./backup/offer").then((m) => m.DownloadOffer);
 export const loadListening = () => import("./listening").then((m) => m.Listening);
 export const loadPractice = () => import("./practice").then((m) => m.Practice);
@@ -18,6 +20,8 @@ export const loadSharePage = () => import("./share").then((m) => m.SharePage);
 export const loadMediaSession = () =>
   import("./listening/media").then((m) => m.connectMediaSession);
 export const loadTajweedPage = () => import("./tajweed/page").then((m) => m.TajweedPage);
+// The turning pages, for a reader who chose them over the vertical scroll (settings.tsx `vertical`).
+export const loadPager = () => import("./pager").then((m) => m.Pager);
 // Settings brings Zod and the Kotlin core with its memorization rows; the tour shows once (settings.tsx).
 export const loadSettingsSheet = () => import("./settings-sheet").then((m) => m.SettingsSheet);
 export const loadTour = () => import("./tour").then((m) => m.Tour);
@@ -26,6 +30,7 @@ export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyah
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
+  loadChrome,
   loadDownloadOffer,
   loadListening,
   loadPractice,
@@ -44,6 +49,7 @@ export const allFeatures = [
   loadSharePage,
   loadMediaSession,
   loadTajweedPage,
+  loadPager,
   loadSettingsSheet,
   loadTour,
   loadSearchAyahs,

@@ -1,10 +1,10 @@
 import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, type MouseEvent, type ReactNode, useRef, useState } from "react";
-import { useWindowShape } from "../chrome";
 import { Mushaf } from "../mushaf";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import type { VoiceMark } from "../voice-position";
+import { useWindowShape } from "../window-shape";
 import { PinchTip, usePinchTip } from "./pinch-tip";
 import { useTextZoom } from "./use-text-zoom";
 import "./text-pages.css";

@@ -863,6 +863,68 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await expect(button(page, "استماع")).toBeVisible();
 });
 
+test("without the code of the turning pages the page stays, alone, and still turns", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/#page-1");
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  // The connection is lost, or a deployment has taken the old files away, before they were ever needed.
+  await page.route("**/_next/static/**", (route) => route.abort());
+  await page.getByRole("radio", { name: "أفقية" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-continuous]")).toHaveCount(0);
+  await expect(page.locator("[data-page='1'] .ink")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("[data-page='2'] .ink")).toBeVisible();
+});
+
+test("a recitation started before the bars have come has its dock, and the bars come later", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.route("https://everyayah.com/**", (route) =>
+    route.fulfill({
+      contentType: "audio/wav",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: silentClip(80000),
+    }),
+  );
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  const failures: string[] = [];
+  page.on("pageerror", (error) => failures.push(error.message));
+  // The one file with the bars' code (chrome.tsx), known by a class only it draws.
+  let lost = 0;
+  let online = false;
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    const response = await route.fetch();
+    if (online || !(await response.text()).includes("surah-navigator"))
+      return route.fulfill({ response });
+    lost++;
+    return route.abort();
+  });
+  await page.goto("/#page-1");
+  await page.locator("[data-page='1'] [data-ayah]").click();
+  await button(page, "استمع من هنا").click();
+  await expect(button(page, "إنهاء التلاوة")).toBeVisible();
+  expect(lost).toBeGreaterThan(0);
+  await expect(button(page, "الفهرس")).toHaveCount(0);
+  // A tap on the page asks for the bars; it does not hide what has not come.
+  await page
+    .getByRole("button", { name: "إظهار الأدوات أو إخفاؤها" })
+    .first()
+    .click({ position: { x: 5, y: 60 } });
+  await page.getByRole("button", { name: "القارئ والسرعة" }).click();
+  online = true;
+  // Asked for again by themselves (split.ts), a few seconds apart.
+  const bars = page.locator(".reader-side");
+  await expect(bars).toHaveCount(2, { timeout: 20_000 });
+  for (const bar of await bars.all()) await expect(bar).not.toHaveAttribute("inert");
+  // The dock is still the one that was there, with the sheet opened from it.
+  await expect(page.getByRole("dialog", { name: "القارئ والسرعة" })).toBeVisible();
+  expect(failures).toEqual([]);
+});
+
 test("a word's own recording pauses the recitation instead of talking over it", async ({
   page,
 }) => {
