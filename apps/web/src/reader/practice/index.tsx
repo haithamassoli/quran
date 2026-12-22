@@ -35,6 +35,8 @@ interface Props {
   /** Whether the controls over the page show; they are the reader's bars in this mode, so a turned page keeps them. */
   controls: boolean;
   onControls: (show: boolean) => void;
+  /** A take began or ended: the reader's keys must not turn the page or leave the mode under it. */
+  onTake: (running: boolean) => void;
   /** The reader was just looking at this page: its words take their leave instead of being gone. */
   entering: boolean;
 }
@@ -139,6 +141,7 @@ export function Practice({
   onSettings,
   controls,
   onControls,
+  onTake,
   entering,
 }: Props) {
   const t = useTranslations("Practice");
@@ -165,6 +168,10 @@ export function Practice({
   const [current, setCurrent] = useState<number>();
   const [warnings, setWarnings] = useState(new Set<number>());
 
+  useEffect(() => {
+    onTake(reciting);
+    return () => onTake(false);
+  }, [reciting, onTake]);
   useEffect(() => {
     const active = timers.current;
     return () => {

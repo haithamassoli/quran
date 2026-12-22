@@ -223,6 +223,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     useState<[page: number, key?: number, book?: number, annotation?: string]>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
+  // A take of the memorization owns the keyboard: a turned page would throw it away.
+  const [taking, setTaking] = useState(false);
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
@@ -579,6 +581,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         // The keys the turning pages took already (pager.tsx): the arrows, Home and End on the focused pages.
         e.defaultPrevented ||
         overlay ||
+        taking ||
         document.querySelector('[role="menu"],dialog[open]') ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -831,6 +834,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onSettings={() => open("settings")}
           controls={bars}
           onControls={show}
+          onTake={setTaking}
           entering={entered === page.page}
         />
       ) : (
