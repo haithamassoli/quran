@@ -13,7 +13,8 @@ import org.junit.runner.RunWith
  * The first visit to the screens around the page after a cold start: the surah card, the display sheet, the
  * settings, the memorization and the listening mode ([visitScreens]). Compiled with the baseline profile only, as an
  * install from the store is, where the other tests compile the whole app: code the profile does not name is
- * interpreted here, so this is the test that tells whether the profile still covers those screens.
+ * interpreted here, and slower. The frame times are those of the whole visit; which screen or method the profile
+ * lacks is to be looked up in the profile itself.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreensBenchmark {

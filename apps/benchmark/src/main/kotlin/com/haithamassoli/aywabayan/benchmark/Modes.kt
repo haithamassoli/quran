@@ -20,6 +20,14 @@ private const val TEXT_SIZE_STEPS = 11
 private const val TIP_TIMEOUT_MS = 2_500L
 
 private const val FULL_SIZE = 100
+private const val DECIMAL = 10
+
+/** The number in a label of the app, in whichever digits it shows. */
+internal fun String.number(): Int =
+    filter(Char::isDigit).fold(0) { number, digit ->
+        number * DECIMAL +
+            digit.digitToInt()
+    }
 
 /** The top bar names the reading mode in words; in the tafsir mode it shows only the mode's icon. */
 private fun modeTitle(mode: String): BySelector = if (mode == TAFSIR_MODE) By.desc(mode) else By.text(mode)
@@ -64,13 +72,7 @@ private fun UiDevice.closePinchTip() {
 internal fun UiDevice.resetTextSize() {
     openDisplaySheet()
     repeat(TEXT_SIZE_STEPS) {
-        val percent =
-            find(By.textEndsWith("٪"))
-                .text
-                .filter { it in '٠'..'٩' }
-                .map { it - '٠' }
-                .joinToString("")
-        val size = percent.toInt()
+        val size = find(By.textEndsWith("٪")).text.number()
         if (size == FULL_SIZE) {
             pressBack()
             waitForIdle()
@@ -80,6 +82,27 @@ internal fun UiDevice.resetTextSize() {
         waitForIdle()
     }
     error("The text did not come back to $FULL_SIZE %")
+}
+
+/**
+ * Whether the pages follow each other down one list or turn sideways. The app remembers it between launches, so what
+ * swipes the pages sets the one it needs, outside the measured frames.
+ */
+internal fun UiDevice.setVerticalScroll(enabled: Boolean) = setSwitch("التمرير العمودي", enabled)
+
+/** Sets the switch named [title] in the settings. */
+internal fun UiDevice.setSwitch(
+    title: String,
+    enabled: Boolean,
+) {
+    showBars()
+    find(By.desc(SETTINGS)).click()
+    val row = find(By.checkable(true).hasDescendant(By.text(title)))
+    if (row.isChecked != enabled) row.click()
+    waitForIdle()
+    closeSettings()
+    // They may have hidden meanwhile, a second after a start.
+    showBars()
 }
 
 /** «العرض» is behind the toolbar's ⋯; where a mode has no other tool, the toolbar shows its icon alone instead. */

@@ -252,8 +252,7 @@ The names and colours are resources in `apps/android/src/debug/res`, `src/beta/r
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
 itself fully drawn once the first page has its images), and the frame times of turning pages fast, scrubbing the
 page slider, flinging the index lists, the search results and the tafsir mode, and the first visit to the screens
-around the page (`ScreensBenchmark`, compiled with the baseline profile only, so it tells whether the profile covers
-them). `StartupBenchmark#coldIntoListening` starts an app that was closed on the listening screen: no line of the
+around the page (`ScreensBenchmark`, compiled with the baseline profile only, as an install from the store is). `StartupBenchmark#coldIntoListening` starts an app that was closed on the listening screen: no line of the
 mushaf should decode there. `SearchBenchmark#pageLookup` measures memory after typing 300 in a fresh reader and
 waiting for the page result with the keyboard open.
 Keep the same saved reader page across builds. The benchmarks measure the `benchmarkRelease`

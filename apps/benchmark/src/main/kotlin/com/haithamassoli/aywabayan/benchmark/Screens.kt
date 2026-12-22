@@ -8,7 +8,7 @@ import androidx.test.uiautomator.Until
 
 // The screens around the page, opened and closed again the way a reader looks into them.
 
-private const val SETTINGS = "الإعدادات"
+internal const val SETTINGS = "الإعدادات"
 private const val PRACTICE_MODE = "وضع الحفظ"
 private const val LEAVE_PRACTICE = "إنهاء وضع الحفظ"
 private const val LISTENING_MODE = "وضع الاستماع"
@@ -36,8 +36,7 @@ internal fun UiDevice.visitScreens() {
     find(By.desc(SETTINGS)).click()
     find(By.desc(BACK))
     flingScreen(times = 1)
-    pressBack()
-    waitForIdle()
+    closeSettings()
 
     openFromModes(PRACTICE_MODE)
     find(By.desc(LEAVE_PRACTICE)).click()
@@ -45,6 +44,25 @@ internal fun UiDevice.visitScreens() {
 
     openListening()
     closeListening()
+}
+
+/**
+ * Leaves the screen a journey stopped on when it failed halfway: the app opens on the listening and the memorization
+ * again at its next start, and in neither would the next test find the reader. `false` when nothing covers the reader.
+ */
+internal fun UiDevice.leaveScreen(): Boolean {
+    val leave = findObject(By.desc(LEAVE_PRACTICE)) ?: findObject(By.desc(BACK)) ?: return false
+    leave.click()
+    waitForIdle()
+    SystemClock.sleep(REMEMBERED_MS)
+    return true
+}
+
+/** Back to the reader, with nothing of the settings left on screen for a tap to land on. */
+internal fun UiDevice.closeSettings() {
+    pressBack()
+    check(wait(Until.gone(By.desc(BACK)), UI_TIMEOUT_MS)) { "The settings did not close" }
+    waitForIdle()
 }
 
 /** Opens the listening screen, and stays long enough for the app to remember it for its next start. */

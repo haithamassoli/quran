@@ -90,7 +90,10 @@ internal fun MacrobenchmarkScope.launchReader() {
     if (!device.wait(Until.gone(By.desc(INDEX)), AUTO_HIDE_TIMEOUT_MS)) device.hideBars()
 }
 
-/** Shows the reader's bars, first waiting for the pack gate to let the reader through. */
+/**
+ * Shows the reader's bars, first waiting for the pack gate to let the reader through and leaving whichever screen a
+ * test that failed left open over it ([leaveScreen]).
+ */
 internal fun UiDevice.showBars() {
     val deadline = SystemClock.uptimeMillis() + LAUNCH_TIMEOUT_MS
     while (SystemClock.uptimeMillis() < deadline) {
@@ -98,6 +101,7 @@ internal fun UiDevice.showBars() {
             "The app has no data pack: build it with -Paywabayan.packDir=<folder that holds quran-data/>"
         }
         check(!hasObject(By.text(PACK_FAILED))) { "The app could not install its data pack" }
+        if (leaveScreen()) continue
         if (hasObject(By.desc(INDEX))) return
         when {
             hasObject(By.text(PACK_PREPARING)) -> {
@@ -113,11 +117,8 @@ internal fun UiDevice.showBars() {
                 // A tap on the page toggles the bars. On the empty background before the reader opens it does
                 // nothing.
                 tapPageHeader()
-                if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
-                    // The bars slide in: a click before they stop would miss its button.
-                    SystemClock.sleep(BARS_ANIMATION_MS)
-                    return
-                }
+                // The bars slide in: a click before they stop would miss its button.
+                if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) SystemClock.sleep(BARS_ANIMATION_MS)
             }
         }
     }
@@ -130,6 +131,13 @@ internal fun UiDevice.hideBars() {
         tapCentre()
         wait(Until.gone(By.desc(INDEX)), BARS_TIMEOUT_MS)
     }
+}
+
+/** Fails when the reader did not get past [page]: a swipe the emulator drops turns nothing, and tells nobody. */
+internal fun UiDevice.checkTurnedPast(page: Int) {
+    showBars()
+    val shown = find(By.descStartsWith(PAGE_BUTTON)).contentDescription.substringBefore('،').number()
+    check(shown > page) { "The pages did not turn: page $shown is on screen" }
 }
 
 /** Opens [page] the fastest way the app has: the search, with a page number and the keyboard's search key. */
