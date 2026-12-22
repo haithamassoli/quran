@@ -254,9 +254,12 @@ progress ring and Arabic percentage show determinate progress.
     a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
     test offline, then confirm removal. The 100 recent clips are kept separately. Under the hint, «إدارة التنزيلات»
     opens the downloads screen (not from the reader's «القارئ والسرعة»).
+  - **The background lives while the voice is heard**, slowly: the lights of «ألوان السورة» wander, thin clouds pass
+    over «السماء» and its stars twinkle, a light moves behind the gold lines of «الزخرفة»; «الحبر» is always still.
+    A pause stops it where it is, without a jump. With reduced motion, and in the thumbnails, it is a still picture.
   - «الخلفية» opens «خلفية الاستماع», which remembers «ألوان السورة» (the default), «السماء» (the colours of the
-    hour, without sun or landscape, stars after sunset), «الزخرفة» (a faint gold star pattern on deep green) or
-    «الحبر» (almost black). A former «الشفق القطبي» or «الكثبان» opens as «ألوان السورة». Sky colours follow
+    hour, with thin clouds and no sun or landscape, stars after sunset), «الزخرفة» (a faint gold star pattern on deep
+    green) or «الحبر» (almost black). A former «الشفق القطبي» or «الكثبان» opens as «ألوان السورة». Sky colours follow
     approximate prayer times for the time zone's reference city, without requesting device location. Labels stay
     readable on every background, the sky at noon included.
 - **Listening in the mushaf (Android and iOS).** «استماع», the play button beside the bottom bar (the left rail in a wide window) recites from the first ayah of the page,
@@ -902,6 +905,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     it.
   - «مؤقّت النوم»: a ring with the minutes or ayahs left and «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة», «بدون
     مؤقّت»; the tile turns golden, «مؤقّت · ١٥ د».
+  - The background lives while the voice is heard, as on the phones.
   - «الخلفية» opens «خلفية الاستماع»: «ألوان السورة» (the default), «السماء», «الزخرفة» and «الحبر»; a saved
     «الشفق القطبي» or «الكثبان» opens as «ألوان السورة».
   - «التنزيلات» opens «التلاوات المحفوظة»: search, the chosen reciter, those saved or saving, then the rest with their

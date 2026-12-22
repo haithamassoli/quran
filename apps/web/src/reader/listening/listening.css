@@ -119,41 +119,35 @@
 .listen-backdrop {
   position: relative;
   overflow: hidden;
+  isolation: isolate;
+  container-type: size;
 }
 .listen-screen-backdrop {
   position: absolute;
   inset: 0;
   z-index: -1;
 }
-.listen-backdrop > svg {
-  position: absolute;
-  inset: 0;
-}
+/* Over the lights: the shade that keeps the text readable, then the pattern. */
+.listen-backdrop::before,
 .listen-backdrop::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.listen-backdrop::after {
   /* The girih of Islamic tiling: an eight-pointed star in every cell, a square over the same square turned. */
   mask:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cg fill='none' stroke='%23000'%3E%3Crect x='11' y='11' width='22' height='22'/%3E%3Cpath d='M22 6.42 37.58 22 22 37.58 6.42 22Z'/%3E%3C/g%3E%3C/svg%3E")
     0 0 / 2.75rem 2.75rem repeat;
   opacity: 0;
-  pointer-events: none;
 }
 .listen-backdrop[data-scene="surah"] {
-  background:
-    linear-gradient(transparent 50%, rgb(0 0 0 / 0.35)),
-    radial-gradient(
-      ellipse 50% 60% at 10% 55%,
-      color-mix(in srgb, var(--surah-accent) 14%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      ellipse 85% 75% at 85% 5%,
-      color-mix(in srgb, var(--surah-mid) 85%, transparent),
-      transparent
-    ),
-    linear-gradient(var(--surah-base), color-mix(in srgb, var(--surah-base) 55%, black));
+  background: linear-gradient(var(--surah-base), color-mix(in srgb, var(--surah-base) 55%, black));
+}
+.listen-backdrop[data-scene="surah"]::before {
+  background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.35));
 }
 .listen-backdrop[data-scene="surah"]::after {
   background: var(--surah-accent);
@@ -161,7 +155,6 @@
 }
 .listen-backdrop[data-scene="sky"] {
   background:
-    linear-gradient(transparent 50%, rgb(0 0 0 / 0.3)),
     radial-gradient(
       ellipse 75% 60% at 50% 100%,
       color-mix(in srgb, var(--sky-horizon) 30%, transparent),
@@ -169,10 +162,14 @@
     ),
     linear-gradient(var(--sky-zenith), var(--sky-middle) 60%, var(--sky-floor));
 }
+.listen-backdrop[data-scene="sky"]::before {
+  background: linear-gradient(transparent 50%, rgb(0 0 0 / 0.3));
+}
 .listen-backdrop[data-scene="pattern"] {
-  background:
-    radial-gradient(ellipse 80% 80% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.5)),
-    radial-gradient(ellipse 60% 50% at 50% 35%, #134636, transparent), #08211a;
+  background: #08211a;
+}
+.listen-backdrop[data-scene="pattern"]::before {
+  background: radial-gradient(ellipse 80% 80% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.5));
 }
 .listen-backdrop[data-scene="pattern"]::after {
   background: var(--gold);
@@ -180,6 +177,143 @@
 }
 .listen-backdrop[data-scene="ink"] {
   background: linear-gradient(#121418, #000);
+}
+
+/* A light of the scene, larger than it on every side so that its edges stay out of sight while it wanders. */
+.listen-light {
+  position: absolute;
+  inset: -20%;
+}
+.listen-light[data-light="mid"] {
+  --across: 41s;
+  --down: 29s;
+  background: radial-gradient(
+    ellipse 60.714% 53.571% at 75% 17.857%,
+    color-mix(in srgb, var(--surah-mid) 85%, transparent),
+    transparent
+  );
+}
+.listen-light[data-light="accent"] {
+  --across: 31s;
+  --down: 47s;
+  background: radial-gradient(
+    ellipse 35.714% 42.857% at 21.429% 53.571%,
+    color-mix(in srgb, var(--surah-accent) 14%, transparent),
+    transparent
+  );
+}
+.listen-light[data-light="lamp"] {
+  --across: 37s;
+  --down: 53s;
+  background: radial-gradient(ellipse 42.857% 35.714% at 50% 39.286%, #134636, transparent);
+}
+.listen-stars,
+.listen-constellation {
+  position: absolute;
+  inset: 0;
+}
+/*
+ * A long flat floor with a few rounds standing on it (native `Puffs`), a soft disc each. It starts --at of its way from
+ * outside one side to outside the other.
+ */
+.listen-cloud {
+  --puff:
+    var(--sky-cloud), color-mix(in srgb, var(--sky-cloud) 72%, transparent) 35%,
+    color-mix(in srgb, var(--sky-cloud) 22%, transparent) 70%, transparent;
+  position: absolute;
+  top: calc(var(--y) - var(--reach) / 2);
+  left: 0;
+  width: calc(var(--reach) * 2);
+  height: var(--reach);
+  opacity: calc(0.09 * var(--sky-clouds));
+  translate: calc(var(--at) * (100cqw + 100%) - 100%);
+  background:
+    radial-gradient(ellipse 25% 42% at 44% 43%, var(--puff)),
+    radial-gradient(ellipse 22% 37% at 67% 50%, var(--puff)),
+    radial-gradient(ellipse 21% 35% at 25% 54%, var(--puff)),
+    radial-gradient(ellipse 50% 42% at 50% 58%, var(--puff));
+}
+
+/*
+ * The screen's own scene lives while the voice is heard and stops where it is when it pauses; the thumbnails are
+ * still. Across and down take different times, so a light's path does not look like a loop.
+ */
+.listen-screen-backdrop .listen-light {
+  animation:
+    listen-across var(--across) infinite,
+    listen-down var(--down) infinite;
+}
+.listen-screen-backdrop .listen-cloud {
+  animation: listen-pass var(--crossing) linear infinite;
+  animation-delay: calc(var(--crossing) * var(--at) * -1);
+}
+.listen-screen-backdrop .listen-constellation {
+  animation: listen-twinkle 4s ease-in-out infinite alternate;
+}
+.listen-screen-backdrop .listen-constellation:nth-child(2) {
+  animation-duration: 5.3s;
+  animation-delay: -1.7s;
+}
+.listen-screen-backdrop .listen-constellation:nth-child(3) {
+  animation-duration: 6.7s;
+  animation-delay: -4.1s;
+}
+.listen-screen-backdrop .listen-constellation:nth-child(4) {
+  animation-duration: 8.3s;
+  animation-delay: -7.2s;
+}
+.listening:not([data-playing="true"])
+  > .listen-screen-backdrop
+  :is(.listen-light, .listen-cloud, .listen-constellation) {
+  animation-play-state: paused;
+}
+/* A sine in four parts, from the middle to one end, to the other and back. Percentages of the light: 1.4 scenes. */
+@keyframes listen-across {
+  from {
+    translate: 0;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+  25% {
+    translate: 10%;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  75% {
+    translate: -10%;
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes listen-down {
+  from {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+  25% {
+    transform: translateY(5%);
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  75% {
+    transform: translateY(-5%);
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes listen-pass {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqw;
+  }
+}
+@keyframes listen-twinkle {
+  to {
+    opacity: 0.34;
+  }
 }
 
 /* The header: «رجوع», the artwork, the surah and «قائمة السور». */
@@ -1019,7 +1153,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .listen-ayah,
-  .listen-artwork {
+  .listen-artwork,
+  .listen-screen-backdrop :is(.listen-light, .listen-cloud, .listen-constellation) {
     animation: none;
   }
   /* The heard part lies flat, as while paused. */

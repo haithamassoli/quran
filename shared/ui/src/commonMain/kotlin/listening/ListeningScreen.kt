@@ -95,7 +95,8 @@ internal fun ListeningScreen(
     val state by controller.state.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<ListeningSheet?>(null) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    if (lifecycle == Lifecycle.State.RESUMED) {
+    val resumed = lifecycle == Lifecycle.State.RESUMED
+    if (resumed) {
         SystemBarsVisibilityEffect(visible = false)
         LaunchedEffect(controller) {
             while (true) {
@@ -107,7 +108,13 @@ internal fun ListeningScreen(
     val shape = LocalWindowShape.current
     val origin = contentOrigin()
     Box(Modifier.fillMaxSize()) {
-        ListeningBackdrop(state.background, state.sky, state.key.surah, Modifier.matchParentSize())
+        ListeningBackdrop(
+            state.background,
+            state.sky,
+            state.key.surah,
+            Modifier.matchParentSize(),
+            moving = resumed && state.playing && !state.loading,
+        )
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
             contentAlignment = Alignment.Center,
