@@ -431,6 +431,23 @@
   width: var(--page-width);
 }
 /*
+ * The carousel of the turning pages writes how far it has moved into these on every frame, on itself and on its
+ * slides. A custom property is inherited unless it says otherwise, so each write had the browser work out again the
+ * style of all 604 slides and every word on the pages: most of the time a turn took. Nothing here reads them.
+ */
+@property --carousel-progress {
+  syntax: "*";
+  inherits: false;
+}
+@property --carousel-item-progress {
+  syntax: "*";
+  inherits: false;
+}
+@property --carousel-page-height {
+  syntax: "*";
+  inherits: false;
+}
+/*
  * The turning pages (pager.tsx): a carousel that fills the stage, each slide a stage of its own for one page or
  * two. The carousel writes the scroll snapping inline; the slides only take the whole width.
  */
