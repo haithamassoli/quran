@@ -20,7 +20,9 @@ struct AyWaBayanApp: App {
 
     init() {
         // Dependency injection lives in the shared Kotlin code; start it once, before the first view.
-        MainViewControllerKt.doInitKoin(recitation: TilawaReciter(), widgets: RecitationWidgets.shared)
+        MainViewControllerKt.doInitKoin(
+            recitation: TilawaReciter(), widgets: RecitationWidgets.shared, reading: ReadingWidgets.shared
+        )
         RecitationWidgets.shared.start()
         LocalReminders.shared.start()
     }
@@ -34,6 +36,7 @@ struct AyWaBayanApp: App {
                 .onOpenURL { url in
                     if url == ReminderRoute.url { Reminders.shared.open() }
                     if url == RecitationStore.url { ListeningLink.shared.open() }
+                    if let link = ReadingRoute.link(in: url) { _ = AppShortcuts.shared.open(id: link) }
                 }
         }
         .onChange(of: phase) { phase in

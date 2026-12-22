@@ -320,7 +320,7 @@ private struct StepButton: View {
     }
 }
 
-private extension Int {
+extension Int {
     /// The mushaf's digits, whatever the reader chose for the prayer widgets.
     var arabicDigits: String {
         let formatter = NumberFormatter()

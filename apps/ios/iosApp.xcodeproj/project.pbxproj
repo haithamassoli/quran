@@ -76,6 +76,7 @@
 		A1B2C3D4000000000000007B /* Exceptions for "WidgetData" folder in "iosAppTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				ReadingCards.swift,
 				WidgetSchedule.swift,
 			);
 			target = A1B2C3D40000000000000072 /* iosAppTests */;
