@@ -14,7 +14,7 @@ export async function SiteHeader() {
           aria-label={t("Header.home")}
           className="-ms-1 flex items-center gap-2.5 rounded-md px-1 py-1"
         >
-          <Star className="size-7" />
+          <Star size="size-7" />
           <span className="font-naskh text-2xl leading-none font-bold">{t("Site.name")}</span>
         </Link>
         <nav aria-label={t("Header.navigation")} className="flex items-center gap-1">

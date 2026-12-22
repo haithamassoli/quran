@@ -94,11 +94,11 @@ export default async function SurahPage({ params }: Props) {
             <h1>
               <span className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]">
                 <span className="surah-frame-star surah-frame-star-start">
-                  <Star className="size-9" />
+                  <Star size="size-9" />
                 </span>
                 {title}
                 <span className="surah-frame-star surah-frame-star-end">
-                  <Star className="size-9" />
+                  <Star size="size-9" />
                 </span>
               </span>
             </h1>

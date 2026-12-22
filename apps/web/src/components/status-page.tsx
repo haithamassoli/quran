@@ -18,7 +18,7 @@ interface StatusPageProps {
 export function StatusPage({ mark, title, children, actions }: StatusPageProps) {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center px-6 py-16 text-center sm:py-24">
-      <Star className="size-28 sm:size-32">
+      <Star size="size-28 sm:size-32">
         <span className="block text-3xl font-semibold text-muted-foreground sm:text-4xl">
           {mark}
         </span>

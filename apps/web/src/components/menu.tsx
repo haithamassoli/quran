@@ -7,9 +7,12 @@
  * top layer in place, so no portal: the reader's keys still find it as `[role="menu"]` and leave it alone.
  *
  * An item runs on `onSelect`, not `onClick`: the library calls it for Enter and Space too.
+ *
+ * Classes are joined as they are: the header and the reader's bars bring this file into every page's first load, and
+ * resolving conflicts between Tailwind classes (`cn`) takes 10 KB there. What a caller may set otherwise, the shape
+ * of the card and the height of an item, is a default its own class replaces.
  */
 
-import { cn } from "@aywabayan/ui/lib/utils";
 import {
   MenuContent,
   MenuGroupLabel,
@@ -23,37 +26,34 @@ import type { ComponentProps, ReactNode } from "react";
 export { Menu, MenuGroup, MenuRadioGroup, MenuTrigger } from "@ui-sdk/react/menu";
 
 export function AppMenuContent({
-  className,
+  className = "rounded-lg p-1",
   sideOffset = 4,
   ...props
 }: ComponentProps<typeof MenuContent>) {
   return (
     <MenuContent
       sideOffset={sideOffset}
-      className={cn(
-        "app-menu max-h-(--available-height) min-w-32 overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10",
-        className,
-      )}
+      className={`app-menu max-h-(--available-height) min-w-32 overflow-y-auto bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 ${className}`}
       {...props}
     />
   );
 }
 
 const item =
-  "relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
-export function AppMenuItem({ className, ...props }: ComponentProps<typeof MenuItem>) {
-  return <MenuItem className={cn(item, className)} {...props} />;
+export function AppMenuItem({ className = "py-1", ...props }: ComponentProps<typeof MenuItem>) {
+  return <MenuItem className={`${item} ${className}`} {...props} />;
 }
 
 /** A choice of a radio group, ticked at its end while chosen. */
 export function AppMenuRadioItem({
-  className,
+  className = "py-1",
   children,
   ...props
 }: Omit<ComponentProps<typeof MenuRadioItem>, "children"> & { children: ReactNode }) {
   return (
-    <MenuRadioItem className={cn(item, "pe-8", className)} {...props}>
+    <MenuRadioItem className={`${item} pe-8 ${className}`} {...props}>
       <span className="pointer-events-none absolute end-2 flex items-center justify-center">
         <MenuItemIndicator>
           <CheckIcon aria-hidden="true" />
@@ -64,11 +64,8 @@ export function AppMenuRadioItem({
   );
 }
 
-export function AppMenuLabel({ className, ...props }: ComponentProps<typeof MenuGroupLabel>) {
+export function AppMenuLabel(props: ComponentProps<typeof MenuGroupLabel>) {
   return (
-    <MenuGroupLabel
-      className={cn("px-1.5 py-1 text-xs font-medium text-muted-foreground", className)}
-      {...props}
-    />
+    <MenuGroupLabel className="px-1.5 py-1 text-xs font-medium text-muted-foreground" {...props} />
   );
 }

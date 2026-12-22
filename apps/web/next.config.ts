@@ -4,7 +4,20 @@ import createNextIntlPlugin from "next-intl/plugin";
 // Importing the module validates the environment variables at build time.
 import { env } from "./src/env";
 
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  experimental: {
+    // The build parses the ICU messages, so the browser gets them ready to format, without the parser (10 KB) every
+    // page loaded for it. An imported ar.json holds those parsed messages, not text: read one with a translator.
+    messages: {
+      path: "./messages",
+      format: "json",
+      locales: ["ar"],
+      sourceLocale: "ar",
+      precompile: true,
+    },
+  },
+});
 
 const nextConfig: NextConfig = {
   cacheComponents: true,

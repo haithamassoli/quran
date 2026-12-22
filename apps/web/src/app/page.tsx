@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { JsonLd } from "@/components/json-ld";
-import { SurahIndex } from "@/components/surah-index";
+import { SurahIndexLater } from "@/components/surah-index-later";
 import { formatNumber } from "@/lib/format";
 import { openGraph } from "@/lib/metadata";
 import { ayahCount, listSurahs, surahCount } from "@/lib/quran";
@@ -46,7 +46,7 @@ export default async function HomePage() {
               })}
             </p>
           </div>
-          <SurahIndex surahs={listSurahs()} />
+          <SurahIndexLater surahs={listSurahs()} />
         </div>
       </Reader>
     </>

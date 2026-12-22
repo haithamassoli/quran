@@ -1,4 +1,3 @@
-import { cn } from "@aywabayan/ui/lib/utils";
 import type { ReactNode } from "react";
 
 const SIZE = 44;
@@ -17,15 +16,17 @@ const STAR_POINTS = Array.from({ length: 16 }, (_, index) => {
 }).join(" ");
 
 interface StarProps {
+  /** A `size-*` class; 2.75rem unless given. */
+  size?: string;
   className?: string;
   /** Short content set inside the star, such as a surah number. */
   children?: ReactNode;
 }
 
-/** Decorative eight-pointed star. Size it with a `size-*` class; the default is 2.75rem. */
-export function Star({ className, children }: StarProps) {
+/** Decorative eight-pointed star. */
+export function Star({ size = "size-11", className = "", children }: StarProps) {
   return (
-    <span className={cn("relative inline-grid size-11 shrink-0 place-items-center", className)}>
+    <span className={`relative inline-grid shrink-0 place-items-center ${size} ${className}`}>
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         className="absolute inset-0 size-full fill-none stroke-gilt"

@@ -9,6 +9,7 @@
  * `Player.connect`, which the reader holds while a recitation is under way (docked or on the listening screen) and
  * which clears them itself when it ends, so the system's controls cannot start a recitation the reader ended.
  */
+import { createTranslator } from "next-intl";
 import messages from "../../../messages/ar.json";
 import type { Catalog } from "../types";
 import { artworkImage } from "./artwork";
@@ -16,6 +17,7 @@ import type { Player } from "./player";
 import { listReciters } from "./reciters";
 
 const artworkSide = 512;
+const t = createTranslator({ locale: "ar", messages, namespace: "Surah" });
 const connections = new WeakMap<Player, { count: number; leave: () => void }>();
 
 function setAction(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
@@ -39,7 +41,7 @@ function connect(player: Player, catalog: Catalog) {
     shown = key;
     const name = catalog.surahs[surah - 1]?.name ?? "";
     const metadata = {
-      title: messages.Surah.name.replace("{name}", name),
+      title: t("name", { name }),
       artist: names.get(reader) ?? "",
     };
     session.metadata = new MediaMetadata(metadata);

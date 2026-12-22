@@ -1,4 +1,4 @@
-import { buttonVariants } from "@aywabayan/ui/components/button";
+import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { WifiOff } from "lucide-react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
