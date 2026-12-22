@@ -23,6 +23,8 @@ export type Preferences = Training & {
   hideGuides?: boolean;
   /** No marker at the end of an ayah that is still hidden: it tells where the ayah ends, and its number. */
   hideNumbers?: boolean;
+  /** «وضع المعلّم»: a take stops at a missed word until the reader goes back to it. Absent in older stores. */
+  teacher?: boolean;
 };
 
 const storageKey = "aywabayan.practice";
@@ -150,12 +152,13 @@ export function Swatches({ chosen, choose }: { chosen?: Color; choose: (color: C
 }
 
 export function PracticeSettings() {
-  const { color, byWord, hideGuides, hideNumbers, update } = usePracticeSettings();
+  const { color, byWord, hideGuides, hideNumbers, teacher, update } = usePracticeSettings();
   const t = useTranslations("Practice");
   const switches = [
     { name: "byWord", on: byWord },
     { name: "hideGuides", on: hideGuides },
     { name: "hideNumbers", on: hideNumbers },
+    { name: "teacher", on: teacher },
   ] as const;
   return (
     <>

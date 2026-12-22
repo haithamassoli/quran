@@ -5,12 +5,14 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog, Word } from "../types";
+import { createChime } from "./chime";
 import { observedKeys, passages, printedKey } from "./exercise";
 import { reportNote, TakeMetrics } from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
 import { noteLabel, Review } from "./results";
 import { usePracticeSettings } from "./settings";
+import { Teacher, type Turn } from "./teacher";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
 interface RecitationProps {
@@ -21,6 +23,8 @@ interface RecitationProps {
   onClose: () => void;
   onShow: (keys: number[], visible: boolean) => void;
   onTint: (key?: number) => void;
+  /** Where the reader is, or has to go back to: also while the take waits at a word and none is tinted. */
+  onPlace?: (key?: number) => void;
   onWarnings: (keys: Set<number>) => void;
 }
 
@@ -32,6 +36,7 @@ export function Recitation({
   onClose,
   onShow,
   onTint,
+  onPlace,
   onWarnings,
 }: RecitationProps) {
   const t = useTranslations("Practice");
@@ -44,7 +49,12 @@ export function Recitation({
   const [heard, setHeard] = useState<Word>();
   const [note, setNote] = useState<{ word: Word; kind: ErrorClass }>();
   const [result, setResult] = useState<Result>();
-  const { track } = usePracticeSettings();
+  /** «وضع المعلّم»: the word the take waits at. */
+  const [stopped, setStopped] = useState<Word>();
+  const skip = useRef(() => {});
+  const finish = useRef(() => {});
+  const [chime] = useState(createChime);
+  const { track, teacher: teaches } = usePracticeSettings();
   const metrics = useRef<TakeMetrics | undefined>(undefined);
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
 
@@ -61,8 +71,9 @@ export function Recitation({
     return () => {
       cancelled = true;
       take.current?.cancel();
+      chime.close();
     };
-  }, []);
+  }, [chime]);
 
   useEffect(() => {
     if (phase === "choose" || phase === "review" || error) return;
@@ -75,6 +86,14 @@ export function Recitation({
     document.addEventListener("visibilitychange", interrupt);
     return () => document.removeEventListener("visibilitychange", interrupt);
   }, [phase, error, onClose]);
+
+  // A reader recites without touching the page, and a page the screen hides has its microphone taken away. Where the
+  // browser has no such lock the screen dims as always.
+  useEffect(() => {
+    if (phase !== "listening" || error) return;
+    const lock = navigator.wakeLock?.request("screen").catch(() => undefined);
+    return () => void lock?.then((held) => held?.release());
+  }, [phase, error]);
 
   // A note takes the place of the ayah in the bar for a few seconds; its line stays under the word.
   useEffect(() => {
@@ -91,6 +110,61 @@ export function Recitation({
     const notes = new Map<string, { word: Word; kind: ErrorClass }>();
     const log = new TakeMetrics();
     metrics.current = log;
+    const teacher = teaches ? new Teacher() : undefined;
+    if (teacher) chime.prepare();
+    // The words the voice uncovered, and those it reached while the take waits at a missed one.
+    const voiced = new Set<number>();
+    const held = new Set<number>();
+    /** What the voice read last, also past the word the take waits at. */
+    let last: number[] = [];
+    let located = false;
+    const uncover = (words: number[]) => {
+      for (const key of words) voiced.add(key);
+      onShow(words, true);
+    };
+    const warn = () =>
+      onWarnings(
+        new Set([
+          ...Array.from(notes.values(), (note) => note.word.key),
+          ...(teacher?.missed.keys() ?? []),
+        ]),
+      );
+    const obey = (turn: Turn) => {
+      if (!turn) return;
+      const stop = teacher?.stop?.word;
+      if (stop !== undefined) {
+        const before = [...held].filter((key) => key < stop);
+        for (const key of before) held.delete(key);
+        uncover(before);
+        const beyond = [...voiced].filter((key) => key >= stop);
+        for (const key of beyond) {
+          voiced.delete(key);
+          held.add(key);
+        }
+        onShow(beyond, false);
+        // The current word is always drawn: past the missed one it would tell the reader what to read.
+        onTint();
+        onPlace?.(stop);
+        setNote(undefined);
+        chime.play();
+      } else {
+        if (turn === "released") uncover([...held]);
+        held.clear();
+        // The voice may already be on the next page, or say nothing more: show where it was last.
+        uncover(last);
+        onTint(located ? last.at(-1) : undefined);
+        onPlace?.(last.at(-1));
+      }
+      setStopped(section.find((word) => word.key === stop));
+      warn();
+    };
+    finish.current = () => teacher?.finish();
+    skip.current = () => {
+      if (!teacher?.stop) return;
+      held.add(teacher.stop.word);
+      teacher.skip();
+      obey("released");
+    };
     setPhase("preparing");
     take.current = startTake(sdk, passage, {
       progress: setProgress,
@@ -116,30 +190,47 @@ export function Recitation({
               ? observedKeys(keys, event.observed[0])
               : [];
           log.observe(event, span);
-          if (event.withdrawn)
-            onShow(
-              event.withdrawn.map(printedKey).filter((key) => keys.includes(key)),
-              false,
-            );
-          const current = span.at(-1);
-          if (!current) return;
-          onShow(span, true);
+          if (event.withdrawn) {
+            const withdrawn = event.withdrawn.map(printedKey).filter((key) => keys.includes(key));
+            for (const key of withdrawn) held.delete(key);
+            last = last.filter((key) => !withdrawn.includes(key));
+            onShow(withdrawn, false);
+          }
+          located = event.state === "locked";
+          if (!located) teacher?.lost();
+          const [first, current] = [span[0], span.at(-1)];
+          if (!first || !current) return;
+          // A held lock repeats where the last one was.
+          if (event.hold !== "start") {
+            last = span;
+            obey(teacher?.heard(first, current));
+          }
+          const limit = teacher?.stop?.word ?? Number.POSITIVE_INFINITY;
+          for (const key of span) if (key >= limit) held.add(key);
+          uncover(span.filter((key) => key < limit));
           setHeard(section.find((word) => word.key === current));
-          onTint(current);
+          onTint(current < limit ? current : undefined);
+          onPlace?.(Math.min(current, limit));
         }
         if (event.type === "checker") {
           const word = section.find((w) => w.key === printedKey(event.location));
+          if (word) obey(teacher?.check(event, word.key));
           if (event.state === "confirmed" && word) {
             const found = { word, kind: event.errorClass };
             notes.set(event.id, found);
-            setNote(found);
+            // The teacher has already said so, for longer than a note stays.
+            if (!teacher?.missed.has(word.key)) setNote(found);
           } else if (!notes.delete(event.id)) return;
-
-          onWarnings(new Set(Array.from(notes.values(), (note) => note.word.key)));
+          warn();
         }
       },
       review: () => {
-        setResult(log.result(passage, notes.values()));
+        const noted = new Set(Array.from(notes.values(), ({ word }) => word.key));
+        const missed = Array.from(teacher?.missed.values() ?? [])
+          .filter(({ word }) => !noted.has(word))
+          .map(({ word, kind }) => ({ word: { key: word }, kind }));
+        setStopped(undefined);
+        setResult(log.result(passage, [...notes.values(), ...missed]));
         setPhase("review");
       },
     });
@@ -149,8 +240,10 @@ export function Recitation({
     function reset() {
       onWarnings(new Set());
       onTint();
+      onPlace?.();
       setHeard(undefined);
       setNote(undefined);
+      setStopped(undefined);
       setResult(undefined);
       setProgress(0);
       setError(undefined);
@@ -274,6 +367,9 @@ export function Recitation({
 
   const name = heard && catalog.surahs[heard.surah - 1]?.name;
   const listening = phase === "listening";
+  // A stop is a note that stays until the reader has gone back.
+  const place = stopped ?? note?.word;
+  const label = stopped ? "again" : note && noteLabel(reportNote(note.word.key, note.kind));
   const bar = (
     <div className="flex w-full min-w-0 items-center gap-2.5">
       {/* An indicator, not the level of the voice. The status beside it says the same in words. */}
@@ -285,16 +381,16 @@ export function Recitation({
         <i />
       </span>
       <span role="status" className="line-clamp-2 min-w-0 flex-1 leading-tight">
-        {listening && note ? (
+        {listening && place && label ? (
           <span className="block text-sm">
             <span className="flex items-center gap-1 font-medium text-destructive">
               <TriangleAlert size={16} className="shrink-0" aria-hidden />
-              <span className="truncate">{t(noteLabel(reportNote(note.word.key, note.kind)))}</span>
+              <span className="truncate">{t(label)}</span>
             </span>
             <span className="block truncate text-muted-foreground">
               {t("noteAt", {
-                ayah: formatNumber(note.word.ayah),
-                word: formatNumber(note.word.word),
+                ayah: formatNumber(place.ayah),
+                word: formatNumber(place.word),
               })}
             </span>
           </span>
@@ -312,6 +408,11 @@ export function Recitation({
           t("preparing")
         )}
       </span>
+      {listening && stopped && (
+        <button type="button" className="pill tonal" onClick={() => skip.current()}>
+          {t("skip")}
+        </button>
+      )}
       {listening ? (
         <button
           type="button"
@@ -320,12 +421,14 @@ export function Recitation({
           onClick={() => {
             onHints(() => false);
             metrics.current?.stop();
+            finish.current();
             setPhase("finishing");
             void take.current?.stop();
           }}
         >
           <Square aria-hidden />
-          {t("stopShort")}
+          {/* Beside «تجاوز» its word would leave none of the bar for the place to go back to. */}
+          {!stopped && t("stopShort")}
         </button>
       ) : (
         <button type="button" className="pill" onClick={onClose}>
