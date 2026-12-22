@@ -25,6 +25,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
@@ -126,7 +127,7 @@ internal fun MushafPager(
         if (list == null) {
             HorizontalPager(
                 state = position.pager,
-                modifier = modifier.fillMaxSize(),
+                modifier = modifier.unmeasuredWithoutWidth().fillMaxSize(),
                 userScrollEnabled = practice == null,
                 beyondViewportPageCount = 1,
                 key = { it },
@@ -142,6 +143,22 @@ internal fun MushafPager(
         }
     }
 }
+
+/**
+ * Leaves the pager as it is while it has no width. Pages of no width never fill the window, so a pager measured then
+ * goes through all the pages after the current one and ends on the last, page 604. It happens as a phone turns on its
+ * side in memorization: iOS widens the window over several frames, while [practicePadding] already keeps the page
+ * clear of the panel of the final width, which is more than the whole width of the first frames.
+ */
+private fun Modifier.unmeasuredWithoutWidth(): Modifier =
+    layout { measurable, constraints ->
+        if (constraints.maxWidth == 0) {
+            layout(0, constraints.minHeight) {}
+        } else {
+            val pager = measurable.measure(constraints)
+            layout(pager.width, pager.height) { pager.place(0, 0) }
+        }
+    }
 
 /** The pages one under the other («التمرير العمودي», and while the pages scroll by themselves). */
 @Composable
