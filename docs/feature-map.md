@@ -144,9 +144,10 @@ progress ring and Arabic percentage show determinate progress.
   rounded corners, and keeps the status bar hidden while they show: search, settings, «القراءة والعرض», auto
   scroll and «تتبّع التلاوة» above; page, slider, index and listen below. A running recitation, automatic scroll or «تتبّع التلاوة» keeps one row at the foot,
   between the rails and in the left half of two pages, never across the fold. Long-press any rail icon for its name.
-- **Every sheet (Android and iOS)** ends below the status bar, follows a finger dragging it down by its header or by
-  its content scrolled to the top, and closes when let go after a short drag (about 56 dp) or a flick; dragged back
-  up it stays open, and a list flung to its top does not close it.
+- **Every sheet (Android and iOS)** ends below the status bar and follows a finger dragging it down by its header or
+  by its content scrolled to the top. Let go while moving down, it closes after about 56 dp, or at once with a flick;
+  let go at rest, only past half its height. Dragged back up to where it was it stays open, and a list flung to its
+  top does not close it.
 - **Sheets and tools on a phone on its side (Android and iOS).** A landscape window lower than 480 dp and at least
   560 dp wide (Galaxy S23 at 780 × 360, iPhone at 874 × 402) splits the sheets that stack sections into two columns,
   each scrolling on its own, with no drag handle and a lower header: the ayah sheet (bookmarks and «استمع من هنا» on
@@ -356,8 +357,8 @@ progress ring and Arabic percentage show determinate progress.
     ayahs), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «هذه الصفحة»:
-    «أظهر الصفحة كاملة», «أخفِ الصفحة كاملة». At the foot «إعدادات الحفظ» and «إنهاء وضع الحفظ»,
-    which show at the window's bottom edge when the sheet is taller than the screen.
+    «أظهر الصفحة كاملة», «أخفِ الصفحة كاملة». At the foot «إعدادات الحفظ» and «إنهاء وضع الحفظ»;
+    the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
     chosen one filled, outlined and with a squarer dot; tapping it again unmarks, which a screen reader names

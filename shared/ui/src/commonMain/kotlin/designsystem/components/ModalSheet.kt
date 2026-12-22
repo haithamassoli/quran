@@ -2,9 +2,12 @@ package com.haithamassoli.aywabayan.ui.designsystem.components
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.MutableWindowInsets
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -12,6 +15,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +41,7 @@ import androidx.compose.ui.unit.Velocity
  * @param toBottomEdge the content reaches the bottom edge of the window, behind the navigation bar, and keeps clear
  *   of the bar by itself, inside its scroll: what does not fit then shows that it goes on.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ModalSheet(
     onDismiss: () -> Unit,
@@ -51,10 +56,11 @@ internal fun ModalSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val bodyFling = remember { BodyFlingToSheet() }
+    // All that Material would pad the content by at the top: the status bar, a camera cutout, a caption bar.
+    val aboveSheet = remember { MutableWindowInsets() }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        // The padding also consumes the inset, so the sheet does not pad its content by it again.
-        modifier = modifier.statusBarsPadding(),
+        modifier = modifier.windowInsetsPadding(aboveSheet),
         sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         sheetMaxWidth = maxWidth,
         containerColor = containerColor,
@@ -62,8 +68,11 @@ internal fun ModalSheet(
         scrimColor = scrimColor,
         dragHandle = dragHandle,
         contentWindowInsets = {
+            // Read here because this runs in the sheet's own window: on Android the reader hides the system bars of
+            // the window behind it, whose insets are others.
             val insets = BottomSheetDefaults.modalWindowInsets
-            if (toBottomEdge) insets.only(WindowInsetsSides.Top) else insets
+            SideEffect { aboveSheet.insets = insets.only(WindowInsetsSides.Top) }
+            if (toBottomEdge) WindowInsets() else insets.only(WindowInsetsSides.Bottom)
         },
         properties = properties,
     ) {
@@ -78,9 +87,9 @@ internal fun ModalSheet(
  * Once a body is scrolled to its top, the rest of a downward drag moves the sheet, and on release the body flings
  * first and hands the sheet what it did not use. On iOS a scroll container swallows a fling slower than 500 px/s
  * without moving, as UIScrollView does, so the sheet would settle as if the finger had stopped: it would close only
- * when pulled past half its height, where the same drag by the header closes it after 56 dp. When the drag moved
- * the sheet and the body kept the whole fling, this passes it on. Android's scroll containers hand back what they
- * cannot scroll, so nothing changes there.
+ * when pulled past half its height, where the same drag by the header, let go while moving, closes it after 56 dp.
+ * When the drag moved the sheet and the body kept the whole fling, this passes it on. Android's scroll containers
+ * hand back what they cannot scroll, so nothing changes there.
  */
 private class BodyFlingToSheet : NestedScrollConnection {
     private var movedSheet = false

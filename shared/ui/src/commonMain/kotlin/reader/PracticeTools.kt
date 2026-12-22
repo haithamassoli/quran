@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +82,7 @@ internal fun PracticeSheet(
 /** The room below the last thing in the scroll of a [PracticeSheet] that reaches the window's bottom edge. */
 @Composable
 internal fun practiceSheetFoot(): PaddingValues =
-    PaddingValues(bottom = FootRoom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    PaddingValues(bottom = FootRoom + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding())
 
 private val FootRoom = 20.dp
 
