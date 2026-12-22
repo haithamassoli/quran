@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.TasbihProgress
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
+import com.haithamassoli.aywabayan.ui.reminders.tomorrow
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 
 internal class PrayerWidget : DailyWidget()
@@ -77,7 +78,7 @@ internal fun Context.refreshWidgets() {
     val manager = AppWidgetManager.getInstance(this)
     var refreshAt = tomorrow.startMillis
     if (prayer.isNotEmpty() || countdown.isNotEmpty()) {
-        val next = nextPrayer(now, today, tomorrow)
+        val next = nextPrayer(now, today) { tomorrow }
         if (prayer.isNotEmpty()) manager.updateAppWidget(prayer, timetable(today, next))
         for (id in countdown) manager.updateAppWidget(id, countdown(today, next, manager.isLow(id)))
         refreshAt = minOf(refreshAt, next.atMillis)
@@ -132,56 +133,61 @@ private fun Context.tasbih(progress: TasbihProgress = Reminders.tasbih.progress)
     }
 
 /**
+ * What the reminder widgets show at the moment [now]. One of these for several widgets keeps them, and the key kept
+ * for each, on the same day when midnight passes in between, and plans that day only once; the day after it, only
+ * when its first prayer is the next.
+ */
+internal class WidgetMoment(
+    now: Long = System.currentTimeMillis(),
+) {
+    val today by lazy { Reminders.days(now, 1).first() }
+    val next by lazy { nextPrayer(now, today) { Reminders.tomorrow(now) } }
+}
+
+/**
  * What a reminder widget would show if placed now, for the launcher's «add to home screen» dialog: today's times,
  * dhikr and dua and the reader's count, where the layout's own preview has placeholders. `null` for the others: the
  * reading widgets have theirs (`AndroidReadingWidgets.pinPreview`), and the player keeps its layout preview.
  */
 internal fun Context.pinPreview(
     widget: HomeWidget,
+    moment: WidgetMoment = WidgetMoment(),
     running: Boolean = true,
-): RemoteViews? {
-    val now = System.currentTimeMillis()
-    return when (widget) {
-        HomeWidget.PRAYER -> {
-            val (today, tomorrow) = Reminders.days(now, 2)
-            timetable(today, nextPrayer(now, today, tomorrow))
-        }
+): RemoteViews? =
+    when (widget) {
+        HomeWidget.PRAYER -> timetable(moment.today, moment.next)
 
-        HomeWidget.NEXT_PRAYER -> {
-            val (today, tomorrow) = Reminders.days(now, 2)
-            countdown(today, nextPrayer(now, today, tomorrow), running = running)
-        }
+        HomeWidget.NEXT_PRAYER -> countdown(moment.today, moment.next, running = running)
 
-        HomeWidget.DHIKR -> {
-            quote(Reminders.days(now, 1).first().dhikr)
-        }
+        HomeWidget.DHIKR -> quote(moment.today.dhikr)
 
-        HomeWidget.DUA -> {
-            quote(Reminders.days(now, 1).first().dua)
-        }
+        HomeWidget.DUA -> quote(moment.today.dua)
 
-        HomeWidget.TASBIH -> {
-            tasbih()
-        }
+        HomeWidget.TASBIH -> tasbih()
 
         HomeWidget.BOOKMARKS, HomeWidget.WIRD, HomeWidget.AYAH,
         HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE,
-        -> {
-            null
-        }
+        -> null
     }
-}
 
 /**
- * The launcher picker's preview of a reminder widget and the key of what it shows: the day, the city, its times and
- * the digits. The picker keeps a preview for good, so a new key is what tells it is out of date. The tasbih shows a
- * new round there, not the reader's count of the moment, and the next prayer has no countdown, which would run on
- * below zero.
+ * The launcher picker's preview of a reminder widget. The tasbih shows a new round there, not the reader's count of
+ * the moment, and the next prayer has no countdown, which would run on below zero.
  */
-internal fun Context.pickerPreview(widget: HomeWidget): Pair<String, RemoteViews>? {
+internal fun Context.pickerPreview(
+    widget: HomeWidget,
+    moment: WidgetMoment,
+): RemoteViews? =
+    if (widget == HomeWidget.TASBIH) tasbih(TasbihProgress(0)) else pinPreview(widget, moment, running = false)
+
+/**
+ * What [pickerPreview] shows at [moment], told without drawing it: the day, the city, its times and the digits. The
+ * picker keeps a preview for good, so a new key is what tells it is out of date.
+ */
+internal fun pickerPreviewKey(
+    widget: HomeWidget,
+    moment: WidgetMoment,
+): String {
     val digits = ReminderDigits.western
-    if (widget == HomeWidget.TASBIH) return "tasbih $digits" to tasbih(TasbihProgress(0))
-    return pinPreview(widget, running = false)?.let { views ->
-        "${Reminders.days(System.currentTimeMillis(), 1).first().hashCode()} $digits" to views
-    }
+    return if (widget == HomeWidget.TASBIH) "tasbih $digits" else "${moment.today.hashCode()} $digits"
 }
