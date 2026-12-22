@@ -58,7 +58,6 @@ internal class ComparisonRequest(
 
 internal fun Memorization.compare(ayah: AyahKey? = null) {
     if (recitation.phase != Recitation.Phase.IDLE) return
-    playing = false
     comparison = ComparisonRequest(ayah)
 }
 

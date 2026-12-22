@@ -1,7 +1,8 @@
 import { Toggle } from "@ui-sdk/react/toggle";
-import { Bookmark, Highlighter, List, NotebookPen, Star } from "lucide-react";
+import { Bookmark, Highlighter, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
+import { IndexIcon } from "@/components/index-icon";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { Bookmarks } from "./bookmarks";
@@ -15,7 +16,7 @@ export { AyahSheet } from "./actions";
 export { SearchSheet } from "./search";
 
 const tabs = [
-  ["surahs", List],
+  ["surahs", IndexIcon],
   ["bookmarks", Bookmark],
   ["favorites", Star],
   ["notes", NotebookPen],

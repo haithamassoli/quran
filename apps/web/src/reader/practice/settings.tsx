@@ -1,7 +1,6 @@
-import { Check, Minus, Plus } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
-import { formatNumber } from "@/lib/format";
 import { currentTab } from "../backup/tabs";
 import { ReaderSwitch } from "../switch";
 
@@ -12,6 +11,11 @@ export type Color = (typeof colors)[number];
 export type Preferences = Training & {
   color: Color;
   byWord: boolean;
+  /**
+   * The pace of the automatic reveal, which the mode no longer has. It is still read, checked and saved: a stored
+   * preference or a backup that holds it must load, and a backup made here must still carry it: the backup format
+   * shared with the Android and iOS apps has the field (backup/convert.ts).
+   */
   seconds: number;
   comparisons?: Record<string, string>;
   marks: Record<number, { page: number; color: Color }>;
@@ -141,36 +145,6 @@ export function Swatches({ chosen, choose }: { chosen?: Color; choose: (color: C
   ));
 }
 
-export function Pace({ playing = false }: { playing?: boolean }) {
-  const t = useTranslations("Practice");
-  const { seconds, update } = usePracticeSettings();
-  return (
-    <div className="flex shrink-0 items-center gap-1">
-      <button
-        type="button"
-        className={playing ? "pill" : "icon-btn bg-muted"}
-        aria-label={t(playing ? "slower" : "longer")}
-        disabled={seconds >= 5}
-        onClick={() => update({ seconds: Math.min(50, Math.round(seconds * 10) + 5) / 10 })}
-      >
-        {playing ? t("slower") : <Plus size={18} />}
-      </button>
-      <span aria-live="polite" className="min-w-12 text-center">
-        {t("seconds", { value: formatNumber(seconds) })}
-      </span>
-      <button
-        type="button"
-        className={playing ? "pill" : "icon-btn bg-muted"}
-        aria-label={t(playing ? "faster" : "shorter")}
-        disabled={seconds <= 0.5}
-        onClick={() => update({ seconds: Math.max(5, Math.round(seconds * 10) - 5) / 10 })}
-      >
-        {playing ? t("faster") : <Minus size={18} />}
-      </button>
-    </div>
-  );
-}
-
 export function PracticeSettings() {
   const { color, byWord, update } = usePracticeSettings();
   const t = useTranslations("Practice");
@@ -181,9 +155,6 @@ export function PracticeSettings() {
         <div className="flex">
           <Swatches chosen={color} choose={(color) => update({ color })} />
         </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        {t("pace")} <Pace />
       </div>
       <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
         <span>

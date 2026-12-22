@@ -133,8 +133,8 @@ private fun RowScope.TrainCard(
     ) {
         val iconTint = if (tinted) scheme.tertiary else scheme.primary
         if (compact) {
-            // On a phone on its side the icon stands beside the name, as in a row, so the four cards take two short
-            // rows; the badge keeps its place at the far end.
+            // In the tools sheet the icon stands beside the name, as in a row, so the four cards take two short rows;
+            // the badge keeps its place at the far end. The panel of two panes has room for the taller cards.
             Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

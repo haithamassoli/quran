@@ -45,7 +45,6 @@ import {
   createLucideIcon,
   Ellipsis,
   Library,
-  List,
   type LucideIcon,
   Mic,
   Palette,
@@ -73,6 +72,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { IndexIcon } from "@/components/index-icon";
 import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
@@ -373,7 +373,7 @@ export function TopBar({
   return (
     <div className="reader-top" inert={!visible}>
       <TipSide value="bottom">
-        <ChromeButton icon={List} label={t("index")} onClick={actions.index} tint />
+        <ChromeButton icon={IndexIcon} label={t("index")} onClick={actions.index} tint />
         <div className="flex min-w-0 flex-1 items-center gap-1">{mode}</div>
         <ChromeButton icon={Search} label={t("search")} onClick={actions.search} tint />
         <ChromeButton icon={Settings} label={t("settings")} onClick={actions.settings} tint />
@@ -1099,7 +1099,7 @@ export function Rails({
           </div>
           <div className="reader-rail">
             {mode}
-            <MainButton icon={List} label={t("index")} onClick={actions.index} />
+            <MainButton icon={IndexIcon} label={t("index")} onClick={actions.index} />
           </div>
         </TipSide>
       </div>

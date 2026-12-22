@@ -20,7 +20,6 @@ import {
   ArrowLeft,
   ChevronDown,
   Download,
-  List,
   LoaderCircle,
   MoonStar,
   Palette,
@@ -31,6 +30,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
 import { afterRelease, primaryPress } from "../pointers";
@@ -412,7 +412,7 @@ export function Listening({
           title={t("surahs")}
           onClick={() => show("surahs")}
         >
-          <List />
+          <IndexIcon />
         </button>
       </header>
       <Stage page={page} state={state} />

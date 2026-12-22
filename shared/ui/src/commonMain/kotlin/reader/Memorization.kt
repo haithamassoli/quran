@@ -32,7 +32,6 @@ internal class Memorization(
     var options by mutableStateOf(initial)
         private set
     val recitation = ongoing ?: Recitation(this)
-    var playing by mutableStateOf(false)
     private val revealed = mutableStateSetOf<WordRef>()
     var choosingColor by mutableStateOf<WordRef?>(null)
     var comparison by mutableStateOf<ComparisonRequest?>(null)
@@ -95,7 +94,6 @@ internal class Memorization(
     }
 
     fun reveal(word: WordRef) {
-        playing = false
         revealed.add(word)
     }
 
@@ -103,13 +101,11 @@ internal class Memorization(
         visible: Boolean,
         passage: List<WordRef> = words,
     ) {
-        playing = false
         peeks.clear()
         if (visible) revealed.addAll(passage) else revealed.removeAll(passage.toSet())
     }
 
     fun toggle(ayah: AyahKey) {
-        playing = false
         val group = words.filter { it.ayah == ayah }
         if (group.all { it in revealed }) {
             revealed.removeAll(group)
@@ -123,7 +119,6 @@ internal class Memorization(
 
     /** The show (`forward`) and hide buttons: the next hidden ayah or word, or the last revealed one. */
     fun step(forward: Boolean) {
-        playing = false
         val target = if (forward) words.firstOrNull { it !in revealed } else words.lastOrNull { it in revealed }
         target ?: return
         val group = if (options.byWord) listOf(target) else words.filter { it.ayah == target.ayah }
@@ -131,34 +126,22 @@ internal class Memorization(
         group.forEach(peeks::remove)
     }
 
-    /** The page's ayahs (their words on this page), and those the reader has revealed entirely. */
-    val ayahCount = words.distinctBy { it.ayah }.size
+    /** The page's ayahs whose words on this page the reader has revealed entirely. */
     val revealedAyahs: Set<AyahKey>
         get() = words.groupBy { it.ayah }.filterValues { group -> group.all { it in revealed } }.keys
 
-    /** Which caption the top row shows: none revealed, some of the page's ayahs, or all of them. */
-    val revealProgress: RevealProgress
-        get() {
-            val shown = revealedAyahs.size
-            return when {
-                shown == 0 -> RevealProgress.NONE
-                shown < ayahCount -> RevealProgress.SOME
-                else -> RevealProgress.ALL
-            }
-        }
+    /** Every word of the page revealed, not peeked: what the eye of the top row hides again ([toggleWholePage]). */
+    val wholePageShown: Boolean
+        get() = words.isNotEmpty() && revealed.containsAll(words)
 
-    fun advance() {
-        words.firstOrNull { it !in revealed }?.let { revealed.add(it) }
-        if (revealed.size == words.size) playing = false
-    }
-
-    /** Moves the auto reveal interval to the next half second, slower or faster, even while it plays. */
-    fun pace(slower: Boolean) {
-        configure(options.copy(tenths = paced(options.tenths, slower)))
+    /**
+     * The eye of the top row: covers the whole page when all of it shows, and otherwise shows all of it, so one tap
+     * always checks the page and the next one starts the recall over.
+     */
+    fun toggleWholePage() {
+        setPageVisible(!wholePageShown)
     }
 }
-
-internal enum class RevealProgress { NONE, SOME, ALL }
 
 /**
  * The word whose card a screen reader opens from the step row, since it cannot hold a word on the page drawn
@@ -176,16 +159,7 @@ internal fun Memorization.stepByWord(byWord: Boolean) {
     if (options.byWord != byWord) configure(options.copy(byWord = byWord))
 }
 
-/** The next half second from [tenths]: values saved before the half-second steps snap to the grid. */
-internal fun paced(
-    tenths: Int,
-    slower: Boolean,
-): Int {
-    val next = if (slower) (tenths / PACE_STEP + 1) * PACE_STEP else (tenths - 1) / PACE_STEP * PACE_STEP
-    return next.coerceIn(PACE_STEP, MAX_TENTHS)
-}
-
-/** The interval as the reader reads it: `١٫٥`, with the Arabic decimal separator. */
+/** An interval as the reader reads it, `١٫٥`, with the Arabic decimal separator: the automatic scroll's speed. */
 internal fun secondsLabel(tenths: Int): String = decimalLabel(tenths / TENTHS_PER_SECOND)
 
 internal fun decimalLabel(value: Double): String =
@@ -197,8 +171,6 @@ internal fun decimalLabel(value: Double): String =
 
 private const val TENTHS_PER_SECOND = 10.0
 private const val ARABIC_DECIMAL_SEPARATOR = '\u066B'
-private const val PACE_STEP = 5
-private const val MAX_TENTHS = 50
 
 private const val PEEK_MILLIS = 2000L
 

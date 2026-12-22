@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,15 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
-import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
@@ -53,7 +50,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
-import com.haithamassoli.aywabayan.ui.resources.practice_hide_page
 import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_few
 import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_many
 import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_none
@@ -62,8 +58,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_two
 import com.haithamassoli.aywabayan.ui.resources.practice_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_revise
 import com.haithamassoli.aywabayan.ui.resources.practice_settings
-import com.haithamassoli.aywabayan.ui.resources.practice_show_page
-import com.haithamassoli.aywabayan.ui.resources.practice_this_page
+import com.haithamassoli.aywabayan.ui.resources.practice_step_label
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_title
@@ -76,11 +71,12 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /**
- * Every tool of the mode in one sheet: today's plan first, then what trains the memory, what reviews it, what acts
- * on this page, and the settings and the exit at the foot.
+ * Every tool of the mode in one sheet, short rows rather than large cards: today's plan first, then what trains the
+ * memory, what reviews it, the step of ＋ and −, and the settings and the exit at the foot. Covering or showing the
+ * whole page is the eye of the top row.
  *
- * @param besidePanel the panel of two panes already shows today's plan and the training tools ([PracticePanel]);
- *   the sheet keeps the rest.
+ * @param besidePanel the panel of two panes already shows today's plan, the training tools and the step
+ *   ([PracticePanel]); the sheet keeps the rest.
  */
 @Composable
 internal fun ToolsSheet(
@@ -106,7 +102,7 @@ internal fun ToolsSheet(
         val foot = practiceSheetFoot()
         val review: @Composable ColumnScope.() -> Unit = {
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
-            PageSection(practice, then)
+            if (!besidePanel) StepSection(practice)
             FootButtons(then(actions.settings), then(actions.exit))
         }
         if (besidePanel) {
@@ -116,15 +112,14 @@ internal fun ToolsSheet(
                 content = review,
             )
         } else {
-            // On a phone on its side, today's plan and «تدرّب» on the right, «راجع», the page and the foot on the left.
-            val sideways = LocalWindowShape.current.sideways
+            // On a phone on its side, today's plan and «تدرّب» on the right, «راجع», the step and the foot on the left.
             SheetColumns(
                 gap = 10.dp,
                 columnGap = 16.dp,
                 columnPadding = foot,
                 first = {
-                    DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
-                    TrainSection(weak, select, then(actions.reciteRange), compact = sideways)
+                    DailyCard(options.dailyPlan?.progress(today), compact = true) { select(PracticeTool.DAILY) }
+                    TrainSection(weak, select, then(actions.reciteRange), compact = true)
                 },
                 second = review,
             )
@@ -179,16 +174,27 @@ private fun ReviseSection(
     }
 }
 
+/**
+ * «خطوة الإظهار» with آية/كلمة: the same setting as «إظهار كلمة كلمة» in the settings, set now and then rather than
+ * on every page, so it waits here instead of beside ＋ and −.
+ */
 @Composable
-private fun PageSection(
-    practice: Memorization,
-    then: (() -> Unit) -> () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SectionTitle(Res.string.practice_this_page)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PageButton(Res.string.practice_show_page, then { practice.setPageVisible(true) })
-            PageButton(Res.string.practice_hide_page, then { practice.setPageVisible(false) })
+private fun StepSection(practice: Memorization) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(Res.string.practice_step_label),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            StepUnit(practice)
         }
     }
 }
@@ -199,71 +205,82 @@ private fun FootButtons(
     exit: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Spacer(Modifier.heightIn(min = 6.dp))
+        Spacer(Modifier.heightIn(min = 2.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(
                 onClick = settings,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(stringResource(Res.string.practice_settings), textAlign = TextAlign.Center) }
-            Button(
+            // The exit is a plain text button: red says what it does, a filled red block made it the loudest thing here.
+            TextButton(
                 onClick = exit,
                 shapes = ButtonDefaults.shapes(),
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                    ),
-                modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) { Text(stringResource(Res.string.practice_exit), textAlign = TextAlign.Center) }
         }
     }
 }
 
-/** Today's plan: a ring of the pages done and the next one, or an invitation to start a plan. */
+/**
+ * Today's plan: a ring of the pages done and the next one, or an invitation to start a plan.
+ *
+ * @param compact a short row in the tools sheet, with a small ring; the panel of two panes has room for the card.
+ */
 @Composable
 internal fun DailyCard(
     progress: DailyProgress?,
     enabled: Boolean = true,
+    compact: Boolean = false,
     open: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = open,
         enabled = enabled,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(if (compact) 18.dp else 24.dp),
         color = scheme.primary,
         contentColor = scheme.onPrimary,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.padding(horizontal = if (compact) 12.dp else 16.dp, vertical = if (compact) 8.dp else 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(60.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(if (compact) 44.dp else 60.dp), contentAlignment = Alignment.Center) {
                 if (progress != null && progress.total > 0) {
                     CircularProgressIndicator(
                         progress = { progress.done.toFloat() / progress.total },
                         modifier = Modifier.fillMaxSize(),
                         color = scheme.onPrimary,
                         trackColor = scheme.onPrimary.copy(alpha = TRACK_ALPHA),
-                        strokeWidth = 7.dp,
+                        strokeWidth = if (compact) 5.dp else 7.dp,
                         gapSize = 0.dp,
                     )
                     // The line beside the ring says the same in words.
                     Text(
                         "${progress.done.toArabicIndicDigits()}/${progress.total.toArabicIndicDigits()}",
                         Modifier.clearAndSetSemantics {},
-                        style = MaterialTheme.typography.labelLargeEmphasized,
+                        style =
+                            if (compact) {
+                                MaterialTheme.typography.labelMediumEmphasized
+                            } else {
+                                MaterialTheme.typography.labelLargeEmphasized
+                            },
                     )
                 } else {
-                    Icon(painterResource(Res.drawable.ic_menu_book), null, Modifier.size(30.dp))
+                    Icon(painterResource(Res.drawable.ic_menu_book), null, Modifier.size(if (compact) 24.dp else 30.dp))
                 }
             }
             Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.daily_title), style = MaterialTheme.typography.titleMediumEmphasized)
-                Text(dailyLine(progress), style = MaterialTheme.typography.bodyMedium)
+                val typography = MaterialTheme.typography
+                Text(
+                    stringResource(Res.string.daily_title),
+                    style = if (compact) typography.titleSmallEmphasized else typography.titleMediumEmphasized,
+                )
+                Text(dailyLine(progress), style = if (compact) typography.bodySmall else typography.bodyMedium)
             }
             Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.mirroredInRtl())
         }
@@ -321,10 +338,10 @@ private fun ReviseRow(
         onClick = onClick,
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -336,21 +353,6 @@ private fun ReviseRow(
             )
             trailing()
         }
-    }
-}
-
-@Composable
-private fun RowScope.PageButton(
-    label: StringResource,
-    onClick: () -> Unit,
-) {
-    OutlinedButton(
-        onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
-        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-    ) {
-        Text(stringResource(label), textAlign = TextAlign.Center)
     }
 }
 
