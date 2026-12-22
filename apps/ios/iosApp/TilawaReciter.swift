@@ -12,7 +12,9 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var work: Task<Void, Never>?
     private var drain: Task<Void, Error>?
     private var loading: RecitationEvents?
+    private var recording: RecitationEvents?
     private var files: [File: Double] = [:]
+    private let chime = TeacherChime()
 
     func start(passage: RecitationPassage?, pronunciation: Bool, events: RecitationEvents) {
         cancel()
@@ -50,6 +52,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         // stop() flushes the recognizer. The stream below delivers final decisions before ended().
         drain = Task { _ = try await microphone.stop() }
     }
+
+    func alert() { chime.play() }
 
     func cancel() {
         loading = nil
@@ -134,7 +138,11 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         guard UIApplication.shared.applicationState != .background else { throw CancellationError() }
         let mic = try await engine.listen(session)
         microphone = mic
+        recording = events
+        let interruptions = watchInterruptions()
         defer {
+            NotificationCenter.default.removeObserver(interruptions)
+            recording = nil
             microphone = nil
             drain = nil
         }
@@ -152,6 +160,20 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             // Cancelling iteration leaves the SDK microphone open until we stop it.
             _ = try? await mic.stop()
             throw error
+        }
+    }
+
+    /// After a call or Siri the SDK records again only if the system says the app should. When it does not, the take
+    /// would go on listening to nothing.
+    private func watchInterruptions() -> any NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+            guard type == AVAudioSession.InterruptionType.ended.rawValue,
+                  !AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume) else { return }
+            MainActor.assumeIsolated { self?.recording?.interrupted() }
         }
     }
 

@@ -133,6 +133,26 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun listeningWithThePhoneLockedStaysOutOfTheFileTheSystemBacksUp() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            val device = InMemoryPreferencesDataStore()
+            val repository = DataStoreSettingsRepository(store, device)
+            repository.setBackgroundListening(true)
+            repository.updateMemorization { it.copy(teacher = true) }
+            val stored = DataStoreSettingsRepository(store, device).memorization.first()
+            assertEquals(true, stored.backgroundListening)
+
+            val restored = DataStoreSettingsRepository(store, InMemoryPreferencesDataStore()).memorization.first()
+            assertEquals(stored.copy(backgroundListening = false), restored)
+
+            // An exercise saves all it holds, and may not have heard yet that the reader took the consent back.
+            repository.setBackgroundListening(false)
+            repository.setMemorization(stored)
+            assertEquals(false, repository.memorization.first().backgroundListening)
+        }
+
+    @Test
     fun completingTheAppTourSurvivesRestartAndKeepsLegacyMarks() =
         runTest {
             val old = """{"introduced":true,"marks":{"1:1:2":{"page":1,"color":"BLUE"}}}"""

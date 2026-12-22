@@ -105,9 +105,8 @@ internal class Memorization(
         }
     }
 
-    fun reveal(word: WordRef) {
-        revealed.add(word)
-    }
+    /** Whether the word was hidden until now. */
+    fun reveal(word: WordRef): Boolean = revealed.add(word)
 
     fun setPageVisible(
         visible: Boolean,

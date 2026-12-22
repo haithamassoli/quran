@@ -11,6 +11,10 @@ import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 /** Tilawa accepts one contiguous range within one surah, even on pages that contain several surahs. */
 internal data class Passage(
@@ -19,6 +23,13 @@ internal data class Passage(
     val to: Int,
 ) {
     fun contains(word: WordRef) = word.ayah.surah == surah && word.ayah.ayah in from..to
+}
+
+private class Scope(
+    val passage: Passage?,
+    val page: List<WordRef>?,
+) {
+    operator fun contains(word: WordRef) = passage == null || (passage.contains(word) && (page == null || word in page))
 }
 
 internal data class Warning(
@@ -64,11 +75,17 @@ internal class Recitation(
         private set
     var warnings by mutableStateOf(emptyMap<String, Warning>())
         private set
-    val flagged by derivedStateOf { warnings.values.mapTo(mutableSetOf()) { it.word } }
+    private var teacher by mutableStateOf<Teacher?>(null)
+
+    /** «وضع المعلّم»: the word the take waits at until the reader has gone back to it; null while it goes on. */
+    val stopped get() = teacher?.stop
+    val flagged by derivedStateOf {
+        warnings.values.mapTo(mutableSetOf()) { it.word } + teacher?.missed?.keys.orEmpty()
+    }
 
     val provisional by derivedStateOf {
         val grouped = warnings.values.groupBy { it.word }
-        grouped.filterValues { notes -> notes.all { it.provisional } }.keys
+        grouped.filterValues { notes -> notes.all { it.provisional } }.keys - teacher?.missed?.keys.orEmpty()
     }
     var latest by mutableStateOf<String?>(null)
         private set
@@ -79,9 +96,25 @@ internal class Recitation(
     private var reciter: Reciter? = null
     private var take = 0
     private var selected by mutableStateOf<Passage?>(null)
-    private val spans = mutableListOf<HeardSpan>()
+    private val evidence = HeardWords()
+
+    /** What the take listens for: everything, or its passage, on this page only unless the take turns pages. */
+    private val scope get() = Scope(selected, practice.words.takeUnless { followRange })
+
+    /** Keeps the microphone while the app is off the screen («متابعة الاستماع والشاشة مقفلة»), as the take began. */
+    var background = false
+        private set
+
+    /** The last words of the voice, also past the one the take waits at, and how many there were. */
+    private var heard: Pair<WordRef, WordRef>? = null
+
+    /** The tracker knows the place now, not only the last one it knew. */
+    private var located = false
+    var heardWords = 0
+        private set
     val destination by derivedStateOf {
         val range = selected
+        val current = current ?: stopped?.word
         when {
             range == null -> current?.ayah
             !followRange -> null
@@ -93,7 +126,7 @@ internal class Recitation(
     /** Audio continues while the destination is loading. Replay just the evidence on the newly printed page. */
     fun attach(page: Memorization) {
         practice = page
-        for (span in spans) span.reveal(page)
+        evidence.attach(page)
     }
 
     /** Opens the intro or the passage picker. Never over a running take: closing the picker would throw it away. */
@@ -118,23 +151,18 @@ internal class Recitation(
         failure = null
         phase = Phase.LOADING
         reciter = engine
+        teacher = if (practice.options.teacher) Teacher() else null
+        background = practice.options.backgroundListening
         val id = ++take
-        engine.start(passage, practice.options.pronunciation) { event ->
+        engine.start(passage, practice.options.pronunciation, background) { event ->
             if (take == id && reciter != null) receive(event)
         }
-    }
-
-    fun retry(engine: Reciter) {
-        val range = repeatRange
-        metrics.retried(practice)
-        close()
-        choose()
-        start(engine, range, follow = true)
     }
 
     fun stop() {
         if (phase != Phase.LISTENING) return
         metrics.stop()
+        teacher?.finish()
         phase = Phase.FINISHING
         reciter?.stop()
     }
@@ -144,12 +172,14 @@ internal class Recitation(
         reciter?.cancel()
         reciter = null
         current = null
+        heard = null
         latest = null
         expiredNote = null
         selected = null
         metrics = TakeMetrics()
         report = null
-        spans.clear()
+        evidence.clear()
+        teacher = null
         recognized = false
         candidates = emptyList()
         similar = emptyList()
@@ -157,8 +187,12 @@ internal class Recitation(
         phase = Phase.IDLE
     }
 
-    fun interrupt() {
-        if (reciter != null) close()
+    /** «تجاوز»: shows the missed word and what was heard after it, and goes on. */
+    fun skip() {
+        val word = stopped?.word ?: return
+        teacher?.skip()
+        evidence.concede(word)
+        obey(Teacher.Turn.RELEASED)
     }
 
     private fun receive(event: RecitationEvent) {
@@ -175,15 +209,7 @@ internal class Recitation(
             }
 
             is RecitationEvent.Searching -> {
-                current = null
-                candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
-                if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
-                val here = event.places.takeIf { selected == null }?.onlyWordIn(practice.words)
-                if (here != null) {
-                    current = here
-                    candidates = emptyList()
-                    practice.reveal(here)
-                }
+                search(event)
             }
 
             is Heard -> {
@@ -194,10 +220,21 @@ internal class Recitation(
                 checkWord(event)
             }
 
+            RecitationEvent.StopRequested -> {
+                // The notification is there a moment before the microphone.
+                if (phase == Phase.LOADING) close() else stop()
+            }
+
+            RecitationEvent.ScreenOnly -> {
+                background = false
+            }
+
             RecitationEvent.Ended -> {
                 reciter = null
                 warnings = warnings.filterValues { !it.provisional }
-                report = metrics.summary(warnings.values, similar)
+                val noted = warnings.values.mapTo(mutableSetOf()) { it.word }
+                val missed = teacher?.missed.orEmpty() - noted
+                report = metrics.summary(warnings.values + missed.values, similar)
                 phase = Phase.REVIEW
             }
 
@@ -209,43 +246,118 @@ internal class Recitation(
         }
     }
 
+    private fun search(event: RecitationEvent.Searching) {
+        current = null
+        located = false
+        candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
+        if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
+        if (!event.held) teacher?.lost()
+        val here = event.places.takeIf { selected == null && stopped == null }?.onlyWordIn(practice.words) ?: return
+        current = here
+        candidates = emptyList()
+        evidence.uncover(here, practice)
+    }
+
     /** Only the observed span is evidence. A new lock after a skip must leave the gap hidden. */
     private fun follow(event: Heard) {
-        val word = printedWord(event.surah, event.ayah, event.word)?.takeIf(::accepts) ?: return
+        val word = printedWord(event.surah, event.ayah, event.word)?.takeIf { it in scope } ?: return
         val start = printedWord(event.startSurah, event.startAyah, event.startWord)
         val first =
             when {
-                start == null || !accepts(start) || start.after(word) -> word
+                start == null || start !in scope || start.after(word) -> word
                 start.ayah == BAQARAH_OPENING -> WordRef(start.ayah, 1)
                 else -> start
             }
         candidates = emptyList()
         recognized = true
-        current = word
+        if (word != heard?.second) heardWords++
+        heard = first to word
+        located = true
         metrics.observe(first.ayah, word.ayah)
-        val span = HeardSpan(first, word)
-        val previous = spans.lastOrNull()
-        if (previous == span) return
-        if (previous != null && span.covers(previous)) spans.removeAt(spans.lastIndex)
-        spans.add(span)
-        span.reveal(practice, previous)
+        obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
     }
 
-    private fun accepts(word: WordRef): Boolean =
-        selected == null || (selected?.contains(word) == true && (followRange || word in practice.words))
+    /** Also shows where the voice was last: it may already be on the next page, or say nothing more after a stop. */
+    private fun obey(turn: Teacher.Turn) {
+        when (turn) {
+            Teacher.Turn.NONE -> {}
+
+            Teacher.Turn.STOPPED -> {
+                val missed = stopped?.word ?: return
+                evidence.hold(missed, practice)
+                reciter?.alert()
+            }
+
+            Teacher.Turn.PASSED -> {
+                evidence.drop()
+            }
+
+            Teacher.Turn.RELEASED -> {
+                evidence.release(practice)
+            }
+        }
+        val limit = stopped?.word
+        val (first, word) = heard ?: return
+        // The current word is always drawn: past the missed one it would tell the reader what to read.
+        current = word.takeIf { located && (limit == null || limit.after(word)) }
+        evidence.hear(first, word, limit, practice)
+    }
 
     private fun checkWord(event: Check) {
-        if (!event.confirmed && !event.provisional) {
-            warnings = warnings - event.id
-            return
-        }
-        val word = printedWord(event.surah, event.ayah, event.word) ?: return
-        if (accepts(word)) {
-            warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional))
-            latest = event.id
+        val word = printedWord(event.surah, event.ayah, event.word)?.takeIf { it in scope }
+        val turn = word?.let { teacher?.check(event, it) } ?: Teacher.Turn.NONE
+        if (turn != Teacher.Turn.NONE) obey(turn)
+        when {
+            event.confirmed || event.provisional -> {
+                if (word == null) return
+                warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional))
+                // The teacher has already said so, for longer than a note stays.
+                if (word !in teacher?.missed.orEmpty()) latest = event.id
+            }
+
+            !event.suspected -> {
+                warnings = warnings - event.id
+            }
         }
     }
 }
+
+/** The same stretch again, from the review. */
+internal fun Recitation.retry(engine: Reciter) {
+    val range = repeatRange
+    metrics.retried(practice)
+    close()
+    choose()
+    start(engine, range, follow = true)
+}
+
+/** Ends a take that is running; a review or a failure stays open. */
+internal fun Recitation.interrupt() {
+    if (active) close()
+}
+
+/** The app left the screen. A take still being prepared cannot open the microphone from there. */
+internal fun Recitation.leaveScreen() {
+    if (!background || phase == Recitation.Phase.LOADING) interrupt()
+}
+
+/**
+ * Ends a take nobody recites to while the app is off the screen, so a forgotten one does not keep the microphone and
+ * the battery. The review is there when the reader comes back.
+ */
+internal suspend fun Recitation.finishWhenSilent() {
+    var heard = heardWords
+    var quiet = Duration.ZERO
+    while (phase == Recitation.Phase.LISTENING) {
+        delay(SilenceCheck)
+        quiet = if (heardWords == heard) quiet + SilenceCheck else Duration.ZERO
+        heard = heardWords
+        if (quiet >= SilenceLimit) stop()
+    }
+}
+
+private val SilenceCheck = 15.seconds
+private val SilenceLimit = 5.minutes
 
 /** Follow the voice from anywhere at once. Only the first take stops to explain the download and privacy. */
 internal fun Recitation.recite(engine: Reciter) {
@@ -263,32 +375,6 @@ private fun List<RecitationLocation>.onlyWordIn(page: List<WordRef>): WordRef? =
         .filter { it in page }
         .distinctBy { it.ayah }
         .singleOrNull()
-
-private fun WordRef.after(other: WordRef) = ayah > other.ayah || (ayah == other.ayah && word > other.word)
-
-/** Coordinates stay in mushaf order even when the first word is on the previous page. */
-private data class HeardSpan(
-    val first: WordRef,
-    val last: WordRef,
-) {
-    private operator fun contains(word: WordRef): Boolean =
-        word.ayah in first.ayah..last.ayah &&
-            (word.ayah != first.ayah || word.word >= first.word) &&
-            (word.ayah != last.ayah || word.word <= last.word)
-
-    fun covers(other: HeardSpan) = other.first in this && other.last in this
-
-    fun reveal(
-        page: Memorization,
-        previous: HeardSpan? = null,
-    ) {
-        val words = page.words
-        if (words.isEmpty() || first.after(words.last()) || words.first().after(last)) return
-        for (word in words) {
-            if (word in this && (previous == null || word !in previous)) page.reveal(word)
-        }
-    }
-}
 
 /**
  * Two differences between Tilawa ref-v3 and the printed word boxes: the latter count four introductory

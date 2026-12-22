@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.di
 
+import androidx.datastore.core.IOException
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
@@ -8,6 +9,7 @@ import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.pack.BundleDirectoryPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
+import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.BUNDLED_TAFSIRS_DIRECTORY
@@ -37,6 +39,15 @@ internal actual fun platformDataModule(): Module =
         single { TajweedFonts(NSTemporaryDirectory()) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
+        single(named(DEVICE_SETTINGS)) {
+            val folder = BackupExcludedFolder("device")
+            createSettingsDataStore {
+                val path = folder.path()
+                // Reads as nothing allowed: better than a consent that a backup carries to another phone.
+                if (!folder.excluded) throw IOException("The device settings cannot be kept out of the backup")
+                "$path/$DEVICE_SETTINGS_FILE_NAME"
+            }
+        }
         single { BundleDirectoryPack.inMainBundle() }
         single<BundledPack> { get<BundleDirectoryPack>() }
         single<DatabaseStore> { get<BundleDirectoryPack>() }
@@ -80,7 +91,8 @@ private class BackupExcludedFolder(
 ) {
     @Volatile private var resolved: String? = null
 
-    @Volatile private var excluded = false
+    @Volatile var excluded = false
+        private set
 
     fun path(): String {
         val path = resolved ?: "${applicationSupportDirectory()}/$name".also { resolved = it }

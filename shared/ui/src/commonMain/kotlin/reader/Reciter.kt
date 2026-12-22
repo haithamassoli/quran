@@ -7,16 +7,21 @@ import com.haithamassoli.aywabayan.core.AyahKey
 internal interface Reciter {
     /**
      * A null passage lets Tilawa find the reciter anywhere in the Quran. [pronunciation] turns on its Pronunciation
-     * Mode for this take: the same session then also reports harakat, makharij and tajweed classes.
+     * Mode for this take: the same session then also reports harakat, makharij and tajweed classes. With [background]
+     * the microphone may go on after the app has left the screen; the take is still started from the screen.
      */
     fun start(
         passage: Passage?,
         pronunciation: Boolean,
+        background: Boolean = false,
         emit: (RecitationEvent) -> Unit,
     )
 
     /** Stop the microphone and drain decisions. */
     fun stop()
+
+    /** The sound and the vibration of «وضع المعلّم», over the open microphone and with the phone locked. */
+    fun alert()
 
     /** Discard an interrupted take, including outstanding permission and download callbacks. */
     fun cancel()
@@ -29,10 +34,14 @@ internal sealed interface RecitationEvent {
 
     data object Listening : RecitationEvent
 
-    /** Only ambiguous positions have alternatives. Never navigate to one until the tracker commits. */
+    /**
+     * Only ambiguous positions have alternatives. Never navigate to one until the tracker commits. A [held] lock is
+     * not lost: the tracker waits before it says more.
+     */
     data class Searching(
         val candidates: List<AyahKey> = emptyList(),
         val places: List<RecitationLocation> = emptyList(),
+        val held: Boolean = false,
     ) : RecitationEvent
 
     /** The best observed word while locked. Numbers are Tilawa's, before mapping to the printed page. */
@@ -45,7 +54,10 @@ internal sealed interface RecitationEvent {
         val startSurah: Int = surah,
     ) : RecitationEvent
 
-    /** A warning is withdrawn when neither flag is set. Tilawa keeps its id through all decisions. */
+    /**
+     * A warning is withdrawn when no flag is set. Tilawa keeps its id through all decisions. One that is [suspected]
+     * but not [provisional] can be fleeting: it is not shown, only [Teacher] weighs it.
+     */
     data class Check(
         val id: String,
         val surah: Int,
@@ -54,7 +66,14 @@ internal sealed interface RecitationEvent {
         val errorClass: String,
         val confirmed: Boolean,
         val provisional: Boolean = false,
+        val suspected: Boolean = provisional,
     ) : RecitationEvent
+
+    /** The take has to finish: from its notification on Android, or on iOS when a call took the microphone for good. */
+    data object StopRequested : RecitationEvent
+
+    /** The system did not let this take keep the microphone off the screen. */
+    data object ScreenOnly : RecitationEvent
 
     data object Ended : RecitationEvent
 
@@ -89,7 +108,7 @@ internal fun recitationPosition(
         }
 
         else -> {
-            RecitationEvent.Searching()
+            RecitationEvent.Searching(held = state == "locked")
         }
     }
 }
@@ -101,10 +120,10 @@ internal fun RecitationLocation.decision(
     state: String,
     due: Boolean,
 ): RecitationEvent.Check? {
-    val provisional = state == "suspected" && due
+    val suspected = state == "suspected"
     val final = state == "confirmed" || state == "resolved" || state == "uncertain"
-    if (!provisional && !final) return null
-    return RecitationEvent.Check(id, surah, ayah, word, errorClass, state == "confirmed", provisional)
+    if (!suspected && !final) return null
+    return RecitationEvent.Check(id, surah, ayah, word, errorClass, state == "confirmed", suspected && due, suspected)
 }
 
 /** Retain the engine across takes in practice mode and release it on disposal. */

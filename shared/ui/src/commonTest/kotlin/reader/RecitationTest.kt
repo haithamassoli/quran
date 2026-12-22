@@ -11,11 +11,15 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_shadda
 import com.haithamassoli.aywabayan.ui.resources.recite_short_vowel
 import com.haithamassoli.aywabayan.ui.resources.recite_wrong
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 
 /** Synthetic pages exercise the same session boundary on Android and iOS without needing the pack or a mic. */
 class RecitationTest {
@@ -352,6 +356,305 @@ class RecitationTest {
         assertEquals(Res.string.recite_wrong, warningLabel("a_later_class"))
     }
 
+    @Test
+    fun theTeacherCoversTheMissedWordUntilTheReaderGoesBackAndReadsIt() {
+        val lesson = teach()
+        val state = lesson.recitation
+        val words = lesson.words
+        lesson.reveal(words[8])
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        // The engine doubts word 4 as word 5 is heard, and has not called it due: that never comes in a free take.
+        engine.emit(Check("miss", 2, 6, 4, "omitted_word", confirmed = false, suspected = true))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        assertNull(state.stopped)
+        engine.emit(Heard(2, 6, 6, startWord = 5))
+        assertEquals(words[3], state.stopped?.word)
+        assertEquals(1, engine.alerts)
+        assertNull(state.current, "the current word is drawn even when covered")
+        assertEquals(AyahKey(2, 6), state.destination)
+        assertEquals(words.take(3) + words[8], words.filter(lesson::visible), "what the reader uncovered stays")
+
+        // Reading on is not going back.
+        engine.emit(Heard(2, 6, 7, startWord = 5))
+        assertEquals(words.take(3) + words[8], words.filter(lesson::visible))
+
+        engine.emit(Heard(2, 6, 3, startWord = 2))
+        assertEquals(words[2], state.current)
+        engine.emit(Check("miss", 2, 6, 4, "omitted_word", confirmed = false))
+        engine.emit(Heard(2, 6, 4, startWord = 2))
+        engine.emit(Heard(2, 6, 5, startWord = 2))
+        assertNull(state.stopped)
+        assertEquals(words.take(5) + words[8], words.filter(lesson::visible))
+        assertEquals(1, engine.alerts)
+
+        state.stop()
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(listOf(4), state.report?.warnings?.map { it.word }, "a good retry does not undo the miss")
+    }
+
+    @Test
+    fun theTeacherStopsAgainWhenTheRetryMissesTheWordAgain() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(1, engine.alerts)
+        engine.emit(Heard(2, 6, 3, startWord = 3))
+        engine.emit(Check("b", 2, 6, 4, "wrong_word", confirmed = true))
+        assertEquals(2, engine.alerts)
+        assertEquals("wrong_word", state.stopped?.kind)
+    }
+
+    @Test
+    fun skippingShowsTheWordAndWhatWasReadAfterItAndDoesNotStopThereAgain() {
+        val lesson = teach()
+        val state = lesson.recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Heard(2, 6, 6, startWord = 5))
+        assertEquals(lesson.words.take(3), lesson.words.filter(lesson::visible))
+        state.skip()
+        assertNull(state.stopped)
+        assertEquals(lesson.words.take(6), lesson.words.filter(lesson::visible))
+        engine.emit(Check("b", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        assertNull(state.stopped)
+        assertEquals(setOf(lesson.words[3]), state.flagged)
+    }
+
+    @Test
+    fun theTeacherLetsGoOfAMistakenStopAndOfAReaderWhoGoesOn() {
+        val lesson = teach()
+        val state = lesson.recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
+        assertNull(state.stopped)
+        assertTrue(state.flagged.isEmpty())
+        assertEquals(lesson.words.take(3) + lesson.words[4], lesson.words.filter(lesson::visible))
+
+        engine.emit(Check("b", 2, 6, 6, "omitted_word", confirmed = false, provisional = true))
+        for (word in 7..15) engine.emit(Heard(2, 6, word, startWord = 7))
+        assertEquals(lesson.words[5], state.stopped?.word)
+        engine.emit(Heard(2, 6, 16, startWord = 7))
+        assertNull(state.stopped)
+        assertEquals(setOf(lesson.words[5]), state.flagged)
+        assertTrue(lesson.words.subList(6, 16).all(lesson::visible))
+    }
+
+    @Test
+    fun aSecondMissStopsTheReaderOnlyOnceWhatWasReadSinceTheFirstIsShown() {
+        val lesson = teach()
+        val state = lesson.recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Check("b", 2, 6, 13, "omitted_word", confirmed = false, suspected = true))
+        for (word in 5..12) engine.emit(Heard(2, 6, word, startWord = 5))
+        engine.emit(Heard(2, 6, 14, startWord = 14))
+        assertEquals(lesson.words[3], state.stopped?.word)
+        // The tenth word past the first miss is the second one past the other.
+        engine.emit(Heard(2, 6, 15, startWord = 14))
+        engine.emit(Heard(2, 6, 16, startWord = 14))
+        assertEquals(lesson.words[12], state.stopped?.word)
+        assertEquals(lesson.words.take(3) + lesson.words.subList(4, 12), lesson.words.filter(lesson::visible))
+    }
+
+    @Test
+    fun aDoubtThatTurnsIntoAnotherNoteNoLongerStopsTheReader() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(1, engine.alerts)
+        // Another note on the word says nothing about the doubt.
+        engine.emit(Check("vowel", 2, 6, 4, "short_vowel", confirmed = true))
+        assertEquals("omitted_word", state.stopped?.kind)
+        engine.emit(Check("a", 2, 6, 4, "added_word", confirmed = true))
+        assertNull(state.stopped)
+        for (word in 5..8) engine.emit(Heard(2, 6, word, startWord = 5))
+        assertEquals(1, engine.alerts)
+    }
+
+    @Test
+    fun aGoodRetryGoesOnWhenItsDecisionComesAfterTheLastWord() {
+        val lesson = teach()
+        val state = lesson.recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Heard(2, 6, 3, startWord = 3))
+        // The tracker corrects where the retry began without a new word, and the old doubt outlasts two more.
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Heard(2, 6, 5, startWord = 3))
+        engine.emit(Heard(2, 6, 6, startWord = 6))
+        engine.emit(Heard(2, 6, 7, startWord = 6))
+        assertEquals(lesson.words[3], state.stopped?.word)
+        assertEquals(1, engine.alerts, "a doubt the retry answered")
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
+        assertNull(state.stopped)
+        assertEquals(lesson.words[6], state.current)
+        assertEquals(setOf(lesson.words[3]), state.flagged)
+    }
+
+    @Test
+    fun aRetryHasToRunPastTheWordAndALaterMissWaitsForIt() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 7, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Heard(2, 6, 3, startWord = 3))
+        engine.emit(Check("b", 2, 6, 6, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(Check("b", 2, 6, 6, "omitted_word", confirmed = false))
+        assertEquals(4, state.stopped?.word?.word)
+        engine.emit(Heard(2, 6, 4, startWord = 3))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
+        // The tracker reached the word and jumped over it: left out again.
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        assertEquals(4, state.stopped?.word?.word)
+        engine.emit(Heard(2, 6, 3, startWord = 3))
+        engine.emit(Heard(2, 6, 5, startWord = 3))
+        assertNull(state.stopped)
+        assertEquals(1, engine.alerts)
+    }
+
+    @Test
+    fun lettingGoOfAStopTintsNoWordWhileThePlaceIsUnknown() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Heard(2, 6, 5, startWord = 5))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        engine.emit(RecitationEvent.Searching())
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
+        assertNull(state.stopped)
+        assertNull(state.current)
+    }
+
+    @Test
+    fun aNoteTheEngineTakesBackWhileFinishingIsNotInTheReview() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, provisional = true))
+        state.stop()
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(emptyList(), state.report?.warnings)
+    }
+
+    @Test
+    fun nothingStopsTheReaderOnceTheTakeIsFinishing() {
+        val state = teach().recitation
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Check("a", 2, 6, 4, "omitted_word", confirmed = false, suspected = true))
+        state.stop()
+        for (word in 5..8) engine.emit(Heard(2, 6, word, startWord = 5))
+        engine.emit(Check("b", 2, 6, 7, "wrong_word", confirmed = true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(0, engine.alerts)
+        assertEquals(listOf(7), state.report?.warnings?.map { it.word })
+    }
+
+    @Test
+    fun theTeacherKeepsThePageOfTheMissedWordAndCoversItThereToo() {
+        val sessions = PracticeSessions({ MemorizationPreferences(recitationIntroduced = true, teacher = true) }) {}
+        val state = sessions.of(1, words(2, 5, 4)).recitation
+        state.recite(engine)
+        engine.emit(RecitationEvent.Listening)
+        for (word in 1..3) engine.emit(Heard(2, 5, word, startWord = 1))
+        engine.emit(Heard(2, 6, 1))
+        sessions.of(2, words(2, 6, 4))
+        assertEquals(AyahKey(2, 6), state.destination)
+        engine.emit(Check("a", 2, 5, 4, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(AyahKey(2, 5), state.destination)
+        val back = sessions.of(1, words(2, 5, 4))
+        assertEquals(back.words.take(3), back.words.filter(back::visible))
+        engine.emit(Heard(2, 6, 2, startWord = 1))
+        assertEquals(AyahKey(2, 5), state.destination)
+        state.skip()
+        assertEquals(AyahKey(2, 6), state.destination, "the voice is on the next page")
+    }
+
+    @Test
+    fun onlyAMissedOrWrongWordStopsTheReaderAndOnlyInTeacherMode() {
+        val lesson = teach()
+        for (word in 1..3) engine.emit(Heard(2, 6, word, startWord = 1))
+        engine.emit(Check("extra", 2, 6, 2, "added_word", confirmed = true))
+        engine.emit(Check("vowel", 2, 6, 2, "short_vowel", confirmed = true))
+        // Confirmed ayahs later: too late to send the reader back.
+        engine.emit(Check("late", 2, 6, 1, "omitted_word", confirmed = true))
+        assertNull(lesson.recitation.stopped)
+
+        take.recite(engine)
+        take.start(engine, null)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Check("a", 113, 2, 1, "wrong_word", confirmed = true))
+        assertNull(take.stopped)
+        assertEquals(0, engine.alerts)
+    }
+
+    @Test
+    fun aTakeOutlivesTheScreenOnlyOnceItListensAndOnlyIfTheReaderAllowedIt() {
+        fun begin(allowed: Boolean): Recitation {
+            val options = MemorizationPreferences(recitationIntroduced = true, backgroundListening = allowed)
+            return Memorization(1, page, options, save = {}).recitation.also { it.recite(engine) }
+        }
+        val refused = begin(allowed = false)
+        assertEquals(false, engine.background)
+        engine.emit(RecitationEvent.Listening)
+        refused.leaveScreen()
+        assertEquals(Phase.IDLE, refused.phase)
+
+        val loading = begin(allowed = true)
+        assertEquals(true, engine.background)
+        loading.leaveScreen()
+        assertEquals(Phase.IDLE, loading.phase)
+
+        val finished = begin(allowed = true)
+        engine.emit(RecitationEvent.StopRequested)
+        assertEquals(Phase.IDLE, finished.phase, "the notification is there before the microphone")
+
+        val allowed = begin(allowed = true)
+        engine.emit(RecitationEvent.Listening)
+        allowed.leaveScreen()
+        assertEquals(Phase.LISTENING, allowed.phase)
+        engine.emit(RecitationEvent.StopRequested)
+        assertEquals(Phase.FINISHING, allowed.phase)
+        assertEquals(1, engine.stops)
+
+        val limited = begin(allowed = true)
+        engine.emit(RecitationEvent.ScreenOnly)
+        engine.emit(RecitationEvent.Listening)
+        limited.leaveScreen()
+        assertEquals(Phase.IDLE, limited.phase, "the system refused the service")
+    }
+
+    @Test
+    fun aForgottenTakeEndsAfterFiveMinutesWithoutANewWord() =
+        runTest {
+            take.recite(engine)
+            take.start(engine, null)
+            engine.emit(RecitationEvent.Listening)
+            val watch = launch { take.finishWhenSilent() }
+            delay(4.minutes)
+            engine.emit(Heard(113, 1, 1))
+            delay(4.minutes)
+            // The tracker repeats its position while nobody speaks.
+            engine.emit(Heard(113, 1, 1))
+            assertEquals(Phase.LISTENING, take.phase)
+            delay(1.5.minutes)
+            assertEquals(Phase.FINISHING, take.phase)
+            assertTrue(watch.isCompleted)
+        }
+
+    /** A take in teacher mode on one long ayah, already listening. */
+    private fun teach(): Memorization {
+        val options = MemorizationPreferences(recitationIntroduced = true, teacher = true)
+        return Memorization(1, words(2, 6, 16), options, save = {}).also {
+            it.recitation.recite(engine)
+            engine.emit(RecitationEvent.Listening)
+        }
+    }
+
     private fun words(
         surah: Int,
         ayah: Int,
@@ -365,21 +668,29 @@ internal class FakeReciter : Reciter {
     lateinit var emit: (RecitationEvent) -> Unit
     var passage: Passage? = null
     var pronunciation: Boolean? = null
+    var background: Boolean? = null
     var stops = 0
+    var alerts = 0
     var cancels = 0
 
     override fun start(
         passage: Passage?,
         pronunciation: Boolean,
+        background: Boolean,
         emit: (RecitationEvent) -> Unit,
     ) {
         this.passage = passage
+        this.background = background
         this.pronunciation = pronunciation
         this.emit = emit
     }
 
     override fun stop() {
         stops++
+    }
+
+    override fun alert() {
+        alerts++
     }
 
     override fun cancel() {

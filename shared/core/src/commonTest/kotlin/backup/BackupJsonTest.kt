@@ -29,11 +29,11 @@ class BackupJsonTest {
     @Test
     fun aFileMadeBeforeAnOptionLeavesItUnknown() {
         val root = Json.parseToJsonElement(encodeBackup(sampleBackup())).jsonObject
-        val before = JsonObject(root.getValue("memorization").jsonObject - "hideGuides" - "hideNumbers")
+        val before = JsonObject(root.getValue("memorization").jsonObject - "hideGuides" - "hideNumbers" - "teacher")
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before)).toString())
 
-        val memorization = sampleMemorization().copy(hideGuides = null, hideNumbers = null)
+        val memorization = sampleMemorization().copy(hideGuides = null, hideNumbers = null, teacher = null)
         assertEquals(sampleBackup().copy(memorization = memorization), assertIs<BackupReading.Valid>(read).backup)
     }
 
@@ -241,4 +241,5 @@ private fun sampleMemorization() =
             ),
         hideGuides = true,
         hideNumbers = false,
+        teacher = true,
     )

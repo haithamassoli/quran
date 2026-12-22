@@ -266,6 +266,7 @@ class UserDataBackupTest {
                     marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)),
                     pronunciation = true,
                     hideNumbers = true,
+                    teacher = true,
                 )
             }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }

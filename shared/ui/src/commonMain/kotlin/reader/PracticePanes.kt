@@ -89,7 +89,7 @@ internal fun BoxScope.PracticeChrome(
     RecitationDialogs(practice.recitation, engine)
     val sheets = rememberPracticeSheets()
     // What an icon shortcut asked for, in place of whatever sheet or dialog was open: one would cover where it leads.
-    // A take in progress is not thrown away; leaving the app for the home screen has already stopped it.
+    // A take in progress is not thrown away; leaving the app for the home screen stops it, or the reader wants it to go on.
     val requestDone by rememberUpdatedState(sheetRequestDone)
     LaunchedEffect(sheetRequest) {
         if (sheetRequest == null) return@LaunchedEffect

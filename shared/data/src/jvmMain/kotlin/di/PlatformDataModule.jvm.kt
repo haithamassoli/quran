@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.data.db.DATABASE_FILE_NAME
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.DirectoryPack
+import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
@@ -24,6 +25,9 @@ internal actual fun platformDataModule(): Module =
         }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { File(appDataDirectory(), SETTINGS_FILE_NAME).absolutePath } }
+        single(named(DEVICE_SETTINGS)) {
+            createSettingsDataStore { File(appDataDirectory(), DEVICE_SETTINGS_FILE_NAME).absolutePath }
+        }
         // QURAN_PACK_DIR (system property or environment variable) names the pack; otherwise ~/.quran/quran-data.
         single { DirectoryPack(DirectoryPack.configuredDirectory() ?: File(appDataDirectory(), "quran-data")) }
         single<BundledPack> { get<DirectoryPack>() }

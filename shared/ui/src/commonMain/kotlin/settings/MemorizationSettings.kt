@@ -16,8 +16,12 @@ import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers_summary
+import com.haithamassoli.aywabayan.ui.resources.recite_background
+import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation
 import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation_summary
+import com.haithamassoli.aywabayan.ui.resources.recite_teacher
+import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -29,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MemorizationSettings(
     options: MemorizationPreferences,
     update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
+    allowBackground: (Boolean) -> Unit,
 ) {
     // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
     SegmentedListItem(
@@ -61,6 +66,18 @@ internal fun MemorizationSettings(
         onCheckedChange = { enabled -> update { it.copy(hideNumbers = enabled) } },
     )
     SettingsSwitchRow(
+        title = stringResource(Res.string.recite_teacher),
+        summary = stringResource(Res.string.recite_teacher_summary),
+        checked = options.teacher,
+        onCheckedChange = { enabled -> update { it.copy(teacher = enabled) } },
+    )
+    SettingsSwitchRow(
+        title = stringResource(Res.string.recite_background),
+        summary = stringResource(Res.string.recite_background_summary),
+        checked = options.backgroundListening,
+        onCheckedChange = allowBackground,
+    )
+    SettingsSwitchRow(
         shapes = ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS),
         title = stringResource(Res.string.recite_pronunciation),
         summary = stringResource(Res.string.recite_pronunciation_summary),
@@ -69,4 +86,4 @@ internal fun MemorizationSettings(
     )
 }
 
-private const val ROWS = 5
+private const val ROWS = 7

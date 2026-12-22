@@ -30,7 +30,9 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
+import com.haithamassoli.aywabayan.ui.resources.recite_again
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
+import com.haithamassoli.aywabayan.ui.resources.recite_skip
 import com.haithamassoli.aywabayan.ui.resources.recite_stop
 import com.haithamassoli.aywabayan.ui.resources.recite_stop_short
 import org.jetbrains.compose.resources.painterResource
@@ -48,31 +50,43 @@ internal fun RecitationBar(
 ) {
     val listening = state.phase == Phase.LISTENING
     val note = rememberLiveNote(state)
+    val stopped = state.stopped?.takeIf { listening }
     Row(
         modifier.practiceBar(practiceBarHeight()),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         MicrophoneTile(listening, TileSize)
-        if (note == null) LiveStatus(state, Modifier.weight(1f)) else LiveNote(note, Modifier.weight(1f))
+        when {
+            stopped != null -> LiveNote(stringResource(Res.string.recite_again), stopped.place(), Modifier.weight(1f))
+            note != null -> LiveNote(note.label(), note.place(), Modifier.weight(1f))
+            else -> LiveStatus(state, Modifier.weight(1f))
+        }
+        if (stopped != null) SkipButton(state::skip)
         // Once the voice is heard, one tap must not throw the take away: the review «إنهاء» leads to can still
         // discard it. Before that, and while the review is prepared, there is only the way out.
-        if (listening) FinishButton(state::stop) else CancelButton(state::close)
+        if (listening) FinishButton(state::stop, compact = stopped != null) else CancelButton(state::close)
     }
 }
 
 @Composable
-private fun FinishButton(stop: () -> Unit) {
+private fun FinishButton(
+    stop: () -> Unit,
+    compact: Boolean,
+) {
     val name = stringResource(Res.string.recite_stop)
     Button(
         onClick = stop,
         shapes = ButtonDefaults.shapes(),
-        contentPadding = PaddingValues(start = 14.dp, end = 18.dp),
+        contentPadding = if (compact) PaddingValues(15.dp) else PaddingValues(start = 14.dp, end = 18.dp),
         modifier = Modifier.heightIn(min = ButtonHeight).semantics { contentDescription = name },
     ) {
         Icon(painterResource(Res.drawable.ic_study_stop), null, Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(Res.string.recite_stop_short), Modifier.clearAndSetSemantics {}, maxLines = 1)
+        // Beside «تجاوز» its word would leave none of the row for the place to go back to.
+        if (!compact) {
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(Res.string.recite_stop_short), Modifier.clearAndSetSemantics {}, maxLines = 1)
+        }
     }
 }
 
@@ -85,10 +99,22 @@ private fun CancelButton(close: () -> Unit) {
     ) { Text(stringResource(Res.string.recite_cancel), maxLines = 1) }
 }
 
+/** «تجاوز»: the way on for a reader who cannot recall the word the take waits at. */
+@Composable
+internal fun SkipButton(skip: () -> Unit) {
+    FilledTonalButton(
+        onClick = skip,
+        shapes = ButtonDefaults.shapes(),
+        contentPadding = PaddingValues(horizontal = 14.dp),
+        modifier = Modifier.heightIn(min = ButtonHeight),
+    ) { Text(stringResource(Res.string.recite_skip), maxLines = 1) }
+}
+
 /** An icon and words with the colour, so a note never rests on the colour alone. */
 @Composable
 private fun LiveNote(
-    note: Warning,
+    label: String,
+    place: String,
     modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -96,7 +122,7 @@ private fun LiveNote(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(16.dp), tint = colors.redText)
             Text(
-                note.label(),
+                label,
                 Modifier.weight(1f),
                 color = colors.redText,
                 style = MaterialTheme.typography.labelLargeEmphasized,
@@ -105,7 +131,7 @@ private fun LiveNote(
             )
         }
         Text(
-            note.place(),
+            place,
             color = colors.secondaryText,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 1,

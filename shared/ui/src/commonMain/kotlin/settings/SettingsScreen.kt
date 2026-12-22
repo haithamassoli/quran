@@ -303,7 +303,7 @@ internal fun TextRows(viewModel: SettingsViewModel = koinViewModel()) {
 @Composable
 internal fun MemorizationRows(viewModel: SettingsViewModel = koinViewModel()) {
     val memorization by viewModel.memorization.collectAsStateWithLifecycle()
-    MemorizationSettings(memorization, viewModel::updateMemorization)
+    MemorizationSettings(memorization, viewModel::updateMemorization, viewModel::setBackgroundListening)
 }
 
 @Composable

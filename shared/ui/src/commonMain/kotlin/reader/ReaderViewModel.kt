@@ -151,7 +151,8 @@ internal class ReaderViewModel(
 
     /**
      * Preferences changed outside the reader (the settings screen). The reader's own writes are not echoed: while
-     * one is pending, the store may still hold an older value, which must not undo a fresh mark.
+     * one is pending, the store may still hold an older value, which must not undo a fresh mark. The consent to listen
+     * with the phone locked is never the reader's own write, so taking it back always arrives.
      */
     val practiceChanges: SharedFlow<MemorizationPreferences> = mutablePracticeChanges.asSharedFlow()
 
@@ -198,9 +199,15 @@ internal class ReaderViewModel(
             mutableStartPage.value = resolveStartPage()
             logger.attempt("follow memorization preferences") {
                 settings.memorization.collect { stored ->
-                    if (practiceWrites == 0 && stored != practiceOptions) {
-                        practiceOptions = stored
-                        mutablePracticeChanges.tryEmit(stored)
+                    val changes =
+                        if (practiceWrites == 0) {
+                            stored
+                        } else {
+                            practiceOptions.copy(backgroundListening = stored.backgroundListening)
+                        }
+                    if (changes != practiceOptions) {
+                        practiceOptions = changes
+                        mutablePracticeChanges.tryEmit(changes)
                     }
                 }
             }
