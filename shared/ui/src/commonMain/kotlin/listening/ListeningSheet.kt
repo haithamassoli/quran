@@ -16,13 +16,10 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -107,14 +105,13 @@ internal fun ListeningOptions(
     dismiss: () -> Unit,
     openDownloads: (() -> Unit)? = null,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = dismiss,
+    ModalSheet(
+        onDismiss = dismiss,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         // Said outright: the default follows the container only for a colour of the scheme, and on Android the
         // system bars' icons are made light or dark from it.
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = AyWaBayanThemeTokens.colors.dialogScrim,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
         dragHandle = sheetDragHandle,
     ) {
         // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
