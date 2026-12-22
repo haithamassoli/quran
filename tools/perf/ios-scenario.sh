@@ -18,8 +18,8 @@
 # PERF line with the peak and final footprint. Frame times are not measured: a simulator renders through the Mac's
 # GPU, so they would say nothing about a phone.
 #
-# The script reads the screen through accessibility labels and the page slider's value only, never a full
-# snapshot, so its logs hold no pack text; keep <out dir> outside the repository all the same.
+# The script logs what it reads through accessibility labels only, never a full snapshot, so its logs hold no pack
+# text; keep <out dir> outside the repository all the same.
 #
 # Environment:
 #   QURAN_PACK_DIR   the quran-data folder to bundle (default: build/quran-pack/quran-data of this checkout)
@@ -106,10 +106,15 @@ with_bars() {
   return 1
 }
 
-# The page the slider shows: its accessibility value is the page number ("300.0").
+# The page the reader is on, from the toolbar's page and surah button: its label starts «الصفحة ٣٠٠، ». The label holds
+# the surah too, so no selector finds it: the snapshot is searched here, and not logged, as it holds the ayahs.
 current_page() {
-  with_bars 'label="الانتقال إلى صفحة"' || return 0
-  query get attrs 'label="الانتقال إلى صفحة"' | awk -F'"' '$2 == "value" { sub(/\..*/, "", $4); print $4; exit }'
+  with_bars 'role=button label="البحث"' || return 0
+  # shellcheck disable=SC2086 # as in run().
+  $ad snapshot -i 2>/dev/null | python3 -c '
+import re, sys
+found = re.search("الصفحة ([٠-٩]+)، ", sys.stdin.read())
+print(int(found.group(1)) if found else "")'
 }
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
@@ -181,7 +186,9 @@ if [ "$opened" != 1 ]; then
   echo "error: the search field did not open (see $log)" >&2
   exit 1
 fi
-run fill "$search_field" "$start_page"
+# Compose reads the field back as something other than its text, which agent-device reports as a failed entry; whether
+# the page opened is what tells.
+run fill "$search_field" "$start_page" || true
 run keyboard enter
 sleep 2
 page=$(current_page)
@@ -221,7 +228,7 @@ fi
 kill -TERM "$sampler"
 wait "$sampler" || true
 trap - EXIT
-# Back from the settings (AWAY=1) to the reader, whose slider tells the page.
+# Back from the settings (AWAY=1) to the reader, whose toolbar tells the page.
 if [ "${MEMORY_WARNING:-0}" = 1 ] && [ "${AWAY:-0}" = 1 ]; then
   run press 'role=button label="رجوع"' || true
   sleep 2
