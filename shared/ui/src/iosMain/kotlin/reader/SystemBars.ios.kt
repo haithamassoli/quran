@@ -12,6 +12,7 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalDensity
@@ -20,6 +21,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Carries [SystemBarsVisibilityEffect] to the iOS app shell. UIKit hides the status bar and the home indicator
@@ -34,10 +37,15 @@ import androidx.compose.ui.unit.LayoutDirection
  * to them. With a Dynamic Island the safe area keeps its height (62 pt at the top on an iPhone 18 Pro, shown or
  * hidden) and holding it changes nothing.
  *
+ * @param sameInEveryWindow the bars are as high whichever way the device is held: an iPad, whose window may turn while
+ *   they are hidden. The held insets then outlive the turn; otherwise the page, which starts below the status bar,
+ *   would climb to the edge of the screen and come down again once the bars show. On an iPhone they belong to one
+ *   window size: 62 pt upright are none on its side.
  * @param onVisibilityChange called on the main thread with `false` when the reader goes full screen and `true`
  *   when it comes back or leaves the composition, only when the visibility changes.
  */
 internal class SystemBarsHost(
+    private val sameInEveryWindow: Boolean,
     private val onVisibilityChange: (Boolean) -> Unit,
 ) {
     private var visible by mutableStateOf(true)
@@ -79,26 +87,56 @@ internal class SystemBarsHost(
         val windowSize = LocalWindowInfo.current.containerSize
         val statusBars = WindowInsets.statusBars.frozen(density, layoutDirection)
         val navigationBars = WindowInsets.navigationBars.frozen(density, layoutDirection)
+        // Read here, so that showing the bars runs the effect again.
         val visible = visible
-        SideEffect {
-            // A rotation or a resize changes the insets for good, over several frames, so the held ones no longer
-            // apply. Rotated while hidden, the bars then come back with whatever the safe area is at that moment.
-            if (windowSize != this.windowSize) {
-                this.windowSize = windowSize
-                holding = false
-            }
-            if (holding && visible && statusBars.covers(shownStatusBars, density, layoutDirection) &&
-                navigationBars.covers(shownNavigationBars, density, layoutDirection)
-            ) {
-                holding = false
-            }
-            if (!holding) {
-                shownStatusBars = statusBars
-                shownNavigationBars = navigationBars
-            }
+        SideEffect { follow(windowSize, statusBars, navigationBars, density, layoutDirection) }
+        val latestStatusBars by rememberUpdatedState(statusBars)
+        val latestNavigationBars by rememberUpdatedState(navigationBars)
+        LaunchedEffect(visible, windowSize) {
+            if (!visible) return@LaunchedEffect
+            delay(ShownAgain)
+            release(latestStatusBars, latestNavigationBars)
         }
     }
+
+    /** Takes the insets of a frame: keeps them as those of the shown bars, or keeps the held ones. */
+    internal fun follow(
+        windowSize: IntSize,
+        statusBars: WindowInsets,
+        navigationBars: WindowInsets,
+        density: Density,
+        layoutDirection: LayoutDirection,
+    ) {
+        // A rotation or a resize changes the insets for good, over several frames, so the held ones no longer
+        // apply, unless they are the same in every window and the bars are hidden: then nothing else tells them.
+        // Rotated while hidden, the bars of an iPhone come back with whatever the safe area is at that moment.
+        if (windowSize != this.windowSize) {
+            this.windowSize = windowSize
+            if (visible || !sameInEveryWindow) holding = false
+        }
+        val grownBack =
+            visible && statusBars.covers(shownStatusBars, density, layoutDirection) &&
+                navigationBars.covers(shownNavigationBars, density, layoutDirection)
+        if (!holding || grownBack) release(statusBars, navigationBars)
+    }
+
+    /**
+     * Ends the hold and takes the insets as they are. Also some time after the bars show again, whatever the safe area
+     * has become: an iPad window resized while they were hidden may no longer reach the top of the screen, and its
+     * insets would never grow back to the held ones.
+     */
+    internal fun release(
+        statusBars: WindowInsets,
+        navigationBars: WindowInsets,
+    ) {
+        holding = false
+        shownStatusBars = statusBars
+        shownNavigationBars = navigationBars
+    }
 }
+
+/** Well after the bars have slid back in, which takes a quarter of a second (`ContentView.swift`). */
+private val ShownAgain = 1.seconds
 
 /** The current values of these insets, which then no longer follow the safe area. */
 private fun WindowInsets.frozen(
