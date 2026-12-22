@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -134,7 +135,9 @@ private fun Reader(
     val pageUnderSearch = remember(search, windowShape) { Modifier.fillMaxSize().hiddenUnder(search, windowShape) }
     val behindSearch = remember(search) { Modifier.fillMaxSize().silentUnder(search) }
 
-    SystemBarsVisibilityEffect(systemBarsShown(barsVisible, practicing, panels.searching, windowShape))
+    // The drawer's target, so the bars come with it as it slides in and leave as it closes.
+    val indexOpen = drawerState.targetValue == DrawerValue.Open
+    SystemBarsVisibilityEffect(systemBarsShown(barsVisible, practicing, panels.searching, indexOpen, windowShape))
 
     // Every caller jumps (the index, a bookmark, the page slider); turning pages goes through the pager alone.
     val navigateToPage: (Int) -> Unit = { page ->
@@ -358,18 +361,21 @@ private fun openSearch(open: Boolean): OpenSearch? {
 
 /**
  * Whether the status and navigation bars show. The search shows them even when the bars had hidden themselves just
- * before it opened. Memorization is full screen: only its own rows stay, the top bar and the system bars give the
- * page room. The rails of a cover screen take its whole right edge, where the iPhone Duo's cover puts its status
- * bar ([statusBarOverCoverRails]): there it stays hidden, or it would cover the upper rail.
+ * before it opened, and so does the index, over memorization too: it keeps the room of the status bar at its top.
+ * Memorization is full screen: only its own rows stay, the top bar and the system bars give the page room. The rails
+ * of a cover screen take its whole right edge, where the iPhone Duo's cover puts its status bar
+ * ([statusBarOverCoverRails]): there it stays hidden, or it would cover the upper rail, and the tabs of the index.
  */
-private fun systemBarsShown(
+internal fun systemBarsShown(
     barsVisible: Boolean,
     practicing: Boolean,
     searching: Boolean,
+    indexOpen: Boolean,
     shape: WindowShape,
-): Boolean =
-    searching ||
-        (barsVisible && !practicing && !(statusBarOverCoverRails && readerChrome(shape) == ReaderChrome.COVER_RAILS))
+): Boolean {
+    val overRails = statusBarOverCoverRails && readerChrome(shape) == ReaderChrome.COVER_RAILS
+    return searching || (!overRails && (indexOpen || (barsVisible && !practicing)))
+}
 
 /**
  * Skips drawing the page while [search] covers it: on one pane, results, a message or the progress fill the screen
@@ -393,6 +399,10 @@ private fun Modifier.silentUnder(search: OpenSearch?): Modifier = if (search == 
 /**
  * Room around the page: in the tabletop pose all of the lower half, below the fold, where the toolbar stands
  * ([ReaderChrome.TABLETOP]); elsewhere room for the controls that stay docked ([dockedBarPadding]); null for none.
+ *
+ * Where no top bar covers the head of the page ([ReaderChrome.BARS] alone has one), the status bar would show over
+ * the names of the juz and the surah, so the page starts below it. It keeps that room while the bars are hidden: it
+ * must not move when they show. The tafsir and text pages keep their own room.
  */
 @Composable
 private fun pagePadding(
@@ -402,11 +412,14 @@ private fun pagePadding(
 ): PaddingValues? {
     val shape = LocalWindowShape.current
     val split = tabletopSplit(shape)
-    if (practice != null || split == null) {
-        return if (docked) dockedBarPadding(practice, tafsir) else null
+    if (practice == null && split != null) {
+        return PaddingValues(top = statusBarRoom(tafsir), bottom = shape.size.height - split.pageEnd)
     }
-    val top = if (docked) dockedBarPadding(null, tafsir).calculateTopPadding() else 0.dp
-    return PaddingValues(top = top, bottom = shape.size.height - split.pageEnd)
+    return when {
+        docked -> dockedBarPadding(practice, tafsir)
+        tafsir || readerChrome(shape) == ReaderChrome.BARS -> null
+        else -> PaddingValues(top = statusBarRoom(tafsir = false))
+    }
 }
 
 /**
@@ -423,10 +436,14 @@ private fun dockedBarPadding(
 ): PaddingValues {
     if (practice != null) return practicePadding(practice)
     val density = LocalDensity.current
-    val top = if (tafsir) 0.dp else with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
-    return PaddingValues(top = top, bottom = bottom + sessionBarHeight() + FloatingBarMargin)
+    return PaddingValues(top = statusBarRoom(tafsir), bottom = bottom + sessionBarHeight() + FloatingBarMargin)
 }
+
+/** The status bar's height above a mushaf page, shown or hidden; none over the [tafsir] list, which pads itself. */
+@Composable
+private fun statusBarRoom(tafsir: Boolean): Dp =
+    if (tafsir) 0.dp else with(LocalDensity.current) { WindowInsets.stableStatusBars.getTop(this).toDp() }
 
 /** Koin bindings of the reader feature. */
 val readerModule: Module =

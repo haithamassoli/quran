@@ -51,6 +51,27 @@ class ReaderLayoutTest {
     }
 
     @Test
+    fun theIndexShowsTheSystemBarsOverMemorizationAndOverHiddenBars() {
+        fun shown(
+            bars: Boolean,
+            practicing: Boolean,
+            index: Boolean,
+        ) = systemBarsShown(bars, practicing, searching = false, indexOpen = index, phone)
+
+        assertFalse(shown(bars = true, practicing = true, index = false))
+        assertTrue(shown(bars = true, practicing = true, index = true))
+        // The bars hide by themselves a second after the reader opens, also under an index opened before that.
+        assertTrue(shown(bars = false, practicing = false, index = true))
+        assertFalse(shown(bars = false, practicing = false, index = false))
+    }
+
+    @Test
+    fun theIndexLeavesTheStatusBarOfACoverScreenHiddenWhereItLiesOverTheTabs() {
+        val shown = systemBarsShown(barsVisible = true, practicing = false, searching = false, indexOpen = true, cover)
+        assertEquals(!statusBarOverCoverRails, shown)
+    }
+
+    @Test
     fun wideWindowsHaveARailAtEachSide() {
         listOf(phoneSideways, duoOpen, duoBook, duoSidewaysFlat, pixelFold, tablet, tabletUpright).forEach {
             assertEquals(ReaderChrome.RAILS, readerChrome(it), "$it")

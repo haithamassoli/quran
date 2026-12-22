@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -37,6 +34,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.reader.stableNavigationBars
+import com.haithamassoli.aywabayan.ui.reader.stableStatusBars
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
@@ -86,7 +85,9 @@ fun IndexDrawerContent(
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.Absolute.Left) {
             val lists = Modifier.weight(1f).fillMaxHeight()
             val besideRail = AyWaBayanThemeTokens.colors.groupedBackground
-            val navigationBars = WindowInsets.navigationBars
+            // Kept while the reader hides the bars, so that the lists do not move as they come and go.
+            val statusBars = WindowInsets.stableStatusBars
+            val navigationBars = WindowInsets.stableNavigationBars
             TabLists(
                 tab,
                 state,
@@ -94,7 +95,11 @@ fun IndexDrawerContent(
                 viewModel,
                 onNavigateToPage,
                 onOpenTafsir,
-                if (atSide) lists.besideRail(shape, besideRail, navigationBars) else lists.navigationBarsPadding(),
+                if (atSide) {
+                    lists.besideRail(shape, besideRail, statusBars, navigationBars)
+                } else {
+                    lists.windowInsetsPadding(navigationBars)
+                },
             )
             if (atSide) {
                 Column(Modifier.fillMaxHeight()) {
@@ -110,10 +115,11 @@ fun IndexDrawerContent(
 private fun Modifier.besideRail(
     shape: WindowShape,
     color: Color,
+    statusBars: WindowInsets,
     navigationBars: WindowInsets,
 ): Modifier =
     background(color)
-        .statusBarsPadding()
+        .windowInsetsPadding(statusBars)
         .windowInsetsPadding(navigationBars.only(listSides(shape)))
 
 @Composable

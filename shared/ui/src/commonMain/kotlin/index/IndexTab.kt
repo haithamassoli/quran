@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -45,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.stableNavigationBars
+import com.haithamassoli.aywabayan.ui.reader.stableStatusBars
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotations_title
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
@@ -76,6 +77,9 @@ internal enum class IndexTab(
  * The five destinations of the drawer as tabs at its top, under the status bar, on a phone held upright: the reader
  * opens the drawer from the top bar, so the eye is already there, and the bottom of the drawer stays for the list.
  * Every tab keeps its label, even in a narrow drawer. Wide and short windows get [IndexTabRail] instead.
+ *
+ * They pad for the status bar as it is when shown ([stableStatusBars]): memorization hides it, and following it would
+ * lift the tabs under the camera, and under the bar itself while it comes back.
  */
 @Composable
 internal fun IndexTabs(
@@ -86,7 +90,7 @@ internal fun IndexTabs(
     val background = AyWaBayanThemeTokens.colors.groupedBackground
     PrimaryTabRow(
         selectedTabIndex = selected.ordinal,
-        modifier = Modifier.background(background).statusBarsPadding(),
+        modifier = Modifier.background(background).windowInsetsPadding(WindowInsets.stableStatusBars),
         containerColor = background,
         contentColor = scheme.primary,
     ) {
@@ -127,7 +131,12 @@ internal fun IndexTabRail(
     sides: WindowInsetsSides,
     modifier: Modifier = Modifier,
 ) {
-    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    // The system bars as they are when shown, as in [IndexTabs], and whatever else the system adds to them now.
+    val insets =
+        WindowInsets.systemBars
+            .union(WindowInsets.stableStatusBars)
+            .union(WindowInsets.stableNavigationBars)
+            .union(WindowInsets.displayCutout)
     Box(
         modifier =
             modifier
