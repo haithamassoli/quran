@@ -1,8 +1,10 @@
 "use client";
 
+import { PART_PAGES } from "./tajweed/parts";
+
 /**
  * Starts the reader's first requests while the HTML is still being parsed, instead of after its code has loaded
- * and hydrated: the catalog, the page the reader will open, the tajweed index and that page's QCF 4 font (which
+ * and hydrated: the catalog, the page the reader will open, its part of the tajweed index and its QCF 4 font (which
  * draw its text, qcf.ts), and the ornament of a surah's header on it. Without it they form a chain behind the
  * JavaScript (code, then the catalog, then the page, then its font), and the mushaf appears seconds after the page
  * itself. The ayah numbers' font is left to the stylesheet: preloaded, its 75 KB went at the highest priority and
@@ -27,7 +29,7 @@ function keep(p,r){b[p]=r;r.catch(function(){});return r}
 function get(p){return keep(p,fetch("/api/mushaf/"+p))}
 function img(u){var i=new Image();i.crossOrigin="anonymous";i.src=u}
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
-keep("tajweed",fetch("/api/tajweed"));var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",k=window.caches;
+var i="tajweed/"+Math.ceil(n/${PART_PAGES});keep(i,fetch("/api/"+i));var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",k=window.caches;
 function font(){keep("font/"+n,fetch(f,{mode:"cors"}))}
 if(k)k.match("/api/mushaf/page/"+n,{cacheName:"aywabayan-reader-v1"}).then(function(r){if(!r)font()},font);else font();
 get("page/"+n).then(function(r){return r.ok&&r.clone().json()}).then(function(p){if(!p)return;

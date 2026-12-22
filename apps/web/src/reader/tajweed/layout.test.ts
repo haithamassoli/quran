@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GET } from "@/app/api/tajweed/route";
+import { GET, generateStaticParams } from "@/app/api/tajweed/[part]/route";
 import { Pack, packRoot } from "../pack";
 import type { ReaderPage, Word } from "../types";
 import {
@@ -16,6 +16,7 @@ import {
   sha256,
   stretch,
 } from "./layout";
+import { tajweedPart } from "./parts";
 
 const index = readFileSync(
   join(__dirname, "../../../../../shared/ui/src/commonMain/composeResources/files/tajweed.txt"),
@@ -217,8 +218,21 @@ it("stretches a run to its words' width", () => {
   expect(stretch({ left: 0.5, right: 0.973 }, 16.25)).toBeCloseTo(0.5);
 });
 
-it("serves the native index", async () => {
-  const response = GET();
-  expect(response.status).toBe(200);
-  expect(await response.text()).toBe(index);
+describe("the index in parts", () => {
+  const get = (part: string) =>
+    GET(new Request("https://quran.test"), { params: Promise.resolve({ part }) });
+
+  it("serves every page's row in the part the reader asks for", async () => {
+    const parts = new Map<string, string>();
+    for (const { part } of generateStaticParams())
+      parts.set(`tajweed/${part}`, await (await get(part)).text());
+    for (let page = 1; page <= 604; page++)
+      expect(findRow(parts.get(tajweedPart(page)) ?? "", page)).toEqual(findRow(index, page));
+    // qcf.ts takes a part without its last line break for one that was cut short.
+    for (const part of parts.values()) expect(part.endsWith("\n")).toBe(true);
+  });
+
+  it("answers any other part with a 404", async () => {
+    for (const part of ["0", "39", "01", "x"]) expect((await get(part)).status).toBe(404);
+  });
 });

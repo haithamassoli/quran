@@ -9,12 +9,11 @@ const fake = vi.hoisted(() => ({
 // The index, the digests and the palette are layout.test.ts's: here every font is the right one.
 vi.mock("./layout", () => ({
   FIRST_GLYPH: 0xfc41,
-  findRow: (_index: string, page: number) => ({
-    page,
-    digest: "ok",
-    palette: 0,
-    lines: fake.lines,
-  }),
+  findRow: (index: string, page: number) => {
+    // "1": an answer with the first page's row alone.
+    if (index !== "index\n" && index !== `${page}\n`) throw new Error("Malformed tajweed row");
+    return { page, digest: "ok", palette: 0, lines: fake.lines };
+  },
   sha256: async () => "ok",
   applyPalette: () => {},
   hideColour: () => {},
@@ -45,7 +44,7 @@ beforeEach(() => {
   fake.width = () => 50;
   vi.stubGlobal("FontFace", FakeFace);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-    if (url === "/api/tajweed") return new Response("index");
+    if (url.startsWith("/api/tajweed/")) return new Response("index\n");
     if (init?.signal) fontDownloads.push(init.signal);
     return new Promise<Response>((resolve) =>
       answers.push(() => resolve(new Response(new Uint8Array(8)))),
@@ -124,6 +123,23 @@ describe("tajweed fonts", () => {
     await expect(plain).resolves.toHaveProperty("family", "qcf4-5-plain");
     await expect(coloured).resolves.toHaveProperty("family", "qcf4-5-day-000000");
     expect(fontDownloads).toHaveLength(1);
+  });
+
+  it.each([
+    ["is not the index", "<html>\n"],
+    ["was cut after a row", "1\n"],
+    ["was cut inside its last row", "index"],
+  ])("asks again after an answer that %s", async (_, body) => {
+    const answer = fetch;
+    const login = vi.fn(async () => new Response(body));
+    vi.stubGlobal("fetch", login);
+    const { loadPlainPage } = await import("../qcf");
+    await expect(loadPlainPage(1)).rejects.toThrow(/index|row/);
+    expect(login).toHaveBeenCalledOnce();
+    vi.stubGlobal("fetch", answer);
+    const again = loadPlainPage(1);
+    await finishAll();
+    await expect(again).resolves.toHaveProperty("family", "qcf4-1-plain");
   });
 
   it("never evicts a plain face a page on screen holds", async () => {

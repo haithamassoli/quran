@@ -16,7 +16,7 @@ declare global {
 /**
  * The response boot.tsx already asked for, once: a body can be read only once, and a later read must be fresh. A
  * page's path stays behind, empty, so that the script does not ask for a page the reader already has. Besides the
- * catalog and pages, the script asks for the tajweed index (`tajweed`) and the first page's font (`font/N`), which
+ * catalog and pages, the script asks for a part of the tajweed index (`tajweed/N`) and the first page's font (`font/N`), which
  * qcf.ts takes over.
  */
 export function takeEarly(path: string) {

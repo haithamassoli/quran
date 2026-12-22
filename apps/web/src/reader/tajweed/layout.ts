@@ -61,11 +61,9 @@ export function parseRow(row: string): TajweedRow {
   return { page, digest, palette, lines };
 }
 
-/** The row of `page` in the whole index, checked to be that page's. */
+/** The row of `page` in the index, or in a part of it. */
 export function findRow(index: string, page: number): TajweedRow {
-  const row = parseRow(index.split("\n")[page - 1] ?? "");
-  if (row.page !== page) throw new Error(`Row ${page} is page ${row.page}`);
-  return row;
+  return parseRow(index.split("\n").find((row) => row.startsWith(`${page} `)) ?? "");
 }
 
 /** One ayah's glyphs on one line, between the outer edges of its words (fractions of the line from the left). */
