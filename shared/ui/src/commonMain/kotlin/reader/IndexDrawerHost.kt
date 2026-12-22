@@ -1,11 +1,15 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -45,34 +49,53 @@ internal fun IndexDrawerHost(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val ambientDirection = LocalLayoutDirection.current
+    val ambientMotion = MaterialTheme.motionScheme
     val shape = LocalWindowShape.current
+    // Material takes the drawer's springs from the theme and offers no other way to set them; the drawer's content
+    // and the page get the app's own back.
+    val ambient: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+        MaterialTheme(motionScheme = ambientMotion) {
+            CompositionLocalProvider(LocalLayoutDirection provides ambientDirection, content = inner)
+        }
+    }
     BoxWithConstraints {
         val drawerWidth = indexDrawerWidth(shape, maxWidth)
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                gesturesEnabled = gesturesEnabled,
-                scrimColor = indexDrawerScrim(shape),
-                drawerContent = {
-                    ModalDrawerSheet(
-                        drawerState = drawerState,
-                        modifier = Modifier.width(drawerWidth),
-                        drawerContainerColor = colors.groupedBackground,
-                        drawerTonalElevation = 0.dp,
-                        // The index content pads itself so that its top band and bottom bar run behind the bars.
-                        windowInsets = WindowInsets(0),
-                    ) {
-                        CompositionLocalProvider(
-                            LocalLayoutDirection provides ambientDirection,
-                            content = drawerContent,
-                        )
-                    }
-                },
-            ) {
-                CompositionLocalProvider(LocalLayoutDirection provides ambientDirection, content = content)
+        MaterialTheme(motionScheme = IndexDrawerMotion) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                ModalNavigationDrawer(
+                    drawerState = drawerState,
+                    gesturesEnabled = gesturesEnabled,
+                    scrimColor = indexDrawerScrim(shape),
+                    drawerContent = {
+                        ModalDrawerSheet(
+                            drawerState = drawerState,
+                            modifier = Modifier.width(drawerWidth),
+                            drawerContainerColor = colors.groupedBackground,
+                            drawerTonalElevation = 0.dp,
+                            // The index content pads itself so that its top band and bottom bar run behind the bars.
+                            windowInsets = WindowInsets(0),
+                        ) { ambient(drawerContent) }
+                    },
+                ) { ambient(content) }
             }
         }
     }
+}
+
+/**
+ * The drawer's motion: Material's standard spatial spring, which ends within a pixel of its place.
+ *
+ * While the drawer moves, Material gives it every touch at once, so a tap on a surah or a scroll of the list is lost
+ * until its spring is at rest. The app's expressive spring is in place after a fifth of a second but then overshoots
+ * and creeps through hundredths of a pixel: on an iPhone 11 it came to rest after 785 ms, this one after 350. A drawer
+ * pulled in by its edge does not use this spring: the drag state keeps the fling and the tween it was made with.
+ */
+internal object IndexDrawerMotion : MotionScheme by MotionScheme.expressive() {
+    private val slide = spring(dampingRatio = 0.9f, stiffness = 700f, visibilityThreshold = 1f)
+
+    // Material moves the drawer by its offset in pixels, a Float, and asks for nothing else from this spring.
+    @Suppress("UNCHECKED_CAST")
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = slide as FiniteAnimationSpec<T>
 }
 
 /**

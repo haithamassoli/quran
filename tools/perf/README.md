@@ -58,6 +58,16 @@ ANDROID_SERIAL=<serial> sh tools/perf/android-bench.sh <out dir> StartupBenchmar
 Install the Release configuration, signed, with the pack (`QURAN_PACK_DIR`) on the phone; Instruments attaches
 only to an app it may debug, which a development-signed build is.
 
+Release has the store app's ID, so installing it replaces a reader's own copy on the phone, and `devicectl device
+info apps` does not list store apps without `--include-all-apps`. Build it beside that copy instead, with
+`BUNDLE_ID=com.haithamassoli.aywabayan.debug` as a build setting, and use the same ID in the commands below: as
+`BUNDLE` for `ios-hitches.sh`, and after `--launch --`.
+
+`agent-device` reads the app's accessibility tree around every gesture, on the main thread: while the index drawer
+opened on an iPhone 11 that was half of the thread's time, and frames were late that are on time without it. For an
+animation of a few hundred milliseconds, start it from a temporary `LaunchedEffect` in the app and log the frame
+times (`withFrameNanos`) there.
+
 - **Launch.** `xcrun xctrace record --template 'App Launch' --device <device> --time-limit 5s --output
   <out dir>/launch1.trace --launch -- com.haithamassoli.aywabayan`, three launches. Export the tables you need
   with `xcrun xctrace export --input <trace> --toc`, then `--xpath` on a table of the table of contents (for

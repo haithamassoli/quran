@@ -30,8 +30,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -90,6 +96,7 @@ internal fun AppTour(
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion()
     val verses = rememberFatiha()
+    val welcomeShown by remember { derivedStateOf { pager.currentPage + pager.currentPageOffsetFraction < 1f } }
     // The page the pager rests on. Leaving, going back and finishing wait for it, so a second tap on «التالي» while
     // the setup is still sliding in cannot close the tour before the reader has seen the settings.
     val page = pager.settledPage
@@ -117,10 +124,15 @@ internal fun AppTour(
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
+                beyondViewportPageCount = rememberPagesAhead(steps.lastIndex),
                 pageSpacing = 20.dp,
             ) { index ->
                 when (val step = steps[index]) {
-                    TourStep.SETUP -> SetupStep(verses)
+                    TourStep.SETUP -> SetupStep(verses, shown = isLast)
+
+                    // Only the welcome reads whether it is shown, so leaving it does not recompose the other pages.
+                    TourStep.WELCOME -> FeaturePage(step, verses, reduced, turning = welcomeShown && !reduced)
+
                     else -> FeaturePage(step, verses, reduced)
                 }
             }
@@ -140,6 +152,23 @@ internal fun AppTour(
     }
 }
 
+/**
+ * How many pages to keep composed on each side of the one shown: none in the first frame, then one more with each
+ * frame up to [all]. A page composed when it is first needed is composed in the middle of its own slide, which an
+ * iPhone 11 cannot do within a frame. The welcome is on screen meanwhile, with only its slow turn to hold up.
+ */
+@Composable
+private fun rememberPagesAhead(all: Int): Int {
+    var ahead by remember { mutableIntStateOf(0) }
+    LaunchedEffect(all) {
+        while (ahead < all) {
+            withFrameNanos {}
+            ahead++
+        }
+    }
+    return ahead
+}
+
 /** A reader who asked for less motion gets the next page at once instead of a slide. */
 private fun CoroutineScope.goTo(
     pager: PagerState,
@@ -155,6 +184,7 @@ private fun FeaturePage(
     step: TourStep,
     verses: Map<Int, String>,
     reduced: Boolean,
+    turning: Boolean = false,
 ) {
     StepColumn(
         arrangement = Arrangement.spacedBy(28.dp, Alignment.CenterVertically),
@@ -162,7 +192,7 @@ private fun FeaturePage(
     ) {
         Box(Modifier.fillMaxWidth().clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
             when (step) {
-                TourStep.WELCOME -> WelcomeArt(reduced)
+                TourStep.WELCOME -> WelcomeArt(turning)
                 TourStep.READ -> ReadScene(verses)
                 TourStep.STUDY -> StudyScene(verses)
                 TourStep.MEMORIZE -> MemorizeScene(verses)

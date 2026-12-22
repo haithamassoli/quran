@@ -428,10 +428,11 @@ progress ring and Arabic percentage show determinate progress.
   topic sections, which do not reach their lists, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
-  in from the right over a dark scrim and closes once a row is chosen. On a wide or short window (an open folding
-  phone, its cover screen, a phone on its side, a tablet) the five tabs are a rail at the right edge, icon over
-  label, the selected one filled; under a horizontal fold the rail sits below it. On two panes the drawer fills the
-  right half up to the fold, over a light scrim: the page stays readable beside it, and a tap on it closes the
+  in from the right over a dark scrim, takes taps and scrolls as soon as it stands, and closes once a row is chosen.
+  On a wide or short window (an open folding phone, its cover screen, a phone on its side, a tablet) the five tabs
+  are a rail at the right edge, icon over label, the selected one filled; under a horizontal fold the rail sits
+  below it. On two panes the drawer fills the right half up to the fold, over a light scrim: the page stays readable
+  beside it, and a tap on it closes the
   drawer. Its button and the «السور» tab share one list
   icon, bullets on the right. Five tabs with icons sit at its top, with room under them before each tab's switch:
   - «السور»: a switch between «السور» and «الأرباع». Juz headers («الجزء الأول») and rows, scrolled to the current

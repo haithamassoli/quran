@@ -20,22 +20,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
-/** Scrolls a step that is taller than a small phone, and lets [arrangement] place it when it is not. */
+/**
+ * Scrolls a step that is taller than a small phone, and lets [arrangement] place it when it is not.
+ *
+ * @param focusable whether the keyboard's focus may enter the step.
+ */
 @Composable
 internal fun StepColumn(
     arrangement: Arrangement.Vertical = Arrangement.spacedBy(18.dp),
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    focusable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).fillMaxWidth(),
+            Modifier
+                .verticalScroll(rememberScrollState())
+                // Inside the scroll, which is a focus target itself: the controls ask no further than the nearest one.
+                .focusProperties { if (!focusable) canFocus = false }
+                .heightIn(min = maxHeight)
+                .fillMaxWidth(),
             verticalArrangement = arrangement,
             horizontalAlignment = horizontalAlignment,
             content = content,
