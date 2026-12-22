@@ -3,18 +3,19 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_far
@@ -34,25 +36,34 @@ import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Keep the practice controls uncluttered and the exit visible even when the sheet scrolls. */
+/**
+ * Keep the practice controls uncluttered and the exit visible even when the sheet scrolls.
+ *
+ * @param toBottomEdge the content scrolls down to the window's edge and ends with [practiceSheetFoot] inside its
+ *   scroll, instead of the sheet keeping that room below it ([ModalSheet]).
+ */
 @Composable
 internal fun PracticeSheet(
     title: StringResource,
     close: () -> Unit,
+    toBottomEdge: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val place = practiceSheetPlace()
-    ModalBottomSheet(
-        onDismissRequest = close,
+    ModalSheet(
+        onDismiss = close,
         modifier = place.modifier,
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
-        sheetMaxWidth = place.maxWidth,
+        maxWidth = place.maxWidth,
         dragHandle = sheetDragHandle,
+        toBottomEdge = toBottomEdge,
     ) {
         // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
         val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = top, bottom = 20.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(top = top, bottom = if (toBottomEdge) 0.dp else FootRoom),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -67,6 +78,13 @@ internal fun PracticeSheet(
         }
     }
 }
+
+/** The room below the last thing in the scroll of a [PracticeSheet] that reaches the window's bottom edge. */
+@Composable
+internal fun practiceSheetFoot(): PaddingValues =
+    PaddingValues(bottom = FootRoom + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+
+private val FootRoom = 20.dp
 
 /** A sheet's width and the shift that moves it from the middle of the window to the middle of its pane. */
 internal class SheetPlace(

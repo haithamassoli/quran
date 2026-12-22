@@ -100,7 +100,10 @@ internal fun ToolsSheet(
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
     val today = remember { localDay() }
-    PracticeSheet(Res.string.tools_title, close) {
+    // The settings and the exit lie below the fold on most phones: at the window's edge they show under the page's
+    // buttons, where a margin would make the sheet look complete without them.
+    PracticeSheet(Res.string.tools_title, close, toBottomEdge = true) {
+        val foot = practiceSheetFoot()
         val review: @Composable ColumnScope.() -> Unit = {
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
             PageSection(practice, then)
@@ -108,7 +111,7 @@ internal fun ToolsSheet(
         }
         if (besidePanel) {
             Column(
-                Modifier.verticalScroll(rememberScrollState()),
+                Modifier.verticalScroll(rememberScrollState()).padding(foot),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 content = review,
             )
@@ -118,6 +121,7 @@ internal fun ToolsSheet(
             SheetColumns(
                 gap = 10.dp,
                 columnGap = 16.dp,
+                columnPadding = foot,
                 first = {
                     DailyCard(options.dailyPlan?.progress(today)) { select(PracticeTool.DAILY) }
                     TrainSection(weak, select, then(actions.reciteRange), compact = sideways)

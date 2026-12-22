@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.study
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -12,32 +11,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigationevent.NavigationEventInfo
@@ -49,6 +39,7 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 
@@ -66,11 +57,8 @@ internal fun StudySheet(
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val bodyFling = remember { BodyFlingToSheet() }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        // Hidden or fully expanded only: the sheets are short enough that a half-open state would only add a step.
-        sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded)),
+    ModalSheet(
+        onDismiss = onDismiss,
         containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         contentColor = AyWaBayanThemeTokens.colors.text,
         dragHandle = null,
@@ -81,42 +69,7 @@ internal fun StudySheet(
             isBackEnabled = onBack != null,
             onBackCompleted = { onBack?.invoke() },
         )
-        // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
-        Column(Modifier.nestedScroll(bodyFling), content = content)
-    }
-}
-
-/**
- * Gives the sheet the release velocity of a drag that pulled it down by its scrolling body.
- *
- * Once a body is scrolled to its top, the rest of a downward drag moves the sheet, and on release the body flings
- * first and hands the sheet what it did not use. On iOS a scroll container swallows a fling slower than 500 px/s
- * without moving, as UIScrollView does, so the sheet would settle as if the finger had stopped: it would close only
- * when pulled past half its height, where the same drag by the header closes it after 56 dp. When the drag moved
- * the sheet and the body kept the whole fling, this passes it on. Android's scroll containers hand back what they
- * cannot scroll, so nothing changes there.
- */
-private class BodyFlingToSheet : NestedScrollConnection {
-    private var movedSheet = false
-
-    override fun onPostScroll(
-        consumed: Offset,
-        available: Offset,
-        source: NestedScrollSource,
-    ): Offset {
-        // What the body leaves of a drag goes to the sheet.
-        if (source == NestedScrollSource.UserInput && available.y != 0f) movedSheet = true
-        return Offset.Zero
-    }
-
-    override suspend fun onPostFling(
-        consumed: Velocity,
-        available: Velocity,
-    ): Velocity {
-        val swallowed = movedSheet && available.y == 0f
-        movedSheet = false
-        // The sheet, the next parent, receives what is available minus what this returns.
-        return if (swallowed) Velocity(0f, -consumed.y) else Velocity.Zero
+        content()
     }
 }
 
