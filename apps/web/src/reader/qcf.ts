@@ -165,8 +165,14 @@ function measure(row: TajweedRow, family: string, bytes: Uint8Array) {
   context.font = `${size}px "${family}"`;
   if (!document.fonts.check(context.font)) throw new Error(`${family} is not ready`);
   context.direction = "rtl";
+  // Glyph by glyph, the sum of their advances: the width a run takes with the fonts' kerning off (`.qcf-run` in
+  // reader.css says why), in every browser, even one whose canvas has no `fontKerning` to turn it off. The fonts
+  // have no GSUB and no other GPOS lookup, so nothing else changes an advance within a run.
   const widths = row.lines.map((runs) =>
-    runs.map((glyphs) => context.measureText(glyphs).width / size),
+    runs.map(
+      (glyphs) =>
+        Array.from(glyphs).reduce((sum, glyph) => sum + context.measureText(glyph).width, 0) / size,
+    ),
   );
   const box = context.measureText(String.fromCharCode(FIRST_GLYPH));
   const ascent = box.fontBoundingBoxAscent / size;

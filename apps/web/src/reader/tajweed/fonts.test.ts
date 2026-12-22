@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+/** The runs of every page's row, and the canvas's width of a text at 100 px. */
+const fake = vi.hoisted(() => ({
+  lines: [] as string[][],
+  width: (_text: string): number => 50,
+}));
+
 // The index, the digests and the palette are layout.test.ts's: here every font is the right one.
 vi.mock("./layout", () => ({
   FIRST_GLYPH: 0xfc41,
-  findRow: (_index: string, page: number) => ({ page, digest: "ok", palette: 0, lines: [] }),
+  findRow: (_index: string, page: number) => ({
+    page,
+    digest: "ok",
+    palette: 0,
+    lines: fake.lines,
+  }),
   sha256: async () => "ok",
   applyPalette: () => {},
   hideColour: () => {},
@@ -30,6 +41,8 @@ beforeEach(() => {
   registered = new Set();
   fontDownloads = [];
   answers = [];
+  fake.lines = [];
+  fake.width = () => 50;
   vi.stubGlobal("FontFace", FakeFace);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url === "/api/tajweed") return new Response("index");
@@ -46,7 +59,11 @@ beforeEach(() => {
     },
     createElement: () => ({
       getContext: () => ({
-        measureText: () => ({ width: 50, fontBoundingBoxAscent: 80, fontBoundingBoxDescent: 20 }),
+        measureText: (text: string) => ({
+          width: fake.width(text),
+          fontBoundingBoxAscent: 80,
+          fontBoundingBoxDescent: 20,
+        }),
       }),
     }),
   });
@@ -129,5 +146,15 @@ describe("tajweed fonts", () => {
     await next;
     expect(held()).toBe(false);
     expect(cachedPlainPage(1)).toBeUndefined();
+  });
+
+  it("measures a run without the kerning the page fonts give their first glyph", async () => {
+    // As a browser lays out QCF 4: U+FC41 is kerned against the glyph after it, which `.qcf-run` turns off.
+    fake.lines = [["\ufc41\ufc42\ufc43"], ["\ufc44\ufc45"]];
+    fake.width = (text) => 50 * text.length - (text.startsWith("\ufc41\ufc42") ? 15 : 0);
+    const { loadPlainPage } = await import("../qcf");
+    const plain = loadPlainPage(1);
+    await finishAll();
+    await expect(plain).resolves.toHaveProperty("widths", [[1.5], [1]]);
   });
 });
