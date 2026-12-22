@@ -68,6 +68,18 @@ internal fun localDay() =
         .toEpochDays()
         .toInt()
 
+/** [localDay], turning at midnight on a screen left open. */
+@Composable
+internal fun rememberLocalDay(): Int {
+    val today by produceState(localDay()) {
+        while (true) {
+            delay(1.minutes)
+            value = localDay()
+        }
+    }
+    return today
+}
+
 @Composable
 internal fun DailySheet(
     practice: Memorization,
@@ -75,12 +87,7 @@ internal fun DailySheet(
     navigate: (Int) -> Unit,
     review: () -> Unit,
 ) {
-    val today by produceState(localDay()) {
-        while (true) {
-            delay(1.minutes)
-            value = localDay()
-        }
-    }
+    val today = rememberLocalDay()
     val plan = practice.options.dailyPlan
     var editing by remember { mutableStateOf(plan == null) }
     val save: (DailyPlan) -> Unit = {

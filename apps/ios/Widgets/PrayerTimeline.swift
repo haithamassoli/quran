@@ -5,6 +5,8 @@ struct PrayerEntry: TimelineEntry {
     let date: Date
     let today: WidgetDay?
     let next: WidgetDay.Prayer?
+    /// When the prayer before `next` was, if the file goes back that far.
+    var previous: Date?
 }
 
 /// A timeline entry at each prayer changes the highlight and rolls over to tomorrow's fajr after isha.
@@ -41,11 +43,13 @@ struct PrayerTimeline: TimelineProvider {
             }
             for date in boundaries {
                 let next = today.prayers.first { $0.date > date } ?? tomorrow.prayers.first
-                entries.append(PrayerEntry(date: date, today: today, next: next))
+                let last = today.prayers.last { $0.date <= date } ?? (day > 0 ? days[day - 1].prayers.last : nil)
+                entries.append(PrayerEntry(date: date, today: today, next: next, previous: last?.date))
             }
         }
         let last = end == days.count - 1 ? nil : days[end]
-        entries.append(PrayerEntry(date: days[end].start, today: last, next: last?.prayers.first))
+        let isha = days[end - 1].prayers.last?.date
+        entries.append(PrayerEntry(date: days[end].start, today: last, next: last?.prayers.first, previous: isha))
         return entries
     }
 }

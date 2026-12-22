@@ -5,6 +5,10 @@ import WidgetKit
 struct ReminderWidgets: WidgetBundle {
     var body: some Widget {
         PrayerWidget()
+        NextPrayerWidget()
+        BookmarksWidget()
+        WirdWidget()
+        AyahWidget()
         DhikrWidget()
         DuaWidget()
         if #available(iOSApplicationExtension 17.0, *) {
@@ -68,9 +72,7 @@ private struct DailyCard: View {
                 PrayerCard(day: day, next: next, date: entry.date)
             } else {
                 VStack(spacing: 6) {
-                    Label(kind.title, systemImage: kind == .dhikr ? "sparkles" : "moon.stars")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    WidgetLabel(title: kind.title, symbol: kind == .dhikr ? "sparkles" : "moon.stars")
                     Text(kind == .dhikr ? day.dhikr : day.dua)
                         .font(.headline)
                         .minimumScaleFactor(0.65)
@@ -78,13 +80,33 @@ private struct DailyCard: View {
                 }
             }
         } else {
-            VStack(spacing: 6) {
-                Image(systemName: "book.closed")
-                Text("افتح آي وبيان لتحديث الودجت")
-                    .font(.subheadline)
-                    .multilineTextAlignment(.center)
-            }
+            OpenAppCard()
         }
+    }
+}
+
+/// Before the app first ran, or once the days it wrote are over.
+struct OpenAppCard: View {
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "book.closed")
+            Text("افتح آي وبيان لتحديث الأداة")
+                .font(.subheadline)
+                .multilineTextAlignment(.center)
+        }
+    }
+}
+
+/// The widget's own name over what it shows.
+struct WidgetLabel: View {
+    let title: String
+    let symbol: String
+
+    var body: some View {
+        Label(title, systemImage: symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
     }
 }
 
@@ -137,10 +159,10 @@ private struct PrayerCard: View {
 }
 
 extension View {
-    func reminderCard() -> some View {
+    func reminderCard(opens url: URL? = ReminderRoute.url) -> some View {
         frame(maxWidth: .infinity, maxHeight: .infinity)
             .reminderBackground()
-            .widgetURL(ReminderRoute.url)
+            .widgetURL(url)
             .arabicReminder()
     }
 

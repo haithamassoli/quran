@@ -71,6 +71,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_how
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_increment
 import com.haithamassoli.aywabayan.ui.resources.widgets_next
+import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_pin
 import com.haithamassoli.aywabayan.ui.resources.widgets_pin_named
 import com.haithamassoli.aywabayan.ui.resources.widgets_player
@@ -131,16 +132,51 @@ internal fun WidgetGallery(
                 PrayerTimes(today, next)
             }
         }
+        NextPrayerPreview(today, next, adder)
         TasbihPreview(adder)
         QuotePreview(Res.string.reminders_dhikr_widget, Res.drawable.ic_star, today.dhikr, HomeWidget.DHIKR, adder)
         QuotePreview(Res.string.reminders_dua, Res.drawable.ic_moon, today.dua, HomeWidget.DUA, adder)
     }
+    ReadingWidgets(adder)
     PlayerWidgets(adder)
+}
+
+/** The Lock Screen's widget on iOS, which counts down to the prayer on both platforms. */
+@Composable
+private fun NextPrayerPreview(
+    today: ReminderDay,
+    next: PrayerTime,
+    adder: WidgetAdder,
+) {
+    WidgetFrame(Res.string.widgets_next_prayer, HomeWidget.NEXT_PRAYER, adder) {
+        Column(
+            Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            WidgetLabel(Res.string.widgets_next_prayer, Res.drawable.ic_moon)
+            Text("${next.name} ${next.time}", style = MaterialTheme.typography.titleLargeEmphasized)
+            LiveClock(today.zone, next.atMillis, countdown = true)
+        }
+    }
+}
+
+/** The widget's own name over its sample, with its symbol. */
+@Composable
+internal fun WidgetLabel(
+    title: StringResource,
+    icon: DrawableResource,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        val accent = MaterialTheme.colorScheme.primary
+        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = accent)
+        Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = accent)
+    }
 }
 
 /** A sample in the widget's frame, and the button that adds that [widget] to the home screen. */
 @Composable
-private fun WidgetFrame(
+internal fun WidgetFrame(
     name: StringResource,
     widget: HomeWidget,
     adder: WidgetAdder,
@@ -261,11 +297,7 @@ private fun QuotePreview(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                val accent = MaterialTheme.colorScheme.primary
-                Icon(painterResource(icon), null, Modifier.size(16.dp), tint = accent)
-                Text(stringResource(title), style = MaterialTheme.typography.labelLarge, color = accent)
-            }
+            WidgetLabel(title, icon)
             Text(quote, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         }
     }
@@ -315,6 +347,7 @@ private fun TasbihPreview(adder: WidgetAdder) {
 private fun LiveClock(
     zoneId: String,
     next: Long,
+    countdown: Boolean = Reminders.isIos,
 ) {
     val zone = remember(zoneId) { TimeZone.of(zoneId) }
     val owner = LocalLifecycleOwner.current
@@ -330,9 +363,9 @@ private fun LiveClock(
             }
         }
     }
-    val label = if (Reminders.isIos) Res.string.widgets_countdown else Res.string.widgets_clock
+    val label = if (countdown) Res.string.widgets_countdown else Res.string.widgets_clock
     Text(
-        stringResource(label, widgetClock(now, next, zone, Reminders.isIos)),
+        stringResource(label, widgetClock(now, next, zone, countdown)),
         Modifier.onVisibilityChanged { visible = it },
         style = MaterialTheme.typography.labelLarge,
     )

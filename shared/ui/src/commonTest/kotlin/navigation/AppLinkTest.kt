@@ -1,0 +1,22 @@
+package com.haithamassoli.aywabayan.ui.navigation
+
+import com.haithamassoli.aywabayan.core.AyahKey
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+
+/** A widget or a pinned shortcut hands its link back long after it was drawn, possibly to a newer app. */
+class AppLinkTest {
+    @Test
+    fun everyLinkIsFoundAgainByItsId() {
+        val links = AppShortcut.entries + BookmarkLink(12) + AyahLink(AyahKey(2, 152))
+        assertEquals(links, links.map { AppLink.of(it.id) })
+    }
+
+    @Test
+    fun aLinkToNothingIsRefusedInsteadOfOpeningSomethingElse() {
+        listOf("", "bookmark:", "bookmark:red", "ayah", "ayah:2", "ayah:2:287", "ayah:115:1", "later").forEach {
+            assertNull(AppLink.of(it), it)
+        }
+    }
+}

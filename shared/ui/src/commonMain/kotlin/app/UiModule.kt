@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.ui.reader.readerModule
 import com.haithamassoli.aywabayan.ui.search.searchModule
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.study.studyModule
+import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgets
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -29,6 +30,8 @@ val uiModule: Module =
             }
         }
         single { SurahArtworks(get(), get(), get()) }
+        // Created only where the platform registered its widgets (ReadingWidgetsEffect).
+        single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         viewModelOf(::AppViewModel)
         viewModelOf(::SettingsViewModel)

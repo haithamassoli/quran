@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «آية اليوم»: the ayah is a picture, because a launcher cannot load the mushaf's font. Drawn in black and tinted
+     here, so that it follows night mode without the app.
+     UseAppTint: the launcher inflates a plain ImageView, which knows no app:tint. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel">
+    <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+        <TextView
+            style="@style/WidgetText.Label"
+            android:maxLines="1"
+            android:text="@string/widget_ayah" />
+        <ImageView
+            android:id="@+id/ayah_picture"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/widget_ayah"
+            android:scaleType="fitCenter"
+            android:tint="@color/widget_foreground"
+            tools:ignore="UseAppTint" />
+        <TextView
+            android:id="@+id/ayah_reference"
+            style="@style/WidgetText.Label"
+            android:ellipsize="end"
+            android:maxLines="1" />
+    </LinearLayout>
+</FrameLayout>

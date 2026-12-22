@@ -25,7 +25,8 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
-| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts from a running app and from a cold start, the widgets' links on iOS |
+| `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts and the reading widgets' links, from a running app and from a cold start |
+| `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
 | `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes |
@@ -276,6 +277,17 @@ progress ring and Arabic percentage show determinate progress.
   pause) and press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط
   للمحاولة مجددًا».
   iPhone signing needs the same App Group as the other widgets.
+- **Reading widgets (Android and iOS).** Beside the prayer widgets and in their style. They keep Arabic-Indic digits.
+  - «الفواصل»: the bookmark placed last (iOS small, a narrow one on Android), or up to four, the newest first: one or
+    two with a row each, three or four in two columns read from the right. Each opens its own bookmark, on its ayah or
+    on the tafsir it marks, wherever it is by then. Place, move, rename and remove one: the widget follows. None
+    placed: «ضع فاصلًا على آية لتعود إليها من هنا».
+  - «ورد اليوم»: the ring «٢/٥» with «التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», or «ابدأ خطة · حفظ
+    جديد ومراجعة كل يوم» without a plan. A tap opens the plan in «وضع الحفظ». It starts a new day at the phone's
+    midnight without the app, for 40 days.
+  - «آية اليوم»: one of 60 ayahs (`DailyAyahs.kt`) in the mushaf's font, a new one at the phone's midnight. A tap opens
+    its page with the ayah shown as a search hit. Check a long and a short ayah in both sizes, light and dark.
+  - Before the app first ran they read «افتح آي وبيان لتحديث الأداة».
 - **Android Auto وCarPlay.** The car lists three tabs: «السور» (first «متابعة الاستماع» with the surah, ayah
   and reciter where the reader stopped, then the 114 surahs, the playing one marked «تُتلى الآن · الآية ٤» and
   the others with their ayah count or where they were stopped), «القرّاء» (the current reciter first) and
@@ -661,6 +673,12 @@ progress ring and Arabic percentage show determinate progress.
     asked for only from «موقع الجهاز».
     «تفعيل التحديث المباشر» toggles the launcher's city clock on Android (off by default) or WidgetKit's
     countdown on iOS (on by default). The next prayer and schedule remain visible either way.
+  - «الصلاة القادمة» is the next prayer alone, with its time. On the iOS Lock Screen: a circle whose ring fills until
+    the prayer, a rectangle with a countdown, and the line over the clock with neither; «تفعيل التحديث المباشر» off
+    takes the ring and the countdown away. On Android, always with a countdown: on the home screen and on the lock
+    screen of phones that take widgets there.
+  - «الأدوات» also holds «أدوات القراءة»: samples of the three reading widgets with the reader's own bookmarks, plan and
+    the ayah of the day.
   - «الأدوات» adds the home-screen widgets from the app. Under each sample, and on each row of «أدوات الاستماع»
     («غلاف التلاوة»، «شريط التلاوة»، «مسرح التلاوة»): on Android with a launcher that pins widgets, «إضافة إلى
     الشاشة الرئيسية» opens the launcher's own dialog, which shows the widget with today's times, quotes and count
@@ -670,7 +688,7 @@ progress ring and Arabic percentage show determinate progress.
     for a later start). Elsewhere (iOS, which has no API that places a widget, and launchers that cannot pin) the
     button reads «طريقة الإضافة» and opens the steps for that widget, with its name in the picker and, on iOS, its
     size and the way into the gallery («تعديل» › «إضافة أداة» from iOS 18, the ＋ before); a launcher that refuses the
-    dialog opens the same steps. iOS 16 offers only the three daily widgets. The text under the list keeps the general steps. Verify the next prayer, daily dhikr,
+    dialog opens the same steps. iOS 16 offers only the widgets without buttons. The text under the list keeps the general steps. Verify the next prayer, daily dhikr,
     daily dua, and that ＋ counts in rounds of 33 without opening the app. Interactive tasbih requires iOS 17 or later.
     WidgetKit uses a 40-day snapshot. Open the app to refresh it. For iPhone signing, enable the same App Group
     (`group.$(BUNDLE_ID)`) for the app and Widgets extension. See [audio credits](reminder-audio.md).

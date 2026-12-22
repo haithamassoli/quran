@@ -19,16 +19,21 @@ import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.appleMajorVersion
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.reminders_counter
 import com.haithamassoli.aywabayan.ui.resources.reminders_done
+import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
+import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_android
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios_edit
+import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios_lock
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_ios_plus
 import com.haithamassoli.aywabayan.ui.resources.widgets_how_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_ios_player
 import com.haithamassoli.aywabayan.ui.resources.widgets_name_dhikr
 import com.haithamassoli.aywabayan.ui.resources.widgets_name_dua
+import com.haithamassoli.aywabayan.ui.resources.widgets_next_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_pin_done
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_bar
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
@@ -44,8 +49,23 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
 
-/** The home-screen widgets the app can offer to place, one per Android provider. */
-enum class HomeWidget { PRAYER, DHIKR, DUA, TASBIH, LISTENING_COVER, LISTENING_BAR, LISTENING_STAGE }
+/**
+ * The widgets the app can offer to place, one per Android provider. [NEXT_PRAYER] is for the Lock Screen on iOS, and
+ * on Android for the home screen and, where the phone takes widgets there, the lock screen.
+ */
+enum class HomeWidget {
+    PRAYER,
+    NEXT_PRAYER,
+    DHIKR,
+    DUA,
+    TASBIH,
+    BOOKMARKS,
+    WIRD,
+    AYAH,
+    LISTENING_COVER,
+    LISTENING_BAR,
+    LISTENING_STAGE,
+}
 
 /**
  * The launcher's own «add to home screen» dialog. Android's app module registers it in Koin, as it does the
@@ -85,13 +105,15 @@ internal class WidgetAdder(
     val direct: Boolean,
     val add: (HomeWidget) -> Unit,
 ) {
-    /** iOS 16 has only the daily widgets: the tasbih and the player need iOS 17 (see ReminderWidgets.swift). */
+    /** iOS 16 has only the widgets without buttons: the tasbih and the player need iOS 17 (ReminderWidgets.swift). */
     fun offers(widget: HomeWidget): Boolean =
         !Reminders.isIos || appleMajorVersion >= IOS_INTERACTIVE_WIDGETS ||
-            widget in setOf(HomeWidget.PRAYER, HomeWidget.DHIKR, HomeWidget.DUA)
+            widget !in INTERACTIVE
 }
 
 private const val IOS_INTERACTIVE_WIDGETS = 17
+private val INTERACTIVE =
+    setOf(HomeWidget.TASBIH, HomeWidget.LISTENING_COVER, HomeWidget.LISTENING_BAR, HomeWidget.LISTENING_STAGE)
 
 /** iOS 18 put «إضافة أداة» under «تعديل»; before, a ＋ at the top of the Home Screen opened the gallery. */
 private const val IOS_EDIT_MENU = 18
@@ -128,7 +150,9 @@ private fun WidgetSteps(
 ) {
     val name = stringResource(widget.pickerName)
     val steps =
-        if (Reminders.isIos) {
+        if (Reminders.isIos && widget == HomeWidget.NEXT_PRAYER) {
+            stringResource(Res.string.widgets_how_ios_lock, name)
+        } else if (Reminders.isIos) {
             val open =
                 if (appleMajorVersion >=
                     IOS_EDIT_MENU
@@ -160,6 +184,10 @@ private val HomeWidget.pickerName: StringResource
     get() =
         when (this) {
             HomeWidget.PRAYER -> Res.string.widgets_prayer
+            HomeWidget.NEXT_PRAYER -> Res.string.widgets_next_prayer
+            HomeWidget.BOOKMARKS -> Res.string.widgets_bookmarks
+            HomeWidget.WIRD -> Res.string.daily_title
+            HomeWidget.AYAH -> Res.string.widgets_ayah
             HomeWidget.DHIKR -> Res.string.widgets_name_dhikr
             HomeWidget.DUA -> Res.string.widgets_name_dua
             HomeWidget.TASBIH -> Res.string.reminders_counter

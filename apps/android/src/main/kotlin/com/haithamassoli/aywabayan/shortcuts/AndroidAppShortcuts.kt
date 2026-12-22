@@ -1,7 +1,9 @@
 package com.haithamassoli.aywabayan.shortcuts
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.DrawableRes
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -33,7 +35,7 @@ internal class AndroidAppShortcuts(
                     .setShortLabel(item.title)
                     .setLongLabel(item.longTitle)
                     .setIcon(IconCompat.createWithResource(context, item.shortcut.icon))
-                    .setIntent(shortcutIntent(context, item.shortcut))
+                    .setIntent(openIntent(context, item.shortcut.id))
                     .setRank(rank)
                     .build()
             }
@@ -44,17 +46,40 @@ internal class AndroidAppShortcuts(
 }
 
 /**
- * Brings the running reader forward rather than a new one: the launcher adds `FLAG_ACTIVITY_NEW_TASK`, which with
- * these flags clears nothing above the one activity and hands it the intent in `onNewIntent`.
+ * Opens the app link [id] (`AppLink`). Brings the running reader forward rather than a new one: the launcher adds
+ * `FLAG_ACTIVITY_NEW_TASK`, which with these flags clears nothing above the one activity and hands it the intent in
+ * `onNewIntent`.
  */
-private fun shortcutIntent(
+private fun openIntent(
     context: Context,
-    shortcut: AppShortcut,
+    id: String,
 ): Intent =
     Intent(context, MainActivity::class.java)
         .setAction(OPEN_SHORTCUT)
-        .putExtra(EXTRA_SHORTCUT, shortcut.id)
+        .putExtra(EXTRA_SHORTCUT, id)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+/**
+ * A widget's tap on the app link [id]. The data tells one link's intent from another's: Android compares pending
+ * intents without their extras, and every bookmark of a widget would open the same one.
+ */
+internal fun Context.linkIntent(id: String): PendingIntent =
+    PendingIntent.getActivity(
+        this,
+        0,
+        openIntent(this, id).setData(Uri.fromParts("aywabayan", id, null)),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** A widget's tap that only opens the app, where the reader left it. */
+internal fun Context.appIntent(): PendingIntent =
+    PendingIntent.getActivity(
+        this,
+        0,
+        Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE,
+    )
 
 @get:DrawableRes
 private val AppShortcut.icon: Int
@@ -84,10 +109,11 @@ internal fun Bundle.restorePendingShortcut() {
     getString(PENDING_SHORTCUT)?.let(AppShortcuts::open)
 }
 
-/** Opens the shortcut a launcher started the activity with, if it did. */
+/** Opens the shortcut or the widget's link a launcher started the activity with, if it did. */
 internal fun Intent.openShortcutIfRequested(context: Context) {
     if (action != OPEN_SHORTCUT) return
     val id = getStringExtra(EXTRA_SHORTCUT) ?: return
-    // Lets the launcher and the system's suggestions learn which shortcuts the reader uses.
-    if (AppShortcuts.open(id)) ShortcutManagerCompat.reportShortcutUsed(context, id)
+    // Lets the launcher and the system's suggestions learn which shortcuts the reader uses. A widget's own links, such
+    // as one bookmark, are not among them.
+    if (AppShortcuts.open(id) && AppShortcut.of(id) != null) ShortcutManagerCompat.reportShortcutUsed(context, id)
 }

@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan
 
 import android.app.Application
 import com.haithamassoli.aywabayan.listening.AndroidListeningWidgets
+import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.reminders.AndroidReminders
 import com.haithamassoli.aywabayan.reminders.reminderWork
 import com.haithamassoli.aywabayan.shortcuts.AndroidAppShortcuts
@@ -9,6 +10,7 @@ import com.haithamassoli.aywabayan.ui.app.initKoin
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
+import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetPins
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
@@ -30,7 +32,8 @@ class AyWaBayanApplication : Application() {
                 module {
                     single { AndroidListeningWidgets(get()) } bind RecitationWidgetHost::class
                     single { AndroidAppShortcuts(get()) } bind AppShortcutHost::class
-                    single { AndroidWidgetPins(get()) } bind WidgetPinHost::class
+                    single { AndroidReadingWidgets(get()) } bind ReadingWidgetHost::class
+                    single { AndroidWidgetPins(get(), get()) } bind WidgetPinHost::class
                 },
             )
         }

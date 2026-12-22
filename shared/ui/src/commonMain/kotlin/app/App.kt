@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
 import com.haithamassoli.aywabayan.ui.settings.AppUpdateEffect
 import com.haithamassoli.aywabayan.ui.tour.AppTour
+import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetsEffect
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -42,6 +43,7 @@ fun App() {
 
     SystemAppearanceEffect(themeMode = themeMode, isDark = themeMode.isDark(isSystemInDarkTheme()))
     AppShortcutsEffect()
+    ReadingWidgetsEffect()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {

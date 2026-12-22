@@ -44,9 +44,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_empty
-import com.haithamassoli.aywabayan.ui.resources.daily_far
-import com.haithamassoli.aywabayan.ui.resources.daily_fresh
-import com.haithamassoli.aywabayan.ui.resources.daily_near
 import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
@@ -291,13 +288,7 @@ private fun dailyLine(progress: DailyProgress?): String {
                 Res.string.practice_daily_next,
                 progress.done.toArabicIndicDigits(),
                 progress.total.toArabicIndicDigits(),
-                stringResource(
-                    when (next.part) {
-                        DailyPart.FRESH -> Res.string.daily_fresh
-                        DailyPart.NEAR -> Res.string.daily_near
-                        DailyPart.FAR -> Res.string.daily_far
-                    },
-                ),
+                stringResource(next.part.label),
                 next.page.toArabicIndicDigits(),
             )
         }

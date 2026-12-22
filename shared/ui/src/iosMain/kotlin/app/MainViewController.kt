@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.IosFold
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
+import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import org.koin.dsl.module
 import platform.UIKit.UIViewController
 
@@ -51,19 +52,22 @@ private fun trackFlingsOnScreen() {
 
 /**
  * Starts dependency injection on iOS. Call it once from the initialiser of the SwiftUI `App`; Swift sees it as
- * `MainViewControllerKt.doInitKoin(recitation:widgets:)`.
+ * `MainViewControllerKt.doInitKoin(recitation:widgets:reading:)`.
  *
  * @param widgets the home-screen player widgets, which the shared listening code keeps up to date.
+ * @param reading the widgets of the bookmarks, the daily plan and the ayah of the day.
  */
 fun initKoin(
     recitation: RecitationHost,
     widgets: RecitationWidgetHost,
+    reading: ReadingWidgetHost,
 ) {
     initKoin {
         modules(
             module {
                 single { recitation }
                 single { widgets }
+                single { reading }
             },
         )
     }

@@ -27,6 +27,9 @@ import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.daily_far
+import com.haithamassoli.aywabayan.ui.resources.daily_fresh
+import com.haithamassoli.aywabayan.ui.resources.daily_near
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -158,7 +161,13 @@ internal data class DailyItem(
     val page: Int,
 )
 
-internal enum class DailyPart { FRESH, NEAR, FAR }
+internal enum class DailyPart(
+    val label: StringResource,
+) {
+    FRESH(Res.string.daily_fresh),
+    NEAR(Res.string.daily_near),
+    FAR(Res.string.daily_far),
+}
 
 /** The same pages and ticks as the checklist of «ورد اليوم», and the first page of it not ticked yet. */
 internal fun DailyPlan.progress(today: Int): DailyProgress {

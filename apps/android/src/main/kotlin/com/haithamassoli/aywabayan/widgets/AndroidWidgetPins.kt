@@ -9,13 +9,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.widget.RemoteViews
 import androidx.annotation.RequiresApi
 import androidx.core.content.edit
 import com.haithamassoli.aywabayan.listening.BarWidget
 import com.haithamassoli.aywabayan.listening.CoverWidget
 import com.haithamassoli.aywabayan.listening.StageWidget
+import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
+import com.haithamassoli.aywabayan.reading.AyahWidget
+import com.haithamassoli.aywabayan.reading.BookmarksWidget
+import com.haithamassoli.aywabayan.reading.WirdWidget
 import com.haithamassoli.aywabayan.reminders.DhikrWidget
 import com.haithamassoli.aywabayan.reminders.DuaWidget
+import com.haithamassoli.aywabayan.reminders.NextPrayerWidget
 import com.haithamassoli.aywabayan.reminders.PrayerWidget
 import com.haithamassoli.aywabayan.reminders.TasbihWidget
 import com.haithamassoli.aywabayan.reminders.pickerPreview
@@ -23,11 +29,16 @@ import com.haithamassoli.aywabayan.reminders.pinPreview
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.settings.WidgetPins
+import kotlinx.coroutines.runBlocking
 
 private const val EXTRA_WIDGET = "com.haithamassoli.aywabayan.PINNED_WIDGET"
 
 /** What each generated picker preview shows, by [HomeWidget] name (see [pickerPreview]). */
 private const val PREVIEWS = "widget_previews"
+
+/** The reminder widgets, whose previews [pickerPreview] draws. */
+private val DAILY_PREVIEWS =
+    listOf(HomeWidget.PRAYER, HomeWidget.NEXT_PRAYER, HomeWidget.DHIKR, HomeWidget.DUA, HomeWidget.TASBIH)
 
 /**
  * Places a widget through the launcher's own dialog (`requestPinAppWidget`, Android 8 and later, which is every
@@ -36,6 +47,7 @@ private const val PREVIEWS = "widget_previews"
  */
 internal class AndroidWidgetPins(
     private val context: Context,
+    private val reading: AndroidReadingWidgets,
 ) : WidgetPinHost {
     private val manager get() = AppWidgetManager.getInstance(context)
 
@@ -43,9 +55,12 @@ internal class AndroidWidgetPins(
     override fun canPin(): Boolean = manager.isRequestPinAppWidgetSupported
 
     override fun pin(widget: HomeWidget): Boolean {
+        // On main, where the launcher must be asked. Only the ayah takes a moment, and the gallery this tap came from
+        // has loaded its font already.
+        val views = context.pinPreview(widget) ?: runBlocking { reading.pinPreview(widget) }
         val preview =
-            context.pinPreview(widget)?.let { views ->
-                Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, views) }
+            views?.let {
+                Bundle().apply { putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, it) }
             }
         // Immutable and one-shot: the receiver needs only which widget it was, not the id the launcher would add.
         val placed =
@@ -68,13 +83,16 @@ internal class AndroidWidgetPins(
      * widgets get today's city, times and quotes there instead of the layout's placeholders, renewed at the first
      * start of each day or after the reader changed them. The system allows about two publications an hour and keeps
      * them across updates: a refused one is tried again at the next start.
+     *
+     * «آية اليوم» gets one drawn ayah, once per edition, as its layout has none to show. The bookmarks and the plan
+     * keep their layouts' samples: a preview that is kept for good should not hold what the reader marked.
      */
-    fun publishPreviews() {
+    suspend fun publishPreviews() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) publishGeneratedPreviews()
     }
 
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-    private fun publishGeneratedPreviews() {
+    private suspend fun publishGeneratedPreviews() {
         val published =
             manager
                 .getInstalledProvidersForPackage(context.packageName, null)
@@ -82,14 +100,27 @@ internal class AndroidWidgetPins(
                 .map { it.provider }
                 .toSet()
         val shown = context.getSharedPreferences(PREVIEWS, Context.MODE_PRIVATE)
-        // A refused publication means the hour's allowance is spent: stop there instead of asking for each widget.
-        listOf(HomeWidget.PRAYER, HomeWidget.DHIKR, HomeWidget.DUA, HomeWidget.TASBIH).all { widget ->
+
+        suspend fun publish(
+            widget: HomeWidget,
+            key: String,
+            draw: suspend () -> RemoteViews?,
+        ): Boolean {
             val provider = context.provider(widget)
-            val (key, views) = context.pickerPreview(widget) ?: return@all true
-            if (provider in published && shown.getString(widget.name, null) == key) return@all true
-            manager
+            val current = provider in published && shown.getString(widget.name, null) == key
+            val views = (if (current) null else draw()) ?: return true
+            return manager
                 .setWidgetPreview(provider, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN, views)
                 .also { if (it) shown.edit { putString(widget.name, key) } }
+        }
+
+        // A refused publication means the hour's allowance is spent: stop there instead of asking for each widget.
+        // The ayah comes first: published once, it never takes the turn of those renewed every day.
+        val edition = reading.ayahEdition
+        if (edition != null && !publish(HomeWidget.AYAH, "ayah $edition") { reading.pickerAyah() }) return
+        for (widget in DAILY_PREVIEWS) {
+            val (key, views) = context.pickerPreview(widget) ?: continue
+            if (!publish(widget, key) { views }) return
         }
     }
 }
@@ -99,9 +130,13 @@ private fun Context.provider(widget: HomeWidget): ComponentName =
         this,
         when (widget) {
             HomeWidget.PRAYER -> PrayerWidget::class.java
+            HomeWidget.NEXT_PRAYER -> NextPrayerWidget::class.java
             HomeWidget.DHIKR -> DhikrWidget::class.java
             HomeWidget.DUA -> DuaWidget::class.java
             HomeWidget.TASBIH -> TasbihWidget::class.java
+            HomeWidget.BOOKMARKS -> BookmarksWidget::class.java
+            HomeWidget.WIRD -> WirdWidget::class.java
+            HomeWidget.AYAH -> AyahWidget::class.java
             HomeWidget.LISTENING_COVER -> CoverWidget::class.java
             HomeWidget.LISTENING_BAR -> BarWidget::class.java
             HomeWidget.LISTENING_STAGE -> StageWidget::class.java

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «الصلاة القادمة»: the texts size themselves to a widget from two cells by one up. The Chronometer runs in the
+     launcher, and shows only once the app has set it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel"
+    android:orientation="vertical">
+    <TextView
+        android:id="@+id/countdown_place"
+        style="@style/WidgetText.Label"
+        android:layout_height="22dp"
+        android:autoSizeMaxTextSize="13sp"
+        android:autoSizeMinTextSize="9sp"
+        android:autoSizeStepGranularity="0.5sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/countdown_prayer"
+        style="@style/WidgetText"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:autoSizeMaxTextSize="34sp"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeStepGranularity="1sp"
+        android:autoSizeTextType="uniform"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:text="@string/widget_countdown"
+        android:textColor="@color/widget_accent"
+        android:textStyle="bold" />
+    <Chronometer
+        android:id="@+id/countdown_timer"
+        style="@style/WidgetText"
+        android:format="@string/widget_countdown_left"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textSize="16sp"
+        android:visibility="gone" />
+</LinearLayout>

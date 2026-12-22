@@ -38,4 +38,27 @@
     <string name="widget_listening_title">%1$s · %2$s</string>
     <string name="widget_listening_ayah">الآية %1$s</string>
     <string name="widget_listening_count">من %1$s</string>
+    <string name="widget_countdown">الصلاة القادمة</string>
+    <string name="widget_countdown_description">اسم الصلاة القادمة ووقتها وما بقي عليها</string>
+    <string name="widget_countdown_place">%1$s · الصلاة القادمة</string>
+    <string name="widget_countdown_short">%1$s %2$s</string>
+    <!-- The launcher puts the running time in place of %s. -->
+    <string name="widget_countdown_left">بعد %s</string>
+    <string name="widget_bookmarks">الفواصل</string>
+    <string name="widget_bookmarks_description">آخر الفواصل التي وضعتها، وكل فاصل يفتح موضعه</string>
+    <string name="widget_bookmarks_empty">ضع فاصلًا على آية لتعود إليها من هنا</string>
+    <string name="widget_bookmark_sample_red">الفاصل الأحمر</string>
+    <string name="widget_bookmark_sample_red_reference">البقرة: ٢٥٥</string>
+    <string name="widget_bookmark_sample_green">الفاصل الأخضر</string>
+    <string name="widget_bookmark_sample_green_reference">الكهف: ١٠</string>
+    <string name="widget_wird">ورد اليوم</string>
+    <string name="widget_wird_description">ما أتممته من ورد اليوم والصفحة التالية</string>
+    <string name="widget_wird_begin">ابدأ خطة · حفظ جديد ومراجعة كل يوم</string>
+    <string name="widget_wird_count">%1$s/%2$s</string>
+    <string name="widget_wird_count_spoken">%1$s من %2$s</string>
+    <string name="widget_wird_sample_count">٢/٥</string>
+    <string name="widget_wird_sample">التالي: مراجعة قريبة، الصفحة ٢٩٨</string>
+    <string name="widget_ayah">آية اليوم</string>
+    <string name="widget_ayah_description">آية تتجدّد كل يوم</string>
+    <string name="widget_open_to_update">افتح آي وبيان لتحديث الأداة</string>
 </resources>
