@@ -49,13 +49,19 @@ internal class StartupPrewarm(
 /**
  * Runs [StartupPrewarm] with the theme in use. Call it inside the app theme, once the stored theme is known: a
  * guess would decode the other theme's ornaments for nothing.
+ *
+ * @param opensOnReader whether the app opens on the reader; `null` until known. On another screen (the listening one,
+ *   reopened) the page may never be looked at, and holds some 17 MB once decoded. The reader loads it when it shows.
  */
 @Composable
-internal fun StartupPrewarmEffect(packState: DataPackState) {
+internal fun StartupPrewarmEffect(
+    packState: DataPackState,
+    opensOnReader: Boolean?,
+) {
     val prewarm = koinInject<StartupPrewarm>()
     val night by rememberUpdatedState(AyWaBayanThemeTokens.colors.isDark)
     // Not while the pack is checked: a first launch then goes on to copy the databases, and decodes already started
     // would carry on in the cache's scope beside the copy. Later launches measured no gain from the earlier start.
-    val ready = packState == DataPackState.Ready
+    val ready = packState == DataPackState.Ready && opensOnReader == true
     LaunchedEffect(prewarm, ready) { if (ready) prewarm.prewarm(night) }
 }
