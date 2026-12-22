@@ -606,6 +606,12 @@
   direction: rtl;
   font-size: var(--font);
   font-synthesis: none;
+  /*
+   * Every QCF 4 page font kerns its first glyph, U+FC41 (the page's first word), against the glyphs after it by
+   * up to a third of an em, which drew the page's first two words over each other. Each glyph is a whole word with
+   * its spacing built in, so no pair needs kerning; qcf.ts measures the runs without it too.
+   */
+  font-kerning: none;
   color: var(--ink);
   transform: scaleX(var(--stretch));
   transform-origin: 0 50%;
