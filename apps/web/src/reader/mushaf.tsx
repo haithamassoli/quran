@@ -336,13 +336,15 @@ function MushafPage({
                 const ayah = ayahs.get(m.key);
                 if (!ayah) return null;
                 const color = !practice && highlight?.(m.key);
-                // The number waits for its ayah: it comes with the last word, and goes with the first that leaves.
+                // The number waits for its ayah: it comes with the last of its words to show, and goes with
+                // the first that leaves.
                 const own =
                   practice && hideNumbers
                     ? page.words.filter((w) => Math.floor(w.key / 1000) === m.key)
                     : [];
                 const secret = own.some((w) => practice?.(w).hidden);
-                const wait = secret ? 0 : (waits.get(own.at(-1)?.key ?? 0) ?? 0);
+                // Not the ayah's last word: a stroke may have shown that one before the others.
+                const wait = secret ? 0 : Math.max(0, ...own.map((w) => waits.get(w.key) ?? 0));
                 const reference = { surah: name(ayah.surah), ayah: formatNumber(ayah.ayah) };
                 return (
                   <button
