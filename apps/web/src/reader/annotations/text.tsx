@@ -35,7 +35,7 @@ export const AnnotationSurface = createContext<string | undefined>(undefined);
 export function Styled({ run, text = run.text }: { run: Run; text?: string }) {
   switch (run.kind) {
     case "quote":
-      return <span className="text-[#007440] dark:text-primary sepia:text-primary">{text}</span>;
+      return <span className="text-[#007440] dark:text-primary">{text}</span>;
     case "heading":
       return <strong className="text-primary">{text}</strong>;
     case "emphasis":

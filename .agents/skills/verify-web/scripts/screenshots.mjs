@@ -1,6 +1,6 @@
-// Screenshots of web pages at the three widths and in the four themes, with the checks a screenshot cannot show:
-// console errors, the HTTP status, lang/dir, the theme applied and sideways scrolling. Uses the Playwright of
-// apps/web, so nothing else needs installing.
+// Screenshots of web pages at the three widths and in the light and dark themes, with the checks a
+// screenshot cannot show: console errors, the HTTP status, lang/dir, the theme applied and sideways scrolling. Uses
+// the Playwright of apps/web, so nothing else needs installing.
 //
 //   node .agents/skills/verify-web/scripts/screenshots.mjs <base URL> <out dir> <path>...
 //   node .agents/skills/verify-web/scripts/screenshots.mjs http://localhost:4123 /tmp/shots / /surah/2 /surah/114
@@ -18,7 +18,7 @@ const WIDTHS = [
   ["desktop", 1280, 800],
 ];
 // "system" is left out: it resolves to light or dark, which are both taken explicitly.
-const THEMES = ["light", "dark", "sepia"];
+const THEMES = ["light", "dark"];
 
 const [base, out, ...paths] = process.argv.slice(2);
 if (!base || !out || paths.length === 0) {

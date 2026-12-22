@@ -154,7 +154,7 @@ internal fun ThemeMode.toBackup() =
         ThemeMode.DARK -> ThemeBackup.DARK
     }
 
-/** The phones have no sepia: the web's paper theme is closest to their light one. */
+/** Sepia was the web's paper theme, since removed: an older file that names it opens light. */
 private fun ThemeBackup.toDevice() =
     when (this) {
         ThemeBackup.SYSTEM -> ThemeMode.SYSTEM

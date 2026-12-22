@@ -1,6 +1,6 @@
 ---
 name: verify-web
-description: Run the Ay wa Bayan web app and look at a change in a real browser, in its four themes, on phone, tablet and desktop widths. Use after changing apps/web, packages/ui or the parts of shared/core the web app shows, when tests alone cannot show the result (layout, RTL, styling, navigation). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
+description: Run the Ay wa Bayan web app and look at a change in a real browser, in its themes, on phone, tablet and desktop widths. Use after changing apps/web, packages/ui or the parts of shared/core the web app shows, when tests alone cannot show the result (layout, RTL, styling, navigation). Ends with a PASS, FAIL or BLOCKED verdict and screenshots.
 ---
 
 # Verify on the web
@@ -65,8 +65,8 @@ no other browser tool is needed.
   })();
   ```
 
-- For pages that only need looking at, `scripts/screenshots.mjs` takes each page at the three widths in the light,
-  dark and sepia themes, each under the opposite system colour scheme, and reports what a screenshot does not
+- For pages that only need looking at, `scripts/screenshots.mjs` takes each page at the three widths in the light
+  and dark themes, each under the opposite system colour scheme, and reports what a screenshot does not
   show: console errors, the HTTP status, `lang` and `dir`, the theme applied and sideways scrolling. Then open the
   screenshots and look at them.
 
@@ -85,7 +85,7 @@ Check, for each page the change touches:
   [docs/rtl.md](../../../docs/rtl.md), section "Web app".
 - **Widths.** A phone (390 px), a tablet (768 px) and a desktop (1280 px): the Tailwind `sm`, `md` and `lg`
   breakpoints. Nothing scrolls sideways, nothing overlaps.
-- **Themes.** «فاتح», «داكن» and «ورقي» (sepia); the script sets each through `localStorage`. «حسب النظام»
+- **Themes.** «فاتح» and «داكن»; the script sets each through `localStorage`. «حسب النظام»
   follows `prefers-color-scheme`: check it, and the theme menu itself, when you changed either.
 
 Save screenshots in your scratch directory.

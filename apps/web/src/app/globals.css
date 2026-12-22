@@ -20,7 +20,7 @@
     min-block-size: 100dvh;
   }
 
-  /* One focus treatment for every interactive element, visible in all three themes. */
+  /* One focus treatment for every interactive element, visible in both themes. */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;

@@ -66,7 +66,7 @@ const stores: Record<string, string> = {
   "listening-speed": "1.35",
   "listening-reader": "husary",
   "listening-scene": "ink",
-  theme: "sepia",
+  theme: "dark",
   "reader-black": "1",
   "reader-textScale": "1.25",
   "reader-tafsirScale": "1.5",
