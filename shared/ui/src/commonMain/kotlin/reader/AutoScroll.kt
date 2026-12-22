@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.resources.reader_pause_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_scroll_speed
 import com.haithamassoli.aywabayan.ui.resources.reader_stop_scroll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -122,7 +123,7 @@ internal class AutoScroll(
     // A manual drag or fling takes over immediately, even when it starts between two whole pixels.
     suspend fun run() {
         try {
-            var previous = withFrameNanos { it }
+            previous = withFrameNanos { it }
             pending = 0f
             waited = 0f
             while (playing) {
@@ -140,6 +141,9 @@ internal class AutoScroll(
             stop()
         }
     }
+
+    /** The time of the last frame counted. */
+    private var previous = 0L
 
     // Fractions of a pixel not scrolled yet, and how far the last screen of a page has been read.
     private var pending = 0f
@@ -176,11 +180,51 @@ internal class AutoScroll(
         step: Float,
     ): Boolean {
         waited += step
-        if (waited < surface.dwell(list)) return true
+        if (waited < surface.dwell(list)) return rest(list)
         waited = 0f
         pending = 0f
         return surface.next()
     }
+
+    /**
+     * Sleeps while the last lines are read, up to a minute in which nothing moves, instead of asking for a frame
+     * every few milliseconds to count the time. Wakes early for whatever changes the wait: the pace, the text's size
+     * or the list itself. `false` when the reader took over.
+     */
+    private suspend fun rest(list: LazyListState): Boolean {
+        val height = surface.pageHeight(list) ?: return false
+        val perNano = height * (speed.toFloat() / NORMAL) / MINUTE_NANOS
+        val left = (surface.dwell(list) - waited) / perNano
+        val before = restState(list)
+        val woken =
+            withTimeoutOrNull((left / NANOS_PER_MILLI).toLong().coerceAtLeast(1)) {
+                snapshotFlow { restState(list) }.first { it != before }
+            }
+        val now = withFrameNanos { it }
+        waited += perNano * (now - previous)
+        previous = now
+        return woken?.interrupted != true
+    }
+
+    private fun restState(list: LazyListState) =
+        RestState(
+            speed = speed,
+            list = surface.list,
+            height = surface.pageHeight(list),
+            dwell = surface.dwell(list),
+            scrolls = list.canScrollForward,
+            interrupted = !playing || list.isScrollInProgress || surface.interrupted,
+        )
+
+    /** What the length of a [rest] depends on. */
+    private data class RestState(
+        val speed: Int,
+        val list: LazyListState?,
+        val height: Int?,
+        val dwell: Float,
+        val scrolls: Boolean,
+        val interrupted: Boolean,
+    )
 
     companion object {
         // Tenths of normal speed, displayed in half steps from 0.5× through 3×.
@@ -188,6 +232,7 @@ internal class AutoScroll(
         private const val STEP = 5
         private const val MAX_SPEED = 30
         private const val MINUTE_NANOS = 60_000_000_000f
+        private const val NANOS_PER_MILLI = 1_000_000f
 
         // Never jump past a line to catch up after a stalled frame.
         private const val MAX_FRAME_NANOS = 100_000_000L
