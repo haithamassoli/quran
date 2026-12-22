@@ -15,7 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,7 +37,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
-import com.haithamassoli.aywabayan.ui.reader.localDay
+import com.haithamassoli.aywabayan.ui.reader.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
@@ -134,9 +133,10 @@ private fun BookmarkCell(
 private fun WirdPreview(adder: WidgetAdder) {
     val settings = koinInject<SettingsRepository>()
     val logger = koinInject<Logger>()
-    val today by produceState<WirdDay?>(null, settings) {
+    val day = rememberLocalDay()
+    val today by produceState<WirdDay?>(null, settings, day) {
         logger.loadOrNull("the daily plan") {
-            settings.memorization.collect { value = it.dailyPlan?.days(localDay())?.first() }
+            settings.memorization.collect { value = it.dailyPlan?.days(day)?.first() }
         }
     }
     WidgetFrame(Res.string.daily_title, HomeWidget.WIRD, adder) {
@@ -188,7 +188,7 @@ private fun WirdRing(day: WirdDay?) {
 private fun AyahPreview(adder: WidgetAdder) {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
-    val key = remember { ayahOf(localDay()) }
+    val key = ayahOf(rememberLocalDay())
     val ayah by produceState<DailyAyah?>(null, key) { value = study.dailyAyah(key, logger) }
     val hafs = rememberPackFont(PackFont.HAFS)
     WidgetFrame(Res.string.widgets_ayah, HomeWidget.AYAH, adder) {
