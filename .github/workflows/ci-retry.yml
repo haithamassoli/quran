@@ -1,0 +1,73 @@
+name: Retry CI
+
+# Starts the jobs of a CI run again that GitHub never gave a runner. The "xcode-27" runners are scarce: a job that
+# has waited 15 minutes for one is dropped as "cancelled" without having run a step, and ci-ok then fails although
+# nothing is wrong with the change. A workflow cannot re-run itself while it runs, so this one follows it.
+#
+# Only for that case: when any job really failed, or a person cancelled it, nothing is started again. A flaky test is
+# fixed, not retried (docs/testing.md).
+
+on:
+  # GitHub runs this file as it is on main, never a pull request's version of it, and it neither checks out nor runs
+  # code of the run it follows, which is what makes this trigger dangerous elsewhere.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [CI]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: Retry jobs without a runner
+    # Four attempts in all, about an hour of waiting for a runner. After that the run stays red.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # start the jobs again
+      checks: read # the annotation that says why a job ended
+      contents: read # the newest commit of main
+      pull-requests: read # the newest commit of the pull request
+    steps:
+      - name: Start the jobs again that got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          EVENT: ${{ github.event.workflow_run.event }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -o pipefail
+
+          # ci-ok only repeats the result of the others.
+          jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100" --jq '
+            .jobs[]
+            | select(.name != "ci-ok" and .conclusion != "success" and .conclusion != "skipped")
+            | "\(.id) \(.name)"')
+          if [ -z "$jobs" ]; then
+            echo "No job to start again."
+            exit 0
+          fi
+          while read -r id name; do
+            messages=$(gh api "repos/$GH_REPO/check-runs/$id/annotations" --jq '.[].message')
+            if [[ "$messages" != *"not acquired by Runner"* ]]; then
+              echo "$name ended for another reason. Nothing is started again."
+              exit 0
+            fi
+            echo "$name got no runner."
+          done <<< "$jobs"
+
+          # A re-run joins the concurrency group of its ref, where it would cancel the run of a newer commit. A merged
+          # or closed pull request needs no result any more.
+          if [ "$EVENT" = pull_request ]; then
+            newest=$(gh pr list --head "$BRANCH" --state open --json headRefOid --jq '.[].headRefOid')
+          else
+            newest=$(gh api "repos/$GH_REPO/commits/$BRANCH" --jq .sha)
+          fi
+          if ! grep -qxF "$SHA" <<< "$newest"; then
+            echo "$SHA is not the newest commit of $BRANCH any more. Nothing is started again."
+            exit 0
+          fi
+
+          gh run rerun "$RUN_ID" --failed
