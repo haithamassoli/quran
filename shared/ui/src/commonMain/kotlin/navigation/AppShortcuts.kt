@@ -8,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
@@ -34,6 +35,43 @@ import org.jetbrains.compose.resources.getString
 import org.koin.compose.koinInject
 
 /**
+ * A place in the app that something outside it leads to: a shortcut of the app's icon, or a row of a home-screen
+ * widget. [id] is what the platform stores and hands back to [AppShortcuts.open].
+ */
+sealed interface AppLink {
+    val id: String
+
+    companion object {
+        /** The link [id] names, or `null` for one this version does not know, such as an ayah that does not exist. */
+        fun of(id: String): AppLink? {
+            val value = id.substringAfter(':')
+            return when {
+                id.startsWith("$BOOKMARK_LINK:") -> value.toLongOrNull()?.let(::BookmarkLink)
+                id.startsWith("$AYAH_LINK:") -> AyahKey.parse(value)?.let(::AyahLink)
+                else -> AppShortcut.of(id)
+            }
+        }
+    }
+}
+
+/** One bookmark of the widget «الفواصل», by its id: found when it opens, as [AppShortcut.BOOKMARK] is. */
+data class BookmarkLink(
+    val bookmark: Long,
+) : AppLink {
+    override val id: String get() = "$BOOKMARK_LINK:$bookmark"
+}
+
+/** The ayah of the widget «آية اليوم», shown on its page as a search hit is. */
+data class AyahLink(
+    val ayah: AyahKey,
+) : AppLink {
+    override val id: String get() = "$AYAH_LINK:$ayah"
+}
+
+private const val BOOKMARK_LINK = "bookmark"
+private const val AYAH_LINK = "ayah"
+
+/**
  * The shortcuts of a long press on the app's icon (Android's app shortcuts, iOS's Home Screen quick actions), in the
  * order the platforms list them. The app already opens on the last page read, so none of them only reopens it: each
  * skips the taps to something a reader does again and again.
@@ -42,8 +80,8 @@ import org.koin.compose.koinInject
  * Android home screen keeps it across updates.
  */
 enum class AppShortcut(
-    val id: String,
-) {
+    override val id: String,
+) : AppLink {
     /** The search over the page, which also finds a surah, a juz or a page by its number. */
     SEARCH("search"),
 
@@ -57,7 +95,7 @@ enum class AppShortcut(
      * The bookmark placed last, on its ayah or on the tafsir it marks. Resolved when it opens, so the shortcut always
      * leads where the bookmark is now, even when the label is older than the last move.
      */
-    BOOKMARK("bookmark"),
+    BOOKMARK(BOOKMARK_LINK),
     ;
 
     companion object {
@@ -74,27 +112,27 @@ class AppShortcutItem(
 )
 
 /**
- * The shortcut the reader chose, from the platform's launch until the screen it opens takes it: the navigation for
- * [AppShortcut.LISTEN], the reader for the others. Kept until then, so a cold launch that first shows the pack's
- * installation or the tour still opens it after them.
+ * The link the reader chose (an icon shortcut or a widget), from the platform's launch until the screen it opens
+ * takes it: the navigation for [AppShortcut.LISTEN], the reader for the others. Kept until then, so a cold launch
+ * that first shows the pack's installation or the tour still opens it after them.
  */
 object AppShortcuts {
-    private val requested = MutableStateFlow<AppShortcut?>(null)
-    internal val request: StateFlow<AppShortcut?> = requested.asStateFlow()
+    private val requested = MutableStateFlow<AppLink?>(null)
+    internal val request: StateFlow<AppLink?> = requested.asStateFlow()
 
-    /** Opens the shortcut with this [AppShortcut.id]; returns false for one this version does not know. */
+    /** Opens the link with this [AppLink.id]; returns false for one this version does not know. */
     fun open(id: String): Boolean {
-        val shortcut = AppShortcut.of(id) ?: return false
-        requested.value = shortcut
+        val link = AppLink.of(id) ?: return false
+        requested.value = link
         return true
     }
 
-    /** The [AppShortcut.id] of the shortcut not opened yet, for the platform to keep across the end of its process. */
+    /** The [AppLink.id] of the link not opened yet, for the platform to keep across the end of its process. */
     val pending: String? get() = requested.value?.id
 
-    /** Called once [shortcut] has been opened; a newer request made meanwhile stays. */
-    internal fun consume(shortcut: AppShortcut) {
-        requested.compareAndSet(shortcut, null)
+    /** Called once [link] has been opened; a newer request made meanwhile stays. */
+    internal fun consume(link: AppLink) {
+        requested.compareAndSet(link, null)
     }
 }
 

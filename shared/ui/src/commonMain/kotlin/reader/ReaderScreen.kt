@@ -167,10 +167,10 @@ private fun Reader(
         navigateToPage(hit.page)
     }
     ReaderBack(panels.back ?: voice::end.takeIf { voice.running })
-    ReaderShortcutEffect { chosen, bookmark ->
+    ReaderShortcutEffect { chosen, target ->
         viewModel.clearSelection()
         ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
-            .open(chosen, bookmark, viewModel::showFoundAyah)
+            .open(chosen, target, viewModel::showFoundAyah)
     }
 
     IndexDrawerHost(
@@ -434,7 +434,7 @@ val readerModule: Module =
         includes(packModule)
         // Observed once, with the pages' creation, as PackImageCache is.
         single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
-        factory { LastBookmark(get(), get(), get()) }
+        factory { LinkTargets(get(), get(), get()) }
         viewModel { params ->
             ReaderViewModel(
                 initialPage = params.getOrNull<Int>(),
