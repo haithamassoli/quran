@@ -316,6 +316,23 @@
   }
 }
 
+/*
+ * At rest (rest.ts) only the ayah and its scene are left. The controls go slowly and come back at once; hidden, they
+ * hear no press and nothing in them moves.
+ */
+.listen-header,
+.listen-controls {
+  transition: opacity 0.22s;
+}
+.listening[data-resting] {
+  cursor: none;
+}
+.listening[data-resting] > :is(.listen-header, .listen-controls) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.9s;
+}
+
 /* The header: «رجوع», the artwork, the surah and «قائمة السور». */
 .listen-header {
   grid-area: head;
@@ -611,6 +628,10 @@
 .listen-track[data-waving] .listen-heard::after {
   opacity: 1;
   animation-play-state: running;
+}
+/* Out of sight: nothing in the hidden controls moves. */
+.listening[data-resting] .listen-track .listen-heard::after {
+  animation-play-state: paused;
 }
 /* The library's parts fill the track: presses land anywhere on it, and the thumb travels its width. */
 .listen-control,

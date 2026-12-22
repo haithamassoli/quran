@@ -11,6 +11,9 @@
  * The surah's palette (palettes.ts) colours the artwork, the play button, the part of the slider already heard and
  * the «ألوان السورة» background, and moves into the next surah's colours with the recitation.
  *
+ * Left alone while the voice is heard, the header and the controls fade away and the ayah keeps its place over the
+ * scene, which moves slowly behind it (rest.ts, sky.tsx).
+ *
  * Its [player] belongs to the reader, so the recitation goes on when this screen closes and the reader shows it in
  * its dock. The screen shows the recitation in the system's media controls while it is open (media.ts).
  */
@@ -29,7 +32,7 @@ import {
   SkipForward,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
@@ -45,6 +48,7 @@ import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { listReciters } from "./reciters";
+import { useRest } from "./rest";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
 import { SurahList } from "./surah-list";
 import { TimerSheet, useTimerLabel } from "./timer";
@@ -364,6 +368,9 @@ export function Listening({
   const [panel, show] = useState<Panel>();
   const [scene, setScene] = useState<Scene>(savedScene);
   const phase = useSky();
+  const screen = useRef<HTMLDivElement>(null);
+  const heard = state.phase === "playing" || state.phase === "loading";
+  const resting = useRest(heard && !panel, screen);
   const { surah, ayah } = state;
   const info = catalog.surahs[surah - 1];
   const count = info?.count ?? 1;
@@ -378,8 +385,10 @@ export function Listening({
   const reciter = listReciters().find((r) => r.id === state.reader)?.name ?? "";
   return (
     <div
+      ref={screen}
       className="reader listening"
       data-scene={scene}
+      data-resting={resting || undefined}
       data-playing={state.phase === "playing"}
       style={paletteStyle(surah)}
     >

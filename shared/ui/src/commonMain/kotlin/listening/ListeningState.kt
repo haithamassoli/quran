@@ -66,4 +66,7 @@ internal data class ListeningState(
     val background: ListeningBackground = ListeningBackground.SURAH,
     val sky: Float = 0f,
     val downloads: Map<Reciter, DownloadState> = emptyMap(),
-)
+) {
+    /** The voice is heard now, not only asked for: [playing] is already true while its recording loads. */
+    val heard: Boolean get() = playing && !loading
+}

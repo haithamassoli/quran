@@ -85,6 +85,9 @@ import kotlin.time.Duration.Companion.minutes
  * The backdrop fills the whole window; what stands on it follows [listeningArrangement]. Folding, unfolding or turning
  * the window only moves the pieces: the recitation lives in the controller, and the open sheet is saved with the
  * screen, so it opens again in its new place.
+ *
+ * Left alone while the voice is heard, the header and the controls fade away and the ayah stays with the scene
+ * ([SceneRest]). Nothing moves with them: the ayah keeps its place under the reader's eyes.
  */
 @Composable
 internal fun ListeningScreen(
@@ -105,15 +108,17 @@ internal fun ListeningScreen(
             }
         }
     }
+    val rest = rememberSceneRest(state, alone = resumed && sheet == null)
+    val veil = rememberVeil(rest)
     val shape = LocalWindowShape.current
     val origin = contentOrigin()
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().wakes(rest)) {
         ListeningBackdrop(
             state.background,
             state.sky,
             state.key.surah,
             Modifier.matchParentSize(),
-            moving = resumed && state.playing && !state.loading,
+            moving = resumed && state.heard,
         )
         BoxWithConstraints(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(vertical = ContentPadding),
@@ -127,6 +132,7 @@ internal fun ListeningScreen(
                     open = { sheet = it },
                     close = { sheet = null },
                     onOpenDownloads,
+                    veil,
                 )
             val arrangement = listeningArrangement(shape, DpRect(origin, DpSize(maxWidth, maxHeight)))
             val inPane = sheet.takeIf { state.ready && arrangement is ListeningArrangement.Panes }
@@ -170,6 +176,8 @@ private class ListeningScene(
     val close: () -> Unit,
     /** «التلاوات المحفوظة» leads to «إدارة التنزيلات», and back to the sheet it was opened from. */
     val openDownloads: () -> Unit,
+    /** Over the header and the controls, which fade away while the scene rests. */
+    val veil: Veil,
 )
 
 /** Half of a split screen keeps the height for the ayah: the dial gives way, the surah list stays. */
@@ -182,9 +190,9 @@ private fun SingleColumn(
         Modifier.widthIn(max = 640.dp).fillMaxHeight(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ListeningHeader(state, back, open)
+        ListeningHeader(state, back, open, veil.modifier)
         ListeningAyahs(state, Modifier.weight(1f))
-        ListeningControls(state, controller, open, dial = arrangement.dial)
+        ListeningControls(state, controller, open, veil.modifier, dial = arrangement.dial, seen = veil.seen)
     }
 }
 
@@ -194,15 +202,16 @@ private fun SidewaysRow(scene: ListeningScene) =
     with(scene) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ListeningHeader(state, back, open)
+                ListeningHeader(state, back, open, veil.modifier)
                 ListeningAyahs(state, Modifier.weight(1f))
             }
             ListeningControls(
                 state,
                 controller,
                 open,
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                veil.modifier.weight(1f).verticalScroll(rememberScrollState()),
                 dial = false,
+                seen = veil.seen,
             )
         }
     }
@@ -235,8 +244,16 @@ private fun BoxScope.TwoPanes(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            ListeningHeader(state, back, open)
-            ListeningControls(state, controller, open, dial = arrangement.dial, large = true)
+            ListeningHeader(state, back, open, veil.modifier)
+            ListeningControls(
+                state,
+                controller,
+                open,
+                veil.modifier,
+                dial = arrangement.dial,
+                large = true,
+                seen = veil.seen,
+            )
         }
     }
 }
@@ -252,7 +269,7 @@ private fun BoxScope.AboveAndBelowFold(
         Modifier.align(Alignment.TopCenter).widthIn(max = 640.dp).height(arrangement.stageEnd.coerceAtLeast(0.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ListeningHeader(state, back, open)
+        ListeningHeader(state, back, open, veil.modifier)
         ListeningAyahs(state, Modifier.weight(1f))
     }
     Box(
@@ -266,8 +283,9 @@ private fun BoxScope.AboveAndBelowFold(
             state,
             controller,
             open,
-            Modifier.verticalScroll(rememberScrollState()),
+            veil.modifier.verticalScroll(rememberScrollState()),
             dial = arrangement.dial,
+            seen = veil.seen,
         )
     }
 }
@@ -280,11 +298,12 @@ private fun ListeningHeader(
     state: ListeningState,
     close: () -> Unit,
     open: (ListeningSheet) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val info = state.key.surahInfo
     // Over the ayah, whose shade reaches beyond it.
     Row(
-        Modifier.zIndex(1f).fillMaxWidth().padding(horizontal = 12.dp),
+        modifier.zIndex(1f).fillMaxWidth().padding(horizontal = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
