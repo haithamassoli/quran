@@ -108,11 +108,12 @@ internal class SystemBarsHost(
         layoutDirection: LayoutDirection,
     ) {
         // A rotation or a resize changes the insets for good, over several frames, so the held ones no longer
-        // apply, unless they are the same in every window and the bars are hidden: then nothing else tells them.
-        // Rotated while hidden, the bars of an iPhone come back with whatever the safe area is at that moment.
+        // apply, unless they are the same in every window: then they are held on, also while the bars come back, when
+        // the safe area has only part of its height. Rotated while hidden, the bars of an iPhone come back with
+        // whatever the safe area is at that moment.
         if (windowSize != this.windowSize) {
             this.windowSize = windowSize
-            if (visible || !sameInEveryWindow) holding = false
+            if (!sameInEveryWindow) holding = false
         }
         val grownBack =
             visible && statusBars.covers(shownStatusBars, density, layoutDirection) &&

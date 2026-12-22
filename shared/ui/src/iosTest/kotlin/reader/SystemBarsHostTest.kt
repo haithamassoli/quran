@@ -41,6 +41,20 @@ class SystemBarsHostTest {
     }
 
     @Test
+    fun anIpadWindowResizedWhileItsBarsComeBackDoesNotTakeAPartOfTheirHeight() {
+        val host = SystemBarsHost(sameInEveryWindow = true) {}
+        host.frame(upright, statusBar = 32)
+        host.setVisible(false)
+        host.frame(IntSize(1000, 1000), statusBar = 0)
+        host.setVisible(true)
+        host.frame(IntSize(1000, 1000), statusBar = 10)
+        host.frame(sideways, statusBar = 12)
+        assertEquals(32, host.heldTop)
+        host.frame(sideways, statusBar = 32)
+        assertNull(host.heldTop)
+    }
+
+    @Test
     fun anIphoneTurnedWithItsBarsHiddenDropsTheHeightOfTheOtherWindow() {
         val host = SystemBarsHost(sameInEveryWindow = false) {}
         host.frame(upright, statusBar = 20)
