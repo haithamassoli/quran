@@ -78,6 +78,10 @@ interface Props {
     tint?: string;
     mistake?: boolean;
   };
+  /** Memorization without the faint line under each hidden word. */
+  hideGuides?: boolean;
+  /** Memorization without the number of an ayah that is not wholly visible. */
+  hideNumbers?: boolean;
 }
 
 // Source coordinates are measured from the physical left edge, even in an RTL document.
@@ -129,6 +133,8 @@ function MushafPage({
   onToggle,
   reach,
   practice,
+  hideGuides,
+  hideNumbers,
   colours,
 }: Props & { colours?: TajweedView }) {
   const t = useTranslations("Reader");
@@ -157,6 +163,7 @@ function MushafPage({
       data-page={page.page}
       data-reach={reaching ? "" : undefined}
       data-font={plain ? "" : undefined}
+      data-bare={practice && hideGuides ? "" : undefined}
     >
       <header className="flex items-center justify-between">
         <span>{catalog.juz[page.juz - 1]?.name}</span>
@@ -314,7 +321,7 @@ function MushafPage({
                             borderBottom: look.mistake
                               ? "2px solid var(--destructive)"
                               : `1px solid ${
-                                  look.hidden && !look.highlight
+                                  look.hidden && !look.highlight && !hideGuides
                                     ? "color-mix(in srgb,var(--ink) 24%,transparent)"
                                     : "transparent"
                                 }`,
@@ -329,6 +336,13 @@ function MushafPage({
                 const ayah = ayahs.get(m.key);
                 if (!ayah) return null;
                 const color = !practice && highlight?.(m.key);
+                // The number waits for its ayah: it comes with the last word, and goes with the first that leaves.
+                const own =
+                  practice && hideNumbers
+                    ? page.words.filter((w) => Math.floor(w.key / 1000) === m.key)
+                    : [];
+                const secret = own.some((w) => practice?.(w).hidden);
+                const wait = secret ? 0 : (waits.get(own.at(-1)?.key ?? 0) ?? 0);
                 const reference = { surah: name(ayah.surah), ayah: formatNumber(ayah.ayah) };
                 return (
                   <button
@@ -336,11 +350,15 @@ function MushafPage({
                     key={m.key}
                     className="verse"
                     data-ayah={m.key}
+                    data-secret={secret ? "" : undefined}
                     aria-label={t(practice ? "ayah" : "ayahActions", reference)}
-                    style={{
-                      insetInlineEnd: `${m.x * 100}%`,
-                      top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
-                    }}
+                    style={
+                      {
+                        insetInlineEnd: `${m.x * 100}%`,
+                        top: `calc(50% + ${(m.y - 0.5) * 16.11}cqw)`,
+                        "--wait": `${wait}ms`,
+                      } as CSSProperties
+                    }
                     onClick={() => onAyah?.(ayah, page)}
                     // A long press opens the actions too, as it does on the phone apps.
                     onContextMenu={

@@ -44,6 +44,8 @@ internal fun MemorizationPreferences.toBackup() =
                 mastered = review.mastered.filter(BackupIds::isAyah),
             ),
         reports = reports.take(MAX_REPORTS).mapNotNull { it.toBackup() },
+        hideGuides = hideGuides,
+        hideNumbers = hideNumbers,
     )
 
 private fun DailyPlan.toBackup(): DailyPlanBackup? {
@@ -119,4 +121,6 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
             },
         // An app without the option leaves it as a new install has it.
         pronunciation = pronunciation ?: false,
+        hideGuides = hideGuides ?: false,
+        hideNumbers = hideNumbers ?: false,
     )

@@ -41,6 +41,18 @@ class MemorizationTest {
     }
 
     @Test
+    fun aHiddenNumberComesBackWithTheLastWordOfItsAyah() {
+        assertTrue(session().numberShown(first.ayah))
+        stored = stored.copy(hideNumbers = true)
+        val practice = session()
+        practice.reveal(first)
+        assertFalse(practice.numberShown(first.ayah))
+        practice.reveal(second)
+        assertTrue(practice.numberShown(first.ayah))
+        assertFalse(practice.numberShown(next.ayah))
+    }
+
+    @Test
     fun peeksExpireIndependentlyAndRenewOnTap() =
         runTest {
             val practice = session()

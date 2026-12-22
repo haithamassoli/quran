@@ -344,6 +344,11 @@ progress ring and Arabic percentage show determinate progress.
   starts and ends. A page turned to in the mode starts blank, without a fade. Hints fade in and out. Tap the ayah number to keep its words visible, tap again to hide them. Expiring
   hints leave words revealed by the reciter, buttons or a later gesture alone. The page
   stays fixed and the drawer gesture is off. Back also leaves the mode. Page turns start hidden; marks persist locally.
+  Two switches in the settings, off at first, leave nothing on the page that tells how long an ayah is. «إخفاء الخطوط
+  تحت الآيات» removes the faint line under each hidden word (marks and recitation notes stay). «إخفاء أرقام الآيات»
+  hides an ayah's number with its frame, or its bookmark, star or note badge, until the whole ayah shows; while hidden
+  it takes no touch, so a tap there peeks at the word under it or does nothing. With either, the highlight of a saved
+  ayah waits for the ayah too.
   - **Top row** (no background), from the right: ✕ «إنهاء وضع الحفظ» leaves the mode; «الكهف · الصفحة ٣٠٠» on one
     line in the middle; the eye «أظهر الصفحة كاملة», a toggle that is on (tinted, squarer, an open eye) while
     every word of the page shows: a tap shows the whole page, or covers it all when it is already whole; then
@@ -577,7 +582,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
-  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «التنزيلات»: «إدارة
+  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «التنزيلات»: «إدارة
   التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
@@ -888,7 +893,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   and «أدوات الحفظ», whose sheet also holds «خطوة الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
-  system they change at once. Escape exits practice. The browser stores personal data locally.
+  system they change at once. «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات» in the settings work as in the app, in
+  a passage recitation too; a hidden number stays reachable from the keyboard, and shows while the focus is on it.
+  Escape exits practice. The browser stores personal data locally.
 - **Listening.** «وضع القراءة» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;

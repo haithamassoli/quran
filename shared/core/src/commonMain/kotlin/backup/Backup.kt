@@ -187,6 +187,12 @@ data class MemorizationBackup(
     val review: ReviewBackup,
     /** Newest first; at most [MAX_REPORTS] are kept. */
     val reports: List<ReportBackup>,
+    /**
+     * The lines under the hidden words, and the numbers of the hidden ayahs, are hidden too. Files made before the
+     * options lack them, so unlike the fields above they have a default.
+     */
+    val hideGuides: Boolean? = null,
+    val hideNumbers: Boolean? = null,
 )
 
 @Serializable

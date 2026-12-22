@@ -417,6 +417,37 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 });
 
+test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {
+  await reader(page);
+  await enterPractice(page);
+  const number = page.locator(".practice-stage [data-ayah]");
+  const line = page.locator(".practice-stage [data-word] > span");
+  const clear = "rgba(0, 0, 0, 0)";
+  await expect(number).toHaveCSS("opacity", "1");
+  await expect(line).not.toHaveCSS("border-bottom-color", clear);
+  await openTool(page, "إعدادات الحفظ");
+  await page.getByRole("switch", { name: /إخفاء الخطوط/ }).click();
+  await page.getByRole("switch", { name: /إخفاء أرقام الآيات/ }).click();
+  await page.keyboard.press("Escape");
+  await expect(number).toHaveCSS("opacity", "0");
+  await expect(line).toHaveCSS("border-bottom-color", clear);
+  // A tap where the hidden number is must not show its ayah.
+  const box = await number.boundingBox();
+  if (!box) throw new Error("The number keeps its place");
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await button(page, "إظهار الآية التالية").click();
+  await expect(number).toHaveCSS("opacity", "1");
+  // Now that it shows, the number hides its ayah and leaves with it. Had the tap above shown the ayah, there would
+  // have been none left to show, and this one would still find it whole.
+  await number.click();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await expect(number).toHaveCSS("opacity", "0");
+  await page.reload();
+  await enterPractice(page);
+  await expect(number).toHaveCSS("opacity", "0");
+  await expect(line).toHaveCSS("border-bottom-color", clear);
+});
+
 test("repeated hints create a review prompt and mastery persists", async ({ page }) => {
   await trainingPage(page);
   const word = page.locator(".practice-stage [data-word]");

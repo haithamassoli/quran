@@ -32,15 +32,19 @@ internal sealed interface PageHit {
  * Rows are the integer-pitch highlight rows of [PageGeometry.rowTop], as in the Ayah app's own hit test, so a
  * press anywhere between two lines of text belongs to exactly one line. Markers are checked first (they are
  * drawn over the ayah area and are the natural target to press), then the word boxes, then the ayah segments.
+ *
+ * @param numberShown an exercise may hide the markers of its hidden ayahs; one that is not drawn takes no touch, or a
+ *   tap meant for a word beside it would show the whole ayah.
  */
 internal fun MushafPage.hitTest(
     geometry: PageGeometry,
     x: Float,
     y: Float,
     includeAyahGaps: Boolean = true,
+    numberShown: (AyahKey) -> Boolean = { true },
 ): PageHit? {
     markers
-        .firstOrNull { geometry.markerRect(it).contains(x, y) }
+        .firstOrNull { geometry.markerRect(it).contains(x, y) && numberShown(it.ayah) }
         ?.let { return PageHit.Ayah(it.ayah) }
 
     wordAt(geometry, x, y)?.let { return PageHit.Word(it) }

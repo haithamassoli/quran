@@ -27,6 +27,17 @@ class BackupJsonTest {
     }
 
     @Test
+    fun aFileMadeBeforeAnOptionLeavesItUnknown() {
+        val root = Json.parseToJsonElement(encodeBackup(sampleBackup())).jsonObject
+        val before = JsonObject(root.getValue("memorization").jsonObject - "hideGuides" - "hideNumbers")
+
+        val read = decodeBackup(JsonObject(root + ("memorization" to before)).toString())
+
+        val memorization = sampleMemorization().copy(hideGuides = null, hideNumbers = null)
+        assertEquals(sampleBackup().copy(memorization = memorization), assertIs<BackupReading.Valid>(read).backup)
+    }
+
+    @Test
     fun aNewerVersionIsToldApartFromADamagedFile() {
         val text = withKey(encodeBackup(sampleBackup()), "version", JsonPrimitive(BACKUP_VERSION + 1))
 
@@ -228,4 +239,6 @@ private fun sampleMemorization() =
                     ambiguous = listOf("2:3"),
                 ),
             ),
+        hideGuides = true,
+        hideNumbers = false,
     )

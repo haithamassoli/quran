@@ -22,6 +22,10 @@ data class MemorizationPreferences(
      * v5 word verifier. Off by default: it misses many of those mistakes and adds notes a memorizer may not want.
      */
     val pronunciation: Boolean = false,
+    /** No faint line under a hidden word: together the lines tell how long the ayah is. */
+    val hideGuides: Boolean = false,
+    /** No marker at the end of an ayah that is still hidden: it tells where the ayah ends, and its number. */
+    val hideNumbers: Boolean = false,
 )
 
 @Serializable

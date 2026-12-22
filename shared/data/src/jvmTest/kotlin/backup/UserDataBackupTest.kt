@@ -261,7 +261,12 @@ class UserDataBackupTest {
             settings.setTafsirSelection(listOf("saadi", "@irab"))
             settings.setTextMushafScale(1.25f)
             settings.updateMemorization {
-                it.copy(tenths = 9, marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)), pronunciation = true)
+                it.copy(
+                    tenths = 9,
+                    marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)),
+                    pronunciation = true,
+                    hideNumbers = true,
+                )
             }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }

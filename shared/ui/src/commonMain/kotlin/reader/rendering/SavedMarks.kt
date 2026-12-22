@@ -80,12 +80,13 @@ internal fun DrawScope.drawSavedSymbol(
     symbol: Painter,
     rect: IntRect,
     swatch: BookmarkSwatch,
+    alpha: Float = 1f,
 ) {
     val side = rect.height * SYMBOL_SCALE
     val left = rect.left + (rect.width - side) / 2f
     val top = rect.top + (rect.height - side) / 2f
     translate(left, top) {
-        with(symbol) { draw(Size(side, side), colorFilter = ColorFilter.tint(swatch.icon, BlendMode.SrcIn)) }
+        with(symbol) { draw(Size(side, side), alpha, colorFilter = ColorFilter.tint(swatch.icon, BlendMode.SrcIn)) }
     }
 }
 

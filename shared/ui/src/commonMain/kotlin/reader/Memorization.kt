@@ -47,6 +47,9 @@ internal class Memorization(
     /** Shown only for a moment, or while its colour is chosen, not revealed by the reader. */
     fun peeking(word: WordRef): Boolean = (word in peeks || word == choosingColor) && word !in revealed
 
+    /** «إخفاء أرقام الآيات» keeps the number of an ayah from sight and touch until the whole ayah shows. */
+    fun numberShown(ayah: AyahKey): Boolean = !options.hideNumbers || words.none { it.ayah == ayah && !visible(it) }
+
     fun configure(value: MemorizationPreferences) {
         options = value
         save(value)
