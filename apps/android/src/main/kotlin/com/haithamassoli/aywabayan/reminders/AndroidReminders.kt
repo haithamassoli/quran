@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.MainActivity
+import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.ui.reminders.AlarmAccess
 import com.haithamassoli.aywabayan.ui.reminders.BackgroundAccess
 import com.haithamassoli.aywabayan.ui.reminders.LocationProblem
@@ -25,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderHost
 import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import org.koin.core.context.GlobalContext
 
 private const val SETTINGS = "settings"
 private const val WESTERN = "westernDigits"
@@ -44,10 +46,13 @@ internal class AndroidReminders(
     fun resume(current: ReminderPermissions) {
         permissions = current
         current.refresh()
-        // A force-stop drops the independent widget alarm even if notifications are disabled.
+        // A force-stop drops the independent widget alarms even if notifications are disabled.
         if (firstForeground) {
             firstForeground = false
-            reminderWork { app.refreshWidgets() }
+            reminderWork {
+                app.refreshWidgets()
+                GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
+            }
         }
     }
 

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «الفواصل» in the widget picker. Apart from widget_bookmarks, which must not show these as the reader's own. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPanel">
+    <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <TextView
+            style="@style/WidgetText.Label"
+            android:maxLines="1"
+            android:text="@string/widget_bookmarks" />
+        <LinearLayout style="@style/WidgetRow">
+            <LinearLayout style="@style/WidgetCell">
+                <ImageView
+                    style="@style/WidgetBookmarkIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_bookmark_red" />
+                <LinearLayout style="@style/WidgetCellText">
+                    <TextView
+                        style="@style/WidgetText.CellTitle"
+                        android:text="@string/widget_bookmark_sample_red" />
+                    <TextView
+                        style="@style/WidgetText.Label.CellReference"
+                        android:text="@string/widget_bookmark_sample_red_reference" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout style="@style/WidgetRow">
+            <LinearLayout style="@style/WidgetCell">
+                <ImageView
+                    style="@style/WidgetBookmarkIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_bookmark_green" />
+                <LinearLayout style="@style/WidgetCellText">
+                    <TextView
+                        style="@style/WidgetText.CellTitle"
+                        android:text="@string/widget_bookmark_sample_green" />
+                    <TextView
+                        style="@style/WidgetText.Label.CellReference"
+                        android:text="@string/widget_bookmark_sample_green_reference" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

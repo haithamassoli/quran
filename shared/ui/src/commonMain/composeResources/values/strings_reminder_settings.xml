@@ -163,6 +163,7 @@
     <string name="widgets_how">طريقة الإضافة</string>
     <string name="widgets_how_title">إضافة «%1$s»</string>
     <string name="widgets_how_ios">١. اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية حتى تهتزّ التطبيقات.\n٢. %1$s\n٣. ابحث عن «آي وبيان» واضغط عليه، ثم مرّر حتى تصل إلى «%2$s» بالحجم %3$s.\n٤. اضغط «إضافة أداة».</string>
+    <string name="widgets_how_ios_lock">١. اضغط مطوّلًا على شاشة القفل، ثم «تخصيص»، واختر «شاشة القفل».\n٢. اضغط المساحة تحت الساعة، أو سطر التاريخ فوقها.\n٣. ابحث عن «آي وبيان» واختر شكل «%1$s» الذي تريده.</string>
     <string name="widgets_how_ios_edit">اضغط «تعديل» في الأعلى، ثم «إضافة أداة».</string>
     <string name="widgets_how_ios_plus">اضغط زر الإضافة «+» في أعلى الشاشة.</string>
     <string name="widgets_how_android">١. اضغط مطوّلًا على مساحة فارغة في الشاشة الرئيسية.\n٢. اختر «التطبيقات المصغّرة» وابحث عن «آي وبيان».\n٣. اسحب «%1$s» إلى المكان الذي تريده.</string>
@@ -173,6 +174,13 @@
     <string name="widgets_name_dhikr">الأذكار</string>
     <string name="widgets_name_dua">الأدعية</string>
     <string name="widgets_ios_player">مشغّل التلاوة</string>
+    <string name="widgets_next_prayer">الصلاة القادمة</string>
+    <string name="widgets_reading">أدوات القراءة</string>
+    <string name="widgets_bookmarks">الفواصل</string>
+    <string name="widgets_bookmarks_empty">ضع فاصلًا على آية لتعود إليها من هنا</string>
+    <string name="widgets_ayah">آية اليوم</string>
+    <!-- «التالي: مراجعة قريبة، الصفحة ٢٩٨»: the page of today's plan to do next, and the part of the plan it is in. -->
+    <string name="widgets_wird_next">التالي: %1$s، الصفحة %2$s</string>
     <string name="widgets_player">أدوات الاستماع</string>
     <string name="widgets_player_cover">غلاف التلاوة</string>
     <string name="widgets_player_cover_hint">غلاف السورة التي تستمع إليها وزر التشغيل</string>

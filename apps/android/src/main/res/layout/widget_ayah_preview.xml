@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «آية اليوم» in the widget picker of Android 12 to 14, which cannot take a drawn ayah (AndroidWidgetPins). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/WidgetPanel">
+    <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical">
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/widget_book" />
+        <TextView
+            style="@style/WidgetText"
+            android:text="@string/widget_ayah"
+            android:textColor="@color/widget_accent"
+            android:textStyle="bold" />
+        <TextView
+            style="@style/WidgetText.Label"
+            android:text="@string/widget_ayah_description" />
+    </LinearLayout>
+</FrameLayout>

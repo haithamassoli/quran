@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «ورد اليوم»: the ring with the pages done, or the book when there is nothing to count, and what is next. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_panel"
+    style="@style/WidgetPanel">
+    <ImageView style="@style/WidgetMotif" android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp">
+            <ProgressBar
+                android:id="@+id/wird_ring"
+                style="@style/WidgetRing"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/wird_count"
+                style="@style/WidgetText.CellTitle"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:visibility="gone" />
+            <ImageView
+                android:id="@+id/wird_book"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/widget_book" />
+        </FrameLayout>
+        <LinearLayout style="@style/WidgetCellText">
+            <TextView
+                android:id="@+id/wird_title"
+                style="@style/WidgetText"
+                android:gravity="start"
+                android:maxLines="1"
+                android:text="@string/widget_wird"
+                android:textColor="@color/widget_accent"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/wird_detail"
+                style="@style/WidgetText.Label"
+                android:ellipsize="end"
+                android:gravity="start"
+                android:maxLines="4"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

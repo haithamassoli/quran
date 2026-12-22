@@ -7,26 +7,30 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.edit
+import com.haithamassoli.aywabayan.reading.AndroidReadingWidgets
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.koin.core.context.GlobalContext
 
 private const val DELIVER = "deliver"
 private const val PENDING = "pending"
 internal const val UPDATE_WIDGETS = "widgets"
+internal const val TURN_DAY = "turnDay"
 internal const val INCREMENT = "increment"
 
 // Serialise changes to the pending alarm and the counter, including rapid taps or permission changes.
 // No thread is held while idle. goAsync keeps the process alive until the receiver finishes.
+// Only the reading widgets' drawing suspends, which lets the next work run meanwhile.
 private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
-internal fun reminderWork(block: () -> Unit) {
+internal fun reminderWork(block: suspend () -> Unit) {
     work.launch { block() }
 }
 
-internal fun BroadcastReceiver.receive(block: () -> Unit) {
+internal fun BroadcastReceiver.receive(block: suspend () -> Unit) {
     val result = goAsync()
     reminderWork {
         try {
@@ -53,6 +57,10 @@ internal class ReminderReceiver : BroadcastReceiver() {
                     context.refreshWidgets()
                 }
 
+                TURN_DAY -> {
+                    GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
+                }
+
                 DELIVER -> {
                     context.scheduleNext(deliverDue = true)
                 }
@@ -61,6 +69,7 @@ internal class ReminderReceiver : BroadcastReceiver() {
                 else -> {
                     context.scheduleNext()
                     context.refreshWidgets()
+                    GlobalContext.get().get<AndroidReadingWidgets>().turnDay()
                 }
             }
         }

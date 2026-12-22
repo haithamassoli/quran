@@ -8,4 +8,11 @@
     <color name="widget_secondary">#466458</color>
     <color name="widget_accent">#115E47</color>
     <color name="widget_button">#DCEEE3</color>
+    <!-- The icons of BookmarkSwatch in shared/ui (Colors.kt). -->
+    <color name="widget_bookmark_red">#C5262A</color>
+    <color name="widget_bookmark_yellow">#D6A219</color>
+    <color name="widget_bookmark_green">#439E26</color>
+    <color name="widget_bookmark_blue">#0085CC</color>
+    <color name="widget_bookmark_orange">#DB6913</color>
+    <color name="widget_bookmark_purple">#942297</color>
 </resources>

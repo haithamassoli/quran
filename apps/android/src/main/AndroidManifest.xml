@@ -122,6 +122,50 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_tasbih" />
         </receiver>
+        <receiver
+            android:name=".reminders.NextPrayerWidget"
+            android:exported="false"
+            android:label="@string/widget_countdown">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_countdown" />
+        </receiver>
+        <receiver
+            android:name=".reading.BookmarksWidget"
+            android:exported="false"
+            android:label="@string/widget_bookmarks">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bookmarks" />
+        </receiver>
+        <receiver
+            android:name=".reading.WirdWidget"
+            android:exported="false"
+            android:label="@string/widget_wird">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_wird" />
+        </receiver>
+        <receiver
+            android:name=".reading.AyahWidget"
+            android:exported="false"
+            android:label="@string/widget_ayah">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ayah" />
+        </receiver>
         <!-- The launcher's answer to «إضافة إلى الشاشة الرئيسية», sent through the app's own pending intent. -->
         <receiver
             android:name=".widgets.WidgetPinReceiver"
