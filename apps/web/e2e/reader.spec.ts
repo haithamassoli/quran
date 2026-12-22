@@ -364,7 +364,17 @@ async function enterPractice(page: Page) {
   await page.getByRole("button", { name: "وضع الحفظ", exact: true }).click();
 }
 
+// The controls that float over a memorization page: ✕, the eye and the index at the top, the tools and the arrows at
+// the foot. Out of sight they are inert, which a query by role does not see.
+async function controlsShown(page: Page, shown: boolean) {
+  for (const controls of [".reader-top", ".practice-row"])
+    await expect(page.locator(controls)).toHaveJSProperty("inert", !shown);
+}
+
 async function openTool(page: Page, name: string) {
+  // The tools are among the controls that leave the page while the reader goes on with it.
+  const more = button(page, "بقية أزرار الحفظ");
+  if ((await more.getAttribute("aria-expanded")) === "false") await more.click();
   await button(page, "أدوات الحفظ").click();
   // A row may say more after its name: «ورد اليوم» how much of today's plan is done.
   await page
@@ -378,8 +388,9 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
 }) => {
   await reader(page);
   await enterPractice(page);
-  // One bar at the top: the way out, the page, the eye and the index; no automatic reveal anywhere.
-  await expect(page.getByText("نموذج · الصفحة ١", { exact: true })).toBeVisible();
+  // The surah's name is printed on the page, and nowhere else; no automatic reveal anywhere.
+  await expect(page.getByText("نموذج", { exact: true })).toHaveCount(1);
+  await expect(page.getByText(/نموذج ·/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /التلقائي/ })).toHaveCount(0);
   await expect(page.locator(".ink")).toHaveCount(0);
   await button(page, "أظهر الصفحة كاملة").click();
@@ -387,12 +398,28 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "true");
   await button(page, "أظهر الصفحة كاملة").click();
   await expect(page.locator(".ink")).toHaveCount(0);
+  // Going on with the page sends the controls over it away, and leaves the page its size.
+  const sheet = page.locator(".practice-stage > .mushaf");
+  const size = await sheet.boundingBox();
   await button(page, "إظهار الآية التالية").click();
   await expect(page.locator(".ink")).toHaveCount(1);
-  // The page is whole again: the eye is on, and a tap would cover it.
+  await controlsShown(page, false);
+  expect(await sheet.boundingBox()).toEqual(size);
+  // «⋯» brings them back. The page is whole again: the eye is on, and a tap would cover it.
+  await button(page, "بقية أزرار الحفظ").click();
+  await controlsShown(page, true);
   await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "true");
   await button(page, "إخفاء آخر آية").click();
   await expect(page.locator(".ink")).toHaveCount(0);
+  await controlsShown(page, false);
+  // So does a tap off the text, here the surah's name above the page; one beside a word is a missed hint.
+  const word = await page.locator(".practice-stage [data-word]").boundingBox();
+  const number = await page.locator(".practice-stage [data-ayah]").boundingBox();
+  if (!word || !number) throw new Error("The line has a word and a number");
+  await page.mouse.click((word.x + number.x + number.width) / 2, word.y + word.height / 2);
+  await controlsShown(page, false);
+  await page.getByText("نموذج", { exact: true }).click();
+  await controlsShown(page, true);
   await expect(button(page, "أظهر الصفحة كاملة")).toHaveAttribute("aria-pressed", "false");
   await button(page, "الفهرس").click();
   await expect(button(page, "الملاحظات")).toBeVisible();
@@ -415,6 +442,31 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await button(page, "أدوات الحفظ").click();
   await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
   await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
+});
+
+test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await reader(page);
+  await enterPractice(page);
+  // The words of the page just read leave first. Then only runFor() moves the time, however slow the machine is.
+  await expect(button(page, "إظهار الآية التالية")).toBeVisible();
+  await expect(page.locator(".ink")).toHaveCount(0);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".ink")).toHaveCount(1);
+  // A quick second tap finds ＋ still there and stays on the page.
+  await button(page, "إظهار الآية التالية").click();
+  await expect(page.locator(".practice-stage [data-page='1']")).toBeVisible();
+  await page.clock.runFor(1000);
+  // The controls over the page have left, and their own arrow with them.
+  await controlsShown(page, false);
+  // The same button became the way on, so a keyboard keeps its place.
+  await expect(button(page, "الصفحة التالية").last()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".practice-stage [data-page='2']")).toBeVisible();
+  await expect(page.locator(".ink")).toHaveCount(0);
 });
 
 test("the lines and the numbers that tell an ayah's length can be hidden", async ({ page }) => {

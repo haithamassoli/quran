@@ -93,8 +93,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The controls under the page in the memorization mode ([PracticeBar]): the step row and the bar with «سمّع», the
- * page arrows and «الأدوات».
+ * The controls of the memorization mode that its layouts share ([PracticeChrome]): ＋ and −, «سمّع», the page arrows
+ * and «الأدوات». In [PracticeBar] they are the step row over a bar; on a phone [PracticeOverPage] divides them between
+ * a slim bar and what floats over the page.
  */
 
 /**
@@ -177,7 +178,7 @@ internal fun StepButton(
                 indication = ripple(),
                 role = Role.Button,
                 onLongClickLabel = longLabel,
-                onLongClick = { practice.setPageVisible(show) },
+                onLongClick = { practice.stepWholePage(show) },
                 onClick = { practice.step(show) },
             ).semantics {
                 contentDescription = name
@@ -241,7 +242,7 @@ private fun StepButtonContent(
 
 /** One line that shrinks at large text sizes instead of wrapping out of a row of fixed height. */
 @Composable
-private fun FittedLabel(
+internal fun FittedLabel(
     text: String,
     color: Color,
     modifier: Modifier = Modifier,
@@ -345,7 +346,7 @@ internal fun PracticeDock(
 }
 
 @Composable
-private fun TurnPage(
+internal fun TurnPage(
     next: Boolean,
     enabled: Boolean,
     click: () -> Unit,
@@ -394,7 +395,7 @@ private fun DockIcon(
 
 /** «سمّع»: the microphone starts a take that follows the voice across the mushaf. */
 @Composable
-private fun ReciteButton(
+internal fun ReciteButton(
     enabled: Boolean,
     compact: Boolean,
     recite: () -> Unit,
@@ -441,7 +442,7 @@ private val MaxStepWidth = 280.dp
 
 /** Below this «سمّع», the arrows and «الأدوات» would no longer fit with the name of «سمّع». */
 private val CompactDockWidth = 300.dp
-private const val COMPACT_FONT_SCALE = 1.5f
+internal const val COMPACT_FONT_SCALE = 1.5f
 private const val MIN_LABEL_SP = 11
 private const val PRESSED_SCALE = 0.78f
 private const val HALF_TURN = 180f

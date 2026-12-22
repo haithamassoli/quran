@@ -337,7 +337,9 @@ progress ring and Arabic percentage show determinate progress.
   page works offline. While loading or on failure the ordinary page remains readable. «إعادة المحاولة» retries
   a failed download, and the close button dismisses the message.
 - **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no reader top bar, no
-  system bars; the page shrinks to stay clear of the rows above and below it. Tap a blank word for a two-second
+  system bars. On a phone held upright the page is as wide as in reading (on a short one, such as 360 × 640, as wide
+  as the height over the bar allows), below the status bar's height and above one slim bar, and never changes its size or place: not when the other controls show over it, nor when a take starts or
+  ends. The surah's name and the page's number are the ones the page prints. Tap a blank word for a two-second
   peek, drawn in the tint colour; double-tap to mark or unmark it in the default colour. Marks are soft highlights
   behind the word, hidden or shown. Drag across words to peek until two seconds after lifting your finger.
   Words fade in one after the other in reading order and leave from the last word back, also when the mode
@@ -349,20 +351,23 @@ progress ring and Arabic percentage show determinate progress.
   hides an ayah's number with its frame, or its bookmark, star or note badge, until the whole ayah shows; while hidden
   it takes no touch, so a tap there peeks at the word under it or does nothing. With either, the highlight of a saved
   ayah waits for the ayah too.
-  - **Top row** (no background), from the right: ✕ «إنهاء وضع الحفظ» leaves the mode; «الكهف · الصفحة ٣٠٠» on one
-    line in the middle; the eye «أظهر الصفحة كاملة», a toggle that is on (tinted, squarer, an open eye) while
-    every word of the page shows: a tap shows the whole page, or covers it all when it is already whole; then
-    «الفهرس» opens the index drawer. All are disabled while a recitation take runs. The row grows with the text
-    size and the page moves down with it.
-  - **Step row**: a tonal pill «＋ الآية التالية» («＋ الكلمة التالية» when stepping by word) and a round «−»
-    (spoken «إظهار الآية التالية», «أخفِ آخر آية» and the word forms). Holding them shows or hides the whole
-    page; the hold is named «أظهر الصفحة كاملة» / «أخفِ الصفحة كاملة» for screen readers. A screen reader finds
-    «خيارات الكلمة المخفية التالية» among the actions of «＋ الآية التالية»: it opens the word card of the next
-    hidden word. Labels shrink instead of wrapping.
-  - **Bottom bar** (one rounded bar in the bars colour): «سمّع» with a microphone (a filled pill, dimmed while the
-    page loads), the arrows «الصفحة السابقة» and «الصفحة التالية», a divider, and «الأدوات». Below 300 dp or
-    above 1.5× text size «سمّع» keeps only its icon, which a long press and a screen reader name. There is no
+  - **Slim bar** under the page, always there, from the right: «سمّع» with a microphone (a filled pill, dimmed while
+    the page loads; above 1.5× text size only its icon, which a long press and a screen reader name); a tonal pill
+    «＋ الآية التالية» («＋ الكلمة التالية» when stepping by word); a round «−» (spoken «إظهار الآية التالية», «أخفِ
+    آخر آية» and the word forms); and «⋯» «بقية أزرار الحفظ», tinted while the controls it brings show. Holding ＋ or
+    − shows or hides the whole page; the hold is named «أظهر الصفحة كاملة» / «أخفِ الصفحة كاملة» for screen readers.
+    A screen reader finds «خيارات الكلمة المخفية التالية» among the actions of «＋ الآية التالية»: it opens the word
+    card of the next hidden word. Labels shrink instead of wrapping. Just over half a second after the whole page
+    shows, ＋ becomes «الصفحة التالية» (not on page 604); quick taps before that stay on the page. There is no
     automatic reveal.
+  - **Controls over the page**, brought by «⋯» or a tap off the text (the names above the page, its number, a surah's
+    title, the room around the page), and sent away by «⋯», ＋, − (held too), a hint, a stroke, an ayah's number or a take; a tap
+    between two words does nothing. They show on entering the mode. At the top, on the bars colour, from the right: ✕
+    «إنهاء وضع الحفظ» leaves the mode; «وضع الحفظ» (a screen reader adds the surah and the page); the eye «أظهر الصفحة
+    كاملة», a toggle that is on (tinted, squarer, an open eye) while every word of the page shows: a tap shows the
+    whole page, or covers it all when it is already whole, and the controls stay; then «الفهرس» opens the index
+    drawer. Over the slim bar: «الأدوات», and «الصفحة ٣٠٠» between the arrows «الصفحة السابقة» and «الصفحة التالية»,
+    which keep the controls.
   - **Tools sheet «أدوات الحفظ»** (from «الأدوات», with «إغلاق»): a «ورد اليوم» card with a ring of today's pages
     («٢/٥») and «أتممت ٢ من ٥ · التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», «أتممت جدول الحفظ.
     عدّل الخطة لتبدأ من جديد.» when the plan has no pages left, or «ابدأ خطة · حفظ جديد ومراجعة كل يوم» without a
@@ -379,15 +384,16 @@ progress ring and Arabic percentage show determinate progress.
     «إزالة العلامة»), «أظهر الآية», «المتشابهات» (the similar passages of that ayah), and a line «اختصار: المس
     الكلمة مرّتين لتعليمها باللون البرتقالي.» that becomes «علّمتها للمراجعة. تجدها في «الكلمات المعلَّمة».». The
     card keeps a margin from the window's edges and scrolls when taller than the window. The page is drawn
-    without a node per word, so screen readers open the card of the next hidden word from the step row.
+    without a node per word, so screen readers open the card of the next hidden word from ＋.
   - **Two panes and tabletop.** On an open folding phone or a tablet on its side, the page is in the right half and
-    a panel in the left half, neither crossing the fold: the top row, the «ورد اليوم» card, «تدرّب» (the four
-    cards), «خطوة الإظهار» with «آية» / «كلمة», and the bottom bar; a take's card replaces the bar. ＋ «التالية»
-    over − «أخفِ» stand in a rail at the right edge beside the page (same spoken names and hold as the step row)
+    a panel in the left half, neither crossing the fold: the top row of controls, the «ورد اليوم» card, «تدرّب» (the four
+    cards), «خطوة الإظهار» with «آية» / «كلمة», and a bar with «سمّع», the page arrows and «الأدوات». Nothing
+    here hides; a take's card replaces «خطوة الإظهار» and the bar. ＋ «التالية»
+    over − «أخفِ» stand in a rail at the right edge beside the page (same spoken names and hold as in the slim bar)
     and slide away during a take. «الأدوات» then omits «ورد اليوم», «تدرّب» and «خطوة الإظهار», and the mode's
     sheets open over the panel's half. Bent like a laptop (tabletop), the page is above the fold and the top row,
-    step row and bottom bar below it. A phone on its side has a smaller panel in the left half (see «Sheets and tools
-    on a phone on its side»). A phone held upright and the cover screen keep the rows.
+    ＋ and −, and the bar below it, none of which hides; a take's card replaces ＋, − and the bar. A phone on its side has a smaller panel in the left half (see «Sheets and tools
+    on a phone on its side»). A phone held upright and the cover screen have the slim bar.
     Folding, unfolding or turning keeps the page, the revealed words, a take and the open sheet.
 - **Practice tools (Android, iOS and web).** In «وضع الحفظ» open «الأدوات» (on the web: «أدوات الحفظ»).
   - «راجع مواضع ضعفي» offers one prompt per ayah. Peek at the same hidden word twice, allowing it
@@ -431,9 +437,9 @@ progress ring and Arabic percentage show determinate progress.
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
   When Tilawa offers several possible ayahs and one of them is on this page, its word shows there meanwhile.
-  Otherwise the card lists them under «مواضع متشابهة» until the voice distinguishes them. While the take runs, a card replaces the controls: a tile of moving bars («الميكروفون يستمع»; the loading indicator while preparing), the live status, «إلغاء» while preparing and «إنهاء التسميع ومراجعته» (the only button once the voice is heard; the bars stand still with reduced motion). A live note shows for four seconds in a row with a warning icon, its name and location, and a dashed outline; the page keeps room for the card and that row while the take runs. A dashed red underline marks a possible
+  Otherwise the card lists them under «مواضع متشابهة» until the voice distinguishes them. While the take runs, nothing is left with the page but one bar, as high as the slim bar it replaces: a tile of moving bars («الميكروفون يستمع»; the loading indicator while preparing; still with reduced motion), the live status («الإسراء · الآية ٦٧»), and «إلغاء» while preparing or «إنهاء» (spoken «إنهاء التسميع ومراجعته») once the voice is heard. A live note takes the place of the status for four seconds, with a warning icon, its name and location. Beside the panel of two panes and below the fold, where the page loses nothing, the take keeps its larger card, whose note has a row with a dashed outline. A dashed red underline marks a possible
   omission in a selected passage, a solid one a confirmed note. Corrections remove retracted notes.
-  «إنهاء التسميع ومراجعته» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
+  «إنهاء» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
   shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
   Closing the review clears the temporary warnings, leaving
@@ -888,9 +894,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   the other scripts say «يحتاج إلى الاتصال بالإنترنت».
 - **Memorization.** «وضع الحفظ» uses the same hidden words, hints, double-tap marks, color picker,
   drag reveal, ayah and word stepping, «المتشابهات ومعينات الحفظ», «أدوات الحفظ» and «الكلمات المعلَّمة» as the
-  native app, laid out as on the phones: the top row with ✕, the page, the eye «أظهر الصفحة كاملة» (pressed while
-  the whole page shows) and «الفهرس»; the step row «＋ الآية التالية» and «−»; one bar with «سمّع», the page arrows
-  and «أدوات الحفظ», whose sheet also holds «خطوة الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». The
+  native app, laid out as on the phones at every width: the slim bar with «سمّع», «＋ الآية التالية» (then «الصفحة
+  التالية»), «−» and «⋯», and over the page ✕, the eye «أظهر الصفحة كاملة» (pressed while the whole page shows),
+  «الفهرس», «أدوات الحفظ» and the page arrows, which leave as the reader goes on. The tools sheet also holds «خطوة
+  الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
+  note, and «إنهاء». The
   microphone opens the range picker. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
   system they change at once. «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات» in the settings work as in the app, in

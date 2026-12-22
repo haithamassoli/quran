@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -55,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -75,22 +77,15 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Takes the place of the memorization controls while the microphone owns the page: what the take is doing, a note
+ * Where the controls have room of their own, beside the page or below a fold ([RecitationBar] is the slim one of a
+ * phone): takes the place of the memorization controls while the microphone owns the page: what the take is doing, a note
  * on the last word for a few seconds, and the way out at any moment, cancelled or finished and reviewed.
  */
 @Composable
 internal fun RecitationCard(state: Recitation) {
     val scheme = MaterialTheme.colorScheme
     val listening = state.phase == Phase.LISTENING
-    val latest = state.latest
-    val warning = state.warnings[latest]
-    var showing by remember(latest, warning) { mutableStateOf(warning != null) }
-    LaunchedEffect(latest, warning) {
-        if (showing) {
-            delay(NOTICE_MILLIS)
-            showing = false
-        }
-    }
+    val warning = rememberLiveNote(state)
     Surface(
         shape = RoundedCornerShape(32.dp),
         color = AyWaBayanThemeTokens.colors.quranBars,
@@ -102,7 +97,7 @@ internal fun RecitationCard(state: Recitation) {
                 MicrophoneTile(listening)
                 LiveStatus(state, Modifier.weight(1f))
             }
-            if (listening && showing && warning != null) WarningRow(warning)
+            if (warning != null) WarningRow(warning)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Once the voice is heard, one tap beside «إنهاء» must not throw the take away: the review it
                 // leads to can still discard it. Before that, cancelling loses nothing.
@@ -133,29 +128,57 @@ internal fun RecitationCard(state: Recitation) {
     }
 }
 
+/** The note on the last word, for the few seconds it shows while the take listens; null otherwise. */
+@Composable
+internal fun rememberLiveNote(state: Recitation): Warning? {
+    val note = state.latest?.let { id -> state.warnings[id]?.let { id to it } }
+    LaunchedEffect(note) {
+        if (note != null && note != state.expiredNote) {
+            delay(NOTICE_MILLIS)
+            state.expiredNote = note
+        }
+    }
+    return note?.second?.takeIf { note != state.expiredNote && state.phase == Phase.LISTENING }
+}
+
+/** What a live note says of its word. */
+@Composable
+internal fun Warning.label(): String = stringResource(if (provisional) Res.string.recite_due else warningLabel(kind))
+
+/** Where the word of a live note stands. */
+@Composable
+internal fun Warning.place(): String =
+    stringResource(Res.string.recite_live, recitationPlace(word.ayah), word.word.toArabicIndicDigits())
+
 /**
  * Moving bars while the microphone listens, the loading indicator before. The bars are an indicator, not the
  * level of the voice; they stand still when the reader asked for less motion.
  */
 @Composable
-private fun MicrophoneTile(listening: Boolean) {
+internal fun MicrophoneTile(
+    listening: Boolean,
+    size: Dp = TileSize,
+) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(Res.string.recite_mic_listening)
     Box(
-        Modifier.size(TileSize).background(scheme.errorContainer, RoundedCornerShape(20.dp)),
+        Modifier.size(size).background(scheme.errorContainer, RoundedCornerShape(size * TILE_CORNER)),
         contentAlignment = Alignment.Center,
     ) {
         if (listening) {
             ListeningBars(
                 scheme.onErrorContainer,
-                Modifier.size(28.dp).semantics {
+                Modifier.size(size / 2).semantics {
                     contentDescription = name
                     role = Role.Image
                 },
             )
         } else {
             // The status beside it says what is being prepared.
-            LoadingIndicator(Modifier.size(32.dp).clearAndSetSemantics {}, color = scheme.onErrorContainer)
+            LoadingIndicator(
+                Modifier.size(size * LOADING_SHARE).clearAndSetSemantics {},
+                color = scheme.onErrorContainer,
+            )
         }
     }
 }
@@ -199,7 +222,6 @@ private fun ListeningBars(
 @Composable
 private fun WarningRow(warning: Warning) {
     val colors = AyWaBayanThemeTokens.colors
-    val label = if (warning.provisional) Res.string.recite_due else warningLabel(warning.kind)
     val shape = RoundedCornerShape(16.dp)
     val dash = with(LocalDensity.current) { DashLength.toPx() }
     val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
@@ -222,17 +244,13 @@ private fun WarningRow(warning: Warning) {
     ) {
         Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(20.dp), tint = colors.redText)
         Text(
-            stringResource(label),
+            warning.label(),
             Modifier.weight(1f),
             color = colors.redText,
             style = MaterialTheme.typography.labelLargeEmphasized,
         )
         Text(
-            stringResource(
-                Res.string.recite_live,
-                recitationPlace(warning.word.ayah),
-                warning.word.word.toArabicIndicDigits(),
-            ),
+            warning.place(),
             color = colors.secondaryText,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -241,7 +259,7 @@ private fun WarningRow(warning: Warning) {
 
 /** Where the take is, or the places it cannot tell apart yet. */
 @Composable
-private fun LiveStatus(
+internal fun LiveStatus(
     state: Recitation,
     modifier: Modifier = Modifier,
 ) {
@@ -249,39 +267,32 @@ private fun LiveStatus(
     val listening = state.phase == Phase.LISTENING
     Column(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (listening && state.candidates.isNotEmpty()) {
-            Text(stringResource(Res.string.recite_similar), style = MaterialTheme.typography.labelLarge)
+            Text(
+                stringResource(Res.string.recite_similar),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             val places = state.candidates.map { recitationPlace(it) }
             Text(
                 places.joinToString("  ·  "),
                 Modifier.horizontalScroll(rememberScrollState()),
+                maxLines = 1,
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.tint,
             )
         } else {
+            val style = MaterialTheme.typography.titleSmallEmphasized
+            // It says what to do next: at a large text size it shrinks to the room there is instead of being cut.
             Text(
                 status(state),
                 color = colors.text,
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = style,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(minFontSize = MIN_STATUS_SP.sp, maxFontSize = style.fontSize),
             )
         }
-    }
-}
-
-/**
- * The card's height with its warning row, from the same sizes the card is laid out with and the line heights of its
- * text at the reader's text size: the page keeps this much room under it while a take runs ([practicePadding]).
- */
-@Composable
-internal fun recitationCardHeight(): Dp {
-    val typography = MaterialTheme.typography
-    return with(LocalDensity.current) {
-        val status = typography.titleSmallEmphasized.lineHeight.toDp() * 2
-        val warning = typography.labelLargeEmphasized.lineHeight.toDp() + WarningPadding * 2
-        val button = typography.labelLarge.lineHeight.toDp() + ButtonTextPadding * 2
-        CardPadding * 2 + maxOf(TileSize, status) + CardGap + maxOf(WarningHeight, warning) + CardGap +
-            maxOf(ButtonHeight, button)
     }
 }
 
@@ -292,8 +303,10 @@ private val WarningHeight = 48.dp
 private val WarningPadding = 6.dp
 private val ButtonHeight = 52.dp
 
-/** The vertical padding of a Material button around its label. */
-private val ButtonTextPadding = 10.dp
+/** The tile's corners and its loading indicator, as shares of its side. */
+private const val TILE_CORNER = 0.36f
+private const val LOADING_SHARE = 0.57f
+private const val MIN_STATUS_SP = 11
 private const val NOTICE_MILLIS = 4000L
 
 /** Where the bars rest when they stand still: a low, rising wave rather than five equal bars. */

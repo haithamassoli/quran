@@ -223,6 +223,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     useState<[page: number, key?: number, book?: number, annotation?: string]>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
+  // A take of the memorization owns the keyboard: a turned page would throw it away.
+  const [taking, setTaking] = useState(false);
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
@@ -554,21 +556,32 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     return () => clearTimeout(timer);
   }, [page.page]);
   // On a touch screen the bars leave the page to the reader soon after it opens. A sheet that closes leaves them be:
-  // the reader closed it to reach for another button, which the page would otherwise take for a tap on itself.
+  // the reader closed it to reach for another button, which the page would otherwise take for a tap on itself. The
+  // memorization's controls leave when the reader goes on recalling, not by themselves.
+  const practicing = mode === "practice";
   const sheetWasOpen = useRef(false);
   useEffect(() => {
     const closedSheet = sheetWasOpen.current && !overlay;
     sheetWasOpen.current = Boolean(overlay);
-    if (overlay || closedSheet || !paged || auto || !matchMedia("(pointer:coarse)").matches) return;
+    if (
+      overlay ||
+      closedSheet ||
+      !paged ||
+      practicing ||
+      auto ||
+      !matchMedia("(pointer:coarse)").matches
+    )
+      return;
     const timer = setTimeout(() => show(false), 1200);
     return () => clearTimeout(timer);
-  }, [overlay, paged, auto]);
+  }, [overlay, paged, practicing, auto]);
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (
         // The keys the turning pages took already (pager.tsx): the arrows, Home and End on the focused pages.
         e.defaultPrevented ||
         overlay ||
+        taking ||
         document.querySelector('[role="menu"],dialog[open]') ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
@@ -819,6 +832,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onExit={() => choose("reading")}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
+          controls={bars}
+          onControls={show}
+          onTake={setTaking}
           entering={entered === page.page}
         />
       ) : (

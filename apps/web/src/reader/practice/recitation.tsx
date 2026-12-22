@@ -1,15 +1,15 @@
 import type { ErrorClass, MemorizationPassage } from "@tilawa/core";
-import { Mic, Square } from "lucide-react";
+import { Mic, Square, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { Sheet } from "../sheet";
 import type { Catalog, Word } from "../types";
 import { observedKeys, passages, printedKey } from "./exercise";
-import { TakeMetrics } from "./metrics";
+import { reportNote, TakeMetrics } from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
-import { Review } from "./results";
+import { noteLabel, Review } from "./results";
 import { usePracticeSettings } from "./settings";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
@@ -42,6 +42,7 @@ export function Recitation({
   const [error, setError] = useState<Failure>();
   const [progress, setProgress] = useState(0);
   const [heard, setHeard] = useState<Word>();
+  const [note, setNote] = useState<{ word: Word; kind: ErrorClass }>();
   const [result, setResult] = useState<Result>();
   const { track } = usePracticeSettings();
   const metrics = useRef<TakeMetrics | undefined>(undefined);
@@ -74,6 +75,13 @@ export function Recitation({
     document.addEventListener("visibilitychange", interrupt);
     return () => document.removeEventListener("visibilitychange", interrupt);
   }, [phase, error, onClose]);
+
+  // A note takes the place of the ayah in the bar for a few seconds; its line stays under the word.
+  useEffect(() => {
+    if (!note) return;
+    const timer = setTimeout(() => setNote(undefined), 4000);
+    return () => clearTimeout(timer);
+  }, [note]);
 
   function start(sdk: Sdk, passage: MemorizationPassage, repeated: number[] = []) {
     const section = words.filter(
@@ -121,9 +129,11 @@ export function Recitation({
         }
         if (event.type === "checker") {
           const word = section.find((w) => w.key === printedKey(event.location));
-          if (event.state === "confirmed" && word)
-            notes.set(event.id, { word, kind: event.errorClass });
-          else if (!notes.delete(event.id)) return;
+          if (event.state === "confirmed" && word) {
+            const found = { word, kind: event.errorClass };
+            notes.set(event.id, found);
+            setNote(found);
+          } else if (!notes.delete(event.id)) return;
 
           onWarnings(new Set(Array.from(notes.values(), (note) => note.word.key)));
         }
@@ -140,6 +150,7 @@ export function Recitation({
       onWarnings(new Set());
       onTint();
       setHeard(undefined);
+      setNote(undefined);
       setResult(undefined);
       setProgress(0);
       setError(undefined);
@@ -261,23 +272,51 @@ export function Recitation({
     );
   }
 
+  const name = heard && catalog.surahs[heard.surah - 1]?.name;
+  const listening = phase === "listening";
   const bar = (
-    <div className="flex w-full items-center justify-between gap-2">
-      <span role="status">
-        {phase === "listening"
-          ? heard
-            ? t("at", { ayah: formatNumber(heard.ayah) })
-            : t("listening")
-          : phase === "finishing"
-            ? t("finishing")
-            : progress > 0 && progress < 100
-              ? t("loading", { percent: formatNumber(progress) })
-              : t("preparing")}
+    <div className="flex w-full min-w-0 items-center gap-2.5">
+      {/* An indicator, not the level of the voice. The status beside it says the same in words. */}
+      <span aria-hidden="true" className="take-tile" data-listening={listening ? "" : undefined}>
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
       </span>
-      {phase === "listening" ? (
+      <span role="status" className="line-clamp-2 min-w-0 flex-1 leading-tight">
+        {listening && note ? (
+          <span className="block text-sm">
+            <span className="flex items-center gap-1 font-medium text-destructive">
+              <TriangleAlert size={16} className="shrink-0" aria-hidden />
+              <span className="truncate">{t(noteLabel(reportNote(note.word.key, note.kind)))}</span>
+            </span>
+            <span className="block truncate text-muted-foreground">
+              {t("noteAt", {
+                ayah: formatNumber(note.word.ayah),
+                word: formatNumber(note.word.word),
+              })}
+            </span>
+          </span>
+        ) : listening ? (
+          heard ? (
+            t("at", { surah: name ?? "", ayah: formatNumber(heard.ayah) })
+          ) : (
+            t("listening")
+          )
+        ) : phase === "finishing" ? (
+          t("finishing")
+        ) : progress > 0 && progress < 100 ? (
+          t("loading", { percent: formatNumber(progress) })
+        ) : (
+          t("preparing")
+        )}
+      </span>
+      {listening ? (
         <button
           type="button"
-          className="primary-btn shrink-0"
+          className="primary-btn"
+          aria-label={t("stop")}
           onClick={() => {
             onHints(() => false);
             metrics.current?.stop();
@@ -285,8 +324,8 @@ export function Recitation({
             void take.current?.stop();
           }}
         >
-          <Square size={16} aria-hidden />
-          {t("stop")}
+          <Square aria-hidden />
+          {t("stopShort")}
         </button>
       ) : (
         <button type="button" className="pill" onClick={onClose}>

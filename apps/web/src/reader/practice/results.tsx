@@ -28,6 +28,10 @@ const detailedWarnings = [
   "qalqalah",
 ] as const;
 
+/** The message that names a note: its own class where it has one, else one of the four reasons. */
+export const noteLabel = ({ reason, kind }: Result["notes"][number]) =>
+  detailedWarnings.find((label) => label === kind) ?? reason;
+
 function Stats({ result }: { result: Result }) {
   const t = useTranslations("Training");
   const entries = [
@@ -100,9 +104,7 @@ export function Review({
                 {t("Practice.note", {
                   ayah: formatNumber(Math.floor(key / 1000) % 1000),
                   word: formatNumber(key % 1000),
-                  reason: t(
-                    `Practice.${detailedWarnings.find((label) => label === kind) ?? reason}`,
-                  ),
+                  reason: t(`Practice.${noteLabel({ key, reason, kind })}`),
                 })}
               </p>
               <Confirm id={key} />

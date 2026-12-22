@@ -1,7 +1,9 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DrawerValue
@@ -12,9 +14,11 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -87,7 +91,13 @@ private fun Reader(
 ) {
     val panels = rememberReaderPanels(practicing = viewModel.openPractice.reopen)
     // Every way in and out of memorization (the mode menu, «إنهاء», Back) goes through this one state.
-    LaunchedEffect(panels) { snapshotFlow { panels.practicing }.collect(viewModel.openPractice::onChange) }
+    LaunchedEffect(panels) {
+        snapshotFlow { panels.practicing }.collect { open ->
+            viewModel.openPractice.onChange(open)
+            // Its controls greet the reader and stay until they go on recalling, whatever the bars did before.
+            if (open) viewModel.setBarsVisible(true)
+        }
+    }
     val pageMode by viewModel.pageMode.collectAsStateWithLifecycle()
     val practicing = panels.practicing
     val mode = ReaderMode.current(pageMode, practicing)
@@ -200,7 +210,8 @@ private fun Reader(
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
                 val room = pagePadding(practice, textPages, docked = practicing || sessions.docked)
-                val page = if (room != null) pageUnderSearch.padding(room) else pageUnderSearch
+                val onTap = pageTap(viewModel, textPages, practice)
+                val page = pageUnderSearch.inRoom(room, onTap.takeIf { practicing })
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
                 // mushaf's own views, which draw the same page.
                 Box(page.fadesInOn(mode.takeIf { textPages })) {
@@ -212,11 +223,14 @@ private fun Reader(
                         recited = sessions.recited,
                         followed = voice.word,
                         moving = sessions.moving,
+                        onTap = onTap,
                         onOpenTafsirPicker = onOpenTafsirPicker,
                     )
                 }
                 ReaderControls(
                     barsVisible,
+                    viewModel::toggleBars,
+                    viewModel::hideBars,
                     mode,
                     practice,
                     position,
@@ -280,6 +294,36 @@ private fun Reader(
         { key -> onOpenTafsir(key, null, null) },
         sessions::listen.takeUnless { practicing },
     )
+}
+
+/**
+ * What a tap on the page that is not for a word or a number does. The tafsir mode and the text mushaf keep their bars:
+ * it has nothing to show or hide. Nor has it in the memorization where the controls stand beside the page, or while a
+ * take listens ([hidesControls]).
+ */
+@Composable
+private fun pageTap(
+    viewModel: ReaderViewModel,
+    textPages: Boolean,
+    practice: Memorization?,
+): () -> Unit {
+    val toggles = !textPages && practice?.hidesControls(LocalWindowShape.current) != false
+    return { if (toggles) viewModel.toggleBars() }
+}
+
+/**
+ * Lays the page out inside [room]. With [onTapAround] a tap in the room does the same as one on the page: over a
+ * memorization page, beside a notch, it is out of the page's own reach. The page takes the taps inside it first.
+ */
+@Composable
+private fun Modifier.inRoom(
+    room: PaddingValues?,
+    onTapAround: (() -> Unit)?,
+): Modifier {
+    val current by rememberUpdatedState(onTapAround)
+    val taps =
+        if (onTapAround == null) this else pointerInput(Unit) { detectTapGestures { current?.invoke() } }
+    return if (room == null) taps else taps.padding(room)
 }
 
 @Composable

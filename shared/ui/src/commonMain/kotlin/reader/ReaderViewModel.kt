@@ -256,10 +256,10 @@ internal class ReaderViewModel(
         }
     }
 
-    /** Clears the page for something that moves or reads it. Its own controls stay. */
-    fun hideBars() {
+    /** Shows or hides the bars, or the memorization's controls, until the reader or the mode asks otherwise. */
+    fun setBarsVisible(visible: Boolean) {
         autoHide?.cancel()
-        mutableBarsVisible.value = false
+        mutableBarsVisible.value = visible
     }
 
     /**
@@ -327,3 +327,6 @@ private suspend fun Logger.attempt(
 ) {
     attemptOrNull(block) { e -> w(e) { "Could not $what" } }
 }
+
+/** Clears the page for something that moves or reads it. Its own controls stay. */
+internal fun ReaderViewModel.hideBars() = setBarsVisible(false)

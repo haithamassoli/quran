@@ -129,6 +129,15 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
         }
 
     @Test
+    fun theControlsOfAReopenedMemorizationStay() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.setBarsVisible(true)
+            advanceTimeBy(ReaderViewModel.BARS_AUTO_HIDE_DELAY * 2)
+            assertTrue(viewModel.barsVisible.value)
+        }
+
+    @Test
     fun barsStayUntilTheReaderHasHiddenThemOnce() =
         runTest {
             settings.barsIntroduced.value = false
