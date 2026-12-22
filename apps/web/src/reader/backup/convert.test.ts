@@ -41,6 +41,7 @@ const stores: Record<string, string> = {
     seconds: 1.3,
     color: "gray",
     byWord: true,
+    hideNumbers: true,
     marks: { 2001001: { page: 2, color: "blue" } },
     comparisons: { "1002|2001": "حفظ" },
     items: { 2001: { peeks: { 1: 3 }, retries: 2, confirmed: [0, 1] }, 1002: { mastered: true } },
@@ -100,6 +101,8 @@ it("round-trips the web stores through the phone validator without conflating ma
   expect(backup.memorization).toMatchObject({
     tenths: 13,
     pronunciation: null,
+    hideGuides: false,
+    hideNumbers: true,
     marks: { "2:1:1": { page: 2, color: "blue" } },
     comparisons: { "1:2|2:1": "حفظ" },
     review: {

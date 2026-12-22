@@ -12,6 +12,10 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_default_color
+import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides
+import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides_summary
+import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers
+import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation
 import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation_summary
 import org.jetbrains.compose.resources.stringResource
@@ -28,7 +32,7 @@ internal fun MemorizationSettings(
 ) {
     // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = ROWS),
         colors = settingsItemColors(),
         supportingContent = {
             MarkSwatches(options.defaultColor, choose = { color ->
@@ -45,10 +49,24 @@ internal fun MemorizationSettings(
         onCheckedChange = { enabled -> update { it.copy(byWord = enabled) } },
     )
     SettingsSwitchRow(
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        title = stringResource(Res.string.practice_hide_guides),
+        summary = stringResource(Res.string.practice_hide_guides_summary),
+        checked = options.hideGuides,
+        onCheckedChange = { enabled -> update { it.copy(hideGuides = enabled) } },
+    )
+    SettingsSwitchRow(
+        title = stringResource(Res.string.practice_hide_numbers),
+        summary = stringResource(Res.string.practice_hide_numbers_summary),
+        checked = options.hideNumbers,
+        onCheckedChange = { enabled -> update { it.copy(hideNumbers = enabled) } },
+    )
+    SettingsSwitchRow(
+        shapes = ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS),
         title = stringResource(Res.string.recite_pronunciation),
         summary = stringResource(Res.string.recite_pronunciation_summary),
         checked = options.pronunciation,
         onCheckedChange = { enabled -> update { it.copy(pronunciation = enabled) } },
     )
 }
+
+private const val ROWS = 5

@@ -42,6 +42,14 @@ internal class PageHitTestTest {
     }
 
     @Test
+    fun aNumberTheExerciseHidesTakesNoTouch() {
+        fun hit(x: Float) =
+            page.hitTest(geometry, x, y = 340f, includeAyahGaps = false, numberShown = { it != AyahKey(2, 62) })
+        assertNull(hit(x = 260f))
+        assertEquals(PageHit.Word(WordRef(AyahKey(2, 63), 1)), hit(x = 216f))
+    }
+
+    @Test
     fun theWholeRowBelongsToTheLine() {
         // Near the bottom of row 3, below the word glyphs but above row 4.
         assertEquals(PageHit.Word(WordRef(AyahKey(2, 62), 18)), page.hitTest(geometry, x = 0.9f * 1080, y = 408f))

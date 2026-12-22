@@ -96,7 +96,7 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
   const reader = useTranslations("Reader");
   const [tools, setTools] = useState<"tools" | "review">();
   const hints = useRef<(key: number) => boolean>(() => false);
-  const { byWord, color, marks, mark, track } = usePracticeSettings();
+  const { byWord, color, marks, mark, track, hideGuides, hideNumbers } = usePracticeSettings();
   const words = page.words;
   const [leaveWords] = useState(entering);
   const [shown, setShown] = useState(() => new Set(leaveWords ? words.map((w) => w.key) : []));
@@ -235,6 +235,8 @@ export function Practice({ page, catalog, goTo, onExit, onIndex, onSettings, ent
           <Mushaf
             page={page}
             catalog={catalog}
+            hideGuides={hideGuides}
+            hideNumbers={hideNumbers}
             practice={({ key }) => {
               const hint =
                 (!shown.has(key) && (peeks.has(key) || key === choice?.key)) || key === current;

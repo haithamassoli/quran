@@ -24,8 +24,8 @@ import com.haithamassoli.aywabayan.ui.pack.drawLineMask
  * Clip each line independently: adjacent line images overlap vertically. A revealed run needs just one draw.
  *
  * Marks are a soft highlight behind the word, like a bookmarked ayah, so they read the same whether the word is
- * hidden or shown. A peeked word is drawn in the tint colour, a hidden one as a faint line. A word that is on its way
- * in settles upwards onto its line, and its faint line fades as it does.
+ * hidden or shown. A peeked word is drawn in the tint colour, a hidden one as a faint line, or not at all with «إخفاء
+ * الخطوط تحت الآيات». A word that is on its way in settles upwards onto its line, and its faint line fades as it does.
  */
 internal fun DrawScope.drawPractice(
     page: MushafPage,
@@ -38,6 +38,7 @@ internal fun DrawScope.drawPractice(
 ) {
     val size = IntSize(geometry.imageWidth, geometry.lineHeight)
     val peekTint = textTint(colors.quranTint)
+    val guides = !ink.practice.options.hideGuides
     drawMarks(page, geometry, ink, highlights)
     for (line in page.lines) {
         if (masks.source(line.number) == null) continue
@@ -48,7 +49,7 @@ internal fun DrawScope.drawPractice(
         } else {
             val baseline = geometry.rowTop(line.number) + geometry.rowPitch * UNDERLINE
             val guide = colors.quranText.copy(alpha = GUIDE_ALPHA)
-            drawWords(words, size.width.toFloat(), ink, marked = { highlights.marks[it] != null }) { run ->
+            drawWords(words, size.width.toFloat(), ink, guided = { guides && highlights.marks[it] == null }) { run ->
                 if (run.hidden) {
                     val start = Offset(run.left, baseline)
                     drawLine(guide, start, Offset(run.right, baseline), 1.dp.toPx(), StrokeCap.Round, alpha = run.alpha)
@@ -131,14 +132,14 @@ internal fun WordBox.inked(
 
 /**
  * Calls [draw] with each run of revealed words, each word that is tinted or fading, and the guide of each word that is
- * hidden and not [marked]. The run of revealed words shares the boundaries between tap boxes, so a fully revealed ayah
+ * hidden and [guided]. The run of revealed words shares the boundaries between tap boxes, so a fully revealed ayah
  * is drawn without seams.
  */
 private inline fun DrawScope.drawWords(
     words: List<WordBox>,
     width: Float,
     ink: PracticeInk,
-    marked: (WordRef) -> Boolean,
+    guided: (WordRef) -> Boolean,
     draw: (WordRun) -> Unit,
 ) {
     var runRight = -1f
@@ -158,7 +159,7 @@ private inline fun DrawScope.drawWords(
             runRight = -1f
         }
         if (alpha > 0f) draw(WordRun(left, right, alpha, tint))
-        if (alpha < 1f && !marked(box.word)) {
+        if (alpha < 1f && guided(box.word)) {
             val (start, end) = box.inked(width, this)
             draw(WordRun(maxOf(left, start), minOf(right, end), 1f - alpha, hidden = true))
         }

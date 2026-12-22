@@ -19,6 +19,10 @@ export type Preferences = Training & {
   seconds: number;
   comparisons?: Record<string, string>;
   marks: Record<number, { page: number; color: Color }>;
+  /** No faint line under a hidden word: together the lines tell how long the ayah is. Absent in older stores. */
+  hideGuides?: boolean;
+  /** No marker at the end of an ayah that is still hidden: it tells where the ayah ends, and its number. */
+  hideNumbers?: boolean;
 };
 
 const storageKey = "aywabayan.practice";
@@ -146,8 +150,13 @@ export function Swatches({ chosen, choose }: { chosen?: Color; choose: (color: C
 }
 
 export function PracticeSettings() {
-  const { color, byWord, update } = usePracticeSettings();
+  const { color, byWord, hideGuides, hideNumbers, update } = usePracticeSettings();
   const t = useTranslations("Practice");
+  const switches = [
+    { name: "byWord", on: byWord },
+    { name: "hideGuides", on: hideGuides },
+    { name: "hideNumbers", on: hideNumbers },
+  ] as const;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -156,13 +165,15 @@ export function PracticeSettings() {
           <Swatches chosen={color} choose={(color) => update({ color })} />
         </div>
       </div>
-      <label className="flex cursor-pointer items-center justify-between gap-3 py-3">
-        <span>
-          {t("byWord")}
-          <span className="block text-sm text-muted-foreground">{t("byWordSummary")}</span>
-        </span>
-        <ReaderSwitch checked={byWord} onChange={(on) => update({ byWord: on })} />
-      </label>
+      {switches.map(({ name, on }) => (
+        <label key={name} className="flex cursor-pointer items-center justify-between gap-3 py-3">
+          <span>
+            {t(name)}
+            <span className="block text-sm text-muted-foreground">{t(`${name}Summary`)}</span>
+          </span>
+          <ReaderSwitch checked={on === true} onChange={(value) => update({ [name]: value })} />
+        </label>
+      ))}
     </>
   );
 }

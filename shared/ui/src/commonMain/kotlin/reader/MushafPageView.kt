@@ -63,6 +63,7 @@ import com.haithamassoli.aywabayan.ui.reader.rendering.markerTapAt
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeColors
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberPracticeInk
 import com.haithamassoli.aywabayan.ui.reader.rendering.rememberSavedSymbols
+import com.haithamassoli.aywabayan.ui.reader.rendering.secretAyahs
 import com.haithamassoli.aywabayan.ui.reader.rendering.textTint
 import kotlinx.coroutines.CoroutineScope
 
@@ -120,7 +121,15 @@ internal fun MushafPageView(
     val practiceColors = rememberPracticeColors(practice, page?.page)
     val highlights =
         rememberFadingColors(page) {
-            ayahHighlights(page, colors, showSections && practice == null, bookmarkColors, savedMarks, selectedAyah)
+            val secret = page?.let { practice?.secretAyahs(it.page) }.orEmpty()
+            ayahHighlights(
+                page,
+                colors,
+                showSections && practice == null,
+                bookmarkColors - secret,
+                savedMarks - secret,
+                selectedAyah,
+            )
         }
     val savedSymbols = rememberSavedSymbols()
     val currentOnTap by rememberUpdatedState(onTap)
@@ -282,6 +291,7 @@ private suspend fun PointerInputScope.pageGestures(
             position.x - geometry.imageLeft,
             position.y - geometry.imageTop,
             includeAyahGaps = practice == null,
+            numberShown = { practice?.numberShown(it) ?: true },
         )
 
     fun marker(position: Offset) =

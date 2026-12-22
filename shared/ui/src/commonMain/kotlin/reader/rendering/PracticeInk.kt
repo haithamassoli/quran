@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.snapshots.Snapshot
+import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.FadingColors
@@ -43,6 +44,32 @@ internal class PracticeInk(
         visible.forEach { (word, peeked) -> words[word] = WordInk(opacity = 1f, tint = if (peeked) 1f else 0f) }
     }
 }
+
+/**
+ * With «إخفاء أرقام الآيات», how much of the marker of each ayah of [page] shows: as much as the faintest of the ayah's
+ * words, so the marker comes with the last of them and leaves with the first. `null` while the markers simply stay.
+ */
+internal fun PracticeInk.markerOpacity(page: MushafPage): Map<AyahKey, Float>? {
+    if (!practice.options.hideNumbers) return null
+    return buildMap {
+        for (box in page.lines.flatMap { it.words }) {
+            val opacity = words[box.word]?.opacity?.value ?: 0f
+            put(box.word.ayah, minOf(this[box.word.ayah] ?: 1f, opacity.coerceIn(0f, 1f)))
+        }
+    }
+}
+
+/**
+ * The ayahs of [page] whose length the exercise keeps from the reader: those not wholly visible, when the lines or the
+ * numbers that tell it are hidden. Their saved highlight, which runs from one end of the ayah to the other, waits too.
+ * [page] may be the one beside the exercise, which waits with every word hidden.
+ */
+internal fun Memorization.secretAyahs(page: MushafPage): Set<AyahKey> =
+    if (options.hideGuides || options.hideNumbers) {
+        page.wordRefs().filterNot(::visible).mapTo(mutableSetOf()) { it.ayah }
+    } else {
+        emptySet()
+    }
 
 /** [tint] goes from the page's own ink (0) to the colour of a hint (1). */
 internal class WordInk(

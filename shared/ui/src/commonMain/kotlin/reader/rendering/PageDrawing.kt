@@ -256,7 +256,7 @@ internal fun DrawScope.drawImageArea(
     if (page != null) {
         outlines?.run { draw(highlights) }
         followed?.let { drawFollowedWord(it, geometry, colors.quranTint.copy(alpha = FOLLOWED_WORD_ALPHA)) }
-        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols)
+        drawMarkers(page, texts, ornaments, geometry, colors, bookmarkColors, savedMarks, savedSymbols, practice)
         ornaments?.chapterHeader?.let { frame ->
             page.page.surahHeaders.forEach { drawBitmap(frame, geometry.chapterFrameRect(it)) }
         }
@@ -299,7 +299,8 @@ internal fun ayahHighlights(
  * The ayah-end markers (spec 01 §3.3): the frame and the number, or for a bookmarked ayah the badge frame with
  * the bookmark symbol on top, tinted with the bookmark colour (`*_bookmark_verse_marker`, which equals the icon
  * colour), and no number. A favorite or a noted ayah gets the same badge frame with a star or a note symbol.
- * Without the badge bitmaps (an older pack) such a marker draws plainly.
+ * Without the badge bitmaps (an older pack) such a marker draws plainly. An exercise may hide the markers of its
+ * hidden ayahs ([markerOpacity]).
  */
 private fun DrawScope.drawMarkers(
     page: ReaderPage,
@@ -310,21 +311,26 @@ private fun DrawScope.drawMarkers(
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
     savedSymbols: SavedSymbols?,
+    practice: PracticeInk?,
 ) {
     val badgeFrame = ornaments?.badgeFrame
+    val opacity = practice?.markerOpacity(page.page).orEmpty()
     page.page.markers.forEachIndexed { index, marker ->
+        val alpha = opacity[marker.ayah] ?: 1f
+        if (alpha == 0f) return@forEachIndexed
         val rect = geometry.markerRect(marker)
         val bookmark = bookmarkColors[marker.ayah]
         val symbol = ornaments?.bookmarkSymbol?.takeIf { bookmark != null }
         val saved = savedMarks[marker.ayah]?.takeIf { bookmark == null && badgeFrame != null && savedSymbols != null }
         val frame = badgeFrame?.takeIf { symbol != null || saved != null } ?: ornaments?.verseMarker
-        frame?.let { drawBitmap(it, rect) }
+        frame?.let { drawBitmap(it, rect, alpha) }
         if (symbol != null && bookmark != null) {
-            drawBitmap(symbol, rect, colorFilter = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn))
+            val tint = ColorFilter.tint(colors.bookmark(bookmark).icon, BlendMode.SrcIn)
+            drawBitmap(symbol, rect, alpha, tint)
         } else if (saved != null && savedSymbols != null) {
-            drawSavedSymbol(savedSymbols.of(saved), rect, colors.saved(saved))
+            drawSavedSymbol(savedSymbols.of(saved), rect, colors.saved(saved), alpha)
         } else {
-            texts?.markerNumbers?.getOrNull(index)?.let { drawText(it.layout, topLeft = it.topLeft) }
+            texts?.markerNumbers?.getOrNull(index)?.let { drawText(it.layout, topLeft = it.topLeft, alpha = alpha) }
         }
     }
 }
@@ -386,11 +392,13 @@ internal fun textTint(color: Color): ColorFilter = ColorFilter.tint(color, Blend
 private fun DrawScope.drawBitmap(
     image: ImageBitmap,
     rect: IntRect,
+    alpha: Float = 1f,
     colorFilter: ColorFilter? = null,
 ) = drawImage(
     image = image,
     dstOffset = IntOffset(rect.left, rect.top),
     dstSize = IntSize(rect.width, rect.height),
+    alpha = alpha,
     colorFilter = colorFilter,
     filterQuality = FilterQuality.Low,
 )

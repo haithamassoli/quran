@@ -668,6 +668,20 @@
   inset: -1.5cqw -0.5cqw;
 }
 /*
+ * Memorization with the numbers hidden (mushaf.tsx): the marker of a hidden ayah is not seen, and takes no touch, or a
+ * tap meant for a word beside it would show the whole ayah. It stays a button for the keyboard and screen readers, and
+ * shows while the keyboard is on it.
+ */
+.practice-stage .verse {
+  transition: opacity 0.3s ease-out var(--wait, 0s);
+}
+.practice-stage .verse[data-secret] {
+  pointer-events: none;
+}
+.practice-stage .verse[data-secret]:not(:focus-visible) {
+  opacity: 0;
+}
+/*
  * In ordinary reading and tajweed the number's target reaches into the free space beside it instead (marker-target.ts):
  * the whole height of its line, under the words, over the bars' toggle. The number's own overhang would cover the
  * edge of a neighbouring word.
@@ -685,7 +699,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
-  .word:hover,
+  /* Without the guides, the pointer does not draw the box of a hidden word either. */
+  .mushaf:not([data-bare]) .word:hover,
   .verse:hover {
     background-color: color-mix(in srgb, var(--primary) 12%, transparent);
     border-radius: 0.5rem;

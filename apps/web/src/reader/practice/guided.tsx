@@ -31,7 +31,7 @@ export function Guided({
   const [failed, setFailed] = useState(false);
   const [hint, setHint] = useState<number>();
   const hints = useRef<(key: number) => boolean>(() => false);
-  const { track } = usePracticeSettings();
+  const { track, hideGuides, hideNumbers } = usePracticeSettings();
   const target = rows.find(
     (r) => r.key === (current ? Math.floor(current / 1000) : range.surah * 1000 + range.fromAyah),
   )?.page;
@@ -132,6 +132,8 @@ export function Guided({
         <Mushaf
           page={page}
           catalog={catalog}
+          hideGuides={hideGuides}
+          hideNumbers={hideNumbers}
           practice={({ key }) => ({
             hidden: !shown.has(key) && key !== hint,
             tint: key === current || key === hint ? "var(--quran-tint)" : undefined,

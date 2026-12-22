@@ -38,6 +38,8 @@ function memorization(p: Preferences) {
     defaultColor: p.color,
     byWord: p.byWord,
     pronunciation: null as boolean | null,
+    hideGuides: p.hideGuides === true,
+    hideNumbers: p.hideNumbers === true,
     marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
     comparisons: Object.fromEntries(
       Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
@@ -106,6 +108,9 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
     seconds: m.tenths / 10,
     color: m.defaultColor,
     byWord: m.byWord,
+    // `null` in a file made before the options.
+    hideGuides: m.hideGuides || undefined,
+    hideNumbers: m.hideNumbers || undefined,
     marks: Object.fromEntries(Object.entries(m.marks).map(([id, mark]) => [pack(id), mark])),
     comparisons: Object.fromEntries(
       Object.entries(m.comparisons).map(([pair, text]) => [
