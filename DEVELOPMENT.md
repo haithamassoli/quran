@@ -251,8 +251,11 @@ The names and colours are resources in `apps/android/src/debug/res`, `src/beta/r
 
 `apps/benchmark` holds Macrobenchmarks of the app: cold start (time to initial and to full display; the app reports
 itself fully drawn once the first page has its images), and the frame times of turning pages fast, scrubbing the
-page slider, flinging the index lists, the search results and the tafsir mode. `SearchBenchmark#pageLookup`
-measures memory after typing 300 in a fresh reader and waiting for the page result with the keyboard open.
+page slider, flinging the index lists, the search results and the tafsir mode, and the first visit to the screens
+around the page (`ScreensBenchmark`, compiled with the baseline profile only, so it tells whether the profile covers
+them). `StartupBenchmark#coldIntoListening` starts an app that was closed on the listening screen: no line of the
+mushaf should decode there. `SearchBenchmark#pageLookup` measures memory after typing 300 in a fresh reader and
+waiting for the page result with the keyboard open.
 Keep the same saved reader page across builds. The benchmarks measure the `benchmarkRelease`
 build type of `apps/android`, which the baseline profile plugin makes from release: same code and R8, signed with
 the local debug key, profileable rather than debuggable. They need a device or emulator, Android 12 or newer for the
@@ -274,9 +277,10 @@ their names, the tests look them up.
 
 The app ships a baseline profile, `apps/android/src/release/generated/baselineProfiles/` (class and method names
 only), which the runtime compiles ahead of time on install. `BaselineProfileGenerator` in `apps/benchmark` makes it
-by running cold start, page turning, the slider, the index, the search and the tafsir mode on the
-`nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and commit the
-result (the beta build uses the same files). It needs the pack and leaves the app in the mushaf mode on page 300:
+by running cold start, page turning, the slider, the index, the search, the tafsir mode and the screens around the
+page on the `nonMinifiedRelease` build. Generate it again on Android 13 or newer after a change to those paths, and
+commit the result (the beta build uses the same files). It needs the pack and leaves the app in the mushaf mode on
+page 300:
 
 ```sh
 ANDROID_SERIAL=emulator-5554 ./gradlew :apps:android:generateBaselineProfile \

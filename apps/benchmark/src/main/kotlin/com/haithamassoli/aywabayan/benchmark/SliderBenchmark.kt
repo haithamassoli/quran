@@ -37,6 +37,7 @@ class SliderBenchmark {
                 restartReader()
                 device.setTafsirMode(on = false)
                 device.goToPage(START_PAGE)
+                device.openPageSlider()
             },
         ) {
             // Page 1 is at the right end: right to left goes to the end of the mushaf, then back, then halfway.

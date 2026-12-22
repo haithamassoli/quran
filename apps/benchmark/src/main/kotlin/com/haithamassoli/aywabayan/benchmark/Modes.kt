@@ -10,6 +10,7 @@ import androidx.test.uiautomator.Until
 
 private const val TAJWEED_MODE = "المصحف المجوّد"
 private const val CLOSE_PINCH_TIP = "إغلاق التلميح"
+private const val TOOLS = "الأدوات"
 private const val DISPLAY = "العرض"
 private const val TEXT_LARGER = "تكبير النص"
 private const val TEXT_SMALLER = "تصغير النص"
@@ -30,14 +31,21 @@ internal fun UiDevice.setTafsirMode(on: Boolean) = setMode(if (on) TAFSIR_MODE e
 internal fun UiDevice.setMode(mode: String) {
     showBars()
     if (hasObject(modeTitle(mode))) return
+    val current = openFromModes(mode)
+    check(wait(Until.gone(modeTitle(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
+    if (mode == TAFSIR_MODE || mode == TEXT_MODE) closePinchTip()
+}
+
+/** Taps [mode] in the menu of modes, whose button names the mode the reader is in; returns that one. */
+internal fun UiDevice.openFromModes(mode: String): String {
+    showBars()
     val current =
         listOf(READING_MODE, TAJWEED_MODE, TEXT_MODE, TAFSIR_MODE).firstOrNull { hasObject(modeTitle(it)) }
             ?: error("The top bar names no mode")
     find(modeTitle(current)).click()
     // The menu names every mode in words.
     find(By.text(mode)).click()
-    check(wait(Until.gone(modeTitle(current)), UI_TIMEOUT_MS)) { "The reader did not switch modes" }
-    if (mode == TAFSIR_MODE || mode == TEXT_MODE) closePinchTip()
+    return current
 }
 
 /**
@@ -54,8 +62,7 @@ private fun UiDevice.closePinchTip() {
  * of the two modes keeps its own size, and a page of larger text is a different page to measure.
  */
 internal fun UiDevice.resetTextSize() {
-    showBars()
-    find(By.desc(DISPLAY)).click()
+    openDisplaySheet()
     repeat(TEXT_SIZE_STEPS) {
         val percent =
             find(By.textEndsWith("٪"))
@@ -73,4 +80,15 @@ internal fun UiDevice.resetTextSize() {
         waitForIdle()
     }
     error("The text did not come back to $FULL_SIZE %")
+}
+
+/** «العرض» is behind the toolbar's ⋯; where a mode has no other tool, the toolbar shows its icon alone instead. */
+internal fun UiDevice.openDisplaySheet() {
+    showBars()
+    findObject(By.desc(DISPLAY))?.let {
+        it.click()
+        return
+    }
+    find(By.desc(TOOLS)).click()
+    find(By.text(DISPLAY)).click()
 }

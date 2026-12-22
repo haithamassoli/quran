@@ -36,12 +36,15 @@ internal const val READING_MODE = "وضع القراءة"
 internal const val TAFSIR_MODE = "وضع التفسير"
 internal const val TEXT_MODE = "المصحف النصي"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"
+
+/** How the toolbar's button for the page and surah begins: «الصفحة ٣٠٠، الإسراء». */
+internal const val PAGE_BUTTON = "الصفحة "
 private const val PACK_PREPARING = "جارٍ تجهيز المصحف…"
 private const val PACK_MISSING = "لا تتضمن هذه النسخة بيانات المصحف"
 private const val PACK_FAILED = "تعذّر تجهيز المصحف"
 
 /** The first launch after an install copies the pack's databases, which takes a few seconds on an emulator. */
-private const val LAUNCH_TIMEOUT_MS = 60_000L
+internal const val LAUNCH_TIMEOUT_MS = 60_000L
 internal const val UI_TIMEOUT_MS = 5_000L
 
 /** The bars toggle with an animation; a check right after a tap would still see the old state. */
@@ -109,7 +112,7 @@ internal fun UiDevice.showBars() {
             else -> {
                 // A tap on the page toggles the bars. On the empty background before the reader opens it does
                 // nothing.
-                tapCentre()
+                tapPageHeader()
                 if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
                     // The bars slide in: a click before they stop would miss its button.
                     SystemClock.sleep(BARS_ANIMATION_MS)

@@ -27,6 +27,24 @@ private fun UiDevice.swipePages(
 }
 
 /**
+ * Opens the card above the bottom toolbar that holds the page slider «الانتقال إلى صفحة», with the toolbar's page and
+ * surah button. It stays open while the reader scrubs from page to page; leaves it alone when it already shows.
+ */
+internal fun UiDevice.openPageSlider() {
+    if (hasObject(By.desc(PAGE_SLIDER))) return
+    showBars()
+    find(By.descStartsWith(PAGE_BUTTON)).click()
+    find(By.desc(PAGE_SLIDER))
+    waitForIdle()
+}
+
+/** Closes the card again: while it is open, a tap on the reader's bars only closes it. */
+internal fun UiDevice.closePageSlider() {
+    pressBack()
+    check(wait(Until.gone(By.desc(PAGE_SLIDER)), UI_TIMEOUT_MS)) { "The page slider did not close" }
+}
+
+/**
  * Scrubs the page slider «الانتقال إلى صفحة» from [from] to [to] (fractions of its track from the left) and lifts
  * the finger, which opens the page under it. Page 1 is at the right end of the track.
  */
@@ -34,7 +52,7 @@ internal fun UiDevice.scrubSlider(
     from: Float,
     to: Float,
 ) {
-    showBars()
+    openPageSlider()
     val track = find(By.desc(PAGE_SLIDER)).visibleBounds
     val y = track.centerY()
 
@@ -69,8 +87,11 @@ internal fun UiDevice.flingScreen(times: Int) {
 /** Pinches the text of the page larger, then smaller by the same span: about two sizes each way. */
 internal fun UiDevice.pinchText(times: Int = 1) {
     val page = find(By.scrollable(true))
-    // Away from the screen edges, where a swipe is the system's back gesture.
-    page.setGestureMargin(displayWidth / GESTURE_MARGIN_DIVISOR)
+    // Away from the screen edges: a swipe is the system's back gesture at the sides, and pulls the notifications down
+    // from the status bar, which the page lies under.
+    val side = displayWidth / GESTURE_MARGIN_DIVISOR
+    val end = displayHeight / GESTURE_MARGIN_DIVISOR
+    page.setGestureMargins(side, end, side, end)
     repeat(times) {
         page.pinchOpen(PINCH_PERCENT, PINCH_SPEED)
         waitForIdle()
@@ -88,8 +109,17 @@ internal fun UiDevice.tapCentre() {
     click(displayWidth / 2, displayHeight / 2)
 }
 
+/**
+ * Taps above the first line of the page, while the bars that cover it are hidden. In the middle of a page may lie
+ * the number of an ayah, and a tap on one opens the ayah's actions instead of the bars.
+ */
+internal fun UiDevice.tapPageHeader() {
+    click(displayWidth / 2, (displayHeight * PAGE_HEADER).toInt())
+}
+
 /** A swipe of 4 steps (about 20 ms) is a fling, which the pager turns into one page whatever its length. */
 private const val FAST_SWIPE_STEPS = 4
+private const val PAGE_HEADER = 0.07f
 private const val SWIPE_FROM = 0.15f
 private const val SWIPE_TO = 0.85f
 
