@@ -50,9 +50,9 @@ fun App() {
             AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
                 Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
                     if (storedThemeMode != null) {
-                        StartupPrewarmEffect(packState)
+                        val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
+                        StartupPrewarmEffect(packState, opensOnReader = completed?.let { !viewModel.reopenListening })
                         PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
-                            val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
                             when (completed) {
                                 null -> {
                                     Unit

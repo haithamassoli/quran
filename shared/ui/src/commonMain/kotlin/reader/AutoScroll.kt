@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.resources.reader_pause_scroll
 import com.haithamassoli.aywabayan.ui.resources.reader_scroll_speed
 import com.haithamassoli.aywabayan.ui.resources.reader_stop_scroll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -122,12 +123,17 @@ internal class AutoScroll(
     // A manual drag or fling takes over immediately, even when it starts between two whole pixels.
     suspend fun run() {
         try {
-            var previous = withFrameNanos { it }
-            pending = 0f
-            waited = 0f
+            previous = withFrameNanos { it }
+            var reading: LazyListState? = null
             while (playing) {
                 val now = withFrameNanos { it }
                 val list = surface.list
+                // Another page, whoever opened it, is read from its start.
+                if (list !== reading) {
+                    pending = 0f
+                    read = 0f
+                    reading = list
+                }
                 val step =
                     list
                         ?.takeUnless { it.isScrollInProgress || surface.interrupted }
@@ -141,9 +147,13 @@ internal class AutoScroll(
         }
     }
 
-    // Fractions of a pixel not scrolled yet, and how far the last screen of a page has been read.
+    /** The time of the last frame counted. */
+    private var previous = 0L
+
+    // Fractions of a pixel not scrolled yet, and the share of a page's last screen that has been read, from 0 to 1: a
+    // share stays true when the text changes its size meanwhile, where a distance would not.
     private var pending = 0f
-    private var waited = 0f
+    private var read = 0f
 
     /** One frame: scrolls on, or lets the last lines be read and opens the next page. `false` ends the scroll. */
     private suspend fun advance(
@@ -161,7 +171,7 @@ internal class AutoScroll(
         list: LazyListState,
         step: Float,
     ) {
-        waited = 0f
+        read = 0f
         pending += step
         if (pending >= 1f) {
             val pixels = pending.toInt()
@@ -175,12 +185,55 @@ internal class AutoScroll(
         list: LazyListState,
         step: Float,
     ): Boolean {
-        waited += step
-        if (waited < surface.dwell(list)) return true
-        waited = 0f
+        val dwell = surface.dwell(list)
+        if (dwell > 0f) {
+            read += step / dwell
+            if (read < 1f) return rest(list)
+        }
+        read = 0f
         pending = 0f
         return surface.next()
     }
+
+    /**
+     * Sleeps while the last lines are read, instead of asking for a frame every few milliseconds to count the time: a
+     * page that fits the screen stands still for a minute at normal speed, for two at the slowest. Wakes early for
+     * whatever changes the wait: the pace, the text's size or the list itself. `false` when the reader took over.
+     */
+    private suspend fun rest(list: LazyListState): Boolean {
+        val height = surface.pageHeight(list) ?: return false
+        val perNano = height * (speed.toFloat() / NORMAL) / MINUTE_NANOS / surface.dwell(list)
+        val left = (1f - read) / perNano
+        val before = restState(list)
+        val woken =
+            withTimeoutOrNull((left / NANOS_PER_MILLI).toLong().coerceAtLeast(1)) {
+                snapshotFlow { restState(list) }.first { it != before }
+            }
+        val now = withFrameNanos { it }
+        read += perNano * (now - previous)
+        previous = now
+        return woken?.interrupted != true
+    }
+
+    private fun restState(list: LazyListState) =
+        RestState(
+            speed = speed,
+            list = surface.list,
+            height = surface.pageHeight(list),
+            dwell = surface.dwell(list),
+            scrolls = list.canScrollForward,
+            interrupted = !playing || list.isScrollInProgress || surface.interrupted,
+        )
+
+    /** What the length of a [rest] depends on. */
+    private data class RestState(
+        val speed: Int,
+        val list: LazyListState?,
+        val height: Int?,
+        val dwell: Float,
+        val scrolls: Boolean,
+        val interrupted: Boolean,
+    )
 
     companion object {
         // Tenths of normal speed, displayed in half steps from 0.5× through 3×.
@@ -188,6 +241,7 @@ internal class AutoScroll(
         private const val STEP = 5
         private const val MAX_SPEED = 30
         private const val MINUTE_NANOS = 60_000_000_000f
+        private const val NANOS_PER_MILLI = 1_000_000f
 
         // Never jump past a line to catch up after a stalled frame.
         private const val MAX_FRAME_NANOS = 100_000_000L

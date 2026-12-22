@@ -36,12 +36,15 @@ internal const val READING_MODE = "وضع القراءة"
 internal const val TAFSIR_MODE = "وضع التفسير"
 internal const val TEXT_MODE = "المصحف النصي"
 internal const val PAGE_SLIDER = "الانتقال إلى صفحة"
+
+/** How the toolbar's button for the page and surah begins: «الصفحة ٣٠٠، الإسراء». */
+internal const val PAGE_BUTTON = "الصفحة "
 private const val PACK_PREPARING = "جارٍ تجهيز المصحف…"
 private const val PACK_MISSING = "لا تتضمن هذه النسخة بيانات المصحف"
 private const val PACK_FAILED = "تعذّر تجهيز المصحف"
 
 /** The first launch after an install copies the pack's databases, which takes a few seconds on an emulator. */
-private const val LAUNCH_TIMEOUT_MS = 60_000L
+internal const val LAUNCH_TIMEOUT_MS = 60_000L
 internal const val UI_TIMEOUT_MS = 5_000L
 
 /** The bars toggle with an animation; a check right after a tap would still see the old state. */
@@ -87,7 +90,10 @@ internal fun MacrobenchmarkScope.launchReader() {
     if (!device.wait(Until.gone(By.desc(INDEX)), AUTO_HIDE_TIMEOUT_MS)) device.hideBars()
 }
 
-/** Shows the reader's bars, first waiting for the pack gate to let the reader through. */
+/**
+ * Shows the reader's bars, first waiting for the pack gate to let the reader through and leaving whichever screen a
+ * test that failed left open over it ([leaveScreen]).
+ */
 internal fun UiDevice.showBars() {
     val deadline = SystemClock.uptimeMillis() + LAUNCH_TIMEOUT_MS
     while (SystemClock.uptimeMillis() < deadline) {
@@ -95,6 +101,7 @@ internal fun UiDevice.showBars() {
             "The app has no data pack: build it with -Paywabayan.packDir=<folder that holds quran-data/>"
         }
         check(!hasObject(By.text(PACK_FAILED))) { "The app could not install its data pack" }
+        if (leaveScreen()) continue
         if (hasObject(By.desc(INDEX))) return
         when {
             hasObject(By.text(PACK_PREPARING)) -> {
@@ -109,12 +116,9 @@ internal fun UiDevice.showBars() {
             else -> {
                 // A tap on the page toggles the bars. On the empty background before the reader opens it does
                 // nothing.
-                tapCentre()
-                if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) {
-                    // The bars slide in: a click before they stop would miss its button.
-                    SystemClock.sleep(BARS_ANIMATION_MS)
-                    return
-                }
+                tapPageHeader()
+                // The bars slide in: a click before they stop would miss its button.
+                if (wait(Until.hasObject(By.desc(INDEX)), BARS_TIMEOUT_MS)) SystemClock.sleep(BARS_ANIMATION_MS)
             }
         }
     }
@@ -127,6 +131,13 @@ internal fun UiDevice.hideBars() {
         tapCentre()
         wait(Until.gone(By.desc(INDEX)), BARS_TIMEOUT_MS)
     }
+}
+
+/** Fails when the reader did not get past [page]: a swipe the emulator drops turns nothing, and tells nobody. */
+internal fun UiDevice.checkTurnedPast(page: Int) {
+    showBars()
+    val shown = find(By.descStartsWith(PAGE_BUTTON)).contentDescription.substringBefore('،').number()
+    check(shown > page) { "The pages did not turn: page $shown is on screen" }
 }
 
 /** Opens [page] the fastest way the app has: the search, with a page number and the keyboard's search key. */

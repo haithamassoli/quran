@@ -48,11 +48,11 @@ internal fun AlarmManager.refreshWidgetsAt(
 
 private const val REFRESH_WINDOW_MILLIS = 10 * 60 * 1000L
 
-internal fun nextPrayer(
+internal inline fun nextPrayer(
     now: Long,
     today: ReminderDay,
-    tomorrow: ReminderDay,
-): PrayerTime = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow.prayers.first()
+    tomorrow: () -> ReminderDay,
+): PrayerTime = today.prayers.firstOrNull { it.atMillis > now } ?: tomorrow().prayers.first()
 
 /** In dp: below it, the label, the prayer over its time and the countdown do not fit under each other. */
 private const val LOW = 100

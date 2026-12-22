@@ -214,6 +214,10 @@ object Reminders {
     ): List<ReminderEvent> = if (enabled) PrayerPlanner(settings.value).events(nowMillis, days, limit) else emptyList()
 }
 
+/** The day after today alone, for a caller that has planned today. */
+fun Reminders.tomorrow(nowMillis: Long): ReminderDay =
+    PrayerPlanner(settings.value).days(nowMillis, 1, first = 1).single()
+
 private const val MAX_COUNT = 32
 private const val MAX_OFFSET = 30
 private const val ISHA_INDEX = 4

@@ -26,23 +26,6 @@ private fun UiDevice.swipePages(
     }
 }
 
-/**
- * Scrubs the page slider «الانتقال إلى صفحة» from [from] to [to] (fractions of its track from the left) and lifts
- * the finger, which opens the page under it. Page 1 is at the right end of the track.
- */
-internal fun UiDevice.scrubSlider(
-    from: Float,
-    to: Float,
-) {
-    showBars()
-    val track = find(By.desc(PAGE_SLIDER)).visibleBounds
-    val y = track.centerY()
-
-    fun x(fraction: Float) = track.left + (track.width() * fraction).toInt()
-    swipe(x(from), y, x(to), y, SCRUB_STEPS)
-    waitForIdle()
-}
-
 /** Flings the vertical list that holds [inside] down and back up, [times] each way. */
 internal fun UiDevice.flingList(
     inside: BySelector,
@@ -69,8 +52,11 @@ internal fun UiDevice.flingScreen(times: Int) {
 /** Pinches the text of the page larger, then smaller by the same span: about two sizes each way. */
 internal fun UiDevice.pinchText(times: Int = 1) {
     val page = find(By.scrollable(true))
-    // Away from the screen edges, where a swipe is the system's back gesture.
-    page.setGestureMargin(displayWidth / GESTURE_MARGIN_DIVISOR)
+    // Away from the screen edges: a swipe is the system's back gesture at the sides, and pulls the notifications down
+    // from the status bar, which the page lies under.
+    val side = displayWidth / GESTURE_MARGIN_DIVISOR
+    val end = displayHeight / GESTURE_MARGIN_DIVISOR
+    page.setGestureMargins(side, end, side, end)
     repeat(times) {
         page.pinchOpen(PINCH_PERCENT, PINCH_SPEED)
         waitForIdle()
@@ -88,13 +74,20 @@ internal fun UiDevice.tapCentre() {
     click(displayWidth / 2, displayHeight / 2)
 }
 
+/**
+ * Taps above the first line of the page, while the bars that cover it are hidden. In the middle of a page may lie
+ * the number of an ayah, and a tap on one opens the ayah's actions instead of the bars.
+ */
+internal fun UiDevice.tapPageHeader() {
+    click(displayWidth / 2, (displayHeight * PAGE_HEADER).toInt())
+}
+
 /** A swipe of 4 steps (about 20 ms) is a fling, which the pager turns into one page whatever its length. */
 private const val FAST_SWIPE_STEPS = 4
+private const val PAGE_HEADER = 0.07f
 private const val SWIPE_FROM = 0.15f
 private const val SWIPE_TO = 0.85f
 
-/** About 5 ms a step: a scrub of 300 ms, slow enough for the slider's preview card to follow. */
-private const val SCRUB_STEPS = 60
 private const val FLING_TOP = 0.25f
 private const val FLING_BOTTOM = 0.8f
 private const val GESTURE_MARGIN_DIVISOR = 10

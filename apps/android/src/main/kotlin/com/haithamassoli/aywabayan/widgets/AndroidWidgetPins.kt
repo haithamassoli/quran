@@ -24,7 +24,9 @@ import com.haithamassoli.aywabayan.reminders.DuaWidget
 import com.haithamassoli.aywabayan.reminders.NextPrayerWidget
 import com.haithamassoli.aywabayan.reminders.PrayerWidget
 import com.haithamassoli.aywabayan.reminders.TasbihWidget
+import com.haithamassoli.aywabayan.reminders.WidgetMoment
 import com.haithamassoli.aywabayan.reminders.pickerPreview
+import com.haithamassoli.aywabayan.reminders.pickerPreviewKey
 import com.haithamassoli.aywabayan.reminders.pinPreview
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
@@ -33,7 +35,7 @@ import kotlinx.coroutines.runBlocking
 
 private const val EXTRA_WIDGET = "com.haithamassoli.aywabayan.PINNED_WIDGET"
 
-/** What each generated picker preview shows, by [HomeWidget] name (see [pickerPreview]). */
+/** What each generated picker preview shows, by [HomeWidget] name (see [pickerPreviewKey]). */
 private const val PREVIEWS = "widget_previews"
 
 /** The reminder widgets, whose previews [pickerPreview] draws. */
@@ -118,9 +120,10 @@ internal class AndroidWidgetPins(
         // The ayah comes first: published once, it never takes the turn of those renewed every day.
         val edition = reading.ayahEdition
         if (edition != null && !publish(HomeWidget.AYAH, "ayah $edition") { reading.pickerAyah() }) return
+        // Planned once for all of them, and drawn only when out of date: this runs at every start of the process.
+        val moment = WidgetMoment()
         for (widget in DAILY_PREVIEWS) {
-            val (key, views) = context.pickerPreview(widget) ?: continue
-            if (!publish(widget, key) { views }) return
+            if (!publish(widget, pickerPreviewKey(widget, moment)) { context.pickerPreview(widget, moment) }) return
         }
     }
 }

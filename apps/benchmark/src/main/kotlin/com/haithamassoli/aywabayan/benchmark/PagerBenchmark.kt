@@ -10,7 +10,6 @@ import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Rule
@@ -95,23 +94,6 @@ class PagerBenchmark {
             device.swipeToNextPages(SWIPES)
             device.waitForIdle()
         }
-    }
-
-    // Each run can inherit the layout saved by an earlier run. Set it outside the measured frames.
-    private fun UiDevice.setVerticalScroll(enabled: Boolean) = setSwitch("التمرير العمودي", enabled)
-
-    private fun UiDevice.setSwitch(
-        title: String,
-        enabled: Boolean,
-    ) {
-        showBars()
-        find(By.desc("الإعدادات")).click()
-        val row = find(By.checkable(true).hasDescendant(By.text(title)))
-        if (row.isChecked != enabled) row.click()
-        waitForIdle()
-        pressBack()
-        find(By.desc(INDEX))
-        waitForIdle()
     }
 
     /**

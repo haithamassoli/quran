@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.data.pack.AssetPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.FileDatabaseStore
+import com.haithamassoli.aywabayan.data.pack.packAssets
 import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
@@ -37,7 +38,7 @@ internal actual fun platformDataModule(): Module =
             val context: Context = get()
             createSettingsDataStore { context.noBackupFilesDir.resolve(DEVICE_SETTINGS_FILE_NAME).absolutePath }
         }
-        single { AssetPack(get<Context>().assets) }
+        single { AssetPack(get<Context>()::packAssets) }
         single<BundledPack> { get<AssetPack>() }
         single<DatabaseStore> {
             val assetPack = get<AssetPack>()

@@ -3,10 +3,14 @@ package com.haithamassoli.aywabayan.ui.pack
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.unit.IntRect
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.impl.use
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -30,6 +34,38 @@ class LineMaskDecodeTest {
         val pixels = IntArray(mask.width * mask.height)
         mask.readPixels(pixels)
         assertContentEquals(ALPHAS, pixels.map { it ushr 24 })
+    }
+
+    private fun alphas(png: String): List<Int> {
+        val mask = decodeLineMask(png.hexToByteArray())
+        val pixels = IntArray(mask.width * mask.height)
+        mask.readPixels(pixels)
+        return pixels.map { it ushr 24 }
+    }
+
+    @Test
+    fun decodesEveryKindOfLineOfThePack() {
+        assertContentEquals(ALPHAS, alphas(PalettePngs.LINE))
+        assertContentEquals(ALPHAS, alphas(PalettePngs.LINE_IN_TWO_CHUNKS))
+        assertContentEquals(ALPHAS, alphas(PalettePngs.FOUR_BITS))
+        assertContentEquals(ALPHAS.take(6), alphas(PalettePngs.FOUR_BITS_ODD))
+    }
+
+    @Test
+    fun decodesAnImageOfAnotherKindWithSkia() {
+        assertContentEquals(ALPHAS, alphas(PalettePngs.FILTERED))
+        assertContentEquals(ALPHAS, alphas(GRAY_ALPHA_PNG))
+    }
+
+    @Test
+    fun writesNoOtherAndNoDamagedImageItself() {
+        for ((what, bytes) in PalettePngs.notOfThePack()) {
+            val image = PaletteImage.of(bytes) ?: continue
+            Bitmap().use { bitmap ->
+                assertTrue(bitmap.allocPixels(ImageInfo.makeA8(image.width, image.height)))
+                assertFalse(assertNotNull(bitmap.peekPixels()).use { it.writeAlphas(image) }, what)
+            }
+        }
     }
 
     @Test
@@ -86,5 +122,10 @@ class LineMaskDecodeTest {
             "89504e470d0a1a0a0000000d494844520000000400000002080300000048768d5100000018504c5445000000000000" +
                 "000000c81e1e000000147828000000ffffff8c7f505c0000000874524e5300ff802501c840febf3c9cbe00000012" +
                 "4944415478da6360606462666061656307000064001d3478b1770000000049454e44ae426082"
+
+        /** The same alphas in an image without a palette, which only Skia reads. */
+        const val GRAY_ALPHA_PNG =
+            "89504e470d0a1a0a0000000d4948445200000004000000020804000000d5a1b5e80000001a4944415478da636060" +
+                "60f8cfd0c0a0cac0c0c87082c181e11f001b2303ac4fb9b9f60000000049454e44ae426082"
     }
 }

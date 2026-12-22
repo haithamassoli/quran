@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -15,8 +16,8 @@ import org.junit.runner.RunWith
  * interpreting them while the reader waits. `./gradlew :apps:android:generateBaselineProfile` runs it on the
  * `nonMinifiedRelease` build of the app (README, "Measuring performance"); the benchmarks skip it.
  *
- * The journeys go where a reader goes, with the same helpers as the benchmarks, and leave the app as they found it:
- * the mushaf mode, on page [START_PAGE].
+ * The journeys go where a reader goes, with the same helpers as the benchmarks. Each starts and leaves the app in the
+ * mushaf mode on page [START_PAGE], with pages that turn sideways.
  */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
@@ -45,9 +46,11 @@ class BaselineProfileGenerator {
             device.hideBars()
             device.swipeToNextPages(PAGE_SWIPES)
             device.waitForIdle()
+            device.checkTurnedPast(START_PAGE)
             device.swipeToPreviousPages(PAGE_SWIPES)
             device.waitForIdle()
             device.scrubSlider(from = SLIDER_FROM, to = SLIDER_TO)
+            device.closePageSlider()
 
             // The index drawer: the surah list, then the quarter list.
             device.openIndex()
@@ -75,12 +78,28 @@ class BaselineProfileGenerator {
             device.goToPage(START_PAGE)
         }
 
-    /** Leaves the app in the mushaf mode on [START_PAGE] even when a journey failed halfway. */
+    /** The screens around the page, which a reader meets on the first day as well. */
+    @Test
+    fun screens() =
+        rule.collect(packageName = PACKAGE, maxIterations = MAX_ITERATIONS) {
+            restartReader()
+            device.setTafsirMode(on = false)
+            device.goToPage(START_PAGE)
+            device.visitScreens()
+        }
+
+    /**
+     * Puts the app in the mushaf mode on [START_PAGE], turning sideways: before a journey, as the cold start opens
+     * whatever the app was closed on, and in another mode the startup profile would lack the mushaf, and in the
+     * vertical layout the swipes would turn no page; after it, even when it failed halfway.
+     */
+    @Before
     @After
     fun restoreReader() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         device.executeShellCommand("am start -W -n $ACTIVITY")
         device.setTafsirMode(on = false)
+        device.setVerticalScroll(false)
         device.goToPage(START_PAGE)
     }
 
