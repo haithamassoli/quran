@@ -169,7 +169,14 @@ export function Reader({ surah, children }: { surah?: number; children: ReactNod
   if (!initial)
     return (
       <div className="reader items-center justify-center">
-        {error ? <Retry retry={() => fail(false)} /> : <p role="status">{t("loading")}</p>}
+        {error ? (
+          <Retry retry={() => fail(false)} />
+        ) : (
+          // In the system's font: the interface font would load for this line alone, ahead of the page it announces.
+          <p role="status" className="font-[system-ui]">
+            {t("loading")}
+          </p>
+        )}
       </div>
     );
   return (

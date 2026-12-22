@@ -95,7 +95,7 @@ async function installReader() {
     if (!shell.ok) throw new Error("No reader shell");
     const doc = new DOMParser().parseFromString(await shell.clone().text(), "text/html");
     performance.setResourceTimingBufferSize(2048);
-    await Promise.all(allFeatures.map((load) => load()));
+    await Promise.all([...allFeatures.map((load) => load()), interfaceFaces()]);
     const urls = new Set<string>([
       `${path}catalog`,
       `${path}lookup`,
@@ -151,6 +151,19 @@ async function installReader() {
   } finally {
     controller = undefined;
   }
+}
+
+/**
+ * Loads the weights of the interface face, for the list of downloads to find their files: nothing else asks for a
+ * weight before the first text written in it (src/lib/fonts.ts), which may come only once offline. The Arabic letter
+ * picks the Arabic files. One that fails is no reason to stop, here: a face keeps its failure for as long as the tab
+ * is open, and the download then asks for its file again.
+ */
+function interfaceFaces() {
+  const family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui");
+  return Promise.allSettled(
+    [400, 500, 600].map((w) => document.fonts.load(`${w} 1em ${family}`, "ا")),
+  );
 }
 
 async function remove() {
