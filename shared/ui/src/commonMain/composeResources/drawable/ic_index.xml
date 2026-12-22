@@ -1,8 +1,8 @@
 <!--
   The list that opens the index, wherever it appears (drawer tab, reader and memorization bars, listening screen,
-  tour): rounded bars with their bullets on the right, where an Arabic list starts. Drawn that way instead of
-  autoMirrored because the reader's top bar is laid out left to right on purpose (docs/rtl.md, rule 5), and the icon
-  must read the same there as in the drawer.
+  tour): three rounded lines, the last one shorter and ending on the left, as the last line of an Arabic paragraph
+  does. Drawn that way instead of autoMirrored because the reader's top bar is laid out left to right on purpose
+  (docs/rtl.md, rule 5), and the icon must read the same there as in the drawer.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -11,5 +11,5 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#000000"
-        android:pathData="M18.5,6a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M18.5,12a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M18.5,18a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z M4,5h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M4,11h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M4,17h12a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z" />
+        android:pathData="M4,5h16a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M4,11h16a1,1 0,0 1,0 2H4a1,1 0,0 1,0 -2z M10,17h10a1,1 0,0 1,0 2H10a1,1 0,0 1,0 -2z" />
 </vector>
