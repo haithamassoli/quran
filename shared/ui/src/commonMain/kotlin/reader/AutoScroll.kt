@@ -124,11 +124,16 @@ internal class AutoScroll(
     suspend fun run() {
         try {
             previous = withFrameNanos { it }
-            pending = 0f
-            waited = 0f
+            var reading: LazyListState? = null
             while (playing) {
                 val now = withFrameNanos { it }
                 val list = surface.list
+                // Another page, whoever opened it, is read from its start.
+                if (list !== reading) {
+                    pending = 0f
+                    read = 0f
+                    reading = list
+                }
                 val step =
                     list
                         ?.takeUnless { it.isScrollInProgress || surface.interrupted }
@@ -145,9 +150,10 @@ internal class AutoScroll(
     /** The time of the last frame counted. */
     private var previous = 0L
 
-    // Fractions of a pixel not scrolled yet, and how far the last screen of a page has been read.
+    // Fractions of a pixel not scrolled yet, and the share of a page's last screen that has been read, from 0 to 1: a
+    // share stays true when the text changes its size meanwhile, where a distance would not.
     private var pending = 0f
-    private var waited = 0f
+    private var read = 0f
 
     /** One frame: scrolls on, or lets the last lines be read and opens the next page. `false` ends the scroll. */
     private suspend fun advance(
@@ -165,7 +171,7 @@ internal class AutoScroll(
         list: LazyListState,
         step: Float,
     ) {
-        waited = 0f
+        read = 0f
         pending += step
         if (pending >= 1f) {
             val pixels = pending.toInt()
@@ -179,29 +185,32 @@ internal class AutoScroll(
         list: LazyListState,
         step: Float,
     ): Boolean {
-        waited += step
-        if (waited < surface.dwell(list)) return rest(list)
-        waited = 0f
+        val dwell = surface.dwell(list)
+        if (dwell > 0f) {
+            read += step / dwell
+            if (read < 1f) return rest(list)
+        }
+        read = 0f
         pending = 0f
         return surface.next()
     }
 
     /**
-     * Sleeps while the last lines are read, up to a minute in which nothing moves, instead of asking for a frame
-     * every few milliseconds to count the time. Wakes early for whatever changes the wait: the pace, the text's size
-     * or the list itself. `false` when the reader took over.
+     * Sleeps while the last lines are read, instead of asking for a frame every few milliseconds to count the time: a
+     * page that fits the screen stands still for a minute at normal speed, for two at the slowest. Wakes early for
+     * whatever changes the wait: the pace, the text's size or the list itself. `false` when the reader took over.
      */
     private suspend fun rest(list: LazyListState): Boolean {
         val height = surface.pageHeight(list) ?: return false
-        val perNano = height * (speed.toFloat() / NORMAL) / MINUTE_NANOS
-        val left = (surface.dwell(list) - waited) / perNano
+        val perNano = height * (speed.toFloat() / NORMAL) / MINUTE_NANOS / surface.dwell(list)
+        val left = (1f - read) / perNano
         val before = restState(list)
         val woken =
             withTimeoutOrNull((left / NANOS_PER_MILLI).toLong().coerceAtLeast(1)) {
                 snapshotFlow { restState(list) }.first { it != before }
             }
         val now = withFrameNanos { it }
-        waited += perNano * (now - previous)
+        read += perNano * (now - previous)
         previous = now
         return woken?.interrupted != true
     }

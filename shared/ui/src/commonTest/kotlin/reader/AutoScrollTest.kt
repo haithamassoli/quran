@@ -107,12 +107,48 @@ class AutoScrollTest {
             assertEquals(0, page.turns)
         }
 
+    @Test
+    fun textMadeSmallerKeepsTheShareAlreadyRead() =
+        runTest {
+            val page = StillPage(height = 1200, screen = 1200)
+            val scroll = AutoScroll(page).also { it.start() }
+            launch(Frames(testScheduler)) { scroll.run() }
+            advanceTimeBy(45_000)
+            page.height = 800
+            page.screen = 800
+            Snapshot.sendApplyNotifications()
+            // Three quarters of its minute were read, of the smaller page as much as of the larger.
+            advanceTimeBy(14_900)
+            assertEquals(0, page.turns)
+            advanceTimeBy(300)
+            assertEquals(1, page.turns)
+            scroll.stop()
+        }
+
+    @Test
+    fun aPageOpenedDuringTheWaitGetsItsWholeTime() =
+        runTest {
+            val page = StillPage(height = 1200, screen = 600)
+            val scroll = AutoScroll(page).also { it.start() }
+            launch(Frames(testScheduler)) { scroll.run() }
+            advanceTimeBy(20_000)
+            page.list = LazyListState()
+            Snapshot.sendApplyNotifications()
+            advanceTimeBy(29_900)
+            assertEquals(0, page.turns)
+            advanceTimeBy(300)
+            assertEquals(1, page.turns)
+            scroll.stop()
+        }
+
     /** A page of text whose end is on screen: [turns] counts how often the session opened the page after it. */
     private class StillPage(
-        private val height: Int,
-        private val screen: Int,
+        height: Int,
+        screen: Int,
     ) : ScrollSurface {
-        override val list = LazyListState()
+        var height by mutableIntStateOf(height)
+        var screen by mutableIntStateOf(screen)
+        override var list by mutableStateOf(LazyListState())
         override val hasNext = true
         override var interrupted by mutableStateOf(false)
         var turns = 0
