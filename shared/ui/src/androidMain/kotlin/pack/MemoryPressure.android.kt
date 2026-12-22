@@ -12,17 +12,22 @@ internal class ComponentMemoryPressure(
     private val context: Context,
 ) : MemoryPressure {
     override fun observe(onTrim: () -> Unit) {
+        val trim = {
+            // What decoding keeps for the next page, besides the pages themselves.
+            LineArrays.clear()
+            onTrim()
+        }
         context.registerComponentCallbacks(
             object : ComponentCallbacks2 {
                 override fun onTrimMemory(level: Int) {
-                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) onTrim()
+                    if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) trim()
                 }
 
                 override fun onConfigurationChanged(newConfig: Configuration) = Unit
 
                 // Older Android versions call this instead of a trim level when memory runs out.
                 @Deprecated("Use onTrimMemory on current Android versions")
-                override fun onLowMemory() = onTrim()
+                override fun onLowMemory() = trim()
             },
         )
     }

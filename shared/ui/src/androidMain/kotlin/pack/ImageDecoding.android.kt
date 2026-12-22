@@ -13,14 +13,22 @@ import androidx.compose.ui.unit.IntRect
 import androidx.core.graphics.createBitmap
 import java.nio.ByteBuffer
 
+// Not uploaded: only the page's atlas is drawn (stackLineMasks).
 internal actual fun decodeLineMask(bytes: ByteArray): ImageBitmap {
+    val mask =
+        readPaletteAlphas(bytes) { width, height, alphas ->
+            // An alpha bitmap's rows are its width apart, as the alphas are: copyPixelsFromBuffer would refuse them
+            // otherwise.
+            createBitmap(width, height, Bitmap.Config.ALPHA_8).apply { copyPixelsFromBuffer(ByteBuffer.wrap(alphas)) }
+        }
+    return (mask ?: decodeWithSkia(bytes)).asImageBitmap()
+}
+
+/** ALPHA_8 keeps only what the tint needs, 334 KB a line, out of the 1.3 MB the platform decodes to. */
+private fun decodeWithSkia(bytes: ByteArray): Bitmap {
     val decoded =
         requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "Not a decodable line image" }
-    // ALPHA_8 keeps only what the tint needs: 334 KB a line instead of 1.3 MB.
-    val mask = decoded.extractAlpha()
-    decoded.recycle()
-    // Not uploaded: only the page's atlas is drawn (stackLineMasks).
-    return mask.asImageBitmap()
+    return decoded.extractAlpha().also { decoded.recycle() }
 }
 
 internal actual fun drawLineAtlas(
