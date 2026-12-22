@@ -35,6 +35,12 @@ internal fun Density.layoutTajweed(
         TextStyle(
             fontFamily = tajweed.font,
             fontSize = (geometry.lineTextWidth / 16.25f).toSp(),
+            // Every page font kerns its first glyph, U+FC41 (the page's first word), against the glyphs after it
+            // by up to a third of an em, which drew the page's first two words over each other. Each glyph is a
+            // whole word with its spacing built in, so no pair needs kerning. The run is measured and drawn from
+            // one layout, so its stretch follows. The tag stays unquoted: skiko (iOS) reads only a bare four-letter
+            // tag and drops a CSS-quoted one silently, and Android reads both.
+            fontFeatureSettings = "kern 0",
             textDirection = TextDirection.Content,
         )
     return page.lines.map { line ->
