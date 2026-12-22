@@ -5,10 +5,9 @@
  *   @import "tailwindcss";
  *   @import "@aywabayan/ui/theme.css";
  *
- * Three themes, selected with `data-theme` on <html> (see next-themes):
+ * Two themes, selected with `data-theme` on <html> (see next-themes):
  *   light  warm paper with the native green accent
  *   dark   charcoal paper with the native teal accent
- *   sepia  aged paper, brown ink
  * Light and dark follow the native palette (shared/ui designsystem/theme/Colors.kt): `--primary-container` and
  * `--on-primary-container` are its tonal colours of a chosen mode, the mode button and a selected menu item.
  * `--gilt` is the ornament colour (surah medallions, title frame). It is
@@ -17,7 +16,6 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-@custom-variant sepia (&:where([data-theme="sepia"], [data-theme="sepia"] *));
 
 :root,
 [data-theme="light"] {
@@ -69,31 +67,6 @@
   --input: #606162;
   --ring: #00b8b8;
   --gilt: #9399a4;
-}
-
-[data-theme="sepia"] {
-  color-scheme: light;
-  --background: #f1e7d0;
-  --foreground: #33281b;
-  --card: #f6eedb;
-  --card-foreground: #33281b;
-  --popover: #f8f1e1;
-  --popover-foreground: #33281b;
-  --primary: #6f4a14;
-  --primary-foreground: #f8f1e1;
-  --secondary: #e7dabd;
-  --secondary-foreground: #33281b;
-  --muted: #e9ddc2;
-  --muted-foreground: #65543d;
-  --accent: #e4d5b3;
-  --accent-foreground: #4a3410;
-  --primary-container: #e4d5b3;
-  --on-primary-container: #4a3410;
-  --destructive: #96321f;
-  --border: #d8c9a6;
-  --input: #8c7850;
-  --ring: #6f4a14;
-  --gilt: #9a7424;
 }
 
 @theme inline {

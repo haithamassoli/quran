@@ -104,7 +104,7 @@ export function layoutRuns(page: ReaderPage, row: TajweedRow): TajweedRun[][] {
 
 /**
  * The eight rules of the colour key in the native order, with their colours on a light and on a dark page and the
- * CPAL slots QCF 4 gives them. The black page uses the dark colours; sepia, a light paper, the light ones.
+ * CPAL slots QCF 4 gives them. The black page uses the dark colours.
  */
 export const rules = [
   { name: "normal", light: "#997000", dark: "#ffd266", slots: [5] },

@@ -41,12 +41,6 @@
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
 }
-[data-theme="sepia"] {
-  --ink: #33281b;
-  --section: #e7dabd;
-  --bars: #e9ddc2;
-  --slider: #f6eedb;
-}
 [data-theme="dark"] .black-paper {
   background: #010101;
 }

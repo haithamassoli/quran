@@ -57,6 +57,16 @@ test("a surah page opens from the index and links to its neighbours", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("سورة آل عمران");
 });
 
+test("a reader who had chosen the removed paper theme gets the light one", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("theme", "sepia"));
+  await page.reload();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "المظهر" }).click();
+  await expect(page.getByRole("menuitemradio", { name: "فاتح" })).toBeChecked();
+});
+
 test("the old language-prefixed addresses lead to the same page", async ({ page }) => {
   await page.goto("/ar/surah/36");
   await expect(page).toHaveURL(/\/surah\/36$/);

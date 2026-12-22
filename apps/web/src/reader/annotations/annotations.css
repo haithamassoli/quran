@@ -1,7 +1,7 @@
 /*
  * The reader's highlights on a tafsir and their toolbar (layer.tsx, text.tsx), in the colours of the design: each
  * highlight a background behind the text (body text at least 7.4:1 on it, Quran quotations 4.6:1) and a marker for
- * its swatch and its dot (3.4:1 on the card). Light, dark and sepia each have their own pair, as the bookmarks do
+ * its swatch and its dot (3.4:1 on the card). Light and dark each have their own pair, as the bookmarks do
  * (navigation/bookmarks.css).
  */
 :root {
@@ -37,20 +37,6 @@
   --mark-note-ink: #4fc3d1;
   --mark-tonal: #203b1e;
   --mark-tonal-ink: #62ba46;
-}
-[data-theme="sepia"] {
-  --mark-benefit: #f0d98c;
-  --mark-benefit-ink: #8e6a00;
-  --mark-reflection: #d5dfb4;
-  --mark-reflection-ink: #55721f;
-  --mark-question: #cfdde0;
-  --mark-question-ink: #2d6a87;
-  --mark-review: #efd0c6;
-  --mark-review-ink: #a33f4e;
-  --mark-selected: #e4d5b3;
-  --mark-outline: #6f4a14;
-  --mark-note: #d6e4de;
-  --mark-note-ink: #2b6560;
 }
 
 [data-color="benefit"] {

@@ -606,7 +606,7 @@ progress ring and Arabic percentage show determinate progress.
   says «هذا الملف ليس نسخة احتياطية من آي وبيان.», a cut one «الملف تالف أو ناقص…», one from a newer app asks to
   update. After an import the books and reciters the old device had downloaded and this one has not are listed,
   with «إدارة التنزيلات»; «تم» or that button opens a fresh reader. «التراجع عن الاستيراد» then shows under the
-  two rows and puts the data back once. The web's sepia theme arrives as «فاتح».
+  two rows and puts the data back once. The web's former paper theme in an older file arrives as «فاتح».
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
   button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
@@ -791,7 +791,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page with
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
-- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن، ورقي), «خلفية
+- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «خلفية
   سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
@@ -821,7 +821,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   pages follow. While a font loads the plain page shows with a thin bar at its foot; a failure shows «تعذّر تحميل
   ألوان التجويد» with «إعادة المحاولة» and «إغلاق». A browser without COLRv1 fonts shows the plain page and says
   once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the eight
-  native swatches in the current theme's colours (light and sepia take the light ones, dark and black the dark ones).
+  native swatches in the current theme's colours (light takes the light ones, dark and black the dark ones).
 - **Text mushaf.** «المصحف النصي» shows the page's ayahs alone in the Hafs font, each ending in its medallion,
   under «سورة …» where a surah starts, in a column of at most 46rem. A click opens the ayah sheet; the selected and the
   recited ayah are highlighted. Resize with two fingers, Ctrl (⌘) and the wheel, a trackpad pinch, + and − while the
@@ -865,7 +865,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   (blue), «مراجعة» (rose), «حاشية», «اقتباس» and «إغلاق». A click on another passage of the same tafsir extends the
   selection, never across a highlight; a passage of a highlight selects all of it. A colour saves at once and the
   current one, clicked again, takes it off. A highlight is a rounded tint behind each of its lines, in each theme's
-  own colours (light, dark, sepia); one with the reader's note ends in a small note circle («حاشيتك على هذه الجملة»)
+  own colours (light, dark); one with the reader's note ends in a small note circle («حاشيتك على هذه الجملة»)
   that opens it. «حاشية» opens a sheet with the passage on its tint, «حاشيتك», «حذف» (then «حُذفت الحاشية» with
   «تراجع»), «إلغاء» and «حفظ». «اقتباس» shows ««…» — المختصر في التفسير [البقرة: ٢٢٥]» with «نسخ» («نُسخ الاقتباس») and,
   where the browser can share, «مشاركة». Escape, the close button, a page turn or a click outside the text lets go;
@@ -945,7 +945,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Sharing the app.** «الإعدادات» › «أخرى» › «شارك التطبيق» opens the browser's share sheet with the site, App
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
-- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن، ورقي; the switches
+- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن; the switches
   «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
   («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
   «ملاحظات واقتراحات», «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
@@ -958,7 +958,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
   «التراجع عن الاستيراد» restores the previous data once.
-- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, and «ورقي», in
+- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

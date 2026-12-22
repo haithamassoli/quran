@@ -311,7 +311,7 @@ data class DisplayBackup(
     val tafsirSelection: List<SourceId>?,
 )
 
-/** [SEPIA] is the web app's alone: the phones show it light. */
+/** No app has [SEPIA] any more; files the web app made while it did still name it, and open light everywhere. */
 @Serializable
 enum class ThemeBackup {
     @SerialName("system")
