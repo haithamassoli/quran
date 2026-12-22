@@ -78,8 +78,15 @@ interface OpenSessions {
     suspend fun setListeningOpen(open: Boolean)
 }
 
+/** What the reader allows on this device only, apart from the preferences that move to another one with a backup. */
+interface DeviceConsents {
+    /** [MemorizationPreferences.backgroundListening], which [SettingsRepository.updateMemorization] does not change. */
+    suspend fun setBackgroundListening(allowed: Boolean)
+}
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository :
+    DeviceConsents,
     ReaderNavigationSettings,
     ReadingTextSettings,
     OpenSessions,

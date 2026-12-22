@@ -20,6 +20,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,8 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,6 +62,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_revise
 import com.haithamassoli.aywabayan.ui.resources.practice_settings
 import com.haithamassoli.aywabayan.ui.resources.practice_step_label
+import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_title
@@ -103,6 +107,7 @@ internal fun ToolsSheet(
         val review: @Composable ColumnScope.() -> Unit = {
             ReviseSection(practice, select, then(actions.marks), then { practice.compare() })
             if (!besidePanel) StepSection(practice)
+            TeacherSection(practice)
             FootButtons(then(actions.settings), then(actions.exit))
         }
         if (besidePanel) {
@@ -195,6 +200,31 @@ private fun StepSection(practice: Memorization) {
                 style = MaterialTheme.typography.titleSmall,
             )
             StepUnit(practice)
+        }
+    }
+}
+
+/** «وضع المعلّم», also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع». */
+@Composable
+private fun TeacherSection(practice: Memorization) {
+    val options = practice.options
+    Surface(
+        checked = options.teacher,
+        onCheckedChange = { practice.configure(options.copy(teacher = it)) },
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        modifier = Modifier.fillMaxWidth().semantics { role = Role.Switch },
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(Res.string.recite_teacher),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Switch(checked = options.teacher, onCheckedChange = null)
         }
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -71,17 +72,28 @@ import com.haithamassoli.aywabayan.ui.resources.recite_to
 import com.haithamassoli.aywabayan.ui.resources.recite_vowel_length
 import com.haithamassoli.aywabayan.ui.resources.recite_wrong
 import com.haithamassoli.aywabayan.ui.resources.recite_zha_dhal
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start. */
+/**
+ * A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start, and a take
+ * unless the reader lets it listen with the phone locked.
+ */
 @Composable
 internal fun RecitationDialogs(
     state: Recitation,
     engine: Reciter,
 ) {
     DisposableEffect(state, engine) { onDispose(state::close) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { state.interrupt() }
+    val scope = rememberCoroutineScope()
+    var away by remember(state) { mutableStateOf<Job?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        state.leaveScreen()
+        away = scope.launch { state.finishWhenSilent() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { away?.cancel() }
     when (state.phase) {
         Phase.INTRO -> RecitationIntro(state::close) { state.start(engine, null) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }

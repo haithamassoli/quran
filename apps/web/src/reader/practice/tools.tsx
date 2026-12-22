@@ -19,6 +19,7 @@ import { readData } from "../data";
 import { Retry } from "../pages";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
+import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
 import { Daily, dayNumber } from "./daily";
 import { Guided } from "./guided";
@@ -210,6 +211,14 @@ export function Tools({
                   onChange={(unit) => settings.update({ byWord: unit === "word" })}
                 />
               </div>
+              {/* Also in the settings: chosen for one recitation and not for the next, so it is close to «سمّع». */}
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-card px-3 py-2">
+                {t("Practice.teacher")}
+                <ReaderSwitch
+                  checked={settings.teacher === true}
+                  onChange={(teacher) => settings.update({ teacher })}
+                />
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" className="pill bg-card text-sm" onClick={onSettings}>
                   <Settings aria-hidden />

@@ -60,6 +60,10 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.updateMemorization(transform) }
     }
 
+    fun setBackgroundListening(allowed: Boolean) {
+        viewModelScope.launch { settingsRepository.setBackgroundListening(allowed) }
+    }
+
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch {
             settingsRepository.setThemeMode(mode)

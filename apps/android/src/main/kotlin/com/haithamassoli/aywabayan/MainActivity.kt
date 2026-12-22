@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan
 
 import android.app.SearchManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.MediaStore
 import android.view.KeyEvent
@@ -58,6 +59,12 @@ class MainActivity :
         lifecycleScope.launch {
             if (CarListening.playSpoken(query)) ListeningLink.open()
         }
+    }
+
+    /** The manifest keeps the activity through a change of theme, so the window takes its new background here. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        window.setBackgroundDrawableResource(R.color.window_background)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -24,17 +25,23 @@ import okio.Path.Companion.toPath
 
 internal const val SETTINGS_FILE_NAME = "settings.preferences_pb"
 
+/** What the reader allows on this device only. The platforms keep the file out of the system's backup. */
+internal const val DEVICE_SETTINGS_FILE_NAME = "device.preferences_pb"
+
 /** Creates the settings store. [producePath] returns the absolute path of a file ending in `.preferences_pb`. */
 internal fun createSettingsDataStore(producePath: () -> String): DataStore<Preferences> =
     PreferenceDataStoreFactory.createWithPath(produceFile = { producePath().toPath() })
 
+/** @param device the store of [DEVICE_SETTINGS_FILE_NAME]; the tests that do not look at it use one store. */
 internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
+    device: DataStore<Preferences> = dataStore,
 ) : SettingsRepository,
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
     ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
     OpenSessions by DataStoreOpenSessions(dataStore),
-    UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore) {
+    UpdatePromptSettings by DataStoreUpdatePromptSettings(dataStore),
+    DeviceConsents by DataStoreDeviceConsents(device) {
     private val preferences = dataStore.readPreferences()
 
     override val tourCompleted: Flow<Boolean> =
@@ -60,7 +67,10 @@ internal class DataStoreSettingsRepository(
     }
 
     override val memorization: Flow<MemorizationPreferences> =
-        preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice)
+        combine(
+            preferences.map { it[MEMORIZATION] }.distinctUntilChanged().map(::decodePractice),
+            device.readPreferences().map { it[BACKGROUND_LISTENING] ?: false }.distinctUntilChanged(),
+        ) { practice, background -> practice.copy(backgroundListening = background) }
 
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         dataStore.edit {
@@ -138,6 +148,7 @@ internal class DataStoreSettingsRepository(
 internal val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
 internal val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
 internal val MEMORIZATION = stringPreferencesKey("memorization")
+internal val BACKGROUND_LISTENING = booleanPreferencesKey("background_listening")
 internal val SHARING = stringPreferencesKey("sharing")
 internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
 internal val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -245,6 +256,18 @@ private class DataStoreOpenSessions(
 
     override suspend fun setListeningOpen(open: Boolean) {
         dataStore.edit { it[LISTENING_OPEN] = open }
+    }
+}
+
+private class DataStoreDeviceConsents(
+    private val device: DataStore<Preferences>,
+) : DeviceConsents {
+    override suspend fun setBackgroundListening(allowed: Boolean) {
+        try {
+            device.edit { it[BACKGROUND_LISTENING] = allowed }
+        } catch (_: IOException) {
+            // The switch stays as it was. On iOS the file is refused where a backup would take it.
+        }
     }
 }
 

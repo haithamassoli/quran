@@ -16,6 +16,9 @@ interface RecitationHost {
 
     fun stop()
 
+    /** The sound and the vibration of «وضع المعلّم», while the microphone records. */
+    fun alert()
+
     fun cancel()
 
     fun dispose()
@@ -56,6 +59,9 @@ class RecitationEvents internal constructor(
         location.decision(id, errorClass, state, due)?.let(emit)
     }
 
+    /** Something else took the microphone and did not give it back. What was heard is still worth a review. */
+    fun interrupted() = emit(RecitationEvent.StopRequested)
+
     fun ended() = emit(RecitationEvent.Ended)
 
     fun denied() = emit(RecitationEvent.Failure.DENIED)
@@ -80,10 +86,14 @@ private class IosReciter(
     override fun start(
         passage: Passage?,
         pronunciation: Boolean,
+        // iOS lets a recording that began on the screen go on after it (UIBackgroundModes: audio). Nothing to prepare.
+        background: Boolean,
         emit: (RecitationEvent) -> Unit,
     ) = host.start(passage?.let(::RecitationPassage), pronunciation, RecitationEvents(emit))
 
     override fun stop() = host.stop()
+
+    override fun alert() = host.alert()
 
     override fun cancel() = host.cancel()
 }

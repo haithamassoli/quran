@@ -376,7 +376,7 @@ progress ring and Arabic percentage show determinate progress.
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
-    the foot «إعدادات الحفظ» and «إنهاء وضع الحفظ» in red;
+    the foot «وضع المعلّم» with its switch (Android and iOS), then «إعدادات الحفظ» and «إنهاء وضع الحفظ» in red;
     the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
@@ -443,8 +443,21 @@ progress ring and Arabic percentage show determinate progress.
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
   shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
   Closing the review clears the temporary warnings, leaving
-  the reader’s saved marks intact. Leaving practice or backgrounding the app cancels the take. A cancelled
+  the reader’s saved marks intact. Leaving practice cancels the take, and so does sending the app to the background
+  unless «متابعة الاستماع والشاشة مقفلة» is on. A cancelled
   initial download may still finish caching. Permission and loading errors offer another attempt.
+  - **Teacher mode** («وضع المعلّم» in the tools sheet and the settings, off at first). The take stops at a word
+    left out or recited wrong: a sound and a vibration, the word and what follows it covered again, and the bar
+    shows «أعد من هنا» with the ayah and the word beside «تجاوز». The microphone stays open. Reciting the word
+    right goes on by itself; «تجاوز», or ten words recited past it, leaves it and goes on. Every word it stopped at
+    is in the review, also when it was put right. Test it by leaving out a word in the middle of an ayah. It is
+    experimental: Tilawa does not notice every wrong word, nor one left out before the place is found.
+  - **«متابعة الاستماع والشاشة مقفلة»** (settings, off at first, kept on the device and out of the backup). The take
+    goes on behind the lock screen and in another app, and the page follows. It ends with «إنهاء», or after five
+    minutes without recitation; the review waits in the app. Android shows the notification «الميكروفون يستمع» with
+    «إنهاء» and asks for the permission to show it (Android 13 and later). Without the permission the take goes on all
+    the same, shown only by the system's microphone indicator, and ends from the app. iOS shows its microphone
+    indicator; a call that does not give the microphone back ends the take.
 - **Bottom bar (Android and iOS).** A toolbar floating above the foot of the screen, rounded at both ends, with the
   page showing around it, and beside it at the left «استماع», a filled play button, squarer than round and as tall
   as the toolbar. The toolbar holds two buttons. At the right, the page and its first surah as a chip, «٣٨٥ · القصص
@@ -588,7 +601,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
-  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات» and «التحقّق من النطق والتجويد» (off by default; Android and iOS). «التنزيلات»: «إدارة
+  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات», «التحقّق من النطق والتجويد», «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (the last three off by default; Android and iOS). «التنزيلات»: «إدارة
   التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
@@ -899,7 +912,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   «الفهرس», «أدوات الحفظ» and the page arrows, which leave as the reader goes on. The tools sheet also holds «خطوة
   الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
   note, and «إنهاء». The
-  microphone opens the range picker. Check permission denial, retry, review and cancellation on
+  microphone opens the range picker. «وضع المعلّم» (tools sheet and settings) stops the take at a missed word with a
+  sound, «أعد من هنا» and «تجاوز», as in the app; the screen stays awake during a take, since a browser cannot
+  listen behind a locked one. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
   system they change at once. «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات» in the settings work as in the app, in
   a passage recitation too; a hidden number stays reachable from the keyboard, and shows while the focus is on it.

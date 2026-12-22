@@ -26,6 +26,7 @@ export function Guided({
   const [words, setWords] = useState<Word[]>();
   const [page, setPage] = useState<ReaderPage>();
   const [current, setCurrent] = useState<number>();
+  const [place, setPlace] = useState<number>();
   const [shown, setShown] = useState(new Set<number>());
   const [warnings, setWarnings] = useState(new Set<number>());
   const [failed, setFailed] = useState(false);
@@ -33,7 +34,7 @@ export function Guided({
   const hints = useRef<(key: number) => boolean>(() => false);
   const { track, hideGuides, hideNumbers } = usePracticeSettings();
   const target = rows.find(
-    (r) => r.key === (current ? Math.floor(current / 1000) : range.surah * 1000 + range.fromAyah),
+    (r) => r.key === (place ? Math.floor(place / 1000) : range.surah * 1000 + range.fromAyah),
   )?.page;
   useEffect(() => {
     if (!hint) return;
@@ -114,6 +115,7 @@ export function Guided({
       }}
       onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
       onTint={setCurrent}
+      onPlace={setPlace}
       onWarnings={setWarnings}
     >
       <div

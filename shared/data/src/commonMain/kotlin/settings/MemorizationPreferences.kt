@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.data.settings
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Marks are keyed by surah:ayah:word. No text from the pack is saved. */
 @Serializable
@@ -26,6 +27,15 @@ data class MemorizationPreferences(
     val hideGuides: Boolean = false,
     /** No marker at the end of an ayah that is still hidden: it tells where the ayah ends, and its number. */
     val hideNumbers: Boolean = false,
+    /** «وضع المعلّم»: a take stops at a missed word until the reader goes back to it. */
+    val teacher: Boolean = false,
+    /**
+     * A take keeps the microphone when the phone is locked or another app opens. The reader allows it for this device
+     * alone, so unlike the other options it is not part of a backup, the system's included, and only
+     * [DeviceConsents.setBackgroundListening] changes it: saving the rest of an exercise leaves it as it is.
+     */
+    @Transient
+    val backgroundListening: Boolean = false,
 )
 
 @Serializable

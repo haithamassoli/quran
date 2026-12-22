@@ -46,6 +46,10 @@ internal class FakeSettingsRepository(
         memorization.value = transform(memorization.value)
     }
 
+    override suspend fun setBackgroundListening(allowed: Boolean) {
+        memorization.value = memorization.value.copy(backgroundListening = allowed)
+    }
+
     override val sharing = MutableStateFlow(SharePreferences())
 
     override suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences) {

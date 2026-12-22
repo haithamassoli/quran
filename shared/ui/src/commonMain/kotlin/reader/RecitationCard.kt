@@ -64,6 +64,7 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
 import com.haithamassoli.aywabayan.ui.resources.ic_warning
+import com.haithamassoli.aywabayan.ui.resources.recite_again
 import com.haithamassoli.aywabayan.ui.resources.recite_cancel
 import com.haithamassoli.aywabayan.ui.resources.recite_due
 import com.haithamassoli.aywabayan.ui.resources.recite_live
@@ -86,6 +87,7 @@ internal fun RecitationCard(state: Recitation) {
     val scheme = MaterialTheme.colorScheme
     val listening = state.phase == Phase.LISTENING
     val warning = rememberLiveNote(state)
+    val stopped = state.stopped?.takeIf { listening }
     Surface(
         shape = RoundedCornerShape(32.dp),
         color = AyWaBayanThemeTokens.colors.quranBars,
@@ -97,7 +99,15 @@ internal fun RecitationCard(state: Recitation) {
                 MicrophoneTile(listening)
                 LiveStatus(state, Modifier.weight(1f))
             }
-            if (warning != null) WarningRow(warning)
+            when {
+                stopped != null -> {
+                    WarningRow(stringResource(Res.string.recite_again), stopped.place()) { SkipButton(state::skip) }
+                }
+
+                warning != null -> {
+                    WarningRow(warning.label(), warning.place())
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Once the voice is heard, one tap beside «إنهاء» must not throw the take away: the review it
                 // leads to can still discard it. Before that, cancelling loses nothing.
@@ -220,7 +230,11 @@ private fun ListeningBars(
 
 /** A live note: icon, words and a dashed outline, so neither colour nor the underline on the page is alone. */
 @Composable
-private fun WarningRow(warning: Warning) {
+private fun WarningRow(
+    label: String,
+    place: String,
+    action: @Composable () -> Unit = {},
+) {
     val colors = AyWaBayanThemeTokens.colors
     val shape = RoundedCornerShape(16.dp)
     val dash = with(LocalDensity.current) { DashLength.toPx() }
@@ -244,16 +258,17 @@ private fun WarningRow(warning: Warning) {
     ) {
         Icon(painterResource(Res.drawable.ic_warning), null, Modifier.size(20.dp), tint = colors.redText)
         Text(
-            warning.label(),
+            label,
             Modifier.weight(1f),
             color = colors.redText,
             style = MaterialTheme.typography.labelLargeEmphasized,
         )
         Text(
-            warning.place(),
+            place,
             color = colors.secondaryText,
             style = MaterialTheme.typography.bodySmall,
         )
+        action()
     }
 }
 

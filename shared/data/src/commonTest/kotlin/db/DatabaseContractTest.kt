@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.TestClock
+import com.haithamassoli.aywabayan.data.di.DEVICE_SETTINGS
 import com.haithamassoli.aywabayan.data.di.dataModule
 import com.haithamassoli.aywabayan.data.history.BegunSession
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
@@ -22,6 +23,7 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.koin.core.qualifier.named
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.AfterTest
@@ -201,6 +203,7 @@ abstract class DatabaseContractTest {
                         module {
                             single<RoomDatabase.Builder<AyWaBayanDatabase>> { inMemoryDatabaseBuilder() }
                             single<DataStore<Preferences>> { InMemoryPreferencesDataStore() }
+                            single<DataStore<Preferences>>(named(DEVICE_SETTINGS)) { InMemoryPreferencesDataStore() }
                         },
                     )
                 }

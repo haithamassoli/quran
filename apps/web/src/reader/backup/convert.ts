@@ -40,6 +40,7 @@ function memorization(p: Preferences) {
     pronunciation: null as boolean | null,
     hideGuides: p.hideGuides === true,
     hideNumbers: p.hideNumbers === true,
+    teacher: p.teacher === true,
     marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
     comparisons: Object.fromEntries(
       Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
@@ -111,6 +112,7 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
     // `null` in a file made before the options.
     hideGuides: m.hideGuides || undefined,
     hideNumbers: m.hideNumbers || undefined,
+    teacher: m.teacher || undefined,
     marks: Object.fromEntries(Object.entries(m.marks).map(([id, mark]) => [pack(id), mark])),
     comparisons: Object.fromEntries(
       Object.entries(m.comparisons).map(([pair, text]) => [

@@ -206,10 +206,10 @@ internal class VoiceFollow(
                 word = heard
             }
 
-            // A follow is not a test: whatever Tilawa thinks of the word is not shown.
-            is RecitationEvent.Check -> {}
+            // A follow is not a test: whatever Tilawa thinks of the word is not shown. It ends with the screen.
+            is RecitationEvent.Check, RecitationEvent.ScreenOnly -> {}
 
-            RecitationEvent.Ended -> {
+            RecitationEvent.StopRequested, RecitationEvent.Ended -> {
                 end()
             }
 

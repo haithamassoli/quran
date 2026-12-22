@@ -193,6 +193,8 @@ data class MemorizationBackup(
      */
     val hideGuides: Boolean? = null,
     val hideNumbers: Boolean? = null,
+    /** A recitation stops at a missed word; optional as the two above. */
+    val teacher: Boolean? = null,
 )
 
 @Serializable

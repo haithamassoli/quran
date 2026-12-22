@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.reader
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -48,12 +49,15 @@ internal actual fun rememberReciter(): Reciter {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
-    val permission = remember(context) { AudioPermission(context) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), permission::result)
+    val microphone = rememberPermission(Manifest.permission.RECORD_AUDIO)
+    val notifications = rememberPermission(NOTIFICATIONS)
     val reciter =
-        remember(scope, lifecycle, launcher) {
-            AndroidReciter(scope, lifecycle, context) {
-                permission.granted { launcher.launch(Manifest.permission.RECORD_AUDIO) }
+        remember(scope, lifecycle, microphone, notifications) {
+            AndroidReciter(scope, lifecycle, context) { background ->
+                val granted = microphone()
+                // The service runs without it too, but then nothing outside the app says so or ends the take.
+                if (granted && background && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifications()
+                granted
             }
         }
     LaunchedEffect(reciter) {
@@ -66,14 +70,24 @@ internal actual fun rememberReciter(): Reciter {
     return reciter
 }
 
+/** Asks for the permission [name] if the reader has not granted it, and tells whether they have. */
+@Composable
+private fun rememberPermission(name: String): suspend () -> Boolean {
+    val context = LocalContext.current.applicationContext
+    val permission = remember(context, name) { Permission(context, name) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), permission::result)
+    return remember(permission, launcher) { { permission.granted { launcher.launch(name) } } }
+}
+
 /** Cancelling a take detaches its waiter even if the system permission dialog is still on screen. */
-private class AudioPermission(
+private class Permission(
     private val context: Context,
+    private val name: String,
 ) {
     private var pending: CompletableDeferred<Boolean>? = null
 
     suspend fun granted(request: () -> Unit): Boolean {
-        val status = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+        val status = context.checkSelfPermission(name)
         if (status == PackageManager.PERMISSION_GRANTED) return true
         val result =
             pending ?: CompletableDeferred<Boolean>().also {
@@ -94,16 +108,18 @@ private class AndroidReciter(
     private val scope: CoroutineScope,
     private val lifecycle: Lifecycle,
     private val context: Context,
-    private val permission: suspend () -> Boolean,
+    private val permission: suspend (background: Boolean) -> Boolean,
 ) : Reciter {
     private val access = Mutex()
     private var engine: Tilawa? = null
     private var active: Job? = null
     private var finish: CompletableDeferred<Unit>? = null
+    private val alert = TeacherAlert(context)
 
     override fun start(
         passage: Passage?,
         pronunciation: Boolean,
+        background: Boolean,
         emit: (RecitationEvent) -> Unit,
     ) {
         cancel()
@@ -111,13 +127,13 @@ private class AndroidReciter(
         finish = stop
         active =
             scope.launch {
-                if (!permission()) {
+                if (!permission(background)) {
                     emit(RecitationEvent.Failure.DENIED)
                     return@launch
                 }
                 val outcome =
                     access.withLock {
-                        runTake(passage, pronunciation, stop, emit)
+                        runTake(passage, pronunciation, background, stop, emit)
                     }
                 currentCoroutineContext().ensureActive()
                 emit(outcome)
@@ -128,6 +144,8 @@ private class AndroidReciter(
         finish?.complete(Unit)
     }
 
+    override fun alert() = alert.play()
+
     override fun cancel() {
         active?.cancel()
         active = null
@@ -136,6 +154,7 @@ private class AndroidReciter(
 
     suspend fun release() {
         cancel()
+        alert.release()
         withContext(NonCancellable) {
             access.withLock {
                 engine?.dispose()
@@ -147,18 +166,23 @@ private class AndroidReciter(
     private suspend fun runTake(
         passage: Passage?,
         pronunciation: Boolean,
+        background: Boolean,
         stop: CompletableDeferred<Unit>,
         emit: (RecitationEvent) -> Unit,
     ): RecitationEvent =
         try {
             val tilawa = engine ?: load(emit)
             val session = withContext(NonCancellable) { tilawa.startSession(passage, pronunciation) }
+            var hold: RecitationService.Hold? = null
             try {
                 currentCoroutineContext().ensureActive()
+                if (background) hold = RecitationService.hold(context) { emit(RecitationEvent.StopRequested) }
                 lifecycle.withResumed { }
+                if (hold?.begin() == false) emit(RecitationEvent.ScreenOnly)
                 session.record(stop, passage == null, emit)
                 RecitationEvent.Ended
             } finally {
+                hold?.end()
                 session.dispose()
             }
         } catch (e: CancellationException) {
@@ -236,6 +260,9 @@ private class Downloads {
 private const val REFERENCE_SHARE = 0.24
 private const val VERIFIER_SHARE = 0.06
 private const val PERCENT = 100
+
+// The constant of the same name in the SDK came with Android 13, the first to ask for it.
+private const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
 private const val MIC_CHECK_MS = 1000L
 
 private suspend fun Tilawa.startSession(

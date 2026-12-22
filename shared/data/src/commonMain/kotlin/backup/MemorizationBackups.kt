@@ -46,6 +46,7 @@ internal fun MemorizationPreferences.toBackup() =
         reports = reports.take(MAX_REPORTS).mapNotNull { it.toBackup() },
         hideGuides = hideGuides,
         hideNumbers = hideNumbers,
+        teacher = teacher,
     )
 
 private fun DailyPlan.toBackup(): DailyPlanBackup? {
@@ -123,4 +124,5 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
         pronunciation = pronunciation ?: false,
         hideGuides = hideGuides ?: false,
         hideNumbers = hideNumbers ?: false,
+        teacher = teacher ?: false,
     )
