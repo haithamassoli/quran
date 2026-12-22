@@ -14,6 +14,27 @@ export function packRoot() {
   return existsSync(join(root, "quran-core.db")) ? root : join(root, "quran-data");
 }
 
+/**
+ * The headers of what the pack answers. A browser keeps a response for a day. Vercel's own cache may keep it until
+ * the next deployment, which starts with an empty one and brings its pack with it: an answer that only the function
+ * can give, a tafsir or a word's study, then rarely waits for the function again, rather than once a day.
+ */
+export const packHeaders = {
+  "Cache-Control": "public, max-age=86400, stale-while-revalidate=3600",
+  "Vercel-CDN-Cache-Control": "max-age=31536000",
+};
+
+let opened: Pack | undefined;
+/** The server's pack, opened once; undefined as long as there is none. */
+export function openPack() {
+  if (!opened) {
+    const root = packRoot();
+    if (existsSync(join(root, "quran-core.db")) && existsSync(join(root, "quran-study.db")))
+      opened = new Pack(root);
+  }
+  return opened;
+}
+
 function rows<T>(db: DatabaseSync, sql: string, ...args: SQLInputValue[]) {
   return db.prepare(sql).all(...args) as T[];
 }
