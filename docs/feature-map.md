@@ -131,8 +131,9 @@ progress ring and Arabic percentage show determinate progress.
   scrolls the single column and ends on the same pair; the docked player shrinks the pair above it. The rails
   float over the margins. Upright, «عمودية», memorization and tafsir show one page as before.
 - **Side rails (Android and iOS).** In a window at least 600 dp wide, or a short one such as a folding phone's cover
-  screen or a phone on its side, the top bar and the bottom toolbar become two floating rails that slide in from the
-  left and right edges, each side in small groups apart, the lower ones ending at about three quarters of the
+  screen or a phone on its side, the page starts below the status bar, so the time never lies on the juz and surah
+  names, and keeps that room while the bars are hidden; the top bar and the bottom toolbar become two floating rails
+  that slide in from the left and right edges, each side in small groups apart, the lower ones ending at about three quarters of the
   height (at the foot of a phone on its side). Right side: «البحث» over «الإعدادات» on their own in the top corner;
   below, «القراءة والعرض» (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette
   and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a vertical page slider with
@@ -442,6 +443,8 @@ progress ring and Arabic percentage show determinate progress.
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim, takes taps and scrolls as soon as it stands, and closes once a row is chosen.
+  The status bar shows while it is open, over memorization too (not on iPhone Duo's cover screen, where the bar would
+  lie over the tabs), and its tabs always start below the bar and the camera.
   On a wide or short window (an open folding phone, its cover screen, a phone on its side, a tablet) the five tabs
   are a rail at the right edge, icon over label, the selected one filled; under a horizontal fold the rail sits
   below it. On two panes the drawer fills the right half up to the fold, over a light scrim: the page stays readable

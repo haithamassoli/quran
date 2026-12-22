@@ -12,6 +12,8 @@ import com.haithamassoli.aywabayan.ui.reader.RecitationHost
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import org.koin.dsl.module
+import platform.UIKit.UIDevice
+import platform.UIKit.UIUserInterfaceIdiomPad
 import platform.UIKit.UIViewController
 
 /**
@@ -25,7 +27,8 @@ import platform.UIKit.UIViewController
 @Suppress("ktlint:standard:function-naming")
 fun MainViewController(onSystemBarsVisibilityChange: (Boolean) -> Unit): UIViewController {
     trackFlingsOnScreen()
-    val systemBars = SystemBarsHost(onSystemBarsVisibilityChange)
+    val pad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad
+    val systemBars = SystemBarsHost(sameInEveryWindow = pad, onSystemBarsVisibilityChange)
     return ComposeUIViewController { systemBars.Provide { App() } }
 }
 
