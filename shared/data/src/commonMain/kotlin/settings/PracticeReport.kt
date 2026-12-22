@@ -1,5 +1,8 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import com.haithamassoli.aywabayan.core.practice.PageStanding
+import com.haithamassoli.aywabayan.core.practice.Slip
+import com.haithamassoli.aywabayan.core.practice.coversPage
 import kotlinx.serialization.Serializable
 
 /** The review queue is independent of the reader's permanent coloured annotations. */
@@ -36,7 +39,23 @@ data class ReportWarning(
     val ayah: String,
     val word: Int,
     val kind: String,
-)
+    /** The two sounds of a note on pronunciation, as [Slip] has them; [expected] is `null` when none is known. */
+    val expected: String? = null,
+    val heard: String? = null,
+) {
+    val slip: Slip? get() = expected?.let { Slip(it, heard) }
+}
+
+/** The latest recitation of a page from memory, whole ([coversPage]). [mistakes] and [hints] count words. */
+@Serializable
+data class PageResult(
+    val at: Long,
+    val words: Int,
+    val mistakes: Int,
+    val hints: Int,
+) {
+    val standing: PageStanding get() = PageStanding.of(words, mistakes, hints)
+}
 
 /** Ayahs [fromAyah] to [toAyah] of [surah]. */
 @Serializable

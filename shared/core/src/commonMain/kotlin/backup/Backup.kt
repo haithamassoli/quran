@@ -1,5 +1,8 @@
 package com.haithamassoli.aywabayan.core.backup
 
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.PageStanding
+import com.haithamassoli.aywabayan.core.practice.Slip
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -195,6 +198,23 @@ data class MemorizationBackup(
     val hideNumbers: Boolean? = null,
     /** A recitation stops at a missed word; optional as the two above. */
     val teacher: Boolean? = null,
+    /**
+     * What a recitation checks besides the words, by [CheckGroup.id]; `null` from an app that only has
+     * [pronunciation], which stays written for it.
+     */
+    val checks: List<String>? = null,
+    /** The latest result of each page recited from memory; optional as the options above. */
+    val pages: List<PageResultBackup>? = null,
+)
+
+/** How a page went when it was last recited whole: see [PageStanding]. */
+@Serializable
+data class PageResultBackup(
+    val page: Int,
+    val at: Long,
+    val words: Int,
+    val mistakes: Int,
+    val hints: Int,
 )
 
 @Serializable
@@ -269,6 +289,9 @@ data class ReportRangeBackup(
 data class ReportWarningBackup(
     val word: WordId,
     val kind: String,
+    /** The two sounds of a note on pronunciation, as [Slip] has them; absent in files made before it. */
+    val expected: String? = null,
+    val heard: String? = null,
 )
 
 @Serializable

@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.backup.DailyPlanBackup
 import com.haithamassoli.aywabayan.core.backup.MAX_REPORTS
 import com.haithamassoli.aywabayan.core.backup.MarkColorBackup
 import com.haithamassoli.aywabayan.core.backup.MemorizationBackup
+import com.haithamassoli.aywabayan.core.backup.PageResultBackup
 import com.haithamassoli.aywabayan.core.backup.ReportBackup
 import com.haithamassoli.aywabayan.core.backup.ReportRangeBackup
 import com.haithamassoli.aywabayan.core.backup.ReportWarningBackup
@@ -16,6 +17,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportRange
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
@@ -47,6 +49,13 @@ internal fun MemorizationPreferences.toBackup() =
         hideGuides = hideGuides,
         hideNumbers = hideNumbers,
         teacher = teacher,
+        checks = checkGroups.map { it.id },
+        pages =
+            pages
+                .filter { (page, result) -> Mushaf.isValidPage(page) && result.at > 0 && result.words > 0 }
+                .map { (page, result) ->
+                    PageResultBackup(page, result.at, result.words, result.mistakes, result.hints)
+                }.sortedBy { it.page },
     )
 
 private fun DailyPlan.toBackup(): DailyPlanBackup? {
@@ -77,7 +86,14 @@ private fun PracticeReport.toBackup(): ReportBackup? {
         warnings =
             warnings
                 .filter { BackupIds.isAyah(it.ayah) && it.word >= 1 && it.kind.isNotEmpty() }
-                .map { ReportWarningBackup("${it.ayah}:${it.word}", it.kind.take(BackupLimits.MAX_NAME)) },
+                .map {
+                    ReportWarningBackup(
+                        word = "${it.ayah}:${it.word}",
+                        kind = it.kind.take(BackupLimits.MAX_NAME),
+                        expected = it.expected,
+                        heard = it.heard,
+                    )
+                },
         ambiguous = ambiguous.filter(BackupIds::isAyah),
     )
 }
@@ -114,6 +130,8 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
                                 it.word.substringBeforeLast(':'),
                                 it.word.substringAfterLast(':').toInt(),
                                 it.kind,
+                                it.expected,
+                                it.heard,
                             )
                         },
                     ambiguous = report.ambiguous,
@@ -125,4 +143,6 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
         hideGuides = hideGuides ?: false,
         hideNumbers = hideNumbers ?: false,
         teacher = teacher ?: false,
+        checks = checks?.toSet(),
+        pages = pages.orEmpty().associate { it.page to PageResult(it.at, it.words, it.mistakes, it.hints) },
     )

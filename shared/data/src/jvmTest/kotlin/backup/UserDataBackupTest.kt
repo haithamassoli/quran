@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.core.backup.BackupReading
 import com.haithamassoli.aywabayan.core.backup.DownloadsBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.backup.decodeBackup
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
 import com.haithamassoli.aywabayan.data.annotations.RoomTafsirAnnotationRepository
@@ -25,6 +26,7 @@ import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import kotlinx.coroutines.flow.Flow
@@ -261,13 +263,14 @@ class UserDataBackupTest {
             settings.setTafsirSelection(listOf("saadi", "@irab"))
             settings.setTextMushafScale(1.25f)
             settings.updateMemorization {
-                it.copy(
-                    tenths = 9,
-                    marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)),
-                    pronunciation = true,
-                    hideNumbers = true,
-                    teacher = true,
-                )
+                it
+                    .copy(
+                        tenths = 9,
+                        marks = mapOf("2:255:3" to WordMark(42, MarkColor.GREEN)),
+                        pages = mapOf(42 to PageResult(1_000, 128, 1, 0)),
+                        hideNumbers = true,
+                        teacher = true,
+                    ).checking(setOf(CheckGroup.MADD))
             }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }

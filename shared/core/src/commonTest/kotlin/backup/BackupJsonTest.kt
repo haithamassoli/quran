@@ -29,11 +29,14 @@ class BackupJsonTest {
     @Test
     fun aFileMadeBeforeAnOptionLeavesItUnknown() {
         val root = Json.parseToJsonElement(encodeBackup(sampleBackup())).jsonObject
-        val before = JsonObject(root.getValue("memorization").jsonObject - "hideGuides" - "hideNumbers" - "teacher")
+        val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages")
+        val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before)).toString())
 
-        val memorization = sampleMemorization().copy(hideGuides = null, hideNumbers = null, teacher = null)
+        val memorization =
+            sampleMemorization()
+                .copy(hideGuides = null, hideNumbers = null, teacher = null, checks = null, pages = null)
         assertEquals(sampleBackup().copy(memorization = memorization), assertIs<BackupReading.Valid>(read).backup)
     }
 
@@ -91,6 +94,16 @@ class BackupJsonTest {
         val backup = sampleBackup().copy(saved = listOf(saved("2:255", null).copy(source = "a-later-book")))
 
         assertIs<BackupReading.Valid>(decodeBackup(encodeBackup(backup)))
+    }
+
+    @Test
+    fun aNoteCarriesOnlyTheSoundsTheAppsShow() {
+        val memorization = sampleMemorization()
+        val warning = ReportWarningBackup("2:2:1", "consonant_qaf_kaf", "<b>", "ك")
+        val report = memorization.reports.single().copy(warnings = listOf(warning))
+        val backup = sampleBackup().copy(memorization = memorization.copy(reports = listOf(report)))
+
+        assertEquals(BackupProblem.DAMAGED, problemOf(encodeBackup(backup)))
     }
 
     @Test
@@ -235,11 +248,13 @@ private fun sampleMemorization() =
                     seconds = 60,
                     ayahs = 5,
                     hints = 1,
-                    warnings = listOf(ReportWarningBackup("2:2:1", "wrong_word")),
+                    warnings = listOf(ReportWarningBackup("2:2:1", "consonant_qaf_kaf", "ق", "ك")),
                     ambiguous = listOf("2:3"),
                 ),
             ),
         hideGuides = true,
         hideNumbers = false,
         teacher = true,
+        checks = listOf("letters", "madd"),
+        pages = listOf(PageResultBackup(42, TIME, 128, 1, 0)),
     )
