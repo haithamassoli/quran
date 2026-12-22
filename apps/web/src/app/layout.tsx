@@ -8,6 +8,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { env } from "@/env";
 import { fontVariables } from "@/lib/fonts";
 import { openGraph } from "@/lib/metadata";
+import { ReaderBoot } from "@/reader/boot";
+import { surahStarts } from "@/reader/starts";
 import "./globals.css";
 
 /**
@@ -58,6 +60,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       // next-themes sets data-theme on <html> before hydration.
       suppressHydrationWarning
     >
+      <head>
+        <ReaderBoot starts={surahStarts()} />
+      </head>
       <body className="flex flex-col">
         <NextIntlClientProvider>
           <ThemeProvider>

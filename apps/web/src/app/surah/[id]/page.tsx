@@ -9,7 +9,6 @@ import { formatNumber } from "@/lib/format";
 import { openGraph } from "@/lib/metadata";
 import { adjacentSurahs, findSurahByParam, listSurahs, type Surah } from "@/lib/quran";
 import { absoluteUrl, surahPath } from "@/lib/site";
-import { ReaderBoot } from "@/reader/boot";
 import { Reader } from "@/reader/reader";
 
 type Props = PageProps<"/surah/[id]">;
@@ -79,7 +78,6 @@ export default async function SurahPage({ params }: Props) {
           ],
         }}
       />
-      <ReaderBoot />
       <Reader key={surah.number} surah={surah.number}>
         <article className="mx-auto max-w-3xl px-6 sm:px-8">
           <p className="pt-6">
