@@ -190,8 +190,9 @@ progress ring and Arabic percentage show determinate progress.
   model only if the host's microphone is passed through.
 - **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
   the surah «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah;
-  the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «عشوائي», «مؤقّت النوم»,
-  «التنزيلات» and «الخلفية»; the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
+  the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «عشوائي»,
+  «مؤقّت النوم», «التنزيلات» and «الخلفية», in two rows of two where a word would not fit in one (a 320 dp phone, or
+  large text on a 360 dp one); the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
   long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
   voice is heard the heard part of the slider waves; paused, or with reduced motion set in the system, it lies
   flat. Drag the slider or step between ayahs. Scroll the surah dial without changing the audio, then tap a name

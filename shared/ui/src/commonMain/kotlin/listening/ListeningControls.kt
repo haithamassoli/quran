@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -283,44 +285,64 @@ private fun SceneActions(
         state.downloads.values
             .firstOrNull { it.active }
             ?.source() as? VoiceSource.Downloading
-    Row(
-        Modifier
-            .widthIn(max = GroupWidth)
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        val shuffled = state.shuffle != ListeningShuffle.OFF
-        SceneTile(
-            Res.drawable.ic_shuffle,
-            stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
-            active = shuffled,
-            directional = true,
-        ) { open(ListeningSheet.SHUFFLE) }
-        val timer = timerLabels(state, controller)
-        SceneTile(
-            Res.drawable.ic_moon,
-            timer.shown,
-            active = state.timer != SleepTimer.OFF,
-            description = timer.spoken,
-        ) { open(ListeningSheet.TIMER) }
-        SceneTile(
-            Res.drawable.ic_download_recitation,
-            if (downloading == null) {
-                stringResource(Res.string.listening_downloads_short)
-            } else {
-                stringResource(Res.string.listening_download_percent, downloading.percent.toArabicIndicDigits())
-            },
-            active = downloading != null,
-        ) { open(ListeningSheet.DOWNLOADS) }
-        SceneTile(
-            Res.drawable.ic_palette,
-            stringResource(Res.string.listening_background_short),
-            active = false,
-        ) { open(ListeningSheet.BACKGROUND) }
+    val shuffled = state.shuffle != ListeningShuffle.OFF
+    val timer = timerLabels(state, controller)
+    val tiles =
+        listOf(
+            SceneSetting(
+                Res.drawable.ic_shuffle,
+                stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
+                active = shuffled,
+                sheet = ListeningSheet.SHUFFLE,
+                directional = true,
+            ),
+            SceneSetting(
+                Res.drawable.ic_moon,
+                timer.shown,
+                active = state.timer != SleepTimer.OFF,
+                sheet = ListeningSheet.TIMER,
+                description = timer.spoken,
+            ),
+            SceneSetting(
+                Res.drawable.ic_download_recitation,
+                if (downloading == null) {
+                    stringResource(Res.string.listening_downloads_short)
+                } else {
+                    stringResource(Res.string.listening_download_percent, downloading.percent.toArabicIndicDigits())
+                },
+                active = downloading != null,
+                sheet = ListeningSheet.DOWNLOADS,
+            ),
+            SceneSetting(
+                Res.drawable.ic_palette,
+                stringResource(Res.string.listening_background_short),
+                active = false,
+                sheet = ListeningSheet.BACKGROUND,
+            ),
+        )
+    BoxWithConstraints(Modifier.widthIn(max = GroupWidth).fillMaxWidth().padding(horizontal = 24.dp)) {
+        // With large text a word would break inside a fourth of the row: two rows then, each about half as high.
+        val inRow = (maxWidth - TileGap * (tiles.size - 1)) / tiles.size - TilePadding * 2
+        val paired = inRow < LongWord * LocalDensity.current.fontScale
+        Column(verticalArrangement = Arrangement.spacedBy(TileGap)) {
+            tiles.chunked(if (paired) 2 else tiles.size).forEach { row ->
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(TileGap)) {
+                    row.forEach { SceneTile(it, wide = paired) { open(it.sheet) } }
+                }
+            }
+        }
     }
 }
+
+/** One of the tiles: [label] under its icon, and [description] what a screen reader says instead. */
+private class SceneSetting(
+    val icon: DrawableResource,
+    val label: String,
+    val active: Boolean,
+    val sheet: ListeningSheet,
+    val description: String = label,
+    val directional: Boolean = false,
+)
 
 /** What the timer tile shows, short enough for the tile, and what a screen reader says in full words. */
 private class TimerLabels(
@@ -382,45 +404,63 @@ internal fun rememberRemainingMinutes(
     return minutes.takeIf { timer.minutes > 0 }
 }
 
+/** The icon is over the label, or before it in a [wide] tile. */
 @Composable
 private fun RowScope.SceneTile(
-    icon: DrawableResource,
-    label: String,
-    active: Boolean,
-    description: String = label,
-    directional: Boolean = false,
+    setting: SceneSetting,
+    wide: Boolean,
     onClick: () -> Unit,
 ) {
     Button(
         onClick = onClick,
         shapes = ButtonShapes(RoundedCornerShape(20.dp), RoundedCornerShape(12.dp)),
         modifier =
-            Modifier.weight(1f).fillMaxHeight().heightIn(min = TileHeight).semantics {
-                contentDescription = description
-            },
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .heightIn(min = if (wide) WideTileHeight else TileHeight)
+                .semantics { contentDescription = setting.description },
         colors =
-            if (active) {
+            if (setting.active) {
                 ButtonDefaults.buttonColors(Gold, DeepInk)
             } else {
                 ButtonDefaults.buttonColors(Pearl.copy(alpha = PANE), Pearl)
             },
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = TilePadding, vertical = if (wide) 4.dp else 8.dp),
     ) {
-        // The button says it in full words; the label would be read after them otherwise.
-        Column(
-            Modifier.clearAndSetSemantics {},
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            val turned = if (directional) Modifier.mirroredInRtl() else Modifier
-            Icon(painterResource(icon), null, Modifier.size(22.dp).then(turned))
+        val icon = @Composable {
+            val turned = if (setting.directional) Modifier.mirroredInRtl() else Modifier
+            Icon(painterResource(setting.icon), null, Modifier.size(22.dp).then(turned))
+        }
+        val label = @Composable {
             Text(
-                label,
+                setting.label,
                 style = MaterialTheme.typography.labelLargeEmphasized,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        // The button says it in full words; the label would be read after them otherwise.
+        val silent = Modifier.clearAndSetSemantics {}
+        if (wide) {
+            Row(
+                silent,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                icon()
+                label()
+            }
+        } else {
+            Column(
+                silent,
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                icon()
+                label()
+            }
         }
     }
 }
@@ -445,6 +485,12 @@ private const val PLAY_SHARE = 1.7f
 private const val DOWN = 90f
 private val CardHeight = 60.dp
 private val TileHeight = 64.dp
+private val WideTileHeight = 48.dp
+private val TileGap = 8.dp
+private val TilePadding = 4.dp
+
+/** The longest word of a tile, «عشوائية», at the usual text size. */
+private val LongWord = 56.dp
 
 /** The controls keep to a phone's width on a tablet. */
 internal val GroupWidth = 420.dp
