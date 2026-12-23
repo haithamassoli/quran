@@ -16,9 +16,11 @@ internal fun String.withAsciiDigits(): String {
     }
 }
 
-/** Parses a plain, unsigned decimal number of at most [maxDigits] ASCII digits. */
-internal fun String.toSmallIntOrNull(maxDigits: Int = 4): Int? {
-    if (isEmpty() || length > maxDigits || any { it !in '0'..'9' }) return null
+private const val MAX_DIGITS = 4
+
+/** Parses a plain, unsigned decimal number of at most [MAX_DIGITS] ASCII digits. */
+internal fun String.toSmallIntOrNull(): Int? {
+    if (isEmpty() || length > MAX_DIGITS || any { it !in '0'..'9' }) return null
     return toInt()
 }
 

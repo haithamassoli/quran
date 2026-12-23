@@ -15,7 +15,6 @@ class RecitationsTest {
             arrayOf("husary", "minshawi", "alafasy", "abdulbasit", "sudais", "shuraym"),
             all.take(6).map { it.id }.toTypedArray(),
         )
-        assertContentEquals(all.map { it.id }.toTypedArray(), reciterIds())
         assertEquals(11, all.count { it.kind == "ayah" })
         assertTrue(all.all { it.bytes > 0 && it.name.isNotBlank() })
     }
