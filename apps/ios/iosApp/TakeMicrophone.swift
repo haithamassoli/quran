@@ -18,7 +18,9 @@ final class TakeMicrophone: @unchecked Sendable {
     private var observers: [any NSObjectProtocol] = []
     private var closed = false
     private var interrupted = false
-    private let lost: @Sendable () -> Void
+    /// Counts the restarts asked for, so that a second try gives way to a later restart.
+    private var restarts = 0
+    private var lost: (@Sendable () -> Void)?
 
     /// - Parameters:
     ///   - voice: where to keep the voice; `nil` keeps none of it.
@@ -36,7 +38,7 @@ final class TakeMicrophone: @unchecked Sendable {
             observe(AVAudioSession.interruptionNotification, of: audio) { [weak self] note in
                 let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
                 let began = type == AVAudioSession.InterruptionType.began.rawValue
-                self?.queue.async { self?.interrupted = began }
+                self?.queue.async { [weak self] in self?.interrupted = began }
                 let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 return type == AVAudioSession.InterruptionType.ended.rawValue
                     && AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
@@ -58,7 +60,7 @@ final class TakeMicrophone: @unchecked Sendable {
     private func observe(
         _ name: Notification.Name,
         of object: AnyObject,
-        restartsOn condition: @escaping (Notification) -> Bool
+        restartsOn condition: @escaping @Sendable (Notification) -> Bool
     ) {
         observers.append(
             NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] in
@@ -85,16 +87,29 @@ final class TakeMicrophone: @unchecked Sendable {
     /// An interruption or a new route stops the engine and can change the input's format. A new input may need a
     /// moment; if it still does not start then, nobody listens any more, and the take has to say so. During a call the
     /// microphone cannot start: that take goes on, or ends, when the call does.
-    private func restart(after delay: TimeInterval = 0) {
-        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self, !closed else { return }
-            engine.stop()
-            engine.inputNode.removeTap(onBus: 0)
-            do {
-                try run()
-            } catch {
-                guard !interrupted else { return }
-                if delay == 0 { restart(after: 0.5) } else { lost() }
+    private func restart() {
+        queue.async { [weak self] in
+            guard let self else { return }
+            restarts += 1
+            attempt(restarts, again: true)
+        }
+    }
+
+    /// On `queue`.
+    private func attempt(_ number: Int, again: Bool) {
+        // A later restart may be running well: this one must not stop it.
+        guard !closed, number == restarts else { return }
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        do {
+            try run()
+        } catch {
+            guard !interrupted else { return }
+            if again {
+                queue.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.attempt(number, again: false) }
+            } else {
+                lost?()
+                lost = nil
             }
         }
     }
@@ -161,6 +176,11 @@ final class VoiceFile: @unchecked Sendable {
     private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("recitation", isDirectory: true)
 
+    /// Some of the voice on its way to `queue`. `Speech` makes a buffer for each piece, and nobody changes it after.
+    private struct Piece: @unchecked Sendable {
+        let samples: AVAudioPCMBuffer
+    }
+
     private let url = folder.appendingPathComponent("take-\(UUID().uuidString).m4a")
     private let queue = DispatchQueue(label: "aywabayan.voice")
     // On `queue`.
@@ -173,12 +193,13 @@ final class VoiceFile: @unchecked Sendable {
     }
 
     func add(_ samples: AVAudioPCMBuffer) {
+        let piece = Piece(samples: samples)
         queue.async { [self] in
             guard !failed else { return }
             do {
                 let file = try file ?? open()
                 self.file = file
-                try file.write(from: samples)
+                try file.write(from: piece.samples)
             } catch {
                 // One lost piece spoils it: a recording with a hole would accuse the reader of a word they did say.
                 failed = true
