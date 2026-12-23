@@ -363,8 +363,8 @@ progress ring and Arabic percentage show determinate progress.
   - **Controls over the page**, brought by «⋯» or a tap off the text (the names above the page, its number, a surah's
     title, the room around the page), and sent away by «⋯», ＋, − (held too), a hint, a stroke, an ayah's number or a take; a tap
     between two words does nothing. They show on entering the mode. At the top, on the bars colour, from the right: ✕
-    «إنهاء وضع الحفظ» leaves the mode; «وضع الحفظ» (a screen reader adds the surah and the page); the eye «أظهر الصفحة
-    كاملة», a toggle that is on (tinted, squarer, an open eye) while every word of the page shows: a tap shows the
+    «إنهاء وضع الحفظ» leaves the mode; «وضع الحفظ» in the middle of the bar (a screen reader adds the
+    surah and the page); the eye «أظهر الصفحة كاملة», a toggle that is on (tinted, squarer, an open eye) while every word of the page shows: a tap shows the
     whole page, or covers it all when it is already whole, and the controls stay; then «الفهرس» opens the index
     drawer. Over the slim bar: «الأدوات», and «الصفحة ٣٠٠» between the arrows «الصفحة السابقة» and «الصفحة التالية»,
     which keep the controls.
