@@ -91,11 +91,12 @@
     <string name="listening_timer_end_detail">تتوقّف عند نهاية السورة</string>
     <string name="listening_downloads_short">التنزيلات</string>
     <string name="listening_background_short">الخلفية</string>
-    <!-- The lists of Android Auto and CarPlay: short, as a car's screen cuts long titles. -->
+    <!-- The lists of Android Auto and CarPlay: short, as a car's screen cuts long titles. Apple allows no
+         words on CarPlay that send the driver to the phone. -->
     <string name="car_reciters">القرّاء</string>
     <string name="car_downloads">المنزّلة</string>
     <string name="car_resume">متابعة الاستماع</string>
     <string name="car_resume_detail">%1$s · الآية %2$s · %3$s</string>
-    <string name="car_none_downloaded">نزّل تلاوة قارئ من التطبيق لتستمع إليها هنا دون اتصال.</string>
+    <string name="car_none_downloaded">لا توجد تلاوات منزّلة.</string>
     <string name="car_not_found">لم نجد سورة أو قارئًا بهذا الاسم.</string>
 </resources>
