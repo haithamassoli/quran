@@ -308,7 +308,7 @@ private fun PanelTools(
 ) {
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
-    val today = remember { localDay() }
+    val today = rememberLocalDay()
     // A take owns the microphone and the page until its card cancels or finishes it, as under the page of a phone,
     // where the bar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
     val free = !practice.recitation.active
