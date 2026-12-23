@@ -75,11 +75,7 @@ enum ReadingStore {
         static let scale: CGFloat = 3
     }
 
-    private static var folder: URL? {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String else { return nil }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("reading", isDirectory: true)
-    }
+    private static var folder: URL? { AppGroup.folder?.appendingPathComponent("reading", isDirectory: true) }
 
     private static func file(_ kind: Kind) -> URL? { folder?.appendingPathComponent("\(kind.rawValue).json") }
 

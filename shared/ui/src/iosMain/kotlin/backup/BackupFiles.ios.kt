@@ -3,27 +3,23 @@ package com.haithamassoli.aywabayan.ui.backup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.uikit.LocalUIViewController
-import kotlinx.cinterop.BetaInteropApi
+import com.haithamassoli.aywabayan.ui.designsystem.presentShareSheet
+import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CompletableDeferred
-import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileSize
 import platform.Foundation.NSNumber
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
-import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.Foundation.writeToURL
-import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIViewController
-import platform.UIKit.popoverPresentationController
 import platform.UniformTypeIdentifiers.UTTypeJSON
 import platform.UniformTypeIdentifiers.UTTypePlainText
 import platform.darwin.NSObject
@@ -35,7 +31,7 @@ internal actual fun rememberBackupFiles(): BackupFiles {
     return remember(viewController) { IosBackupFiles(viewController) }
 }
 
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
+@OptIn(ExperimentalForeignApi::class)
 private class IosBackupFiles(
     private val viewController: UIViewController,
 ) : BackupFiles {
@@ -54,15 +50,7 @@ private class IosBackupFiles(
         manager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
         val url = NSURL.fileURLWithPath("$folder/$fileName")
         check(content.toNSData().writeToURL(url, atomically = true)) { "Could not write the backup" }
-        val activity = UIActivityViewController(activityItems = listOf(url), applicationActivities = null)
-        // On iPad the share sheet is a popover and needs an anchor, as in rememberTextSharer.
-        activity.popoverPresentationController?.let { popover ->
-            val view = viewController.view
-            popover.sourceView = view
-            popover.sourceRect = view.bounds.useContents { CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) }
-            popover.permittedArrowDirections = 0u
-        }
-        viewController.presentViewController(activity, animated = true, completion = null)
+        viewController.presentShareSheet(url)
     }
 
     override suspend fun pick(): ByteArray? {
@@ -121,14 +109,6 @@ private class PickerDelegate(
         answer.complete(null)
     }
 }
-
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun ByteArray.toNSData(): NSData =
-    if (isEmpty()) {
-        NSData()
-    } else {
-        usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = size.toULong()) }
-    }
 
 @OptIn(ExperimentalForeignApi::class)
 private fun NSData.toByteArray(): ByteArray {

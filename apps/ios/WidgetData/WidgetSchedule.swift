@@ -1,5 +1,14 @@
 import Foundation
 
+/// The container and the settings the app shares with its widget extension; both Info.plist files name the group.
+enum AppGroup {
+    static var identifier: String? { Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String }
+
+    static var folder: URL? {
+        identifier.flatMap { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) }
+    }
+}
+
 /// Both targets read these small snapshots. The extension never loads the Kotlin framework or the Quran pack.
 struct WidgetDay: Codable, Equatable, Sendable {
     struct Prayer: Codable, Equatable, Sendable {
@@ -19,11 +28,7 @@ struct WidgetDay: Codable, Equatable, Sendable {
     let display: Display?
 
     // The app precomputes the boundaries in the chosen city's time zone. Never infer tomorrow by adding 24 hours.
-    static var file: URL? {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String else { return nil }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("prayer-days.json")
-    }
+    static var file: URL? { AppGroup.folder?.appendingPathComponent("prayer-days.json") }
 
     static func load() -> [Self] {
         guard let file, let data = try? Data(contentsOf: file) else { return [] }
@@ -46,8 +51,7 @@ enum TasbihStore {
     }
 
     private static var defaults: UserDefaults {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String,
-              let suite = UserDefaults(suiteName: group) else { return .standard }
+        guard let group = AppGroup.identifier, let suite = UserDefaults(suiteName: group) else { return .standard }
         return suite
     }
 
