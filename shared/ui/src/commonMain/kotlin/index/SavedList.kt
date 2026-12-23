@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
+import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
@@ -52,9 +53,11 @@ import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.resources.saved_page
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.saved.NoteDialog
+import com.haithamassoli.aywabayan.ui.saved.SavedMarks
 import com.haithamassoli.aywabayan.ui.saved.rememberSavedEdits
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.painterResource
@@ -119,7 +122,7 @@ internal fun SavedList(
             }
         }
         loaded?.firstOrNull { it.rowKey == editing }?.let {
-            NoteDialog(it.key, it, edits, it.source, it.source?.let(titles::of)) { editing = null }
+            NoteDialog(SavedMarks(it.key, it.source, listOf(it), edits), it.source?.let(titles::of)) { editing = null }
         }
     }
 }
@@ -214,11 +217,12 @@ private fun SavedFilterDialog(
 private fun groupLabel(
     value: Int,
     pages: Boolean,
-): String {
-    if (pages) return stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
-    val date = kotlinx.datetime.LocalDate.fromEpochDays(value)
-    return listOf(date.day, date.month.ordinal + 1, date.year).joinToString("\u200F/") { it.toArabicIndicDigits() }
-}
+): String =
+    if (pages) {
+        stringResource(Res.string.reader_page_number, value.toArabicIndicDigits())
+    } else {
+        formatDate(LocalDate.fromEpochDays(value))
+    }
 
 @Composable
 private fun SavedRow(
@@ -229,12 +233,7 @@ private fun SavedRow(
     edit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val day =
-        entry.updatedAt
-            .toLocalDateTime(zone)
-            .date
-            .toEpochDays()
-            .toInt()
+    val day = formatDate(entry.updatedAt.toLocalDateTime(zone).date)
     SegmentedListItem(
         onClick = open,
         modifier = modifier.padding(horizontal = 16.dp),
@@ -268,7 +267,7 @@ private fun SavedRow(
                     )
                 }
                 Text(
-                    text = groupLabel(entry.page, true) + " · " + groupLabel(day, false),
+                    text = groupLabel(entry.page, true) + " · " + day,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodySmall,
                 )

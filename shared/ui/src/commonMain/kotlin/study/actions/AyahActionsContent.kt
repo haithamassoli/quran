@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.actions
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.action_back
 import com.haithamassoli.aywabayan.ui.resources.bookmark_new
 import com.haithamassoli.aywabayan.ui.resources.bookmark_other
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -91,7 +93,6 @@ internal fun AyahActionsContent(
     onBack: (() -> Unit)? = null,
 ) {
     var allBookmarks by rememberSaveable(state.ayah) { mutableStateOf(false) }
-    var creating by rememberSaveable(state.ayah) { mutableStateOf(false) }
     AyahActionsTop(
         state = state,
         inList = allBookmarks,
@@ -104,23 +105,7 @@ internal fun AyahActionsContent(
     // Around each scroll's content: clear of the header above and of the navigation bar below.
     val inside = sheetBodyPadding()
     if (allBookmarks && bookmarks != null) {
-        Column(
-            modifier = Modifier.fadesInOn(allBookmarks).verticalScroll(rememberScrollState()).padding(inside),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
-            if (creating) {
-                BookmarkDialog(
-                    slot = null,
-                    newColor = bookmarks.unusedColor(),
-                    onSave = { name, color ->
-                        creating = false
-                        onCreateBookmark(name, color)
-                    },
-                    onDismiss = { creating = false },
-                )
-            }
-        }
+        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, Modifier.fadesInOn(allBookmarks))
     } else {
         // On a phone on its side, what places the ayah somewhere (bookmarks, listening) on the right, and what
         // keeps or explains it (favorite, note, tafsir) on the left: every action above the fold.
@@ -168,7 +153,6 @@ internal fun TafsirActionsContent(
     onCopy: () -> Unit,
 ) {
     var allBookmarks by rememberSaveable(state.ayah, source) { mutableStateOf(allBookmarksFirst) }
-    var creating by rememberSaveable(state.ayah, source) { mutableStateOf(false) }
     AyahActionsHeader(
         title = stringResource(Res.string.tafsir_mark_heading, title, state.ayah.arabicReference()),
         onBack = if (allBookmarks && !allBookmarksFirst) ({ allBookmarks = false }) else null,
@@ -176,23 +160,7 @@ internal fun TafsirActionsContent(
     val bookmarks = state.bookmarks
     val inside = sheetBodyPadding()
     if (allBookmarks && bookmarks != null) {
-        Column(
-            modifier = Modifier.fadesInOn(allBookmarks).verticalScroll(rememberScrollState()).padding(inside),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
-            if (creating) {
-                BookmarkDialog(
-                    slot = null,
-                    newColor = bookmarks.unusedColor(),
-                    onSave = { name, color ->
-                        creating = false
-                        onCreateBookmark(name, color)
-                    },
-                    onDismiss = { creating = false },
-                )
-            }
-        }
+        AllBookmarksPage(bookmarks, onToggleBookmark, onCreateBookmark, inside, Modifier.fadesInOn(allBookmarks))
     } else if (!allBookmarks) {
         // As the ayah's own actions: the bookmarks on the right, the favorite, the note and the copy on the left.
         SheetColumns(
@@ -216,6 +184,35 @@ internal fun TafsirActionsContent(
                 }
             },
         )
+    }
+}
+
+/** The list of every bookmark in the actions' place, scrolling [inside] the sheet, and the dialog of a new one. */
+@Composable
+private fun AllBookmarksPage(
+    bookmarks: List<BookmarkSlot>,
+    onToggleBookmark: (id: Long) -> Unit,
+    onCreateBookmark: (name: String, color: BookmarkColor) -> Unit,
+    inside: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    var creating by rememberSaveable { mutableStateOf(false) }
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()).padding(inside),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        GroupedCard { AllBookmarkRows(bookmarks, onToggleBookmark, onNew = { creating = true }) }
+        if (creating) {
+            BookmarkDialog(
+                slot = null,
+                newColor = bookmarks.unusedColor(),
+                onSave = { name, color ->
+                    creating = false
+                    onCreateBookmark(name, color)
+                },
+                onDismiss = { creating = false },
+            )
+        }
     }
 }
 
@@ -271,7 +268,7 @@ private fun AyahActionsTop(
         title = state.ayah.arabicReference(),
         onBack = if (inList) closeList else onBack,
         // Out of the word study panel the arrow leaves the actions, not a list in them: it says where it leads.
-        backLabel = if (inList) null else stringResource(Res.string.study_back_to_word),
+        backLabel = stringResource(if (inList) Res.string.action_back else Res.string.study_back_to_word),
     ) {
         // Copies once the text is read, which is at once: the row of the pack is read with the sheet.
         if (state.ayahText != null) {
@@ -285,19 +282,12 @@ private fun AyahActionsTop(
 private fun AyahActionsHeader(
     title: String,
     onBack: (() -> Unit)?,
-    backLabel: String? = null,
+    backLabel: String = stringResource(Res.string.action_back),
     actions: @Composable RowScope.() -> Unit,
 ) {
-    val tint = AyWaBayanThemeTokens.colors.tint
     SheetHeader(
         title = {
-            if (onBack != null) {
-                if (backLabel != null) {
-                    BackButton(onClick = onBack, tint = tint, label = backLabel)
-                } else {
-                    BackButton(onClick = onBack, tint = tint)
-                }
-            }
+            if (onBack != null) BackButton(onClick = onBack, tint = AyWaBayanThemeTokens.colors.tint, label = backLabel)
             Text(
                 text = title,
                 fontSize = 22.sp,

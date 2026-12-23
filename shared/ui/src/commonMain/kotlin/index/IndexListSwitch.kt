@@ -25,14 +25,13 @@ internal enum class IndexListKind(
 internal fun IndexListSwitch(
     selected: IndexListKind,
     onSelect: (IndexListKind) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     ConnectedChoices(
         labels = IndexListKind.entries.map { stringResource(it.label) },
         selectedIndex = selected.ordinal,
         onSelect = { onSelect(IndexListKind.entries[it]) },
         modifier =
-            modifier
+            Modifier
                 .background(AyWaBayanThemeTokens.colors.groupedBackground)
                 // The same room under the tabs as the switch of the favorites and notes tabs.
                 .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 8.dp),

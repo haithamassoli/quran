@@ -100,7 +100,7 @@ internal fun TafsirMarkButtons(
         }
     }
     if (editing && marks != null) {
-        NoteDialog(target.key, marks.note, marks.edits, target.source, target.title) { editing = false }
+        NoteDialog(marks, target.title) { editing = false }
     }
     if (bookmarks) {
         TafsirActionsSheet(
@@ -142,7 +142,7 @@ internal fun RowScope.TafsirCardMarks(
         actions = true
     }
     if (editing && marks != null) {
-        NoteDialog(target.key, marks.note, marks.edits, target.source, target.title) { editing = false }
+        NoteDialog(marks, target.title) { editing = false }
     }
     if (actions) {
         TafsirActionsSheet(target.key, target.source, target.title, target.text, onDismiss = { actions = false })
@@ -189,7 +189,7 @@ internal fun TafsirNote(
             )
         }
     }
-    if (editing) NoteDialog(target.key, marks.note, marks.edits, target.source, target.title) { editing = false }
+    if (editing) NoteDialog(marks, target.title) { editing = false }
 }
 
 /**
@@ -209,13 +209,7 @@ internal class TafsirPageMarks(
         source: String,
     ): SavedMarks? {
         val entries = saved?.let { it[key to source].orEmpty() } ?: return null
-        return SavedMarks(
-            key,
-            source,
-            entries.firstOrNull { it.note == null },
-            entries.firstOrNull { it.note != null },
-            edits,
-        )
+        return SavedMarks(key, source, entries, edits)
     }
 
     /** The bookmark placed last on the tafsir [source] of [key]. */

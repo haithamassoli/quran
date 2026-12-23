@@ -19,17 +19,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,13 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.downloads.storageSize
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_open
 import com.haithamassoli.aywabayan.ui.resources.downloads_summary
@@ -75,8 +69,6 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_error_unava
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_available
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_queued
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_redownload
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_kb
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_mb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
@@ -100,34 +92,13 @@ internal fun TafsirManagerContent(
 ) {
     val colors = AyWaBayanThemeTokens.colors
     val snackbarHostState = remember { SnackbarHostState() }
-    val messageText = state.message?.let { stringResource(it.text) }
-    val currentOnMessageDismiss by rememberUpdatedState(onMessageDismiss)
-    LaunchedEffect(messageText) {
-        if (messageText == null) return@LaunchedEffect
-        // Cleared only once the snackbar is gone: clearing it first would restart this effect and dismiss it.
-        snackbarHostState.showSnackbar(messageText)
-        currentOnMessageDismiss()
-    }
+    TafsirMessages(state.message, onMessageDismiss, snackbarHostState)
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
     Scaffold(
         modifier = modifier,
         containerColor = colors.groupedBackground,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.study_tafsir_manager_title),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = colors.text,
-                    )
-                },
-                navigationIcon = {
-                    CompositionLocalProvider(LocalContentColor provides colors.tint) { BackButton(onClick = onBack) }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.quranBars),
-            )
-        },
+        topBar = { TafsirTopBar(stringResource(Res.string.study_tafsir_manager_title), onBack) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
@@ -178,7 +149,24 @@ private fun DownloadsLink(onClick: () -> Unit) {
     }
 }
 
-internal val TafsirManagerMessage.text: StringResource
+/** Why a tafsir could not be downloaded or deleted, once, in the screen's snackbar. */
+@Composable
+internal fun TafsirMessages(
+    message: TafsirManagerMessage?,
+    onConsume: () -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    val text = message?.let { stringResource(it.text) }
+    val consume by rememberUpdatedState(onConsume)
+    LaunchedEffect(text) {
+        if (text == null) return@LaunchedEffect
+        // Cleared once the snackbar is gone: clearing it first would restart this effect and dismiss it.
+        snackbar.showSnackbar(text)
+        consume()
+    }
+}
+
+private val TafsirManagerMessage.text: StringResource
     get() =
         when (this) {
             TafsirManagerMessage.SourceUnavailable -> Res.string.study_tafsir_manager_error_unavailable
@@ -234,7 +222,7 @@ private fun TafsirRow(
                 color = colors.text,
             )
             Text(text = tafsir.authorArabic, fontSize = 13.sp, color = colors.secondaryText, maxLines = 2)
-            Text(text = sizeLabel(tafsir.sizeBytes), fontSize = 12.sp, color = colors.tertiaryText)
+            Text(text = storageSize(tafsir.sizeBytes), fontSize = 12.sp, color = colors.tertiaryText)
         }
         Spacer(Modifier.width(8.dp))
         TafsirAction(tafsir, state, onDownload, onDelete)
@@ -351,19 +339,6 @@ private fun ProgressSlot(
     }
 }
 
-/** [bytes] as a size label in Arabic digits, e.g. «١٫٢ ميغابايت». */
-@Composable
-private fun sizeLabel(bytes: Long): String {
-    val size = fileSize(bytes)
-    val amount = size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
-    val unit =
-        when (size.unit) {
-            FileSize.SizeUnit.KB -> Res.string.study_tafsir_manager_size_kb
-            FileSize.SizeUnit.MB -> Res.string.study_tafsir_manager_size_mb
-        }
-    return stringResource(unit, amount)
-}
-
 /** A file size split into its number, with ASCII digits and a dot, and its unit; see [fileSize]. */
 internal data class FileSize(
     val amount: String,
@@ -378,7 +353,6 @@ private const val BYTES_PER_MB = BYTES_PER_KB * BYTES_PER_KB
 /** Below this many megabytes a size keeps one decimal, so 1.2 MB does not read as 1 MB. */
 private const val DECIMAL_BELOW_MB = 10L
 private const val TENTHS_PER_UNIT = 10L
-private const val ARABIC_DECIMAL_SEPARATOR = '٫'
 
 /**
  * [bytes] in kilobytes under one megabyte, else in megabytes: with one decimal under [DECIMAL_BELOW_MB], whole

@@ -9,7 +9,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.WordTab
 import com.haithamassoli.aywabayan.ui.study.panel.availableTabs
 import com.haithamassoli.aywabayan.ui.study.panel.presentQiraatNote
 import com.haithamassoli.aywabayan.ui.study.panel.textOf
-import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSectionKey
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirSections
 import com.haithamassoli.aywabayan.ui.testing.TestTafsirBooks
 import com.haithamassoli.aywabayan.ui.testing.testWordStudy
@@ -71,13 +71,8 @@ internal class StudyFormattingTest {
             )
 
         assertEquals(
-            listOf(
-                TafsirSectionKey.Book(1),
-                TafsirSectionKey.Book(2),
-                TafsirSectionKey.Book(3),
-                TafsirSectionKey.Nozool,
-            ),
-            sections.map { it.key },
+            listOf("mokhtasar", "moyassar", "saadi", TafsirSource.Nozool.id),
+            sections.map { it.source.id },
         )
         assertEquals(listOf(null, null, "saadi", "nozool"), sections.map { it.text })
     }
@@ -92,7 +87,7 @@ internal class StudyFormattingTest {
                     ayah = AyahStudy(ayah, "text", irab = "<br>", nozool = null, tajweedNotes = null),
                 )
 
-            assertEquals(listOf<TafsirSectionKey>(TafsirSectionKey.Book(1)), sections.map { it.key }, text)
+            assertEquals(listOf("mokhtasar"), sections.map { it.source.id }, text)
             assertNull(sections.single().text, text)
         }
         assertEquals("a<br>b", "a<br>b".present())

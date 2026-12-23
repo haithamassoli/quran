@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -31,7 +29,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
-import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
 import com.haithamassoli.aywabayan.ui.resources.recent_page
 import com.haithamassoli.aywabayan.ui.resources.recent_page_title
 import com.haithamassoli.aywabayan.ui.resources.recent_pages
@@ -126,16 +123,7 @@ private fun RecentReadingRow(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        EditControl(editing) {
-            IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_remove_circle),
-                    contentDescription = stringResource(Res.string.recent_remove, title),
-                    tint = colors.redText,
-                )
-            }
-            Spacer(Modifier.width(4.dp))
-        }
+        DeleteControl(editing, Res.string.recent_remove, title, onDelete)
         // 24 dp inside the 30 dp of the bookmark icons, so the titles of both cards line up.
         Icon(
             painter = painterResource(Res.drawable.ic_history),

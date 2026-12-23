@@ -11,7 +11,6 @@
     <string name="annotation_toolbar">أدوات الجملة</string>
     <string name="annotation_swatch">تظليل «%1$s»</string>
     <string name="annotation_swatch_current">تظليل «%1$s»، محدد. المس لإزالته</string>
-    <string name="annotation_remove_highlight">إزالة التظليل</string>
     <string name="annotation_note_action">حاشية على الجملة</string>
     <string name="annotation_quote_action">اقتباس الجملة</string>
     <string name="annotation_note_marker">حاشيتك على هذه الجملة</string>

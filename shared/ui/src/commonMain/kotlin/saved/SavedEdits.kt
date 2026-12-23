@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
@@ -39,7 +40,6 @@ import com.haithamassoli.aywabayan.ui.resources.saved_save
 import com.haithamassoli.aywabayan.ui.resources.saved_star
 import com.haithamassoli.aywabayan.ui.resources.saved_unstar
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_heading
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
@@ -81,13 +81,13 @@ internal class SavedEdits(
         failed = false
         scope.launch {
             try {
-                action()
-                done()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                failed = true
-                onFailure()
+                attemptOrNull({
+                    action()
+                    done()
+                }) {
+                    failed = true
+                    onFailure()
+                }
             } finally {
                 busy = false
             }
@@ -128,17 +128,22 @@ internal fun SavedActions(
         )
         if (marks.edits.failed && !editing) Text(stringResource(Res.string.saved_error))
     }
-    if (editing) NoteDialog(key, marks.note, marks.edits, source, sourceTitle) { editing = false }
+    if (editing) NoteDialog(marks, sourceTitle) { editing = false }
 }
 
-/** The favorite and the note of an ayah or of one of its tafsirs, as they are now, and the edits that change them. */
+/**
+ * The favorite and the note of an ayah or of one of its tafsirs, among its [entries] as they are now, and the edits
+ * that change them.
+ */
 internal class SavedMarks(
     val key: AyahKey,
     val source: String?,
-    val star: SavedAyah?,
-    val note: SavedAyah?,
+    entries: List<SavedAyah>,
     val edits: SavedEdits,
 ) {
+    val star = entries.firstOrNull { it.note == null }
+    val note = entries.firstOrNull { it.note != null }
+
     /**
      * Stars or unstars. [failed] is told when that could not be saved, for a control with no room to show
      * [SavedEdits.failed].
@@ -158,29 +163,20 @@ internal fun rememberSavedMarks(
     val edits = rememberSavedEdits(repository)
     val entries by remember(key, source, repository) { repository.forAyah(key, source) }
         .collectAsStateWithLifecycle(null)
-    val loaded = entries ?: return null
-    return SavedMarks(
-        key,
-        source,
-        loaded.firstOrNull { it.note == null },
-        loaded.firstOrNull { it.note != null },
-        edits,
-    )
+    return entries?.let { SavedMarks(key, source, it, edits) }
 }
 
-/**
- * Adds, edits or deletes the note of the ayah [key], or of its tafsir [source], which the title names after the ayah
- * ([sourceTitle]).
- */
+/** Adds, edits or deletes the note of [marks]; the title names their ayah, and their tafsir by its [sourceTitle]. */
 @Composable
 internal fun NoteDialog(
-    key: AyahKey,
-    entry: SavedAyah?,
-    edits: SavedEdits,
-    source: String? = null,
-    sourceTitle: String? = null,
+    marks: SavedMarks,
+    sourceTitle: String?,
     dismiss: () -> Unit,
 ) {
+    val key = marks.key
+    val source = marks.source
+    val entry = marks.note
+    val edits = marks.edits
     val draft = key(key, source) { rememberTextFieldState(entry?.note.orEmpty()) }
     var deleting by rememberSaveable(key, source) { mutableStateOf(false) }
     val cancel = {
@@ -190,12 +186,8 @@ internal fun NoteDialog(
             else -> dismiss()
         }
     }
-    val reference =
-        if (sourceTitle == null) {
-            key.arabicReference()
-        } else {
-            stringResource(Res.string.tafsir_mark_heading, sourceTitle, key.arabicReference())
-        }
+    val ayah = key.arabicReference()
+    val reference = if (sourceTitle == null) ayah else stringResource(Res.string.tafsir_mark_heading, sourceTitle, ayah)
     val label = if (entry == null) Res.string.saved_add_note else Res.string.saved_edit_note
     AlertDialog(
         onDismissRequest = cancel,

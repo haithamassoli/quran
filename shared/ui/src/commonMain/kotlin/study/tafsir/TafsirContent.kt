@@ -22,15 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +41,6 @@ import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
 import com.haithamassoli.aywabayan.ui.annotations.detectTapsOutside
 import com.haithamassoli.aywabayan.ui.annotations.selected
-import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
@@ -54,14 +48,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_issue_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_issue_manage
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_issue_retry
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_issue_unreadable
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_button
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_missing
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_title
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_unavailable
 import com.haithamassoli.aywabayan.ui.resources.tafsir_mark_download
@@ -90,7 +82,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun TafsirContent(
     ayah: AyahKey,
     state: TafsirUiState,
-    onSelect: (TafsirSectionKey) -> Unit,
+    onSelect: (String) -> Unit,
     onBack: () -> Unit,
     onOpenManager: () -> Unit,
     onRetry: () -> Unit,
@@ -102,30 +94,15 @@ internal fun TafsirContent(
         modifier = modifier,
         containerColor = colors.groupedBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(Res.string.study_tafsir_title, ayah.arabicReference()),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = colors.text,
+            TafsirTopBar(stringResource(Res.string.study_tafsir_title, ayah.arabicReference()), onBack) {
+                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onOpenManager) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_add),
+                        contentDescription = stringResource(Res.string.study_tafsir_manager_button),
+                        tint = colors.tint,
                     )
-                },
-                navigationIcon = {
-                    CompositionLocalProvider(LocalContentColor provides colors.tint) { BackButton(onClick = onBack) }
-                },
-                actions = {
-                    CompositionLocalProvider(LocalContentColor provides colors.tint) {
-                        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onOpenManager) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_add),
-                                contentDescription = stringResource(Res.string.study_tafsir_manager_button),
-                                tint = colors.tint,
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.quranBars),
-            )
+                }
+            }
         },
     ) { padding ->
         when (state) {
@@ -160,7 +137,7 @@ internal fun TafsirContent(
 private fun TafsirBody(
     ayah: AyahKey,
     state: TafsirUiState.Loaded,
-    onSelect: (TafsirSectionKey) -> Unit,
+    onSelect: (String) -> Unit,
     padding: PaddingValues,
     focus: AnnotationFocus?,
     issues: @Composable () -> Unit,
@@ -168,14 +145,14 @@ private fun TafsirBody(
     val section = state.selectedSection
     // The parts are parsed already (TafsirUiState.Loaded.document); this only lists them.
     val parts = remember(state.document) { state.document?.cardParts().orEmpty() }
-    val author = (section as? TafsirSection.Book)?.book?.authorArabic
+    val author = (section.source as? TafsirSource.Book)?.book?.authorArabic
     val styles = rememberStudyTextStyles()
-    val sectionTitle = section.title()
+    val sectionTitle = section.source.title()
     // Only a text can be marked or copied: a book without an entry for the ayah has nothing to keep.
     val target =
-        section.text?.let { text -> TafsirTarget(ayah, section.sourceId, sectionTitle, text, state.ayahText) }
+        section.text?.let { text -> TafsirTarget(ayah, section.source.id, sectionTitle, text, state.ayahText) }
     val headed = author != null || target != null
-    val entryKey = EntryKey(ayah, section.sourceId)
+    val entryKey = EntryKey(ayah, section.source.id)
     val annotator = rememberSectionAnnotator(entryKey, state)
     val listState = rememberLazyListState()
     // The items before the text's first part: the ayah, the issues, the tabs, the author's slice.
@@ -210,7 +187,7 @@ private fun TafsirBody(
             }
             stickyHeader(key = "tabs", contentType = "tabs") { SectionTabs(state, onSelect) }
             // The selected text's card, cut into one item per part so a long tafsir is laid out a part at a time.
-            val selected = state.selected.toString()
+            val selected = state.selected
             if (headed) {
                 item(key = "$selected:author", contentType = "author") {
                     // Never the last slice: the text, its spinner or the missing-text notice always follows it.
@@ -241,7 +218,7 @@ private fun LazyListScope.sectionText(
     annotator: TafsirAnnotator,
     entryKey: EntryKey,
 ) {
-    val selected = state.selected.toString()
+    val selected = state.selected
     // A text the view model is still parsing: its card shows a spinner until then.
     val parsing = state.selectedSection.text != null && state.document == null
     if (parsing) {
@@ -309,20 +286,11 @@ private fun MissingSourceCard(
     onOpenManager: () -> Unit,
 ) {
     GroupedCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(Res.string.tafsir_mark_not_installed, title),
-                fontSize = 14.sp,
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = onOpenManager) {
-                Text(stringResource(Res.string.tafsir_mark_download), color = AyWaBayanThemeTokens.colors.tint)
-            }
-        }
+        IssueRow(
+            text = stringResource(Res.string.tafsir_mark_not_installed, title),
+            action = stringResource(Res.string.tafsir_mark_download),
+            onAction = onOpenManager,
+        )
     }
 }
 
@@ -358,31 +326,46 @@ private fun IssuesCard(
     onRetry: () -> Unit,
     onOpenManager: () -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     GroupedCard {
         issues.forEachIndexed { index, issue ->
             if (index > 0) CardDivider()
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val message =
-                    when {
-                        issue.damaged -> Res.string.study_tafsir_issue_damaged
-                        else -> Res.string.study_tafsir_issue_unreadable
-                    }
-                Text(
-                    text = stringResource(message, issue.book.nameArabic),
-                    fontSize = 14.sp,
-                    color = colors.secondaryText,
-                    modifier = Modifier.weight(1f),
+            val book = issue.book.nameArabic
+            if (issue.damaged) {
+                IssueRow(
+                    text = stringResource(Res.string.study_tafsir_issue_damaged, book),
+                    action = stringResource(Res.string.study_tafsir_issue_manage),
+                    onAction = onOpenManager,
                 )
-                TextButton(shapes = ButtonDefaults.shapes(), onClick = if (issue.damaged) onOpenManager else onRetry) {
-                    val action =
-                        if (issue.damaged) Res.string.study_tafsir_issue_manage else Res.string.study_tafsir_issue_retry
-                    Text(stringResource(action), color = colors.tint)
-                }
+            } else {
+                IssueRow(
+                    text = stringResource(Res.string.study_tafsir_issue_unreadable, book),
+                    action = stringResource(Res.string.study_tafsir_issue_retry),
+                    onAction = onRetry,
+                )
             }
+        }
+    }
+}
+
+/** What is wrong with a book, and the button that does something about it. */
+@Composable
+private fun IssueRow(
+    text: String,
+    action: String,
+    onAction: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            fontSize = 14.sp,
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(shapes = ButtonDefaults.shapes(), onClick = onAction) {
+            Text(action, color = AyWaBayanThemeTokens.colors.tint)
         }
     }
 }
@@ -390,19 +373,11 @@ private fun IssuesCard(
 @Composable
 private fun SectionTabs(
     state: TafsirUiState.Loaded,
-    onSelect: (TafsirSectionKey) -> Unit,
+    onSelect: (String) -> Unit,
 ) {
     StudyTabRow(
-        titles = state.sections.map { it.title() },
-        selectedIndex = state.sections.indexOfFirst { it.key == state.selected },
-        onSelect = { onSelect(state.sections[it].key) },
+        titles = state.sections.map { it.source.title() },
+        selectedIndex = state.sections.indexOfFirst { it.source.id == state.selected },
+        onSelect = { onSelect(state.sections[it].source.id) },
     )
 }
-
-@Composable
-private fun TafsirSection.title(): String =
-    when (this) {
-        is TafsirSection.Book -> book.nameArabic
-        is TafsirSection.Irab -> stringResource(Res.string.study_tafsir_irab)
-        is TafsirSection.Nozool -> stringResource(Res.string.study_tafsir_nozool)
-    }

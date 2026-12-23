@@ -39,7 +39,8 @@ internal sealed interface TafsirUiState {
         /** Uthmani text of the ayah, or `null` when it could not be read. */
         val ayahText: String?,
         val sections: List<TafsirSection>,
-        val selected: TafsirSectionKey,
+        /** The [TafsirSource.id] of the selected section. */
+        val selected: String,
         /** Downloaded books that could not be read for this ayah; their tabs are missing. */
         val issues: List<TafsirIssue> = emptyList(),
         /** The selected section's text parsed; `null` while it is being parsed, and when the section has no text. */
@@ -50,7 +51,7 @@ internal sealed interface TafsirUiState {
          */
         val missingSource: String? = null,
     ) : TafsirUiState {
-        val selectedSection: TafsirSection get() = sections.first { it.key == selected }
+        val selectedSection: TafsirSection get() = sections.first { it.source.id == selected }
     }
 }
 
@@ -95,11 +96,11 @@ internal class TafsirViewModel(
     /** Bumped by [retry] to read the downloaded books again. */
     private val attempts = MutableStateFlow(0)
 
-    /** The texts parsed so far, by tab. Touched on the main thread only, like [mutableState]. */
-    private val documents = mutableMapOf<TafsirSectionKey, Parsed>()
+    /** The texts parsed so far, by the source of their tab. Touched on the main thread only, like [mutableState]. */
+    private val documents = mutableMapOf<String, Parsed>()
 
     /** The tabs whose text is being parsed, so that a reload or a second tap does not parse it twice. */
-    private val parsing = mutableSetOf<TafsirSectionKey>()
+    private val parsing = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
@@ -131,12 +132,13 @@ internal class TafsirViewModel(
         attempts.update { it + 1 }
     }
 
-    fun select(key: TafsirSectionKey) {
+    /** Shows the section of the source [id]. */
+    fun select(id: String) {
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
-        if (loaded.sections.none { it.key == key }) return
+        if (loaded.sections.none { it.source.id == id }) return
         picked = true
-        mutableState.value = loaded.copy(selected = key, document = null, missingSource = null).withDocument()
-        session.lastTafsirSection.value = key
+        mutableState.value = loaded.copy(selected = id, document = null, missingSource = null).withDocument()
+        session.lastTafsirSection.value = id
         parseSelected()
     }
 
@@ -147,24 +149,24 @@ internal class TafsirViewModel(
         downloadedKnown: Boolean = false,
     ) {
         val sections = tafsirSections(bundled.books, bundled.entries, bundled.study, downloaded.entries)
-        val requestedKey = requested?.let { id -> sections.firstOrNull { it.sourceId == id }?.key }
+
+        fun String.orNullIfMissing() = takeIf { id -> sections.any { it.source.id == id } }
+        val requestedId = requested?.orNullIfMissing()
         // Until the downloaded books are read, a requested source the pack does not have may still be one of them.
-        val awaited = requested != null && requestedKey == null
+        val awaited = requested != null && requestedId == null
         if (awaited && !downloadedRead && !picked) return
         if (sections.isEmpty()) {
             mutableState.value = TafsirUiState.Unavailable
             return
         }
-
-        fun TafsirSectionKey.orNullIfMissing() = takeIf { key -> sections.any { it.key == key } }
         // A deleted book takes its tab with it; the remembered section, else the first one, replaces it.
         val current = (mutableState.value as? TafsirUiState.Loaded)?.selected?.takeIf { picked }
         val selected =
             current?.orNullIfMissing()
-                ?: requestedKey
+                ?: requestedId
                 ?: session.lastTafsirSection.value?.orNullIfMissing()
-                ?: sections.first().key
-        val missing = requested?.takeIf { requestedKey == null && !picked && downloadedKnown && isGone(it, downloaded) }
+                ?: sections.first().source.id
+        val missing = requested?.takeIf { requestedId == null && !picked && downloadedKnown && isGone(it, downloaded) }
         mutableState.value =
             TafsirUiState
                 .Loaded(bundled.study?.textUthmani, sections, selected, downloaded.issues, missingSource = missing)
@@ -194,17 +196,17 @@ internal class TafsirViewModel(
      */
     private fun parseSelected() {
         val loaded = mutableState.value as? TafsirUiState.Loaded ?: return
-        val key = loaded.selected
+        val id = loaded.selected
         val text = loaded.selectedSection.text
-        if (text == null || loaded.document != null || !parsing.add(key)) return
+        if (text == null || loaded.document != null || !parsing.add(id)) return
         viewModelScope.launch {
             try {
-                documents[key] = Parsed(text, withContext(parseDispatcher) { studyDocument(text, segmented = true) })
+                documents[id] = Parsed(text, withContext(parseDispatcher) { studyDocument(text, segmented = true) })
             } finally {
-                parsing.remove(key)
+                parsing.remove(id)
             }
             val now = mutableState.value as? TafsirUiState.Loaded ?: return@launch
-            if (now.selected != key || now.document != null) return@launch
+            if (now.selected != id || now.document != null) return@launch
             // A downloaded book reinstalled meanwhile may have changed its text; that one is parsed in turn.
             val updated = now.withDocument()
             if (updated.document != null) mutableState.value = updated else parseSelected()

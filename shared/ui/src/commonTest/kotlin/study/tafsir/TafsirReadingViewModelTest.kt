@@ -178,7 +178,7 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
             listOf(
                 TafsirRow.Ayah(page.ayahs[0]),
                 TafsirRow.TafsirName(AyahKey(2, 286), mokhtasar, text = "m", ayahText = "text"),
-                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, first = false, last = true),
+                TafsirRow.TafsirPart(AyahKey(2, 286), mokhtasar, m, last = true),
                 TafsirRow.SurahTitle(3),
                 TafsirRow.Ayah(page.ayahs[1]),
                 TafsirRow.NoText(first),
@@ -205,7 +205,6 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         // One header for the card, however many parts its text is cut into; it opens the card.
         assertEquals(1, rows.count { it is TafsirRow.TafsirName })
         assertTrue(parts.size > 2, "parts: ${parts.size}")
-        assertEquals(List(parts.size) { false }, parts.map { it.first })
         assertEquals(List(parts.size - 1) { false } + true, parts.map { it.last })
         assertIs<StudyCardPart.Footnote>(parts.last().part)
         assertEquals(parts.size, parts.map { it.key }.toSet().size)

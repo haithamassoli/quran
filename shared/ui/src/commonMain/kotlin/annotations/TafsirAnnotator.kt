@@ -15,13 +15,13 @@ import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotation
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.designsystem.LocalNotices
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotation_extend
 import com.haithamassoli.aywabayan.ui.resources.annotation_note_marker
 import com.haithamassoli.aywabayan.ui.resources.annotation_select_next
 import com.haithamassoli.aywabayan.ui.resources.saved_error
 import com.haithamassoli.aywabayan.ui.study.DocumentSegments
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -117,7 +117,7 @@ internal class TafsirAnnotator(
         val extended =
             annotated && before?.entry == next.entry && before.id == next.id &&
                 (before.first != next.first || before.count != next.count)
-        if (extended && next != null) write(next, next.color, next.note)
+        if (extended) write(next, next.color, next.note)
     }
 
     /** Selects [segment] of [entry] alone, or the annotation over it: for a screen reader's custom action. */
@@ -199,7 +199,7 @@ internal class TafsirAnnotator(
         return {
             // Not before the note is gone: it would find the note there still, and leave it to be deleted.
             deletion?.join()
-            attempt(failed) { repository.restoreNote(previous) }
+            attemptOrNull({ repository.restoreNote(previous) }) { failed() }
         }
     }
 
@@ -248,7 +248,7 @@ internal class TafsirAnnotator(
                 val other = if (own.id == null) overlapping(target, entry.marks) else null
                 val merged = merged(own, color, note, colorChosen, other)
                 val passage = entry.segments.passage(merged.first, merged.count)
-                attempt(failed) {
+                attemptOrNull({
                     val saved =
                         repository.save(
                             merged.id,
@@ -276,7 +276,7 @@ internal class TafsirAnnotator(
                                 }
                         }
                     }
-                }
+                }) { failed() }
             }
         }
     }
@@ -361,23 +361,6 @@ private fun merged(
             note = note ?: overlapping.note,
         )
     }
-
-/** Runs a change of the store, and calls [failed] when it fails. */
-private suspend fun attempt(
-    failed: () -> Unit,
-    change: suspend () -> Unit,
-) {
-    try {
-        change()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (
-        // Room and SQLite throw their own errors; each one is a write that did not happen.
-        @Suppress("TooGenericExceptionCaught") _: Exception,
-    ) {
-        failed()
-    }
-}
 
 /**
  * The passage the reader has just chosen, until the chunk where it ends has brought it into view ([done]): once per

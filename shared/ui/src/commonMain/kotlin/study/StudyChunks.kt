@@ -66,8 +66,8 @@ internal fun studyDocument(
  */
 internal fun chunkStudySpans(
     spans: List<StudySpan>,
-    chunkLength: Int = CHUNK_LENGTH,
-    longParagraph: Int = LONG_PARAGRAPH,
+    chunkLength: Int,
+    longParagraph: Int,
 ): List<StudyChunk> {
     val paragraphs = splitParagraphs(spans).flatMap { it.sentencePieces(longParagraph) }
     val chunks = mutableListOf<StudyChunk>()

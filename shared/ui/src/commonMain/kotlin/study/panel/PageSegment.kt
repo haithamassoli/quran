@@ -18,12 +18,12 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tab_benefits
 import com.haithamassoli.aywabayan.ui.study.StudyTextBlock
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** الصفحة, with one tab: its benefits. Translations are left out for now. */
 @Composable
 internal fun PageSegment(page: Loadable<PagePart>) {
-    val tabs = listOf(stringResource(PageTab.BENEFITS.title))
+    val tabs = listOf(stringResource(Res.string.study_tab_benefits))
     SegmentBody(
         loadable = page,
         tabs = { tabs },
@@ -48,9 +48,3 @@ internal fun PageSegment(page: Loadable<PagePart>) {
         }
     }
 }
-
-private val PageTab.title: StringResource
-    get() =
-        when (this) {
-            PageTab.BENEFITS -> Res.string.study_tab_benefits
-        }

@@ -8,7 +8,7 @@ import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.toTafsirBook
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -133,9 +133,7 @@ internal class TafsirChoiceReader(
      */
     suspend fun save(ids: List<String>) {
         withContext(NonCancellable) {
-            attemptOrNull({ settings.setTafsirSelection(ids) }) { e ->
-                log.w(e) { "Could not save the tafsir selection" }
-            }
+            log.attempt("save the tafsir selection") { settings.setTafsirSelection(ids) }
         }
     }
 }
