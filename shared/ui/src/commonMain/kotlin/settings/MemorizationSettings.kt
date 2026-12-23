@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.reader.vibrationAvailable
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.check_easy
 import com.haithamassoli.aywabayan.ui.resources.check_easy_summary
@@ -54,6 +55,8 @@ import com.haithamassoli.aywabayan.ui.resources.recite_background
 import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
+import com.haithamassoli.aywabayan.ui.resources.recite_vibration
+import com.haithamassoli.aywabayan.ui.resources.recite_vibration_summary
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -132,6 +135,16 @@ private fun RecitingRows(
             onCheckedChange = { enabled -> update { it.copy(teacher = enabled) } },
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = RECITING_ROWS),
         )
+    }
+    if (vibrationAvailable()) {
+        Setting(SettingId.VIBRATION) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.recite_vibration),
+                summary = stringResource(Res.string.recite_vibration_summary),
+                checked = options.vibration,
+                onCheckedChange = { enabled -> update { it.copy(vibration = enabled) } },
+            )
+        }
     }
     Setting(SettingId.BACKGROUND_LISTENING) {
         SettingsSwitchRow(
@@ -238,4 +251,4 @@ private val CheckGroup.label
         }
 
 private const val HIDING_ROWS = 4
-private const val RECITING_ROWS = 3
+private const val RECITING_ROWS = 4

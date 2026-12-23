@@ -38,6 +38,8 @@ data class MemorizationPreferences(
     val hideNumbers: Boolean = false,
     /** «وضع المعلّم»: a take stops at a missed word until the reader goes back to it. */
     val teacher: Boolean = false,
+    /** The device vibrates at a mistake in the words, and where «وضع المعلّم» stops. */
+    val vibration: Boolean = true,
     /**
      * A take keeps the microphone when the phone is locked or another app opens. The reader allows it for this device
      * alone, so unlike the other options it is not part of a backup, the system's included, and only

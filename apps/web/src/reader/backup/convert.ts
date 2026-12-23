@@ -56,6 +56,7 @@ function memorization(p: Preferences) {
     hideGuides: p.hideGuides === true,
     hideNumbers: p.hideNumbers === true,
     teacher: p.teacher === true,
+    vibration: p.vibration !== false,
     marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
     comparisons: Object.fromEntries(
       Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
@@ -88,11 +89,13 @@ function memorization(p: Preferences) {
       seconds: r.seconds,
       ayahs: r.verses,
       hints: r.hints,
-      warnings: r.notes.map(({ key, kind, reason, expected = null, heard = null }) => ({
+      warnings: r.notes.map(({ key, kind, reason, ...note }) => ({
         word: wordId(key),
         kind: kind ?? warningKinds[reason],
-        expected,
-        heard,
+        expected: note.expected ?? null,
+        heard: note.heard ?? null,
+        madd: note.madd ?? null,
+        held: note.held ?? null,
       })),
       ambiguous: r.similar.map(ayahId),
     })),
@@ -136,6 +139,8 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
     hideGuides: m.hideGuides || undefined,
     hideNumbers: m.hideNumbers || undefined,
     teacher: m.teacher || undefined,
+    // On unless the file says otherwise, as in the store.
+    vibration: m.vibration === false ? false : undefined,
     checks: checksOf(m),
     pages: m.pages?.length
       ? Object.fromEntries(m.pages.map(({ page, ...result }) => [page, result]))
@@ -166,10 +171,12 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
       seconds: r.seconds,
       verses: r.ayahs,
       hints: r.hints,
-      notes: r.warnings.map(({ word, kind, expected, heard }) => ({
+      notes: r.warnings.map(({ word, kind, expected, heard, madd, held }) => ({
         ...reportNote(pack(word), kind),
         expected: expected ?? undefined,
         heard: heard ?? undefined,
+        madd: madd ?? undefined,
+        held: held ?? undefined,
       })),
       similar: r.ambiguous.map(pack),
     })),

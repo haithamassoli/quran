@@ -456,7 +456,8 @@ progress ring and Arabic percentage show determinate progress.
     browser cannot record mp4). The recording is a temporary file. Closing the review deletes it, and so does the next
     start of the app if it was closed first.
   - **The notes.** Each says what was heard and what was expected («سُمعت ك والمطلوب ق») with one line on how the sound
-    is made, when Tilawa gives the sounds. «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
+    is made, when Tilawa gives the sounds. A madd cut short says about how long it was and what its rule asks for
+    («سُمع المدّ نحو ٣ حركات والمطلوب ٤ أو ٥ حركات»), then which madd it is («مدّ متصل: …»). «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
     copy and the map, and «تراجع» brings it back.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice cancels the take, and so does sending the app to the background
@@ -468,6 +469,11 @@ progress ring and Arabic percentage show determinate progress.
     right goes on by itself; «تجاوز», or ten words recited past it, leaves it and goes on. Every word it stopped at
     is in the review, also when it was put right. Test it by leaving out a word in the middle of an ayah. It is
     experimental: Tilawa does not notice every wrong word, nor one left out before the place is found.
+  - **«الاهتزاز عند الخطأ»** (settings, under «وضع المعلّم», on at first; absent on a device that cannot vibrate, such as
+    an iPad). A word left out, added or changed is felt once, with one short vibration, as its note appears; the notes
+    on pronunciation are not. The note on a word left out comes about two words later, as in teacher mode: a dashed line and
+    «ربما تجاوزت هذا الموضع», since it may still be taken back; Tilawa alone decides on it only ayahs later. On Android it also vibrates on a silent phone. Off, it
+    also takes the vibration of the teacher mode, which keeps its tones.
   - **«متابعة الاستماع والشاشة مقفلة»** (settings, off at first, kept on the device and out of the backup). The take
     goes on behind the lock screen and in another app, and the page follows. It ends with «إنهاء», or after five
     minutes without recitation; the review waits in the app. Android shows the notification «الميكروفون يستمع» with
@@ -623,7 +629,7 @@ progress ring and Arabic percentage show determinate progress.
   four stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة» and «التفصيل الموضوعي». «الحفظ والتسميع»: «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
-  «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default) and «مستوى التحقّق» with its chips («سهل» at
+  «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
   first). «الصلاة والأذكار» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
   «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end the app icon «آي» beside the name and
   version, with the credits. «شارك التطبيق» opens the system share sheet (a popover in the
@@ -957,7 +963,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   الإظهار», «إعدادات الحفظ» and «إنهاء وضع الحفظ». A take leaves only its bar, with the ayah or, for four seconds, a
   note, and «إنهاء». The
   microphone opens the range picker. «وضع المعلّم» (tools sheet and settings) stops the take at a missed word with a
-  sound, «أعد من هنا» and «تجاوز», as in the app; the screen stays awake during a take, since a browser cannot
+  sound, «أعد من هنا» and «تجاوز», as in the app. «الاهتزاز عند الخطأ» is offered where a touch browser can vibrate
+  (Chrome on Android, never Safari). The screen stays awake during a take, since a browser cannot
   listen behind a locked one. Check permission denial, retry, review and cancellation on
   backgrounding. Words fade in and out one after the other as in the app; with «reduce motion» set in the
   system they change at once. «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات» in the settings work as in the app, in

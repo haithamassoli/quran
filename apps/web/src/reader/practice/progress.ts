@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isSlipSign, weaknessDue } from "@/lib/quran";
+import { isSlipSign, recitationMadd, weaknessDue } from "@/lib/quran";
 
 const count = z.number().int().nonnegative();
 const page = count.min(1).max(604);
@@ -16,6 +16,9 @@ export interface Note {
   /** The two sounds of a note on pronunciation (`recitationSlip`); without [heard], a vowel was left out. */
   expected?: string;
   heard?: string;
+  /** The rule of a madd cut short, and about how many counts it was held (`recitationMadd`). */
+  madd?: string;
+  held?: number;
 }
 const note = z
   .object({
@@ -24,14 +27,16 @@ const note = z
     reason: z.enum(["skipped", "added", "missing", "wrong"]),
     expected: z.string().optional().catch(undefined),
     heard: z.string().optional().catch(""),
+    madd: z.string().optional().catch(undefined),
+    held: z.number().optional().catch(undefined),
   })
   // These are shown as they are, so only signs the app knows; the note itself stands without them.
-  .transform(
-    ({ expected, heard, ...note }): Note =>
-      expected && isSlipSign(expected) && (heard === undefined || isSlipSign(heard))
-        ? { ...note, expected, heard }
-        : note,
-  );
+  .transform(({ expected, heard, madd, held, ...note }): Note => {
+    if (expected && isSlipSign(expected) && (heard === undefined || isSlipSign(heard)))
+      return { ...note, expected, heard };
+    const length = recitationMadd(madd, held);
+    return length ? { ...note, madd: length.rule, held: length.held } : note;
+  });
 const pageResult = z.object({
   at: count.positive().max(8640000000000000),
   words: count.positive(),

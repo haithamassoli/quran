@@ -36,7 +36,9 @@
     <string name="recite_added">كلمة زائدة</string>
     <string name="recite_wrong">اختلاف في الكلمة</string>
     <string name="recite_teacher">وضع المعلّم</string>
-    <string name="recite_teacher_summary">يتوقّف التسميع عند الكلمة التي تركتها أو أخطأت فيها، وينبّهك بصوت واهتزاز لتعود إليها، ثم يتابع معك. ميزة تجريبية: قد تفوتها أخطاء.</string>
+    <string name="recite_teacher_summary">يتوقّف التسميع عند الكلمة التي تركتها أو أخطأت فيها، وينبّهك بصوت لتعود إليها، ثم يتابع معك. ميزة تجريبية: قد تفوتها أخطاء.</string>
+    <string name="recite_vibration">الاهتزاز عند الخطأ</string>
+    <string name="recite_vibration_summary">يهتزّ الجهاز إذا تركت كلمة أو زدتها أو غيّرتها، وحين يوقفك وضع المعلّم. أمّا ملاحظات النطق فتظهر بلا اهتزاز.</string>
     <string name="recite_again">أعد من هنا</string>
     <string name="recite_skip">تجاوز</string>
     <string name="recite_background">متابعة الاستماع والشاشة مقفلة</string>
@@ -77,6 +79,15 @@
     <string name="note_restore">تراجع</string>
     <string name="note_slip">سُمعت %1$s والمطلوب %2$s</string>
     <string name="note_left_out">لم تُسمع %1$s</string>
+    <!-- A madd held too short: about how long it was, and what its rule asks for (Hafs, by ash-Shatibiyyah) -->
+    <string name="note_madd">سُمع المدّ %1$s والمطلوب %2$s</string>
+    <string name="madd_under_two">أقلّ من حركتين</string>
+    <string name="madd_two">نحو حركتين</string>
+    <string name="madd_counts">نحو %1$s حركات</string>
+    <string name="madd_wants_muttasil">٤ أو ٥ حركات</string>
+    <string name="madd_wants_muttasil_stopped">٤ أو ٥ أو ٦ حركات</string>
+    <string name="madd_wants_lazim">٦ حركات</string>
+    <string name="madd_wants_arid">حركتان أو ٤ أو ٦ حركات</string>
     <string name="vowel_fatha">الفتحة</string>
     <string name="vowel_kasra">الكسرة</string>
     <string name="vowel_damma">الضمة</string>
@@ -109,6 +120,10 @@
     <string name="tip_vowel_length">فرّق بين الحركة القصيرة وحرف المدّ الذي يُمدّ حركتين.</string>
     <string name="tip_shadda">أعطِ الحرف المشدّد زمن حرفين: ساكن ثم متحرّك.</string>
     <string name="tip_madd">أعطِ المدّ مقداره بحسب حكمه.</string>
+    <string name="tip_muttasil">مدّ متصل: بعد حرف المدّ همزة في الكلمة نفسها.</string>
+    <string name="tip_muttasil_stopped">مدّ متصل وقفت على همزته، فيجوز أن تمدّه ٦ حركات أيضًا.</string>
+    <string name="tip_lazim">مدّ لازم: بعد حرف المدّ سكون ثابت أو حرف مشدّد، فلا يُنقص عن ٦ حركات.</string>
+    <string name="tip_arid">مدّ عارض للسكون: سكن الحرف الذي بعد حرف المدّ لأنك وقفت عليه.</string>
     <string name="tip_tafkheem">أعطِ الحرف حقّه من التفخيم أو الترقيق.</string>
     <string name="tip_ghunna">أخرج الغنّة من الخيشوم وأعطها زمن حركتين.</string>
     <string name="tip_qalqalah">اقرأ حرف القلقلة الساكن بنبرة خفيفة، دون أن تحرّكه.</string>
@@ -127,7 +142,7 @@
     <string name="check_tafkheem">التفخيم</string>
     <string name="check_ghunna">الغنّة</string>
     <string name="check_qalqalah">القلقلة</string>
-    <string name="check_trial">فحص النطق تجريبي: قد يفوته خطأ أو يخطئ في ملاحظة، فلا تعتمد عليه وحده.</string>
+    <string name="check_trial">فحص النطق تجريبي: قد يفوته خطأ أو يخطئ في ملاحظة، فلا تعتمد عليه وحده. وحركات المدّ تقدير يُقاس على مدّك الطبيعي.</string>
     <string name="recite_retry">تسميع جديد</string>
     <string name="recite_done">تم</string>
     <string name="recite_cancel">إلغاء</string>

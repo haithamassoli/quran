@@ -52,6 +52,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
+import com.haithamassoli.aywabayan.ui.reader.vibrationAvailable
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
 import com.haithamassoli.aywabayan.ui.reminders.ActivityAccess
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
@@ -221,6 +222,7 @@ private fun rememberSettingsSupport(
     return SettingsSupport(
         ios = Reminders.isIos,
         volumeButtons = volumeButtonsAvailable(),
+        vibration = vibrationAvailable(),
         compactSpread = offersCompactSpread(LocalWindowShape.current),
         playerWidgets = HomeWidget.LISTENING_COVER.offered,
         liveActivities = activities != ActivityAccess.UNSUPPORTED,

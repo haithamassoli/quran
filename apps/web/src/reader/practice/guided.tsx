@@ -7,7 +7,7 @@ import { decodeLines, loadPage, Retry } from "../pages";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import { visibility } from "./exercise";
-import { Recitation } from "./recitation";
+import { Recitation, type Warnings } from "./recitation";
 import { usePracticeSettings } from "./settings";
 
 // A guided passage may span pages. Leave the reader's position and the quiz underneath untouched.
@@ -28,7 +28,7 @@ export function Guided({
   const [current, setCurrent] = useState<number>();
   const [place, setPlace] = useState<number>();
   const [shown, setShown] = useState(new Set<number>());
-  const [warnings, setWarnings] = useState(new Set<number>());
+  const [warnings, setWarnings] = useState<Warnings>(new Map());
   const [failed, setFailed] = useState(false);
   const [hint, setHint] = useState<number>();
   const hints = useRef<(key: number) => boolean>(() => false);
@@ -141,7 +141,7 @@ export function Guided({
           practice={({ key }) => ({
             hidden: !shown.has(key) && key !== hint,
             tint: key === current || key === hint ? "var(--quran-tint)" : undefined,
-            mistake: warnings.has(key),
+            mistake: warnings.get(key),
           })}
         />
       </div>

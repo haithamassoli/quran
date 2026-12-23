@@ -6,6 +6,7 @@ import { currentTab } from "../backup/tabs";
 import { Segmented } from "../segmented";
 import type { SettingId } from "../settings-catalog";
 import { ReaderSwitch } from "../switch";
+import { canVibrate } from "./chime";
 import {
   type Action,
   type PageResult,
@@ -34,6 +35,8 @@ export type Preferences = Training & {
   hideNumbers?: boolean;
   /** «وضع المعلّم»: a take stops at a missed word until the reader goes back to it. Absent in older stores. */
   teacher?: boolean;
+  /** The phone vibrates at a mistake in the words, and where the teacher stops; on until it is turned off. */
+  vibration?: boolean;
 };
 
 const storageKey = "aywabayan.practice";
@@ -223,10 +226,11 @@ function Checks() {
 
 /** Two groups: what stays hidden while reading from memory, then what a take listens for, under its name. */
 export function PracticeSettings() {
-  const { color, byWord, hideGuides, hideNumbers, teacher, update } = usePracticeSettings();
+  const { color, byWord, hideGuides, hideNumbers, teacher, vibration, update } =
+    usePracticeSettings();
   const t = useTranslations("Practice");
   const option = (
-    name: "byWord" | "hideGuides" | "hideNumbers" | "teacher",
+    name: "byWord" | "hideGuides" | "hideNumbers" | "teacher" | "vibration",
     on: boolean | undefined,
     setting: SettingId,
   ) => (
@@ -260,6 +264,7 @@ export function PracticeSettings() {
       <h3>{t("recite")}</h3>
       <div className="settings-group">
         {option("teacher", teacher, "TEACHER")}
+        {canVibrate() && option("vibration", vibration !== false, "VIBRATION")}
         <Checks />
       </div>
     </div>

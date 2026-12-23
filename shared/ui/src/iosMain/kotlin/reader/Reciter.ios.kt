@@ -22,8 +22,11 @@ interface RecitationHost {
 
     fun stop()
 
-    /** The sound and the vibration of «وضع المعلّم», while the microphone records. */
-    fun alert()
+    /** The sound of «وضع المعلّم», and with [vibrate] its vibration, while the microphone records. */
+    fun alert(vibrate: Boolean)
+
+    /** One short vibration, for a mistake the take goes on after. */
+    fun nudge()
 
     fun cancel()
 
@@ -67,8 +70,9 @@ class RecitationEvents internal constructor(
         due: Boolean,
         expected: String?,
         observed: String?,
+        json: String,
     ) {
-        location.decision(id, errorClass, state, due, expected to observed)?.let(emit)
+        location.decision(id, errorClass, state, due, expected to observed, json)?.let(emit)
     }
 
     /** Something else took the microphone and did not give it back. What was heard is still worth a review. */
@@ -118,7 +122,9 @@ private class IosReciter(
 
     override fun stop() = host.stop()
 
-    override fun alert() = host.alert()
+    override fun alert(vibrate: Boolean) = host.alert(vibrate)
+
+    override fun nudge() = host.nudge()
 
     override fun cancel() = host.cancel()
 }

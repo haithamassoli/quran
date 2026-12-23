@@ -12,13 +12,14 @@ class SettingsCatalogTest {
         SettingsSupport(
             ios = false,
             volumeButtons = false,
+            vibration = false,
             compactSpread = false,
             playerWidgets = false,
             liveActivities = false,
             colouredPage = false,
             undo = false,
         )
-    private val everything = SettingsSupport(true, true, true, true, true, true, true)
+    private val everything = SettingsSupport(true, true, true, true, true, true, true, true)
 
     @Test
     fun everySettingThePhonesOfferHasItsNameInTheSearch() {
@@ -34,6 +35,7 @@ class SettingsCatalogTest {
         assertEquals(
             setOf(
                 SettingId.VOLUME_BUTTONS,
+                SettingId.VIBRATION,
                 SettingId.COMPACT_SPREAD,
                 SettingId.PLAYER_WIDGETS,
                 SettingId.LIVE_ACTIVITIES,

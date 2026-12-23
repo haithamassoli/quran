@@ -28,6 +28,8 @@ import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.PageResult
+import com.haithamassoli.aywabayan.data.settings.PracticeReport
+import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import kotlinx.coroutines.flow.Flow
@@ -220,6 +222,20 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aFileMadeBeforeTheVibrationTurnsItOnAsANewInstallHasIt() =
+        runTest {
+            phone.fill()
+            val file = phone.exported()
+
+            tablet.backup.restore(file.copy(memorization = file.memorization.copy(vibration = null)))
+            assertTrue(
+                tablet.settings.memorization
+                    .first()
+                    .vibration,
+            )
+        }
+
+    @Test
     fun aFileMadeBeforeTheWhitePageBringsTheCreamOneUntilUndone() =
         runTest {
             phone.fill()
@@ -303,6 +319,8 @@ class UserDataBackupTest {
                         pages = mapOf(42 to PageResult(1_000, 128, 1, 0)),
                         hideNumbers = true,
                         teacher = true,
+                        vibration = false,
+                        reports = listOf(maddReport),
                     ).checking(setOf(CheckGroup.MADD))
             }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
@@ -344,5 +362,15 @@ class UserDataBackupTest {
 
     private companion object {
         val NONE = DownloadsBackup(emptyList(), emptyList())
+        val maddReport =
+            PracticeReport(
+                timestamp = 1_000,
+                first = "2:1",
+                seconds = 60,
+                ayahs = 5,
+                hints = 0,
+                warnings = listOf(ReportWarning("2:5", 6, "madd_natural", madd = "muttasil", held = 2)),
+                ambiguous = emptyList(),
+            )
     }
 }

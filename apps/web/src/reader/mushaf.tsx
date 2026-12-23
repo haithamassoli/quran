@@ -76,7 +76,8 @@ interface Props {
     hidden: boolean;
     highlight?: string;
     tint?: string;
-    mistake?: boolean;
+    /** Dashed while Tilawa may still take it back. */
+    mistake?: "solid" | "dashed";
   };
   /** Memorization without the faint line under each hidden word. */
   hideGuides?: boolean;
@@ -319,7 +320,7 @@ function MushafPage({
                           style={{
                             backgroundColor: look.highlight ?? "transparent",
                             borderBottom: look.mistake
-                              ? "2px solid var(--destructive)"
+                              ? `2px ${look.mistake} var(--destructive)`
                               : `1px solid ${
                                   look.hidden && !look.highlight && !hideGuides
                                     ? "color-mix(in srgb,var(--ink) 24%,transparent)"

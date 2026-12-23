@@ -8,6 +8,8 @@ import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.Madd
+import com.haithamassoli.aywabayan.core.practice.MaddRule
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
@@ -16,7 +18,9 @@ import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.tip_lazim
 import com.haithamassoli.aywabayan.ui.resources.tip_letter
+import com.haithamassoli.aywabayan.ui.resources.tip_madd
 import com.haithamassoli.aywabayan.ui.resources.tip_qaf
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -271,6 +275,30 @@ class TakeReviewTest {
         assertEquals(Res.string.tip_qaf, tipFor("consonant_qaf_kaf", Slip("ق", "ك")))
         assertEquals(Res.string.tip_letter, tipFor("consonant_qaf_kaf", null))
         assertNull(tipFor("omitted_word", null))
+        assertEquals(Res.string.tip_lazim, tipFor("madd_natural", null, Madd(MaddRule.LAZIM, 3)))
+        assertEquals(Res.string.tip_madd, tipFor("madd_natural", null))
+    }
+
+    @Test
+    fun theLengthOfAMaddIsReadFromTheEventAndSavedWithTheResult() {
+        fun note(json: String) =
+            RecitationLocation(2, 19, 5).decision("m", "madd_natural", "confirmed", due = false, json = json)
+        val length = """{"held":2.7,"expected":{"min":4,"max":5},"direction":"short","rule":"muttasil"}"""
+        val event = checkNotNull(note("""{"type":"checker","madd":$length}"""))
+        assertEquals(Madd(MaddRule.MUTTASIL, 3), event.madd)
+        assertNull(note("""{"madd":{"held":"long"}}""")?.madd, "another shape in a later engine")
+
+        listen()
+        engine.emit(Heard(2, 19, 20, startWord = 1))
+        engine.emit(event)
+        engine.emit(RecitationEvent.Ended)
+        practice.saveResult(checkNotNull(take.review).report)
+        val warning =
+            saved.reports
+                .single()
+                .warnings
+                .single()
+        assertEquals(event.madd, warning.length)
     }
 
     private fun listen() {

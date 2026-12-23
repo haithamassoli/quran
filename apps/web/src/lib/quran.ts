@@ -226,6 +226,7 @@ export {
   partialDiacritics,
   quizOrder,
   quizSimilar,
+  recitationMadd,
   recitationSlip,
   recitationUrl,
   repeatStep,

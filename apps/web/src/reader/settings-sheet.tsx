@@ -14,6 +14,7 @@ import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { coloursSite } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
+import { canVibrate } from "./practice/chime";
 import { PracticeSettings } from "./practice/settings";
 import type { BooleanKey, Preferences } from "./settings";
 import {
@@ -88,7 +89,15 @@ function AllSettings({
     void hasUndo().then(setUndo, () => setUndo(false));
   }, []);
   const find = useMemo(
-    () => settingsSearch(settingsEntries(t, { offline: offlineSupported(), undo, coloured })),
+    () =>
+      settingsSearch(
+        settingsEntries(t, {
+          offline: offlineSupported(),
+          undo,
+          coloured,
+          vibrates: canVibrate(),
+        }),
+      ),
     [t, undo, coloured],
   );
   const body = useRef<HTMLDivElement>(null);

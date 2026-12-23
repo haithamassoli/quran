@@ -44,6 +44,8 @@ import com.haithamassoli.aywabayan.ui.resources.recite_background
 import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
+import com.haithamassoli.aywabayan.ui.resources.recite_vibration
+import com.haithamassoli.aywabayan.ui.resources.recite_vibration_summary
 import com.haithamassoli.aywabayan.ui.resources.reminders_access
 import com.haithamassoli.aywabayan.ui.resources.reminders_access_notifications
 import com.haithamassoli.aywabayan.ui.resources.reminders_adhan_over_silent
@@ -158,6 +160,7 @@ import org.jetbrains.compose.resources.getString
 internal data class SettingsSupport(
     val ios: Boolean,
     val volumeButtons: Boolean,
+    val vibration: Boolean,
     val compactSpread: Boolean,
     val playerWidgets: Boolean,
     val liveActivities: Boolean,
@@ -172,6 +175,8 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
         SettingId.OFFLINE -> false
 
         SettingId.VOLUME_BUTTONS -> support.volumeButtons
+
+        SettingId.VIBRATION -> support.vibration
 
         SettingId.COMPACT_SPREAD -> support.compactSpread
 
@@ -267,6 +272,7 @@ private val memorizationTexts: Map<SettingId, SettingTexts> =
         SettingId.HIDE_GUIDES to texts(Res.string.practice_hide_guides, Res.string.practice_hide_guides_summary),
         SettingId.HIDE_NUMBERS to texts(Res.string.practice_hide_numbers, Res.string.practice_hide_numbers_summary),
         SettingId.TEACHER to texts(Res.string.recite_teacher, Res.string.recite_teacher_summary),
+        SettingId.VIBRATION to texts(Res.string.recite_vibration, Res.string.recite_vibration_summary),
         SettingId.BACKGROUND_LISTENING to texts(Res.string.recite_background, Res.string.recite_background_summary),
         SettingId.CHECKING to
             texts(

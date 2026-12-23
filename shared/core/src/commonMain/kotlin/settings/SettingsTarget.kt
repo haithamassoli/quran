@@ -90,6 +90,7 @@ enum class SettingId(
     HIDE_GUIDES(SettingsSection.MEMORIZATION, "سطور", "أسطر", "خط"),
     HIDE_NUMBERS(SettingsSection.MEMORIZATION, "رقم الآية", "ترقيم"),
     TEACHER(SettingsSection.MEMORIZATION, "تصحيح", "أخطاء", "تنبيه عند الخطأ", "محفظ", "شيخ"),
+    VIBRATION(SettingsSection.MEMORIZATION, "هزاز", "هزة", "رجاج", "تنبيه عند الخطأ", "أخطاء", "haptic", "vibrate"),
     BACKGROUND_LISTENING(SettingsSection.MEMORIZATION, "ميكروفون", "مايك", "خلفية", "قفل الشاشة", "تسميع"),
     CHECKING(SettingsSection.MEMORIZATION, "تجويد", "تصحيح", "أخطاء", "نطق", "تدقيق", "مخارج الحروف", "تشكيل"),
 

@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.core.backup
 
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import com.haithamassoli.aywabayan.core.practice.Slip
 import kotlinx.serialization.SerialName
@@ -205,6 +206,8 @@ data class MemorizationBackup(
     val checks: List<String>? = null,
     /** The latest result of each page recited from memory; optional as the options above. */
     val pages: List<PageResultBackup>? = null,
+    /** The device vibrates at a mistake; optional as the options above. */
+    val vibration: Boolean? = null,
 )
 
 /** How a page went when it was last recited whole: see [PageStanding]. */
@@ -292,6 +295,9 @@ data class ReportWarningBackup(
     /** The two sounds of a note on pronunciation, as [Slip] has them; absent in files made before it. */
     val expected: String? = null,
     val heard: String? = null,
+    /** The rule and the counts of a madd cut short, as [Madd] has them; absent in files made before it. */
+    val madd: String? = null,
+    val held: Int? = null,
 )
 
 @Serializable

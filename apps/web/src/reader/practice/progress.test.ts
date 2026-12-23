@@ -119,9 +119,10 @@ it("keeps a miss of the teacher beside a note on how its word was pronounced, on
   expect(pageResults(covered, [...notes, ...left], 5)[1]?.mistakes).toBe(2);
 });
 
-it("drops a damaged page result or a damaged slip alone", () => {
+it("drops a damaged page result or a damaged slip or madd alone", () => {
   const good = { at: 5, words: 20, mistakes: 1, hints: 0 };
   const note = { key: 1001001, reason: "wrong", kind: "consonant_qaf_kaf" };
+  const madd = { key: 1001002, reason: "wrong", kind: "madd_natural" };
   const result = { date: 5, seconds: 1, verses: 1, hints: 0, similar: [] };
   const parsed = training.parse({
     pages: { 5: good, 6: { ...good, words: -1 }, 605: good },
@@ -132,10 +133,20 @@ it("drops a damaged page result or a damaged slip alone", () => {
           { ...note, expected: "ق", heard: "ك" },
           { ...note, expected: "<b>", heard: "ك" },
           { ...note, expected: "ق", heard: 4 },
+          { ...madd, madd: "lazim", held: 3 },
+          { ...madd, madd: "lazim", held: "3" },
+          { ...madd, madd: "a_later_rule", held: 3 },
         ],
       },
     ],
   });
   expect(parsed.pages).toEqual({ 5: good });
-  expect(parsed.reports?.[0]?.notes).toEqual([{ ...note, expected: "ق", heard: "ك" }, note, note]);
+  expect(parsed.reports?.[0]?.notes).toEqual([
+    { ...note, expected: "ق", heard: "ك" },
+    note,
+    note,
+    { ...madd, madd: "lazim", held: 3 },
+    madd,
+    madd,
+  ]);
 });

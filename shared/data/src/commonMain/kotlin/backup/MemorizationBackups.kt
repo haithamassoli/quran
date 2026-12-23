@@ -49,6 +49,7 @@ internal fun MemorizationPreferences.toBackup() =
         hideGuides = hideGuides,
         hideNumbers = hideNumbers,
         teacher = teacher,
+        vibration = vibration,
         checks = checkGroups.map { it.id },
         pages =
             pages
@@ -92,6 +93,8 @@ private fun PracticeReport.toBackup(): ReportBackup? {
                         kind = it.kind.take(BackupLimits.MAX_NAME),
                         expected = it.expected,
                         heard = it.heard,
+                        madd = it.madd,
+                        held = it.held,
                     )
                 },
         ambiguous = ambiguous.filter(BackupIds::isAyah),
@@ -132,6 +135,8 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
                                 it.kind,
                                 it.expected,
                                 it.heard,
+                                it.madd,
+                                it.held,
                             )
                         },
                     ambiguous = report.ambiguous,
@@ -143,6 +148,7 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
         hideGuides = hideGuides ?: false,
         hideNumbers = hideNumbers ?: false,
         teacher = teacher ?: false,
+        vibration = vibration ?: true,
         checks = checks?.toSet(),
         pages = pages.orEmpty().associate { it.page to PageResult(it.at, it.words, it.mistakes, it.hints) },
     )

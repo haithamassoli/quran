@@ -673,6 +673,8 @@ internal class FakeReciter : Reciter {
     val background get() = request?.background
     var stops = 0
     var alerts = 0
+    var nudges = 0
+    var vibrations = 0
     var cancels = 0
 
     override fun start(
@@ -687,8 +689,14 @@ internal class FakeReciter : Reciter {
         stops++
     }
 
-    override fun alert() {
+    override fun alert(vibrate: Boolean) {
         alerts++
+        if (vibrate) vibrations++
+    }
+
+    override fun nudge() {
+        nudges++
+        vibrations++
     }
 
     override fun cancel() {

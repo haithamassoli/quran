@@ -277,6 +277,8 @@ private class BackupChecks(
         report.warnings.forEach {
             check(BackupIds.isWord(it.word) && it.kind.length in 1..BackupLimits.MAX_NAME, "$field.warnings")
             check(listOfNotNull(it.expected, it.heard).all(Slip::isSign), "$field.warnings.slip")
+            // A rule only a newer app names leaves the note without its counts, not the file unreadable.
+            check((it.madd?.length ?: 1) in 1..BackupLimits.MAX_NAME && (it.held ?: 1) >= 1, "$field.warnings.madd")
         }
         report.ambiguous.forEach { check(BackupIds.isAyah(it), "$field.ambiguous") }
     }
