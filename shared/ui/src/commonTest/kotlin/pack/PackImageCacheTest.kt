@@ -180,6 +180,9 @@ internal class PackImageCacheTest {
                     OrnamentTheme(night = true, OrnamentStyle.GREEN) to "ff21543a",
                     OrnamentTheme(night = false, OrnamentStyle.BLUE) to "ff347fa0",
                     OrnamentTheme(night = true, OrnamentStyle.BLUE) to "ff16506c",
+                    OrnamentTheme(night = false, OrnamentStyle.PURPLE) to "ff7c5da3",
+                    OrnamentTheme(night = false, OrnamentStyle.PINK) to "ffcb7496",
+                    OrnamentTheme(night = true, OrnamentStyle.RED) to "ff672324",
                 )
             for ((theme, ground) in grounds) {
                 val painted = cache.ornaments(theme)

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mushaf/frames/[style]/[file]/route";
+import { paintedStyles } from ".";
 
 // Both need a running Next.js server.
 vi.mock("next/cache", () => ({ cacheLife: () => {} }));
@@ -31,7 +32,7 @@ const request = (style: string, file: string) =>
 
 it("paints the pack's frame in each theme, by day and by night", async () => {
   const colours: Record<string, string> = {};
-  for (const style of ["green", "blue"])
+  for (const style of paintedStyles)
     for (const file of ["ayah.webp", "ayah_night.webp"]) {
       const response = await request(style, file);
       expect(response.headers.get("Content-Type")).toBe("image/webp");
@@ -47,6 +48,12 @@ it("paints the pack's frame in each theme, by day and by night", async () => {
     "green/ayah_night.webp": "8f4d6eff",
     "blue/ayah.webp": "a4c6d5ff",
     "blue/ayah_night.webp": "4d7f98ff",
+    "purple/ayah.webp": "c9bbdfff",
+    "purple/ayah_night.webp": "7f6f96ff",
+    "pink/ayah.webp": "e0b5c4ff",
+    "pink/ayah_night.webp": "94697aff",
+    "red/ayah.webp": "dabe91ff",
+    "red/ayah_night.webp": "8c734cff",
   });
 });
 

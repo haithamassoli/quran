@@ -48,8 +48,26 @@ const byAppSize = 11 * density;
 
 /** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's colour in each «السمة». */
 const colors = {
-  light: { page: "#FFF9F2", ink: "#000000", classic: "#AD865A", green: "#567A66", blue: "#3A6E85" },
-  dark: { page: "#19191B", ink: "#DEDFE1", classic: "#717680", green: "#7F9A8A", blue: "#7E9BA8" },
+  light: {
+    page: "#FFF9F2",
+    ink: "#000000",
+    classic: "#AD865A",
+    green: "#567A66",
+    blue: "#3A6E85",
+    purple: "#6D578A",
+    pink: "#894E65",
+    red: "#944A48",
+  },
+  dark: {
+    page: "#19191B",
+    ink: "#DEDFE1",
+    classic: "#717680",
+    green: "#7F9A8A",
+    blue: "#7E9BA8",
+    purple: "#9D92AF",
+    pink: "#AE8E9A",
+    red: "#B58D8A",
+  },
 };
 
 const titleFamily = "AywabayanTitles";

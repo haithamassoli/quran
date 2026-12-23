@@ -1,5 +1,5 @@
 /**
- * The green and the blue frames, painted on the server from the pack's day frames by the shared core (shared/core
+ * The frames of the painted themes, painted on the server from the pack's day frames by the shared core (shared/core
  * `paintFrame`), as Android and iOS paint theirs. In the browser it would cost every visitor the Kotlin core before
  * their first page had its frames.
  */

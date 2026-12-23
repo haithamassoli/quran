@@ -27,8 +27,15 @@ test("the frames are green until the reader chooses others, which stay across vi
   await expect.poll(frame).toContain("/ornaments/verse_marker.png");
 
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-  await choose("السمة الزرقاء");
-  await expect.poll(frame).toContain("/frames/blue/ayah.webp");
+  for (const [name, style] of [
+    ["السمة الزرقاء", "blue"],
+    ["السمة البنفسجية", "purple"],
+    ["السمة الزهرية", "pink"],
+    ["السمة الحمراء", "red"],
+  ] as const) {
+    await choose(name);
+    await expect.poll(frame).toContain(`/frames/${style}/ayah.webp`);
+  }
   await choose("السمة الخضراء");
   await expect(root).not.toHaveAttribute("data-ornaments");
   await expect.poll(frame).toContain("/frames/green/ayah.webp");
@@ -49,7 +56,7 @@ test("the offline download keeps the frames of every theme", async ({ page }) =>
     const cache = await caches.open("aywabayan-reader-v1");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
-  for (const style of ["green", "blue"])
+  for (const style of ["green", "blue", "purple", "pink", "red"])
     for (const frame of ["surah", "ayah", "page"])
       for (const light of ["", "_night"])
         expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);

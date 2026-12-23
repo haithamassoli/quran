@@ -33,6 +33,9 @@
     <string name="ornaments_classic">السمة الأصلية</string>
     <string name="ornaments_green">السمة الخضراء</string>
     <string name="ornaments_blue">السمة الزرقاء</string>
+    <string name="ornaments_purple">السمة البنفسجية</string>
+    <string name="ornaments_pink">السمة الزهرية</string>
+    <string name="ornaments_red">السمة الحمراء</string>
 
     <string name="settings_volume_buttons">التحكم بأزرار الصوت</string>
     <string name="settings_volume_buttons_summary">ارفع الصوت للصفحة التالية واخفضه للسابقة. في وضع الحفظ، ارفع الصوت للإظهار واخفضه للإخفاء.</string>

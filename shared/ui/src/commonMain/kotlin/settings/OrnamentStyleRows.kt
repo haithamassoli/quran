@@ -29,7 +29,11 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ornaments_blue
 import com.haithamassoli.aywabayan.ui.resources.ornaments_classic
 import com.haithamassoli.aywabayan.ui.resources.ornaments_green
+import com.haithamassoli.aywabayan.ui.resources.ornaments_pink
+import com.haithamassoli.aywabayan.ui.resources.ornaments_purple
+import com.haithamassoli.aywabayan.ui.resources.ornaments_red
 import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -59,14 +63,7 @@ internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {
 /** The right end of the surah's frame, up to where its title begins; the style's name until there is a picture. */
 @Composable
 private fun FramePreview(style: OrnamentStyle) {
-    val name =
-        stringResource(
-            when (style) {
-                OrnamentStyle.CLASSIC -> Res.string.ornaments_classic
-                OrnamentStyle.GREEN -> Res.string.ornaments_green
-                OrnamentStyle.BLUE -> Res.string.ornaments_blue
-            },
-        )
+    val name = stringResource(style.title)
     val night = AyWaBayanThemeTokens.colors.isDark
     val frame = rememberOrnament(Ornament.CHAPTER_HEADER, OrnamentTheme(night, style))
     Box(Modifier.size(PreviewWidth, PreviewHeight), contentAlignment = Alignment.CenterStart) {
@@ -86,6 +83,18 @@ private fun FramePreview(style: OrnamentStyle) {
         }
     }
 }
+
+/** What the theme is called where its frame cannot be seen: to screen readers and to the search of the settings. */
+internal val OrnamentStyle.title: StringResource
+    get() =
+        when (this) {
+            OrnamentStyle.GREEN -> Res.string.ornaments_green
+            OrnamentStyle.CLASSIC -> Res.string.ornaments_classic
+            OrnamentStyle.BLUE -> Res.string.ornaments_blue
+            OrnamentStyle.PURPLE -> Res.string.ornaments_purple
+            OrnamentStyle.PINK -> Res.string.ornaments_pink
+            OrnamentStyle.RED -> Res.string.ornaments_red
+        }
 
 // A third of the frame, which is 3420×384: the flower, the vines and the point where the title's field opens.
 private val PreviewHeight = 40.dp

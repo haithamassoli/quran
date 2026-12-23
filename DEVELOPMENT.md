@@ -171,7 +171,7 @@ A Vercel function has no pack mount and a size limit, so the pack is split:
 - The two databases go into the function of `/api/mushaf`. The workflow downloads them from the release named
   by `PACK_RELEASE` and builds with `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
   Such a build also writes the data of the 604 pages (`/api/mushaf/page/…`), which every visit waits for, so that
-  no page depends on the function having started. It writes the green and blue frames (`/api/mushaf/frames/…`) as
+  no page depends on the function having started. It writes the painted frames of «السمة» (`/api/mushaf/frames/…`) as
   well, painted from the ornaments at `QURAN_ASSETS_URL`, and fails when it cannot read them.
 - The line images, ornaments and fonts are in the R2 bucket `aywabayan-pack`, one folder per pack release.
   `QURAN_ASSETS_URL`, a Vercel environment variable, points at that folder. `next.config.ts` rewrites

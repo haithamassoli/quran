@@ -8,7 +8,8 @@ import com.haithamassoli.aywabayan.core.mushaf.paintFrame as corePaintFrame
 
 /**
  * Repaints a day frame of the pack in other colours, in place. [pixels] is the buffer of an `ImageData` as an
- * `Int32Array`, [width] its width, [frame] `"surah"`, `"ayah"` or `"page"`, and [paint] `"green"` or `"blue"`.
+ * `Int32Array`, [width] its width, [frame] `"surah"`, `"ayah"` or `"page"`, and [paint] the name of a
+ * [FramePaint] in small letters, such as `"green"`.
  */
 @JsExport
 fun paintFrame(

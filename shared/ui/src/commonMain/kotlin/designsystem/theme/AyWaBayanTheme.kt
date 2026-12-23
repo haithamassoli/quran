@@ -34,24 +34,19 @@ internal fun ayahColors(
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 ): AyahColors {
-    val (light, white, night, black) =
+    val colors =
         when (ornaments) {
-            OrnamentStyle.CLASSIC -> {
-                listOf(LightAyahColors, WhiteAyahColors, DarkAyahColors, BlackAyahColors)
-            }
-
-            OrnamentStyle.GREEN -> {
-                listOf(GreenLightAyahColors, GreenWhiteAyahColors, GreenDarkAyahColors, GreenBlackAyahColors)
-            }
-
-            OrnamentStyle.BLUE -> {
-                listOf(BlueLightAyahColors, BlueWhiteAyahColors, BlueDarkAyahColors, BlueBlackAyahColors)
-            }
+            OrnamentStyle.CLASSIC -> ClassicOrnamentColors
+            OrnamentStyle.GREEN -> GreenOrnamentColors
+            OrnamentStyle.BLUE -> BlueOrnamentColors
+            OrnamentStyle.PURPLE -> PurpleOrnamentColors
+            OrnamentStyle.PINK -> PinkOrnamentColors
+            OrnamentStyle.RED -> RedOrnamentColors
         }
     return when {
-        dark -> if (blackBackground) black else night
-        whiteBackground -> white
-        else -> light
+        dark -> if (blackBackground) colors.black else colors.dark
+        whiteBackground -> colors.white
+        else -> colors.light
     }
 }
 

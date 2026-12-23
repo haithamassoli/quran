@@ -3,13 +3,7 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useId } from "react";
 import type { Preferences } from "../settings";
-import { type Ornaments, ornamentStyles, surahFrame } from ".";
-
-const names = {
-  classic: "ornamentsClassic",
-  green: "ornamentsGreen",
-  blue: "ornamentsBlue",
-} as const;
+import { type Ornaments, ornamentNames, ornamentStyles, surahFrame } from ".";
 
 /**
  * The themes of «السمة», each shown by the end of its surah frame as the page draws it, under the title of the
@@ -53,7 +47,7 @@ function Choice({
         name={group}
         checked={checked}
         onChange={onChoose}
-        aria-label={t(names[style])}
+        aria-label={t(ornamentNames[style])}
       />
       <span
         className="ornaments-frame"

@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsEntry
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.activities_prayer
@@ -32,9 +33,6 @@ import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.downloads_recitations
 import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.downloads_tafsirs
-import com.haithamassoli.aywabayan.ui.resources.ornaments_blue
-import com.haithamassoli.aywabayan.ui.resources.ornaments_classic
-import com.haithamassoli.aywabayan.ui.resources.ornaments_green
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_default_color
@@ -232,13 +230,7 @@ private val appTexts: Map<SettingId, SettingTexts> =
         SettingId.BLACK_BACKGROUND to
             texts(Res.string.settings_black_background, Res.string.settings_black_background_summary),
         SettingId.ORNAMENTS to
-            texts(
-                Res.string.settings_ornaments,
-                null,
-                Res.string.ornaments_green,
-                Res.string.ornaments_classic,
-                Res.string.ornaments_blue,
-            ),
+            SettingTexts(Res.string.settings_ornaments, null, OrnamentStyle.entries.map { it.title }),
         SettingId.VERTICAL_SCROLL to
             texts(Res.string.settings_vertical_scroll, Res.string.settings_vertical_scroll_summary),
         SettingId.COMPACT_SPREAD to

@@ -1,4 +1,5 @@
 import type { SettingsEntry } from "@/lib/quran";
+import { ornamentNames, ornamentStyles } from "./ornaments";
 
 /**
  * The sections of Settings and what each holds, for its directory and its search. The names are those of
@@ -37,7 +38,7 @@ export const settings = {
   ORNAMENTS: {
     section: "APPEARANCE",
     title: "Reader.ornaments",
-    options: ["Reader.ornamentsClassic", "Reader.ornamentsGreen", "Reader.ornamentsBlue"],
+    options: ornamentStyles.map((style) => `Reader.${ornamentNames[style]}` as const),
   },
   WHITE_BACKGROUND: {
     section: "APPEARANCE",
