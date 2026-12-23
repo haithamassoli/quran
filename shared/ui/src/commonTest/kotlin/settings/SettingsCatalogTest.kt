@@ -15,9 +15,10 @@ class SettingsCatalogTest {
             compactSpread = false,
             playerWidgets = false,
             liveActivities = false,
+            colouredPage = false,
             undo = false,
         )
-    private val everything = SettingsSupport(true, true, true, true, true, true)
+    private val everything = SettingsSupport(true, true, true, true, true, true, true)
 
     @Test
     fun everySettingThePhonesOfferHasItsNameInTheSearch() {
@@ -36,6 +37,7 @@ class SettingsCatalogTest {
                 SettingId.COMPACT_SPREAD,
                 SettingId.PLAYER_WIDGETS,
                 SettingId.LIVE_ACTIVITIES,
+                SettingId.CREAM_BACKGROUND,
                 SettingId.BACKUP_UNDO,
             ),
             missing.toSet(),

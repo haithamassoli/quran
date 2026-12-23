@@ -619,7 +619,8 @@ progress ring and Arabic percentage show determinate progress.
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
   switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», six rows that each show the end of a
   surah frame, green (at first), brown, blue, purple, pink or red, the chosen one ticked (screen readers hear «السمة
-  الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة البنفسجية», «السمة الزهرية» and «السمة الحمراء»). «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
+  الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة البنفسجية», «السمة الزهرية» and «السمة الحمراء»). Under one of the last
+  four stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة» and «التفصيل الموضوعي». «الحفظ والتسميع»: «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default) and «مستوى التحقّق» with its chips («سهل» at
@@ -760,11 +761,11 @@ progress ring and Arabic percentage show determinate progress.
 
 ### Themes
 
-Four backgrounds: **light** (cream, or a hint of the colour of «السمة»), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
-(dark with «خلفية سوداء للمظهر الداكن» on). White and black change the page, and «مفتاح ألوان التجويد», which shows its
+Four backgrounds: **light** (cream, or a hint of the colour of «السمة», which «خلفية كريمية للمظهر الفاتح» makes cream too), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
+(dark with «خلفية سوداء للمظهر الداكن» on). White, cream and black change the page, and «مفتاح ألوان التجويد», which shows its
 colours on the page's own background; not the bars, the sheets or the picture of a shared ayah. With «حسب
 النظام» the app follows the system (`adb shell cmd uimode night yes`, `xcrun simctl ui <UDID> appearance dark`);
-«فاتح» and «داكن» ignore it. White and black can only be set in the app. The theme is stored with the app's data, so write
+«فاتح» and «داكن» ignore it. They can only be set in the app. The theme is stored with the app's data, so write
 down the settings you found and set them back when you are done.
 
 «السمة» is a second choice beside them, on the web too. **Green** (the default, with pink flowers) and **brown** (as the
@@ -854,7 +855,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (six frames, green at first,
-  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية كريمية للصفحة» while light in one of those four, «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -1027,7 +1028,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
   «التراجع عن الاستيراد» restores the previous data once.
-- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the white background option in light mode, the black one in dark mode, and each «السمة», in
+- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the white background option in light mode, the cream one there in a «السمة» that colours the app, the black one in dark mode, and each «السمة», in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

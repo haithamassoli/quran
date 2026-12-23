@@ -30,10 +30,13 @@ class SettingsViewModel(
     /** «خلفية سوداء للمظهر الداكن»: a pure black page while the dark theme is on. */
     val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
 
-    /** «خلفية بيضاء للمظهر الفاتح»: a white page instead of the cream one while the light theme is on. */
+    /** «خلفية بيضاء للمظهر الفاتح»: a white page instead of the theme's own while the light theme is on. */
     val whiteBackground: StateFlow<Boolean> = settingsRepository.whiteBackground.asState(false)
 
-    /** «السمة»: the colours of the page's frames. */
+    /** «خلفية كريمية للمظهر الفاتح»: a cream page instead of the colour «السمة» gives it. */
+    val creamBackground: StateFlow<Boolean> = settingsRepository.creamBackground.asState(false)
+
+    /** «السمة»: the colours of the page's frames, or of the whole app. */
     val ornamentStyle: StateFlow<OrnamentStyle> = settingsRepository.ornamentStyle.asState(OrnamentStyle.Default)
 
     fun setOrnamentStyle(style: OrnamentStyle) {
@@ -101,6 +104,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.setWhiteBackground(enabled)
             logger.d { "White background ${if (enabled) "on" else "off"}" }
+        }
+    }
+
+    fun setCreamBackground(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setCreamBackground(enabled)
+            logger.d { "Cream background ${if (enabled) "on" else "off"}" }
         }
     }
 

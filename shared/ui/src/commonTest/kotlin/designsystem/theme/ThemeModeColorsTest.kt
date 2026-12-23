@@ -55,6 +55,21 @@ class ThemeModeColorsTest {
     }
 
     @Test
+    fun creamBackgroundChangesOnlyThePageOfALightThemeThatColoursTheApp() {
+        for (style in OrnamentStyle.entries) {
+            val light = ayahColors(dark = false, ornaments = style)
+            val cream = ayahColors(dark = false, ornaments = style, creamBackground = true)
+            assertEquals(LightAyahColors.quranBackground, cream.quranBackground)
+            assertEquals(light, cream.copy(quranBackground = light.quranBackground))
+            assertEquals(style.coloursApp, light.quranBackground != cream.quranBackground)
+            assertSame(
+                ayahColors(dark = true, ornaments = style),
+                ayahColors(dark = true, ornaments = style, creamBackground = true),
+            )
+        }
+    }
+
+    @Test
     fun theBrownAndTheGreenThemeKeepTheColoursOfTheApp() {
         for (style in listOf(OrnamentStyle.CLASSIC, OrnamentStyle.GREEN)) {
             assertSame(LightColors, colorScheme(dark = false, style))
@@ -107,6 +122,7 @@ class ThemeModeColorsTest {
                 val surfaces =
                     with(colors) { listOf(quranBackground, quranBars, quranSecondaryBackground) } +
                         with(colors) { listOf(groupedBackground, secondaryGroupedBackground) } +
+                        ayahColors(dark, ornaments = style, creamBackground = true).quranBackground +
                         with(
                             scheme,
                         ) { listOf(surface, surfaceContainerLow, surfaceContainerHigh, surfaceContainerHighest) }

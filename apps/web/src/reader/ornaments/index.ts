@@ -15,6 +15,9 @@ export const paintedStyles: readonly PaintedOrnaments[] = [
   "red",
 ];
 
+/** Whether [style] colours the whole site, the mushaf's page included; the others keep the cream one. */
+export const coloursSite = (style: Ornaments) => style !== "green" && style !== "classic";
+
 /** The messages (`Reader`) that name them, for screen readers and for the search of the settings. */
 export const ornamentNames = {
   green: "ornamentsGreen",

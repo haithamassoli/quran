@@ -23,10 +23,11 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
  * The web has the same values in apps/web/src/reader/ornaments/themes.css.
  */
 
-/** What one «السمة» colours the app with, on each of the four backgrounds of the page. */
+/** What one «السمة» colours the app with, on each background of the page; [cream] is [light] where that is cream. */
 internal class OrnamentColors(
     val light: AyahColors,
     val white: AyahColors,
+    val cream: AyahColors,
     val dark: AyahColors,
     val black: AyahColors,
     val lightScheme: ColorScheme = LightColors,
@@ -327,7 +328,14 @@ private val RedNight =
     )
 
 /** «السمة الأصلية» */
-private val ClassicOrnamentColors = OrnamentColors(LightAyahColors, WhiteAyahColors, DarkAyahColors, BlackAyahColors)
+private val ClassicOrnamentColors =
+    OrnamentColors(
+        light = LightAyahColors,
+        white = WhiteAyahColors,
+        cream = LightAyahColors,
+        dark = DarkAyahColors,
+        black = BlackAyahColors,
+    )
 
 /** «السمة الخضراء» */
 private val GreenOrnamentColors =
@@ -417,6 +425,7 @@ private fun framed(
     return OrnamentColors(
         light = lightPage,
         white = lightPage.copy(quranBackground = WhiteAyahColors.quranBackground),
+        cream = lightPage.copy(quranBackground = LightAyahColors.quranBackground),
         dark = darkPage,
         black = darkPage.copy(quranBackground = BlackAyahColors.quranBackground),
         lightScheme = lightScheme,

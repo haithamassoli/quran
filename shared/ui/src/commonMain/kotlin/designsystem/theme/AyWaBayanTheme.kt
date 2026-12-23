@@ -28,17 +28,22 @@ fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
         ThemeMode.LIGHT -> false
     }
 
-/** The colours of the page: [whiteBackground] applies in the light theme only, [blackBackground] in the dark one. */
+/**
+ * The colours of the page: [whiteBackground] and [creamBackground] apply in the light theme only, white before cream,
+ * and [blackBackground] in the dark one.
+ */
 internal fun ayahColors(
     dark: Boolean,
     blackBackground: Boolean = false,
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+    creamBackground: Boolean = false,
 ): AyahColors {
     val colors = ornamentColors(ornaments)
     return when {
         dark -> if (blackBackground) colors.black else colors.dark
         whiteBackground -> colors.white
+        creamBackground -> colors.cream
         else -> colors.light
     }
 }
@@ -62,13 +67,14 @@ fun AyWaBayanTheme(
     blackBackground: Boolean = false,
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+    creamBackground: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
     val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
     CompositionLocalProvider(
-        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments),
+        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments, creamBackground),
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(

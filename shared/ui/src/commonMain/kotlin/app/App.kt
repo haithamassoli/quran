@@ -39,6 +39,7 @@ fun App() {
     val storedThemeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val whiteBackground by viewModel.whiteBackground.collectAsStateWithLifecycle()
+    val creamBackground by viewModel.creamBackground.collectAsStateWithLifecycle()
     val ornaments by viewModel.ornamentStyle.collectAsStateWithLifecycle()
     val packState by viewModel.packState.collectAsStateWithLifecycle()
     // Until the stored choice has been read, follow the system rather than flash a theme the reader did not pick.
@@ -50,7 +51,13 @@ fun App() {
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {
-            AyWaBayanTheme(themeMode, blackBackground, whiteBackground, ornaments ?: OrnamentStyle.Default) {
+            AyWaBayanTheme(
+                themeMode,
+                blackBackground,
+                whiteBackground,
+                ornaments ?: OrnamentStyle.Default,
+                creamBackground,
+            ) {
                 Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
                     if (storedThemeMode != null && ornaments != null) {
                         val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()

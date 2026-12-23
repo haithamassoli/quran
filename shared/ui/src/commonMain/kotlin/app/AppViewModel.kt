@@ -37,6 +37,10 @@ class AppViewModel(
     val whiteBackground: StateFlow<Boolean> =
         settingsRepository.whiteBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
+    /** Cream page background in the light theme, where «السمة» gives it another colour. */
+    val creamBackground: StateFlow<Boolean> =
+        settingsRepository.creamBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
     /** «السمة»; `null` until read, as a guess would show the app in other colours and decode their frames for nothing. */
     val ornamentStyle: StateFlow<OrnamentStyle?> =
         settingsRepository.ornamentStyle.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)

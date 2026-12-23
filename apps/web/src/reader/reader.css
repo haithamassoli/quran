@@ -68,6 +68,10 @@
 [data-theme="dark"] .black-paper {
   background: #010101;
 }
+/* The green and the brown theme are cream already, whatever was chosen for the others. */
+[data-theme="light"] .cream-paper {
+  background: #fff9f2;
+}
 [data-theme="light"] .white-paper {
   background: #fff;
 }

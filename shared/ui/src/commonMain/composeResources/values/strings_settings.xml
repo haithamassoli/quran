@@ -26,6 +26,8 @@
     <string name="theme_dark">داكن</string>
     <string name="settings_white_background">خلفية بيضاء للمظهر الفاتح</string>
     <string name="settings_white_background_summary">خلفية مصحف بيضاء تمامًا عند تفعيل المظهر الفاتح.</string>
+    <string name="settings_cream_background">خلفية كريمية للمظهر الفاتح</string>
+    <string name="settings_cream_background_summary">خلفية مصحف كريمية بدل لون السمة عند تفعيل المظهر الفاتح.</string>
     <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
     <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
     <string name="settings_ornaments">السمة</string>

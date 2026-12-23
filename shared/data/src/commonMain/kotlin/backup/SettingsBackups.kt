@@ -20,6 +20,7 @@ import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.listeningOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
+import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.KEEP_AWAKE
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
@@ -63,6 +64,7 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     this[THEME_MODE] = display.theme.toDevice().id
     this[BLACK_BACKGROUND] = display.blackBackground
     setOrRemove(WHITE_BACKGROUND, display.whiteBackground)
+    setOrRemove(CREAM_BACKGROUND, display.creamBackground)
     setOrRemove(ORNAMENT_STYLE, display.ornaments?.mappedTo<OrnamentStyle>()?.id)
     this[TOPIC_SECTIONS] = display.topicSections
     this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)

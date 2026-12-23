@@ -51,6 +51,7 @@ export function usePreferences() {
   const [prefs, set] = useState(() => ({
     black: recall("reader-black") === "1",
     white: recall("reader-white") === "1",
+    cream: recall("reader-cream") === "1",
     wake: recall("reader-wake") === "1",
     // The web reads in one scrolling column unless the reader chose the turning pages: a scroll is what a browser
     // does already, with a wheel, a trackpad or the keys. The topics are a choice too. A choice already stored stays.
@@ -93,7 +94,10 @@ export function usePreferences() {
   function toggle(key: BooleanKey) {
     const value = !prefs[key];
     remember(`reader-${key}`, value ? "1" : "0");
-    set((current) => ({ ...current, [key]: value }));
+    // A page has one colour: the white one and the cream one put each other out.
+    const other = key === "white" ? "cream" : key === "cream" ? "white" : undefined;
+    if (other && value) remember(`reader-${other}`, "0");
+    set((current) => ({ ...current, [key]: value, ...(other && value && { [other]: false }) }));
   }
   function setValue(key: NumberKey, value: number) {
     const next = clamp(key, value);
@@ -108,4 +112,4 @@ export function usePreferences() {
 }
 
 export type Preferences = ReturnType<typeof usePreferences>;
-export type BooleanKey = "black" | "white" | "wake" | "vertical" | "topics";
+export type BooleanKey = "black" | "white" | "cream" | "wake" | "vertical" | "topics";

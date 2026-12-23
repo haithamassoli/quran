@@ -27,6 +27,9 @@ enum class OrnamentStyle(
     RED("red"),
     ;
 
+    /** Whether it colours the whole app, rather than the frames alone. */
+    val coloursApp: Boolean get() = this != GREEN && this != CLASSIC
+
     companion object {
         val Default: OrnamentStyle = GREEN
 

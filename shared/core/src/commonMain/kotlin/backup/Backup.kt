@@ -327,6 +327,8 @@ data class DisplayBackup(
     val blackBackground: Boolean,
     /** A white page in the light theme; absent in files made before there was a choice. */
     val whiteBackground: Boolean? = null,
+    /** A cream page in the light theme of a «السمة» that colours the app; absent in files made before the choice. */
+    val creamBackground: Boolean? = null,
     /** The colours of the page's frames; absent in files made before there was a choice. */
     val ornaments: OrnamentsBackup? = null,
     val topicSections: Boolean,

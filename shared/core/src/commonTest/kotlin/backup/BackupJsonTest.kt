@@ -33,7 +33,8 @@ class BackupJsonTest {
         val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages")
         val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
-        val display = JsonObject(root.getValue("display").jsonObject - setOf("ornaments", "whiteBackground"))
+        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground")
+        val display = JsonObject(root.getValue("display").jsonObject - laterDisplay)
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before) + ("display" to display)).toString())
 
@@ -44,7 +45,7 @@ class BackupJsonTest {
         assertEquals(
             sample.copy(
                 memorization = memorization,
-                display = sample.display.copy(ornaments = null, whiteBackground = null),
+                display = sample.display.copy(ornaments = null, whiteBackground = null, creamBackground = null),
             ),
             assertIs<BackupReading.Valid>(read).backup,
         )
@@ -214,6 +215,7 @@ internal fun sampleBackup() =
                 theme = ThemeBackup.DARK,
                 blackBackground = true,
                 whiteBackground = true,
+                creamBackground = false,
                 ornaments = OrnamentsBackup.GREEN,
                 topicSections = false,
                 textMushafScale = 1.25f,

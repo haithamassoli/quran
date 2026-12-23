@@ -12,6 +12,7 @@ import { BackupRows } from "./backup/rows";
 import { hasUndo } from "./backup/storage";
 import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
+import { coloursSite } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { PracticeSettings } from "./practice/settings";
 import type { BooleanKey, Preferences } from "./settings";
@@ -82,12 +83,13 @@ function AllSettings({
   const [query, setQuery] = useState("");
   const [tour, setTour] = useState(false);
   const [undo, setUndo] = useState(false);
+  const coloured = coloursSite(preferences.ornaments);
   useEffect(() => {
     void hasUndo().then(setUndo, () => setUndo(false));
   }, []);
   const find = useMemo(
-    () => settingsSearch(settingsEntries(t, { offline: offlineSupported(), undo })),
-    [t, undo],
+    () => settingsSearch(settingsEntries(t, { offline: offlineSupported(), undo, coloured })),
+    [t, undo, coloured],
   );
   const body = useRef<HTMLDivElement>(null);
   const way = useRef<HTMLButtonElement>(null);
@@ -210,7 +212,13 @@ function SectionRows({
   const { toggle, prefs, failed } = preferences;
   const option = (
     key: BooleanKey,
-    summary: "whiteSummary" | "blackSummary" | "wakeSummary" | "verticalSummary" | "topicsSummary",
+    summary:
+      | "whiteSummary"
+      | "creamSummary"
+      | "blackSummary"
+      | "wakeSummary"
+      | "verticalSummary"
+      | "topicsSummary",
     setting: SettingId,
   ) => (
     <SwitchRow
@@ -235,6 +243,8 @@ function SectionRows({
             <span aria-hidden="true">{t("Reader.ornaments")}</span>
             <OrnamentsChoice preferences={preferences} />
           </fieldset>
+          {coloursSite(preferences.ornaments) &&
+            option("cream", "creamSummary", "CREAM_BACKGROUND")}
           {option("white", "whiteSummary", "WHITE_BACKGROUND")}
           {option("black", "blackSummary", "BLACK_BACKGROUND")}
         </div>
