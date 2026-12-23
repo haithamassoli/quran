@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { hasSearchTerm, searchSurahNumbers } from "@/lib/quran";
+import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { parseSearchQuery, type searchAyahs } from "../search";
@@ -41,7 +42,7 @@ export function SearchSheet(props: NavigationProps) {
           <Search className="size-5 text-muted-foreground" aria-hidden="true" />
           <input
             ref={input}
-            dir="auto"
+            dir={typedDirection(query)}
             type="text"
             maxLength={512}
             enterKeyHint="search"

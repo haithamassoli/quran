@@ -64,7 +64,8 @@ message, a surah searched by its Latin name), so the rules for mixed text below 
 1. **Every page is Arabic and right to left.** The root layout (`src/app/layout.tsx`) sets `lang="ar"` and
    `dir="rtl"` on `<html>`. URLs carry no language prefix; `next.config.ts` redirects the old `/ar/...` and
    `/en/...` addresses.
-2. **Text typed by the user**, such as the search field, gets `dir="auto"`.
+2. **A field the user types in** gets `dir={typedDirection(text)}` (`src/lib/typed-direction.ts`): `dir="auto"` alone
+   reads an empty field or a number as left to right. Typed text shown elsewhere goes in a `<bdi>`.
 3. **Use logical Tailwind classes only**: `ms-*`/`me-*`, `ps-*`/`pe-*`, `start-*`/`end-*`, `text-start`/`text-end`,
    `border-s`/`border-e`, `rounded-s`/`rounded-e`. Not `ml-*`, `pl-*`, `left-*`, `text-left` and the like. The
    page is always right to left, but logical classes say what is meant and keep components reusable.

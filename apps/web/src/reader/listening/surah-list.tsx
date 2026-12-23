@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { searchSurahNumbers } from "@/lib/quran";
+import { typedDirection } from "@/lib/typed-direction";
 import { recall } from "../settings";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
@@ -110,7 +111,7 @@ export function SurahList({
           <input
             type="text"
             className="listen-input"
-            dir="auto"
+            dir={typedDirection(query)}
             value={query}
             aria-label={t("search")}
             placeholder={t("searchHint")}

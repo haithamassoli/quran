@@ -2,6 +2,7 @@ import { NotebookPen, Star, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { typedDirection } from "@/lib/typed-direction";
 import { Sheet } from "../sheet";
 import { useBookName } from "../study/choices";
 import type { Ayah } from "../types";
@@ -57,7 +58,7 @@ export function NoteEditor({
           <label className="grid gap-2">
             {title}
             <textarea
-              dir="auto"
+              dir={typedDirection(draft)}
               rows={5}
               className="w-full resize-y rounded-xl border border-input p-3"
               value={draft}

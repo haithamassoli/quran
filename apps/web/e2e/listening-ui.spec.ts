@@ -122,12 +122,16 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   // «قائمة السور»: a number in either digits finds a surah, and choosing it plays it.
   await button(page, "قائمة السور").click();
   const list = page.getByRole("dialog", { name: "السور" });
-  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("٢");
+  // Empty or holding a number, the field keeps the page's direction, which `dir="auto"` alone would turn.
+  const field = list.getByRole("textbox", { name: "ابحث عن سورة" });
+  await expect(field).toHaveCSS("direction", "rtl");
+  await field.fill("٢");
+  await expect(field).toHaveCSS("direction", "rtl");
   await expect(list.getByRole("button", { name: /^الثانية/ })).toBeVisible();
   await expect(list.getByRole("button", { name: /^الأولى/ })).toHaveCount(0);
-  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("zzz");
+  await field.fill("zzz");
   await expect(list.getByText("لا توجد سورة بهذا الاسم أو الرقم")).toBeVisible();
-  await list.getByRole("textbox", { name: "ابحث عن سورة" }).fill("2");
+  await field.fill("2");
   await list.getByRole("button", { name: /^الثانية/ }).click();
   await expect(page.getByRole("heading", { name: "سورة الثانية" })).toBeVisible();
   await expect(page.locator('[data-playing="true"]')).toBeVisible();
