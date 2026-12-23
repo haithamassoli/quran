@@ -23,16 +23,27 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     ) {
         connection += 1
         interface = interfaceController
-        tabs = Self.folders.map { folder, symbol in
-            let template = CPListTemplate(title: nil, sections: [])
-            template.tabImage = UIImage(systemName: symbol)
-            return (folder, template)
+        let current = connection
+        // CarPlay requires a root before this method returns; the tabs replace this empty list once they have titles.
+        interfaceController.setRootTemplate(CPListTemplate(title: nil, sections: []), animated: false) { _, _ in }
+        Task { @MainActor in
+            // The titles come first: the bar draws one that arrives after it was shown only once its tab is opened.
+            let titles = (try? await CarListening.shared.items(folder: CarFolder.shared.ROOT)) ?? []
+            guard current == connection else { return }
+            showTabs(titles.map(\.title))
         }
-        let root = CPTabBarTemplate(templates: tabs.map(\.template))
-        interfaceController.setRootTemplate(root, animated: false) { _, _ in }
+    }
+
+    private func showTabs(_ titles: [String]) {
+        tabs = Self.folders.enumerated().map { index, tab in
+            let template = CPListTemplate(title: nil, sections: [])
+            template.tabTitle = titles[safe: index]
+            template.tabImage = UIImage(systemName: tab.1)
+            return (tab.0, template)
+        }
+        interface?.setRootTemplate(CPTabBarTemplate(templates: tabs.map(\.template)), animated: false) { _, _ in }
         // A car may open the app before any screen of it was shown: the lists wait for where the reader left off.
-        let watch = CarListening.shared.watch { [weak self] in self?.reload() }
-        self.watch = watch
+        watch = CarListening.shared.watch { [weak self] in self?.reload() }
         reload()
     }
 
@@ -58,17 +69,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let current = connection
         Task { @MainActor in
             do {
-                let titles = try await CarListening.shared.items(folder: CarFolder.shared.ROOT)
-                for (index, tab) in tabs.enumerated() {
+                for tab in tabs {
                     let rows = try await CarListening.shared.items(folder: tab.folder)
                     let empty = try await CarListening.shared.emptyText(folder: tab.folder)
                     guard current == connection else { return }
-                    tab.template.tabTitle = titles[safe: index]?.title
                     tab.template.emptyViewTitleVariants = empty.map { [$0] } ?? []
-                    tab.template.updateSections(sections(rows, title: titles[safe: index]?.title))
+                    tab.template.updateSections(sections(rows, title: tab.template.tabTitle))
                 }
             } catch {
-                // The controller failed to restore; the lists stay as they were until the next change.
+                // Only a cancelled listing lands here; the lists stay as they were until the next change.
             }
         }
     }
