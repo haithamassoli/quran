@@ -127,6 +127,9 @@ fun backupFileName(date: String): String = "$BACKUP_FORMAT-$date.json"
 private val json =
     Json {
         ignoreUnknownKeys = true
+        // A theme of the frames that only a newer app has leaves the choice unknown, as in a file without it: the notes
+        // and the bookmarks must not be refused for a colour. No other field is both optional and a list of names.
+        coerceInputValues = true
         encodeDefaults = true
         explicitNulls = true
     }

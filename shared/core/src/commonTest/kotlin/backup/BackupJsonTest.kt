@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 class BackupJsonTest {
     @Test
@@ -46,6 +47,23 @@ class BackupJsonTest {
                 display = sample.display.copy(ornaments = null, whiteBackground = null),
             ),
             assertIs<BackupReading.Valid>(read).backup,
+        )
+    }
+
+    @Test
+    fun aColourOfTheFramesOnlyANewerAppHasLeavesTheRestReadable() {
+        val text = encodeBackup(sampleBackup()).replace(""""ornaments":"green"""", """"ornaments":"turquoise"""")
+        assertTrue("turquoise" in text)
+
+        val sample = sampleBackup()
+        assertEquals(
+            sample.copy(display = sample.display.copy(ornaments = null)),
+            assertIs<BackupReading.Valid>(decodeBackup(text)).backup,
+        )
+        // A theme every version has always known is still checked.
+        assertEquals(
+            BackupProblem.DAMAGED,
+            problemOf(encodeBackup(sample).replace(""""theme":"dark"""", """"theme":"turquoise"""")),
         )
     }
 
