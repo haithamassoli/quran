@@ -14,7 +14,7 @@ import androidx.compose.runtime.snapshotFlow
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.settings.OpenSessions
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -198,10 +198,6 @@ internal class OpenPractice(
 
     /** Memorization began or ended: the next launch opens the reader the way it is now. */
     fun onChange(open: Boolean) {
-        scope.launch {
-            attemptOrNull({ settings.setMemorizationOpen(open) }) { e ->
-                logger.w(e) { "Could not remember the open memorization" }
-            }
-        }
+        scope.launch { logger.attempt("remember the open memorization") { settings.setMemorizationOpen(open) } }
     }
 }

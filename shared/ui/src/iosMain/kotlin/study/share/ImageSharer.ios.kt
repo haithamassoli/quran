@@ -5,28 +5,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.uikit.LocalUIViewController
-import kotlinx.cinterop.BetaInteropApi
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.useContents
-import kotlinx.cinterop.usePinned
+import com.haithamassoli.aywabayan.ui.designsystem.presentShareSheet
+import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.impl.use
-import platform.CoreGraphics.CGRectMake
-import platform.Foundation.NSData
-import platform.Foundation.create
 import platform.Photos.PHAccessLevelAddOnly
 import platform.Photos.PHAssetCreationRequest
 import platform.Photos.PHAssetResourceTypePhoto
 import platform.Photos.PHAuthorizationStatusAuthorized
 import platform.Photos.PHAuthorizationStatusLimited
 import platform.Photos.PHPhotoLibrary
-import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
-import platform.UIKit.popoverPresentationController
 import kotlin.coroutines.resume
 
 @Composable
@@ -35,7 +27,6 @@ internal actual fun rememberImageSharer(): ImageSharer {
     return remember(viewController) { IosImageSharer(viewController) }
 }
 
-@OptIn(ExperimentalForeignApi::class)
 private class IosImageSharer(
     private val viewController: UIViewController,
 ) : ImageSharer {
@@ -45,15 +36,7 @@ private class IosImageSharer(
     ) {
         // A UIImage rather than a file: the share sheet then offers «حفظ الصورة» and a preview of the picture.
         val image = UIImage.imageWithData(png.toNSData()) ?: return
-        val activity = UIActivityViewController(activityItems = listOf(image), applicationActivities = null)
-        // On iPad the share sheet is a popover and needs an anchor, as in rememberTextSharer.
-        activity.popoverPresentationController?.let { popover ->
-            val view = viewController.view
-            popover.sourceView = view
-            popover.sourceRect = view.bounds.useContents { CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0) }
-            popover.permittedArrowDirections = 0u
-        }
-        viewController.presentViewController(activity, animated = true, completion = null)
+        viewController.presentShareSheet(image)
     }
 
     /** Asks for add-only access (NSPhotoLibraryAddUsageDescription), which cannot read the reader's photos. */
@@ -91,10 +74,6 @@ private class IosImageSharer(
         }
     }
 }
-
-@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-private fun ByteArray.toNSData(): NSData =
-    usePinned { pinned -> NSData.create(bytes = pinned.addressOf(0), length = size.toULong()) }
 
 internal actual fun ImageBitmap.encodeToPng(): ByteArray =
     Image.makeFromBitmap(asSkiaBitmap()).use { image ->

@@ -57,8 +57,8 @@ async function retain(url: string, clip: Blob) {
 /** One ayah of a reciter with a file per ayah: from its download, the recent clips, or the network. */
 export async function audioClip(reader: string, url: string, signal: AbortSignal) {
   if (typeof caches === "undefined") return fetchClip(url, signal);
-  const saved = await caches.match(url, { cacheName: library(reader) }).catch(() => undefined);
-  if (saved) return saved.blob();
+  const saved = await savedClip(reader, url);
+  if (saved) return saved;
   const hit = await caches.match(url, { cacheName: recent }).catch(() => undefined);
   const clip = hit ? await hit.blob() : await fetchClip(url, signal);
   // A full disk must not prevent online listening.
@@ -161,9 +161,7 @@ export async function surahTiming(
 /** A downloaded surah file, played from the device; undefined when it streams. */
 export async function savedSurahFile(reader: string, surah: number) {
   const url = surahAudioUrl(reader, surah);
-  if (!url || typeof caches === "undefined") return undefined;
-  const saved = await caches.match(url, { cacheName: library(reader) }).catch(() => undefined);
-  return saved?.blob();
+  return url ? savedClip(reader, url) : undefined;
 }
 
 /** The surahs of a surah-file download whose file and timings are both kept. */
@@ -289,16 +287,17 @@ export async function downloadAudio(
 export async function seekTo(audio: HTMLAudioElement, seconds: number, signal: AbortSignal) {
   if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
     await new Promise<void>((resolve, reject) => {
-      const done = () => {
+      const cleanup = () => {
         audio.removeEventListener("loadedmetadata", done);
         audio.removeEventListener("error", failed);
         signal.removeEventListener("abort", failed);
+      };
+      const done = () => {
+        cleanup();
         resolve();
       };
       const failed = () => {
-        audio.removeEventListener("loadedmetadata", done);
-        audio.removeEventListener("error", failed);
-        signal.removeEventListener("abort", failed);
+        cleanup();
         reject(signal.reason ?? new Error("Unplayable recording"));
       };
       audio.addEventListener("loadedmetadata", done);

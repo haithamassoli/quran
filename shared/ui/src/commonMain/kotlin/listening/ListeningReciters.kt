@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,10 +23,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
-import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
+import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
@@ -55,18 +56,7 @@ internal fun Reciters(
             Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleSmallEmphasized,
         )
-        ListSearchField(
-            field,
-            stringResource(Res.string.listening_reciter_search),
-            stringResource(Res.string.listening_reciter_search_hint),
-        )
-        if (reciters.isEmpty()) {
-            Text(
-                stringResource(Res.string.listening_reciter_none),
-                Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-            )
-        }
+        ReciterSearch(field, none = reciters.isEmpty())
         Column(
             Modifier.selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
@@ -88,6 +78,26 @@ internal fun Reciters(
                 }
             }
         }
+    }
+}
+
+/** The search over a list of reciters, and a line in the list's place when [none] matches. */
+@Composable
+internal fun ReciterSearch(
+    field: TextFieldState,
+    none: Boolean,
+) {
+    ListSearchField(
+        field,
+        stringResource(Res.string.listening_reciter_search),
+        stringResource(Res.string.listening_reciter_search_hint),
+    )
+    if (none) {
+        Text(
+            stringResource(Res.string.listening_reciter_none),
+            Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+        )
     }
 }
 
@@ -133,15 +143,8 @@ internal fun downloadOrder(
         }
     }
 
-/** The reciters whose name holds every word typed, in catalog order, however the reader spells hamza or ta marbuta. */
-internal fun searchReciters(query: String): List<Reciter> {
-    val words = ArabicNormalizer.normalize(query).split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return Reciters.all
-    return Reciters.all.filter { reciter ->
-        val name = ArabicNormalizer.normalize(reciter.name)
-        words.all { it in name }
-    }
-}
+/** The reciters whose name holds every word typed, in catalog order. */
+internal fun searchReciters(query: String): List<Reciter> = Reciters.all.matching(query) { it.name }
 
 /**
  * The voice chosen when the list opened leads it, so a reader who picked one far down the catalog sees it first. It

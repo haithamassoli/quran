@@ -10,14 +10,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
-/** A letter or a number in front of a row: a rounded square while chosen, a circle otherwise. */
+/** A letter or a number in front of a row ([LeadingTile]). */
 @Composable
 internal fun InitialTile(
     text: String,
     selected: Boolean,
+) {
+    LeadingTile(selected) { color ->
+        Text(text, color = color, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1)
+    }
+}
+
+/**
+ * What stands in front of a row: a filled rounded square while chosen, a circle otherwise. [content] is drawn in the
+ * colour it is given.
+ */
+@Composable
+internal fun LeadingTile(
+    selected: Boolean,
+    content: @Composable (Color) -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     Box(
@@ -30,11 +45,6 @@ internal fun InitialTile(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text,
-            color = if (selected) scheme.onPrimary else scheme.onSurface,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 1,
-        )
+        content(if (selected) scheme.onPrimary else scheme.onSurface)
     }
 }

@@ -14,6 +14,7 @@
  */
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { QcfRuns } from "../qcf-runs";
+import { createStore } from "../store";
 import type { ReaderPage } from "../types";
 import {
   type ColouredPage,
@@ -75,15 +76,9 @@ const toTheme = (key: string): Theme => ({ night: key[0] === "1", ink: key.slice
 
 // One page at a time tells that the browser cannot colour the letters, not every page of a spread or a scroll.
 const holders = new Set<object>();
-const holderListeners = new Set<() => void>();
+const firstHolder = createStore<object | undefined>(undefined);
 let noteDismissed = false;
-function subscribeHolders(change: () => void) {
-  holderListeners.add(change);
-  return () => holderListeners.delete(change);
-}
-const emitHolders = () => {
-  for (const listener of holderListeners) listener();
-};
+const emitHolders = () => firstHolder.update(holders.values().next().value);
 function useFirstHolder(active: boolean) {
   const [me] = useState(() => ({}));
   useEffect(() => {
@@ -96,8 +91,8 @@ function useFirstHolder(active: boolean) {
     };
   }, [active, me]);
   return useSyncExternalStore(
-    subscribeHolders,
-    () => holders.values().next().value === me,
+    firstHolder.subscribe,
+    () => firstHolder.snapshot() === me,
     () => false,
   );
 }
@@ -112,15 +107,15 @@ interface Tajweed {
   dismiss: () => void;
 }
 
-/** Loads `page` in the tajweed colours of the current theme while `on`, and its neighbours after it. */
-function useTajweed(page: ReaderPage, on: boolean): Tajweed {
+/** Loads `page` in the tajweed colours of the current theme, and its neighbours after it. */
+function useTajweed(page: ReaderPage): Tajweed {
   const theme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => "");
   const [attempt, setAttempt] = useState(0);
   const [dismissed, setDismissed] = useState("");
   // State, not only the module flag: the React Compiler memoizes on what React tracks.
   const [noteClosed, setNoteClosed] = useState(noteDismissed);
   const [result, setResult] = useState<{ key: string; page?: ColouredPage }>();
-  const active = on && theme !== "";
+  const active = theme !== "";
   const supported = active && supportsColour();
   const holder = useFirstHolder(active && !supported);
   const number = page.page;
@@ -213,7 +208,7 @@ export function TajweedPage({
   page: ReaderPage;
   children: (view: TajweedView) => ReactNode;
 }) {
-  const tajweed = useTajweed(page, true);
+  const tajweed = useTajweed(page);
   return children({
     line: (index) =>
       coloured(tajweed, index) ? <TajweedLine index={index} tajweed={tajweed} /> : undefined,

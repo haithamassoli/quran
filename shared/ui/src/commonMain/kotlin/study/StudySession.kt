@@ -2,7 +2,7 @@ package com.haithamassoli.aywabayan.ui.study
 
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelChoices
 import com.haithamassoli.aywabayan.ui.study.panel.StudyPanelViewModel
-import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSectionKey
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -12,8 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * A Koin singleton.
  */
 internal class StudySession {
-    /** The tafsir section picked last in [TafsirViewModel]. */
-    val lastTafsirSection = MutableStateFlow<TafsirSectionKey?>(null)
+    /** The [TafsirSource.id] of the tafsir section picked last in [TafsirViewModel]. */
+    val lastTafsirSection = MutableStateFlow<String?>(null)
 
     /** The tabs picked last in [StudyPanelViewModel]. */
     val panelChoices = MutableStateFlow(StudyPanelChoices())

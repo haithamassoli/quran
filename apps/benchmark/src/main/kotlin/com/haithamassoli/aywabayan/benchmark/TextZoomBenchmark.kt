@@ -5,8 +5,6 @@ import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -65,8 +63,7 @@ class TextZoomBenchmark {
     /** Leaves the app in the mushaf mode, its text at 100 %, for the other tests and whoever uses the device next. */
     @After
     fun backToTheMushaf() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $ACTIVITY")
+        val device = openApp()
         // A pinch leaves the text at some other size, which the other tests would measure.
         for (mode in listOf(TEXT_MODE, TAFSIR_MODE)) {
             device.setMode(mode)

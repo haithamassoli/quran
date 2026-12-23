@@ -21,7 +21,7 @@ export interface TextPageProps {
   /** The text size, a factor of the default (0.8 to 2.5). */
   scale: number;
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
-  onScale?: (next: number) => void;
+  onScale: (next: number) => void;
   onAyah: (ayah: Ayah, page: ReaderPage) => void;
   /** The tint of a marked ayah on the page beside the text: the reader's bookmarks, stars and notes. */
   highlight?: (key: number) => string | undefined;
@@ -56,7 +56,7 @@ export function TextPage({
   const t = useTranslations("TextMushaf");
   const panes = useWindowShape().spread;
   const content = useRef<HTMLDivElement>(null);
-  const tip = usePinchTip(mode, Boolean(onScale) && !hideTip, scale);
+  const tip = usePinchTip(mode, !hideTip, scale);
   const { stepBy } = useTextZoom({
     content,
     scale,
@@ -85,19 +85,17 @@ export function TextPage({
 
   const text = (
     <div className={panes ? "text-pane text-zoom" : "text-zoom"}>
-      {onScale && (
-        <fieldset className="text-size-keys">
-          <legend className="sr-only">{t("size")}</legend>
-          <button type="button" className="icon-btn tonal" onClick={() => stepBy(1)}>
-            <Plus aria-hidden="true" />
-            <span className="sr-only">{t("zoomIn")}</span>
-          </button>
-          <button type="button" className="icon-btn tonal" onClick={() => stepBy(-1)}>
-            <Minus aria-hidden="true" />
-            <span className="sr-only">{t("zoomOut")}</span>
-          </button>
-        </fieldset>
-      )}
+      <fieldset className="text-size-keys">
+        <legend className="sr-only">{t("size")}</legend>
+        <button type="button" className="icon-btn tonal" onClick={() => stepBy(1)}>
+          <Plus aria-hidden="true" />
+          <span className="sr-only">{t("zoomIn")}</span>
+        </button>
+        <button type="button" className="icon-btn tonal" onClick={() => stepBy(-1)}>
+          <Minus aria-hidden="true" />
+          <span className="sr-only">{t("zoomOut")}</span>
+        </button>
+      </fieldset>
       <div className="text-zoom-clip">
         <div ref={content} style={{ "--text-scale": scale } as CSSProperties}>
           {children(shown)}

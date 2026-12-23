@@ -2,8 +2,6 @@ package com.haithamassoli.aywabayan.benchmark
 
 import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -96,8 +94,7 @@ class BaselineProfileGenerator {
     @Before
     @After
     fun restoreReader() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $ACTIVITY")
+        val device = openApp()
         device.setTafsirMode(on = false)
         device.setVerticalScroll(false)
         device.goToPage(START_PAGE)

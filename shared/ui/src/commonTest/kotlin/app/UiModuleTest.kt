@@ -31,7 +31,6 @@ import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.flow.flowOf
-import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -70,7 +69,7 @@ internal class UiModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<AppViewModel>())
         assertNotNull(koin.get<SettingsViewModel>())
         assertNotNull(koin.get<IndexViewModel>())
-        assertNotNull(koin.get<ReaderViewModel> { parametersOf(10) })
+        assertNotNull(koin.get<ReaderViewModel>())
         assertNotNull(koin.get<SearchViewModel>())
         assertNotNull(koin.get<BackupViewModel>())
     }

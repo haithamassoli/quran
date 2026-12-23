@@ -28,7 +28,7 @@ import org.jetbrains.skia.impl.use
 internal actual fun decodeLineMask(bytes: ByteArray): ImageBitmap {
     val mask =
         PaletteImage.of(bytes)?.let { image ->
-            newMask {
+            newBitmap {
                 check(allocPixels(ImageInfo.makeA8(image.width, image.height))) { "Cannot allocate a line image" }
                 peekPixels()?.use { it.writeAlphas(image) } == true
             }
@@ -49,27 +49,27 @@ private fun decodeWithSkia(bytes: ByteArray): Bitmap =
             Bitmap().use { argb ->
                 check(argb.allocN32Pixels(codec.width, codec.height)) { "Cannot allocate a line image" }
                 codec.readPixels(argb)
-                checkNotNull(newMask { argb.extractAlpha(this) }) { "Cannot extract the alpha of a line image" }
+                checkNotNull(newBitmap { argb.extractAlpha(this) }) { "Cannot extract the alpha of a line image" }
             }
         }
     }
 
 /**
- * A new immutable bitmap with the pixels [fill] gives it, `null` when it cannot. Only a mask that is returned outlives
- * this call, so another is closed here; it would otherwise hold its pixels until the collector found it.
+ * A new immutable bitmap with the pixels [fill] gives it, `null` when it cannot. Only a bitmap that is returned
+ * outlives this call, so another is closed here; it would otherwise hold its pixels until the collector found it.
  */
-private inline fun newMask(fill: Bitmap.() -> Boolean): Bitmap? {
-    val mask = Bitmap()
+private inline fun newBitmap(fill: Bitmap.() -> Boolean): Bitmap? {
+    val bitmap = Bitmap()
     var returned = false
     try {
-        if (!mask.fill()) return null
+        if (!bitmap.fill()) return null
         // Required: Compose wraps the bitmap in a new SkImage on every draw (Image.makeFromBitmap), which shares an
         // immutable bitmap's pixels and its cached texture but copies a mutable one each time.
-        mask.setImmutable()
+        bitmap.setImmutable()
         returned = true
-        return mask
+        return bitmap
     } finally {
-        if (!returned) mask.close()
+        if (!returned) bitmap.close()
     }
 }
 
@@ -78,21 +78,16 @@ internal actual fun drawLineAtlas(
     height: Int,
     lines: List<Pair<ImageBitmap, IntRect>>,
 ): ImageBitmap {
-    val atlas = Bitmap()
-    var returned = false
-    try {
-        check(atlas.allocPixels(ImageInfo.makeA8(width, height))) { "Cannot allocate a page of line masks" }
-        checkNotNull(atlas.peekPixels()) { "Cannot reach the pixels of a page of line masks" }.use { pixels ->
-            lines.forEach { (line, rect) -> pixels.writeMask(line, rect) }
+    val info = ImageInfo.makeA8(width, height)
+    val atlas =
+        newBitmap {
+            check(allocPixels(info)) { "Cannot allocate a page of line masks" }
+            checkNotNull(peekPixels()) { "Cannot reach the pixels of a page of line masks" }.use { pixels ->
+                lines.forEach { (line, rect) -> pixels.writeMask(line, rect) }
+            }
+            true
         }
-        // Required: Compose wraps the bitmap in a new SkImage on every draw (Image.makeFromBitmap), which shares an
-        // immutable bitmap's pixels and its cached texture but copies a mutable one each time.
-        atlas.setImmutable()
-        returned = true
-        return atlas.asComposeImageBitmap()
-    } finally {
-        if (!returned) atlas.close()
-    }
+    return checkNotNull(atlas).asComposeImageBitmap()
 }
 
 /**
@@ -137,21 +132,18 @@ internal actual fun repaintOrnament(
     val pixels = IntArray(width * height)
     source.asSkiaBitmap().use { source.readPixels(pixels) }
     paint(pixels, width)
-    val painted = Bitmap()
-    var returned = false
-    try {
-        check(painted.allocPixels(ImageInfo.makeN32Premul(width, height))) { "Cannot allocate a painted ornament" }
-        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
-        Image.makeRaster(info, pixels.toBgraBytes(), width * Int.SIZE_BYTES).use { image ->
-            check(image.readPixels(painted)) { "Cannot write a painted ornament" }
+    val info = ImageInfo.makeN32Premul(width, height)
+    val paintedInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
+    val stride = width * Int.SIZE_BYTES
+    val painted =
+        newBitmap {
+            check(allocPixels(info)) { "Cannot allocate a painted ornament" }
+            Image.makeRaster(paintedInfo, pixels.toBgraBytes(), stride).use { image ->
+                check(image.readPixels(this)) { "Cannot write a painted ornament" }
+            }
+            true
         }
-        // As for the line masks: Compose copies a mutable bitmap on every draw.
-        painted.setImmutable()
-        returned = true
-        return painted.asComposeImageBitmap()
-    } finally {
-        if (!returned) painted.close()
-    }
+    return checkNotNull(painted).asComposeImageBitmap()
 }
 
 /** ARGB integers as bytes, blue first, as they lie in the memory of every device iOS runs on. */

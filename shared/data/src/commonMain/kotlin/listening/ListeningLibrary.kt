@@ -5,17 +5,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.Surahs
-import com.haithamassoli.aywabayan.core.practice.AyahSpan
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
-import com.haithamassoli.aywabayan.core.practice.recitationUrl
-import com.haithamassoli.aywabayan.core.practice.surahUrl
-import com.haithamassoli.aywabayan.core.practice.timingUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -112,14 +105,7 @@ internal class DiskListeningLibrary(
     private val surahs = SurahRecitations(disk, root, fetchTiming, fetchSurah)
 
     override suspend fun restore(): ListeningPreferences =
-        try {
-            settings.data.first()[LISTENING_PREFERENCES]?.let { Json.decodeFromString<ListeningPreferences>(it) }
-                ?: ListeningPreferences()
-        } catch (_: SerializationException) {
-            ListeningPreferences()
-        } catch (_: IOException) {
-            ListeningPreferences()
-        }
+        runCatchingIo { listeningOf(settings.data.first()) } ?: ListeningPreferences()
 
     override suspend fun save(preferences: ListeningPreferences) {
         settings.edit { it[LISTENING_PREFERENCES] = Json.encodeToString(preferences) }
@@ -194,6 +180,14 @@ internal class DiskListeningLibrary(
 /** Where [ListeningPreferences] are kept in the settings file; internal for the backup, which carries them. */
 internal val LISTENING_PREFERENCES = stringPreferencesKey("listening")
 
+/** The listening choices as saved; `null` when the reader never opened the listening screen or they are damaged. */
+internal fun listeningOf(preferences: Preferences): ListeningPreferences? =
+    try {
+        preferences[LISTENING_PREFERENCES]?.let { Json.decodeFromString<ListeningPreferences>(it) }
+    } catch (_: SerializationException) {
+        null
+    }
+
 /** A file a download is still writing ([writeAtomically], [fetchFile]): it is renamed or deleted when it ends. */
 private fun Path.inFlight() = name == INCOMING || name.endsWith(PARTIAL_SUFFIX)
 
@@ -215,7 +209,7 @@ internal fun FileSystem.writeAtomically(
     }
 }
 
-/** A damaged copy on disk is fetched again rather than failing the ayah. */
+/** `null` when the disk fails: a damaged copy is fetched again rather than failing the ayah. */
 internal inline fun <T> runCatchingIo(block: () -> T): T? =
     try {
         block()

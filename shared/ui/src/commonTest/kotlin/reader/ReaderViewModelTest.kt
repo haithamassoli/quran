@@ -38,18 +38,10 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
 
     private val saved = FakeSavedAyahRepository()
 
-    private fun viewModel(initialPage: Int? = null) =
-        ReaderViewModel(initialPage, mushaf, bookmarks, saved, settings, history, logger)
+    private fun viewModel() = ReaderViewModel(mushaf, bookmarks, saved, settings, history, logger)
 
     @Test
-    fun opensTheRequestedPage() =
-        runTest {
-            settings.lastPageState.value = 77
-            assertEquals(50, viewModel(initialPage = 50).startPage.value)
-        }
-
-    @Test
-    fun opensTheLastReadPageWithoutARequest() =
+    fun opensTheLastReadPage() =
         runTest {
             settings.lastPageState.value = 77
             assertEquals(77, viewModel().startPage.value)
@@ -59,7 +51,6 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
     fun opensPageOneOnFirstLaunchOrForInvalidPages() =
         runTest {
             assertEquals(1, viewModel().startPage.value)
-            assertEquals(1, viewModel(initialPage = 605).startPage.value)
             settings.lastPageState.value = 0
             assertEquals(1, viewModel().startPage.value)
         }

@@ -42,12 +42,11 @@ import type { Ayah, Catalog, ReaderPage } from "../types";
 import { SurahArtwork } from "./artwork";
 import { Dial } from "./dial";
 import { Downloads } from "./downloads";
-import { juzOf, reciterInitial } from "./labels";
-import { connectMediaSession } from "./media";
+import { juzOf } from "./labels";
 import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
-import { listReciters } from "./reciters";
+import { reciterInitial, reciterName } from "./reciters";
 import { useRest, useWayToMiddle } from "./rest";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
 import { SurahList } from "./surah-list";
@@ -146,7 +145,7 @@ function Stage({ page, state }: { page: ReaderPage; state: State }) {
 /** Who recites and how fast, as one button: both choices are in the sheet it opens. */
 function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
   const t = useTranslations("ListeningUi");
-  const name = listReciters().find((r) => r.id === state.reader)?.name ?? state.reader;
+  const name = reciterName(state.reader);
   const speed = t("speed", { value: formatNumber(state.speed) });
   return (
     <button
@@ -383,8 +382,6 @@ export function Listening({
     surahText("ayahs", { count, formatted: formatNumber(count) }),
   ].filter(Boolean);
   const close = () => show(undefined);
-  useEffect(() => connectMediaSession(player, catalog), [player, catalog]);
-  const reciter = listReciters().find((r) => r.id === state.reader)?.name ?? "";
   return (
     <div
       ref={screen}
@@ -405,13 +402,7 @@ export function Listening({
         >
           <ArrowLeft className="rtl:rotate-180" />
         </button>
-        <SurahArtwork
-          key={surah}
-          catalog={catalog}
-          surah={surah}
-          cookie
-          className="listen-artwork"
-        />
+        <SurahArtwork key={surah} catalog={catalog} surah={surah} className="listen-artwork" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate">{l("surah", { name: info?.name ?? "" })}</h1>
           <p className="truncate">{details.join(" · ")}</p>
@@ -458,7 +449,7 @@ export function Listening({
         {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
         {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
         {panel === "downloads" && (
-          <Downloads reader={state.reader} name={reciter} catalog={catalog} onClose={close} />
+          <Downloads reader={state.reader} catalog={catalog} onClose={close} />
         )}
         {panel === "background" && (
           <BackgroundSheet

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_search
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -75,6 +76,22 @@ internal fun ListSearchField(
                 }
             },
     )
+}
+
+/**
+ * The items whose [text] holds every word of [query], in their order, however the reader spells hamza or ta marbuta;
+ * all of them for an empty query.
+ */
+internal fun <T> List<T>.matching(
+    query: String,
+    text: (T) -> String,
+): List<T> {
+    val words = ArabicNormalizer.normalize(query).split(' ').filter { it.isNotEmpty() }
+    if (words.isEmpty()) return this
+    return filter { item ->
+        val normalized = ArabicNormalizer.normalize(text(item))
+        words.all { it in normalized }
+    }
 }
 
 /** The placeholder against the field: readable, yet plainly not typed text. */

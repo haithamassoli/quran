@@ -13,7 +13,6 @@
  * `--gilt` is the ornament colour (surah medallions, title frame). It is
  * decorative only and never carries text.
  */
-@import "tw-animate-css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 

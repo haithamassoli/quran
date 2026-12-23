@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.settings.ReaderNavigationSettings
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.components.GestureTip
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_touch
@@ -97,9 +97,7 @@ internal class StudyTipState(
     fun close() {
         if (closed.value) return
         closed.value = true
-        scope.launch {
-            attemptOrNull({ settings.markStudyTipSeen() }) { e -> logger.w(e) { "Could not remember the study tip" } }
-        }
+        scope.launch { logger.attempt("remember the study tip") { settings.markStudyTipSeen() } }
     }
 }
 

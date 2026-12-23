@@ -48,14 +48,14 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             assertEquals("وَإِذۡ قَالَ", state.ayahText)
             assertEquals(
                 listOf(
-                    TafsirSection.Book(TestTafsirBooks[0], "mokhtasar"),
-                    TafsirSection.Book(TestTafsirBooks[1], "moyassar"),
-                    TafsirSection.Book(TestTafsirBooks[2], null),
-                    TafsirSection.Irab("irab text"),
+                    TafsirSection(TafsirSource.Book(TestTafsirBooks[0]), "mokhtasar"),
+                    TafsirSection(TafsirSource.Book(TestTafsirBooks[1]), "moyassar"),
+                    TafsirSection(TafsirSource.Book(TestTafsirBooks[2]), null),
+                    TafsirSection(TafsirSource.Irab, "irab text"),
                 ),
                 state.sections,
             )
-            assertEquals(TafsirSectionKey.Book(1), state.selected)
+            assertEquals("mokhtasar", state.selected)
             assertEquals("mokhtasar", state.selectedSection.text)
         }
 
@@ -64,7 +64,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.select(TafsirSectionKey.Irab)
+            viewModel.select(TafsirSource.Irab.id)
 
             assertEquals("irab text", assertIs<TafsirUiState.Loaded>(viewModel.state.value).selectedSection.text)
         }
@@ -77,12 +77,12 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             assertEquals(studyDocument("mokhtasar", segmented = true), viewModel.loaded().document)
             assertEquals(1, parses.count)
 
-            viewModel.select(TafsirSectionKey.Book(2))
+            viewModel.select("moyassar")
             assertEquals(studyDocument("moyassar", segmented = true), viewModel.loaded().document)
-            viewModel.select(TafsirSectionKey.Book(1))
+            viewModel.select("mokhtasar")
             assertEquals(studyDocument("mokhtasar", segmented = true), viewModel.loaded().document)
             // A book without an entry for the ayah has nothing to parse.
-            viewModel.select(TafsirSectionKey.Book(3))
+            viewModel.select("saadi")
             assertEquals(null, viewModel.loaded().document)
 
             assertEquals(2, parses.count)
@@ -92,7 +92,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
     fun theTabsShowBeforeTheSelectedTextIsParsed() =
         runTest {
             val viewModel = viewModel(parseDispatcher = StandardTestDispatcher(testScheduler))
-            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            assertEquals("mokhtasar", viewModel.loaded().selected)
             assertEquals(null, viewModel.loaded().document)
 
             testScheduler.advanceUntilIdle()
@@ -105,27 +105,27 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             val viewModel = viewModel(parseDispatcher = StandardTestDispatcher(testScheduler))
 
-            viewModel.select(TafsirSectionKey.Irab)
+            viewModel.select(TafsirSource.Irab.id)
             testScheduler.advanceUntilIdle()
 
-            assertEquals(TafsirSectionKey.Irab, viewModel.loaded().selected)
+            assertEquals(TafsirSource.Irab.id, viewModel.loaded().selected)
             assertEquals(studyDocument("irab text", segmented = true), viewModel.loaded().document)
         }
 
     @Test
     fun theLastChosenBookIsRememberedForTheNextAyah() =
         runTest {
-            viewModel().select(TafsirSectionKey.Book(2))
+            viewModel().select("moyassar")
 
-            assertEquals(TafsirSectionKey.Book(2), assertIs<TafsirUiState.Loaded>(viewModel().state.value).selected)
+            assertEquals("moyassar", assertIs<TafsirUiState.Loaded>(viewModel().state.value).selected)
         }
 
     @Test
     fun aRememberedSectionTheAyahLacksFallsBackToTheFirstBook() =
         runTest {
-            session.lastTafsirSection.value = TafsirSectionKey.Nozool
+            session.lastTafsirSection.value = TafsirSource.Nozool.id
 
-            assertEquals(TafsirSectionKey.Book(1), assertIs<TafsirUiState.Loaded>(viewModel().state.value).selected)
+            assertEquals("mokhtasar", assertIs<TafsirUiState.Loaded>(viewModel().state.value).selected)
         }
 
     @Test
@@ -133,9 +133,9 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             val viewModel = viewModel()
 
-            viewModel.select(TafsirSectionKey.Nozool)
+            viewModel.select(TafsirSource.Nozool.id)
 
-            assertEquals(TafsirSectionKey.Book(1), assertIs<TafsirUiState.Loaded>(viewModel.state.value).selected)
+            assertEquals("mokhtasar", assertIs<TafsirUiState.Loaded>(viewModel.state.value).selected)
             assertEquals(null, session.lastTafsirSection.value)
         }
 
@@ -152,13 +152,13 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
             val viewModel = viewModel()
-            assertTrue(viewModel.loaded().sections.none { it.key == qurtubi })
+            assertTrue(viewModel.loaded().sections.none { it.source.id == "qurtubi" })
 
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
 
-            val sections = viewModel.loaded().sections
-            assertEquals(TafsirSection.Book(testBook("qurtubi"), "qurtubi text"), sections[TestTafsirBooks.size])
-            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            val section = viewModel.loaded().sections[TestTafsirBooks.size]
+            assertEquals(TafsirSection(TafsirSource.Book(testBook("qurtubi")), "qurtubi text"), section)
+            assertEquals("mokhtasar", viewModel.loaded().selected)
         }
 
     @Test
@@ -167,11 +167,11 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
             val viewModel = viewModel()
-            assertTrue(viewModel.loaded().sections.any { it.key == qurtubi })
+            assertTrue(viewModel.loaded().sections.any { it.source.id == "qurtubi" })
 
             downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
 
-            assertTrue(viewModel.loaded().sections.none { it.key == qurtubi })
+            assertTrue(viewModel.loaded().sections.none { it.source.id == "qurtubi" })
         }
 
     @Test
@@ -180,11 +180,11 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
             val viewModel = viewModel()
-            viewModel.select(qurtubi)
+            viewModel.select("qurtubi")
 
             downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
 
-            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            assertEquals("mokhtasar", viewModel.loaded().selected)
             assertEquals("mokhtasar", viewModel.loaded().selectedSection.text)
         }
 
@@ -195,12 +195,12 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.setText("jalalayn", ayah, "jalalayn text")
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
             val viewModel = viewModel()
-            viewModel.select(TafsirSectionKey.Book(2))
+            viewModel.select("moyassar")
 
             downloadedRepository.setState("jalalayn", TafsirDownloadState.Downloaded)
             downloadedRepository.setState("qurtubi", TafsirDownloadState.NotDownloaded)
 
-            assertEquals(TafsirSectionKey.Book(2), viewModel.loaded().selected)
+            assertEquals("moyassar", viewModel.loaded().selected)
         }
 
     @Test
@@ -208,20 +208,20 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
         runTest {
             downloadedRepository.setText("qurtubi", ayah, "qurtubi text")
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
-            session.lastTafsirSection.value = qurtubi
+            session.lastTafsirSection.value = "qurtubi"
 
-            assertEquals(qurtubi, viewModel().loaded().selected)
+            assertEquals("qurtubi", viewModel().loaded().selected)
         }
 
     @Test
     fun aSavedMarkOpensItsOwnSourceRatherThanTheRememberedOne() =
         runTest {
-            session.lastTafsirSection.value = TafsirSectionKey.Book(2)
+            session.lastTafsirSection.value = "moyassar"
 
-            assertEquals(TafsirSectionKey.Irab, viewModel(requested = TafsirSource.Irab.id).loaded().selected)
-            assertEquals(TafsirSectionKey.Book(1), viewModel(requested = "mokhtasar").loaded().selected)
+            assertEquals(TafsirSource.Irab.id, viewModel(requested = TafsirSource.Irab.id).loaded().selected)
+            assertEquals("mokhtasar", viewModel(requested = "mokhtasar").loaded().selected)
             // Opening on a mark is not a choice of the reader's: the next ayah opens on the remembered book.
-            assertEquals(TafsirSectionKey.Book(2), session.lastTafsirSection.value)
+            assertEquals("moyassar", session.lastTafsirSection.value)
         }
 
     @Test
@@ -232,7 +232,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
 
             val state = viewModel(requested = "qurtubi").loaded()
 
-            assertEquals(qurtubi, state.selected)
+            assertEquals("qurtubi", state.selected)
             assertNull(state.missingSource)
         }
 
@@ -242,9 +242,9 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             val viewModel = viewModel(requested = "qurtubi")
 
             assertEquals("qurtubi", viewModel.loaded().missingSource)
-            assertEquals(TafsirSectionKey.Book(1), viewModel.loaded().selected)
+            assertEquals("mokhtasar", viewModel.loaded().selected)
 
-            viewModel.select(TafsirSectionKey.Book(2))
+            viewModel.select("moyassar")
             assertNull(viewModel.loaded().missingSource)
         }
 
@@ -268,7 +268,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             val state = viewModel(requested = TafsirSource.Nozool.id).loaded()
 
             assertNull(state.missingSource)
-            assertEquals(TafsirSectionKey.Book(1), state.selected)
+            assertEquals("mokhtasar", state.selected)
         }
 
     @Test
@@ -303,12 +303,10 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             val state = viewModel().loaded()
 
             assertEquals(
-                TestTafsirBooks.map {
-                    TafsirSectionKey.Book(it.id)
-                } + TafsirSectionKey.Irab,
-                state.sections.map { it.key },
+                TestTafsirBooks.map { it.slug } + TafsirSource.Irab.id,
+                state.sections.map { it.source.id },
             )
-            assertEquals(TafsirSectionKey.Book(1), state.selected)
+            assertEquals("mokhtasar", state.selected)
         }
 
     @Test
@@ -321,10 +319,10 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.unreadable += "qurtubi"
 
             val loaded = viewModel().loaded()
-            val keys = loaded.sections.map { it.key }
+            val ids = loaded.sections.map { it.source.id }
 
-            assertTrue(qurtubi !in keys)
-            assertTrue(TafsirSectionKey.Book(testBook("jalalayn").id) in keys)
+            assertTrue("qurtubi" !in ids)
+            assertTrue("jalalayn" in ids)
             assertEquals(listOf("qurtubi" to false), loaded.issues.map { it.book.slug to it.damaged })
         }
 
@@ -335,12 +333,12 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             downloadedRepository.setState("qurtubi", TafsirDownloadState.Downloaded)
             downloadedRepository.unreadable += "qurtubi"
             val viewModel = viewModel()
-            assertTrue(qurtubi !in viewModel.loaded().sections.map { it.key })
+            assertTrue("qurtubi" !in viewModel.loaded().sections.map { it.source.id })
 
             downloadedRepository.unreadable -= "qurtubi"
             viewModel.retry()
 
-            assertTrue(qurtubi in viewModel.loaded().sections.map { it.key })
+            assertTrue("qurtubi" in viewModel.loaded().sections.map { it.source.id })
             assertEquals(emptyList(), viewModel.loaded().issues)
         }
 
@@ -354,7 +352,7 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
 
             downloadedRepository.download("qurtubi")
 
-            assertTrue(qurtubi in viewModel.loaded().sections.map { it.key })
+            assertTrue("qurtubi" in viewModel.loaded().sections.map { it.source.id })
             assertEquals(emptyList(), viewModel.loaded().issues)
         }
 
@@ -382,9 +380,5 @@ internal class TafsirViewModelTest : MainDispatcherTest() {
             count++
             block.run()
         }
-    }
-
-    private companion object {
-        val qurtubi = TafsirSectionKey.Book(testBook("qurtubi").id)
     }
 }

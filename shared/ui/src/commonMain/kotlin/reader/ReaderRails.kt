@@ -7,7 +7,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -102,7 +100,7 @@ internal fun ReaderRails(
         RailParts(
             direction = direction,
             pageNumber = {
-                PageNumber(previewPage ?: currentPage(), Modifier.padding(top = 8.dp, bottom = 4.dp), short = true)
+                PageNumber(previewPage ?: currentPage(), Modifier.padding(top = 8.dp, bottom = 4.dp))
             },
             slider = { space ->
                 SurahTickSlider(
@@ -290,9 +288,7 @@ private fun Rail(
         Column(
             modifier
                 .width(RailWidth)
-                .shadow(ToolbarElevation, ToolbarShape)
-                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                .consumeTaps()
+                .floatingBar()
                 .padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -348,9 +344,7 @@ internal fun SessionRow(
                             Modifier
                                 .widthIn(max = MaxBarWidth)
                                 .fillMaxWidth()
-                                .shadow(ToolbarElevation, ToolbarShape)
-                                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                                .consumeTaps()
+                                .floatingBar()
                                 // Inset from the rounded ends, as in the toolbar.
                                 .padding(horizontal = 4.dp),
                         ) { held.session?.content(null) }

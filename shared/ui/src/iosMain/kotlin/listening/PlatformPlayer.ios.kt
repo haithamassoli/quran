@@ -2,10 +2,9 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import com.haithamassoli.aywabayan.data.listening.RecitationClip
+import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -46,7 +45,6 @@ import platform.AVFoundation.seekToTime
 import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
-import platform.Foundation.NSData
 import platform.Foundation.NSDate
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
@@ -55,7 +53,6 @@ import platform.Foundation.NSRunLoop
 import platform.Foundation.NSRunLoopCommonModes
 import platform.Foundation.NSTimer
 import platform.Foundation.NSURL
-import platform.Foundation.create
 import platform.Foundation.dateWithTimeIntervalSinceNow
 import platform.Foundation.distantFuture
 import platform.MediaPlayer.MPMediaItemArtwork
@@ -547,11 +544,10 @@ private class NowPlayingArtwork(
                 val png =
                     attempt {
                         // Drawn on main, where SurahArtworks keeps its cache; the 720 px PNG is encoded off it.
-                        val image = artworks.image(surah, SYSTEM_ARTWORK_PIXELS, fonts)
+                        val image = artworks.image(surah, fonts)
                         withContext(Dispatchers.Default) { image.encodeToPng() }
                     }
-                val image =
-                    png?.usePinned { UIImage.imageWithData(NSData.create(it.addressOf(0), png.size.toULong())) }
+                val image = png?.let { UIImage.imageWithData(it.toNSData()) }
                 if (this@NowPlayingArtwork.surah != surah) return@launch
                 if (image == null) {
                     // The next prepare of this surah tries again.

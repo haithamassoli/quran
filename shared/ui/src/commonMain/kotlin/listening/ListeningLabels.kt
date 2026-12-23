@@ -2,8 +2,6 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.RevelationPlace
-import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.mushaf.JuzEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -24,9 +22,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_few
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_many
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_one
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_left_two
-import com.haithamassoli.aywabayan.ui.resources.revelation_madinah
-import com.haithamassoli.aywabayan.ui.resources.revelation_makkah
-import org.jetbrains.compose.resources.StringResource
 
 /** «١١٠ آيات», «٧ آيات», «٢٨٦ آية». */
 @Composable
@@ -73,13 +68,6 @@ private val minutesWords =
         many = Res.string.listening_timer_left_many,
         none = Res.string.listening_timer_ending_spoken,
     )
-
-internal val SurahInfo.revelationLabel: StringResource
-    get() =
-        when (revelationPlace) {
-            RevelationPlace.MAKKAH -> Res.string.revelation_makkah
-            RevelationPlace.MADINAH -> Res.string.revelation_madinah
-        }
 
 /** The juz [key] is in: the last one starting at or before it. `null` while the pack's table is missing. */
 internal fun juzOf(

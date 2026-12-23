@@ -35,7 +35,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +56,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
-import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -229,9 +227,7 @@ private fun TafsirPageContent(
         is PageLoad.Loaded -> {
             TafsirRows(
                 page = number,
-                loaded = loaded.page,
-                rows = loaded.rows,
-                largeAyahs = loaded.largeAyahs,
+                loaded = loaded,
                 zoom = zoom,
                 current = current,
                 selectedAyah = selectedAyah,
@@ -264,9 +260,7 @@ private fun ScrollToFound(
 @Composable
 private fun TafsirRows(
     page: Int,
-    loaded: TafsirPage,
-    rows: List<TafsirRow>,
-    largeAyahs: Boolean,
+    loaded: PageLoad.Loaded,
     zoom: TextZoom,
     current: Boolean,
     selectedAyah: AyahKey?,
@@ -280,15 +274,15 @@ private fun TafsirRows(
 ) {
     val listState = rememberLazyListState()
     if (current) CurrentPage(listState, zoom, textPage)
-    val following = rememberFollowedWord(listState, rows, followed, reveal = revealFollowed, contentPadding)
+    val following = rememberFollowedWord(listState, loaded.rows, followed, reveal = revealFollowed, contentPadding)
     // Read here, so a step of the size recomposes the items on screen and no others.
     val scale = zoom.scale
-    ScrollToFound(listState, rows, foundAyah)
+    ScrollToFound(listState, loaded.rows, foundAyah)
     // Once for the page, not once per item: every ayah and every Quran quotation in the tafsirs uses it.
     val hafs = rememberPackFont(PackFont.HAFS)
     val styles = rememberStudyTextStyles(hafs)
     val marks = rememberTafsirPageMarks(page)
-    val annotator = rememberPageAnnotator(page, loaded, current)
+    val annotator = rememberPageAnnotator(page, loaded.page, current)
     val toolbarBottom = contentPadding.calculateBottomPadding() + 16.dp
     val toolbarRoom = annotationToolbarRoom(annotator, toolbarBottom)
     Box(Modifier.fillMaxSize()) {
@@ -298,7 +292,7 @@ private fun TafsirRows(
             modifier = Modifier.fillMaxSize().padding(bottom = toolbarRoom).detectTapsOutside(annotator::tapInList),
             contentPadding = contentPadding,
         ) {
-            items(rows, key = { it.key }, contentType = { it.contentType() }) { row ->
+            items(loaded.rows, key = { it.key }, contentType = { it.contentType() }) { row ->
                 when (row) {
                     TafsirRow.NoneChosen -> {
                         NoneChosen(onOpenPicker)
@@ -314,7 +308,7 @@ private fun TafsirRows(
                             row.ayah.text,
                             hafs,
                             row.ayah.key == selectedAyah,
-                            largeAyahs,
+                            loaded.largeAyahs,
                             zoom,
                             onLongPress = { onLongPressAyah(row.ayah.key) },
                             followed = following.takeIf { followed?.ayah == row.ayah.key },
@@ -372,9 +366,9 @@ private fun TafsirPartSlice(
     annotator: TafsirAnnotator,
     scale: Float,
 ) {
-    TafsirSlice(row.first, row.last) {
+    TafsirSlice(first = false, last = row.last) {
         // The text keeps its distance from the source's name above it.
-        val afterName = row.part is StudyCardPart.Text && row.part.index == 0 && !row.first
+        val afterName = row.part is StudyCardPart.Text && row.part.index == 0
         // A part can be selected and copied on its own: the parts are separate items of the list, which a selection
         // cannot run across. The card's «…» copies the whole tafsir.
         SelectionContainer {

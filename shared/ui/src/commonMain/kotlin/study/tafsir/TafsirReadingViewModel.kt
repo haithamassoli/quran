@@ -13,7 +13,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.ReadingTextSettings
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyDocument
@@ -128,12 +128,11 @@ internal sealed interface TafsirRow {
         override val key: String get() = "tafsir:$ayah:${source.id}:name"
     }
 
-    /** One part of a tafsir's card; [first] and [last] say which carry the card's rounded ends. */
+    /** One part of a tafsir's card, under its [TafsirName]; [last] says which carries the card's rounded end. */
     data class TafsirPart(
         val ayah: AyahKey,
         val source: TafsirSource,
         val part: StudyCardPart,
-        val first: Boolean,
         val last: Boolean,
     ) : TafsirRow {
         override val key: String get() = "tafsir:$ayah:${source.id}:${part.key}"
@@ -176,16 +175,7 @@ internal fun tafsirRows(
                 add(TafsirRow.TafsirName(ayah.key, tafsir.source, tafsir.text, ayah.text))
                 val parts = tafsir.document.cardParts()
                 parts.forEachIndexed { index, part ->
-                    add(
-                        TafsirRow.TafsirPart(
-                            ayah.key,
-                            tafsir.source,
-                            part,
-                            first = false,
-                            last =
-                                index == parts.lastIndex,
-                        ),
-                    )
+                    add(TafsirRow.TafsirPart(ayah.key, tafsir.source, part, last = index == parts.lastIndex))
                 }
             }
             if (ayah.tafsirs.isEmpty() && sources.isNotEmpty()) add(TafsirRow.NoText(ayah.key))
@@ -233,16 +223,16 @@ internal class TafsirReadingViewModel(
         scale: Float,
     ) {
         viewModelScope.launch {
-            attemptOrNull({
+            log.attempt("save the text size") {
                 if (quranText) textSettings.setTextMushafScale(scale) else textSettings.setTafsirTextScale(scale)
-            }) { e -> log.w(e) { "Could not save the text size" } }
+            }
         }
     }
 
     /** The reader closed the pinch tip of [mode], or pinched there: it does not show again. */
     fun tipSeen(mode: PageMode) {
         viewModelScope.launch {
-            attemptOrNull({ textSettings.markPinchTipSeen(mode) }) { e -> log.w(e) { "Could not save the pinch tip" } }
+            log.attempt("save the pinch tip") { textSettings.markPinchTipSeen(mode) }
         }
     }
 

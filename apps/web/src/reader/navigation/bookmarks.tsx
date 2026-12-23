@@ -180,7 +180,7 @@ export function Bookmarks({ library, catalog, page, goTo, openTafsir }: Navigati
                 placed && !editing
                   ? () =>
                       // A bookmark on a tafsir opens that tafsir, where the reader stopped.
-                      placed.book !== undefined && openTafsir
+                      placed.book !== undefined
                         ? openTafsir(placed.page, placed.key, placed.book)
                         : goTo(placed.page, placed.key)
                   : undefined

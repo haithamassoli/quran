@@ -28,19 +28,14 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -52,8 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
-import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -62,9 +57,8 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_search_recitations
 import com.haithamassoli.aywabayan.ui.resources.downloads_search_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
-import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerMessage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerViewModel
-import com.haithamassoli.aywabayan.ui.study.tafsir.text
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirMessages
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -123,49 +117,16 @@ internal fun DownloadsScreen(
     }
 }
 
-/** Why a tafsir could not be downloaded or deleted, once, in the screen's snackbar. */
-@Composable
-private fun TafsirMessages(
-    message: TafsirManagerMessage?,
-    onConsume: () -> Unit,
-    snackbar: SnackbarHostState,
-) {
-    val text = message?.let { stringResource(it.text) }
-    val consume by rememberUpdatedState(onConsume)
-    LaunchedEffect(text) {
-        if (text == null) return@LaunchedEffect
-        // Cleared once the snackbar is gone: clearing it first would restart this effect and dismiss it.
-        snackbar.showSnackbar(text)
-        consume()
-    }
-}
-
 @Composable
 private fun DownloadsScaffold(
     onBack: () -> Unit,
     snackbar: SnackbarHostState,
     content: @Composable (modifier: Modifier, bottom: Dp) -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     Scaffold(
-        containerColor = colors.groupedBackground,
+        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(Res.string.downloads_title),
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                },
-                navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.groupedBackground,
-                        titleContentColor = colors.textLegacy,
-                    ),
-            )
-        },
+        topBar = { GroupedTopBar(stringResource(Res.string.downloads_title), onBack) },
     ) { padding ->
         content(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()), padding.calculateBottomPadding())
     }

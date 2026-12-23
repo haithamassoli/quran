@@ -8,6 +8,6 @@ import { env } from "@/env";
 export { surahPath } from "./links";
 
 /** Absolute URL of a pathname ("/" or "/surah/2") of the site. */
-export function absoluteUrl(pathname = "/"): string {
+export function absoluteUrl(pathname: string): string {
   return pathname === "/" ? env.NEXT_PUBLIC_SITE_URL : `${env.NEXT_PUBLIC_SITE_URL}${pathname}`;
 }

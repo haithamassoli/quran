@@ -36,11 +36,6 @@ internal enum class AyahTab {
     NOZOOL,
 }
 
-/** The tabs of الصفحة. Translations are left out for now. */
-internal enum class PageTab {
-    BENEFITS,
-}
-
 /** The tabs of علوم السورة, in display order. */
 internal enum class SurahTab {
     NAMES,
@@ -116,7 +111,7 @@ internal data class AyahContent(
     val tafsirs: List<TafsirEntry>,
 ) {
     /** المختصر, when the ayah has it. */
-    val mukhtasar: String? get() = tafsirs.firstOrNull { it.book.id == MUKHTASAR_BOOK }?.text.present()
+    val mukhtasar: String? get() = tafsirText(MUKHTASAR_BOOK)
 
     /** The books of التفسير: all but المختصر, listed even without text for the ayah so the chips stay put. */
     val tafsirBooks: List<TafsirBook> get() = books.filter { it.id != MUKHTASAR_BOOK }

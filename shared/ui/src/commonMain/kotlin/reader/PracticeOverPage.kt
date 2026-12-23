@@ -40,7 +40,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -141,12 +140,10 @@ private fun HideWhileRecalling(
 
 /** The look the bar, a take's bar and the row over them share. */
 @Composable
-internal fun Modifier.practiceBar(height: Dp): Modifier =
+internal fun Modifier.practiceBar(): Modifier =
     fillMaxWidth()
-        .height(height)
-        .shadow(ToolbarElevation, ToolbarShape)
-        .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-        .consumeTaps()
+        .height(practiceBarHeight())
+        .floatingBar()
         .padding(horizontal = PracticeBarPadding)
 
 /**
@@ -175,7 +172,7 @@ private fun RecallBar(
     val scheme = MaterialTheme.colorScheme
     val compact = LocalDensity.current.fontScale > COMPACT_FONT_SCALE
     Row(
-        modifier.practiceBar(practiceBarHeight()).semantics { isTraversalGroup = true },
+        modifier.practiceBar().semantics { isTraversalGroup = true },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -275,7 +272,7 @@ private fun PageRow(
     navigate: (Int) -> Unit,
 ) {
     Row(
-        Modifier.practiceBar(practiceBarHeight()),
+        Modifier.practiceBar(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalButton(onClick = openTools, shapes = ButtonDefaults.shapes()) {

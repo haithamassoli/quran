@@ -2,10 +2,10 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { Download, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
-import { formatNumber } from "@/lib/format";
 import { AnnotationLayer } from "../annotations/layer";
 import { setAnnotationState } from "../annotations/selection";
 import { ChoiceGroup } from "../choice-group";
+import { reference } from "../navigation/common";
 import type { useLibrary } from "../navigation/library";
 import type { Ayah, Catalog, ReaderPage } from "../types";
 import { type BookText, loadBook } from "./books";
@@ -15,10 +15,6 @@ import { Commentary } from "./commentary";
 import { TafsirCardMarks, TafsirMarks } from "./marks";
 import { present } from "./text";
 import { revealRow, TextPage } from "./text-page";
-
-export function ayahReference(catalog: Catalog, ayah: Ayah) {
-  return `${catalog.surahs[ayah.surah - 1]?.name}: ${formatNumber(ayah.ayah)}`;
-}
 
 export function Retry({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("Study");
@@ -144,7 +140,6 @@ export function Library({
         {t("loading")}
       </p>
     );
-  const missing = asked;
   if (book === undefined) return <p>{t("unavailable")}</p>;
   const name = choices.find((item) => item.book === book)?.name ?? "";
   const author = catalog?.books.find((item) => item.book === book)?.author;
@@ -180,12 +175,12 @@ export function Library({
           </button>
         </div>
       )}
-      {missing && (
+      {asked && (
         <div
           role="alert"
           className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-card p-3 text-sm"
         >
-          <span className="min-w-0 flex-1">{n("notInstalled", { name: t(missing.title) })}</span>
+          <span className="min-w-0 flex-1">{n("notInstalled", { name: t(asked.title) })}</span>
           <button type="button" className="pill text-primary" onClick={onManage}>
             <Download aria-hidden="true" className="size-5" />
             {n("download")}
@@ -215,7 +210,7 @@ export function Library({
                         book,
                         page: ayah.page,
                         name,
-                        reference: ayahReference(catalog, ayah),
+                        reference: reference(catalog, ayah.key),
                       }
                     : undefined
                 }
@@ -245,19 +240,19 @@ export function TafsirPage({
   onPick,
   selected,
   playing,
-  scale = 1,
+  scale,
   onScale,
   library,
 }: {
   /** The reader's marks: each tafsir card carries its own ([TafsirCardMarks]). */
-  library?: ReturnType<typeof useLibrary>;
+  library: ReturnType<typeof useLibrary>;
   selected?: number;
   /** The ayah being recited (`surah * 1000 + ayah`). */
   playing?: number;
   /** The text size, a factor of the default (the `tafsirScale` preference). */
-  scale?: number;
+  scale: number;
   /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it as `tafsirScale`. */
-  onScale?: (next: number) => void;
+  onScale: (next: number) => void;
   page: ReaderPage;
   catalog: Catalog;
   tafsir: Tafsir;
@@ -275,7 +270,7 @@ export function TafsirPage({
     scale,
     onScale,
     onAyah,
-    highlight: library?.highlight,
+    highlight: library.highlight,
   };
   if (!ids)
     return (
@@ -297,7 +292,7 @@ export function TafsirPage({
         style={{ fontSize: "calc(var(--text-scale) * 1rem)" }}
       >
         {page.ayahs.map((ayah) => {
-          const reference = ayahReference(catalog, ayah);
+          const where = reference(catalog, ayah.key);
           const raws = texts.map((book) => book[ayah.key]);
           const found = raws.map((raw) => present(raw));
           return (
@@ -316,47 +311,28 @@ export function TafsirPage({
               >
                 <span className="mb-2 block text-[0.875em] font-medium text-primary">
                   <span className="sr-only">{t("actions")} </span>
-                  {reference}
+                  {where}
                 </span>
                 <span className="quran-font text-[1.8em] leading-[2]">{ayah.text}</span>
               </button>
-              {found.map(
-                (text, i) =>
+              {books.map(({ book, name }, i) => {
+                const text = found[i];
+                return (
                   text && (
-                    <section key={books[i]?.book} className="mt-3 rounded-2xl bg-card px-4 py-3">
-                      {library && books[i] ? (
-                        <TafsirCardMarks
-                          target={{
-                            ayah,
-                            book: books[i].book,
-                            name: books[i].name,
-                            text: raws[i] ?? "",
-                          }}
-                          library={library}
-                          catalog={catalog}
-                        />
-                      ) : (
-                        <h3 className="mb-1 text-[0.875em] font-medium text-primary">
-                          {books[i]?.name}
-                        </h3>
-                      )}
+                    <section key={book} className="mt-3 rounded-2xl bg-card px-4 py-3">
+                      <TafsirCardMarks
+                        target={{ ayah, book, name, text: raws[i] ?? "" }}
+                        library={library}
+                        catalog={catalog}
+                      />
                       <Commentary
                         text={text}
-                        entry={
-                          library && books[i]
-                            ? {
-                                key: ayah.key,
-                                book: books[i].book,
-                                page: ayah.page,
-                                name: books[i].name,
-                                reference,
-                              }
-                            : undefined
-                        }
+                        entry={{ key: ayah.key, book, page: ayah.page, name, reference: where }}
                       />
                     </section>
-                  ),
-              )}
+                  )
+                );
+              })}
               {!found.some(Boolean) && <p className="text-muted-foreground">{t("noText")}</p>}
             </article>
           );
@@ -364,20 +340,15 @@ export function TafsirPage({
       </div>
     );
   }
-  const view = (
-    <TextPage mode="tafsir" {...props}>
-      {(target) => (
-        <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
-          {(loaded) => render(loaded, target)}
-        </BookContent>
-      )}
-    </TextPage>
-  );
-  return library ? (
+  return (
     <AnnotationLayer surface="page" scope={page.page}>
-      {view}
+      <TextPage mode="tafsir" {...props}>
+        {(target) => (
+          <BookContent key={`${page.page}:${ids}`} ids={ids} page={page}>
+            {(loaded) => render(loaded, target)}
+          </BookContent>
+        )}
+      </TextPage>
     </AnnotationLayer>
-  ) : (
-    view
   );
 }

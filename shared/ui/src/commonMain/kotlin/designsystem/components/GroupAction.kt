@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -37,7 +36,6 @@ import androidx.compose.ui.unit.dp
  *
  * @param label what the button does, for a screen reader and for a long press: the button itself shows no text.
  * @param squarer less round at rest too, as a play button is while it plays.
- * @param state what it is set to, read after the label.
  * @param share its part of the row's width beside the others, so that the main action can be the widest.
  */
 internal class GroupAction(
@@ -48,7 +46,6 @@ internal class GroupAction(
     val share: Float = 1f,
     val enabled: Boolean = true,
     val squarer: Boolean = false,
-    val state: String? = null,
     val content: @Composable () -> Unit,
 )
 
@@ -90,11 +87,7 @@ private fun ActionButton(
     FilledIconButton(
         onClick = action.onClick,
         shapes = morphingShapes(action.squarer, action.height, presses),
-        modifier =
-            Modifier.fillMaxWidth().height(action.height).semantics {
-                contentDescription = action.label
-                action.state?.let { stateDescription = it }
-            },
+        modifier = Modifier.fillMaxWidth().height(action.height).semantics { contentDescription = action.label },
         enabled = action.enabled,
         colors = action.colors,
         interactionSource = presses,

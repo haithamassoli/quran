@@ -788,7 +788,6 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     <RecitationDock
       player={player}
       catalog={catalog}
-      page={page.page}
       away={following.away}
       onOpenPlayer={() => choose("listening")}
       onReturn={following.returnTo}
@@ -1029,8 +1028,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       )}
       {typeof overlay === "object" && overlay.type === "ayah" && (
         <AyahSheet
-          {...nav}
-          page={overlay.source}
+          catalog={catalog}
+          library={library}
+          onClose={close}
           ayah={overlay.ayah}
           onStudy={() => open({ ...overlay, type: "study" })}
           onShare={(ayah) => open({ type: "share", ayah, source: overlay.source })}

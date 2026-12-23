@@ -8,7 +8,7 @@ import com.haithamassoli.aywabayan.data.pack.DataPackState
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -66,9 +66,7 @@ class AppViewModel(
     /** The listening screen opened or closed: the next launch opens the app the way it is now. */
     fun onListeningChange(open: Boolean) {
         viewModelScope.launch {
-            attemptOrNull({ settingsRepository.setListeningOpen(open) }) { error ->
-                Logger.w(error) { "Could not remember the listening screen" }
-            }
+            Logger.attempt("remember the listening screen") { settingsRepository.setListeningOpen(open) }
         }
     }
 

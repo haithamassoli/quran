@@ -95,8 +95,8 @@ data class PrayerTime(
     val atMillis: Long,
     val name: String,
     val time: String,
-    val iqamaAtMillis: Long = atMillis,
-    val iqamaTime: String = time,
+    val iqamaAtMillis: Long,
+    val iqamaTime: String,
 )
 
 data class ReminderDay(

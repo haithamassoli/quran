@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
-import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -51,12 +50,7 @@ private class AndroidPlayer(
     private val remote: RemoteControls,
 ) : PlatformPlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
-    private val attributes =
-        AudioAttributes
-            .Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-            .build()
+    private val attributes = speechAttributes()
     private val focus =
         AudioFocusRequest
             .Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -179,7 +173,7 @@ private class AndroidPlayer(
         drawing?.cancel()
         drawing =
             scope.launch {
-                val image = attempt { artworks.image(surah, SYSTEM_ARTWORK_PIXELS, artworkFonts) } ?: return@launch
+                val image = attempt { artworks.image(surah, artworkFonts) } ?: return@launch
                 if (artworkSurah != surah) return@launch
                 val bitmap = image.asAndroidBitmap()
                 val png = withContext(Dispatchers.Default) { bitmap.png() } ?: return@launch

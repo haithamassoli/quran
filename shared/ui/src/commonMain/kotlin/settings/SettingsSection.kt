@@ -1,10 +1,7 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.runtime.Immutable
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
-import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.backup_title
 import com.haithamassoli.aywabayan.ui.resources.downloads_title
@@ -98,21 +95,6 @@ internal val SettingsSection.icon: DrawableResource
 
             SettingsSection.HELP -> Res.drawable.ic_info
         }
-
-/**
- * The two panes of Settings, from the window's left edge: the detail from 0 to [detailEnd], the list from
- * [listStart] to the right edge. They meet on the fold, or on the hinge band when the device reports one, so
- * neither pane runs under it; [SPINE_GUTTER] then keeps their rows clear of the crease.
- */
-@Immutable
-internal data class SettingsPanes(
-    val detailEnd: Dp,
-    val listStart: Dp,
-)
-
-/** Two panes on a window with a spine, `null` where Settings stays one list. */
-internal fun settingsPanes(shape: WindowShape): SettingsPanes? =
-    shape.panes?.let { SettingsPanes(detailEnd = it.leftEnd, listStart = it.rightStart) }
 
 /** From the spine to the rows on each side of it: a fold is creased, and the eye needs a gap between two lists. */
 internal val SPINE_GUTTER = 24.dp

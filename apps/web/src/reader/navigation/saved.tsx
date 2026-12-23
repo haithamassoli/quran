@@ -154,7 +154,7 @@ export function SavedList({
                 className={`${rowClass} min-w-0`}
                 type="button"
                 onClick={() =>
-                  row.book !== undefined && openTafsir
+                  row.book !== undefined
                     ? openTafsir(row.page, row.key, row.book)
                     : goTo(row.page, row.key)
                 }

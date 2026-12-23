@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import messages from "../../messages/ar.json";
 import {
   adjacentSurahs,
   ayahCount,
@@ -115,12 +114,17 @@ describe("hasSearchTerm", () => {
 });
 
 describe("reciterCatalog", () => {
-  it("lists the 57 voices with the six the apps started with first, by their message names", () => {
+  it("lists the 57 voices with the six the apps started with first", () => {
     const all = reciterCatalog();
     expect(all).toHaveLength(57);
-    const readers: Record<string, string> = messages.Training.readers;
-    expect(all.slice(0, 6).map(({ id }) => id)).toEqual(Object.keys(readers));
-    for (const { id, name } of all.slice(0, 6)) expect(name).toBe(readers[id]);
+    expect(all.slice(0, 6).map(({ id, name }) => [id, name])).toEqual([
+      ["husary", "محمود خليل الحصري"],
+      ["minshawi", "محمد صدّيق المنشاوي"],
+      ["alafasy", "مشاري راشد العفاسي"],
+      ["abdulbasit", "عبد الباسط عبد الصمد"],
+      ["sudais", "عبد الرحمن السديس"],
+      ["shuraym", "سعود الشريم"],
+    ]);
     expect(all.filter(({ kind }) => kind === "ayah")).toHaveLength(11);
   });
 

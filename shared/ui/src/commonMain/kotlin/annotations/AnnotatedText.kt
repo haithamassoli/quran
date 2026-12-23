@@ -78,7 +78,7 @@ internal fun AnnotatedStudyPart(
         StudyCardPartText(part, styles, modifier, scale)
         return
     }
-    AnnotatedChunk(part as StudyCardPart.Text, pieces, styles, entry, annotator, modifier, scale)
+    AnnotatedChunk(part, pieces, styles, entry, annotator, modifier, scale)
 }
 
 @Composable

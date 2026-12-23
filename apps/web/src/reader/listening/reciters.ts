@@ -1,23 +1,10 @@
-import { normalizeArabic, reciterCatalog } from "@/lib/quran";
-
-/**
- * One voice of the listening mode and of the recitation in the mushaf.
- *
- * @property kind `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah with the ayahs' timings.
- * @property bytes the size of the whole recitation, for the download sheet.
- */
-export interface ReciterInfo {
-  id: string;
-  name: string;
-  kind: "ayah" | "surah";
-  bytes: number;
-}
+import { type CatalogReciter, normalizeArabic, reciterCatalog } from "@/lib/quran";
 
 /**
  * All 57 voices of the shared catalog (shared/core practice/Reciters.kt) in its order: the six the apps started with,
  * then the others by name. Ids name saved choices and downloads.
  */
-export function listReciters(): ReciterInfo[] {
+export function listReciters(): CatalogReciter[] {
   return [...reciterCatalog()];
 }
 
@@ -30,7 +17,8 @@ export function reciterName(id: string) {
  * The reciters whose name holds every word typed, in catalog order, however the reader spells hamza, ta marbuta or
  * the tashkeel (native `searchReciters` in ListeningReciters.kt).
  */
-export function searchReciters(query: string, reciters: ReciterInfo[] = listReciters()) {
+export function searchReciters(query: string) {
+  const reciters = listReciters();
   const words = normalizeArabic(query).split(" ").filter(Boolean);
   if (!words.length) return reciters;
   return reciters.filter(({ name }) => {

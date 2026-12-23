@@ -13,7 +13,6 @@ import com.haithamassoli.aywabayan.core.study.resolveSegments
 import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.core.study.studySegments
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
-import com.haithamassoli.aywabayan.core.AyahKey as CoreAyahKey
 import com.haithamassoli.aywabayan.core.SurahInfo as CoreSurahInfo
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS as CORE_TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS as CORE_TOTAL_SURAHS
@@ -32,26 +31,11 @@ class JsSurahInfo internal constructor(
     val number: Int,
     /** Arabic name without tashkeel. */
     val nameArabic: String,
-    /** Latin transliteration of the name. */
-    val nameTransliterated: String,
-    /** English meaning of the name. */
-    val nameEnglish: String,
     /** Number of ayahs in the surah. */
     val ayahCount: Int,
     /** `"makkah"` or `"madinah"`. */
     val revelationPlace: String,
 )
-
-/** Identifies one existing ayah as `surah:ayah`. */
-@JsExport
-@JsName("AyahKey")
-class JsAyahKey internal constructor(
-    val surah: Int,
-    val ayah: Int,
-) {
-    /** Formats the key as `surah:ayah`, e.g. `2:255`. */
-    override fun toString(): String = "$surah:$ayah"
-}
 
 /** Number of surahs in the Quran: 114. */
 @JsExport
@@ -83,16 +67,10 @@ fun searchSurahs(query: String): Array<JsSurahInfo> =
 @JsExport
 fun normalizeArabic(text: String): String = ArabicNormalizer.normalize(text)
 
-/** Parses `surah:ayah`; `null` when the text is malformed or there is no such ayah. */
-@JsExport
-fun parseAyahKey(key: String): JsAyahKey? = CoreAyahKey.parse(key)?.let { JsAyahKey(it.surah, it.ayah) }
-
 private fun CoreSurahInfo.toJs(): JsSurahInfo =
     JsSurahInfo(
         number = number,
         nameArabic = nameArabic,
-        nameTransliterated = nameTransliterated,
-        nameEnglish = nameEnglish,
         ayahCount = ayahCount,
         revelationPlace = revelationPlace.id,
     )

@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
-import com.haithamassoli.aywabayan.ui.designsystem.findActivity
+import com.haithamassoli.aywabayan.ui.designsystem.startFromHere
 
 internal actual fun deviceDetails(): DeviceDetails {
     val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercaseChar() }
@@ -33,10 +33,8 @@ private fun Context.compose(mail: Mail): Boolean {
             .putExtra(Intent.EXTRA_EMAIL, arrayOf(mail.to))
             .putExtra(Intent.EXTRA_SUBJECT, mail.subject)
             .putExtra(Intent.EXTRA_TEXT, mail.body)
-    // Starting an activity from a non-activity context needs a task of its own.
-    if (findActivity() == null) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     return try {
-        startActivity(intent)
+        startFromHere(intent)
         true
     } catch (_: ActivityNotFoundException) {
         false

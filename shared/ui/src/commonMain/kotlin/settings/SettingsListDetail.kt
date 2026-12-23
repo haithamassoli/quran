@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
@@ -33,7 +32,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
-import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.settings_title
@@ -45,14 +45,14 @@ import org.jetbrains.compose.resources.stringResource
  * found. The left pane holds the rows of the chosen section under its name, at the height of the title, so the two
  * panes read as one page. A section that opens a screen of its own still opens it.
  *
- * Both panes stop at the fold, or at the hinge when there is one ([settingsPanes]), and keep [SPINE_GUTTER] from
+ * Both panes stop at the fold, or at the hinge when there is one ([WindowShape.panes]), and keep [SPINE_GUTTER] from
  * it. Each keeps clear of the system bars and of a camera cutout on its own outer edge only: the spine has none.
  * The panes are placed by their sides of the screen, not by start and end, because the spine is measured from
  * the left edge.
  */
 @Composable
 internal fun SettingsListDetail(
-    panes: SettingsPanes,
+    panes: WindowShape.Panes,
     chosen: SettingsSection,
     onBack: () -> Unit,
     listScroll: ScrollState,
@@ -66,7 +66,7 @@ internal fun SettingsListDetail(
             rows,
             Modifier
                 .align(AbsoluteAlignment.TopLeft)
-                .width(panes.detailEnd)
+                .width(panes.leftEnd)
                 .fillMaxHeight(),
         )
         ListPane(
@@ -74,7 +74,7 @@ internal fun SettingsListDetail(
             listScroll,
             search,
             list,
-            Modifier.fillMaxSize().absolutePadding(left = panes.listStart),
+            Modifier.fillMaxSize().absolutePadding(left = panes.rightStart),
         )
     }
 }
@@ -87,27 +87,16 @@ private fun ListPane(
     list: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     // Clear of the spine and of the window's right edge, for the search as for the rows under it.
     val sides =
         Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Right))
             .absolutePadding(left = SPINE_GUTTER, right = 16.dp)
     Column(modifier) {
-        TopAppBar(
-            title = {
-                Text(
-                    stringResource(Res.string.settings_title),
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                )
-            },
-            navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
+        GroupedTopBar(
+            stringResource(Res.string.settings_title),
+            onBack,
             windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Right),
-            colors =
-                TopAppBarDefaults.topAppBarColors(
-                    containerColor = colors.groupedBackground,
-                    titleContentColor = colors.textLegacy,
-                ),
         )
         Box(sides.padding(bottom = 12.dp)) { search() }
         Box(

@@ -47,7 +47,6 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
-import org.koin.core.parameter.parametersOf
 import org.koin.dsl.module
 
 /**
@@ -58,20 +57,18 @@ import org.koin.dsl.module
  * [com.haithamassoli.aywabayan.ui.study.StudyPanelSheet]) opening on long-press, the ayah actions also on a tap on
  * an ayah number. A tip teaches both gestures once ([StudyTip]).
  *
- * @param initialPage page to open; `null` opens the last read page (or page 1).
  * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`,
  *   and on the reader's annotation there that the collection opened, if any.
  */
 @Composable
 fun ReaderScreen(
-    initialPage: Int?,
     onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val viewModel = koinViewModel<ReaderViewModel> { parametersOf(initialPage) }
+    val viewModel = koinViewModel<ReaderViewModel>()
     val startPage by viewModel.startPage.collectAsStateWithLifecycle()
 
     // The app shows the reader only once the data pack is ready; until the last read page has been read, which
@@ -443,9 +440,8 @@ val readerModule: Module =
         // Observed once, with the pages' creation, as PackImageCache is.
         single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
         factory { LinkTargets(get(), get(), get()) }
-        viewModel { params ->
+        viewModel {
             ReaderViewModel(
-                initialPage = params.getOrNull<Int>(),
                 mushaf = get(),
                 bookmarks = get(),
                 saved = get(),

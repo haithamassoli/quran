@@ -104,9 +104,7 @@ object WidgetPins {
 internal class WidgetAdder(
     val direct: Boolean,
     val add: (HomeWidget) -> Unit,
-) {
-    fun offers(widget: HomeWidget): Boolean = widget.offered
-}
+)
 
 /** iOS 16 has only the widgets without buttons: the tasbih and the player need iOS 17 (ReminderWidgets.swift). */
 internal val HomeWidget.offered: Boolean

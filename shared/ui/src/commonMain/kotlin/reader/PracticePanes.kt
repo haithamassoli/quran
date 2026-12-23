@@ -43,7 +43,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -308,7 +307,7 @@ private fun PanelTools(
 ) {
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
-    val today = remember { localDay() }
+    val today = rememberLocalDay()
     // A take owns the microphone and the page until its card cancels or finishes it, as under the page of a phone,
     // where the bar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
     val free = !practice.recitation.active
@@ -368,9 +367,7 @@ private fun BoxScope.StepRail(
         Column(
             Modifier
                 .width(RailWidth)
-                .shadow(ToolbarElevation, ToolbarShape)
-                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                .consumeTaps()
+                .floatingBar()
                 .padding(StepRailPadding)
                 .semantics { isTraversalGroup = true },
             verticalArrangement = Arrangement.spacedBy(StepRailPadding),

@@ -1,13 +1,15 @@
 import { Check, Download, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Ornaments } from "../ornaments";
+import { saveFile } from "../save-file";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
 import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog } from "../types";
+import { useMedia } from "../window-shape";
 import { partial, rangeTafsir, type SurahTexts, surahTexts } from "./data";
 import { drawShareImage, type ImageAssets, loadAssets, toPng } from "./image";
 import { loadOptions, type ShareOptions, saveOptions } from "./options";
@@ -38,8 +40,8 @@ export interface SharePageProps {
   /** The frames of the page, which the picture wears too. */
   ornaments: Ornaments;
   onClose: () => void;
-  /** The back arrow and Escape: the reader returns to what the page was opened from. Without it no arrow is shown. */
-  onBack?: () => void;
+  /** The back arrow and Escape: the reader returns to what the page was opened from. */
+  onBack: () => void;
 }
 
 type Status = "saved" | "saveFailed" | "copiedImage" | "copiedText" | "shareError";
@@ -53,11 +55,6 @@ const scriptLabels = {
 
 /** The sheet's own breakpoint (reader.css): under it a sheet fills the phone, above it the preview has a column. */
 const wideQuery = "(width >= 640px)";
-const subscribeWide = (change: () => void) => {
-  const query = matchMedia(wideQuery);
-  query.addEventListener("change", change);
-  return () => query.removeEventListener("change", change);
-};
 
 /**
  * «مشاركة» (native `study/share/AyahShareContent.kt`): a live preview of what will be sent, then the choices, grouped
@@ -74,11 +71,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
   const titles = useTranslations("Surah");
   const surah = catalog.surahs[ayah.surah - 1];
   const count = surah?.count ?? ayah.ayah;
-  const wide = useSyncExternalStore(
-    subscribeWide,
-    () => matchMedia(wideQuery).matches,
-    () => false,
-  );
+  const wide = useMedia(wideQuery);
   const [options, setOptions] = useState<ShareOptions>(loadOptions);
   const [range, setRange] = useState<[number, number]>([ayah.ayah, ayah.ayah]);
   const [texts, setTexts] = useState<SurahTexts | null>();
@@ -260,11 +253,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
     setBusy(true);
     try {
       const file = await imageFile();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = file.name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      saveFile(file, file.name);
       setStatus("saved");
     } catch {
       setStatus("saveFailed");
@@ -280,7 +269,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
       title={s("page")}
       onClose={onClose}
       size={wide ? "wide" : "full"}
-      back={onBack && { label: s("back"), onBack }}
+      back={{ label: s("back"), onBack }}
     >
       <div className="share-page">
         <div className="share-body">

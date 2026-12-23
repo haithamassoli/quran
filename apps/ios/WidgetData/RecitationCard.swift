@@ -36,11 +36,7 @@ enum RecitationStore {
     static let kind = "recitation"
     static let url = URL(string: "aywabayan://listening")
 
-    private static var folder: URL? {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "ReminderAppGroup") as? String else { return nil }
-        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)?
-            .appendingPathComponent("recitation", isDirectory: true)
-    }
+    private static var folder: URL? { AppGroup.folder?.appendingPathComponent("recitation", isDirectory: true) }
 
     private static var cardFile: URL? { folder?.appendingPathComponent("card.json") }
 

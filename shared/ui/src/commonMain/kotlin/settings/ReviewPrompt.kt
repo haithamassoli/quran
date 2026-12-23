@@ -12,6 +12,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.settings.ReviewPromptRecord
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -79,8 +80,8 @@ internal fun ReviewPromptEffect(
     // On every return to the front, not once per composition: the reader screen can stay composed for days.
     LaunchedEffect(owner, settings) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            attemptOrNull({ settings.updateReviewPrompt { it.seenOn(today()) } }) { error ->
-                Logger.w(error) { "Could not count the day for the review prompt" }
+            Logger.attempt("count the day for the review prompt") {
+                settings.updateReviewPrompt { it.seenOn(today()) }
             }
         }
     }
@@ -118,8 +119,8 @@ internal fun rememberStoreReview(settings: SettingsRepository = koinInject()): (
             // Only a store that opened counts: a reader who never got there may still be asked later.
             open {
                 scope.launch {
-                    attemptOrNull({ settings.updateReviewPrompt { it.copy(storeOpened = true) } }) { error ->
-                        Logger.w(error) { "Could not remember the store visit" }
+                    Logger.attempt("remember the store visit") {
+                        settings.updateReviewPrompt { it.copy(storeOpened = true) }
                     }
                 }
             }

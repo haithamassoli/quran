@@ -36,11 +36,8 @@ internal fun prayerMoment(
     settings: ReminderSettings,
 ): PrayerMoment {
     val prayers =
-        (
-            yesterday.prayers.map {
-                it to false
-            } + today.prayers.map { it to false } + tomorrow.prayers.map { it to true }
-        ).sortedBy { (prayer, _) -> prayer.atMillis }
+        ((yesterday.prayers + today.prayers).map { it to false } + tomorrow.prayers.map { it to true })
+            .sortedBy { (prayer, _) -> prayer.atMillis }
     val last = prayers.lastOrNull { (prayer, _) -> prayer.atMillis <= nowMillis }?.first
     val (next, nextTomorrow) = prayers.first { (prayer, _) -> prayer.atMillis > nowMillis }
     val from = last?.let { if (settings.iqamaCountdown) it.iqamaAtMillis else it.atMillis }

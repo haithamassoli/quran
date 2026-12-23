@@ -1,10 +1,8 @@
 "use client";
 
-import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { StatusPage } from "@/components/status-page";
-import { formatNumber } from "@/lib/format";
+import { ServerError } from "@/components/server-error";
 
 /**
  * A page that failed to render below the root layout: the header and footer stay, and «أعد المحاولة» fetches and
@@ -20,29 +18,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <StatusPage
-      mark={formatNumber(500)}
-      title={t("title")}
-      actions={
-        <>
-          <button
-            type="button"
-            className={buttonVariants({ size: "lg", className: "px-4" })}
-            onClick={() => retry()}
-          >
-            {t("retry")}
-          </button>
-          {/* A full load, not a client navigation: the router state may be what failed. */}
-          <a
-            href="/"
-            className={buttonVariants({ size: "lg", variant: "outline", className: "px-4" })}
-          >
-            {t("back")}
-          </a>
-        </>
-      }
-    >
-      <p>{t("body")}</p>
+    <ServerError retry={retry}>
       {digest ? (
         <p className="text-sm">
           {t.rich("reference", {
@@ -55,6 +31,6 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
           })}
         </p>
       ) : undefined}
-    </StatusPage>
+    </ServerError>
   );
 }

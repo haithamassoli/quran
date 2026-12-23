@@ -123,7 +123,7 @@
       "groupName": "Tailwind CSS",
       "groupSlug": "tailwind",
       "matchManagers": ["npm"],
-      "matchDepNames": ["tailwindcss", "@tailwindcss/**", "tailwind-merge", "tw-animate-css"]
+      "matchDepNames": ["tailwindcss", "@tailwindcss/**", "tailwind-merge"]
     },
     {
       "groupName": "Biome",

@@ -18,11 +18,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { formatNumber } from "@/lib/format";
+import type { CatalogReciter } from "@/lib/quran";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
-import type { Catalog } from "../types";
 import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
-import { type ReciterInfo, reciterInitial, searchReciters } from "./reciters";
+import { reciterInitial, searchReciters } from "./reciters";
 import { useTransfers, voiceSource } from "./saved";
 import "./reciter-sheet.css";
 
@@ -31,16 +31,7 @@ import "./reciter-sheet.css";
  * reciters with a search. Neither choice closes the sheet: the voice answers at once and the reader goes on until it
  * sounds right; «تم» closes it.
  */
-export function ReciterSheet({
-  player,
-  catalog,
-  onClose,
-}: {
-  player: Player;
-  /** The surahs' ayah counts, for the download notes; the player's own when left out. */
-  catalog?: Catalog;
-  onClose(): void;
-}) {
+export function ReciterSheet({ player, onClose }: { player: Player; onClose(): void }) {
   const t = useTranslations("Audio");
   const ids = useId();
   const state = useSyncExternalStore(player.subscribe, player.snapshot, player.snapshot);
@@ -52,7 +43,7 @@ export function ReciterSheet({
     () => searchReciters(query).sort((a, b) => Number(b.id === opened) - Number(a.id === opened)),
     [query, opened],
   );
-  const transfers = useTransfers(catalog ?? player.catalog);
+  const transfers = useTransfers(player.catalog);
   return (
     <Sheet
       title={t("voice")}
@@ -86,7 +77,7 @@ export function ReciterSheet({
                   reciter={reciter}
                   group={`${ids}-voice`}
                   selected={reciter.id === state.reader}
-                  source={voiceSource(transfers[reciter.id], catalog ?? player.catalog)}
+                  source={voiceSource(transfers[reciter.id], player.catalog)}
                   onChoose={() => player.setReader(reciter.id)}
                 />
               ))}
@@ -217,7 +208,7 @@ function ReciterRow({
   source,
   onChoose,
 }: {
-  reciter: ReciterInfo;
+  reciter: CatalogReciter;
   group: string;
   selected: boolean;
   source: ReturnType<typeof voiceSource>;

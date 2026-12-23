@@ -118,7 +118,7 @@ private class StoreSheet(
         // Over whatever the app shows now: UIKit refuses to present from a controller that already presents one.
         var front = host
         while (true) front = front.presentedViewController ?: break
-        if (front.isBeingDismissed() || front.isBeingPresented()) return openAppStore(opened)
+        if (front.isBeingDismissed() || front.isBeingPresented()) return openAppStore(AppLinks.APP_STORE, opened)
         val page = SKStoreProductViewController()
         page.delegate = this
         front.presentViewController(page, animated = true) {
@@ -129,7 +129,7 @@ private class StoreSheet(
                     opened()
                 } else {
                     Logger.w { "The App Store page did not load: ${error?.localizedDescription}" }
-                    page.dismissViewControllerAnimated(true) { openAppStore(opened) }
+                    page.dismissViewControllerAnimated(true) { openAppStore(AppLinks.APP_STORE, opened) }
                 }
             }
         }
@@ -143,8 +143,15 @@ private class StoreSheet(
 private val product: Map<Any?, Any> =
     mapOf(SKStoreProductParameterITunesItemIdentifier to NSNumber(longLong = AppLinks.APP_STORE_ID))
 
-private fun openAppStore(opened: () -> Unit) {
-    val url = NSURL.URLWithString(AppLinks.APP_STORE) ?: return
+/**
+ * Opens [link] in the App Store app, which takes `apps.apple.com` links itself. UIKit calls back on the main queue, so
+ * [opened] runs where Compose expects it.
+ */
+internal fun openAppStore(
+    link: String,
+    opened: () -> Unit,
+) {
+    val url = NSURL.URLWithString(link) ?: return
     UIApplication.sharedApplication.openURL(url, emptyMap<Any?, Any>()) { success ->
         if (success) opened() else Logger.w { "The App Store did not open" }
     }

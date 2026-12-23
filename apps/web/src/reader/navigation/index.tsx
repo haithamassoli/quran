@@ -1,10 +1,11 @@
 import { Toggle } from "@ui-sdk/react/toggle";
 import { Bookmark, Highlighter, NotebookPen, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
+import { railsQuery, useMedia } from "../window-shape";
 import { Bookmarks } from "./bookmarks";
 import { Choice, QuarterEntry, StorageError, SurahEntry } from "./common";
 import { HighlightList } from "./highlights";
@@ -24,21 +25,6 @@ const tabs = [
 ] as const;
 type Tab = (typeof tabs)[number][0];
 
-// The tabs stand as a rail wherever the reader's bars do (window-shape.ts `rails`).
-const railQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
-
-function useRail() {
-  return useSyncExternalStore(
-    (change) => {
-      const list = matchMedia(railQuery);
-      list.addEventListener("change", change);
-      return () => list.removeEventListener("change", change);
-    },
-    () => matchMedia(railQuery).matches,
-    () => false,
-  );
-}
-
 /**
  * «الفهرس» (native `index/IndexDrawer.kt` and `reader/IndexDrawerHost.kt`): it slides in from the right, its rounded
  * edge towards the page. On a phone held upright the five tabs sit at its top and it covers most of the page over a
@@ -53,7 +39,8 @@ export function IndexDrawer(props: NavigationProps) {
   const t = useTranslations("Navigation");
   const s = useTranslations("ScrollNav");
   const [tab, setTab] = useState<Tab>("surahs");
-  const rail = useRail();
+  // The tabs stand as a rail wherever the reader's bars do (window-shape.ts `rails`).
+  const rail = useMedia(railsQuery);
   // A group of its own in each place, so that its arrows run the way its tabs do: across, or down the rail.
   const choices = (className: string) => (
     <ChoiceGroup

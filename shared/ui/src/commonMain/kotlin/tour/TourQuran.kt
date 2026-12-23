@@ -11,13 +11,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -74,7 +72,6 @@ internal fun QuranLines(
     to: Int,
     modifier: Modifier = Modifier,
     style: TextStyle = quranStyle(),
-    lineHeight: Dp = 34.dp,
 ) {
     val numbers = from..to
     if (numbers.all { it in verses }) {
@@ -84,7 +81,7 @@ internal fun QuranLines(
             style = style,
         )
     } else {
-        SampleLines(numbers.count(), modifier.fillMaxWidth().heightIn(min = lineHeight * numbers.count()))
+        SampleLines(numbers.count(), modifier.fillMaxWidth().heightIn(min = 34.dp * numbers.count()))
     }
 }
 
@@ -103,9 +100,8 @@ internal fun withAyahNumber(
 internal fun SampleLines(
     lines: Int,
     modifier: Modifier = Modifier,
-    color: Color = AyWaBayanThemeTokens.colors.quranText,
 ) {
-    val ink = color.copy(alpha = SAMPLE_ALPHA)
+    val ink = AyWaBayanThemeTokens.colors.quranText.copy(alpha = SAMPLE_ALPHA)
     Canvas(modifier.clearAndSetSemantics {}) {
         val space = size.height / (lines + 1)
         val unit = size.width / SAMPLE_UNITS

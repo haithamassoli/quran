@@ -24,7 +24,7 @@ private const val RECENT_NANOS = 30L * 60 * 1_000_000_000
  * blurs what it returns; a city-sized answer is all prayer times need. Reports through [Reminders] on the main thread.
  * A [fresh] request, the reader's own tap, skips the cached fix: it may be from before the trip they just made.
  */
-internal fun Context.locateIfAllowed(fresh: Boolean = false) {
+internal fun Context.locateIfAllowed(fresh: Boolean) {
     val manager = getSystemService(LocationManager::class.java)
     when {
         checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED -> {

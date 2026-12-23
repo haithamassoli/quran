@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.core.search.searchSurahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -143,7 +144,7 @@ private fun SurahRow(
                     }
 
                     SurahNote.Details -> {
-                        "${stringResource(surah.revelationLabel)} · ${ayahCount(surah.ayahCount)}"
+                        "${surah.revelationPlace.localizedLabel()} · ${ayahCount(surah.ayahCount)}"
                     }
                 }
             Text(text, color = if (note == SurahNote.Details) noteColor(selected) else noteAccent(selected))

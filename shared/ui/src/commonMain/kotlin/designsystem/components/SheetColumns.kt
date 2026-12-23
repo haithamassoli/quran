@@ -84,18 +84,18 @@ internal fun SheetColumns(
 }
 
 /**
- * The room around a sheet's body inside its scroll: [vertical] above and below, and the navigation bar's, under the
- * body or, with buttons on a phone on its side, beside it. For [SheetColumns]' parts, each in a scroll of its own.
+ * The room around a sheet's body inside its scroll: 16 dp above and below, and the navigation bar's, under the body
+ * or, with buttons on a phone on its side, beside it. For [SheetColumns]' parts, each in a scroll of its own.
  */
 @Composable
-internal fun sheetBodyPadding(vertical: Dp = 16.dp): PaddingValues {
+internal fun sheetBodyPadding(): PaddingValues {
     val bars = WindowInsets.navigationBars.asPaddingValues()
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = bars.calculateStartPadding(direction),
-        top = vertical + bars.calculateTopPadding(),
+        top = 16.dp + bars.calculateTopPadding(),
         end = bars.calculateEndPadding(direction),
-        bottom = vertical + bars.calculateBottomPadding(),
+        bottom = 16.dp + bars.calculateBottomPadding(),
     )
 }
 

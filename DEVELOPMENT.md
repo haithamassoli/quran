@@ -148,9 +148,12 @@ message, searchable surah index and surah metadata. Keep the pack out of PRs and
 except the Vercel build below, which bundles the two databases.
 
 Use HTTPS for the microphone, wake lock and optional offline download. The download stores a copy
-of the reader, pages, fonts and search index in this browser. Bump the cache name in
-`apps/web/public/reader-sw.js` and `apps/web/src/reader/data.ts` together for an incompatible page
-format. An installed copy keeps its snapshot until removed and downloaded again. Downloaded commentaries
+of the reader, pages, fonts and search index in this browser, in a cache whose name stays across versions
+so that an older copy still opens offline. When an older copy cannot serve what the reader gained, raise
+`shellVersion` in `apps/web/src/reader/offline.tsx`: «تنزيل» then fetches the shell and the code again and
+skips the pages already kept. Only an incompatible page format needs another cache name, changed together in
+`apps/web/public/sw.js`, `apps/web/src/reader/data.ts` and `apps/web/src/reader/boot.tsx`. An installed copy
+keeps its pages until it is removed and downloaded again. Downloaded commentaries
 use IndexedDB separately. The six server books, study panels and word audio require a connection.
 The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
 downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.

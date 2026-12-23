@@ -1,9 +1,7 @@
 package com.haithamassoli.aywabayan.ui.backup
 
-import android.content.ClipData
 import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -12,12 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.FileProvider
-import com.haithamassoli.aywabayan.ui.designsystem.findActivity
+import com.haithamassoli.aywabayan.ui.designsystem.shareFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.IOException
 
 @Composable
@@ -46,26 +42,9 @@ private class AndroidBackupFiles(
         content: ByteArray,
         fileName: String,
     ) {
-        // The receiving app reads the file through the FileProvider, which exposes cache/backup for it. Only the
-        // file being shared stays there: it holds the reader's notes, so an older one is not kept around.
-        val uri =
-            withContext(Dispatchers.IO) {
-                val directory = File(context.cacheDir, BACKUP_DIRECTORY)
-                if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
-                directory.listFiles()?.forEach { it.delete() }
-                val file = File(directory, fileName).apply { writeBytes(content) }
-                FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file)
-            }
-        val send =
-            Intent(Intent.ACTION_SEND)
-                .setType(JSON)
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // The clip data carries the read grant to the chooser and on to the app the reader picks.
-        send.clipData = ClipData.newRawUri(fileName, uri)
-        val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (context.findActivity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+        // Only the file being shared stays in cache/backup, which the FileProvider exposes: it holds the reader's
+        // notes, so an older one is not kept around.
+        context.shareFile(content, fileName, type = JSON, directory = BACKUP_DIRECTORY)
     }
 
     override suspend fun pick(): ByteArray? {
@@ -80,9 +59,6 @@ private class AndroidBackupFiles(
     private companion object {
         const val JSON = "application/json"
         const val BACKUP_DIRECTORY = "backup"
-
-        /** The FileProvider is declared under the package name with this suffix in the app's manifest. */
-        const val AUTHORITY_SUFFIX = ".share"
     }
 }
 

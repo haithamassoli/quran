@@ -128,29 +128,22 @@ internal class RoomTafsirAnnotationRepository(
             id?.let { dao.remove(it) }
             return null
         }
-        val time = now().toEpochMilliseconds()
-        val created = id?.let { dao.get(it)?.createdAt } ?: time
-        val saved = id ?: Uuid.random().toString()
-        dao.save(
-            TafsirAnnotationEntity(
-                id = saved,
-                surah = key.surah,
-                ayah = key.ayah,
+        val time = now()
+        val created = id?.let { dao.get(it) }?.let { Instant.fromEpochMilliseconds(it.createdAt) } ?: time
+        val saved =
+            TafsirAnnotation(
+                id = id ?: Uuid.random().toString(),
+                key = key,
                 page = mushaf.pageOf(key),
                 source = source,
-                segment = passage.segment,
-                segmentCount = passage.count,
-                quote = passage.quote,
-                quoteKey = passage.quoteKey,
-                beforeKey = passage.beforeKey,
-                afterKey = passage.afterKey,
-                color = color?.id,
+                passage = passage,
+                color = color,
                 note = text,
                 createdAt = created,
                 updatedAt = time,
-            ),
-        )
-        return saved
+            )
+        dao.save(saved.toEntity())
+        return saved.id
     }
 
     override suspend fun remove(id: String) = writes.withLock { dao.remove(id) }
@@ -164,7 +157,8 @@ internal class RoomTafsirAnnotationRepository(
                     .firstOrNull { it.overlaps(previous.passage) }
             when {
                 current == null -> {
-                    dao.save(previous.copy(color = null, updatedAt = now()).toEntity(mushaf.pageOf(previous.key)))
+                    val restored = previous.copy(color = null, updatedAt = now(), page = mushaf.pageOf(previous.key))
+                    dao.save(restored.toEntity())
                     true
                 }
 
@@ -183,7 +177,7 @@ internal class RoomTafsirAnnotationRepository(
 private fun TafsirAnnotationEntity.overlaps(passage: AnnotationPassage): Boolean =
     segment < passage.segment + passage.count && passage.segment < segment + segmentCount
 
-private fun TafsirAnnotation.toEntity(page: Int) =
+private fun TafsirAnnotation.toEntity() =
     TafsirAnnotationEntity(
         id = id,
         surah = key.surah,

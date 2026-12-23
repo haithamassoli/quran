@@ -2,35 +2,24 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.BoundsTransform
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,10 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,64 +36,36 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.compose.NavigationBackHandler
-import androidx.navigationevent.compose.rememberNavigationEventState
-import com.haithamassoli.aywabayan.core.mushaf.SurahEntry
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.morphingShapes
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.follow_voice
-import com.haithamassoli.aywabayan.ui.resources.ic_auto_scroll
 import com.haithamassoli.aywabayan.ui.resources.ic_more_horiz
-import com.haithamassoli.aywabayan.ui.resources.ic_page_appearance
-import com.haithamassoli.aywabayan.ui.resources.ic_recite
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.ic_unfold_less
 import com.haithamassoli.aywabayan.ui.resources.ic_unfold_more
-import com.haithamassoli.aywabayan.ui.resources.reader_auto_scroll
-import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_listen
-import com.haithamassoli.aywabayan.ui.resources.reader_next_surah
-import com.haithamassoli.aywabayan.ui.resources.reader_page_and_juz
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
-import com.haithamassoli.aywabayan.ui.resources.reader_page_short
-import com.haithamassoli.aywabayan.ui.resources.reader_previous_surah
 import com.haithamassoli.aywabayan.ui.resources.reader_surah_picker
 import com.haithamassoli.aywabayan.ui.resources.reader_tools
 import com.haithamassoli.aywabayan.ui.resources.reader_tools_close
@@ -136,9 +95,7 @@ internal fun SharedTransitionScope.ToolbarRow(
         Column(
             Modifier
                 .weight(1f)
-                .shadow(ToolbarElevation, ToolbarShape)
-                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                .consumeTaps(),
+                .floatingBar(),
         ) {
             header?.let { items -> Box(Modifier.padding(horizontal = 4.dp)) { items() } }
             Row(
@@ -231,18 +188,7 @@ private fun SurahButton(
             .clickable(onClickLabel = action, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(pageName, surah).joinToString("، ")
-                // A screen reader says whether the card is open, and the action closes it again.
-                if (open) {
-                    collapse {
-                        onClick()
-                        true
-                    }
-                } else {
-                    expand {
-                        onClick()
-                        true
-                    }
-                }
+                opens(open, onClick)
             }.padding(start = 14.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -265,6 +211,18 @@ private fun SurahButton(
         }
         FoldArrows(open, content)
     }
+}
+
+/** A screen reader says whether what the button opens is [open], and the action closes it again. */
+private fun SemanticsPropertyReceiver.opens(
+    open: Boolean,
+    onClick: () -> Unit,
+) {
+    val act = {
+        onClick()
+        true
+    }
+    if (open) collapse(action = act) else expand(action = act)
 }
 
 /** ⌃⌄, folding to ⌄⌃ while the card shows. */
@@ -315,21 +273,7 @@ private fun ToolsButton(
     LabelledOnLongPress(name) {
         IconButton(
             onClick = onClick,
-            // A screen reader says whether the menu is open, and the action closes it again.
-            modifier =
-                Modifier.semantics {
-                    if (open) {
-                        collapse {
-                            onClick()
-                            true
-                        }
-                    } else {
-                        expand {
-                            onClick()
-                            true
-                        }
-                    }
-                },
+            modifier = Modifier.semantics { opens(open, onClick) },
             shapes = IconButtonDefaults.shapes(),
             colors =
                 if (open) {

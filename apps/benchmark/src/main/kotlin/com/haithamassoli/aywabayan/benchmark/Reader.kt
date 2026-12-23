@@ -5,7 +5,6 @@ import android.widget.EditText
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 
@@ -19,7 +18,7 @@ import androidx.test.uiautomator.Until
 internal const val PACKAGE = "com.haithamassoli.aywabayan.perf"
 
 // The activity keeps the class name of the code, not the build's ID: `$PACKAGE/.MainActivity` would not resolve.
-internal const val ACTIVITY = "$PACKAGE/com.haithamassoli.aywabayan.MainActivity"
+private const val ACTIVITY = "$PACKAGE/com.haithamassoli.aywabayan.MainActivity"
 
 /** The page the jank tests start on: in the middle of the mushaf, with full pages on both sides. */
 internal const val START_PAGE = 300
@@ -72,6 +71,12 @@ internal val benchmarkIterations: Int
             ?.toIntOrNull()
             ?.takeIf { it > 0 }
             ?: DEFAULT_ITERATIONS
+
+/** Brings the app to the front from a `@Before` or `@After`, which have no [MacrobenchmarkScope] to do it with. */
+internal fun openApp(): UiDevice =
+    UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).also {
+        it.executeShellCommand("am start -W -n $ACTIVITY")
+    }
 
 /** Starts the app from scratch and waits for the reader, past the pack gate. */
 internal fun MacrobenchmarkScope.restartReader() {

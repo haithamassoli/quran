@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.settings
 
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes

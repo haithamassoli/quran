@@ -8,19 +8,16 @@ import kotlin.math.min
 
 /**
  * This colour, moved toward black on a light [background] or toward white on a dark one just far enough to stand out
- * from it by [ratio] (WCAG contrast). The bookmark colours are chosen to be seen on the mushaf page, and some of them,
+ * from it by [RATIO] (WCAG contrast). The bookmark colours are chosen to be seen on the mushaf page, and some of them,
  * the yellow on a light theme and the purple on a dark one, fade into a control's tinted fill: an icon that carries a
  * control's state must reach 3:1. The hue stays, so a yellow bookmark still reads as the yellow one.
  */
-internal fun Color.legibleOn(
-    background: Color,
-    ratio: Float = 3f,
-): Color {
+internal fun Color.legibleOn(background: Color): Color {
     val back = background.luminance()
     val toward = if (back > DARK_BELOW) Color.Black else Color.White
     var shade = this
     var step = 0
-    while (contrast(shade.luminance(), back) < ratio && step < STEPS) {
+    while (contrast(shade.luminance(), back) < RATIO && step < STEPS) {
         step++
         shade = lerp(this, toward, step / STEPS.toFloat())
     }
@@ -31,6 +28,9 @@ private fun contrast(
     a: Float,
     b: Float,
 ): Float = (max(a, b) + FLARE) / (min(a, b) + FLARE)
+
+/** What WCAG asks of an icon that carries a control's state. */
+private const val RATIO = 3f
 
 /** The ambient light WCAG adds to both luminances, so that black against black is not an infinite ratio. */
 private const val FLARE = 0.05f

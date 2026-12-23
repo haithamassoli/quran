@@ -766,14 +766,6 @@
   color: var(--muted-foreground);
   padding: 0.9rem 0.75rem 0.4rem;
 }
-.settings section {
-  background: var(--card);
-  border-radius: 1.25rem;
-  padding-inline: 1rem;
-}
-.settings section > * + * {
-  border-block-start: 1px solid var(--border);
-}
 /* A setting's switch (switch.tsx): a pill, the thumb at the start while off and at the end, filled, while on. */
 .reader-switch {
   flex-shrink: 0;
@@ -1118,9 +1110,6 @@ body:has(.reader) > footer {
 .pill.tonal {
   background: var(--primary-container);
   color: var(--on-primary-container);
-}
-.icon-btn.tonal:active {
-  border-radius: 0.8rem;
 }
 /* The main action of a bar or a rail: filled, squarer than the icons beside it, rounder while pressed. */
 .main-btn {

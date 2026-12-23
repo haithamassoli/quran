@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.arabicNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_none
@@ -131,8 +131,8 @@ private fun Legend(
 }
 
 /**
- * A size on the device: kilobytes or megabytes as the tafsir manager writes them, gigabytes with a tenth from one
- * gigabyte up.
+ * A size on the device in Arabic digits, e.g. «١٫٢ ميغابايت»: kilobytes or megabytes ([fileSize]), gigabytes with a
+ * tenth from one gigabyte up.
  */
 @Composable
 internal fun storageSize(bytes: Long): String {
@@ -150,9 +150,6 @@ internal fun storageSize(bytes: Long): String {
     return stringResource(unit, size.amount.arabicNumber())
 }
 
-internal fun String.arabicNumber() = withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)
-
-private const val ARABIC_DECIMAL_SEPARATOR = '٫'
 internal const val PERCENT = 100
 private const val TENTHS = 10L
 private const val BYTES_PER_GB = 1024L * 1024L * 1024L

@@ -9,7 +9,7 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-# Kotlin. ktlint (run through Spotless) reads this section. The three ktlint
+# Kotlin. ktlint (run through Spotless) reads this section. The four ktlint
 # keys repeat the overrides in build-logic/src/main/kotlin/aywabayan.spotless.gradle.kts,
 # so the IDE and the build agree; change them in both places.
 [*.{kt,kts}]
@@ -18,6 +18,8 @@ max_line_length = 120
 ktlint_code_style = ktlint_official
 # @Composable functions are PascalCase by convention.
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Off unless named: ktlint leaves unused imports to the IDE otherwise.
+ktlint_standard_no-unused-imports = enabled
 
 [*.swift]
 indent_size = 4

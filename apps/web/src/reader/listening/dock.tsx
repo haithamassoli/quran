@@ -20,13 +20,8 @@ import "./dock.css";
 export interface RecitationDockProps {
   player: Player;
   catalog: Catalog;
-  /** The page the reader shows, to offer the way back when the recitation went elsewhere. */
-  page: number;
-  /**
-   * Whether the reader turned away from the recited page. By default it is when [page] is not the recited one; two
-   * facing pages, of which [page] is only the first, say it themselves.
-   */
-  away?: boolean;
+  /** Whether the reader turned away from the recited page, to offer the way back. */
+  away: boolean;
   /** Opens the listening screen on the same recitation. */
   onOpenPlayer: () => void;
   /** Turns the reader to the ayah being recited. */
@@ -46,8 +41,7 @@ export interface RecitationDockProps {
 export function RecitationDock({
   player,
   catalog,
-  page,
-  away: turnedAway,
+  away,
   onOpenPlayer,
   onReturn,
   onEnd,
@@ -60,7 +54,6 @@ export function RecitationDock({
   const active = phase === "playing" || phase === "loading";
   const failed = phase === "error";
   const info = catalog.surahs[surah - 1];
-  const away = turnedAway ?? (state.page !== undefined && state.page !== page);
   const reference = t("ayah", { surah: info?.name ?? "", ayah: formatNumber(ayah) });
   const pace = a("speedValue", { speed: formatNumber(speed) });
   const action = away ? t("return") : a("mode");

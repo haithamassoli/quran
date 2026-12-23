@@ -104,7 +104,7 @@ internal fun Unfolding(
  * and a removed one fades out.
  */
 internal class FadingColors<K>(
-    initial: Map<K, Color> = emptyMap(),
+    initial: Map<K, Color>,
 ) {
     private val shown = mutableStateMapOf<K, Animatable<Color, AnimationVector4D>>()
 
@@ -136,20 +136,14 @@ internal class FadingColors<K>(
 /**
  * [FadingColors] that follow [targets], which may read snapshot state. A new [owner] (another page) starts with its
  * colours in place: only what changes under the reader's eyes fades.
- *
- * @param empty start without colours instead, so that all of them fade in.
  */
 @Composable
 internal fun <K> rememberFadingColors(
     owner: Any?,
-    empty: Boolean = false,
     targets: () -> Map<K, Color>,
 ): FadingColors<K> {
     val latest by rememberUpdatedState(targets)
-    val colors =
-        remember(owner) {
-            FadingColors(if (empty) emptyMap() else Snapshot.withoutReadObservation(targets))
-        }
+    val colors = remember(owner) { FadingColors(Snapshot.withoutReadObservation(targets)) }
     val spec = MaterialTheme.motionScheme.slowEffectsSpec<Color>()
     LaunchedEffect(colors) { snapshotFlow { latest() }.collectLatest { colors.settle(it, spec) } }
     return colors

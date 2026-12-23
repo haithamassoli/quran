@@ -22,9 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -51,7 +48,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
-import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedTopBar
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
@@ -89,7 +86,7 @@ internal fun SettingsScreen(
 ) {
     var opened by rememberSaveable { mutableStateOf(initial?.name) }
     val section = restoreSection(opened)
-    val panes = settingsPanes(LocalWindowShape.current)
+    val panes = LocalWindowShape.current.panes
     val query = rememberTextFieldState()
     val reveal = remember { SettingsReveal() }
     val directory = rememberScrollState()
@@ -237,26 +234,11 @@ internal fun SettingsPage(
     header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
-
     Scaffold(
-        containerColor = colors.groupedBackground,
+        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
         topBar = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleLargeEmphasized,
-                        )
-                    },
-                    navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
-                    colors =
-                        TopAppBarDefaults.topAppBarColors(
-                            containerColor = colors.groupedBackground,
-                            titleContentColor = colors.textLegacy,
-                        ),
-                )
+                GroupedTopBar(title, onBack)
                 if (header != null) {
                     Box(
                         Modifier

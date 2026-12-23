@@ -55,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -188,16 +189,7 @@ private fun BookmarkListRow(
                 else -> ({ onNavigateToPage(page) })
             },
         leading = {
-            EditControl(editing) {
-                IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_remove_circle),
-                        contentDescription = stringResource(Res.string.bookmark_remove, fullTitle),
-                        tint = colors.redText,
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-            }
+            DeleteControl(editing, Res.string.bookmark_remove, fullTitle, onDelete)
         },
         trailing = {
             EditControl(editing) {
@@ -213,9 +205,29 @@ private fun BookmarkListRow(
     )
 }
 
+/** The delete control «تحرير» brings before a row, which [label] names after the row's [title]. */
+@Composable
+internal fun RowScope.DeleteControl(
+    editing: Boolean,
+    label: StringResource,
+    title: String,
+    onDelete: () -> Unit,
+) {
+    EditControl(editing) {
+        IconButton(shapes = IconButtonDefaults.shapes(), onClick = onDelete) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_remove_circle),
+                contentDescription = stringResource(label, title),
+                tint = AyWaBayanThemeTokens.colors.redText,
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+    }
+}
+
 /** A control that «تحرير» brings into a row: the title moves aside for it, and back. */
 @Composable
-internal fun RowScope.EditControl(
+private fun RowScope.EditControl(
     editing: Boolean,
     content: @Composable () -> Unit,
 ) {

@@ -6,12 +6,12 @@ import { formatNumber } from "@/lib/format";
 import { ChoiceGroup } from "../choice-group";
 import { readData } from "../data";
 import { AyahActions, AyahHeaderActions } from "../navigation/actions";
-import { StorageError } from "../navigation/common";
+import { reference, StorageError } from "../navigation/common";
 import { isOnAyah, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
 import { Sheet } from "../sheet";
 import type { Ayah, Catalog, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
-import { ayahReference, Library } from "./library";
+import { Library } from "./library";
 import { Manager } from "./manager";
 import { Panel } from "./panel";
 import { type Segment, type StudyChoices, segments } from "./tabs";
@@ -20,7 +20,7 @@ export { TafsirPage } from "./library";
 export { TafsirPicker } from "./picker";
 
 /** A word's own recording. [onPlay] runs first, so the reader's recitation does not talk over it. */
-function AudioButton({ word, onPlay }: { word: Word; onPlay?: () => void }) {
+function AudioButton({ word, onPlay }: { word: Word; onPlay: () => void }) {
   const t = useTranslations("Study");
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -42,7 +42,7 @@ function AudioButton({ word, onPlay }: { word: Word; onPlay?: () => void }) {
     if (playing) audio.pause();
     else {
       setFailed(false);
-      onPlay?.();
+      onPlay();
       try {
         audio.currentTime = 0;
         await audio.play();
@@ -91,9 +91,9 @@ interface Props {
   onClose: () => void;
   tafsir: Tafsir;
   /** Runs before a word's recording plays: the reader pauses its recitation. */
-  onWordAudio?: () => void;
+  onWordAudio: () => void;
   /** The reader's marks, which the tafsirs carry too. */
-  library?: ReturnType<typeof useLibrary>;
+  library: ReturnType<typeof useLibrary>;
   /** The tafsir to open on: the one a mark in the index names. */
   book?: number;
   /** The annotation on [book] to scroll to and flash: a row of «التظليلات». */
@@ -101,8 +101,8 @@ interface Props {
   /** The word panel's tabs, which the reader keeps from one panel to the next (tabs.ts). */
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
-  /** The word panel's way to the ayah actions; without it the panel offers none. */
-  bridge?: Bridge;
+  /** The word panel's way to the ayah actions. */
+  bridge: Bridge;
 }
 
 export function StudySheet({
@@ -139,7 +139,7 @@ export function StudySheet({
           bridge={bridge}
         />
       ) : (
-        <Sheet title={t("title", { reference: ayahReference(catalog, ayah) })} onClose={onClose}>
+        <Sheet title={t("title", { reference: reference(catalog, ayah.key) })} onClose={onClose}>
           <div className="p-4">
             <p className="quran-font mb-4 rounded-2xl bg-card p-4 text-2xl leading-[2]">
               {ayah.text}
@@ -239,11 +239,11 @@ function StudyPanel({
   onClose: () => void;
   onManage: () => void;
   tafsir: Tafsir;
-  onWordAudio?: () => void;
-  library?: ReturnType<typeof useLibrary>;
+  onWordAudio: () => void;
+  library: ReturnType<typeof useLibrary>;
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
-  bridge?: Bridge;
+  bridge: Bridge;
 }) {
   const t = useTranslations("Study");
   const [focus, setFocus] = useState(initial);
@@ -272,15 +272,15 @@ function StudyPanel({
     }
   }, [actions]);
   const { page, ayah, word } = focus;
-  const reference = ayahReference(catalog, ayah);
+  const where = reference(catalog, ayah.key);
   const surah = catalog.surahs[ayah.surah - 1];
   const title =
     segment === "page"
       ? t("pageTitle", { number: formatNumber(page.page) })
       : segment === "surah"
         ? t("surahTitle", { name: surah?.name ?? "" })
-        : reference;
-  const bridged = bridge && library && (segment === "word" || segment === "ayah");
+        : where;
+  const bridged = segment === "word" || segment === "ayah";
 
   // Try within the current page before loading the neighboring page. At a
   // surah boundary the first word can still be on the page already open.
@@ -326,22 +326,20 @@ function StudyPanel({
       setBusy(false);
     }
   }
-  const actionProps = bridge &&
-    library &&
-    actions && {
-      catalog,
-      ayah: actions.ayah,
-      library,
-      onClose,
-      onStudy: () => bridge.onStudy(actions.ayah, actions.page),
-      onShare: (shared: Ayah) => bridge.onShare(shared, actions.page),
-      onListen: bridge.onListen,
-    };
+  const actionProps = actions && {
+    catalog,
+    ayah: actions.ayah,
+    library,
+    onClose,
+    onStudy: () => bridge.onStudy(actions.ayah, actions.page),
+    onShare: (shared: Ayah) => bridge.onShare(shared, actions.page),
+    onListen: bridge.onListen,
+  };
   return (
     <Sheet
-      title={actions ? ayahReference(catalog, actions.ayah) : title}
+      title={actions ? reference(catalog, actions.ayah.key) : title}
       // The bar under the segments shows the reference: the header would say it a second time.
-      hideTitle={!actions && !!bridged}
+      hideTitle={!actions && bridged}
       onClose={onClose}
       bodyRef={body}
       back={
@@ -375,7 +373,7 @@ function StudyPanel({
           {bridged && (
             <div className="mt-3 flex min-h-12 items-center gap-2">
               <span className="min-w-0 flex-1 truncate ps-1 font-semibold text-primary">
-                {reference}
+                {where}
               </span>
               {/* While a move is pending, the ayah shown is about to change: neither may act on it meanwhile. */}
               <QuickBookmark

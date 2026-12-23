@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
@@ -52,7 +51,7 @@ internal fun RecitationBar(
     val note = rememberLiveNote(state)
     val stopped = state.stopped?.takeIf { listening }
     Row(
-        modifier.practiceBar(practiceBarHeight()),
+        modifier.practiceBar(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

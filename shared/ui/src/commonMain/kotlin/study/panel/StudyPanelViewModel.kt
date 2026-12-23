@@ -154,7 +154,6 @@ internal class StudyPanelViewModel(
             else -> {
                 val previous = focus.ayah.previous() ?: return
                 // The last word of the previous ayah: its word count is only known once its words are read.
-                moveJob?.cancel()
                 moveJob =
                     viewModelScope.launch {
                         val count = log.loadOrNull("words of $previous") { studyRepository.wordsOf(previous) }?.size

@@ -2,10 +2,12 @@ import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import type { CatalogReciter } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
+import { totalAyahs } from "./audio";
 import { ReciterSearch } from "./reciter-sheet";
-import { type ReciterInfo, recitationSize, searchReciters } from "./reciters";
+import { recitationSize, searchReciters } from "./reciters";
 import { cancel, remove, save, type Transfer, useTransfers } from "./saved";
 import "./reciter-sheet.css";
 
@@ -24,8 +26,6 @@ export function Downloads({
 }: {
   /** The reciter chosen in the player. */
   reader: string;
-  /** Kept for the listening screen, which passes the chosen reciter's name; each row shows its own. */
-  name?: string;
   catalog: Catalog;
   onClose: () => void;
 }) {
@@ -80,13 +80,13 @@ function DownloadRow({
   job,
   catalog,
 }: {
-  reciter: ReciterInfo;
+  reciter: CatalogReciter;
   job: Transfer | undefined;
   catalog: Catalog;
 }) {
   const t = useTranslations("Audio");
   const [confirm, setConfirm] = useState(false);
-  const total = catalog.surahs.reduce((sum, s) => sum + s.count, 0);
+  const total = totalAyahs(catalog);
   const count = job?.count ?? 0;
   const complete = count >= total && Boolean(job?.ready);
   const running = job?.stage === "saving" || job?.stage === "preparing";

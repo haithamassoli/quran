@@ -4,17 +4,7 @@
  */
 import { Mail, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import { THEME_OPTIONS } from "@/components/theme-provider";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { browserDetails, FEEDBACK_ADDRESS, mailtoLink } from "@/lib/feedback";
 import { APP_LINKS } from "@/lib/links";
 import { hasSearchTerm, settingsSearch } from "@/lib/quran";
@@ -24,7 +14,6 @@ import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { PracticeSettings } from "./practice/settings";
-import { Segmented } from "./segmented";
 import type { BooleanKey, Preferences } from "./settings";
 import {
   isSection,
@@ -37,8 +26,10 @@ import {
 import { SettingsDirectory, SettingsResults, SettingsSearchField } from "./settings-directory";
 import { Sheet } from "./sheet";
 import { SwitchRow } from "./switch-row";
+import { ThemeChoice } from "./theme-choice";
 import { Tour } from "./tour";
 import type { Catalog } from "./types";
+import { useMedia } from "./window-shape";
 
 /**
  * Settings, shaped by the window as on Android and iOS (native `settings/SettingsScreen.kt` and
@@ -50,18 +41,6 @@ import type { Catalog } from "./types";
  * A result of the search opens the section, brings the row into view and lights it. It changes nothing itself.
  */
 const wideQuery = "(min-width: 840px) and (orientation: landscape), (min-width: 1024px)";
-
-function useWide() {
-  return useSyncExternalStore(
-    (change) => {
-      const list = matchMedia(wideQuery);
-      list.addEventListener("change", change);
-      return () => list.removeEventListener("change", change);
-    },
-    () => matchMedia(wideQuery).matches,
-    () => false,
-  );
-}
 
 export function SettingsSheet({
   onClose,
@@ -96,7 +75,7 @@ function AllSettings({
   preferences: Preferences;
 }) {
   const t = useTranslations();
-  const wide = useWide();
+  const wide = useMedia(wideQuery);
   const [section, setSection] = useState<SectionId>();
   // A new object for each result, so that choosing the same one again shows its row again.
   const [reveal, setReveal] = useState<{ setting: SettingId }>();
@@ -228,7 +207,6 @@ function SectionRows({
   onTour: () => void;
 }) {
   const t = useTranslations();
-  const { theme, setTheme } = useTheme();
   const { toggle, prefs, failed } = preferences;
   const option = (
     key: BooleanKey,
@@ -250,15 +228,7 @@ function SectionRows({
           <fieldset className="settings-row column" data-setting="THEME">
             <legend className="sr-only">{t("Header.theme")}</legend>
             <span aria-hidden="true">{t("Header.theme")}</span>
-            <Segmented
-              label={t("Header.theme")}
-              value={theme ?? "system"}
-              choices={THEME_OPTIONS.map((value) => ({
-                value,
-                label: t(`Header.themeOptions.${value}`),
-              }))}
-              onChange={setTheme}
-            />
+            <ThemeChoice />
           </fieldset>
           <fieldset className="settings-row column" data-setting="ORNAMENTS">
             <legend className="sr-only">{t("Reader.ornaments")}</legend>
@@ -325,11 +295,11 @@ function About() {
  * may read on another one. Browsers without the Web Share API copy the message instead; when neither works, the
  * message is shown to copy by hand.
  */
-function useShareApp() {
-  const t = useTranslations("Reader");
+function ShareRow() {
+  const t = useTranslations();
   const [status, setStatus] = useState<"shareAppCopied" | "shareAppError">();
-  const text = t("shareAppText", APP_LINKS);
-  async function run() {
+  const text = t("Reader.shareAppText", APP_LINKS);
+  async function share() {
     try {
       if (navigator.share) {
         await navigator.share({ text });
@@ -342,45 +312,23 @@ function useShareApp() {
         setStatus("shareAppError");
     }
   }
-  return { run, status, text };
-}
-
-function ShareStatus({ share }: { share: ReturnType<typeof useShareApp> }) {
-  const t = useTranslations("Reader");
-  if (!share.status) return null;
-  return (
-    <div role="status" className="settings-row column text-sm">
-      {t(share.status)}
-      {share.status === "shareAppError" && (
-        <p className="wrap-anywhere whitespace-pre-line select-all">{share.text}</p>
-      )}
-    </div>
-  );
-}
-
-function ShareRow() {
-  const t = useTranslations();
-  const share = useShareApp();
-  const id = useId();
   return (
     <>
-      <button
-        type="button"
-        className="settings-row"
-        data-setting="SHARE"
-        aria-label={t("Reader.shareApp")}
-        aria-describedby={id}
-        onClick={share.run}
-      >
-        <span className="flex-1 text-start">
-          <span className="block">{t("Reader.shareApp")}</span>
-          <small id={id} className="block text-muted-foreground">
-            {t("ScrollNav.shareAppSummary")}
-          </small>
-        </span>
-        <Share2 aria-hidden="true" className="size-5 shrink-0" />
-      </button>
-      <ShareStatus share={share} />
+      <LinkRow
+        setting="SHARE"
+        title={t("Reader.shareApp")}
+        summary={t("ScrollNav.shareAppSummary")}
+        icon={<Share2 aria-hidden="true" className="size-5 shrink-0" />}
+        onClick={share}
+      />
+      {status && (
+        <div role="status" className="settings-row column text-sm">
+          {t(`Reader.${status}`)}
+          {status === "shareAppError" && (
+            <p className="wrap-anywhere whitespace-pre-line select-all">{text}</p>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -390,14 +338,19 @@ function ShareRow() {
  * a mail app opened, so the address shows under the row once it is pressed, with a button that copies it: a phone
  * has left for its mail app by then, and a computer without one has the address at hand.
  */
-function useFeedback() {
-  const t = useTranslations("Reader");
+function FeedbackRow() {
+  const t = useTranslations();
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState<"copied" | "failed">();
-  function run() {
+  const fallback = useRef<HTMLDivElement>(null);
+  // The list may be scrolled so that the fallback opens below the fold.
+  useEffect(() => {
+    if (shown) fallback.current?.scrollIntoView({ block: "nearest" });
+  }, [shown]);
+  function write() {
     const { system, browser } = browserDetails(navigator.userAgent);
-    const body = t("feedbackBody", { system, browser });
-    window.location.href = mailtoLink(FEEDBACK_ADDRESS, t("feedbackSubject"), body);
+    const body = t("Reader.feedbackBody", { system, browser });
+    window.location.href = mailtoLink(FEEDBACK_ADDRESS, t("Reader.feedbackSubject"), body);
     setShown(true);
   }
   async function copy() {
@@ -409,59 +362,32 @@ function useFeedback() {
       setCopied("failed");
     }
   }
-  return { run, shown, copied, copy };
-}
-
-function FeedbackStatus({ feedback }: { feedback: ReturnType<typeof useFeedback> }) {
-  const t = useTranslations("Reader");
-  const shown = useRef<HTMLDivElement>(null);
-  // The list may be scrolled so that the fallback opens below the fold.
-  useEffect(() => {
-    if (feedback.shown) shown.current?.scrollIntoView({ block: "nearest" });
-  }, [feedback.shown]);
-  if (!feedback.shown) return null;
-  return (
-    <div ref={shown} className="settings-row column gap-2 text-sm">
-      <p>{t("feedbackFallback")}</p>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span dir="ltr" className="select-all font-medium text-primary">
-          {FEEDBACK_ADDRESS}
-        </span>
-        <button type="button" className="pill ms-auto" onClick={() => void feedback.copy()}>
-          {t("feedbackCopy")}
-        </button>
-      </div>
-      <p role="status" className={feedback.copied ? "" : "sr-only"}>
-        {feedback.copied === "copied" && t("feedbackCopied")}
-        {feedback.copied === "failed" && t("feedbackCopyFailed")}
-      </p>
-    </div>
-  );
-}
-
-function FeedbackRow() {
-  const t = useTranslations();
-  const feedback = useFeedback();
-  const id = useId();
   return (
     <>
-      <button
-        type="button"
-        className="settings-row"
-        data-setting="FEEDBACK"
-        aria-label={t("Reader.feedback")}
-        aria-describedby={id}
-        onClick={feedback.run}
-      >
-        <span className="flex-1 text-start">
-          <span className="block">{t("Reader.feedback")}</span>
-          <small id={id} className="block text-muted-foreground">
-            {t("ScrollNav.feedbackSummary")}
-          </small>
-        </span>
-        <Mail aria-hidden="true" className="size-5 shrink-0" />
-      </button>
-      <FeedbackStatus feedback={feedback} />
+      <LinkRow
+        setting="FEEDBACK"
+        title={t("Reader.feedback")}
+        summary={t("ScrollNav.feedbackSummary")}
+        icon={<Mail aria-hidden="true" className="size-5 shrink-0" />}
+        onClick={write}
+      />
+      {shown && (
+        <div ref={fallback} className="settings-row column gap-2 text-sm">
+          <p>{t("Reader.feedbackFallback")}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span dir="ltr" className="select-all font-medium text-primary">
+              {FEEDBACK_ADDRESS}
+            </span>
+            <button type="button" className="pill ms-auto" onClick={() => void copy()}>
+              {t("Reader.feedbackCopy")}
+            </button>
+          </div>
+          <p role="status" className={copied ? "" : "sr-only"}>
+            {copied === "copied" && t("Reader.feedbackCopied")}
+            {copied === "failed" && t("Reader.feedbackCopyFailed")}
+          </p>
+        </div>
+      )}
     </>
   );
 }

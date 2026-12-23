@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.reading
 import android.app.AlarmManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import android.util.Size
@@ -12,6 +11,7 @@ import com.haithamassoli.aywabayan.reminders.TURN_DAY
 import com.haithamassoli.aywabayan.reminders.receive
 import com.haithamassoli.aywabayan.reminders.reminderIntent
 import com.haithamassoli.aywabayan.reminders.reminderWork
+import com.haithamassoli.aywabayan.reminders.widgetIds
 import com.haithamassoli.aywabayan.ui.settings.HomeWidget
 import com.haithamassoli.aywabayan.ui.widgets.BookmarkCard
 import com.haithamassoli.aywabayan.ui.widgets.DailyAyah
@@ -130,7 +130,7 @@ internal class AndroidReadingWidgets(
 
     /** Draws once for all the placed widgets of one size, and nothing when none is placed. */
     private inline fun <reified T : ReadingWidget> draw(views: (Size) -> RemoteViews) {
-        for ((size, ids) in context.ids<T>().groupBy(
+        for ((size, ids) in context.widgetIds<T>().groupBy(
             manager::sizeOf,
         )) {
             manager.updateAppWidget(ids.toIntArray(), views(size))
@@ -146,9 +146,6 @@ private val PREVIEW_SIZE = Size(300, 150)
 
 /** The shortest window Android accepts, 10 minutes. */
 private const val MIDNIGHT_WINDOW = 600_000L
-
-private inline fun <reified T : ReadingWidget> Context.ids(): IntArray =
-    AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, T::class.java))
 
 /** In dp, as the widget stands in portrait: its narrowest width and its greatest height. */
 private fun AppWidgetManager.sizeOf(id: Int): Size {
@@ -166,7 +163,7 @@ private fun AppWidgetManager.sizeOf(id: Int): Size {
 private fun Context.followMidnight() {
     val alarms = getSystemService(AlarmManager::class.java)
     val turn = reminderIntent(TURN_DAY)
-    if (ids<WirdWidget>().isEmpty() && ids<AyahWidget>().isEmpty()) {
+    if (widgetIds<WirdWidget>().isEmpty() && widgetIds<AyahWidget>().isEmpty()) {
         alarms.cancel(turn)
         return
     }

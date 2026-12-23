@@ -2,12 +2,9 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.createFontFamilyResolver
-import kotlinx.cinterop.ExperimentalForeignApi
-import kotlinx.cinterop.addressOf
-import kotlinx.cinterop.usePinned
+import com.haithamassoli.aywabayan.ui.designsystem.toNSData
 import org.koin.mp.KoinPlatform
 import platform.Foundation.NSData
-import platform.Foundation.create
 
 /**
  * The app's home-screen player widgets. The Swift app implements this, hands it to `initKoin`, and writes what it
@@ -23,7 +20,6 @@ interface RecitationWidgetHost {
     )
 }
 
-@OptIn(ExperimentalForeignApi::class)
 internal actual fun widgetSink(): WidgetSink? {
     val host = KoinPlatform.getKoin().getOrNull<RecitationWidgetHost>() ?: return null
     return object : WidgetSink {
@@ -32,10 +28,7 @@ internal actual fun widgetSink(): WidgetSink? {
         override fun showArtwork(
             surah: Int,
             artwork: WidgetArtwork,
-        ) {
-            val png = artwork.png
-            host.showArtwork(surah, png.usePinned { NSData.create(it.addressOf(0), png.size.toULong()) })
-        }
+        ) = host.showArtwork(surah, artwork.png.toNSData())
     }
 }
 

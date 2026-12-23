@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { resolveSegments } from "@/lib/quran";
+import { createStore } from "../store";
 import type { Segmented } from "../study/segments";
 import type { Annotation, AnnotationColor } from "./store";
 
@@ -177,27 +178,17 @@ interface State {
   reveal?: Reveal;
 }
 
-let state: State = {};
-const listeners = new Set<() => void>();
+const { subscribe, snapshot, update } = createStore<State>({});
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-}
+export const annotationState = snapshot;
 
 export function setAnnotationState(change: Partial<State>) {
-  state = { ...state, ...change };
-  for (const listener of listeners) listener();
+  update({ ...snapshot(), ...change });
 }
 
-export function annotationState() {
-  return state;
-}
-
-/** Lets go of the selection of [surface] (a page turned, the sheet closed), or of any. */
-export function clearSelection(surface?: string) {
-  if (state.selection && (!surface || state.selection.surface === surface))
-    setAnnotationState({ selection: undefined });
+/** Lets go of the selection of [surface]: a page turned, the sheet closed. */
+export function clearSelection(surface: string) {
+  if (snapshot().selection?.surface === surface) setAnnotationState({ selection: undefined });
 }
 
 const nothing = () => undefined;
@@ -207,7 +198,7 @@ export function useEntrySelection(surface: string, key: number, book: number) {
   return useSyncExternalStore(
     subscribe,
     () => {
-      const selection = state.selection;
+      const { selection } = snapshot();
       return selection &&
         selection.surface === surface &&
         selection.target.key === key &&
@@ -222,17 +213,17 @@ export function useEntrySelection(surface: string, key: number, book: number) {
 export function useSurfaceState(surface: string) {
   const selection = useSyncExternalStore(
     subscribe,
-    () => (state.selection?.surface === surface ? state.selection : undefined),
+    () => (snapshot().selection?.surface === surface ? snapshot().selection : undefined),
     nothing,
   );
   const sheet = useSyncExternalStore(
     subscribe,
-    () => (state.sheet?.surface === surface ? state.sheet : undefined),
+    () => (snapshot().sheet?.surface === surface ? snapshot().sheet : undefined),
     nothing,
   );
   const undo = useSyncExternalStore(
     subscribe,
-    () => (state.undo?.surface === surface ? state.undo : undefined),
+    () => (snapshot().undo?.surface === surface ? snapshot().undo : undefined),
     nothing,
   );
   return { selection, sheet, undo };
@@ -240,5 +231,5 @@ export function useSurfaceState(surface: string) {
 
 /** The annotation to reveal, for the entry that holds it. */
 export function useReveal() {
-  return useSyncExternalStore(subscribe, () => state.reveal, nothing);
+  return useSyncExternalStore(subscribe, () => snapshot().reveal, nothing);
 }

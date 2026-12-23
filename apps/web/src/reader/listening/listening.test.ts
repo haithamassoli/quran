@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Catalog } from "../types";
-import { juzOf, reciterInitial } from "./labels";
+import { juzOf } from "./labels";
 import { mix, surahPalette, surahPalettes } from "./palettes";
 import { savedScene, skyAt } from "./sky";
 
@@ -22,14 +22,6 @@ describe("surah palettes", () => {
 });
 
 describe("labels", () => {
-  it("takes the family name's first letter without its article or the recording's note", () => {
-    expect(reciterInitial("محمود خليل الحصري")).toBe("ح");
-    expect(reciterInitial("محمود خليل الحصري (مجوّد)")).toBe("ح");
-    expect(reciterInitial("مشاري راشد العفاسي")).toBe("ع");
-    expect(reciterInitial("ماهر المعيقلي")).toBe("م");
-    expect(reciterInitial("ال")).toBe("ا");
-  });
-
   it("finds the juz that holds an ayah, and none without the table", () => {
     const juz = [
       { juz: 1, page: 1, name: "", surah: 1, ayah: 1 },

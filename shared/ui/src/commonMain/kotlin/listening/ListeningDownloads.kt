@@ -21,15 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_open
@@ -41,11 +36,6 @@ import com.haithamassoli.aywabayan.ui.resources.listening_download_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_download_progress
 import com.haithamassoli.aywabayan.ui.resources.listening_download_remove
 import com.haithamassoli.aywabayan.ui.resources.listening_download_resume
-import com.haithamassoli.aywabayan.ui.resources.listening_download_size_gb
-import com.haithamassoli.aywabayan.ui.resources.listening_download_size_mb
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter_none
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search
-import com.haithamassoli.aywabayan.ui.resources.listening_reciter_search_hint
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_confirm
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_failed
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
@@ -73,18 +63,7 @@ internal fun ListeningDownloads(
                 Text(stringResource(Res.string.downloads_open))
             }
         }
-        ListSearchField(
-            field,
-            stringResource(Res.string.listening_reciter_search),
-            stringResource(Res.string.listening_reciter_search_hint),
-        )
-        if (order.isEmpty()) {
-            Text(
-                stringResource(Res.string.listening_reciter_none),
-                Modifier.fillMaxWidth().padding(vertical = 16.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = AyWaBayanThemeTokens.colors.secondaryText,
-            )
-        }
+        ReciterSearch(field, none = order.isEmpty())
         order.forEach { reciter ->
             DownloadRow(reciter, state.downloads[reciter] ?: DownloadState(), controller)
         }
@@ -112,15 +91,12 @@ private fun DownloadRow(
         if (complete) {
             Text(stringResource(Res.string.listening_download_complete), style = MaterialTheme.typography.bodyMedium)
         } else if (!status.active && status.count == 0) {
-            val size = recitationSize(reciter.downloadBytes)
-            val unit =
-                if (size.gigabytes) Res.string.listening_download_size_gb else Res.string.listening_download_size_mb
             Text(
-                stringResource(unit, size.amount.withArabicIndicDigits().replace('.', ARABIC_DECIMAL_SEPARATOR)),
+                recitationSizeLabel(reciter.downloadBytes),
                 color = AyWaBayanThemeTokens.colors.secondaryText,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        } else if (status.active || status.count > 0) {
+        } else {
             LinearProgressIndicator(
                 progress = { status.count.toFloat() / TOTAL_AYAHS },
                 modifier = Modifier.fillMaxWidth(),
@@ -181,8 +157,6 @@ private fun DownloadActions(
         }
     }
 }
-
-private const val ARABIC_DECIMAL_SEPARATOR = '٫'
 
 /** What went wrong with the reciter's last download or removal, for the line under its name. */
 internal val DownloadState.error: StringResource?

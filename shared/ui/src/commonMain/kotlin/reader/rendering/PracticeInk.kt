@@ -163,7 +163,8 @@ internal fun rememberPracticeColors(
     return remember(marks, flags) { PracticeColors(marks, flags) }
 }
 
-private fun MushafPage?.wordRefs(): List<WordRef> =
+/** Every word the page prints, in reading order; none while it loads. */
+internal fun MushafPage?.wordRefs(): List<WordRef> =
     this
         ?.lines
         .orEmpty()

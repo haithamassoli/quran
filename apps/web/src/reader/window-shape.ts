@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-const railsQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
+export const railsQuery = "(min-width: 600px), (orientation: landscape) and (max-height: 499.98px)";
 const spreadQuery = "(orientation: landscape) and (min-width: 900px) and (min-height: 600px)";
 
-function useMedia(query: string) {
+export function useMedia(query: string) {
   return useSyncExternalStore(
     (change) => {
       const list = matchMedia(query);

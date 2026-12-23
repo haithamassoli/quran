@@ -25,8 +25,6 @@ class AyWaBayanCoreTest {
     fun getSurahLooksUpByNumber() {
         val baqarah = getSurah(2)
         assertEquals("البقرة", baqarah?.nameArabic)
-        assertEquals("Al-Baqarah", baqarah?.nameTransliterated)
-        assertEquals("The Cow", baqarah?.nameEnglish)
         assertEquals(286, baqarah?.ayahCount)
         assertEquals("madinah", baqarah?.revelationPlace)
         assertNull(getSurah(0))
@@ -44,16 +42,6 @@ class AyWaBayanCoreTest {
     @Test
     fun normalizeArabicFoldsText() {
         assertEquals("الاخلاص", normalizeArabic("الإِخْلَاص"))
-    }
-
-    @Test
-    fun parseAyahKeyValidatesAndFormats() {
-        val key = parseAyahKey("2:255")
-        assertEquals(2, key?.surah)
-        assertEquals(255, key?.ayah)
-        assertEquals("2:255", key.toString())
-        assertNull(parseAyahKey("2:287"))
-        assertNull(parseAyahKey("nope"))
     }
 
     @Test

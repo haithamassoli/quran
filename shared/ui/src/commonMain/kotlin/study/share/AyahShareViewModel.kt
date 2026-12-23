@@ -195,24 +195,15 @@ internal class AyahShareViewModel(
         val texts =
             ayahs.mapNotNull { number ->
                 val key = AyahKey(surah.number, number)
-                val text =
-                    if (book.id > 0) {
-                        log
-                            .loadOrNull(
-                                "${book.slug} of $key",
-                            ) { studyRepository.tafsirs(key, setOf(book.id)) }
-                            ?.firstOrNull()
-                            ?.text
-                    } else {
-                        log
-                            .loadOrNull(
-                                "${book.slug} of $key",
-                            ) { downloadedTafsirRepository.downloadedTafsirs(key, setOf(book.slug)) }
-                            ?.entries
-                            ?.firstOrNull()
-                            ?.text
+                val entries =
+                    log.loadOrNull("${book.slug} of $key") {
+                        if (book.id > 0) {
+                            studyRepository.tafsirs(key, setOf(book.id))
+                        } else {
+                            downloadedTafsirRepository.downloadedTafsirs(key, setOf(book.slug)).entries
+                        }
                     }
-                text?.let { key to it }
+                entries?.firstOrNull()?.let { key to it.text }
             }
         return ShareTafsir(book.nameArabic, texts.toMap())
     }
