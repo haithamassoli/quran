@@ -72,7 +72,7 @@ internal class ListeningController(
     /** What follows this surah, once asked: a draw is fetched ahead and must be the one that is then heard. */
     private var following: SurahInVoice? = null
 
-    /** What was heard before each draw, for the system's «previous». */
+    /** What was heard before each draw since the reader last chose, for the system's «previous». */
     private val drawnFrom = ArrayDeque<SurahInVoice>()
     private var generation = 0
 
@@ -194,6 +194,7 @@ internal class ListeningController(
     fun selectSurah(number: Int) {
         if (number !in 1..TOTAL_SURAHS) return
         continuous = false
+        drawnFrom.clear()
         switch(position(number), start = true)
     }
 
@@ -226,7 +227,9 @@ internal class ListeningController(
     }
 
     fun selectReciter(reciter: Reciter) {
-        if (current.reciter != reciter) switch(current.key, current.playing, reciter)
+        if (current.reciter == reciter) return
+        drawnFrom.clear()
+        switch(current.key, current.playing, reciter)
     }
 
     /**

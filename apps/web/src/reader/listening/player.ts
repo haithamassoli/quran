@@ -104,7 +104,7 @@ export class Player {
   private continuous = false;
   /** What follows this surah, once asked: a draw is warmed ahead and must be the one that is then heard. */
   private following?: Heard;
-  /** What was heard before each draw, for the system's previous track. */
+  /** What was heard before each draw since the reader last chose, for the system's previous track. */
   private drawnFrom: Heard[] = [];
   private listeners = new Set<() => void>();
 
@@ -368,6 +368,7 @@ export class Player {
   setReader(reader: string) {
     if (reader === this.state.reader) return;
     const { surah, ayah, page } = this.state;
+    this.drawnFrom = [];
     this.move(surah, ayah, this.active, "reader", page, reader);
   }
 
@@ -393,6 +394,7 @@ export class Player {
   tune(surah: number) {
     if (!this.catalog.surahs[surah - 1]) return;
     this.continuous = false;
+    this.drawnFrom = [];
     this.move(surah, this.resumeAt(surah), true, "reader");
   }
 

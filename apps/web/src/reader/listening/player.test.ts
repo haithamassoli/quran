@@ -61,6 +61,15 @@ const catalog = {
   ],
 } as unknown as Catalog;
 
+/** All the surahs, for the draws. */
+const whole = {
+  surahs: listSurahs().map(({ number, ayahCount }) => ({
+    ...catalog.surahs[0],
+    surah: number,
+    count: ayahCount,
+  })),
+} as unknown as Catalog;
+
 // The page index is kept by the module: each test starts without it.
 let Player: typeof import("./player").Player;
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -124,13 +133,6 @@ describe("Player", () => {
   });
 
   it("draws the surah and the voice at once and after each surah, and goes back to what was heard", async () => {
-    const whole = {
-      surahs: listSurahs().map(({ number, ayahCount }) => ({
-        ...catalog.surahs[0],
-        surah: number,
-        count: ayahCount,
-      })),
-    } as unknown as Catalog;
     const player = new Player(whole, 5);
     player.setShuffle("all");
     await settle();
@@ -158,20 +160,25 @@ describe("Player", () => {
     audio().finish();
     await settle();
     expect(visit.snapshot()).toMatchObject({ surah: 2, reader: "husary", shuffle: "off" });
+    // A surah the reader chose is not undone: previous starts it over.
+    visit.setShuffle("all");
+    visit.tune(9);
+    visit.skipSurah(-1);
+    expect(visit.snapshot()).toMatchObject({ surah: 9, ayah: 1 });
   });
 
   it("recites the same surah again from its start in another voice, and past the last surah", async () => {
-    const player = new Player(catalog, 1);
-    player.tune(1);
-    player.skip(6);
+    const player = new Player(whole, 114);
+    player.tune(114);
+    player.skip(5);
     player.setShuffle("reciter");
     await settle();
     const { reader } = player.snapshot();
-    expect(player.snapshot()).toMatchObject({ surah: 1, ayah: 7 });
+    expect(player.snapshot()).toMatchObject({ surah: 114, ayah: 6 });
     expect(reader).not.toBe("husary");
     audio().finish();
     await settle();
-    expect(player.snapshot()).toMatchObject({ surah: 1, ayah: 1, phase: "playing" });
+    expect(player.snapshot()).toMatchObject({ surah: 114, ayah: 1, phase: "playing" });
     expect(player.snapshot().reader).not.toBe(reader);
   });
 

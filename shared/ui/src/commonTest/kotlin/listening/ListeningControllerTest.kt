@@ -360,10 +360,13 @@ class ListeningControllerTest {
             assertNotEquals("husary", drawn.reciter.id)
             controller.selectAyah(drawn.key.surahInfo.ayahCount)
             runCurrent()
+            val fetched = library.fetched.toList()
             player.end()
             runCurrent()
             val next = controller.state.value
             assertTrue(next.playing)
+            // The draw fetched ahead is the one heard, not a second one.
+            assertTrue(player.path in fetched)
             assertNotEquals(drawn.key.surah, next.key.surah)
             assertNotEquals(drawn.reciter, next.reciter)
             assertTrue(player.path.startsWith("${next.reciter.id}/${next.key.surah}"))
@@ -373,6 +376,14 @@ class ListeningControllerTest {
             controller.previousSurah()
             assertEquals("husary", controller.state.value.reciter.id)
             assertEquals(AyahKey(1, 7), controller.state.value.key)
+            // A voice the reader chose is not undone: previous starts the surah over in it.
+            controller.nextSurah()
+            val chosen = Reciters.all.first { it != controller.state.value.reciter && it.id != "husary" }
+            controller.selectReciter(chosen)
+            val surah = controller.state.value.key.surah
+            controller.previousSurah()
+            assertEquals(chosen, controller.state.value.reciter)
+            assertEquals(AyahKey(surah, 1), controller.state.value.key)
         }
 
     @Test
@@ -491,6 +502,9 @@ internal class TestLibrary : ListeningLibrary {
     private var saved = ListeningPreferences()
     val missing = mutableSetOf<AyahKey>()
 
+    /** The source of each clip asked for, those fetched ahead included. */
+    val fetched = mutableListOf<String>()
+
     /** Before each source: an address makes it a stream. */
     var host = ""
     var unreachable = false
@@ -519,7 +533,7 @@ internal class TestLibrary : ListeningLibrary {
         key: AyahKey,
     ): RecitationClip {
         if (unreachable) error("No connection")
-        return stream(reciter, key).let { it.copy(source = host + it.source) }
+        return stream(reciter, key).let { it.copy(source = host + it.source) }.also { fetched += it.source }
     }
 
     override suspend fun stream(

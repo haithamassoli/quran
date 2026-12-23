@@ -249,7 +249,8 @@ progress ring and Arabic percentage show determinate progress.
     heard; with «قارئ عشوائي» the surah starts over in the new voice, and «الناس» no longer stops. Choosing the same
     shuffle again draws again. The button turns golden and reads the shuffle, which is kept for the next launches and
     carried by a backup. Next surah in the system's controls, the widgets and headphones draws too, and previous goes
-    back to what was heard before. «بالترتيب» lets the voice go on and follows with the next surah; «استماع» and «استمع
+    back to what was heard before, unless a surah or a reciter was chosen since. A drawn reciter is streamed unless
+    their surah is downloaded, so «قارئ عشوائي» and «الكل عشوائي» need a connection. «بالترتيب» lets the voice go on and follows with the next surah; «استماع» and «استمع
     من هنا» in the mushaf go back to it by themselves. «نهاية السورة» of the sleep timer stops before a draw.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
     runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة»; a screen reader hears
