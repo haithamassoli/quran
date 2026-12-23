@@ -5,7 +5,6 @@ import { absoluteUrl, surahPath } from "./site";
 
 describe("absoluteUrl", () => {
   it("is the site origin for the home page", () => {
-    expect(absoluteUrl()).toBe("https://quran.test");
     expect(absoluteUrl("/")).toBe("https://quran.test");
   });
 

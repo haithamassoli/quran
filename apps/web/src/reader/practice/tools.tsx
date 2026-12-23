@@ -15,14 +15,13 @@ import {
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { dailyPages } from "@/lib/quran";
 import { readData } from "../data";
 import { Retry } from "../pages";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
 import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
-import { Daily, dayNumber } from "./daily";
+import { Daily, dayNumber, planOn } from "./daily";
 import { Guided } from "./guided";
 import { Listen } from "./listen";
 import { PageMap } from "./map";
@@ -43,16 +42,8 @@ type Tool = keyof typeof training | "daily" | "map" | "results" | "tools";
 /** How many of today's pages are done, or nothing before a plan or after its last page. */
 function today(plan: Preferences["plan"]) {
   if (!plan) return undefined;
-  const day = dayNumber();
-  const sections = dailyPages(
-    plan.start,
-    plan.fresh,
-    plan.near,
-    plan.far,
-    Math.max(0, day - plan.since),
-  );
+  const { sections, done } = planOn(plan, dayNumber());
   const pages = [...sections.fresh, ...sections.near, ...sections.far];
-  const done = new Set(plan.day === day ? plan.done : []);
   return pages.length
     ? { done: pages.filter((n) => done.has(n)).length, total: pages.length }
     : undefined;

@@ -9,14 +9,12 @@
  */
 import { Bookmark, BookOpen, BookOpenText, Eye, Hand, Mic, Pause, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useTheme } from "next-themes";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
-import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
 import { SwitchRow } from "./switch-row";
+import { ThemeChoice } from "./theme-choice";
 
 const pages = ["welcome", "read", "study", "memorize", "listen", "setup"] as const;
 type Page = (typeof pages)[number];
@@ -125,7 +123,6 @@ export function Tour({
 /** The theme, the page motion and the screen lock, written to the same preferences as Settings. */
 function Setup({ preferences }: { preferences: Preferences }) {
   const t = useTranslations();
-  const { theme, setTheme } = useTheme();
   const { prefs, toggle, failed } = preferences;
   return (
     <div className="tour-setup grid gap-4">
@@ -137,15 +134,7 @@ function Setup({ preferences }: { preferences: Preferences }) {
         <fieldset className="settings-row column">
           <legend className="sr-only">{t("Header.theme")}</legend>
           <span aria-hidden="true">{t("Header.theme")}</span>
-          <Segmented
-            label={t("Header.theme")}
-            value={theme ?? "system"}
-            choices={THEME_OPTIONS.map((value) => ({
-              value,
-              label: t(`Header.themeOptions.${value}`),
-            }))}
-            onChange={setTheme}
-          />
+          <ThemeChoice />
         </fieldset>
         <SwitchRow
           title={t("Reader.vertical")}

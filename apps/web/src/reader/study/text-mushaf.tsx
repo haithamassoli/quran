@@ -8,10 +8,6 @@ import { revealRow, TextPage, type TextPageProps } from "./text-page";
 
 export interface TextMushafProps extends TextPageProps {
   auto?: AutomaticScroll;
-  /** The text size, a factor of the default (the `textScale` preference, 0.8 to 2.5). */
-  scale: number;
-  /** A pinch, the wheel or a key asks for another size; the reader clamps and stores it. */
-  onScale: (next: number) => void;
 }
 
 /**

@@ -21,7 +21,7 @@ import "../annotations/annotations.css";
  * passage and flashes it. A passage the tafsir no longer reads the same («تغيّر النص») keeps its row, its quotation
  * and its note, and only such a row can be deleted here; the others are changed in the text itself.
  */
-export function HighlightList({ catalog, goTo, openTafsir }: NavigationProps) {
+export function HighlightList({ catalog, openTafsir }: NavigationProps) {
   const t = useTranslations("Annotations");
   const n = useTranslations("Navigation");
   const { all, failed, loaded, store } = useAnnotations();
@@ -86,11 +86,7 @@ export function HighlightList({ catalog, goTo, openTafsir }: NavigationProps) {
               root={list}
               name={bookName(row.book)}
               place={reference(catalog, row.key)}
-              onOpen={() =>
-                openTafsir
-                  ? openTafsir(row.page, row.key, row.book, row.id)
-                  : goTo(row.page, row.key)
-              }
+              onOpen={() => openTafsir(row.page, row.key, row.book, row.id)}
               onDelete={() => void store.remove(row.id)}
             />
           ))

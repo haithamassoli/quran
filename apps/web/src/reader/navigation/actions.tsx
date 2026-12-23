@@ -37,18 +37,15 @@ export interface AyahActionsProps {
   onListen?: (ayah: Ayah) => void;
 }
 
-type Props = AyahActionsProps & NavigationProps;
-
 /** The ayah sheet opened from the page: the ayah's reference over its actions. */
-export function AyahSheet({ catalog, ayah, library, onClose, onStudy, onShare, onListen }: Props) {
-  const actions = { catalog, ayah, library, onClose, onStudy, onShare, onListen };
+export function AyahSheet(props: AyahActionsProps) {
   return (
     <Sheet
-      title={reference(catalog, ayah.key)}
-      onClose={onClose}
-      actions={<AyahHeaderActions {...actions} />}
+      title={reference(props.catalog, props.ayah.key)}
+      onClose={props.onClose}
+      actions={<AyahHeaderActions {...props} />}
     >
-      <AyahActions {...actions} />
+      <AyahActions {...props} />
     </Sheet>
   );
 }

@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 import type { SettingId } from "./settings-catalog";
 
 /** The chevron of a row that opens a screen points the way the page reads. */
@@ -10,12 +10,15 @@ export function Chevron() {
 export function LinkRow({
   title,
   summary,
+  icon = <Chevron />,
   disabled,
   onClick,
   setting,
 }: {
   title: string;
   summary?: string;
+  /** What the row does, for one that opens no screen: sharing, a mail. */
+  icon?: ReactNode;
   disabled?: boolean;
   onClick: () => void;
   /** Its name in settings-catalog.ts, for the search of Settings to lead to it. */
@@ -40,7 +43,7 @@ export function LinkRow({
           </small>
         )}
       </span>
-      <Chevron />
+      {icon}
     </button>
   );
 }

@@ -120,18 +120,15 @@ const cookiePath = (() => {
 })();
 
 /**
- * The artwork of [surah] filling its box, clipped to the cookie when [cookie]. Decoration only: the title beside
- * it says the same.
+ * The artwork of [surah] filling its box, clipped to the cookie. Decoration only: the title beside it says the same.
  */
 export function SurahArtwork({
   catalog,
   surah,
-  cookie,
   className,
 }: {
   catalog: Catalog;
   surah: number;
-  cookie?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -152,13 +149,11 @@ export function SurahArtwork({
           <stop offset="0" stopColor={mid} />
           <stop offset="1" stopColor={base} />
         </radialGradient>
-        {cookie && (
-          <clipPath id={`${id}c`} clipPathUnits="objectBoundingBox">
-            <path d={cookiePath} />
-          </clipPath>
-        )}
+        <clipPath id={`${id}c`} clipPathUnits="objectBoundingBox">
+          <path d={cookiePath} />
+        </clipPath>
       </defs>
-      <g clipPath={cookie ? `url(#${id}c)` : undefined}>
+      <g clipPath={`url(#${id}c)`}>
         <rect width="100" height="100" fill={`url(#${id}l)`} />
         <g fill="none" stroke={accent} strokeOpacity="0.5" strokeWidth="0.6">
           {squares.map(([half, angle]) => (
@@ -271,7 +266,7 @@ function paintArtwork(
  * system asks again on every ayah, and a recitation stays in one surah for many of them.
  */
 const images = new Map<string, string>();
-export async function artworkImage(catalog: Catalog, surah: number, side = 512): Promise<string> {
+export async function artworkImage(catalog: Catalog, surah: number, side: number): Promise<string> {
   const key = `${surah}:${side}`;
   const kept = images.get(key);
   if (kept) return kept;

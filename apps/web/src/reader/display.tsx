@@ -2,7 +2,6 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import type { ReactNode } from "react";
-import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
 import { ModeIcon } from "./chrome";
 import { type Mode, modes as modeInfo, modeList } from "./modes";
@@ -10,17 +9,9 @@ import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
+import { nearestStep, textSteps } from "./study/text-zoom";
 import { ReaderSwitch } from "./switch";
-
-/** The sizes a step of «تكبير النص» and «تصغير النص» goes through, as on Android and iOS. */
-const textSteps = [0.8, 0.9, 1, 1.1, 1.25, 1.4, 1.6, 1.8, 2, 2.25, 2.5];
-
-/** The step nearest [scale] by ratio, the way sizes are seen. */
-function nearestStep(scale: number) {
-  return textSteps.reduce((best, step) =>
-    Math.abs(Math.log(scale / step)) < Math.abs(Math.log(scale / best)) ? step : best,
-  );
-}
+import { ThemeChoice } from "./theme-choice";
 
 interface Props {
   preferences: Preferences;
@@ -118,7 +109,7 @@ function DisplayRows({
 }: Omit<Props, "onClose" | "modes">) {
   const t = useTranslations("Reader");
   const h = useTranslations("Header");
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme } = useTheme();
   const { prefs, toggle, setValue, failed } = preferences;
   const size = scale && nearestStep(prefs[scale]);
   const index = size ? textSteps.indexOf(size) : -1;
@@ -176,12 +167,7 @@ function DisplayRows({
       )}
       <Row column>
         <Legend>{h("theme")}</Legend>
-        <Segmented
-          label={h("theme")}
-          value={theme ?? "system"}
-          choices={THEME_OPTIONS.map((value) => ({ value, label: h(`themeOptions.${value}`) }))}
-          onChange={setTheme}
-        />
+        <ThemeChoice />
       </Row>
       {/* The text pages write their ayahs without the mushaf's frames. */}
       {!scale && (

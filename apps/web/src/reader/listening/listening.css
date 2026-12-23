@@ -60,7 +60,6 @@
   --input: rgb(255 247 222 / 0.32);
   --track: rgb(255 247 222 / 0.16);
   --ring: var(--gold);
-  --gilt: var(--gold);
   color-scheme: dark;
   background: var(--sheet);
   color: var(--pearl);

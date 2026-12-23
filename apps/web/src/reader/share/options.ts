@@ -1,9 +1,9 @@
-import { currentTab } from "../backup/tabs";
 /**
  * The share page's choices of how to share, remembered for the next share as on the phones (native
  * `SharePreferences`); the range is not, since it belongs to the ayah the page opened on. A value this version does
  * not know falls back to its default, so a saved choice can never break the page.
  */
+import { recall, remember } from "../settings";
 import { type Script, scripts } from "./text";
 
 export interface ShareOptions {
@@ -48,19 +48,10 @@ export function parseOptions(raw: string | null): ShareOptions {
 }
 
 export function loadOptions(): ShareOptions {
-  try {
-    return parseOptions(localStorage.getItem(storageKey));
-  } catch {
-    return defaultOptions;
-  }
+  return parseOptions(recall(storageKey));
 }
 
 /** Saves [options]; a browser that keeps nothing still shares as chosen for this visit. */
 export function saveOptions(options: ShareOptions) {
-  try {
-    if (!currentTab()) return;
-    localStorage.setItem(storageKey, JSON.stringify(options));
-  } catch {
-    // Storage disabled or full: the choice lasts as long as the page.
-  }
+  remember(storageKey, JSON.stringify(options));
 }

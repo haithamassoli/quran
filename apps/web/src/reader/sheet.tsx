@@ -7,6 +7,7 @@ import {
   type Ref,
   useContext,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -107,17 +108,12 @@ export function Sheet({
   // turning it into a cancel: Chrome lets a page cancel that only once per user activation, and Escape is not one,
   // so a second Escape in a row would close the whole sheet. A sheet opened inside this one (a note's editor) is on
   // top and takes its own Escape. Listening on the window lets a field that empties itself on Escape go first.
-  const latestBack = useRef(back);
-  useEffect(() => {
-    latestBack.current = back;
+  const stepBack = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !back || sheets.at(-1) !== ref.current) return;
+    e.preventDefault();
+    back.onBack();
   });
   useEffect(() => {
-    function stepBack(e: KeyboardEvent) {
-      const way = latestBack.current;
-      if (e.key !== "Escape" || e.defaultPrevented || !way || sheets.at(-1) !== ref.current) return;
-      e.preventDefault();
-      way.onBack();
-    }
     window.addEventListener("keydown", stepBack);
     return () => window.removeEventListener("keydown", stepBack);
   }, []);

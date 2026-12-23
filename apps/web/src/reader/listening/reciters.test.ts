@@ -39,9 +39,13 @@ describe("searchReciters", () => {
 
 describe("reciterInitial", () => {
   it("takes the family name's first letter without its article or note", () => {
+    expect(reciterInitial("محمود خليل الحصري")).toBe("ح");
     expect(reciterInitial("محمود خليل الحصري (مجوّد)")).toBe("ح");
+    expect(reciterInitial("مشاري راشد العفاسي")).toBe("ع");
+    expect(reciterInitial("ماهر المعيقلي")).toBe("م");
     expect(reciterInitial("سعود الشريم")).toBe("ش");
     expect(reciterInitial("علي جابر")).toBe("ج");
+    expect(reciterInitial("ال")).toBe("ا");
   });
 });
 

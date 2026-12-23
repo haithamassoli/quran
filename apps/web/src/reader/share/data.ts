@@ -10,7 +10,6 @@
 import { readData } from "../data";
 import type { SearchEntry } from "../search";
 import { readInstalled } from "../study/downloads";
-import type { ReaderPage } from "../types";
 import type { ShareAyah } from "./text";
 
 export interface SurahTexts {
@@ -64,26 +63,9 @@ export async function rangeTafsir(
   signal: AbortSignal,
 ): Promise<Record<number, string>> {
   if (book > 6) {
-    // `readInstalled` reads what a page needs from a page: its ayahs.
-    const page: ReaderPage = {
-      page: 0,
-      juz: 0,
-      surahs: [surah],
-      ayahs: ayahs.map((a) => ({
-        key: surah * 1000 + a.ayah,
-        surah,
-        ayah: a.ayah,
-        page: a.page,
-        text: a.uthmani,
-        section: 0,
-      })),
-      words: [],
-      lines: [],
-      markers: [],
-      rects: [],
-      headers: [],
-    };
-    return readInstalled(book, page);
+    return readInstalled(book, {
+      ayahs: ayahs.map(({ ayah }) => ({ key: surah * 1000 + ayah, surah, ayah })),
+    });
   }
   const pages = [...new Set(ayahs.map((a) => a.page))];
   const texts = await Promise.all(

@@ -4,12 +4,26 @@ import { formatNumber } from "@/lib/format";
 import { dailyPages } from "@/lib/quran";
 import { StorageError } from "../navigation/common";
 import { NumberField } from "./fields";
-import { usePracticeSettings } from "./settings";
+import { type Preferences, usePracticeSettings } from "./settings";
 
 // Use local calendar dates, including across daylight saving transitions.
 export function dayNumber() {
   const d = new Date();
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+}
+
+/** The pages [plan] sets for [day], and which pages were already done that day. */
+export function planOn(plan: NonNullable<Preferences["plan"]>, day: number) {
+  return {
+    sections: dailyPages(
+      plan.start,
+      plan.fresh,
+      plan.near,
+      plan.far,
+      Math.max(0, day - plan.since),
+    ),
+    done: new Set(plan.day === day ? plan.done : []),
+  };
 }
 
 export function Daily({
@@ -77,14 +91,7 @@ export function Daily({
         </button>
       </div>
     );
-  const sections = dailyPages(
-    plan.start,
-    plan.fresh,
-    plan.near,
-    plan.far,
-    Math.max(0, today - plan.since),
-  );
-  const done = new Set(plan.day === today ? plan.done : []);
+  const { sections, done } = planOn(plan, today);
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">

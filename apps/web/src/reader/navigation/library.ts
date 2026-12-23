@@ -13,7 +13,7 @@ export type NavigationProps = {
    * Opens the study sheet on the tafsir [book] of an ayah: a mark the index lists for that tafsir, or a highlight
    * of «التظليلات», whose [annotation] the sheet then scrolls to and flashes.
    */
-  openTafsir?: (page: number, key: number, book: number, annotation?: string) => void;
+  openTafsir: (page: number, key: number, book: number, annotation?: string) => void;
 };
 
 export const colors = ["red", "yellow", "green", "blue", "orange", "purple"] as const;

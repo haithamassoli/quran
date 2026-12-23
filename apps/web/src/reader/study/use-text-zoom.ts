@@ -15,7 +15,7 @@ import { holdTarget, stepFrom, steppedFrom, wheelZoom } from "./text-zoom";
  *
  * @param content the element that holds the rows and is drawn larger between steps; its parent clips it.
  * @param scale the size the text is laid out in.
- * @param onScale a step was reached; the reader stores it and lays the text out in it. Without it nothing zooms.
+ * @param onScale a step was reached; the reader stores it and lays the text out in it.
  * @param onResized once a gesture or a key changed the size, so the tip that teaches it can go.
  * @param layout changes when the content moves to another scroller (one pane or two), to listen there.
  */
@@ -28,9 +28,9 @@ export function useTextZoom({
 }: {
   content: RefObject<HTMLElement | null>;
   scale: number;
-  onScale?: (next: number) => void;
-  onResized?: () => void;
-  layout?: unknown;
+  onScale: (next: number) => void;
+  onResized: () => void;
+  layout: unknown;
 }) {
   // Everything a gesture changes lives in refs: a frame of a pinch must not render anything.
   const latest = useRef({ onScale, onResized });
@@ -80,8 +80,7 @@ export function useTextZoom({
   /** Lays the text out in [next], keeping the row under [y] in place. */
   function step(next: number, y: number) {
     const element = content.current;
-    const { onScale: save } = latest.current;
-    if (!element || !save || next === laidOut.current) return;
+    if (!element || next === laidOut.current) return;
     element.style.transform = "";
     const row = rowAt(element, y);
     if (row) {
@@ -89,7 +88,7 @@ export function useTextZoom({
       anchor.current = { row, fraction: (y - box.top) / Math.max(1, box.height), y };
     }
     laidOut.current = next;
-    save(next);
+    latest.current.onScale(next);
   }
 
   function begin(x: number, y: number) {
@@ -112,7 +111,7 @@ export function useTextZoom({
     const element = content.current;
     if (!gesture.current) return;
     gesture.current = null;
-    latest.current.onResized?.();
+    latest.current.onResized();
     if (!element) return;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     element.style.transition = still ? "none" : "transform 0.3s var(--spatial)";
@@ -141,7 +140,7 @@ export function useTextZoom({
       };
     };
     function touchStart(event: TouchEvent) {
-      if (event.touches.length < 2 || !latest.current.onScale) return;
+      if (event.touches.length < 2) return;
       twoFingers = true;
       const at = centre(event.touches);
       if (at && !pinch) pinch = { span: at.span, started: false };
@@ -170,7 +169,7 @@ export function useTextZoom({
       if (!event.touches.length) twoFingers = false;
     }
     function wheel(event: WheelEvent) {
-      if (!(event.ctrlKey || event.metaKey) || !latest.current.onScale) return;
+      if (!(event.ctrlKey || event.metaKey)) return;
       // A trackpad pinch and Ctrl + wheel would otherwise zoom the whole page.
       event.preventDefault();
       if (!gesture.current) begin(event.clientX, event.clientY);
@@ -182,7 +181,7 @@ export function useTextZoom({
     let gestureScale = 1;
     function gestureStart(event: Event) {
       event.preventDefault();
-      if (twoFingers || !latest.current.onScale) return;
+      if (twoFingers) return;
       const { clientX, clientY } = event as GestureLike;
       gestureScale = 1;
       begin(clientX, clientY);
@@ -236,16 +235,16 @@ export function useTextZoom({
 
   /**
    * One step larger or smaller, from a key or a button: the row in the middle of the text stays in place.
-   * `false` when the size is already at that end, or nothing stores it.
+   * `false` when the size is already at that end.
    */
   function stepBy(by: 1 | -1) {
     const element = content.current;
     const next = stepFrom(laidOut.current, by);
-    if (!element || next === undefined || !latest.current.onScale) return false;
+    if (!element || next === undefined) return false;
     const scroller = scrollerOf(element);
     const frame = scroller?.getBoundingClientRect();
     step(next, frame ? frame.top + frame.height / 2 : 0);
-    latest.current.onResized?.();
+    latest.current.onResized();
     return true;
   }
 

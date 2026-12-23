@@ -21,10 +21,9 @@ export function markerTarget(
   x: number,
   words: readonly Stretch[],
   markers: readonly number[],
-  reach = markerReach,
 ): Stretch {
-  let left = x - reach;
-  let right = x + reach;
+  let left = x - markerReach;
+  let right = x + markerReach;
   for (const word of words) {
     if ((word.left + word.right) / 2 <= x) left = Math.max(left, word.right);
     else right = Math.min(right, word.left);
