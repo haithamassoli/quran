@@ -33,6 +33,9 @@ internal class Teacher {
     private var run = 0
     private var last: WordRef? = null
 
+    /** The word before the tracker's latest move to another than the next one. */
+    private var leftFrom: WordRef? = null
+
     /** What the take has to do after an event. */
     enum class Turn {
         NONE,
@@ -46,8 +49,19 @@ internal class Teacher {
     private class Suspicion(
         val warning: Warning,
         val run: Int,
+        leftFrom: WordRef?,
+        noticedAt: WordRef?,
     ) {
-        var past = 0
+        /**
+         * The words heard past it. The one it was noticed at counts too, for a reader who pauses soon after, but only
+         * if the tracker came to it from the word before the missed one: after any other jump it may still be settling.
+         */
+        var past =
+            if (warning.kind == OMITTED && warning.word.follows(leftFrom) && noticedAt?.after(warning.word) == true) {
+                1
+            } else {
+                0
+            }
 
         /** The reader has gone back since. Reading over the word answers this doubt; only a new one stops them. */
         var retried = false
@@ -63,7 +77,8 @@ internal class Teacher {
         return when {
             blocking && event.suspected -> {
                 // Tilawa can change its mind about what is wrong under the same id.
-                val suspicion = doubt?.takeIf { it.warning == warning } ?: Suspicion(warning, doubt?.run ?: run)
+                val suspicion =
+                    doubt?.takeIf { it.warning == warning } ?: Suspicion(warning, doubt?.run ?: run, leftFrom, last)
                 open[event.id] = suspicion
                 if (event.provisional && !answered(suspicion)) halt(warning) else Turn.NONE
             }
@@ -91,6 +106,7 @@ internal class Teacher {
     ): Turn {
         // The tracker may also correct where the words began, which counts for the retry alone.
         val moved = word != last
+        if (moved && !word.follows(last)) leftFrom = last
         last = word
         if (moved) run++
         var turn = resume(first, word, moved)
@@ -218,9 +234,10 @@ internal class Teacher {
 
     private companion object {
         const val WRONG_WORD = "wrong_word"
+        const val OMITTED = "omitted_word"
 
         /** An added word or a pronunciation note leaves nothing to go back to: both stay plain notes. */
-        val BLOCKING = setOf(WRONG_WORD, "omitted_word", "skipped_passage")
+        val BLOCKING = setOf(WRONG_WORD, OMITTED, "skipped_passage")
 
         /** Before this many words the tracker may still be settling on the place: what it misses there means little. */
         const val SETTLED = 3
@@ -232,3 +249,8 @@ internal class Teacher {
         const val MOVED_ON = 10
     }
 }
+
+/** The next word of the ayah, or the first of the next ayah. */
+private fun WordRef.follows(before: WordRef?) =
+    before != null && ayah.surah == before.ayah.surah &&
+        if (word == 1) ayah.ayah == before.ayah.ayah + 1 else ayah == before.ayah && word == before.word + 1
