@@ -1,12 +1,10 @@
 "use client";
 
-import { buttonVariants } from "@aywabayan/ui/components/button-variants";
 import { type AbstractIntlMessages, NextIntlClientProvider, useTranslations } from "next-intl";
 import { Suspense, use, useEffect } from "react";
-import { StatusPage } from "@/components/status-page";
+import { ServerError } from "@/components/server-error";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontVariables } from "@/lib/fonts";
-import { formatNumber } from "@/lib/format";
 import "./globals.css";
 
 /**
@@ -57,29 +55,7 @@ function Content({ retry }: { retry: () => void }) {
   return (
     <>
       <title>{t("title")}</title>
-      <StatusPage
-        mark={formatNumber(500)}
-        title={t("title")}
-        actions={
-          <>
-            <button
-              type="button"
-              className={buttonVariants({ size: "lg", className: "px-4" })}
-              onClick={() => retry()}
-            >
-              {t("retry")}
-            </button>
-            <a
-              href="/"
-              className={buttonVariants({ size: "lg", variant: "outline", className: "px-4" })}
-            >
-              {t("back")}
-            </a>
-          </>
-        }
-      >
-        <p>{t("body")}</p>
-      </StatusPage>
+      <ServerError retry={retry} />
     </>
   );
 }
