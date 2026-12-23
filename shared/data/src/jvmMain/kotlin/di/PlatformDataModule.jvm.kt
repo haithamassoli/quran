@@ -20,8 +20,7 @@ import java.io.File
 internal actual fun platformDataModule(): Module =
     module {
         single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
-            val directory: suspend () -> String = { File(appDataDirectory(), "recitations").absolutePath }
-            directory
+            suspend { File(appDataDirectory(), "recitations").absolutePath }
         }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { File(appDataDirectory(), SETTINGS_FILE_NAME).absolutePath } }
@@ -36,13 +35,11 @@ internal actual fun platformDataModule(): Module =
         // Downloaded tafsirs go next to the app data.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
             val path = File(appDataDirectory(), "downloaded-tafsirs").absolutePath
-            val directory: suspend () -> String = { path }
-            directory
+            suspend { path }
         }
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
             val path = File(appDataDirectory(), "backup").absolutePath
-            val directory: suspend () -> String = { path }
-            directory
+            suspend { path }
         }
         // QURAN_TAFSIRS_DIR (system property or environment variable) names a folder of <slug>.db files, such as
         // the tafsir builder's output; otherwise ~/.quran/downloadable-tafsirs.

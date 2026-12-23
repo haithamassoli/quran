@@ -25,8 +25,7 @@ internal actual fun platformDataModule(): Module =
     module {
         single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
             val path = get<Context>().noBackupFilesDir.resolve("recitations").absolutePath
-            val directory: suspend () -> String = { path }
-            directory
+            suspend { path }
         }
         single { TajweedFonts(get<Context>().cacheDir.absolutePath) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder(context = get()) }
@@ -51,15 +50,13 @@ internal actual fun platformDataModule(): Module =
         // Downloaded tafsirs go in noBackupFilesDir so they are not restored from an old cloud backup.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
             val path = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY).absolutePath
-            val directory: suspend () -> String = { path }
-            directory
+            suspend { path }
         }
         single<TafsirSource> { WahyTafsirSource(AssetTafsirSource(get<Context>().assets)) }
         // Next to the database and settings it can put back, so the system's backup keeps it with them.
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
             val path = get<Context>().filesDir.resolve("backup").absolutePath
-            val directory: suspend () -> String = { path }
-            directory
+            suspend { path }
         }
     }
 

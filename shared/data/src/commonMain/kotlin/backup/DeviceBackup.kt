@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.core.backup.PageModeBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingSessionBackup
 import com.haithamassoli.aywabayan.core.backup.SavedBackup
+import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
@@ -26,6 +27,7 @@ import com.haithamassoli.aywabayan.data.db.BookmarkEntity
 import com.haithamassoli.aywabayan.data.db.ReadingSessionEntity
 import com.haithamassoli.aywabayan.data.db.SavedAyahEntity
 import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
+import com.haithamassoli.aywabayan.data.listening.listeningOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
@@ -101,7 +103,7 @@ internal suspend fun DeviceData.toBackup(
         listening = listeningOf(preferences).toBackup(),
         display =
             DisplayBackup(
-                theme = ThemeMode.fromId(preferences[THEME_MODE]).toBackup(),
+                theme = ThemeMode.fromId(preferences[THEME_MODE]).mappedTo<ThemeBackup>(),
                 blackBackground = preferences[BLACK_BACKGROUND] ?: false,
                 whiteBackground = preferences[WHITE_BACKGROUND] ?: false,
                 ornaments = OrnamentStyle.fromId(preferences[ORNAMENT_STYLE]).mappedTo<OrnamentsBackup>(),

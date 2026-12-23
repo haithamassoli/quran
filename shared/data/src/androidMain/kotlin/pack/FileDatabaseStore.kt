@@ -55,11 +55,7 @@ internal class FileDatabaseStore(
         }
 
     override suspend fun commit(manifest: String) {
-        writeAtomically(manifestFile) { output ->
-            val bytes = manifest.encodeToByteArray()
-            output.write(bytes)
-            bytes.size.toLong()
-        }
+        writeAtomically(manifestFile) { it.write(manifest.encodeToByteArray()) }
     }
 
     /** Writes [target] through a temporary file; returns what [write] returns. */

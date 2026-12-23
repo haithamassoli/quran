@@ -56,11 +56,13 @@ internal class DataStoreSettingsRepository(
             false
         }
 
+    // Compared before it is read: without a KEEP_AWAKE of its own the answer is parsed out of the whole practice JSON,
+    // which a change to another setting, such as the page of every turn, must not repeat.
     override val keepAwake: Flow<Boolean> =
         preferences
-            .map { it[KEEP_AWAKE] to it[MEMORIZATION] }
-            .distinctUntilChanged()
-            .map { (value, legacy) -> value ?: legacyAwake(legacy) }
+            .distinctUntilChanged { old, new ->
+                old[KEEP_AWAKE] == new[KEEP_AWAKE] && old[MEMORIZATION] == new[MEMORIZATION]
+            }.map(::keepAwakeOf)
             .distinctUntilChanged()
 
     override suspend fun setKeepAwake(enabled: Boolean) {
@@ -76,7 +78,7 @@ internal class DataStoreSettingsRepository(
     override suspend fun updateMemorization(transform: (MemorizationPreferences) -> MemorizationPreferences) {
         dataStore.edit {
             // Move the old flag before the first mark edit drops it from the practice JSON.
-            if (it[KEEP_AWAKE] == null) it[KEEP_AWAKE] = legacyAwake(it[MEMORIZATION])
+            it[KEEP_AWAKE] = keepAwakeOf(it)
             it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
         }
     }
@@ -181,7 +183,16 @@ internal fun tafsirSelectionOf(prefs: Preferences): List<String>? =
     prefs[TAFSIR_SELECTION]?.split(SELECTION_SEPARATOR)?.filter { it.isNotEmpty() }
 
 /** [SettingsRepository.keepAwake] of [prefs]. */
-internal fun keepAwakeOf(prefs: Preferences): Boolean = prefs[KEEP_AWAKE] ?: legacyAwake(prefs[MEMORIZATION])
+internal fun keepAwakeOf(prefs: Preferences): Boolean {
+    prefs[KEEP_AWAKE]?.let { return it }
+    // Earlier test builds kept it in the practice JSON.
+    return try {
+        val options = prefs[MEMORIZATION]?.let { Json.parseToJsonElement(it) as? JsonObject }
+        (options?.get("keepAwake") as? JsonPrimitive)?.booleanOrNull ?: true
+    } catch (_: SerializationException) {
+        true
+    }
+}
 
 // An unreadable file must not take the app down: fall back to the defaults.
 private fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
@@ -351,44 +362,26 @@ private class DataStoreReadingTextSettings(
 // choices read with it keep the rest when a field is retired.
 internal val practiceJson = Json { ignoreUnknownKeys = true }
 
-internal fun decodePractice(encoded: String?): MemorizationPreferences =
+private inline fun <reified T : Any> decodeOr(
+    encoded: String?,
+    default: () -> T,
+): T =
     try {
-        encoded?.let { practiceJson.decodeFromString<MemorizationPreferences>(it) } ?: MemorizationPreferences()
+        encoded?.let { practiceJson.decodeFromString<T>(it) } ?: default()
     } catch (_: SerializationException) {
-        MemorizationPreferences()
+        default()
     }
+
+internal fun decodePractice(encoded: String?): MemorizationPreferences = decodeOr(encoded) { MemorizationPreferences() }
 
 // A choice a later version drops or renames falls back to the defaults rather than failing.
-internal fun decodeSharing(encoded: String?): SharePreferences =
-    try {
-        encoded?.let { practiceJson.decodeFromString<SharePreferences>(it) } ?: SharePreferences()
-    } catch (_: SerializationException) {
-        SharePreferences()
-    }
+internal fun decodeSharing(encoded: String?): SharePreferences = decodeOr(encoded) { SharePreferences() }
 
 // A damaged record starts the count again rather than failing: the worst it does is ask a little later.
-private fun decodeReviewPrompt(encoded: String?): ReviewPromptRecord =
-    try {
-        encoded?.let { practiceJson.decodeFromString<ReviewPromptRecord>(it) } ?: ReviewPromptRecord()
-    } catch (_: SerializationException) {
-        ReviewPromptRecord()
-    }
+private fun decodeReviewPrompt(encoded: String?): ReviewPromptRecord = decodeOr(encoded) { ReviewPromptRecord() }
 
 // A damaged record forgets a «لاحقًا»: the worst it does is offer the update again.
-private fun decodeUpdatePrompt(encoded: String?): UpdatePromptRecord =
-    try {
-        encoded?.let { practiceJson.decodeFromString<UpdatePromptRecord>(it) } ?: UpdatePromptRecord()
-    } catch (_: SerializationException) {
-        UpdatePromptRecord()
-    }
-
-internal fun legacyAwake(encoded: String?): Boolean =
-    try {
-        val options = encoded?.let { Json.parseToJsonElement(it) as? JsonObject }
-        (options?.get("keepAwake") as? JsonPrimitive)?.booleanOrNull ?: true
-    } catch (_: SerializationException) {
-        true
-    }
+private fun decodeUpdatePrompt(encoded: String?): UpdatePromptRecord = decodeOr(encoded) { UpdatePromptRecord() }
 
 private const val SELECTION_SEPARATOR = ","
 

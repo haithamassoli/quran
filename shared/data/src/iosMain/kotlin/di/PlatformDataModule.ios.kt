@@ -33,8 +33,7 @@ internal actual fun platformDataModule(): Module =
     module {
         single<suspend () -> String>(named(AUDIO_STORAGE_DIR)) {
             val folder = BackupExcludedFolder("recitations")
-            val directory: suspend () -> String = { folder.path() }
-            directory
+            suspend { folder.path() }
         }
         single { TajweedFonts(NSTemporaryDirectory()) }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
@@ -56,14 +55,12 @@ internal actual fun platformDataModule(): Module =
         // they can be installed again, and Apple asks apps not to back up what can be downloaded again.
         single<suspend () -> String>(named(TAFSIR_STORAGE_DIR)) {
             val folder = BackupExcludedFolder("downloaded-tafsirs")
-            val directory: suspend () -> String = { folder.path() }
-            directory
+            suspend { folder.path() }
         }
         // Development builds may supply local copies through QURAN_TAFSIRS_DIR.
         // Next to the database and settings it can put back, so the device's backup keeps it with them.
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
-            val directory: suspend () -> String = { "${applicationSupportDirectory()}/backup" }
-            directory
+            suspend { "${applicationSupportDirectory()}/backup" }
         }
         single<TafsirSource> {
             val bundled =
