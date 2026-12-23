@@ -4,8 +4,6 @@ import androidx.benchmark.macro.CompilationMode
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -43,8 +41,7 @@ class TafsirBenchmark {
     /** Leaves the app in the mushaf mode for the other tests and for whoever uses the device next. */
     @After
     fun turnTafsirModeOff() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $ACTIVITY")
+        val device = openApp()
         device.setTafsirMode(on = false)
     }
 

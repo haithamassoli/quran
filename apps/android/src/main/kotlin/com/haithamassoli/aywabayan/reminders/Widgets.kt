@@ -54,7 +54,7 @@ private const val COUNT = "tasbih"
 internal val Context.tasbihCount get() = reminderPreferences.getInt(COUNT, 0)
 private val cells = listOf(R.id.fajr, R.id.dhuhr, R.id.asr, R.id.maghrib, R.id.isha)
 
-private inline fun <reified T : AppWidgetProvider> Context.widgetIds(): IntArray =
+internal inline fun <reified T : AppWidgetProvider> Context.widgetIds(): IntArray =
     AppWidgetManager.getInstance(this).getAppWidgetIds(ComponentName(this, T::class.java))
 
 internal fun Context.widget(layout: Int) =

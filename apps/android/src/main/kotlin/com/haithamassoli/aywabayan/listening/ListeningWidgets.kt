@@ -145,7 +145,7 @@ internal class AndroidListeningWidgets(
         // Before the cover: decoding it from disk is wasted without a widget to draw it.
         val placed = ids()
         if (placed.isEmpty()) return
-        val snapshot = live ?: restore()?.copy(playing = false)
+        val snapshot = live ?: restore()
         val cover = snapshot?.let { coverOf(it.surah) }
         val manager = AppWidgetManager.getInstance(context)
         for ((layout, ids) in placed) manager.updateAppWidget(ids, views.of(layout, snapshot, cover))

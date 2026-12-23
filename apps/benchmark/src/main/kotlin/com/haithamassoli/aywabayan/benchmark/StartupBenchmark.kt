@@ -10,9 +10,7 @@ import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.TraceSectionMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Rule
@@ -108,8 +106,7 @@ class StartupBenchmark {
     /** The next start opens on the reader again, for the other tests and whoever uses the device next. */
     @After
     fun leaveListening() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        device.executeShellCommand("am start -W -n $ACTIVITY")
+        val device = openApp()
         if (device.wait(Until.hasObject(LISTENING_SCREEN), UI_TIMEOUT_MS)) device.closeListening()
     }
 
