@@ -1,4 +1,4 @@
-import { Check, Mic } from "lucide-react";
+import { Check, Mic, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
@@ -15,9 +15,10 @@ const standingOf = (result?: PageResult) =>
     ? (pageStanding(result.words, result.mistakes, result.hints) as Exclude<Standing, "none">)
     : "none";
 
-/** Said without a colour: ✓, ! or, for a few mistakes, the fill alone; a page never tested is an empty frame. */
+/** Said without a colour: ✓, – or !; a page never tested is an empty frame. */
 function Mark({ standing }: { standing: Standing }) {
   if (standing === "clean") return <Check aria-hidden strokeWidth={3.5} />;
+  if (standing === "few") return <Minus aria-hidden strokeWidth={3.5} />;
   return standing === "many" ? <b aria-hidden>!</b> : null;
 }
 
@@ -72,7 +73,10 @@ export function PageMap({
               <Mark standing={standing} />
             </span>
             {t(`standing.${standing}`)}
-            <span className="text-muted-foreground">{formatNumber(counts[standing])}</span>
+            {/* In brackets, and none for nothing: an Arabic zero alone reads as a dot. */}
+            {counts[standing] > 0 && (
+              <span className="text-muted-foreground">({formatNumber(counts[standing])})</span>
+            )}
           </li>
         ))}
       </ul>

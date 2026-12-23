@@ -848,14 +848,10 @@ body:has(.reader) > footer {
   line-height: 0.625rem;
   text-align: center;
 }
-.page-cell:has([aria-current]) {
+/* A frame, not a fill: the chosen page keeps the colour of its result. */
+.page-cell:has(:checked) {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
-}
-.page-cell:has(:checked) {
-  background: var(--primary);
-  box-shadow: none;
-  color: var(--primary-foreground);
 }
 .page-cell:has(:focus-visible) {
   outline: 2px solid var(--ring);
