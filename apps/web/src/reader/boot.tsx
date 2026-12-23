@@ -32,6 +32,7 @@
  * script, and the reader then asks for everything itself as before.
  */
 import { LINES_AFTER_MS } from "./late";
+import { defaultOrnaments, paintedStyles } from "./ornaments";
 import { PART_PAGES } from "./tajweed/parts";
 
 const script = (starts: number[]) => `(function(){try{
@@ -46,7 +47,7 @@ function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&mat
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
 keep(i,fetch("/api/"+i));
-function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(o==="blue"?o:"green")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
+function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(${JSON.stringify(paintedStyles)}.includes(o)?o:"${defaultOrnaments}")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
 keep("lines/"+n,new Promise(function(y,x){setTimeout(x,${LINES_AFTER_MS});a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){

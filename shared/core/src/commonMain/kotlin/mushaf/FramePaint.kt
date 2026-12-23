@@ -7,4 +7,13 @@ enum class FramePaint {
 
     /** Blue throughout, with pale blue flowers. */
     BLUE,
+
+    /** Purple throughout, with pale purple flowers. */
+    PURPLE,
+
+    /** Rose throughout, with pale flowers. */
+    PINK,
+
+    /** Crimson ground, gold flowers, ivory fields. */
+    RED,
 }

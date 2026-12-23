@@ -1,12 +1,28 @@
 /**
  * «السمة»: the colours of the mushaf's frames. The green ones are the default; the reader may choose the pack's own
- * brown ones, or blue. reader.css draws the frames from three custom properties, by the choice named on <html>.
+ * brown ones, or another colour. reader.css draws the frames from three custom properties, by the choice named on <html>.
  * The server reads this file too (paint.ts), so no hook belongs here.
  */
-export const ornamentStyles = ["green", "classic", "blue"] as const;
+export const ornamentStyles = ["green", "classic", "blue", "purple", "pink", "red"] as const;
 export type Ornaments = (typeof ornamentStyles)[number];
 export type PaintedOrnaments = Exclude<Ornaments, "classic">;
-export const paintedStyles: readonly PaintedOrnaments[] = ["green", "blue"];
+export const paintedStyles: readonly PaintedOrnaments[] = [
+  "green",
+  "blue",
+  "purple",
+  "pink",
+  "red",
+];
+
+/** The messages (`Reader`) that name them, for screen readers and for the search of the settings. */
+export const ornamentNames = {
+  green: "ornamentsGreen",
+  classic: "ornamentsClassic",
+  blue: "ornamentsBlue",
+  purple: "ornamentsPurple",
+  pink: "ornamentsPink",
+  red: "ornamentsRed",
+} as const satisfies Record<Ornaments, string>;
 
 /** As Android and iOS have it (shared/data `OrnamentStyle.Default`), and as reader.css and boot.tsx draw it. */
 export const defaultOrnaments: Ornaments = "green";

@@ -168,13 +168,12 @@
 }
 /* «السمة» (ornaments/choice.tsx): the end of each theme's surah frame, up to where its title begins. */
 .ornaments-choice {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 .ornaments-choice label {
   position: relative;
-  flex: 1 1 0;
-  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
