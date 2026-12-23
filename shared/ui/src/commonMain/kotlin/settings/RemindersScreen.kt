@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -37,6 +38,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
@@ -89,7 +91,8 @@ import kotlin.time.Clock
 // Give both samples room on narrow phones without crowding the Arabic label.
 private const val DIGIT_CHOICES_WEIGHT = 1.3f
 
-private enum class Section(
+/** The tabs of «الصلاة والأذكار». */
+internal enum class RemindersTab(
     val title: StringResource,
 ) {
     PRAYER(Res.string.reminders_prayer),
@@ -97,11 +100,20 @@ private enum class Section(
     WIDGETS(Res.string.reminders_widgets),
 }
 
-/** The selected city sets the clock for all three sections, even when notifications are off. */
+/**
+ * The selected city sets the clock for all three sections, even when notifications are off. Opened from the search of
+ * Settings, the screen starts on the tab of the [setting] found and points at it, once.
+ */
 @Composable
-internal fun RemindersScreen(onBack: () -> Unit) {
+internal fun RemindersScreen(
+    onBack: () -> Unit,
+    setting: SettingId? = null,
+) {
     val settings by Reminders.settings.collectAsStateWithLifecycle()
-    var selected by rememberSaveable { mutableStateOf(Section.PRAYER.ordinal) }
+    var selected by rememberSaveable { mutableStateOf((setting?.tab ?: RemindersTab.PRAYER).ordinal) }
+    var pointed by rememberSaveable { mutableStateOf(false) }
+    val reveal = remember { SettingsReveal(setting?.takeUnless { pointed }?.shownWith(settings)) }
+    LaunchedEffect(Unit) { pointed = true }
     var sheet by rememberSaveable { mutableStateOf<PrayerSheet?>(null) }
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     // Yesterday too: just after midnight its Isha may still wait for its iqama.
@@ -121,37 +133,54 @@ internal fun RemindersScreen(onBack: () -> Unit) {
     val open = { next: PrayerSheet -> sheet = next }
     PrayerSheetHost(sheet, settings) { sheet = null }
 
-    SettingsPage(stringResource(Res.string.reminders_title), onBack) {
-        ConnectedChoices(
-            labels = Section.entries.map { stringResource(it.title) },
-            selectedIndex = selected,
-            onSelect = { selected = it },
-            modifier = Modifier.padding(bottom = 10.dp),
-        )
-        ReminderDigitSelector()
-        val section = Section.entries[selected]
-        if (section != Section.WIDGETS) {
-            PrayerCard(settings, yesterday, today, tomorrow) { open(PrayerSheet.LOCATION) }
-            if (settings.enabled) PermissionStatus()
-        }
-        when (section) {
-            Section.PRAYER -> {
-                PrayerSettings(settings, today.prayers, open)
+    CompositionLocalProvider(LocalSettingsReveal provides reveal) {
+        SettingsPage(stringResource(Res.string.reminders_title), onBack) {
+            ConnectedChoices(
+                labels = RemindersTab.entries.map { stringResource(it.title) },
+                selectedIndex = selected,
+                onSelect = { selected = it },
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            Setting(SettingId.DIGITS) { ReminderDigitSelector() }
+            val section = RemindersTab.entries[selected]
+            if (section != RemindersTab.WIDGETS) {
+                PrayerCard(settings, yesterday, today, tomorrow) { open(PrayerSheet.LOCATION) }
+                if (settings.enabled) PermissionStatus()
             }
+            when (section) {
+                RemindersTab.PRAYER -> {
+                    PrayerSettings(settings, today.prayers, open)
+                }
 
-            Section.DHIKR -> {
-                DhikrSettings(settings)
-            }
+                RemindersTab.DHIKR -> {
+                    DhikrSettings(settings)
+                }
 
-            Section.WIDGETS -> {
-                WidgetGallery(settings, today, next) { open(PrayerSheet.LOCATION) }
-                LiveActivitySettings(settings)
-                WidgetGuide()
-                WidgetPermissions(settings)
+                RemindersTab.WIDGETS -> {
+                    WidgetGallery(settings, today, next) { open(PrayerSheet.LOCATION) }
+                    Setting(SettingId.LIVE_ACTIVITIES) { LiveActivitySettings(settings) }
+                    WidgetGuide()
+                    Setting(SettingId.PERMISSIONS) { WidgetPermissions(settings) }
+                }
             }
         }
     }
 }
+
+/**
+ * The row to point at for this setting. What depends on another setting is folded away while that one is off: the
+ * search then leads to the one that brings it back, and leaves it to the reader to turn it on.
+ */
+internal fun SettingId.shownWith(settings: ReminderSettings): SettingId =
+    when (this) {
+        SettingId.BEFORE_ADHAN, SettingId.WASILAH, SettingId.IQAMA_ALERT -> {
+            if (settings.prayers.isEmpty()) SettingId.PRAYER_ALERTS else this
+        }
+
+        else -> {
+            this
+        }
+    }
 
 @Composable
 private fun ReminderDigitSelector() {

@@ -5,6 +5,7 @@ import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
@@ -52,31 +53,39 @@ internal fun CalculationSettings(
     open: (PrayerSheet) -> Unit,
 ) {
     SettingsCategory(stringResource(Res.string.reminders_calculation))
-    SettingsRow(
-        title = stringResource(Res.string.reminders_location),
-        summary = locationSummary(settings),
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-        onClick = { open(PrayerSheet.LOCATION) },
-    )
-    SettingsRow(
-        title = stringResource(Res.string.reminders_method),
-        summary = methodSummary(settings),
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
-        onClick = { open(PrayerSheet.METHOD) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_hanafi),
-        summary = stringResource(Res.string.reminders_hanafi_hint),
-        checked = settings.hanafi,
-        onCheckedChange = { Reminders.save(settings.copy(hanafi = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
-    )
-    SettingsRow(
-        title = stringResource(Res.string.reminders_adjust),
-        summary = adjustmentSummary(settings, prayers),
-        shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
-        onClick = { open(PrayerSheet.ADJUST) },
-    )
+    Setting(SettingId.LOCATION) {
+        SettingsRow(
+            title = stringResource(Res.string.reminders_location),
+            summary = locationSummary(settings),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
+            onClick = { open(PrayerSheet.LOCATION) },
+        )
+    }
+    Setting(SettingId.METHOD) {
+        SettingsRow(
+            title = stringResource(Res.string.reminders_method),
+            summary = methodSummary(settings),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 4),
+            onClick = { open(PrayerSheet.METHOD) },
+        )
+    }
+    Setting(SettingId.HANAFI) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_hanafi),
+            summary = stringResource(Res.string.reminders_hanafi_hint),
+            checked = settings.hanafi,
+            onCheckedChange = { Reminders.save(settings.copy(hanafi = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 4),
+        )
+    }
+    Setting(SettingId.ADJUST) {
+        SettingsRow(
+            title = stringResource(Res.string.reminders_adjust),
+            summary = adjustmentSummary(settings, prayers),
+            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 4),
+            onClick = { open(PrayerSheet.ADJUST) },
+        )
+    }
     SettingsNote(Res.string.reminders_estimate)
 }
 
@@ -87,30 +96,36 @@ internal fun IqamaSettings(
     open: (PrayerSheet) -> Unit,
 ) {
     SettingsCategory(stringResource(Res.string.reminders_iqama_times))
-    SettingsRow(
-        title = stringResource(Res.string.reminders_iqama_times),
-        summary =
-            stringResource(
-                Res.string.reminders_iqama_summary,
-                settings.iqama.joinToString("، ") { it.displayNumber() },
-            ),
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
-        onClick = { open(PrayerSheet.IQAMA) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_show_iqama),
-        summary = stringResource(Res.string.reminders_show_iqama_hint),
-        checked = settings.showIqama,
-        onCheckedChange = { Reminders.save(settings.copy(showIqama = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_iqama_countdown),
-        summary = stringResource(Res.string.reminders_iqama_countdown_hint),
-        checked = settings.iqamaCountdown,
-        onCheckedChange = { Reminders.save(settings.copy(iqamaCountdown = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
-    )
+    Setting(SettingId.IQAMA_TIMES) {
+        SettingsRow(
+            title = stringResource(Res.string.reminders_iqama_times),
+            summary =
+                stringResource(
+                    Res.string.reminders_iqama_summary,
+                    settings.iqama.joinToString("، ") { it.displayNumber() },
+                ),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+            onClick = { open(PrayerSheet.IQAMA) },
+        )
+    }
+    Setting(SettingId.SHOW_IQAMA) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_show_iqama),
+            summary = stringResource(Res.string.reminders_show_iqama_hint),
+            checked = settings.showIqama,
+            onCheckedChange = { Reminders.save(settings.copy(showIqama = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 3),
+        )
+    }
+    Setting(SettingId.IQAMA_COUNTDOWN) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_iqama_countdown),
+            summary = stringResource(Res.string.reminders_iqama_countdown_hint),
+            checked = settings.iqamaCountdown,
+            onCheckedChange = { Reminders.save(settings.copy(iqamaCountdown = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        )
+    }
 }
 
 @Composable
@@ -133,13 +148,15 @@ private fun adjustmentSummary(
 @Composable
 internal fun DisplaySettings(settings: ReminderSettings) {
     SettingsCategory(stringResource(Res.string.reminders_display))
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_elapsed),
-        summary = stringResource(Res.string.reminders_elapsed_hint),
-        checked = settings.showElapsed,
-        onCheckedChange = { Reminders.save(settings.copy(showElapsed = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
-    )
+    Setting(SettingId.ELAPSED) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_elapsed),
+            summary = stringResource(Res.string.reminders_elapsed_hint),
+            checked = settings.showElapsed,
+            onCheckedChange = { Reminders.save(settings.copy(showElapsed = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 3),
+        )
+    }
     Unfolding(settings.showElapsed, spacing = ListItemDefaults.SegmentedGap) {
         SegmentedListItem(
             shapes = ListItemDefaults.shapes(),
@@ -154,17 +171,21 @@ internal fun DisplaySettings(settings: ReminderSettings) {
             Text(stringResource(Res.string.reminders_elapsed_duration))
         }
     }
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_jumuah),
-        summary = stringResource(Res.string.reminders_jumuah_hint),
-        checked = settings.jumuah,
-        onCheckedChange = { Reminders.save(settings.copy(jumuah = it)) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_seconds),
-        summary = stringResource(Res.string.reminders_seconds_hint),
-        checked = settings.seconds,
-        onCheckedChange = { Reminders.save(settings.copy(seconds = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-    )
+    Setting(SettingId.JUMUAH) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_jumuah),
+            summary = stringResource(Res.string.reminders_jumuah_hint),
+            checked = settings.jumuah,
+            onCheckedChange = { Reminders.save(settings.copy(jumuah = it)) },
+        )
+    }
+    Setting(SettingId.SECONDS) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_seconds),
+            summary = stringResource(Res.string.reminders_seconds_hint),
+            checked = settings.seconds,
+            onCheckedChange = { Reminders.save(settings.copy(seconds = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+        )
+    }
 }

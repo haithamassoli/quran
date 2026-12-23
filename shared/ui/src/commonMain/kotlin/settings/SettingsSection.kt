@@ -3,54 +3,101 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.backup_title
+import com.haithamassoli.aywabayan.ui.resources.downloads_title
+import com.haithamassoli.aywabayan.ui.resources.ic_devices
+import com.haithamassoli.aywabayan.ui.resources.ic_display
+import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
+import com.haithamassoli.aywabayan.ui.resources.ic_info
+import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_moon
+import com.haithamassoli.aywabayan.ui.resources.ic_visibility_off
+import com.haithamassoli.aywabayan.ui.resources.reminders_title
+import com.haithamassoli.aywabayan.ui.resources.settings_appearance
+import com.haithamassoli.aywabayan.ui.resources.settings_appearance_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_backup_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_downloads_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_help
+import com.haithamassoli.aywabayan.ui.resources.settings_help_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_memorization
+import com.haithamassoli.aywabayan.ui.resources.settings_memorization_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_prayer_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_reading
+import com.haithamassoli.aywabayan.ui.resources.settings_reading_summary
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
+
+/** What the left pane of a wide window shows before the reader chooses. */
+internal val DEFAULT_SECTION = SettingsSection.APPEARANCE
+
+/** The groups the directory keeps apart: how the app looks and works, what it does and keeps, and help. */
+internal val SECTION_GROUPS: List<List<SettingsSection>> =
+    listOf(
+        listOf(SettingsSection.APPEARANCE, SettingsSection.READING, SettingsSection.MEMORIZATION),
+        listOf(SettingsSection.PRAYER, SettingsSection.DOWNLOADS, SettingsSection.BACKUP),
+        listOf(SettingsSection.HELP),
+    )
 
 /**
- * The sections of Settings, in the order of the single list a phone shows. On a window with a [WindowShape.spine]
- * they become the list of the right pane; the left pane shows the rows of the one chosen.
- *
- * A section that [opensScreen] keeps doing so on every window (the reminders, the downloads and the tour are whole
- * screens of their own, sharing opens the system's share sheet, rating the store and feedback the mail app); choosing it
- * never changes what the left pane shows, so the left pane is never empty.
+ * A section that is a whole screen of its own on every window. Choosing it never changes what the left pane shows,
+ * so the left pane is never empty.
  */
-internal enum class SettingsSection(
-    val opensScreen: Boolean = false,
-) {
-    REMINDERS(opensScreen = true),
-    INTERFACE,
-    TEXT,
-    MEMORIZATION,
-    DOWNLOADS(opensScreen = true),
-    BACKUP,
-    TOUR(opensScreen = true),
-    SHARE(opensScreen = true),
-    RATE(opensScreen = true),
-    FEEDBACK(opensScreen = true),
-    ABOUT,
-    ;
+internal val SettingsSection.opensScreen: Boolean
+    get() = this == SettingsSection.PRAYER || this == SettingsSection.DOWNLOADS
 
-    companion object {
-        /** What the left pane shows before the reader chooses: the first section with rows of its own. */
-        val DEFAULT = INTERFACE
+/**
+ * The section saved by name (it survives rotation and folding that way), or `null`, which is the directory, for a
+ * name that is no longer a section or one that opens a screen.
+ */
+internal fun restoreSection(name: String?): SettingsSection? =
+    SettingsSection.entries.firstOrNull { it.name == name && !it.opensScreen }
 
-        /** The categories of the single list, which the list pane keeps apart as groups of rows. */
-        val GROUPS: List<List<SettingsSection>> =
-            listOf(
-                listOf(REMINDERS),
-                listOf(INTERFACE, TEXT, MEMORIZATION),
-                listOf(DOWNLOADS),
-                listOf(BACKUP),
-                listOf(TOUR, SHARE, RATE, FEEDBACK, ABOUT),
-            )
+internal val SettingsSection.title: StringResource
+    get() =
+        when (this) {
+            SettingsSection.APPEARANCE -> Res.string.settings_appearance
+            SettingsSection.READING -> Res.string.settings_reading
+            SettingsSection.MEMORIZATION -> Res.string.settings_memorization
+            SettingsSection.PRAYER -> Res.string.reminders_title
+            SettingsSection.DOWNLOADS -> Res.string.downloads_title
+            SettingsSection.BACKUP -> Res.string.backup_title
+            SettingsSection.HELP -> Res.string.settings_help
+        }
 
-        /**
-         * The section saved by name (it survives rotation and folding that way), or [DEFAULT] for a name that is
-         * no longer a section or one that opens a screen.
-         */
-        fun restore(name: String?): SettingsSection =
-            entries.firstOrNull { it.name == name && !it.opensScreen } ?: DEFAULT
-    }
-}
+internal val SettingsSection.summary: StringResource
+    get() =
+        when (this) {
+            SettingsSection.APPEARANCE -> Res.string.settings_appearance_summary
+            SettingsSection.READING -> Res.string.settings_reading_summary
+            SettingsSection.MEMORIZATION -> Res.string.settings_memorization_summary
+            SettingsSection.PRAYER -> Res.string.settings_prayer_summary
+            SettingsSection.DOWNLOADS -> Res.string.settings_downloads_summary
+            SettingsSection.BACKUP -> Res.string.settings_backup_summary
+            SettingsSection.HELP -> Res.string.settings_help_summary
+        }
+
+/** The icons the same features carry elsewhere: the reader's display button, its reading and memorization modes. */
+internal val SettingsSection.icon: DrawableResource
+    get() =
+        when (this) {
+            SettingsSection.APPEARANCE -> Res.drawable.ic_display
+
+            SettingsSection.READING -> Res.drawable.ic_menu_book
+
+            SettingsSection.MEMORIZATION -> Res.drawable.ic_visibility_off
+
+            SettingsSection.PRAYER -> Res.drawable.ic_moon
+
+            SettingsSection.DOWNLOADS -> Res.drawable.ic_download_recitation
+
+            // Two devices: the section carries the reader's data from one to the other.
+            SettingsSection.BACKUP -> Res.drawable.ic_devices
+
+            SettingsSection.HELP -> Res.drawable.ic_info
+        }
 
 /**
  * The two panes of Settings, from the window's left edge: the detail from 0 to [detailEnd], the list from

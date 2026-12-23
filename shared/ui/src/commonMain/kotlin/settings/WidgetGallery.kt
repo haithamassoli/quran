@@ -44,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -102,6 +103,19 @@ internal fun WidgetGallery(
     openLocation: () -> Unit,
 ) {
     val adder = rememberWidgetAdder()
+    Setting(SettingId.WIDGETS) { WidgetSamples(settings, today, next, adder, openLocation) }
+    Setting(SettingId.READING_WIDGETS) { ReadingWidgets(adder) }
+    Setting(SettingId.PLAYER_WIDGETS) { PlayerWidgets(adder) }
+}
+
+@Composable
+private fun WidgetSamples(
+    settings: ReminderSettings,
+    today: ReminderDay,
+    next: PrayerTime,
+    adder: WidgetAdder,
+    openLocation: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -137,8 +151,6 @@ internal fun WidgetGallery(
         QuotePreview(Res.string.reminders_dhikr_widget, Res.drawable.ic_star, today.dhikr, HomeWidget.DHIKR, adder)
         QuotePreview(Res.string.reminders_dua, Res.drawable.ic_moon, today.dua, HomeWidget.DUA, adder)
     }
-    ReadingWidgets(adder)
-    PlayerWidgets(adder)
 }
 
 /** The Lock Screen's widget on iOS, which counts down to the prayer on both platforms. */

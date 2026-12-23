@@ -1,335 +1,240 @@
 package com.haithamassoli.aywabayan.ui.settings
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.haithamassoli.aywabayan.data.settings.ThemeMode
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.core.settings.SettingsSearch
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
+import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
-import com.haithamassoli.aywabayan.ui.backup.BackupRows
+import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
-import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.offersCompactSpread
 import com.haithamassoli.aywabayan.ui.reader.volumeButtonsAvailable
+import com.haithamassoli.aywabayan.ui.reminders.ActivityAccess
+import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.backup_title
-import com.haithamassoli.aywabayan.ui.resources.downloads_category
-import com.haithamassoli.aywabayan.ui.resources.downloads_summary
-import com.haithamassoli.aywabayan.ui.resources.downloads_title
-import com.haithamassoli.aywabayan.ui.resources.practice_category
-import com.haithamassoli.aywabayan.ui.resources.reminders_category
-import com.haithamassoli.aywabayan.ui.resources.reminders_summary
-import com.haithamassoli.aywabayan.ui.resources.reminders_title
-import com.haithamassoli.aywabayan.ui.resources.settings_about
-import com.haithamassoli.aywabayan.ui.resources.settings_black_background
-import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_category_interface
-import com.haithamassoli.aywabayan.ui.resources.settings_category_other
-import com.haithamassoli.aywabayan.ui.resources.settings_category_text
-import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread
-import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_feedback
-import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
-import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_rate_app
-import com.haithamassoli.aywabayan.ui.resources.settings_rate_app_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_share_app
-import com.haithamassoli.aywabayan.ui.resources.settings_share_app_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_theme
+import com.haithamassoli.aywabayan.ui.resources.settings_search
+import com.haithamassoli.aywabayan.ui.resources.settings_search_hint
 import com.haithamassoli.aywabayan.ui.resources.settings_title
-import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
-import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_version
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
-import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
-import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
-import com.haithamassoli.aywabayan.ui.resources.settings_white_background
-import com.haithamassoli.aywabayan.ui.resources.settings_white_background_summary
-import com.haithamassoli.aywabayan.ui.resources.theme_dark
-import com.haithamassoli.aywabayan.ui.resources.theme_light
-import com.haithamassoli.aywabayan.ui.resources.theme_system
-import com.haithamassoli.aywabayan.ui.resources.tour_title
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Settings takes the shape of the window. Where the window has no spine (a phone held upright, the cover screen of
- * a folding phone, a tablet held upright) it is one scrolling list of segmented categories, kept to a readable
- * width when the window is wider than that. Where it has one (an open folding phone, a tablet or a large phone held
- * sideways) it is a list and its detail: the sections on the right, the rows of the chosen one on the left
- * ([SettingsListDetail]).
+ * Settings is a short directory of sections under a search, and the rows of each section on a page of its own. It
+ * takes the shape of the window. Where the window has no spine (a phone held upright, the cover screen of a folding
+ * phone, a tablet held upright) a section replaces the directory, and back returns to it, each kept to a readable
+ * width. Where it has one (an open folding phone, a tablet or a large phone held sideways) the two stand side by
+ * side ([SettingsListDetail]).
  *
- * The chosen section is saved by name, so it survives rotation and folding, also through a single list in between.
+ * The open section is saved by name, so it survives rotation and folding. What the reader searched for stays too:
+ * back from a result returns to the results.
+ *
+ * @param initial the section a shortcut opened, from which back leaves Settings.
  */
 @Composable
 internal fun SettingsScreen(
     onBack: () -> Unit,
     onOpenTour: () -> Unit,
-    onOpenReminders: () -> Unit,
-    onOpenDownloads: () -> Unit,
+    onOpenReminders: (SettingId?) -> Unit,
+    onOpenDownloads: (tafsirs: Boolean) -> Unit,
     onRestore: (AfterRestore) -> Unit,
+    initial: SettingsSection? = null,
 ) {
-    var chosen by rememberSaveable { mutableStateOf(SettingsSection.DEFAULT.name) }
-    var showAbout by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(initial?.name) }
+    val section = restoreSection(opened)
     val panes = settingsPanes(LocalWindowShape.current)
-    val shareApp = rememberAppSharer()
-    val rateApp = rememberStoreReview()
-    val feedback = rememberFeedback()
+    val query = rememberTextFieldState()
+    val reveal = remember { SettingsReveal() }
+    val directory = rememberScrollState()
+    val focus = LocalFocusManager.current
 
-    if (panes == null) {
-        SettingsList(
-            onBack,
-            onOpenTour,
-            onOpenReminders,
-            onOpenDownloads,
-            onShareApp = shareApp,
-            onRateApp = rateApp,
-            onFeedback = feedback,
-            onOpenAbout = { showAbout = true },
-            onRestore = onRestore,
+    fun open(target: SettingsTarget) {
+        // The keyboard would cover the row the search leads to.
+        focus.clearFocus()
+        val setting = target as? SettingId
+        when (val chosen = setting?.section ?: target) {
+            SettingsSection.PRAYER -> {
+                onOpenReminders(setting)
+            }
+
+            SettingsSection.DOWNLOADS -> {
+                onOpenDownloads(setting == SettingId.TAFSIR_DOWNLOADS)
+            }
+
+            else -> {
+                reveal.target = setting
+                opened = chosen.name
+            }
+        }
+    }
+
+    // The best match is at the top, and the list may be scrolled when the next letter comes.
+    LaunchedEffect(query, directory) {
+        snapshotFlow { query.text.toString() }.drop(1).collect { directory.scrollTo(0) }
+    }
+
+    val step =
+        backStep(
+            page = panes == null && section != null && section != initial,
+            searching = query.text.isNotEmpty() && (panes != null || section == null),
+            closePage = { opened = null },
+            clearSearch = query::clearText,
         )
-    } else {
-        SettingsListDetail(
-            panes = panes,
-            chosen = SettingsSection.restore(chosen),
-            onChoose = { section ->
-                when (section) {
-                    SettingsSection.REMINDERS -> onOpenReminders()
-                    SettingsSection.DOWNLOADS -> onOpenDownloads()
-                    SettingsSection.TOUR -> onOpenTour()
-                    SettingsSection.SHARE -> shareApp()
-                    SettingsSection.RATE -> rateApp()
-                    SettingsSection.FEEDBACK -> feedback()
-                    else -> chosen = section.name
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = step != null,
+        onBackCompleted = { step?.invoke() },
+    )
+    val back = step ?: onBack
+
+    val list: @Composable () -> Unit = {
+        DirectoryOrResults(query, section.takeIf { panes != null }, panes != null, ::open)
+    }
+    val rows: @Composable (SettingsSection) -> Unit = { SectionRows(it, onOpenTour, onRestore) }
+    CompositionLocalProvider(LocalSettingsReveal provides reveal) {
+        if (panes != null) {
+            SettingsListDetail(
+                panes,
+                section ?: DEFAULT_SECTION,
+                back,
+                directory,
+                { SettingsSearchField(query) },
+                list,
+                rows,
+            )
+        } else {
+            Crossfade(
+                section,
+                animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                label = "settings",
+            ) { shown ->
+                if (shown == null) {
+                    SettingsPage(
+                        stringResource(Res.string.settings_title),
+                        back,
+                        SINGLE_LIST_MAX_WIDTH,
+                        directory,
+                        header = { SettingsSearchField(query) },
+                    ) { list() }
+                } else {
+                    SettingsPage(stringResource(shown.title), back, SINGLE_LIST_MAX_WIDTH) { rows(shown) }
                 }
-            },
-            onBack = onBack,
-            onRestore = onRestore,
-        )
-    }
-
-    // A dialog opened on the single list stays open when the window unfolds; the left pane would show the same.
-    if (showAbout) {
-        AboutDialog(version = appVersionName(), onDismiss = { showAbout = false })
+            }
+        }
     }
 }
 
-/** Every section on one page, each a segmented list under its category. */
+/** Back closes the page of a section, then empties the search. `null`: it leaves Settings. */
+private fun backStep(
+    page: Boolean,
+    searching: Boolean,
+    closePage: () -> Unit,
+    clearSearch: () -> Unit,
+): (() -> Unit)? =
+    when {
+        page -> closePage
+        searching -> clearSearch
+        else -> null
+    }
+
 @Composable
-private fun SettingsList(
-    onBack: () -> Unit,
-    onOpenTour: () -> Unit,
-    onOpenReminders: () -> Unit,
-    onOpenDownloads: () -> Unit,
-    onShareApp: () -> Unit,
-    onRateApp: () -> Unit,
-    onFeedback: () -> Unit,
-    onOpenAbout: () -> Unit,
-    onRestore: (AfterRestore) -> Unit,
+private fun SettingsSearchField(query: TextFieldState) {
+    ListSearchField(
+        query,
+        label = stringResource(Res.string.settings_search),
+        hint = stringResource(Res.string.settings_search_hint),
+    )
+}
+
+/** The sections, or what the search found as long as there is something in its field. */
+@Composable
+private fun DirectoryOrResults(
+    query: TextFieldState,
+    section: SettingsSection?,
+    beside: Boolean,
+    onOpen: (SettingsTarget) -> Unit,
 ) {
-    SettingsPage(stringResource(Res.string.settings_title), onBack, maxContentWidth = SINGLE_LIST_MAX_WIDTH) {
-        SettingsCategory(stringResource(Res.string.reminders_category))
-        SettingsRow(
-            title = stringResource(Res.string.reminders_title),
-            summary = stringResource(Res.string.reminders_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            onClick = onOpenReminders,
-        )
-
-        SettingsCategory(stringResource(Res.string.settings_category_interface))
-        InterfaceRows()
-
-        SettingsCategory(stringResource(Res.string.settings_category_text))
-        TextRows()
-
-        SettingsCategory(stringResource(Res.string.practice_category))
-        MemorizationRows()
-
-        SettingsCategory(stringResource(Res.string.downloads_category))
-        SettingsRow(
-            title = stringResource(Res.string.downloads_title),
-            summary = stringResource(Res.string.downloads_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            onClick = onOpenDownloads,
-        )
-
-        SettingsCategory(stringResource(Res.string.backup_title))
-        BackupRows(onRestore)
-
-        SettingsCategory(stringResource(Res.string.settings_category_other))
-        SettingsRow(
-            title = stringResource(Res.string.tour_title),
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 5),
-            onClick = onOpenTour,
-        )
-        SettingsRow(
-            title = stringResource(Res.string.settings_share_app),
-            summary = stringResource(Res.string.settings_share_app_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 5),
-            onClick = onShareApp,
-        )
-        SettingsRow(
-            title = stringResource(Res.string.settings_rate_app),
-            summary = stringResource(Res.string.settings_rate_app_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 5),
-            onClick = onRateApp,
-        )
-        SettingsRow(
-            title = stringResource(Res.string.settings_feedback),
-            summary = stringResource(Res.string.settings_feedback_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 3, count = 5),
-            onClick = onFeedback,
-        )
-        SettingsRow(
-            title = stringResource(Res.string.settings_about),
-            shapes = ListItemDefaults.segmentedShapes(index = 4, count = 5),
-            summary = stringResource(Res.string.settings_version, appVersionName()),
-            onClick = onOpenAbout,
-        )
+    val support = rememberSettingsSupport()
+    val search by produceState<SettingsSearch<SettingsTarget>?>(null, support) { value = settingsSearch(support) }
+    val typed = query.text.toString()
+    if (typed.isBlank()) {
+        SettingsDirectory(if (beside) section ?: DEFAULT_SECTION else null, onOpen)
+    } else {
+        val results = remember(search, typed) { search?.find(typed) }
+        // Null only until the strings are read, for a query restored with the screen.
+        results?.let { SettingsResults(it, support.ios, onOpen) }
     }
 }
 
-/**
- * «الواجهة»: the appearance choices first, visible before the first interaction, then «السمة» under them. Each group of rows reads the
- * view model of the Settings entry itself, so the single list and the left pane show the same rows.
- */
 @Composable
-internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
-    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
-    val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
-    ThemeSelector(
-        selected = themeMode,
-        onSelect = viewModel::setThemeMode,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
-    )
-    PageBackgroundRows()
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_keep_awake),
-        summary = stringResource(Res.string.settings_keep_awake_summary),
-        checked = keepAwake,
-        onCheckedChange = viewModel::setKeepAwake,
-    )
-    if (volumeButtonsAvailable()) {
-        val enabled by viewModel.volumeButtons.collectAsStateWithLifecycle()
-        SettingsSwitchRow(
-            title = stringResource(Res.string.settings_volume_buttons),
-            summary = stringResource(Res.string.settings_volume_buttons_summary),
-            checked = enabled,
-            onCheckedChange = viewModel::setVolumeButtons,
-        )
-    }
-    val compactSpread = offersCompactSpread(LocalWindowShape.current)
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_vertical_scroll),
-        summary = stringResource(Res.string.settings_vertical_scroll_summary),
-        checked = verticalScroll,
-        onCheckedChange = viewModel::setVerticalScroll,
-        shapes =
-            if (compactSpread) ListItemDefaults.shapes() else ListItemDefaults.segmentedShapes(index = 3, count = 4),
-    )
-    if (compactSpread) {
-        val checked by viewModel.compactSpread.collectAsStateWithLifecycle()
-        CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.segmentedShapes(index = 4, count = 5))
-    }
-    OrnamentStyleRows()
-}
-
-/**
- * The page of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». Settings and the «العرض» sheet
- * show the same two rows, whichever theme is on.
- */
-@Composable
-internal fun PageBackgroundRows(viewModel: SettingsViewModel = koinViewModel()) {
-    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
-    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_white_background),
-        summary = stringResource(Res.string.settings_white_background_summary),
-        checked = white,
-        onCheckedChange = viewModel::setWhiteBackground,
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_black_background),
-        summary = stringResource(Res.string.settings_black_background_summary),
-        checked = black,
-        onCheckedChange = viewModel::setBlackBackground,
+private fun rememberSettingsSupport(backup: BackupViewModel = koinViewModel()): SettingsSupport {
+    val undo by backup.canUndo.collectAsStateWithLifecycle()
+    val activities by Reminders.activities.access.collectAsStateWithLifecycle()
+    return SettingsSupport(
+        ios = Reminders.isIos,
+        volumeButtons = volumeButtonsAvailable(),
+        compactSpread = offersCompactSpread(LocalWindowShape.current),
+        playerWidgets = HomeWidget.LISTENING_COVER.offered,
+        liveActivities = activities != ActivityAccess.UNSUPPORTED,
+        undo = undo,
     )
 }
 
-/**
- * «صفحتان في الوضع الأفقي», on a phone only ([offersCompactSpread]): a tablet shows two pages by itself. Settings and
- * the «العرض» sheet show the same row.
- */
-@Composable
-internal fun CompactSpreadRow(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    shapes: ListItemShapes,
-) {
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_compact_spread),
-        summary = stringResource(Res.string.settings_compact_spread_summary),
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        shapes = shapes,
-    )
-}
-
-/** «مظهر الخط». */
-@Composable
-internal fun TextRows(viewModel: SettingsViewModel = koinViewModel()) {
-    val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_topic_sections),
-        summary = stringResource(Res.string.settings_topic_sections_summary),
-        checked = topicSections,
-        onCheckedChange = viewModel::setTopicSections,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-    )
-}
-
-/** «الحفظ» ([MemorizationSettings]). */
-@Composable
-internal fun MemorizationRows(viewModel: SettingsViewModel = koinViewModel()) {
-    val memorization by viewModel.memorization.collectAsStateWithLifecycle()
-    MemorizationSettings(memorization, viewModel::updateMemorization, viewModel::setBackgroundListening)
-}
-
+/** A page of settings under its title. The [header] stays in place under the title while the rows scroll. */
 @Composable
 internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     maxContentWidth: Dp = Dp.Unspecified,
+    scroll: ScrollState = rememberScrollState(),
+    header: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -337,20 +242,30 @@ internal fun SettingsPage(
     Scaffold(
         containerColor = colors.groupedBackground,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                },
-                navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.groupedBackground,
-                        titleContentColor = colors.textLegacy,
-                    ),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLargeEmphasized,
+                        )
+                    },
+                    navigationIcon = { BackButton(onClick = onBack, tint = colors.tint) },
+                    colors =
+                        TopAppBarDefaults.topAppBarColors(
+                            containerColor = colors.groupedBackground,
+                            titleContentColor = colors.textLegacy,
+                        ),
+                )
+                if (header != null) {
+                    Box(
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                            .widthIn(max = maxContentWidth)
+                            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    ) { header() }
+                }
+            }
         },
     ) { contentPadding ->
         // The whole width scrolls, also the margins either side of a list kept to [maxContentWidth].
@@ -359,7 +274,7 @@ internal fun SettingsPage(
                 Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(scroll),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -375,28 +290,3 @@ internal fun SettingsPage(
         }
     }
 }
-
-@Composable
-internal fun ThemeSelector(
-    selected: ThemeMode,
-    onSelect: (ThemeMode) -> Unit,
-    shapes: ListItemShapes,
-) {
-    SettingsChoicesRow(
-        title = stringResource(Res.string.settings_theme),
-        labels = ThemeMode.entries.map { themeLabel(it) },
-        selectedIndex = selected.ordinal,
-        onSelect = { onSelect(ThemeMode.entries[it]) },
-        shapes = shapes,
-    )
-}
-
-@Composable
-private fun themeLabel(mode: ThemeMode): String =
-    stringResource(
-        when (mode) {
-            ThemeMode.SYSTEM -> Res.string.theme_system
-            ThemeMode.LIGHT -> Res.string.theme_light
-            ThemeMode.DARK -> Res.string.theme_dark
-        },
-    )

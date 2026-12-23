@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -21,6 +22,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
@@ -33,6 +35,7 @@ import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
+import com.haithamassoli.aywabayan.ui.settings.restoreSection
 import com.haithamassoli.aywabayan.ui.study.TafsirManagerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirPickerScreen
 import com.haithamassoli.aywabayan.ui.study.TafsirScreen
@@ -58,7 +61,7 @@ internal fun AyWaBayanNavDisplay(
     val openReminders by Reminders.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openReminders) {
         if (openReminders) {
-            if (backStack.lastOrNull() != RemindersRoute) backStack.add(RemindersRoute)
+            if (backStack.lastOrNull() !is RemindersRoute) backStack.add(RemindersRoute())
             Reminders.consumeOpen()
         }
     }
@@ -102,7 +105,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
         entry<ReaderRoute> { route ->
             ReaderScreen(
                 initialPage = route.page,
-                onOpenSettings = { backStack.add(SettingsRoute) },
+                onOpenSettings = { section -> backStack.add(SettingsRoute(section?.name)) },
                 onOpenTafsir = { key, source, annotation ->
                     backStack.add(TafsirRoute(key.surah, key.ayah, source, annotation))
                 },
@@ -140,22 +143,30 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 initialTab = if (route.tafsirs) DownloadsTab.TAFSIRS else DownloadsTab.RECITATIONS,
             )
         }
-        entry<SettingsRoute> {
-            SettingsScreen(
-                onBack = { backStack.pop() },
-                onOpenTour = { backStack.add(TourRoute) },
-                onOpenReminders = { backStack.add(RemindersRoute) },
-                onOpenDownloads = { backStack.add(DownloadsRoute()) },
-                onRestore = { next -> backStack.openRestored(next) },
-            )
-        }
-        entry<RemindersRoute> {
-            RemindersScreen(onBack = { backStack.pop() })
-        }
+        settingsEntries(backStack)
         entry<TourRoute> {
             AppTour(onClose = { backStack.pop() }, replay = true)
         }
     }
+
+private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<NavKey>) {
+    entry<SettingsRoute> { route ->
+        SettingsScreen(
+            onBack = { backStack.pop() },
+            onOpenTour = { backStack.add(TourRoute) },
+            onOpenReminders = { setting -> backStack.add(RemindersRoute(setting?.name)) },
+            onOpenDownloads = { tafsirs -> backStack.add(DownloadsRoute(tafsirs)) },
+            onRestore = { next -> backStack.openRestored(next) },
+            initial = restoreSection(route.section),
+        )
+    }
+    entry<RemindersRoute> { route ->
+        RemindersScreen(
+            onBack = { backStack.pop() },
+            setting = SettingId.entries.firstOrNull { it.name == route.setting },
+        )
+    }
+}
 
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as

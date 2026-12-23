@@ -3,13 +3,13 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.Fold
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class SettingsSectionTest {
     private fun window(
@@ -55,25 +55,19 @@ class SettingsSectionTest {
     }
 
     @Test
-    fun theDetailPaneShowsOnlySectionsThatStayInSettings() {
-        assertFalse(SettingsSection.DEFAULT.opensScreen)
-        assertEquals(SettingsSection.MEMORIZATION, SettingsSection.restore("MEMORIZATION"))
-        assertEquals(SettingsSection.ABOUT, SettingsSection.restore("ABOUT"))
-        // The reminders, the downloads and the tour are screens of their own, sharing opens the system's share sheet,
-        // rating the store and feedback the mail app: choosing them leaves the left pane as it was.
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("REMINDERS"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("DOWNLOADS"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("TOUR"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("SHARE"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("RATE"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("FEEDBACK"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore("A_SECTION_REMOVED_SINCE"))
-        assertEquals(SettingsSection.DEFAULT, SettingsSection.restore(null))
+    fun onlySectionsThatStayInSettingsAreRestored() {
+        assertEquals(SettingsSection.MEMORIZATION, restoreSection("MEMORIZATION"))
+        // Screens of their own: Settings has no rows to show for them.
+        assertNull(restoreSection("PRAYER"))
+        assertNull(restoreSection("DOWNLOADS"))
+        // A section of an older version, saved before the update.
+        assertNull(restoreSection("INTERFACE"))
+        assertNull(restoreSection(null))
+        assertFalse(DEFAULT_SECTION.opensScreen)
     }
 
     @Test
-    fun theListPaneShowsEverySectionOnceInTheOrderOfTheSingleList() {
-        assertEquals(SettingsSection.entries, SettingsSection.GROUPS.flatten())
-        assertTrue(SettingsSection.GROUPS.none { it.isEmpty() })
+    fun theDirectoryListsEverySectionOnce() {
+        assertEquals(SettingsSection.entries, SECTION_GROUPS.flatten())
     }
 }

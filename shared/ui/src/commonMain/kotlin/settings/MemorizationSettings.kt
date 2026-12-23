@@ -19,9 +19,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.practice.CheckLevel
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -47,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_guides_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers_summary
+import com.haithamassoli.aywabayan.ui.resources.recite
 import com.haithamassoli.aywabayan.ui.resources.recite_background
 import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
@@ -54,9 +57,9 @@ import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «الحفظ»: what the reader sets once for the memorization mode. The mode itself keeps only what is used during an
- * exercise (the marks, hiding the page again), so its bar stays short. The rows only: the single list puts its
- * category above them, the left pane of a wide Settings its own heading.
+ * «الحفظ والتسميع»: what the reader sets once for the memorization mode, how words are hidden first and then, under
+ * «التسميع», what a take listens for. The mode itself keeps only what is used during an exercise (the marks, hiding
+ * the page again), so its bar stays short.
  */
 @Composable
 internal fun MemorizationSettings(
@@ -64,50 +67,87 @@ internal fun MemorizationSettings(
     update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
     allowBackground: (Boolean) -> Unit,
 ) {
+    HidingRows(options, update)
+    SettingsCategory(stringResource(Res.string.recite))
+    RecitingRows(options, update, allowBackground)
+}
+
+@Composable
+private fun HidingRows(
+    options: MemorizationPreferences,
+    update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
+) {
     // Keep the wide swatch strip below its label so neither competes for width on narrow phones.
-    SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = ROWS),
-        colors = settingsItemColors(),
-        supportingContent = {
-            MarkSwatches(options.defaultColor, choose = { color ->
-                update { it.copy(defaultColor = color) }
-            })
-        },
-    ) {
-        Text(stringResource(Res.string.practice_default_color))
+    Setting(SettingId.MARK_COLOR) {
+        SegmentedListItem(
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = HIDING_ROWS),
+            colors = settingsItemColors(),
+            supportingContent = {
+                MarkSwatches(options.defaultColor, choose = { color ->
+                    update { it.copy(defaultColor = color) }
+                })
+            },
+        ) {
+            Text(stringResource(Res.string.practice_default_color))
+        }
     }
-    SettingsSwitchRow(
-        title = stringResource(Res.string.practice_by_word),
-        summary = stringResource(Res.string.practice_by_word_summary),
-        checked = options.byWord,
-        onCheckedChange = { enabled -> update { it.copy(byWord = enabled) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.practice_hide_guides),
-        summary = stringResource(Res.string.practice_hide_guides_summary),
-        checked = options.hideGuides,
-        onCheckedChange = { enabled -> update { it.copy(hideGuides = enabled) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.practice_hide_numbers),
-        summary = stringResource(Res.string.practice_hide_numbers_summary),
-        checked = options.hideNumbers,
-        onCheckedChange = { enabled -> update { it.copy(hideNumbers = enabled) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.recite_teacher),
-        summary = stringResource(Res.string.recite_teacher_summary),
-        checked = options.teacher,
-        onCheckedChange = { enabled -> update { it.copy(teacher = enabled) } },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.recite_background),
-        summary = stringResource(Res.string.recite_background_summary),
-        checked = options.backgroundListening,
-        onCheckedChange = allowBackground,
-    )
-    CheckingRow(options.checkGroups, ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS)) { groups ->
-        update { it.checking(groups) }
+    Setting(SettingId.WORD_BY_WORD) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.practice_by_word),
+            summary = stringResource(Res.string.practice_by_word_summary),
+            checked = options.byWord,
+            onCheckedChange = { enabled -> update { it.copy(byWord = enabled) } },
+        )
+    }
+    Setting(SettingId.HIDE_GUIDES) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.practice_hide_guides),
+            summary = stringResource(Res.string.practice_hide_guides_summary),
+            checked = options.hideGuides,
+            onCheckedChange = { enabled -> update { it.copy(hideGuides = enabled) } },
+        )
+    }
+    Setting(SettingId.HIDE_NUMBERS) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.practice_hide_numbers),
+            summary = stringResource(Res.string.practice_hide_numbers_summary),
+            checked = options.hideNumbers,
+            onCheckedChange = { enabled -> update { it.copy(hideNumbers = enabled) } },
+            shapes = ListItemDefaults.segmentedShapes(index = HIDING_ROWS - 1, count = HIDING_ROWS),
+        )
+    }
+}
+
+@Composable
+private fun RecitingRows(
+    options: MemorizationPreferences,
+    update: ((MemorizationPreferences) -> MemorizationPreferences) -> Unit,
+    allowBackground: (Boolean) -> Unit,
+) {
+    Setting(SettingId.TEACHER) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.recite_teacher),
+            summary = stringResource(Res.string.recite_teacher_summary),
+            checked = options.teacher,
+            onCheckedChange = { enabled -> update { it.copy(teacher = enabled) } },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = RECITING_ROWS),
+        )
+    }
+    Setting(SettingId.BACKGROUND_LISTENING) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.recite_background),
+            summary = stringResource(Res.string.recite_background_summary),
+            checked = options.backgroundListening,
+            onCheckedChange = allowBackground,
+        )
+    }
+    Setting(SettingId.CHECKING) {
+        CheckingRow(
+            options.checkGroups,
+            ListItemDefaults.segmentedShapes(index = RECITING_ROWS - 1, count = RECITING_ROWS),
+        ) { groups ->
+            update { it.checking(groups) }
+        }
     }
 }
 
@@ -197,4 +237,5 @@ private val CheckGroup.label
             CheckGroup.QALQALAH -> Res.string.check_qalqalah
         }
 
-private const val ROWS = 7
+private const val HIDING_ROWS = 4
+private const val RECITING_ROWS = 3

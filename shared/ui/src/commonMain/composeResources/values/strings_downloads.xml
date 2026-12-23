@@ -1,6 +1,5 @@
 <resources>
     <string name="downloads_title">إدارة التنزيلات</string>
-    <string name="downloads_category">التنزيلات</string>
     <string name="downloads_summary">التلاوات والتفاسير المحفوظة على جهازك للاستخدام دون اتصال</string>
     <string name="downloads_open">إدارة التنزيلات</string>
     <string name="downloads_used">المساحة المستخدمة</string>

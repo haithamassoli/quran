@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.backup.BackupPlatform
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.bookmarks.formatDate
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
@@ -60,6 +61,7 @@ import com.haithamassoli.aywabayan.ui.resources.backup_undo_summary
 import com.haithamassoli.aywabayan.ui.resources.backup_undo_text
 import com.haithamassoli.aywabayan.ui.resources.backup_undo_title
 import com.haithamassoli.aywabayan.ui.resources.backup_undone
+import com.haithamassoli.aywabayan.ui.settings.Setting
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -106,25 +108,31 @@ private fun BackupRowList(
     onUndo: () -> Unit,
 ) {
     val count = if (canUndo) 3 else 2
-    SettingsRow(
-        title = stringResource(Res.string.backup_export),
-        summary = stringResource(Res.string.backup_export_summary),
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
-        onClick = onExport,
-    )
-    SettingsRow(
-        title = stringResource(Res.string.backup_import),
-        summary = stringResource(Res.string.backup_import_summary),
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = count),
-        onClick = onImport,
-    )
-    if (canUndo) {
+    Setting(SettingId.BACKUP_EXPORT) {
         SettingsRow(
-            title = stringResource(Res.string.backup_undo),
-            summary = stringResource(Res.string.backup_undo_summary),
-            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
-            onClick = onUndo,
+            title = stringResource(Res.string.backup_export),
+            summary = stringResource(Res.string.backup_export_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+            onClick = onExport,
         )
+    }
+    Setting(SettingId.BACKUP_IMPORT) {
+        SettingsRow(
+            title = stringResource(Res.string.backup_import),
+            summary = stringResource(Res.string.backup_import_summary),
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = count),
+            onClick = onImport,
+        )
+    }
+    if (canUndo) {
+        Setting(SettingId.BACKUP_UNDO) {
+            SettingsRow(
+                title = stringResource(Res.string.backup_undo),
+                summary = stringResource(Res.string.backup_undo_summary),
+                shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+                onClick = onUndo,
+            )
+        }
     }
 }
 
