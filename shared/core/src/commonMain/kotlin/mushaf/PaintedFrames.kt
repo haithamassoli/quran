@@ -98,18 +98,19 @@ private val GreenNight =
         badgeField = 0x801C2620,
     )
 
+// Quieter than a sky blue, which drew the eye from the text to the frames on the cream page.
 private val BlueDay =
     FrameShades(
         outline = 0xFF12303E,
         vine = 0xFFFFFFFF,
-        petal = 0xFFD5EEFA,
-        crown = 0xFFA9DCF3,
-        bud = 0xFF7FC9EA,
-        heart = 0xFF4BB0DC,
-        ground = 0xFF22A5D8,
-        deepGround = 0xFF0F86B8,
-        border = 0xFFD3EDF8,
-        field = 0xFFE2F5FD,
+        petal = 0xFFD2E3EB,
+        crown = 0xFFA4C6D5,
+        bud = 0xFF7DACC1,
+        heart = 0xFF528FAA,
+        ground = 0xFF347FA0,
+        deepGround = 0xFF256A8A,
+        border = 0xFFCFE1E9,
+        field = 0xFFDFECF2,
         badgeField = 0x80FFFFFF,
     )
 

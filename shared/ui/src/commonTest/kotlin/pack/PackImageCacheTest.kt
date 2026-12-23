@@ -178,7 +178,7 @@ internal class PackImageCacheTest {
                 mapOf(
                     OrnamentTheme(night = false, OrnamentStyle.GREEN) to "ff40a165",
                     OrnamentTheme(night = true, OrnamentStyle.GREEN) to "ff21543a",
-                    OrnamentTheme(night = false, OrnamentStyle.BLUE) to "ff22a5d8",
+                    OrnamentTheme(night = false, OrnamentStyle.BLUE) to "ff347fa0",
                     OrnamentTheme(night = true, OrnamentStyle.BLUE) to "ff16506c",
                 )
             for ((theme, ground) in grounds) {

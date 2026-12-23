@@ -55,7 +55,7 @@ class PaintedFramesTest {
             FramePaint.entries.flatMap { paint ->
                 listOf(false, true).map { night -> painted(0x4A8A561F, paint = paint, night = night).single() }
             }
-        assertEquals(listOf("ff40a165", "ff21543a", "ff22a5d8", "ff16506c"), grounds)
+        assertEquals(listOf("ff40a165", "ff21543a", "ff347fa0", "ff16506c"), grounds)
     }
 
     private companion object {

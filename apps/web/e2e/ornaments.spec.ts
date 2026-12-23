@@ -48,7 +48,7 @@ test("a painted theme is drawn on the page, kept across visits, changed and undo
   await page.getByRole("radio", { name: "السمة الزرقاء" }).check({ force: true });
   await expect(root).toHaveAttribute("data-ornaments", "blue");
   await expect.poll(frame).toContain("blob:");
-  expect(await colour()).toEqual([0xa9, 0xdc, 0xf3, 0xff]);
+  expect(await colour()).toEqual([0xa4, 0xc6, 0xd5, 0xff]);
   await page.getByRole("radio", { name: "السمة الأصلية" }).check({ force: true });
   await expect(root).not.toHaveAttribute("data-ornaments");
   await expect.poll(frame).toContain("/ornaments/verse_marker.png");
