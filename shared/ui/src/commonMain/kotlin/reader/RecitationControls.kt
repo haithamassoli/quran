@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,9 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -51,6 +55,7 @@ import com.haithamassoli.aywabayan.ui.resources.recite_loading
 import com.haithamassoli.aywabayan.ui.resources.recite_long_vowel
 import com.haithamassoli.aywabayan.ui.resources.recite_madd
 import com.haithamassoli.aywabayan.ui.resources.recite_missing
+import com.haithamassoli.aywabayan.ui.resources.recite_other_letter
 import com.haithamassoli.aywabayan.ui.resources.recite_place
 import com.haithamassoli.aywabayan.ui.resources.recite_preparing
 import com.haithamassoli.aywabayan.ui.resources.recite_privacy
@@ -76,6 +81,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start, and a take
@@ -94,8 +100,15 @@ internal fun RecitationDialogs(
         away = scope.launch { state.finishWhenSilent() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { away?.cancel() }
+    val mushaf = koinInject<MushafRepository>()
+    val logger = koinInject<Logger>()
+    LaunchedEffect(state.review) {
+        state.review?.let { review ->
+            logger.loadOrNull("the pages of a take") { review.judge(mushaf, state::practice) }
+        }
+    }
     when (state.phase) {
-        Phase.INTRO -> RecitationIntro(state::close) { state.start(engine, null) }
+        Phase.INTRO -> RecitationIntro(state.proposesRange, state::close) { state.accept(engine) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }
         Phase.FAILED -> FailureDialog(state)
         Phase.REVIEW -> ReportSheet(state, engine)
@@ -103,13 +116,16 @@ internal fun RecitationDialogs(
     }
 }
 
-/** Shown once: what a take does, what it downloads, and that the audio never leaves the device. */
+/** Shown once: what a take does, what it downloads, and that the voice stays on the device and for how long. */
 @Composable
 private fun RecitationIntro(
+    range: Boolean,
     close: () -> Unit,
     start: () -> Unit,
 ) {
-    RecitationDialog(close, start) { Text(stringResource(Res.string.recite_free_intro)) }
+    RecitationDialog(close, start) {
+        Text(stringResource(if (range) Res.string.recite_intro else Res.string.recite_free_intro))
+    }
 }
 
 @Composable
@@ -250,6 +266,7 @@ private val WARNING_LABELS =
         "consonant_zha_dhal" to Res.string.recite_zha_dhal,
         "consonant_kha_ha" to Res.string.recite_kha_ha,
         "consonant_shin_sin" to Res.string.recite_shin_sin,
+        "consonant_other" to Res.string.recite_other_letter,
         "missing_shadda" to Res.string.recite_shadda,
         "madd_natural" to Res.string.recite_madd,
         "tafkheem" to Res.string.recite_tafkheem,

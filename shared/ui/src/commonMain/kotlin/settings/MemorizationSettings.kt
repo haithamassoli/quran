@@ -1,14 +1,45 @@
 package com.haithamassoli.aywabayan.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.CheckLevel
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkSwatches
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.check_easy
+import com.haithamassoli.aywabayan.ui.resources.check_easy_summary
+import com.haithamassoli.aywabayan.ui.resources.check_ghunna
+import com.haithamassoli.aywabayan.ui.resources.check_letters
+import com.haithamassoli.aywabayan.ui.resources.check_level
+import com.haithamassoli.aywabayan.ui.resources.check_madd
+import com.haithamassoli.aywabayan.ui.resources.check_normal
+import com.haithamassoli.aywabayan.ui.resources.check_normal_summary
+import com.haithamassoli.aywabayan.ui.resources.check_own_summary
+import com.haithamassoli.aywabayan.ui.resources.check_qalqalah
+import com.haithamassoli.aywabayan.ui.resources.check_strict
+import com.haithamassoli.aywabayan.ui.resources.check_strict_summary
+import com.haithamassoli.aywabayan.ui.resources.check_tafkheem
+import com.haithamassoli.aywabayan.ui.resources.check_trial
+import com.haithamassoli.aywabayan.ui.resources.check_vowels
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word
 import com.haithamassoli.aywabayan.ui.resources.practice_by_word_summary
 import com.haithamassoli.aywabayan.ui.resources.practice_default_color
@@ -18,8 +49,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_numbers_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_background
 import com.haithamassoli.aywabayan.ui.resources.recite_background_summary
-import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation
-import com.haithamassoli.aywabayan.ui.resources.recite_pronunciation_summary
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.recite_teacher_summary
 import org.jetbrains.compose.resources.stringResource
@@ -77,13 +106,95 @@ internal fun MemorizationSettings(
         checked = options.backgroundListening,
         onCheckedChange = allowBackground,
     )
-    SettingsSwitchRow(
-        shapes = ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS),
-        title = stringResource(Res.string.recite_pronunciation),
-        summary = stringResource(Res.string.recite_pronunciation_summary),
-        checked = options.pronunciation,
-        onCheckedChange = { enabled -> update { it.copy(pronunciation = enabled) } },
+    CheckingRow(options.checkGroups, ListItemDefaults.segmentedShapes(index = ROWS - 1, count = ROWS)) { groups ->
+        update { it.checking(groups) }
+    }
+}
+
+/**
+ * «مستوى التحقّق»: a ready level in one tap, and under it what the level checks, each a switch of its own. The level
+ * follows the switches, so a reader who changes one sees that the choice is now theirs.
+ */
+@Composable
+private fun CheckingRow(
+    groups: Set<CheckGroup>,
+    shapes: ListItemShapes,
+    choose: (Set<CheckGroup>) -> Unit,
+) {
+    val level = CheckLevel.of(groups)
+    SegmentedListItem(
+        shapes = shapes,
+        colors = settingsItemColors(),
+        supportingContent = {
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ConnectedChoices(
+                    CheckLevel.entries.map { stringResource(it.label) },
+                    CheckLevel.entries.indexOf(level),
+                    { choose(CheckLevel.entries[it].groups) },
+                )
+                Text(stringResource(level?.summary ?: Res.string.check_own_summary))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CheckGroup.entries.forEach { group ->
+                        CheckChip(stringResource(group.label), group in groups) {
+                            choose(if (group in groups) groups - group else groups + group)
+                        }
+                    }
+                }
+                Text(stringResource(Res.string.check_trial), style = MaterialTheme.typography.bodySmall)
+            }
+        },
+    ) {
+        Text(stringResource(Res.string.check_level))
+    }
+}
+
+@Composable
+private fun CheckChip(
+    label: String,
+    checked: Boolean,
+    toggle: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    FilterChip(
+        selected = checked,
+        onClick = toggle,
+        label = { Text(label) },
+        shapes = FilterChipDefaults.shapes(),
+        modifier = Modifier.semantics { role = Role.Checkbox },
+        colors =
+            FilterChipDefaults.filterChipColors(
+                labelColor = scheme.onSurface,
+                selectedContainerColor = scheme.primary,
+                selectedLabelColor = scheme.onPrimary,
+            ),
     )
 }
+
+private val CheckLevel.label
+    get() =
+        when (this) {
+            CheckLevel.EASY -> Res.string.check_easy
+            CheckLevel.NORMAL -> Res.string.check_normal
+            CheckLevel.STRICT -> Res.string.check_strict
+        }
+
+private val CheckLevel.summary
+    get() =
+        when (this) {
+            CheckLevel.EASY -> Res.string.check_easy_summary
+            CheckLevel.NORMAL -> Res.string.check_normal_summary
+            CheckLevel.STRICT -> Res.string.check_strict_summary
+        }
+
+private val CheckGroup.label
+    get() =
+        when (this) {
+            CheckGroup.LETTERS -> Res.string.check_letters
+            CheckGroup.VOWELS -> Res.string.check_vowels
+            CheckGroup.MADD -> Res.string.check_madd
+            CheckGroup.TAFKHEEM -> Res.string.check_tafkheem
+            CheckGroup.GHUNNA -> Res.string.check_ghunna
+            CheckGroup.QALQALAH -> Res.string.check_qalqalah
+        }
 
 private const val ROWS = 7

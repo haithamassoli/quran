@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
@@ -36,6 +37,7 @@ internal data class Warning(
     val word: WordRef,
     val kind: String,
     val provisional: Boolean,
+    val slip: Slip? = null,
 )
 
 /** Audio belongs to the native engine. One take can outlive many page exercises and their load placeholders. */
@@ -46,8 +48,9 @@ internal class Recitation(
         private set
     var metrics = TakeMetrics()
         private set
-    var report by mutableStateOf<PracticeReport?>(null)
+    var review by mutableStateOf<TakeReview?>(null)
         private set
+    val report: PracticeReport? get() = review?.report
     private var followRange by mutableStateOf(false)
     val repeatRange get() = selected ?: metrics.range()
 
@@ -80,7 +83,7 @@ internal class Recitation(
     /** «وضع المعلّم»: the word the take waits at until the reader has gone back to it; null while it goes on. */
     val stopped get() = teacher?.stop
     val flagged by derivedStateOf {
-        warnings.values.mapTo(mutableSetOf()) { it.word } + teacher?.missed?.keys.orEmpty()
+        review?.flagged ?: (warnings.values.mapTo(mutableSetOf()) { it.word } + teacher?.missed?.keys.orEmpty())
     }
 
     val provisional by derivedStateOf {
@@ -104,6 +107,13 @@ internal class Recitation(
     /** Keeps the microphone while the app is off the screen («متابعة الاستماع والشاشة مقفلة»), as the take began. */
     var background = false
         private set
+
+    /** The voice of the take that has just ended, until its review takes it. */
+    private var recording: TakeRecording? = null
+
+    /** What a take waits for while the reader reads what it does ([Phase.INTRO]). */
+    private var proposal: Pair<Passage?, Boolean> = null to false
+    val proposesRange get() = proposal.first != null
 
     /** The last words of the voice, also past the one the take waits at, and how many there were. */
     private var heard: Pair<WordRef, WordRef>? = null
@@ -142,9 +152,10 @@ internal class Recitation(
     ) {
         if (phase != Phase.CHOOSING && phase != Phase.INTRO) return
         if (!follow && passage != null && practice.words.none(passage::contains)) return
-        if (!practice.options.recitationIntroduced) {
-            practice.configure(practice.options.copy(recitationIntroduced = true))
+        if (!practice.options.recordingIntroduced) {
+            practice.configure(practice.options.copy(recitationIntroduced = true, recordingIntroduced = true))
         }
+        discard()
         followRange = follow
         selected = passage
         progress = 0f
@@ -154,10 +165,33 @@ internal class Recitation(
         teacher = if (practice.options.teacher) Teacher() else null
         background = practice.options.backgroundListening
         val id = ++take
-        engine.start(passage, practice.options.pronunciation, background) { event ->
-            if (take == id && reciter != null) receive(event)
+        engine.start(TakeRequest(passage, practice.options.checkGroups, background, record = true)) { event ->
+            when {
+                take == id && reciter != null -> receive(event)
+
+                // The take was thrown away while its last words were still being written.
+                event is RecitationEvent.Recorded -> event.recording.delete()
+            }
         }
     }
+
+    /**
+     * Starts at once, except for a reader who has not read yet what a take does, what it downloads and that it is
+     * recorded until its review closes.
+     */
+    fun recite(
+        engine: Reciter,
+        passage: Passage? = null,
+        follow: Boolean = false,
+    ) {
+        if (active) return
+        choose(Phase.INTRO)
+        proposal = passage to follow
+        if (practice.options.recordingIntroduced) accept(engine)
+    }
+
+    /** The reader has read the introduction. */
+    fun accept(engine: Reciter) = start(engine, proposal.first, proposal.second)
 
     fun stop() {
         if (phase != Phase.LISTENING) return
@@ -177,7 +211,7 @@ internal class Recitation(
         expiredNote = null
         selected = null
         metrics = TakeMetrics()
-        report = null
+        discard()
         evidence.clear()
         teacher = null
         recognized = false
@@ -185,6 +219,13 @@ internal class Recitation(
         similar = emptyList()
         warnings = emptyMap()
         phase = Phase.IDLE
+    }
+
+    /** The review goes, and the voice with it: it is kept for this review alone. */
+    private fun discard() {
+        listOfNotNull(review?.recording, recording).forEach { it.delete() }
+        recording = null
+        review = null
     }
 
     /** «تجاوز»: shows the missed word and what was heard after it, and goes on. */
@@ -229,12 +270,17 @@ internal class Recitation(
                 background = false
             }
 
+            is RecitationEvent.Recorded -> {
+                recording = event.recording
+            }
+
             RecitationEvent.Ended -> {
                 reciter = null
                 warnings = warnings.filterValues { !it.provisional }
                 val noted = warnings.values.mapTo(mutableSetOf()) { it.word }
-                val missed = teacher?.missed.orEmpty() - noted
-                report = metrics.summary(warnings.values + missed.values, similar)
+                val missed = (teacher?.missed.orEmpty() - noted).mapKeys { (word, _) -> "missed:$word" }
+                review = TakeReview(metrics.summary(similar), warnings + missed, metrics.evidence, recording)
+                recording = null
                 phase = Phase.REVIEW
             }
 
@@ -273,7 +319,7 @@ internal class Recitation(
         if (word != heard?.second) heardWords++
         heard = first to word
         located = true
-        metrics.observe(first.ayah, word.ayah)
+        metrics.observe(first, word)
         obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
     }
 
@@ -310,7 +356,7 @@ internal class Recitation(
         when {
             event.confirmed || event.provisional -> {
                 if (word == null) return
-                warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional))
+                warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional, event.slip))
                 // The teacher has already said so, for longer than a note stays.
                 if (word !in teacher?.missed.orEmpty()) latest = event.id
             }
@@ -358,13 +404,6 @@ internal suspend fun Recitation.finishWhenSilent() {
 
 private val SilenceCheck = 15.seconds
 private val SilenceLimit = 5.minutes
-
-/** Follow the voice from anywhere at once. Only the first take stops to explain the download and privacy. */
-internal fun Recitation.recite(engine: Reciter) {
-    if (active) return
-    choose(Recitation.Phase.INTRO)
-    if (practice.options.recitationIntroduced) start(engine, null)
-}
 
 /**
  * Tilawa takes no hint about the page on screen. When a free take fits several places and just one of them is on

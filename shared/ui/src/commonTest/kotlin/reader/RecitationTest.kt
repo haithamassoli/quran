@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
@@ -213,7 +214,7 @@ class RecitationTest {
         assertEquals(listOf(page[4]), page.filter(practice::visible))
         assertTrue(take.candidates.isEmpty())
         assertEquals(2, take.similar.size)
-        assertEquals(1, take.metrics.summary(emptyList(), emptyList()).ayahs)
+        assertEquals(1, take.metrics.summary(emptyList()).ayahs)
         take.close()
         assertTrue(take.similar.isEmpty())
     }
@@ -331,15 +332,15 @@ class RecitationTest {
     }
 
     @Test
-    fun eachTakeAsksForPronunciationChecksOnlyWhenTheReaderTurnedThemOn() {
+    fun eachTakeAsksForThePronunciationChecksTheReaderChose() {
         take.choose()
         take.start(engine, passage)
-        assertEquals(false, engine.pronunciation)
+        assertEquals(emptySet(), engine.checks)
         take.close()
-        practice.configure(practice.options.copy(pronunciation = true))
+        practice.configure(practice.options.checking(setOf(CheckGroup.MADD)))
         take.choose()
         take.start(engine, passage)
-        assertEquals(true, engine.pronunciation)
+        assertEquals(setOf(CheckGroup.MADD), engine.checks)
     }
 
     @Test
@@ -556,7 +557,7 @@ class RecitationTest {
 
     @Test
     fun theTeacherKeepsThePageOfTheMissedWordAndCoversItThereToo() {
-        val sessions = PracticeSessions({ MemorizationPreferences(recitationIntroduced = true, teacher = true) }) {}
+        val sessions = PracticeSessions({ MemorizationPreferences(recordingIntroduced = true, teacher = true) }) {}
         val state = sessions.of(1, words(2, 5, 4)).recitation
         state.recite(engine)
         engine.emit(RecitationEvent.Listening)
@@ -595,7 +596,7 @@ class RecitationTest {
     @Test
     fun aTakeOutlivesTheScreenOnlyOnceItListensAndOnlyIfTheReaderAllowedIt() {
         fun begin(allowed: Boolean): Recitation {
-            val options = MemorizationPreferences(recitationIntroduced = true, backgroundListening = allowed)
+            val options = MemorizationPreferences(recordingIntroduced = true, backgroundListening = allowed)
             return Memorization(1, page, options, save = {}).recitation.also { it.recite(engine) }
         }
         val refused = begin(allowed = false)
@@ -648,7 +649,7 @@ class RecitationTest {
 
     /** A take in teacher mode on one long ayah, already listening. */
     private fun teach(): Memorization {
-        val options = MemorizationPreferences(recitationIntroduced = true, teacher = true)
+        val options = MemorizationPreferences(recordingIntroduced = true, teacher = true)
         return Memorization(1, words(2, 6, 16), options, save = {}).also {
             it.recitation.recite(engine)
             engine.emit(RecitationEvent.Listening)
@@ -666,22 +667,19 @@ class RecitationTest {
 
 internal class FakeReciter : Reciter {
     lateinit var emit: (RecitationEvent) -> Unit
-    var passage: Passage? = null
-    var pronunciation: Boolean? = null
-    var background: Boolean? = null
+    var request: TakeRequest? = null
+    val passage get() = request?.passage
+    val checks get() = request?.checks
+    val background get() = request?.background
     var stops = 0
     var alerts = 0
     var cancels = 0
 
     override fun start(
-        passage: Passage?,
-        pronunciation: Boolean,
-        background: Boolean,
+        request: TakeRequest,
         emit: (RecitationEvent) -> Unit,
     ) {
-        this.passage = passage
-        this.background = background
-        this.pronunciation = pronunciation
+        this.request = request
         this.emit = emit
     }
 

@@ -49,6 +49,7 @@ import com.haithamassoli.aywabayan.ui.resources.follow_voice
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_end
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_intro
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_preparing
+import com.haithamassoli.aywabayan.ui.resources.follow_voice_privacy
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_retry
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_start
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
@@ -57,7 +58,6 @@ import com.haithamassoli.aywabayan.ui.resources.recite_cancel
 import com.haithamassoli.aywabayan.ui.resources.recite_done
 import com.haithamassoli.aywabayan.ui.resources.recite_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_loading
-import com.haithamassoli.aywabayan.ui.resources.recite_privacy
 import com.haithamassoli.aywabayan.ui.resources.recite_searching
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -161,7 +161,7 @@ internal class VoiceFollow(
         pending = false
         this.engine = engine
         val id = ++take
-        engine.start(passage = null, pronunciation = false) { event -> if (take == id) receive(event) }
+        engine.start(TakeRequest(passage = null)) { event -> if (take == id) receive(event) }
     }
 
     /** ✕, Back, another session or mode, or the app leaving the screen. Late events of the take are dropped. */
@@ -206,8 +206,9 @@ internal class VoiceFollow(
                 word = heard
             }
 
-            // A follow is not a test: whatever Tilawa thinks of the word is not shown. It ends with the screen.
-            is RecitationEvent.Check, RecitationEvent.ScreenOnly -> {}
+            // A follow is not a test: whatever Tilawa thinks of the word is not shown. It ends with the screen, and asked
+            // for no recording.
+            is RecitationEvent.Check, RecitationEvent.ScreenOnly, is RecitationEvent.Recorded -> {}
 
             RecitationEvent.StopRequested, RecitationEvent.Ended -> {
                 end()
@@ -311,7 +312,7 @@ private fun FollowIntro(follow: VoiceFollow) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(Res.string.follow_voice_intro))
-                Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(Res.string.follow_voice_privacy), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {

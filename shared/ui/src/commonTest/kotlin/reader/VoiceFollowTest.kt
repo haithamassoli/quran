@@ -33,7 +33,7 @@ class VoiceFollowTest {
         follow.request { begun++ }
         assertEquals(Phase.INTRO, follow.phase)
         follow.start(engine)
-        assertNull(engine.pronunciation, "nothing starts before the reader accepts")
+        assertNull(engine.request, "nothing starts before the reader accepts")
         assertEquals(0, begun, "the explanation stops nothing else, in case it is cancelled")
         follow.accept()
         assertEquals(1, begun)
@@ -41,7 +41,7 @@ class VoiceFollowTest {
         follow.start(engine)
         assertEquals(Phase.LOADING, follow.phase)
         assertNull(engine.passage)
-        assertEquals(false, engine.pronunciation)
+        assertEquals(TakeRequest(passage = null), engine.request, "nothing checked, nothing recorded")
         follow.end()
         follow.request()
         assertEquals(Phase.LOADING, follow.phase)

@@ -2,18 +2,34 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.Slip
+
+/** What one take listens for. */
+internal data class TakeRequest(
+    /** `null` lets Tilawa find the reciter anywhere in the Quran. */
+    val passage: Passage?,
+    /** What the same session also reports besides the words, with Tilawa's Pronunciation Mode; nothing leaves it off. */
+    val checks: Set<CheckGroup> = emptySet(),
+    /** The microphone may go on after the app has left the screen; the take is still started from the screen. */
+    val background: Boolean = false,
+    /** Keeps the voice for the review ([RecitationEvent.Recorded]). «تتبّع التلاوة» has none, and keeps nothing. */
+    val record: Boolean = false,
+)
+
+/**
+ * The voice of one take, a file in the app's cache: on this device alone, out of every backup, and gone once
+ * [delete]d. Whoever receives it deletes it.
+ */
+internal class TakeRecording(
+    val path: String,
+    val delete: () -> Unit,
+)
 
 /** One take at a time. Deliver events on the main thread, including the last decisions before [RecitationEvent.Ended]. */
 internal interface Reciter {
-    /**
-     * A null passage lets Tilawa find the reciter anywhere in the Quran. [pronunciation] turns on its Pronunciation
-     * Mode for this take: the same session then also reports harakat, makharij and tajweed classes. With [background]
-     * the microphone may go on after the app has left the screen; the take is still started from the screen.
-     */
     fun start(
-        passage: Passage?,
-        pronunciation: Boolean,
-        background: Boolean = false,
+        request: TakeRequest,
         emit: (RecitationEvent) -> Unit,
     )
 
@@ -67,6 +83,7 @@ internal sealed interface RecitationEvent {
         val confirmed: Boolean,
         val provisional: Boolean = false,
         val suspected: Boolean = provisional,
+        val slip: Slip? = null,
     ) : RecitationEvent
 
     /** The take has to finish: from its notification on Android, or on iOS when a call took the microphone for good. */
@@ -74,6 +91,11 @@ internal sealed interface RecitationEvent {
 
     /** The system did not let this take keep the microphone off the screen. */
     data object ScreenOnly : RecitationEvent
+
+    /** Comes before [Ended], for a take that asked for it and could keep it. */
+    data class Recorded(
+        val recording: TakeRecording,
+    ) : RecitationEvent
 
     data object Ended : RecitationEvent
 
@@ -113,17 +135,32 @@ internal fun recitationPosition(
     }
 }
 
-/** Only a due omission has enough evidence for an early warning. Other suspicions can be fleeting. */
+/**
+ * Only a due omission has enough evidence for an early warning. Other suspicions can be fleeting. [sounds] are the
+ * phonemes expected and heard, which only a [Slip] makes readable.
+ */
 internal fun RecitationLocation.decision(
     id: String,
     errorClass: String,
     state: String,
     due: Boolean,
+    sounds: Pair<String?, String?> = null to null,
 ): RecitationEvent.Check? {
     val suspected = state == "suspected"
     val final = state == "confirmed" || state == "resolved" || state == "uncertain"
     if (!suspected && !final) return null
-    return RecitationEvent.Check(id, surah, ayah, word, errorClass, state == "confirmed", suspected && due, suspected)
+    val slip = Slip.of(errorClass, sounds.first, sounds.second)
+    return RecitationEvent.Check(
+        id = id,
+        surah = surah,
+        ayah = ayah,
+        word = word,
+        errorClass = errorClass,
+        confirmed = state == "confirmed",
+        provisional = suspected && due,
+        suspected = suspected,
+        slip = slip,
+    )
 }
 
 /** Retain the engine across takes in practice mode and release it on disposal. */
