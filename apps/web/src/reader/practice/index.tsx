@@ -265,6 +265,8 @@ export function Practice({
           <button type="button" className="icon-btn" aria-label={t("exit")} onClick={onExit}>
             <X aria-hidden />
           </button>
+          {/* As wide as the second button at the other end, so the name stands in the middle of the bar. */}
+          <span className="icon-btn invisible" aria-hidden />
           <p className="min-w-0 flex-1 truncate text-center font-medium">{reader("practice")}</p>
           <button
             type="button"

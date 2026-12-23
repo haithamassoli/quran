@@ -27,11 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -154,8 +154,9 @@ private fun practiceTopHeight(): Dp {
 }
 
 /**
- * The row at the top of the memorization's controls: ✕ on the right leaves the mode, the mode's name beside it, then
- * the eye that shows or covers the whole page and the index on the left. The page prints its own surah and number.
+ * The row at the top of the memorization's controls: ✕ on the right leaves the mode, the mode's name in the middle of
+ * the row, then the eye that shows or covers the whole page and the index on the left. The page prints its own surah
+ * and number.
  */
 @Composable
 internal fun PracticeTopRow(
@@ -170,7 +171,7 @@ internal fun PracticeTopRow(
             .windowInsetsPadding(WindowInsets.stableStatusBars)
             .height(practiceTopHeight())
             .padding(horizontal = 4.dp, vertical = PracticeTopPadding),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(PracticeTopGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // A take owns the microphone and the page until the card under the page cancels or finishes it: leaving
@@ -178,11 +179,25 @@ internal fun PracticeTopRow(
         val free = !practice.recitation.active
         val tint = AyWaBayanThemeTokens.colors.secondaryText
         DockIcon(Res.drawable.ic_study_close, stringResource(Res.string.practice_exit), exits.exit, tint, free)
-        ModeHeading(practice, Modifier.weight(1f))
+        ModeHeading(practice, Modifier.weight(1f).centredInTopRow())
         WholePageToggle(practice, free)
         DockIcon(Res.drawable.ic_index, stringResource(Res.string.practice_index), exits.openIndex, tint, free)
     }
 }
+
+/**
+ * Centres the name in the row, not in the room between the buttons: two stand after it and one before it. A name too
+ * long for that, in large text on a narrow panel, moves towards ✕ before it is cut.
+ */
+private fun Modifier.centredInTopRow(): Modifier =
+    layout { measurable, constraints ->
+        val name = measurable.measure(constraints.copy(minWidth = 0))
+        val room = constraints.maxWidth - name.width
+        val extraButton = (PracticeTopButton + PracticeTopGap).roundToPx()
+        layout(constraints.maxWidth, name.height) {
+            name.placeRelative(((room + extraButton) / 2).coerceAtMost(room), 0)
+        }
+    }
 
 /**
  * The eye: on, tinted and open, while every word of the page shows. A tap covers the whole page, or shows it all
@@ -211,7 +226,7 @@ private fun WholePageToggle(
                     checkedContentColor = scheme.onPrimaryContainer,
                 ),
             // The name sits on the toggle, not on its icon: on iOS a named icon is a second element after the switch.
-            modifier = Modifier.size(48.dp).semantics { contentDescription = name },
+            modifier = Modifier.size(PracticeTopButton).semantics { contentDescription = name },
         ) {
             Icon(painterResource(if (shown) Res.drawable.ic_visibility else Res.drawable.ic_visibility_off), null)
         }
@@ -249,7 +264,6 @@ private fun ModeHeading(
         },
         color = AyWaBayanThemeTokens.colors.text,
         style = MaterialTheme.typography.titleSmallEmphasized,
-        textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )
@@ -290,6 +304,10 @@ internal fun PracticeBar(
 internal val BarRise = 6.dp
 private val PracticeTopHeight = 56.dp
 private val PracticeTopPadding = 4.dp
+private val PracticeTopGap = 2.dp
+
+/** As wide as a [DockIcon], which the other buttons of the top row are. */
+private val PracticeTopButton = 48.dp
 internal val StepRowHeight = 48.dp
 internal val PracticeRowGap = 6.dp
 internal val MaxPracticeWidth = 640.dp
