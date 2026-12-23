@@ -46,6 +46,7 @@ export {
   partialDiacritics,
   SurahInfo,
   searchSurahs,
+  SettingsSearch,
   surahAudioUrl,
   surahTimingKind,
   surahTimingUrl,
