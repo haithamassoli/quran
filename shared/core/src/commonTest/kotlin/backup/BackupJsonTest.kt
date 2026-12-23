@@ -186,6 +186,7 @@ internal fun sampleBackup() =
             DisplayBackup(
                 theme = ThemeBackup.DARK,
                 blackBackground = true,
+                ornaments = OrnamentsBackup.GREEN,
                 topicSections = false,
                 textMushafScale = 1.25f,
                 tafsirTextScale = 1f,

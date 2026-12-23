@@ -325,6 +325,8 @@ enum class ListeningBackgroundBackup {
 data class DisplayBackup(
     val theme: ThemeBackup,
     val blackBackground: Boolean,
+    /** The colours of the page's frames; absent in files made before there was a choice. */
+    val ornaments: OrnamentsBackup? = null,
     val topicSections: Boolean,
     val textMushafScale: Float,
     val tafsirTextScale: Float,
@@ -350,6 +352,15 @@ enum class ThemeBackup {
 
     @SerialName("sepia")
     SEPIA,
+}
+
+@Serializable
+enum class OrnamentsBackup {
+    @SerialName("classic")
+    CLASSIC,
+
+    @SerialName("green")
+    GREEN,
 }
 
 @Serializable

@@ -1,0 +1,56 @@
+package com.haithamassoli.aywabayan.core.mushaf
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class GreenFramesTest {
+    private fun painted(
+        vararg row: Long,
+        kind: FrameKind = FrameKind.SURAH,
+        night: Boolean = false,
+    ): List<String> =
+        IntArray(row.size) { row[it].toInt() }
+            .also { paintGreen(it, width = it.size, kind = kind, night = night) }
+            .map { it.toHexString() }
+
+    @Test
+    fun aVineKeepsAPaleRimWhereItsOutlineSoftens() {
+        // Halfway from the brown outline to the white vine is nearly the buds' colour, which turns pink.
+        val row = painted(OUTLINE, 0xFFC4A98A, VINE, VINE)
+
+        assertEquals(listOf("ff24312a", "fffffcf7"), listOf(row[0], row[2]))
+        val (red, green, blue) = row[1].drop(2).chunked(2).map { it.hexToInt() }
+        assertTrue(red in 0x80..0xA8 && green in 0x80..0xA8 && blue in 0x80..0xA8, "not a grey: ${row[1]}")
+    }
+
+    @Test
+    fun whatIsClearStaysClearAndTheOuterEdgeFadesIntoIt() {
+        val (clear, soft, line) = painted(0, 0x80885822, OUTLINE)
+
+        assertEquals("00000000", clear)
+        assertEquals("8024312a", soft)
+        assertEquals("ff24312a", line)
+    }
+
+    @Test
+    fun aHalfClearPartIsKnownAsADecoderRoundsIt() {
+        // The ground as the pack has it, and as a canvas or a premultiplied bitmap gives it back.
+        assertEquals(listOf("ff40a165", "ff40a165"), painted(0x4A8A561F, 0x4A8A551F))
+        // Close around a flower the same brown is less clear, and another part.
+        assertEquals(listOf("ff2e8850"), painted(0x6B8A561F))
+    }
+
+    @Test
+    fun aNumberStandsOnThePaleFieldNotOnAPetal() {
+        assertEquals(listOf("ffbcdecb"), painted(PETAL))
+        assertEquals(listOf("ffd9e7d0"), painted(PETAL, kind = FrameKind.AYAH))
+        assertEquals(listOf("ff1c2620"), painted(PETAL, kind = FrameKind.PAGE, night = true))
+    }
+
+    private companion object {
+        const val OUTLINE = 0xFF885822
+        const val VINE = 0xFFFFF9F2
+        const val PETAL = 0xFFF0E4D6
+    }
+}

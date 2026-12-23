@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.core.backup.BookmarkPlacementBackup
 import com.haithamassoli.aywabayan.core.backup.DisplayBackup
 import com.haithamassoli.aywabayan.core.backup.DownloadsBackup
 import com.haithamassoli.aywabayan.core.backup.MAX_HISTORY
+import com.haithamassoli.aywabayan.core.backup.OrnamentsBackup
 import com.haithamassoli.aywabayan.core.backup.PageModeBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingSessionBackup
@@ -29,6 +30,8 @@ import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
+import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SHARING
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_TEXT_SCALE
 import com.haithamassoli.aywabayan.data.settings.TEXT_MUSHAF_SCALE
@@ -99,6 +102,7 @@ internal suspend fun DeviceData.toBackup(
             DisplayBackup(
                 theme = ThemeMode.fromId(preferences[THEME_MODE]).toBackup(),
                 blackBackground = preferences[BLACK_BACKGROUND] ?: false,
+                ornaments = OrnamentStyle.fromId(preferences[ORNAMENT_STYLE]).mappedTo<OrnamentsBackup>(),
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 textMushafScale =
                     (preferences[TEXT_MUSHAF_SCALE] ?: 1f).coerceIn(

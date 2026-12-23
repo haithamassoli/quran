@@ -47,6 +47,21 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun theOrnamentStyleSurvivesReopeningAndAnUnknownOneIsTheClassic() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            assertEquals(OrnamentStyle.CLASSIC, DataStoreSettingsRepository(store).ornamentStyle.first())
+            DataStoreSettingsRepository(store).setOrnamentStyle(OrnamentStyle.GREEN)
+            assertEquals(OrnamentStyle.GREEN, DataStoreSettingsRepository(store).ornamentStyle.first())
+
+            val unknown = preferencesOf(stringPreferencesKey("ornament_style") to "blue")
+            assertEquals(
+                OrnamentStyle.CLASSIC,
+                DataStoreSettingsRepository(InMemoryPreferencesDataStore(unknown)).ornamentStyle.first(),
+            )
+        }
+
+    @Test
     fun shareChoicesSurviveReopeningAndAnUnknownChoiceFallsBackToTheDefaults() =
         runTest {
             val store = InMemoryPreferencesDataStore()
