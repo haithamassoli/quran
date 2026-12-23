@@ -42,7 +42,6 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.note_dismiss
 import com.haithamassoli.aywabayan.ui.resources.note_dismissed
 import com.haithamassoli.aywabayan.ui.resources.note_restore
-import com.haithamassoli.aywabayan.ui.resources.recite
 import com.haithamassoli.aywabayan.ui.resources.recite_denied
 import com.haithamassoli.aywabayan.ui.resources.recite_done
 import com.haithamassoli.aywabayan.ui.resources.recite_empty
@@ -51,34 +50,36 @@ import com.haithamassoli.aywabayan.ui.resources.recite_load_error
 import com.haithamassoli.aywabayan.ui.resources.recite_mic_error
 import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
 import com.haithamassoli.aywabayan.ui.resources.recite_notes
-import com.haithamassoli.aywabayan.ui.resources.recite_retry
 import com.haithamassoli.aywabayan.ui.resources.recite_similar_review
 import com.haithamassoli.aywabayan.ui.resources.report_confirm
 import com.haithamassoli.aywabayan.ui.resources.report_confirmed
 import com.haithamassoli.aywabayan.ui.study.AyahCard
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+/** Why a take or «تتبّع التلاوة» stopped, and another attempt. */
 @Composable
-internal fun FailureDialog(state: Recitation) {
+internal fun FailureDialog(
+    title: StringResource,
+    failure: Failure?,
+    retryLabel: StringResource,
+    close: () -> Unit,
+    retry: () -> Unit,
+) {
     AlertDialog(
         textContentColor = MaterialTheme.colorScheme.onSurface,
-        onDismissRequest = state::close,
-        title = { Text(stringResource(Res.string.recite)) },
-        text = {
-            Text(stringResource(failureMessage(state.failure)))
-        },
+        onDismissRequest = close,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(failureMessage(failure))) },
         confirmButton = {
             TextButton(
                 shapes = ButtonDefaults.shapes(),
-                onClick = state::close,
+                onClick = close,
             ) { Text(stringResource(Res.string.recite_done)) }
         },
         dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = {
-                state.close()
-                state.choose()
-            }) { Text(stringResource(Res.string.recite_retry)) }
+            TextButton(shapes = ButtonDefaults.shapes(), onClick = retry) { Text(stringResource(retryLabel)) }
         },
     )
 }

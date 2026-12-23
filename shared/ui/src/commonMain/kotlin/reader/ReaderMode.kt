@@ -14,7 +14,6 @@ import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -229,16 +228,7 @@ internal fun ModeRailButton(
         }
         if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenKey, popups)
         if (mode == ReaderMode.TAFSIR) {
-            val picker = stringResource(Res.string.study_tafsir_picker_title)
-            LabelledOnLongPress(picker) {
-                IconButton(
-                    onClick = openTafsirs,
-                    shapes = IconButtonDefaults.shapes(),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = AyWaBayanThemeTokens.colors.tint),
-                ) {
-                    Icon(painterResource(Res.drawable.ic_study_library), picker, Modifier.size(24.dp))
-                }
-            }
+            ToolbarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, openTafsirs, tint = true)
         }
     }
 }

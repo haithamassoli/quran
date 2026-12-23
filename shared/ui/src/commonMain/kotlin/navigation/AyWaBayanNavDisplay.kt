@@ -102,9 +102,8 @@ internal fun AyWaBayanNavDisplay(
 
 private fun appEntries(backStack: NavBackStack<NavKey>) =
     entryProvider<NavKey> {
-        entry<ReaderRoute> { route ->
+        entry<ReaderRoute> {
             ReaderScreen(
-                initialPage = route.page,
                 onOpenSettings = { section -> backStack.add(SettingsRoute(section?.name)) },
                 onOpenTafsir = { key, source, annotation ->
                     backStack.add(TafsirRoute(key.surah, key.ayah, source, annotation))

@@ -48,6 +48,7 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledMarkSwatches
 import com.haithamassoli.aywabayan.ui.designsystem.components.label
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -67,7 +68,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_word_marked
 import com.haithamassoli.aywabayan.ui.resources.practice_word_place
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import com.haithamassoli.aywabayan.ui.study.panel.displayText
-import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -247,13 +247,8 @@ internal class NextToWord(
 
 /** The word as the Hafs font draws it, for the card of a long-pressed word; see [textOf]. */
 private suspend fun StudyRepository.displayTextOf(word: WordRef): String? =
-    try {
-        word(word)?.displayText
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
+    attemptOrNull({ word(word)?.displayText }) {
         // The card still says the ayah and the word's number.
-        null
     }
 
 private val POPOVER_MARGIN = 8.dp

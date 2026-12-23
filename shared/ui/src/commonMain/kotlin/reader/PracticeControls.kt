@@ -322,10 +322,9 @@ internal fun PracticeDock(
     recite: () -> Unit,
     openTools: () -> Unit,
     navigate: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    BoxWithConstraints(modifier) {
+    BoxWithConstraints {
         val compact = maxWidth < CompactDockWidth || LocalDensity.current.fontScale > COMPACT_FONT_SCALE
         Row(
             Modifier
@@ -363,31 +362,30 @@ internal fun TurnPage(
 }
 
 /**
- * An icon alone in the bar: its name on a long press and to a screen reader. A [turn] marks an arrow: it is mirrored
- * in RTL, then turned by that many degrees.
+ * An icon alone in the bar or in the top row: its name on a long press and to a screen reader. A [turn] marks an
+ * arrow: it is mirrored in RTL, then turned by that many degrees.
  */
 @Composable
-private fun DockIcon(
+internal fun DockIcon(
     icon: DrawableResource,
     name: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    tint: Color = AyWaBayanThemeTokens.colors.text,
     enabled: Boolean = true,
     turn: Float? = null,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
     LabelledOnLongPress(name) {
         IconButton(
             onClick = onClick,
             enabled = enabled,
             shapes = IconButtonDefaults.shapes(),
-            modifier = modifier.size(48.dp),
+            modifier = Modifier.size(48.dp),
         ) {
             Icon(
                 painterResource(icon),
                 name,
                 if (turn == null) Modifier else Modifier.mirroredInRtl().rotate(turn),
-                tint = if (enabled) colors.text else colors.tertiaryText,
+                tint = if (enabled) tint else AyWaBayanThemeTokens.colors.tertiaryText,
             )
         }
     }

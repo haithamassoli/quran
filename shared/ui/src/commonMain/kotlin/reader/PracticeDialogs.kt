@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MarkColor
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
@@ -41,7 +42,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_no_marks
 import com.haithamassoli.aywabayan.ui.resources.practice_unmark
 import com.haithamassoli.aywabayan.ui.resources.tools_review
-import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -178,11 +178,6 @@ private class MarkedWord(
 }
 
 internal suspend fun StudyRepository.textOf(word: WordRef): String? =
-    try {
-        word(word)?.let(WordStudy::text)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
+    attemptOrNull({ word(word)?.let(WordStudy::text) }) {
         // The list still names the surah, ayah and page; the word itself is only a convenience.
-        null
     }

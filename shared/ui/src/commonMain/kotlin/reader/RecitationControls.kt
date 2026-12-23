@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
+import com.haithamassoli.aywabayan.ui.resources.recite
 import com.haithamassoli.aywabayan.ui.resources.recite_added
 import com.haithamassoli.aywabayan.ui.resources.recite_ain_hamza
 import com.haithamassoli.aywabayan.ui.resources.recite_at
@@ -57,6 +58,7 @@ import com.haithamassoli.aywabayan.ui.resources.recite_preparing
 import com.haithamassoli.aywabayan.ui.resources.recite_privacy
 import com.haithamassoli.aywabayan.ui.resources.recite_qaf_kaf
 import com.haithamassoli.aywabayan.ui.resources.recite_qalqalah
+import com.haithamassoli.aywabayan.ui.resources.recite_retry
 import com.haithamassoli.aywabayan.ui.resources.recite_sad_sin
 import com.haithamassoli.aywabayan.ui.resources.recite_searching
 import com.haithamassoli.aywabayan.ui.resources.recite_shadda
@@ -75,6 +77,7 @@ import com.haithamassoli.aywabayan.ui.resources.recite_wrong
 import com.haithamassoli.aywabayan.ui.resources.recite_zha_dhal
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -98,7 +101,7 @@ internal fun RecitationDialogs(
     when (state.phase) {
         Phase.INTRO -> RecitationIntro(state.proposal.first != null, state::close) { state.accept(engine) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }
-        Phase.FAILED -> FailureDialog(state)
+        Phase.FAILED -> RecitationFailure(state)
         Phase.REVIEW -> ReportSheet(state, engine)
         else -> Unit
     }
@@ -131,9 +134,21 @@ private fun ChoosePassage(
 }
 
 @Composable
-private fun RecitationDialog(
+private fun RecitationFailure(state: Recitation) {
+    FailureDialog(Res.string.recite, state.failure, Res.string.recite_retry, state::close) {
+        state.close()
+        state.choose()
+    }
+}
+
+/** What comes before a take, or before «تتبّع التلاوة»: what it does ([content]) over what becomes of the voice. */
+@Composable
+internal fun RecitationDialog(
     close: () -> Unit,
     start: () -> Unit,
+    title: StringResource = Res.string.recite_title,
+    privacy: StringResource = Res.string.recite_privacy,
+    startLabel: StringResource = Res.string.recite_start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     AlertDialog(
@@ -141,15 +156,15 @@ private fun RecitationDialog(
         onDismissRequest = close,
         iconContentColor = AyWaBayanThemeTokens.colors.tint,
         icon = { Icon(painterResource(Res.drawable.ic_recite), null) },
-        title = { Text(stringResource(Res.string.recite_title)) },
+        title = { Text(stringResource(title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 content()
-                Text(stringResource(Res.string.recite_privacy), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(privacy), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            Button(shapes = ButtonDefaults.shapes(), onClick = start) { Text(stringResource(Res.string.recite_start)) }
+            Button(shapes = ButtonDefaults.shapes(), onClick = start) { Text(stringResource(startLabel)) }
         },
         dismissButton = {
             TextButton(

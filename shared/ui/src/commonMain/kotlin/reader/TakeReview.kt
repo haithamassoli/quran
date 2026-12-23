@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -85,11 +86,8 @@ internal class TakeReview(
         val noted = notes.filter { isMemorizationNote(it.warning.kind) }.mapTo(mutableSetOf()) { it.warning.word }
         covered =
             pages
-                .associateWith { page ->
-                    mushaf.page(page).lines.flatMap { line ->
-                        line.words.map { it.word }
-                    }
-                }.mapNotNull { (page, words) ->
+                .associateWith { page -> mushaf.page(page).wordRefs() }
+                .mapNotNull { (page, words) ->
                     val reached = words.map { word -> word in noted || evidence.read(word) }
                     if (!coversPage(reached)) return@mapNotNull null
                     page to (words.toSet() to words.count { it in evidence.hints })

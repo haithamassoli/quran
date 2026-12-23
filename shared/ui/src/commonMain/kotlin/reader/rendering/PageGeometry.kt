@@ -32,7 +32,6 @@ import kotlin.math.roundToInt
 @Immutable
 internal data class PageGeometry(
     val viewportWidth: Int,
-    val viewportHeight: Int,
     val imageWidth: Int,
     val imageHeight: Int,
     val headerHeight: Int,
@@ -240,7 +239,6 @@ internal data class PageGeometry(
             val top = (height - headerHeight - imageHeight - headerHeight) / 2
             return PageGeometry(
                 viewportWidth = width,
-                viewportHeight = height,
                 imageWidth = imageWidth,
                 imageHeight = imageHeight,
                 headerHeight = headerHeight,
@@ -270,7 +268,6 @@ internal data class PageGeometry(
             val bottomMargin = (0.5f * headerHeight).toInt() + headerHeight
             return PageGeometry(
                 viewportWidth = width,
-                viewportHeight = height,
                 imageWidth = imageWidth,
                 imageHeight = imageHeight,
                 headerHeight = headerHeight,
@@ -311,7 +308,6 @@ internal data class PageGeometry(
             val headerHeight = minOf((imageWidth * LABEL_ROW).toInt(), (labelsWidth / WIDEST_FOOTER).toInt())
             return PageGeometry(
                 viewportWidth = width,
-                viewportHeight = height,
                 imageWidth = imageWidth,
                 imageHeight = imageHeight,
                 headerHeight = headerHeight,

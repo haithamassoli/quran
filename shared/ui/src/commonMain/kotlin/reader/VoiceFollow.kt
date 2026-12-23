@@ -1,21 +1,14 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -54,8 +47,6 @@ import com.haithamassoli.aywabayan.ui.resources.follow_voice_retry
 import com.haithamassoli.aywabayan.ui.resources.follow_voice_start
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.recite_at
-import com.haithamassoli.aywabayan.ui.resources.recite_cancel
-import com.haithamassoli.aywabayan.ui.resources.recite_done
 import com.haithamassoli.aywabayan.ui.resources.recite_listening
 import com.haithamassoli.aywabayan.ui.resources.recite_loading
 import com.haithamassoli.aywabayan.ui.resources.recite_searching
@@ -305,49 +296,24 @@ internal fun VoiceFollowHost(
 
 @Composable
 private fun FollowIntro(follow: VoiceFollow) {
-    AlertDialog(
-        textContentColor = MaterialTheme.colorScheme.onSurface,
-        onDismissRequest = follow::end,
-        iconContentColor = AyWaBayanThemeTokens.colors.tint,
-        icon = { Icon(painterResource(Res.drawable.ic_recite), null) },
-        title = { Text(stringResource(Res.string.follow_voice)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.follow_voice_intro))
-                Text(stringResource(Res.string.follow_voice_privacy), style = MaterialTheme.typography.bodySmall)
-            }
-        },
-        confirmButton = {
-            Button(shapes = ButtonDefaults.shapes(), onClick = follow::accept) {
-                Text(stringResource(Res.string.follow_voice_start))
-            }
-        },
-        dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = follow::end) {
-                Text(stringResource(Res.string.recite_cancel))
-            }
-        },
-    )
+    RecitationDialog(
+        close = follow::end,
+        start = follow::accept,
+        title = Res.string.follow_voice,
+        privacy = Res.string.follow_voice_privacy,
+        startLabel = Res.string.follow_voice_start,
+    ) { Text(stringResource(Res.string.follow_voice_intro)) }
 }
 
 @Composable
 private fun FollowFailure(follow: VoiceFollow) {
-    AlertDialog(
-        textContentColor = MaterialTheme.colorScheme.onSurface,
-        onDismissRequest = follow::end,
-        title = { Text(stringResource(Res.string.follow_voice)) },
-        text = { Text(stringResource(failureMessage(follow.failure))) },
-        confirmButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = follow::end) {
-                Text(stringResource(Res.string.recite_done))
-            }
-        },
+    FailureDialog(
+        title = Res.string.follow_voice,
+        failure = follow.failure,
+        retryLabel = Res.string.follow_voice_retry,
+        close = follow::end,
         // Permission refused in the system settings needs a visit there first; another attempt asks again.
-        dismissButton = {
-            TextButton(shapes = ButtonDefaults.shapes(), onClick = follow::retry) {
-                Text(stringResource(Res.string.follow_voice_retry))
-            }
-        },
+        retry = follow::retry,
     )
 }
 

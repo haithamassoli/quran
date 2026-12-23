@@ -261,9 +261,7 @@ private fun SharedTransitionScope.SessionPill(controls: SessionControls?) {
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = BarGap)
-                    .shadow(ToolbarElevation, ToolbarShape)
-                    .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                    .consumeTaps()
+                    .floatingBar()
                     // Inset from the rounded ends, so that the session's first button is not cut by the corner.
                     .padding(horizontal = 4.dp),
             ) { shown.content(morph) }
@@ -280,9 +278,16 @@ internal val BarGap = 8.dp
 internal val FloatingBarMargin = 12.dp
 
 /** Round at both ends while it is one row; a session's row above it keeps the same corners. */
-internal val ToolbarShape = RoundedCornerShape(32.dp)
+private val ToolbarShape = RoundedCornerShape(32.dp)
 internal val ToolbarHeight = 64.dp
 internal val ToolbarElevation = 6.dp
+
+/** The ground of what floats over the page: the toolbar, the rails, a session's row and the memorization's bars. */
+@Composable
+internal fun Modifier.floatingBar(): Modifier =
+    shadow(ToolbarElevation, ToolbarShape)
+        .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
+        .consumeTaps()
 
 /** On a tablet the controls stay together at the centre instead of spreading to both edges. */
 internal val MaxBarWidth = 640.dp

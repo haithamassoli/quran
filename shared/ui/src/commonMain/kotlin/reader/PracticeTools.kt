@@ -193,13 +193,15 @@ internal enum class DailyPart(
     FAR(Res.string.daily_far),
 }
 
+/** The pages of [today], under the part of the plan they belong to; a part can have none. */
+internal fun DailyPlan.parts(today: Int): Map<DailyPart, List<Int>> {
+    val pages = dailyPages(startPage, fresh, near, far, (today - startDay).coerceAtLeast(0))
+    return mapOf(DailyPart.FRESH to pages.fresh, DailyPart.NEAR to pages.near, DailyPart.FAR to pages.far)
+}
+
 /** The same pages and ticks as the checklist of «ورد اليوم», and the first page of it not ticked yet. */
 internal fun DailyPlan.progress(today: Int): DailyProgress {
-    val pages = dailyPages(startPage, fresh, near, far, (today - startDay).coerceAtLeast(0))
-    val items =
-        pages.fresh.map { DailyItem(DailyPart.FRESH, it) } +
-            pages.near.map { DailyItem(DailyPart.NEAR, it) } +
-            pages.far.map { DailyItem(DailyPart.FAR, it) }
+    val items = parts(today).flatMap { (part, pages) -> pages.map { DailyItem(part, it) } }
     val checked = completed(today)
     return DailyProgress(
         done = items.count { it.page in checked },

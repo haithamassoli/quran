@@ -89,7 +89,7 @@ internal class PlacedText(
 
 /** Everything measured for the header and image area of a page. */
 internal class PageTexts(
-    val juz: PlacedText?,
+    val juz: PlacedText,
     val surahs: PlacedText?,
     /** The number glyph of every marker, in the order of `MushafPage.markers`. */
     val markerNumbers: List<PlacedText?>,
@@ -358,7 +358,7 @@ private fun DrawScope.drawLines(
 
 /** Draws the header row with its top-left corner at the origin. */
 internal fun DrawScope.drawHeader(texts: PageTexts) {
-    texts.juz?.let { drawText(it.layout, topLeft = it.topLeft) }
+    drawText(texts.juz.layout, topLeft = texts.juz.topLeft)
     texts.surahs?.let { drawText(it.layout, topLeft = it.topLeft) }
 }
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -52,7 +52,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_index
 import com.haithamassoli.aywabayan.ui.resources.practice_page
 import com.haithamassoli.aywabayan.ui.resources.practice_show_page
 import com.haithamassoli.aywabayan.ui.resources.practice_title
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -67,16 +66,7 @@ internal fun rememberPractice(
     LaunchedEffect(viewModel, number) {
         if (page == null) page = viewModel.pages.load(number)
     }
-    val practice =
-        remember(number, page) {
-            val words =
-                page
-                    ?.page
-                    ?.lines
-                    .orEmpty()
-                    .flatMap { line -> line.words.map { it.word } }
-            viewModel.practiceSessions.of(number, words)
-        }
+    val practice = remember(number, page) { viewModel.practiceSessions.of(number, page?.page.wordRefs()) }
     val take = practice.recitation
     val ayah = take.destination
     LaunchedEffect(take, ayah, position) {
@@ -186,30 +176,11 @@ internal fun PracticeTopRow(
         // A take owns the microphone and the page until the card under the page cancels or finishes it: leaving
         // the mode, opening the index or covering the page here would throw the take away without a word.
         val free = !practice.recitation.active
-        TopIcon(Res.drawable.ic_study_close, stringResource(Res.string.practice_exit), free, exits.exit)
+        val tint = AyWaBayanThemeTokens.colors.secondaryText
+        DockIcon(Res.drawable.ic_study_close, stringResource(Res.string.practice_exit), exits.exit, tint, free)
         ModeHeading(practice, Modifier.weight(1f))
         WholePageToggle(practice, free)
-        TopIcon(Res.drawable.ic_index, stringResource(Res.string.practice_index), free, exits.openIndex)
-    }
-}
-
-@Composable
-private fun TopIcon(
-    icon: DrawableResource,
-    name: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    LabelledOnLongPress(name) {
-        IconButton(
-            onClick = onClick,
-            enabled = enabled,
-            shapes = IconButtonDefaults.shapes(),
-            modifier = Modifier.size(48.dp),
-        ) {
-            Icon(painterResource(icon), name, tint = if (enabled) colors.secondaryText else colors.tertiaryText)
-        }
+        DockIcon(Res.drawable.ic_index, stringResource(Res.string.practice_index), exits.openIndex, tint, free)
     }
 }
 
@@ -296,10 +267,9 @@ internal fun PracticeBar(
     engine: Reciter,
     openTools: () -> Unit,
     navigate: (Int) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier
+        Modifier
             .widthIn(max = MaxPracticeWidth)
             .fillMaxWidth()
             .consumeTaps()

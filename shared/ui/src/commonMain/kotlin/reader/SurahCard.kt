@@ -183,20 +183,16 @@ internal fun SurahTickSlider(
 }
 
 /**
- * The slider already says its page to a screen reader.
- *
- * @param short «ص ٢٩٣» rather than the number alone: over the vertical slider of a rail, where no bar around it says
- *   that the number is a page.
+ * «ص ٢٩٣» rather than the number alone: over the vertical slider of a rail no bar around it says that the number is
+ * a page. The slider already says its page to a screen reader.
  */
 @Composable
 internal fun PageNumber(
     page: Int,
     modifier: Modifier = Modifier,
-    short: Boolean = false,
 ) {
-    val digits = page.toArabicIndicDigits()
     Text(
-        if (short) stringResource(Res.string.reader_page_short, digits) else digits,
+        stringResource(Res.string.reader_page_short, page.toArabicIndicDigits()),
         modifier.widthIn(min = 36.dp).clearAndSetSemantics {},
         color = AyWaBayanThemeTokens.colors.text,
         style = MaterialTheme.typography.titleMediumEmphasized,
@@ -212,12 +208,11 @@ internal fun PageNumber(
 internal fun PagePreviewCard(
     page: Int,
     guide: PageGuide?,
-    modifier: Modifier = Modifier,
 ) {
     PageSummary(
         page,
         guide,
-        modifier
+        Modifier
             .width(264.dp)
             .heightIn(min = 72.dp)
             .background(AyWaBayanThemeTokens.colors.quranSecondaryBackground, MaterialTheme.shapes.extraLarge)

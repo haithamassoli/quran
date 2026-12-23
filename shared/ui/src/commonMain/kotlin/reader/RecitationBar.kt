@@ -51,7 +51,7 @@ internal fun RecitationBar(
     val note = rememberLiveNote(state)
     val stopped = state.stopped?.takeIf { listening }
     Row(
-        modifier.practiceBar(practiceBarHeight()),
+        modifier.practiceBar(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -43,7 +43,6 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -368,9 +367,7 @@ private fun BoxScope.StepRail(
         Column(
             Modifier
                 .width(RailWidth)
-                .shadow(ToolbarElevation, ToolbarShape)
-                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                .consumeTaps()
+                .floatingBar()
                 .padding(StepRailPadding)
                 .semantics { isTraversalGroup = true },
             verticalArrangement = Arrangement.spacedBy(StepRailPadding),

@@ -57,7 +57,7 @@ internal fun ReaderTopBar(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    title: (@Composable () -> Unit)? = null,
+    title: @Composable () -> Unit,
 ) {
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
@@ -90,7 +90,7 @@ internal fun TopBarRow(
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    title: (@Composable () -> Unit)? = null,
+    title: @Composable () -> Unit,
 ) {
     val ambientDirection = LocalLayoutDirection.current
     // Laid out left to right on purpose: the index and the mode stay on the drawer's (right) side.
@@ -103,7 +103,7 @@ internal fun TopBarRow(
             BarButton(Res.drawable.ic_search, Res.string.search_open, onOpenSearch)
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 // The title is text: it gets the app's direction back from the left-to-right row.
-                CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title?.invoke() }
+                CompositionLocalProvider(LocalLayoutDirection provides ambientDirection) { title() }
             }
             BarButton(Res.drawable.ic_index, Res.string.reader_open_index, onOpenIndex)
         }

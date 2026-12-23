@@ -16,7 +16,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.setMemorization
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
@@ -59,11 +59,8 @@ internal data class PageSelection(
  *
  * The reader is only shown once the data pack is ready (the app-level `PackGate` waits for it), so the pages
  * can be read right away.
- *
- * @param initialPage the page the reader was opened on; `null` or an invalid page opens the last read page.
  */
 internal class ReaderViewModel(
-    private val initialPage: Int?,
     private val mushaf: MushafRepository,
     bookmarks: BookmarkRepository,
     saved: SavedAyahRepository,
@@ -199,7 +196,7 @@ internal class ReaderViewModel(
             openPractice.load()
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
                 ?: MemorizationPreferences()
-            mutableStartPage.value = resolveStartPage()
+            mutableStartPage.value = settings.lastPage.first()?.takeIf(Mushaf::isValidPage) ?: 1
             logger.attempt("follow memorization preferences") {
                 settings.memorization.collect { stored ->
                     val changes =
@@ -304,11 +301,6 @@ internal class ReaderViewModel(
         mutableSelection.value = null
     }
 
-    private suspend fun resolveStartPage(): Int {
-        initialPage?.takeIf(Mushaf::isValidPage)?.let { return it }
-        return settings.lastPage.first()?.takeIf(Mushaf::isValidPage) ?: 1
-    }
-
     @OptIn(FlowPreview::class)
     private suspend fun recordPages() {
         settledPage
@@ -328,14 +320,6 @@ internal class ReaderViewModel(
         /** How long the pager must rest on a page before it is stored as the last read page and in the history. */
         val LAST_PAGE_SAVE_DELAY = 500.milliseconds
     }
-}
-
-/** Runs [block], logging a failure: a page that cannot be recorded must not stop the next ones. */
-private suspend fun Logger.attempt(
-    what: String,
-    block: suspend () -> Unit,
-) {
-    attemptOrNull(block) { e -> w(e) { "Could not $what" } }
 }
 
 /** Clears the page for something that moves or reads it. Its own controls stay. */

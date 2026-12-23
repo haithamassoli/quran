@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.practice.dailyPages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
@@ -168,14 +167,8 @@ private fun ColumnScope.Checklist(
     save: (DailyPlan) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pages = dailyPages(plan.startPage, plan.fresh, plan.near, plan.far, (today - plan.startDay).coerceAtLeast(0))
-    val groups =
-        listOf(
-            Res.string.daily_fresh to pages.fresh,
-            Res.string.daily_near to pages.near,
-            Res.string.daily_far to pages.far,
-        )
-    val all = groups.flatMap { it.second }
+    val parts = plan.parts(today)
+    val all = parts.values.flatten()
     val checked = plan.completed(today)
     if (all.isEmpty()) {
         Text(stringResource(Res.string.daily_empty))
@@ -188,9 +181,9 @@ private fun ColumnScope.Checklist(
             ),
         )
         LazyColumn(modifier.fillMaxWidth()) {
-            groups.forEach { (title, numbers) ->
+            parts.forEach { (part, numbers) ->
                 if (numbers.isNotEmpty()) {
-                    item { Text(stringResource(title), style = MaterialTheme.typography.titleMedium) }
+                    item { Text(stringResource(part.label), style = MaterialTheme.typography.titleMedium) }
                     items(numbers, key = { it }) { page ->
                         DailyPage(page, page in checked, navigate) { done ->
                             val next = if (done) checked + page else checked - page
@@ -200,7 +193,7 @@ private fun ColumnScope.Checklist(
                 }
             }
             val reviewing = plan.near > 0 || plan.far > 0
-            if (reviewing && pages.near.isEmpty() && pages.far.isEmpty()) {
+            if (reviewing && parts.all { (part, numbers) -> part == DailyPart.FRESH || numbers.isEmpty() }) {
                 item { Text(stringResource(Res.string.daily_later), style = MaterialTheme.typography.bodySmall) }
             }
         }

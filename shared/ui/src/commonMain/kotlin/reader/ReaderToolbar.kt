@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
@@ -94,9 +95,7 @@ internal fun SharedTransitionScope.ToolbarRow(
         Column(
             Modifier
                 .weight(1f)
-                .shadow(ToolbarElevation, ToolbarShape)
-                .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
-                .consumeTaps(),
+                .floatingBar(),
         ) {
             header?.let { items -> Box(Modifier.padding(horizontal = 4.dp)) { items() } }
             Row(
@@ -189,18 +188,7 @@ private fun SurahButton(
             .clickable(onClickLabel = action, role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(pageName, surah).joinToString("، ")
-                // A screen reader says whether the card is open, and the action closes it again.
-                if (open) {
-                    collapse {
-                        onClick()
-                        true
-                    }
-                } else {
-                    expand {
-                        onClick()
-                        true
-                    }
-                }
+                opens(open, onClick)
             }.padding(start = 14.dp, end = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -223,6 +211,18 @@ private fun SurahButton(
         }
         FoldArrows(open, content)
     }
+}
+
+/** A screen reader says whether what the button opens is [open], and the action closes it again. */
+private fun SemanticsPropertyReceiver.opens(
+    open: Boolean,
+    onClick: () -> Unit,
+) {
+    val act = {
+        onClick()
+        true
+    }
+    if (open) collapse(action = act) else expand(action = act)
 }
 
 /** ⌃⌄, folding to ⌄⌃ while the card shows. */
@@ -273,21 +273,7 @@ private fun ToolsButton(
     LabelledOnLongPress(name) {
         IconButton(
             onClick = onClick,
-            // A screen reader says whether the menu is open, and the action closes it again.
-            modifier =
-                Modifier.semantics {
-                    if (open) {
-                        collapse {
-                            onClick()
-                            true
-                        }
-                    } else {
-                        expand {
-                            onClick()
-                            true
-                        }
-                    }
-                },
+            modifier = Modifier.semantics { opens(open, onClick) },
             shapes = IconButtonDefaults.shapes(),
             colors =
                 if (open) {

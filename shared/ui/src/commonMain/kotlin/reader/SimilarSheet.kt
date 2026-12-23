@@ -15,6 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -102,7 +103,7 @@ internal class PageComparisons(
 internal fun SimilarSheet(practice: Memorization) {
     val search = koinInject<SearchRepository>()
     val logger = koinInject<Logger>()
-    var retry by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    var retry by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     val data by produceState<PageComparisons?>(null, practice, retry) {
         failed = false

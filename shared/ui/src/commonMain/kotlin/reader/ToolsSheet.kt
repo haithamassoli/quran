@@ -68,6 +68,7 @@ import com.haithamassoli.aywabayan.ui.resources.recite_teacher
 import com.haithamassoli.aywabayan.ui.resources.similar_title
 import com.haithamassoli.aywabayan.ui.resources.tools_reports
 import com.haithamassoli.aywabayan.ui.resources.tools_title
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -149,53 +150,23 @@ private fun ReviseSection(
                 Res.string.map_title,
                 FirstRowShape,
                 { select(PracticeTool.MAP) },
-                {
-                    Icon(
-                        painterResource(Res.drawable.ic_pages_map),
-                        null,
-                        Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            ) {
-                Text(
-                    testedPages(options.pages),
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+                { ReviseIcon(Res.drawable.ic_pages_map) },
+                testedPages(options.pages),
+            )
             ReviseRow(
                 Res.string.practice_marks,
                 MiddleRowShape,
                 marks,
-                {
-                    MarkDot(options.defaultColor)
-                },
-            ) {
-                Text(
-                    countString(options.marks.size, MarkedWordsForms, options.marks.size.toArabicIndicDigits()),
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            ReviseRow(Res.string.similar_title, MiddleRowShape, compare, {
-                Icon(
-                    painterResource(Res.drawable.ic_similar),
-                    null,
-                    Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            })
-            ReviseRow(Res.string.tools_reports, LastRowShape, {
-                select(PracticeTool.REPORTS)
-            }, {
-                Icon(
-                    painterResource(Res.drawable.ic_history),
-                    null,
-                    Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            })
+                { MarkDot(options.defaultColor) },
+                countString(options.marks.size, MarkedWordsForms, options.marks.size.toArabicIndicDigits()),
+            )
+            ReviseRow(Res.string.similar_title, MiddleRowShape, compare, { ReviseIcon(Res.drawable.ic_similar) })
+            ReviseRow(
+                Res.string.tools_reports,
+                LastRowShape,
+                { select(PracticeTool.REPORTS) },
+                { ReviseIcon(Res.drawable.ic_history) },
+            )
         }
     }
 }
@@ -378,12 +349,18 @@ internal fun SectionTitle(title: StringResource) {
 }
 
 @Composable
+private fun ReviseIcon(icon: DrawableResource) {
+    Icon(painterResource(icon), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+}
+
+/** A row of «راجع»: its icon, its name and, at the end, what it holds now ([value]). */
+@Composable
 private fun ReviseRow(
     label: StringResource,
     shape: Shape,
     onClick: () -> Unit,
     leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit = {},
+    value: String? = null,
 ) {
     Surface(
         onClick = onClick,
@@ -402,7 +379,13 @@ private fun ReviseRow(
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
             )
-            trailing()
+            if (value != null) {
+                Text(
+                    value,
+                    color = AyWaBayanThemeTokens.colors.secondaryText,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
