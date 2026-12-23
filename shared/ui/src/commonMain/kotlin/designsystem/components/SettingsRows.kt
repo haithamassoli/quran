@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import org.jetbrains.compose.resources.painterResource
@@ -39,7 +40,7 @@ internal fun SettingsCategory(title: String) {
     Text(
         text = title,
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         modifier =
             Modifier
                 .fillMaxWidth()

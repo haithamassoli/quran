@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study
 
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontFamily
 import com.haithamassoli.aywabayan.ui.study.StudySpanKind.EMPHASIS
@@ -17,9 +18,13 @@ internal class StudyTextTest {
     private fun styled(
         raw: String,
         font: FontFamily? = FontFamily.Serif,
-    ) = StudyChunk(parseStudyText(raw)).styled(
-        StudyTextStyles(SpanStyle(), SpanStyle(fontFamily = font), SpanStyle(), SpanStyle(), SpanStyle()),
-    )
+    ) = StudyChunk(parseStudyText(raw)).styled(styles(font))
+
+    private fun styles(font: FontFamily?) =
+        StudyTextStyles(SpanStyle(), SpanStyle(fontFamily = font), SpanStyle(), SpanStyle(), SpanStyle())
+
+    private fun AnnotatedString.textIn(font: FontFamily) =
+        spanStyles.filter { it.item.fontFamily == font }.map { text.substring(it.start, it.end) }
 
     @Test
     fun hafsRendersTheMathurQuoteWithOneMedallionAndArabicYeh() {
@@ -37,8 +42,15 @@ internal class StudyTextTest {
     @Test
     fun unsupportedMarksStayWithTheirWordsInTheSurroundingFont() {
         val quote = styled("{قَالَ، مَجۡرٜىٰهَا وَمُرۡسَىٰهَا وَمَحْيَآےْ}")
-        val hafs = quote.spanStyles.filter { it.item.fontFamily != null }
-        assertEquals(listOf("قَالَ", " ", " وَمُرۡسَىٰهَا "), hafs.map { quote.text.substring(it.start, it.end) })
+        assertEquals(listOf("قَالَ", " ", " وَمُرۡسَىٰهَا "), quote.textIn(FontFamily.Serif))
+    }
+
+    @Test
+    fun aPassageKeepsItsTextAndSetsItsQuotationsInHafs() {
+        val text = "كقوله: ﴿مَسَّ ٱلۡإِنسَٰنَ﴾ أي *أصابه*، ﴿ضُرّٞ﴾."
+        val passage = passageText(text, styles(FontFamily.Serif))
+        assertEquals(text, passage.text)
+        assertEquals(listOf("مَسَّ ٱلۡإِنسَٰنَ", "ضُرّٞ"), passage.textIn(FontFamily.Serif))
     }
 
     @Test

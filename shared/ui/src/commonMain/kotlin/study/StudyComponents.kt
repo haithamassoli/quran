@@ -34,13 +34,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 
 // Building blocks of the study sheets in the Ayah app's grouped style (specs/02-chrome-ui.md §3).
 
@@ -113,7 +112,7 @@ internal fun AyahCard(
     GroupedCard(modifier) {
         Text(
             text = "$text\u00A0${ayah.ayah.toArabicIndicDigits()}",
-            fontFamily = rememberPackFont(PackFont.HAFS),
+            fontFamily = rememberQuranFont(),
             fontSize = 24.sp,
             lineHeight = 48.sp,
             textAlign = TextAlign.Center,

@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
 import com.haithamassoli.aywabayan.ui.designsystem.Gold
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.reader.decimalLabel
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -125,7 +126,7 @@ internal fun SpeedChoices(
             Text(
                 stringResource(Res.string.listening_speed),
                 Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
             )
             // At the far side of the row; it wraps beside the title instead of pushing it out.
             Text(

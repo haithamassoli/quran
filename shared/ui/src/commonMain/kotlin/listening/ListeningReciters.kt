@@ -28,6 +28,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_download_complete
 import com.haithamassoli.aywabayan.ui.resources.listening_download_percent
@@ -54,7 +55,7 @@ internal fun Reciters(
         Text(
             stringResource(Res.string.listening_reciter),
             Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         )
         ReciterSearch(field, none = reciters.isEmpty())
         Column(

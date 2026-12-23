@@ -41,11 +41,16 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
+import com.haithamassoli.aywabayan.ui.designsystem.fontFromBytes
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.surahPalette
 import com.haithamassoli.aywabayan.ui.pack.PackFontCache
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.thmanyah_sans_bold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getFontResourceBytes
+import org.jetbrains.compose.resources.getSystemResourceEnvironment
 import org.koin.compose.koinInject
 
 /**
@@ -57,11 +62,12 @@ private const val SYSTEM_ARTWORK_PIXELS = 720
 
 /**
  * How a surah is named on its artwork: the mushaf's calligraphic «سورة …» from the pack's title font, or, without the
- * pack, the plain name in the system's bold face.
+ * pack, the plain name in [labelFont], the bold interface face that also writes the surah's number.
  */
 internal class ArtworkTitle(
     val text: String,
     val font: FontFamily?,
+    val labelFont: FontFamily?,
 )
 
 /**
@@ -78,12 +84,15 @@ internal class SurahArtworks(
 ) {
     private var glyphs: Map<Int, Int>? = null
     private val images = LinkedHashMap<Int, ImageBitmap>()
+    private var labelFont: FontFamily? = null
 
     /** The title if the pack's font is already loaded, so a screen opened again draws it at once. */
     fun loadedTitle(surah: Int): ArtworkTitle? {
         val glyph = glyphs?.get(surah)
         val font = fonts.loaded(PackFont.QURAN_TITLES)
-        return if (glyph != null && font != null) ArtworkTitle(glyph.toChar().toString(), font) else null
+        val label = labelFont
+        if (glyph == null || font == null || label == null) return null
+        return ArtworkTitle(glyph.toChar().toString(), font, label)
     }
 
     suspend fun title(surah: Int): ArtworkTitle {
@@ -97,12 +106,22 @@ internal class SurahArtworks(
             glyph?.let {
                 logger.loadOrNull("the title font for the artwork") { fonts.family(PackFont.QURAN_TITLES) }
             }
+        val label = labelFont ?: loadLabelFont()?.also { labelFont = it }
         return if (glyph != null && font != null) {
-            ArtworkTitle(glyph.toChar().toString(), font)
+            ArtworkTitle(glyph.toChar().toString(), font, label)
         } else {
-            ArtworkTitle(Surahs.all[surah - 1].nameArabic, null)
+            ArtworkTitle(Surahs.all[surah - 1].nameArabic, null, label)
         }
     }
+
+    // From its bytes, not with rememberAppFont: the system's media controls ask for the artwork without any screen.
+    private suspend fun loadLabelFont(): FontFamily? =
+        logger.loadOrNull("the interface font for the artwork") {
+            withContext(Dispatchers.Default) {
+                val bytes = getFontResourceBytes(getSystemResourceEnvironment(), Res.font.thmanyah_sans_bold)
+                fontFromBytes("thmanyah_sans_bold", bytes)
+            }
+        }
 
     /**
      * The artwork of [surah] as a square of [SYSTEM_ARTWORK_PIXELS]. The last few are kept: the system asks again on
@@ -179,8 +198,9 @@ private fun measureArtwork(
     val style =
         TextStyle(
             color = Pearl,
-            fontFamily = title.font,
-            fontWeight = if (title.font == null) FontWeight.Bold else null,
+            fontFamily = title.font ?: title.labelFont,
+            // The label font is the bold file already: asked for bold again, iOS would thicken it.
+            fontWeight = if (title.font == null && title.labelFont == null) FontWeight.Bold else null,
             textAlign = TextAlign.Center,
             textDirection = TextDirection.Content,
         )
@@ -194,7 +214,12 @@ private fun measureArtwork(
     val number =
         measurer.measure(
             surah.toArabicIndicDigits(),
-            style.copy(fontFamily = null, fontWeight = FontWeight.Bold, fontSize = sp(side * 0.07f), color = Pearl),
+            style.copy(
+                fontFamily = title.labelFont,
+                fontWeight = if (title.labelFont == null) FontWeight.Bold else null,
+                fontSize = sp(side * 0.07f),
+                color = Pearl,
+            ),
             density = density,
         )
     return ArtworkText(layout, number)

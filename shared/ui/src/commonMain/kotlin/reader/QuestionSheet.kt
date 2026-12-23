@@ -26,10 +26,9 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.quiz_again
 import com.haithamassoli.aywabayan.ui.resources.quiz_end
@@ -199,7 +198,7 @@ private fun Prompt(
         } else if ((kind == DrillKind.COMPLETE || kind == DrillKind.BRIDGE) && ' ' in row.text.trim()) {
             Text(
                 row.text.trim().substringBefore(' '),
-                fontFamily = rememberPackFont(PackFont.HAFS),
+                fontFamily = rememberQuranFont(),
                 fontSize = 24.sp,
                 lineHeight = 44.sp,
             )

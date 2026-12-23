@@ -28,7 +28,6 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkIcon
@@ -36,7 +35,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.reader.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_title
@@ -190,7 +189,7 @@ private fun AyahPreview(adder: WidgetAdder) {
     val logger = koinInject<Logger>()
     val key = ayahOf(rememberLocalDay())
     val ayah by produceState<DailyAyah?>(null, key) { value = study.dailyAyah(key, logger) }
-    val hafs = rememberPackFont(PackFont.HAFS)
+    val hafs = rememberQuranFont()
     WidgetFrame(Res.string.widgets_ayah, HomeWidget.AYAH, adder) {
         WidgetLabel(Res.string.widgets_ayah, Res.drawable.ic_menu_book)
         ayah?.let { shown ->

@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.similar_count
@@ -150,7 +151,7 @@ private fun ComparisonBrowser(
             Text(
                 stringResource(Res.string.similar_title),
                 Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.asHeading(),
             )
             TextButton(onClick = { practice.comparison = null }) { Text(stringResource(Res.string.study_close)) }
         }

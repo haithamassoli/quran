@@ -40,6 +40,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
@@ -263,7 +264,7 @@ private fun ModeHeading(
             contentDescription = "$name، $place"
         },
         color = AyWaBayanThemeTokens.colors.text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
     )

@@ -44,12 +44,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.search_all
@@ -68,7 +68,7 @@ internal fun ResultList(
     onOpen: (SearchHit) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val hafs = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
+    val hafs = rememberQuranFont()
     // Keep the filter local to this result set. A different search starts with every match visible.
     key(sections) {
         var selected by remember { mutableStateOf<SearchSectionKind?>(null) }
@@ -166,7 +166,7 @@ private fun SectionHeader(
     Text(
         text = stringResource(Res.string.search_section, stringResource(label), count.toArabicIndicDigits()),
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         modifier =
             Modifier
                 .fillMaxWidth()

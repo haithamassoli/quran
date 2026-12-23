@@ -63,6 +63,18 @@ class TypographyDirectionTest {
         }
     }
 
+    // Lost, the headings would still look right to anyone who does not know the font's long final letters.
+    @Test
+    fun onlyTheHeadingStylesHaveTheHeadingLetters() {
+        val typography = expressiveTypography(LayoutDirection.Rtl)
+        for (style in listOf(typography.displaySmall, typography.headlineSmallEmphasized, typography.titleLarge)) {
+            assertEquals(HEADING_FEATURES, style.fontFeatureSettings)
+        }
+        for (style in listOf(typography.titleMedium, typography.bodyLarge, typography.labelLarge)) {
+            assertEquals(null, style.fontFeatureSettings)
+        }
+    }
+
     @Test
     fun emphasizedTitlesKeepTheirDistinctWeight() {
         val typography = expressiveTypography(LayoutDirection.Rtl)

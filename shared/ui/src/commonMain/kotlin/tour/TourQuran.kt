@@ -23,12 +23,11 @@ import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import org.koin.compose.koinInject
 
 /**
@@ -54,7 +53,7 @@ internal fun rememberFatiha(): Map<Int, String> {
 /** The style of Quran text in the lessons: the pack's Hafs font, or the default one while it loads. */
 @Composable
 internal fun quranStyle(size: TextUnit = 19.sp): TextStyle {
-    val hafs: FontFamily? = rememberPackFont(PackFont.HAFS)
+    val hafs: FontFamily? = rememberQuranFont()
     return MaterialTheme.typography.bodyLarge.copy(
         fontFamily = hafs,
         fontSize = size,

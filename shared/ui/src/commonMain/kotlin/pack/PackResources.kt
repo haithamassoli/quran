@@ -25,3 +25,10 @@ fun rememberPackFont(font: PackFont): FontFamily? {
     }
     return family
 }
+
+/**
+ * The mushaf's font for a text of the Quran, the system's while it loads or when the pack has none: without a family of
+ * its own, a text takes the interface font from the theme, which has no glyphs for the signs of the mushaf.
+ */
+@Composable
+fun rememberQuranFont(): FontFamily = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default

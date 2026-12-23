@@ -30,11 +30,10 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.search.ComparedWord
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.search.comparePassages
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import com.haithamassoli.aywabayan.ui.resources.saved_save
@@ -94,7 +93,7 @@ internal fun VerseCard(
     data: PageComparisons? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val hafs = rememberPackFont(PackFont.HAFS)
+    val hafs = rememberQuranFont()
     // The words both verses share stay still. What differs fades in, whether that is the words or their blanks.
     val answers by animateFloatAsState(if (testing) 0f else 1f, MaterialTheme.motionScheme.slowEffectsSpec())
     val shown = (if (testing) 1f - answers else answers).coerceIn(0f, 1f)

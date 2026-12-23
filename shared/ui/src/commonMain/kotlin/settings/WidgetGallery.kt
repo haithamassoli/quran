@@ -48,6 +48,8 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.reminders.PrayerTime
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
@@ -121,7 +123,7 @@ private fun WidgetSamples(
             Text(
                 stringResource(Res.string.widgets_gallery),
                 Modifier.weight(1f),
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
             )
             LocationButton(settings, openLocation)
         }
@@ -167,7 +169,7 @@ private fun NextPrayerPreview(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             WidgetLabel(Res.string.widgets_next_prayer, Res.drawable.ic_moon)
-            Text("${next.name} ${next.time}", style = MaterialTheme.typography.titleLargeEmphasized)
+            Text("${next.name} ${next.time}", style = MaterialTheme.typography.titleLargeEmphasized.asPlain())
             LiveClock(today.zone, next.atMillis, countdown = true)
         }
     }

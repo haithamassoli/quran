@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asQuranWord
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -129,7 +130,7 @@ private fun MarkRow(
         MarkDot(marked.color)
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            text?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
+            text?.let { Text(it, style = MaterialTheme.typography.titleMedium.asQuranWord()) }
             Text(
                 stringResource(
                     Res.string.practice_mark_label,

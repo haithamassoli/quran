@@ -46,14 +46,14 @@ import androidx.compose.ui.window.PopupProperties
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledMarkSwatches
 import com.haithamassoli.aywabayan.ui.designsystem.components.label
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGeometry
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_similar
@@ -137,7 +137,7 @@ private fun WordActions(
                 stringResource(Res.string.practice_mark_for_review),
                 Modifier.semantics { heading() },
                 color = colors.text,
-                style = MaterialTheme.typography.labelLargeEmphasized,
+                style = MaterialTheme.typography.labelLargeEmphasized.asHeading(),
             )
             LabelledMarkSwatches(
                 marked,
@@ -173,7 +173,7 @@ private fun WordHeader(
             text?.let {
                 Text(
                     it,
-                    fontFamily = rememberPackFont(PackFont.HAFS),
+                    fontFamily = rememberQuranFont(),
                     fontSize = 26.sp,
                     lineHeight = 44.sp,
                     color = colors.text,

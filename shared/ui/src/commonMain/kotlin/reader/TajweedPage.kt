@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
+import com.haithamassoli.aywabayan.ui.designsystem.fontFromBytes
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.hintNativeMemoryReleased
@@ -40,11 +41,6 @@ import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-
-internal expect fun tajweedFont(
-    identity: String,
-    bytes: ByteArray,
-): FontFamily
 
 internal class TajweedPage(
     val font: FontFamily,
@@ -126,7 +122,8 @@ internal class TajweedPages(
         val bytes = fonts.page(number, layout.digest)
         return withContext(Dispatchers.Default) {
             bytes.applyTajweedPalette(layout.palette, night, ink)
-            TajweedPage(tajweedFont("qcf4-$number-$night", bytes), lines)
+            // Both page and palette name the font.
+            TajweedPage(fontFromBytes("qcf4-$number-$night", bytes), lines)
         }.also { pages[key] = it }
     }
 

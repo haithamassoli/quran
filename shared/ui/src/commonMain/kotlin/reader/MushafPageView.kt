@@ -132,6 +132,8 @@ internal fun MushafPageView(
             )
         }
     val savedSymbols = rememberSavedSymbols()
+    // The texts around the page are measured by hand, and a TextMeasurer does not read the theme.
+    val labelFont = MaterialTheme.typography.bodyLarge.fontFamily
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnLongPress by rememberUpdatedState(onLongPress)
     val currentOnTapMarker by rememberUpdatedState(onTapMarker)
@@ -142,10 +144,10 @@ internal fun MushafPageView(
                 densityScope.pageGeometry(constraints.maxWidth, constraints.maxHeight, practice != null, facing)
             }
         val texts =
-            remember(page, geometry, colors, numbersFont, densityScope, measurer) {
+            remember(page, geometry, colors, numbersFont, labelFont, densityScope, measurer) {
                 page?.let {
                     traceSection("layoutPageTexts") {
-                        with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont) }
+                        with(densityScope) { layoutPageTexts(measurer, it, geometry, colors, numbersFont, labelFont) }
                     }
                 }
             }
@@ -154,10 +156,10 @@ internal fun MushafPageView(
                 with(densityScope) { layoutTajweed(page?.page, tajweed, geometry, measurer) }
             }
         val footerTexts =
-            remember(page, geometry, colors, densityScope, measurer) {
+            remember(page, geometry, colors, labelFont, densityScope, measurer) {
                 page?.let {
                     traceSection("layoutFooterTexts") {
-                        with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors) }
+                        with(densityScope) { layoutFooterTexts(measurer, it, geometry, colors, labelFont) }
                     }
                 }
             }

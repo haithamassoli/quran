@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +45,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomActions
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_ayah_actions
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_no_text
@@ -63,6 +65,7 @@ internal fun SurahTitle(
     Text(
         text = stringResource(Res.string.study_tafsir_mode_surah, name),
         fontSize = 22.sp * scale,
+        style = LocalTextStyle.current.asHeading(),
         lineHeight = scaledLineHeight(scale),
         fontWeight = FontWeight.SemiBold,
         color = AyWaBayanThemeTokens.colors.quranHeaderText,
@@ -137,7 +140,8 @@ internal fun AyahText(
         if (followed != null && range != null) FollowedWordInView(reveal, { layout }, range, followed)
         Text(
             text = shown,
-            fontFamily = hafs,
+            // Not the interface font of the theme while the pack font loads.
+            fontFamily = hafs ?: FontFamily.Default,
             fontSize = (if (large) 28.sp else 24.sp) * scale,
             lineHeight = (if (large) 56.sp else 48.sp) * scale,
             color = colors.text,
@@ -234,6 +238,7 @@ internal fun TafsirName(
     Text(
         text = source.title(),
         fontSize = 14.sp * scale,
+        style = LocalTextStyle.current.asHeading(),
         lineHeight = scaledLineHeight(scale),
         fontWeight = FontWeight.SemiBold,
         color = AyWaBayanThemeTokens.colors.tint,

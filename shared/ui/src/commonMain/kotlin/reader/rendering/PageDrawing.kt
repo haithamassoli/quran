@@ -101,19 +101,23 @@ internal class FooterTexts(
     val quarterTitle: PlacedText?,
 )
 
-/** Measures the header texts and the marker numbers of [page]. [numbersFont] `null` skips the numbers. */
+/**
+ * Measures the header texts, in [labelFont], and the marker numbers of [page]. [numbersFont] `null` skips the numbers.
+ */
 internal fun Density.layoutPageTexts(
     measurer: PageTextMeasurer,
     page: ReaderPage,
     geometry: PageGeometry,
     colors: AyahColors,
     numbersFont: FontFamily?,
+    labelFont: FontFamily?,
 ): PageTexts {
     val headerStyle =
         TextStyle(
             color = colors.quranHeaderText,
             fontSize = geometry.headerTextSize.toSp(),
             fontWeight = FontWeight.Bold,
+            fontFamily = labelFont,
         )
     val numberStyle =
         numbersFont?.let {
@@ -186,12 +190,13 @@ private fun Density.layoutLabelsBeside(
     )
 }
 
-/** Measures the page number and quarter title of the footer frame. */
+/** Measures the page number and quarter title of the footer frame, in [labelFont]. */
 internal fun Density.layoutFooterTexts(
     measurer: PageTextMeasurer,
     page: ReaderPage,
     geometry: PageGeometry,
     colors: AyahColors,
+    labelFont: FontFamily?,
 ): FooterTexts {
     val frameCenterY = geometry.headerHeight / 2f
     val isRight = page.page.isRight
@@ -206,6 +211,7 @@ internal fun Density.layoutFooterTexts(
                 color = colors.quranFooterText,
                 fontSize = (geometry.footerFrameHeight * relativeSize).toSp(),
                 fontWeight = FontWeight.Bold,
+                fontFamily = labelFont,
             )
         val layout = measurer.measureLine(text, style)
         val centerX = geometry.footerTextCenterX(offset, isRight)

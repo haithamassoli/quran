@@ -26,6 +26,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +72,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.BookmarkSwatch
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotation_benefit_meaning
@@ -93,6 +95,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_highlighter
 import com.haithamassoli.aywabayan.ui.resources.ic_info
 import com.haithamassoli.aywabayan.ui.resources.ic_note
 import com.haithamassoli.aywabayan.ui.resources.saved_error
+import com.haithamassoli.aywabayan.ui.study.rememberPassage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirTitles
 import com.haithamassoli.aywabayan.ui.study.tafsir.rememberTafsirTitles
 import kotlinx.coroutines.launch
@@ -307,7 +310,7 @@ private fun TintedQuote(
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(
-        text = quote,
+        text = rememberPassage(quote),
         fontSize = 17.sp,
         lineHeight = 30.sp,
         color = color,
@@ -423,6 +426,7 @@ private fun EmptyAnnotations() {
         Text(
             stringResource(Res.string.annotations_empty_title),
             fontSize = 19.sp,
+            style = LocalTextStyle.current.asHeading(),
             fontWeight = FontWeight.SemiBold,
             color = colors.text,
             modifier = Modifier.semantics { heading() },

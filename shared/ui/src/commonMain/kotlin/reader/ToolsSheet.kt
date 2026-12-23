@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_empty
 import com.haithamassoli.aywabayan.ui.resources.daily_title
@@ -344,7 +345,7 @@ internal fun SectionTitle(title: StringResource) {
         stringResource(title),
         Modifier.padding(start = 4.dp, top = 2.dp).semantics { heading() },
         color = AyWaBayanThemeTokens.colors.secondaryText,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
     )
 }
 

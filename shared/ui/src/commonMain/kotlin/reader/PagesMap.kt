@@ -51,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
@@ -199,7 +200,7 @@ private fun ColumnScope.Grid(
                     stringResource(Res.string.map_juz, (at + 1).toArabicIndicDigits()),
                     Modifier.padding(top = 6.dp).semantics { heading() },
                     color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
                 )
             }
             items(pages.toList(), key = { it }, contentType = { "page" }) { page ->

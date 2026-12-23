@@ -23,6 +23,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -65,6 +67,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
@@ -155,6 +158,7 @@ internal fun ColumnScope.AyahShareContent(
             Text(
                 text = stringResource(Res.string.study_share),
                 fontSize = 22.sp,
+                style = LocalTextStyle.current.asHeading(),
                 fontWeight = FontWeight.SemiBold,
                 color = AyWaBayanThemeTokens.colors.text,
             )
@@ -234,6 +238,8 @@ private fun Preview(
                 Text(
                     text = (state.text ?: ayahShareText(ayahs, preferences.script)).take(PREVIEW_CHARACTERS),
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+                    // The ayahs as the other app will write them: in the system's font, not in the interface font.
+                    fontFamily = FontFamily.Default,
                     fontSize = 17.sp,
                     lineHeight = 30.sp,
                     color = AyWaBayanThemeTokens.colors.text,
@@ -294,6 +300,7 @@ private fun TextOptions(
             ) {
                 Text(
                     first?.inScript(script)?.sample() ?: stringResource(script.label),
+                    fontFamily = FontFamily.Default,
                     fontSize = 19.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -48,7 +48,6 @@ import androidx.compose.ui.unit.sp
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
 import com.haithamassoli.aywabayan.ui.designsystem.Gold
@@ -56,7 +55,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listening_unavailable
 import org.jetbrains.compose.resources.stringResource
@@ -74,7 +73,7 @@ internal fun ListeningAyahs(
 ) {
     val study = koinInject<StudyRepository>()
     val logger = koinInject<Logger>()
-    val hafs = rememberPackFont(PackFont.HAFS)
+    val hafs = rememberQuranFont()
     val current = state.key
     val verses by produceState<Map<AyahKey, String?>>(emptyMap(), current) {
         val keys = listOfNotNull(current, current.neighbour(1), current.neighbour(-1))

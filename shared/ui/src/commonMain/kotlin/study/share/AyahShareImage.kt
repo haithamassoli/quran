@@ -52,6 +52,7 @@ import com.haithamassoli.aywabayan.data.settings.ShareImageTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.ayahColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.rememberAppFont
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberOrnament
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
@@ -240,6 +241,7 @@ private fun AppSignature(colors: AyahColors) {
             stringResource(Res.string.share_image_by_app),
             style =
                 TextStyle(
+                    fontFamily = rememberAppFont(),
                     color = colors.quranHeaderText,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,

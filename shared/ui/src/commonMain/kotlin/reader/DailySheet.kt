@@ -33,6 +33,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_check
 import com.haithamassoli.aywabayan.ui.resources.daily_edit
@@ -183,7 +184,7 @@ private fun ColumnScope.Checklist(
         LazyColumn(modifier.fillMaxWidth()) {
             parts.forEach { (part, numbers) ->
                 if (numbers.isNotEmpty()) {
-                    item { Text(stringResource(part.label), style = MaterialTheme.typography.titleMedium) }
+                    item { Text(stringResource(part.label), style = MaterialTheme.typography.titleMedium.asHeading()) }
                     items(numbers, key = { it }) { page ->
                         DailyPage(page, page in checked, navigate) { done ->
                             val next = if (done) checked + page else checked - page
