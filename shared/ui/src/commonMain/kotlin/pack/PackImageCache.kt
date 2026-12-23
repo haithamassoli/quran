@@ -58,7 +58,7 @@ internal class PageOrnaments(
  * on screen, its two pre-composed neighbours and two pages the reader swiped back from, at about 5 MB a page
  * of 8-bit alpha masks on both platforms ([decodeLineMask]).
  *
- * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 12 MB of
+ * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 7 MB of
  * bitmaps) is not needed until the next switch.
  *
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
@@ -79,7 +79,7 @@ internal class PackImageCache(
     private val decodeMask: (ByteArray) -> ImageBitmap = ::decodeLineMask,
     private val stackMasks: (page: Int, lines: List<ImageBitmap?>, sample: Int) -> PageLineMasks = ::stackLineMasks,
     private val decodeImage: (ByteArray) -> ImageBitmap = ::decodeOrnament,
-    private val repaintImage: (ByteArray, (IntArray, Int) -> Unit) -> ImageBitmap = ::repaintOrnament,
+    private val remakeImage: (ByteArray, (OrnamentPixels) -> OrnamentPixels) -> ImageBitmap = ::remakeOrnament,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
@@ -274,7 +274,7 @@ internal class PackImageCache(
             val needed = if (theme.night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
             val decoded =
                 needed.associateWith { name ->
-                    async { files.ornamentImage(name, theme, decodeImage, repaintImage) }
+                    async { files.ornamentImage(name, theme, decodeImage, remakeImage) }
                 }
 
             suspend fun get(name: Ornament): ImageBitmap? = decoded.getValue(name).await()

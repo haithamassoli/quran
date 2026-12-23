@@ -35,11 +35,8 @@ internal expect fun releaseLineMask(mask: ImageBitmap)
  */
 internal expect fun decodeOrnament(bytes: ByteArray): ImageBitmap
 
-/**
- * As [decodeOrnament], with the pixels handed to [paint] on the way: ARGB, not premultiplied, a row after a row of the
- * given width, for it to change in place.
- */
-internal expect fun repaintOrnament(
-    bytes: ByteArray,
-    paint: (pixels: IntArray, width: Int) -> Unit,
-): ImageBitmap
+/** The pixels of a pack image in full colour, to paint, cut or shrink before they become the image that is drawn. */
+internal expect fun decodeOrnamentPixels(bytes: ByteArray): OrnamentPixels
+
+/** These pixels as an image to draw. */
+internal expect fun OrnamentPixels.toImageBitmap(): ImageBitmap

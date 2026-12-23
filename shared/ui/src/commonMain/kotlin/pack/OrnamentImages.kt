@@ -1,8 +1,11 @@
 package com.haithamassoli.aywabayan.ui.pack
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.FrameKind
@@ -13,28 +16,95 @@ import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
  * The bitmap of the ornament [name] in [theme], `null` when the pack does not have it. The painted styles repaint
  * the day frames ([paintFrame]), by night too. Call it off the main thread.
+ *
+ * The frames around a page number are drawn about a sixth of their size, and never at half of it: half of each side is
+ * kept, a quarter of the memory. It draws cleaner too: the GPU skips over fewer of the drawing's thin lines.
  */
 internal suspend fun DataPackFiles.ornamentImage(
     name: Ornament,
     theme: OrnamentTheme,
     decode: (ByteArray) -> ImageBitmap = ::decodeOrnament,
-    repaint: (ByteArray, (IntArray, Int) -> Unit) -> ImageBitmap = ::repaintOrnament,
+    remake: (ByteArray, (OrnamentPixels) -> OrnamentPixels) -> ImageBitmap = ::remakeOrnament,
 ): ImageBitmap? {
     val kind = name.frameKind
-    val paint = theme.style.paint
-    return if (kind == null || paint == null) {
-        ornament(name, theme.night)?.let(decode)
+    val paint = theme.style.paint.takeIf { kind != null }
+    val bytes = ornament(name, night = theme.night && paint == null) ?: return null
+    return if (kind == null || (paint == null && kind != FrameKind.PAGE)) {
+        decode(bytes)
     } else {
-        ornament(name, night = false)?.let { bytes ->
-            repaint(bytes) { pixels, width -> paintFrame(pixels, width, kind, paint, theme.night) }
+        remake(bytes) { pixels ->
+            if (paint != null) paintFrame(pixels.argb, pixels.width, kind, paint, theme.night)
+            if (kind == FrameKind.PAGE) pixels.halved() else pixels
         }
     }
+}
+
+/** The image of [bytes] with its pixels changed by [edit] on the way. */
+internal fun remakeOrnament(
+    bytes: ByteArray,
+    edit: (OrnamentPixels) -> OrnamentPixels,
+): ImageBitmap = edit(decodeOrnamentPixels(bytes)).toImageBitmap()
+
+/**
+ * The right end of the surah's frame in every style, to choose one by: the flower, the vines and the point where the
+ * title's field opens, a third of the frame at half its size. [onImage] gets each as soon as it is painted.
+ *
+ * They come one after another, all from one decode of the day frame but the pack's own frame by night, which has a
+ * drawing of its own. The whole frame for each of the six took 30 MB for as long as the choices were on screen, and
+ * every core while they came on it.
+ */
+internal suspend fun DataPackFiles.framePreviews(
+    night: Boolean,
+    onImage: (OrnamentStyle, ImageBitmap) -> Unit,
+) {
+    val day = ornament(Ornament.CHAPTER_HEADER, night = false)?.let(::decodePreview) ?: return
+    for (style in OrnamentStyle.entries) {
+        // Nothing else in here gives way to a theme that changed, or to a reader who left the choice.
+        currentCoroutineContext().ensureActive()
+        val paint = style.paint
+        val shown =
+            when {
+                paint != null -> {
+                    OrnamentPixels(day.argb.copyOf(), day.width)
+                        .also { paintFrame(it.argb, it.width, FrameKind.SURAH, paint, night) }
+                }
+
+                night -> {
+                    ornament(Ornament.CHAPTER_HEADER, night = true)?.let(::decodePreview) ?: continue
+                }
+
+                else -> {
+                    day
+                }
+            }
+        onImage(style, shown.halved().toImageBitmap())
+    }
+}
+
+private fun decodePreview(bytes: ByteArray): OrnamentPixels =
+    decodeOrnamentPixels(bytes).let { it.rightEnd(columns = it.width / PREVIEW_PART) }
+
+/** [framePreviews] for the light or the dark theme, those that are ready. */
+@Composable
+internal fun rememberFramePreviews(night: Boolean): Map<OrnamentStyle, ImageBitmap> {
+    val files = koinInject<DataPackFiles>()
+    val logger = koinInject<Logger>()
+    // A map for each theme: the other theme's frames are not shown until these are painted.
+    val previews = remember(files, night) { mutableStateMapOf<OrnamentStyle, ImageBitmap>() }
+    LaunchedEffect(previews) {
+        attemptOrNull({ withContext(Dispatchers.Default) { files.framePreviews(night, previews::set) } }) { e ->
+            logger.e(e) { "Could not paint the frames to choose from" }
+        }
+    }
+    return previews
 }
 
 /** The ornament [name] alone, for a picture or a preview: the page's cache keeps whole sets, and only one. */
@@ -55,6 +125,9 @@ internal fun rememberOrnament(
     }
     return loaded?.takeIf { (ofName, ofTheme) -> ofName == name && ofTheme == theme }?.third
 }
+
+/** Of the frame's width, one part in so many shows all that repeats in it. */
+private const val PREVIEW_PART = 3
 
 /** `null` for the pack's own frames. */
 private val OrnamentStyle.paint: FramePaint?

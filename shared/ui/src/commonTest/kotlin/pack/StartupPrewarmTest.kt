@@ -33,6 +33,7 @@ internal class StartupPrewarmTest {
                 decodeMask = { FakeImageBitmap("mask") },
                 stackMasks = ::fakeStack,
                 decodeImage = { FakeImageBitmap("ornament") },
+                remakeImage = { _, _ -> FakeImageBitmap("ornament") },
                 scope = scope(),
             )
         val fonts =

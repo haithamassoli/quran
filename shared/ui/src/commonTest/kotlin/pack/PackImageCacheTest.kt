@@ -37,10 +37,20 @@ internal class PackImageCacheTest {
             decodeMask = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
             stackMasks = ::fakeStack,
             decodeImage = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
-            // Named for the colour the surah's ground is painted, which tells the themes apart.
-            repaintImage = { bytes, paint ->
-                val ground = intArrayOf(0x4A8A561F).also { paint(it, 1) }.single().toHexString()
-                FakeImageBitmap("$ground ${bytes.decodeToString()}").also { decoded += it.name }
+            // Named for the colour the surah's ground is painted, which tells the themes apart, and for its size.
+            remakeImage = { bytes, edit ->
+                val pixels = edit(OrnamentPixels(IntArray(SIDE * SIDE) { GROUND }, SIDE))
+                val ground = pixels.argb.first().takeIf { it != GROUND }
+                val name =
+                    listOfNotNull(
+                        ground?.toHexString(),
+                        bytes.decodeToString(),
+                        "@2".takeIf {
+                            pixels.width <
+                                SIDE
+                        },
+                    )
+                FakeImageBitmap(name.joinToString(" ")).also { decoded += it.name }
             },
             // A supervisor, like the app's scope: one failed decode must not cancel the others.
             scope =
@@ -165,7 +175,10 @@ internal class PackImageCacheTest {
             val cache = cache()
             val night = cache.ornaments(Night)
             assertEquals("ornaments/verse_marker_night.png", (night.verseMarker as FakeImageBitmap).name)
-            assertEquals("ornaments/quarter_marker_left_night.png", (night.quarterMarkerLeft as FakeImageBitmap).name)
+            assertEquals(
+                "ornaments/quarter_marker_left_night.png @2",
+                (night.quarterMarkerLeft as FakeImageBitmap).name,
+            )
             val day = cache.ornaments(Day)
             assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
         }
@@ -187,7 +200,7 @@ internal class PackImageCacheTest {
             for ((theme, ground) in grounds) {
                 val painted = cache.ornaments(theme)
                 assertEquals("$ground ornaments/chapter_header.png", (painted.chapterHeader as FakeImageBitmap).name)
-                assertEquals("$ground ornaments/page_marker.png", (painted.pageMarker as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/page_marker.png @2", (painted.pageMarker as FakeImageBitmap).name)
                 // Not a frame: it takes the bookmark's colour when it is drawn.
                 assertEquals(
                     "ornaments/verse_marker_bookmark_symbol.png",
@@ -425,6 +438,10 @@ internal class FakeImageBitmap(
 
     override fun prepareToDraw() = Unit
 }
+
+/** The green of the surah's ground in the pack's own frame, half seen through, and the side of the test's frames. */
+private const val GROUND = 0x4A8A561F
+private const val SIDE = 2
 
 private val Day = OrnamentTheme(night = false, OrnamentStyle.CLASSIC)
 private val Night = OrnamentTheme(night = true, OrnamentStyle.CLASSIC)
