@@ -5,7 +5,7 @@ export const env = createEnv({
   server: {
     /**
      * Public base URL of the pack's line images, ornaments and fonts, for a deployment that cannot mount the pack
-     * (Vercel): /api/mushaf rewrites those files to it and the print route fetches its line images from it. One
+     * (Vercel): /api/mushaf rewrites those files to it, and the print route and the painted frames fetch what they need from it. One
      * folder per pack release, e.g. https://pub-<id>.r2.dev/data-2026-12-13 (no trailing slash). Unset, the server
      * reads them from the pack on disk.
      */

@@ -1,55 +1,56 @@
 import { expect, test } from "@playwright/test";
 import { reader } from "./reader";
 
-test("a painted theme is drawn on the page, kept across visits, changed and undone", async ({
+test("the frames are green until the reader chooses others, which stay across visits", async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
   await reader(page);
-  // The outer petals' colour in the pack: only a frame that was really painted turns it pink.
-  await page.route("**/api/mushaf/ornaments/**", (route) =>
-    route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="#dfccb6"/></svg>',
-    }),
-  );
   await page.goto("/");
   const root = page.locator("html");
-  // The frame an ayah's number is drawn in: a file of the pack, or the picture painted from it.
+  // The picture an ayah's number is drawn in.
   const frame = () =>
     page
       .locator("[data-page='1'] .verse")
       .first()
       .evaluate((marker) => getComputedStyle(marker).backgroundImage);
-  const colour = async () =>
-    page.evaluate(
-      async (url) => {
-        const image = new Image();
-        image.src = url;
-        await image.decode();
-        const context = document.createElement("canvas").getContext("2d");
-        context?.drawImage(image, 0, 0);
-        return [...(context?.getImageData(10, 10, 1, 1).data ?? [])];
-      },
-      (await frame()).slice(5, -2),
-    );
-  await expect.poll(frame).toContain("/ornaments/verse_marker.png");
+  const choose = (name: string) => page.getByRole("radio", { name }).check({ force: true });
+  await expect.poll(frame).toContain("/frames/green/ayah.webp");
 
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-  await page.getByRole("radio", { name: "السمة الخضراء" }).check({ force: true });
-  await expect.poll(frame).toContain("blob:");
-  expect(await colour()).toEqual([0xf4, 0x8f, 0xc3, 0xff]);
+  await expect(page.getByRole("radio", { name: "السمة الخضراء" })).toBeChecked();
+  await choose("السمة الأصلية");
+  await expect.poll(frame).toContain("/ornaments/verse_marker.png");
 
   await page.reload();
-  await expect(root).toHaveAttribute("data-ornaments", "green");
-  await expect.poll(frame).toContain("blob:");
+  await expect(root).toHaveAttribute("data-ornaments", "classic");
+  await expect.poll(frame).toContain("/ornaments/verse_marker.png");
 
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-  await page.getByRole("radio", { name: "السمة الزرقاء" }).check({ force: true });
-  await expect(root).toHaveAttribute("data-ornaments", "blue");
-  await expect.poll(frame).toContain("blob:");
-  expect(await colour()).toEqual([0xa4, 0xc6, 0xd5, 0xff]);
-  await page.getByRole("radio", { name: "السمة الأصلية" }).check({ force: true });
+  await choose("السمة الزرقاء");
+  await expect.poll(frame).toContain("/frames/blue/ayah.webp");
+  await choose("السمة الخضراء");
   await expect(root).not.toHaveAttribute("data-ornaments");
-  await expect.poll(frame).toContain("/ornaments/verse_marker.png");
+  await expect.poll(frame).toContain("/frames/green/ayah.webp");
+});
+
+test("the offline download keeps the frames of every theme", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
+  await reader(page);
+  await page.route(/\/api\/mushaf\/(lookup|fonts\/.+)$/, (route) => route.fulfill({ body: "" }));
+  // The frames come before the pages, whose 150 MB this test does without: the download stops at the first one.
+  await page.route("**/api/mushaf/print/*", (route) => route.abort());
+  await page.goto("/");
+  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+  await page.getByRole("button", { name: "دون اتصال", exact: true }).click();
+  await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
+  await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
+  const kept = await page.evaluate(async () => {
+    const cache = await caches.open("aywabayan-reader-v1");
+    return (await cache.keys()).map((request) => new URL(request.url).pathname);
+  });
+  for (const style of ["green", "blue"])
+    for (const frame of ["surah", "ayah", "page"])
+      for (const light of ["", "_night"])
+        expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);
 });

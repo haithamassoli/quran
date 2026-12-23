@@ -20,8 +20,8 @@
  * fetched as qcf.ts fetches it (`cors`), so either can use the other's cache entry. It is left out when it is kept
  * already (qcf.ts), and when the mushaf is installed (offline.tsx), whose pages draw their own line images
  * (prepare.ts). The ornament lands in the browser's cache, where the stylesheet finds it; as large as the font,
- * which draws the text, it waits for the font. The painted themes make their frames from the day's, by night too
- * (ornaments/).
+ * which draws the text, it waits for the font. It is the one of the reader's «السمة»
+ * (ornaments/ `surahFrame`).
  *
  * The page's line images, larger together than its font, are asked for only when the font host has not answered
  * within [LINES_AFTER_MS], or failed: then the opening page draws from whichever arrives first (pages.tsx
@@ -46,7 +46,7 @@ function night(){var t=saved("theme");return t==="dark"||(!t||t==="system")&&mat
 function page(n){if(!(n>=1&&n<=604)||"page/"+n in b)return;
 var f="https://verses.quran.foundation/fonts/quran/hafs/v4/colrv1/ttf/p"+n+".ttf",p=json(get("page/"+n)),i="tajweed/"+Math.ceil(n/${PART_PAGES});
 keep(i,fetch("/api/"+i));
-function frame(){p.then(function(d){if(d&&d.headers.length)img("ornaments/chapter_header"+(night()&&!/^(?:green|blue)$/.test(saved("reader-ornaments"))?"_night":"")+".webp")}).catch(function(){})}
+function frame(){p.then(function(d){if(!d||!d.headers.length)return;var o=saved("reader-ornaments");img((o==="classic"?"ornaments/chapter_header":"frames/"+(o==="blue"?o:"green")+"/surah")+(night()?"_night":"")+".webp")}).catch(function(){})}
 function font(){var a=keep("font/"+n,fetch(f,{mode:"cors",signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined}));
 a.then(function(r){return r.clone().arrayBuffer()}).then(frame,frame);
 keep("lines/"+n,new Promise(function(y,x){setTimeout(x,${LINES_AFTER_MS});a.then(function(r){r.ok?y(r):x()},x)})).catch(function(){

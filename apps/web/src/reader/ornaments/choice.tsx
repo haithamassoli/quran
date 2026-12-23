@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useId } from "react";
 import type { Preferences } from "../settings";
-import { type Ornaments, ornamentStyles, useSurahFrame } from ".";
+import { type Ornaments, ornamentStyles, surahFrame } from ".";
 
 const names = {
   classic: "ornamentsClassic",
@@ -45,7 +45,6 @@ function Choice({
 }) {
   const t = useTranslations("Reader");
   const night = useTheme().resolvedTheme === "dark";
-  const frame = useSurahFrame(style, night);
   return (
     <label>
       <input
@@ -56,14 +55,10 @@ function Choice({
         onChange={onChoose}
         aria-label={t(names[style])}
       />
-      {frame === null ? (
-        <span aria-hidden="true">{t(names[style])}</span>
-      ) : (
-        <span
-          className="ornaments-frame"
-          style={frame ? { backgroundImage: `url("${frame}")` } : undefined}
-        />
-      )}
+      <span
+        className="ornaments-frame"
+        style={{ backgroundImage: `url("${surahFrame(style, night)}")` }}
+      />
       {checked && <Check aria-hidden="true" className="ornaments-tick" />}
     </label>
   );

@@ -2,9 +2,10 @@ import { Download, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
-import { registerServiceWorker } from "@/lib/service-worker";
+import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
 import { allFeatures } from "./features";
+import { frameFiles, paintedStyles } from "./ornaments";
 import { createStore } from "./store";
 
 const path = "/api/mushaf/";
@@ -19,7 +20,7 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "5";
+const shellVersion = "6";
 const shellMark = "X-Aywabayan-Shell";
 
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
@@ -109,6 +110,8 @@ async function installReader() {
       const [base, type] = name.split(".");
       for (const suffix of ["", "_night"]) urls.add(`${path}ornaments/${base}${suffix}.${type}`);
     }
+    for (const style of paintedStyles)
+      for (const file of Object.keys(frameFiles)) urls.add(`${path}frames/${style}/${file}`);
     function add(raw: string) {
       const url = new URL(raw, location.origin);
       if (url.origin === location.origin && url.pathname.startsWith("/_next/static/"))
@@ -130,9 +133,9 @@ async function installReader() {
       update(Math.floor((n * 100) / 604));
     }
     signal.throwIfAborted();
-    // Every visitor has the worker already; registering again makes sure of it before the shell counts as kept.
-    await registerServiceWorker();
-    await navigator.serviceWorker.ready;
+    // Every visitor has a worker already, but a tab left open may still have an older one, which does not serve all
+    // of the files above: the shell counts as kept only once the current worker is there.
+    await currentServiceWorker(signal);
     signal.throwIfAborted();
     const headers = new Headers(shell.headers);
     headers.set(shellMark, shellVersion);

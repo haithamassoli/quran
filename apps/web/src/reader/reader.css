@@ -19,61 +19,67 @@
   --selection: #e6d3b3;
   --quran-tint: #885822;
   /* The surah, the juz and the number of a page, and the ayah numbers in their frames. */
-  --page-label: #885822;
-  --marker-ink: var(--foreground);
+  --page-label: #567a66;
+  /* Darker than the labels: the page number stands on the coloured field of its frame. */
+  --page-number: #3f5c4b;
+  --marker-ink: #24312a;
   --bars: #f2e9dd;
   --slider: #f5ede4;
   --track: #e4d8ca;
   /* A button filled on the bars, a step darker than them (the toolbar's surah chip). */
   --chip: color-mix(in srgb, var(--foreground) 9%, var(--bars));
   --scrim: #40280d33;
-  --chapter: url("/api/mushaf/ornaments/chapter_header.webp");
-  --verse: url("/api/mushaf/ornaments/verse_marker.png");
-  --frame: url("/api/mushaf/ornaments/page_marker.png");
+  /* «السمة» (ornaments/): the green frames, unless the reader chose others below. */
+  --chapter: url("/api/mushaf/frames/green/surah.webp");
+  --verse: url("/api/mushaf/frames/green/ayah.webp");
+  --frame: url("/api/mushaf/frames/green/page.webp");
 }
 [data-theme="dark"] {
   --ink: #dedfe1;
   --section: #29292d;
   --selection: #303540;
   --quran-tint: #9399a4;
-  --page-label: #9399a4;
+  --page-label: #7f9a8a;
+  --page-number: #9db3a5;
+  --marker-ink: var(--foreground);
   --bars: #272829;
   --slider: #252527;
   --track: #3a3a3d;
   --scrim: #00000073;
+  --chapter: url("/api/mushaf/frames/green/surah_night.webp");
+  --verse: url("/api/mushaf/frames/green/ayah_night.webp");
+  --frame: url("/api/mushaf/frames/green/page_night.webp");
+}
+[data-ornaments="classic"] {
+  --page-label: #885822;
+  /* As the page's text: none of its own. */
+  --page-number: initial;
+  --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/ornaments/chapter_header.webp");
+  --verse: url("/api/mushaf/ornaments/verse_marker.png");
+  --frame: url("/api/mushaf/ornaments/page_marker.png");
+}
+[data-theme="dark"][data-ornaments="classic"] {
+  --page-label: #9399a4;
   --chapter: url("/api/mushaf/ornaments/chapter_header_night.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
-}
-/*
- * The painted themes («السمة», ornaments/): their frames are set on the element itself once they are there, and until
- * then none is drawn, not the brown one.
- */
-[data-ornaments] {
-  --chapter: none;
-  --verse: none;
-  --frame: none;
-}
-[data-ornaments="green"] {
-  --page-label: #567a66;
-  /* Darker than the labels: the page number stands on the coloured field of its frame. */
-  --page-number: #3f5c4b;
-  --marker-ink: #24312a;
 }
 [data-ornaments="blue"] {
   --page-label: #3a6e85;
   --page-number: #2b5a70;
   --marker-ink: #12303e;
-}
-[data-theme="dark"][data-ornaments="green"] {
-  --page-label: #7f9a8a;
-  --page-number: #9db3a5;
-  --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/frames/blue/surah.webp");
+  --verse: url("/api/mushaf/frames/blue/ayah.webp");
+  --frame: url("/api/mushaf/frames/blue/page.webp");
 }
 [data-theme="dark"][data-ornaments="blue"] {
   --page-label: #7e9ba8;
   --page-number: #a3bac6;
   --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/frames/blue/surah_night.webp");
+  --verse: url("/api/mushaf/frames/blue/ayah_night.webp");
+  --frame: url("/api/mushaf/frames/blue/page_night.webp");
 }
 [data-theme="dark"] .black-paper {
   background: #010101;

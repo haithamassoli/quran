@@ -29,6 +29,7 @@ catalog:
   next-themes: ^0.4.6
   react: ^19.3.1
   react-dom: ^19.3.1
+  sharp: ^0.35.6
   sherif: ^1.13.0
   tailwindcss: ^4.3.5
   turbo: ^2.11.14

@@ -9,7 +9,7 @@
  * canvas scaled down, so it cannot differ from what is sent.
  */
 import { formatNumber } from "@/lib/format";
-import { classicSurahFrame, type Ornaments, paintedSurahFrame } from "../ornaments";
+import { type Ornaments, surahFrame } from "../ornaments";
 import type { ShareAyah } from "./text";
 
 export interface ImageContent {
@@ -72,10 +72,7 @@ function loadTitles(): Promise<boolean> {
 
 async function loadFrame(dark: boolean, ornaments: Ornaments): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src =
-    ornaments === "classic"
-      ? classicSurahFrame(dark)
-      : await paintedSurahFrame(ornaments, dark).catch(() => classicSurahFrame(dark));
+  image.src = surahFrame(ornaments, dark);
   return image.decode().then(
     () => image,
     () => null,
