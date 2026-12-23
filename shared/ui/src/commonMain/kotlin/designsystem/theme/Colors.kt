@@ -8,6 +8,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 
 /*
  * The colour system follows the Ayah app (com.ayah 7.8.2, res/values/colors.xml and values-night/colors.xml).
@@ -58,6 +59,10 @@ data class AyahColors(
     /** Juz / surah names in the page header. */
     val quranHeaderText: Color,
     val quranTint: Color,
+    /** The ayah number in its frame. */
+    val quranMarkerText: Color,
+    /** The page number in its frame and the title of a quarter beside it. */
+    val quranFooterText: Color,
     /** Shaded topic sections. */
     val quranSection: Color,
     /** Long-pressed / selected ayah. */
@@ -87,6 +92,8 @@ data class AyahColors(
     val highlightReview: BookmarkSwatch,
     /** Whether these are the dark-theme colours (pick `*_night` ornaments). */
     val isDark: Boolean,
+    /** Whose frames the page draws; its header and its numbers above go with them. */
+    val ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 )
 
 @Immutable
@@ -124,6 +131,8 @@ internal val LightAyahColors =
         quranText = Color(0xFF000000),
         quranHeaderText = Color(0xFFAD865A),
         quranTint = Color(0xFF885822),
+        quranMarkerText = Color(0xFF4D3322),
+        quranFooterText = Color(0xFF4D3322),
         quranSection = Color(0xFFF0E4D6),
         quranSelection = Color(0xFFE6D3B3),
         tafsirReference = Color(0xFF007440),
@@ -170,6 +179,8 @@ internal val DarkAyahColors =
         quranText = Color(0xFFDEDFE1),
         quranHeaderText = Color(0xFF717680),
         quranTint = Color(0xFF717680),
+        quranMarkerText = Color(0xFFD7DAE0),
+        quranFooterText = Color(0xFFD7DAE0),
         quranSection = Color(0xFF29292D),
         quranSelection = Color(0xFF303540),
         tafsirReference = Color(0xFF00B8B8),
@@ -191,6 +202,24 @@ internal val DarkAyahColors =
 
 /** [DarkAyahColors] with the pure-black page background option. Only the page changes; chrome stays grey. */
 internal val BlackAyahColors = DarkAyahColors.copy(quranBackground = Color(0xFF010101))
+
+// The same three with the green frames («السمة الخضراء»): only what is written beside and in the frames changes with them.
+internal val GreenLightAyahColors =
+    LightAyahColors.copy(
+        quranHeaderText = Color(0xFF567A66),
+        quranMarkerText = Color(0xFF24312A),
+        quranFooterText = Color(0xFF3F5C4B),
+        ornaments = OrnamentStyle.GREEN,
+    )
+
+internal val GreenDarkAyahColors =
+    DarkAyahColors.copy(
+        quranHeaderText = Color(0xFF7F9A8A),
+        quranFooterText = Color(0xFF9DB3A5),
+        ornaments = OrnamentStyle.GREEN,
+    )
+
+internal val GreenBlackAyahColors = GreenDarkAyahColors.copy(quranBackground = BlackAyahColors.quranBackground)
 
 internal val LightColors: ColorScheme =
     lightColorScheme(

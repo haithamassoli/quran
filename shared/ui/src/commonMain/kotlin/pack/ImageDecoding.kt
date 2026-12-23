@@ -34,3 +34,12 @@ internal expect fun releaseLineMask(mask: ImageBitmap)
  * the first frame that draws it.
  */
 internal expect fun decodeOrnament(bytes: ByteArray): ImageBitmap
+
+/**
+ * As [decodeOrnament], with the pixels handed to [paint] on the way: ARGB, not premultiplied, a row after a row of the
+ * given width, for it to change in place.
+ */
+internal expect fun repaintOrnament(
+    bytes: ByteArray,
+    paint: (pixels: IntArray, width: Int) -> Unit,
+): ImageBitmap

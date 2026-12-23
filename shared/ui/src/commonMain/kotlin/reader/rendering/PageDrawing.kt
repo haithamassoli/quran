@@ -117,7 +117,11 @@ internal fun Density.layoutPageTexts(
         )
     val numberStyle =
         numbersFont?.let {
-            TextStyle(color = colors.textLegacy, fontSize = geometry.markerHeight.toFloat().toSp(), fontFamily = it)
+            TextStyle(
+                color = colors.quranMarkerText,
+                fontSize = geometry.markerHeight.toFloat().toSp(),
+                fontFamily = it,
+            )
         }
     val markerNumbers =
         page.page.markers.map { marker ->
@@ -199,7 +203,7 @@ internal fun Density.layoutFooterTexts(
     ): PlacedText {
         val style =
             TextStyle(
-                color = colors.textLegacy,
+                color = colors.quranFooterText,
                 fontSize = (geometry.footerFrameHeight * relativeSize).toSp(),
                 fontWeight = FontWeight.Bold,
             )

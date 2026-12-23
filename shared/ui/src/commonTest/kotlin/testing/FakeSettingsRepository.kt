@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.testing
 
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.ReviewPromptRecord
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
@@ -73,6 +74,12 @@ internal class FakeSettingsRepository(
 
     override suspend fun setBlackBackground(enabled: Boolean) {
         blackBackgroundState.value = enabled
+    }
+
+    override val ornamentStyle = MutableStateFlow(OrnamentStyle.Default)
+
+    override suspend fun setOrnamentStyle(style: OrnamentStyle) {
+        ornamentStyle.value = style
     }
 
     override val volumeButtons = MutableStateFlow(true)

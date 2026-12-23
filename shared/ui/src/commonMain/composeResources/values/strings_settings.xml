@@ -9,6 +9,10 @@
     <string name="theme_dark">داكن</string>
     <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
     <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
+    <string name="settings_ornaments">السمة</string>
+    <!-- Read aloud for the pictures of the two frames, and shown when the pictures cannot be. -->
+    <string name="ornaments_classic">السمة الأصلية</string>
+    <string name="ornaments_green">السمة الخضراء</string>
 
     <string name="settings_category_text">مظهر الخط</string>
     <string name="settings_volume_buttons">التحكم بأزرار الصوت</string>

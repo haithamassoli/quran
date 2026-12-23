@@ -15,8 +15,10 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.pack.OrnamentTheme
 import com.haithamassoli.aywabayan.ui.pack.PackImageCache
 import com.haithamassoli.aywabayan.ui.pack.PageOrnaments
+import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import org.koin.compose.koinInject
@@ -61,7 +63,7 @@ internal fun PagesInMode(
     val besidePage = if (textPages) tafsirBesidePage() else null
     val pageShown = !textPages || besidePage != null
     // Only the mushaf page draws these: the tafsir alone would decode about 12 MB of ornaments for nothing.
-    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.isDark, enabled = pageShown, logger)
+    val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.ornamentTheme, enabled = pageShown, logger)
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
     val longPress = viewModel.selectWithBuzz(haptics, fromPage = false)
     val pageLongPress = viewModel.selectWithBuzz(haptics, fromPage = true)
@@ -132,17 +134,17 @@ private fun ReaderViewModel.selectWithBuzz(
 @Composable
 private fun rememberOrnaments(
     images: PackImageCache,
-    night: Boolean,
+    theme: OrnamentTheme,
     enabled: Boolean,
     logger: Logger,
 ): PageOrnaments? {
-    val decoded by produceState<Pair<Boolean, PageOrnaments?>?>(null, images, night, enabled) {
+    val decoded by produceState<Pair<OrnamentTheme, PageOrnaments?>?>(null, images, theme, enabled) {
         if (!enabled) return@produceState
         val loaded =
-            attemptOrNull({ images.ornaments(night) }) { e ->
+            attemptOrNull({ images.ornaments(theme) }) { e ->
                 logger.e(e) { "Could not decode the page ornaments" }
             }
-        value = night to loaded
+        value = theme to loaded
     }
-    return decoded?.takeIf { (decodedNight, _) -> decodedNight == night }?.second
+    return decoded?.takeIf { (decodedTheme, _) -> decodedTheme == theme }?.second
 }

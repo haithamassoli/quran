@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 
 /** Whether [this] mode results in a dark colour scheme, given the light/dark setting of the system. */
@@ -29,12 +30,15 @@ fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
 internal fun ayahColors(
     dark: Boolean,
     blackBackground: Boolean,
-): AyahColors =
-    when {
-        !dark -> LightAyahColors
-        blackBackground -> BlackAyahColors
-        else -> DarkAyahColors
+    ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+): AyahColors {
+    val green = ornaments == OrnamentStyle.GREEN
+    return when {
+        !dark -> if (green) GreenLightAyahColors else LightAyahColors
+        blackBackground -> if (green) GreenBlackAyahColors else BlackAyahColors
+        else -> if (green) GreenDarkAyahColors else DarkAyahColors
     }
+}
 
 /** Entry point for the Ayah-specific tokens: `AyWaBayanThemeTokens.colors.quranText`. */
 object AyWaBayanThemeTokens {
@@ -47,13 +51,14 @@ object AyWaBayanThemeTokens {
 fun AyWaBayanTheme(
     themeMode: ThemeMode,
     blackBackground: Boolean = false,
+    ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
     val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
     CompositionLocalProvider(
-        LocalAyahColors provides ayahColors(dark, blackBackground),
+        LocalAyahColors provides ayahColors(dark, blackBackground, ornaments),
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(

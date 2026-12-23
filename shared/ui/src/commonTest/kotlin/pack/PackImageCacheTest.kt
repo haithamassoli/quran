@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.IntRect
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +37,12 @@ internal class PackImageCacheTest {
             decodeMask = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
             stackMasks = ::fakeStack,
             decodeImage = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
+            repaintImage = {
+                bytes,
+                _,
+                ->
+                FakeImageBitmap("green ${bytes.decodeToString()}").also { decoded += it.name }
+            },
             // A supervisor, like the app's scope: one failed decode must not cancel the others.
             scope =
                 CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext.job)),
@@ -157,23 +164,39 @@ internal class PackImageCacheTest {
     fun ornamentsComeInTheRequestedTheme() =
         runTest {
             val cache = cache()
-            val night = cache.ornaments(night = true)
+            val night = cache.ornaments(Night)
             assertEquals("ornaments/verse_marker_night.png", (night.verseMarker as FakeImageBitmap).name)
             assertEquals("ornaments/quarter_marker_left_night.png", (night.quarterMarkerLeft as FakeImageBitmap).name)
-            val day = cache.ornaments(night = false)
+            val day = cache.ornaments(Day)
             assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
+        }
+
+    @Test
+    fun theGreenFramesArePaintedFromTheDayOnesInBothThemes() =
+        runTest {
+            val cache = cache()
+            for (night in listOf(false, true)) {
+                val green = cache.ornaments(OrnamentTheme(night, OrnamentStyle.GREEN))
+                assertEquals("green ornaments/chapter_header.png", (green.chapterHeader as FakeImageBitmap).name)
+                assertEquals("green ornaments/page_marker.png", (green.pageMarker as FakeImageBitmap).name)
+                // Not a frame: it takes the bookmark's colour when it is drawn.
+                assertEquals(
+                    "ornaments/verse_marker_bookmark_symbol.png",
+                    (green.bookmarkSymbol as FakeImageBitmap).name,
+                )
+            }
         }
 
     @Test
     fun aBookmarkedMarkerUsesTheOutlineByDayAndThePlainFrameByNight() =
         runTest {
             val cache = cache()
-            val day = cache.ornaments(night = false)
+            val day = cache.ornaments(Day)
             assertEquals("ornaments/verse_marker_outline.png", (day.badgeFrame as FakeImageBitmap).name)
             assertEquals("ornaments/verse_marker_bookmark_symbol.png", (day.bookmarkSymbol as FakeImageBitmap).name)
 
             decoded.clear()
-            val night = cache.ornaments(night = true)
+            val night = cache.ornaments(Night)
             assertSame(night.verseMarker, night.badgeFrame)
             assertEquals("ornaments/verse_marker_night.png", (night.badgeFrame as FakeImageBitmap).name)
             // The bookmark symbol has no night file; the day one is tinted in both themes.
@@ -185,12 +208,12 @@ internal class PackImageCacheTest {
     fun onlyTheLastRequestedThemeStaysDecoded() =
         runTest {
             val cache = cache()
-            val night = cache.ornaments(night = true)
-            assertSame(night, cache.ornaments(night = true))
+            val night = cache.ornaments(Night)
+            assertSame(night, cache.ornaments(Night))
 
-            cache.ornaments(night = false)
+            cache.ornaments(Day)
             decoded.clear()
-            val again = cache.ornaments(night = true)
+            val again = cache.ornaments(Night)
 
             assertNotSame(night, again)
             assertTrue(decoded.isNotEmpty(), "the night set is decoded again")
@@ -220,7 +243,7 @@ internal class PackImageCacheTest {
             val ornaments = CompletableDeferred<Unit>()
             files.ornamentGate = ornaments
             val cache = cache()
-            val theme = async { cache.ornaments(night = false) }
+            val theme = async { cache.ornaments(Day) }
             val neighbour = async { cache.lineMasks(11, prefetch = true) }
             testScheduler.runCurrent()
 
@@ -286,14 +309,14 @@ internal class PackImageCacheTest {
             val first = cache.lineMasks(1)
             val second = cache.lineMasks(2)
             val third = cache.lineMasks(3)
-            val ornaments = cache.ornaments(night = false)
+            val ornaments = cache.ornaments(Day)
 
             cache.trim(keep = 2).join()
             decoded.clear()
 
             assertSame(second, cache.lineMasks(2))
             assertSame(third, cache.lineMasks(3))
-            assertSame(ornaments, cache.ornaments(night = false), "every page draws the ornaments")
+            assertSame(ornaments, cache.ornaments(Day), "every page draws the ornaments")
             assertEquals(0, decoded.size)
             assertNotSame(first, cache.lineMasks(1), "a trimmed page is decoded again")
             assertEquals(15, decoded.size)
@@ -393,3 +416,6 @@ internal class FakeImageBitmap(
 
     override fun prepareToDraw() = Unit
 }
+
+private val Day = OrnamentTheme(night = false, OrnamentStyle.CLASSIC)
+private val Night = OrnamentTheme(night = true, OrnamentStyle.CLASSIC)

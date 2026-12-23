@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -50,5 +51,18 @@ class ThemeModeColorsTest {
         // The chrome keeps the regular dark colours.
         assertEquals(DarkAyahColors.quranBars, black.quranBars)
         assertEquals(DarkAyahColors.copy(quranBackground = black.quranBackground), black)
+    }
+
+    @Test
+    fun theGreenFramesKeepTheThemeAndTheBlackPage() {
+        for (dark in listOf(false, true)) {
+            for (black in listOf(false, true)) {
+                val classic = ayahColors(dark, black)
+                val green = ayahColors(dark, black, OrnamentStyle.GREEN)
+                assertEquals(OrnamentStyle.GREEN, green.ornaments)
+                assertEquals(classic.isDark to classic.quranBackground, green.isDark to green.quranBackground)
+                assertEquals(classic.quranText, green.quranText)
+            }
+        }
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -23,6 +24,16 @@ class SettingsViewModel(
 
     /** «خلفية سوداء للمظهر الداكن»: a pure black page while the dark theme is on. */
     val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
+
+    /** «السمة»: the colours of the page's frames. */
+    val ornamentStyle: StateFlow<OrnamentStyle> = settingsRepository.ornamentStyle.asState(OrnamentStyle.Default)
+
+    fun setOrnamentStyle(style: OrnamentStyle) {
+        viewModelScope.launch {
+            settingsRepository.setOrnamentStyle(style)
+            logger.d { "Ornaments set to ${style.id}" }
+        }
+    }
 
     /** «التفصيل الموضوعي»: shade alternating topic sections on the page. */
     val topicSections: StateFlow<Boolean> = settingsRepository.topicSections.asState(false)

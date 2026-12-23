@@ -57,6 +57,7 @@ import com.haithamassoli.aywabayan.ui.resources.text_size_value
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
+import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleRows
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
@@ -239,6 +240,8 @@ private fun DisplayRows(
         onCheckedChange = viewModel::setKeepAwake,
         shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
     )
+    // The tafsir mode and the text mushaf write their ayahs without the page's frames.
+    if (!tafsir) OrnamentStyleRows()
 }
 
 /**

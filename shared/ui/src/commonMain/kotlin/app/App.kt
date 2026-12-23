@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.ProvideNotices
 import com.haithamassoli.aywabayan.ui.designsystem.ProvideWindowShape
@@ -37,6 +38,7 @@ fun App() {
     val viewModel = koinViewModel<AppViewModel>()
     val storedThemeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
+    val ornaments by viewModel.ornamentStyle.collectAsStateWithLifecycle()
     val packState by viewModel.packState.collectAsStateWithLifecycle()
     // Until the stored choice has been read, follow the system rather than flash a theme the reader did not pick.
     val themeMode = storedThemeMode ?: ThemeMode.SYSTEM
@@ -47,9 +49,9 @@ fun App() {
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {
-            AyWaBayanTheme(themeMode, blackBackground = blackBackground) {
+            AyWaBayanTheme(themeMode, blackBackground, ornaments ?: OrnamentStyle.Default) {
                 Surface(modifier = Modifier.fillMaxSize(), color = AyWaBayanThemeTokens.colors.quranBackground) {
-                    if (storedThemeMode != null) {
+                    if (storedThemeMode != null && ornaments != null) {
                         val completed by viewModel.tourCompleted.collectAsStateWithLifecycle()
                         StartupPrewarmEffect(packState, opensOnReader = completed?.let { !viewModel.reopenListening })
                         PackGate(state = packState, onRetry = viewModel::retryPackInstall) {
