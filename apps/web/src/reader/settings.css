@@ -4,7 +4,14 @@
  * memorization settings, the offline download), so the cards are drawn here on whatever a group holds.
  */
 .settings-list {
-  padding: 0 1rem 1.5rem;
+  padding: 1rem 1rem 1.5rem;
+}
+/* On a tablet held upright the sheet is wider than a line of settings reads well. */
+.settings-list,
+.settings-directory {
+  width: 100%;
+  max-width: 44rem;
+  margin-inline: auto;
 }
 .settings-group {
   display: flex;
@@ -48,27 +55,65 @@
   line-height: 1.5;
 }
 
+/* The search over the directory: it stays at the top while the sections or the results scroll under it. */
+.settings-search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 1rem;
+  background: var(--muted);
+}
+.settings-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  padding-inline: 1rem 0.25rem;
+  border-radius: 999px;
+  background: var(--card);
+}
+.settings-field:focus-within {
+  outline: 2px solid var(--primary);
+}
+.settings-field > svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--muted-foreground);
+}
+.settings-field input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+  outline: none;
+  font-size: 1rem;
+}
+.settings-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.25rem 1rem 1.5rem;
+}
+.settings-none:not(:empty) {
+  padding: 1rem;
+  text-align: center;
+}
+
 /*
- * List and detail on a wide window. The list of sections at the right, where a right-to-left reader starts; the rows
- * of the chosen one at the left under its name, which sits level with the first section. Each pane scrolls alone.
+ * List and detail on a wide window. The directory at the right, where a right-to-left reader starts; the rows of the
+ * chosen section at the left under its name, which sits level with the search. Each pane scrolls alone.
  */
 .settings-panes {
   display: flex;
   flex: 1;
   min-height: 0;
 }
-.settings-sections,
-.settings-detail {
+.settings-panes > * {
   flex: 1 1 0;
   min-width: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.settings-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 1rem 1.5rem 0.75rem;
 }
 .settings-detail {
   display: flex;
@@ -76,16 +121,23 @@
   padding: 0 0.75rem 1.5rem 1rem;
 }
 .settings.settings-panes .settings-detail > h3 {
-  padding-block: 1.15rem 0.75rem;
+  padding-block: 1.4rem 1.05rem;
   color: var(--foreground);
   font-size: 1.25rem;
   font-weight: 600;
 }
 /* Taller than a settings row, as Material's list-detail lists are: here the list is the page's main control. */
 .settings-group > .settings-section {
-  min-height: 4.25rem;
+  min-height: 4.5rem;
   font-size: 1.075rem;
   font-weight: 500;
+}
+.settings-section small {
+  margin-top: 0.125rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
 }
 .settings-section svg:first-child {
   width: 1.5rem;
@@ -97,7 +149,7 @@
   background: var(--primary);
   color: var(--primary-foreground);
 }
-.settings-section[aria-pressed="true"] svg:first-child {
+.settings-section[aria-pressed="true"] :is(svg:first-child, small) {
   color: inherit;
 }
 .settings-group > .settings-section:active {

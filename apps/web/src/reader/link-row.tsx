@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { useId } from "react";
+import type { SettingId } from "./settings-catalog";
 
 /** The chevron of a row that opens a screen points the way the page reads. */
 export function Chevron() {
@@ -11,17 +12,21 @@ export function LinkRow({
   summary,
   disabled,
   onClick,
+  setting,
 }: {
   title: string;
   summary?: string;
   disabled?: boolean;
   onClick: () => void;
+  /** Its name in settings-catalog.ts, for the search of Settings to lead to it. */
+  setting?: SettingId;
 }) {
   const id = useId();
   return (
     <button
       type="button"
       className="settings-row"
+      data-setting={setting}
       disabled={disabled}
       onClick={onClick}
       aria-label={title}

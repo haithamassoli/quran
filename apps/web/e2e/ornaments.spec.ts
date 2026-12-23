@@ -42,7 +42,7 @@ test("the offline download keeps the frames of every theme", async ({ page }) =>
   await page.route("**/api/mushaf/print/*", (route) => route.abort());
   await page.goto("/");
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
-  await page.getByRole("button", { name: "دون اتصال", exact: true }).click();
+  await page.getByRole("button", { name: "القراءة والصفحات", exact: true }).click();
   await page.getByRole("button", { name: "تنزيل المصحف للقراءة دون اتصال" }).click();
   await expect(page.getByText("تعذّر التنزيل")).toBeVisible();
   const kept = await page.evaluate(async () => {

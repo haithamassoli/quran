@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The automatic scroll, Settings' list and detail, the index rail and the saved marks, on synthetic pages so that
+// The automatic scroll, Settings' directory and search, the index rail and the saved marks, on synthetic pages so that
 // they run in CI without a data pack (the same stubs as reader.spec.ts).
 async function reader(page: Page) {
   await page.addInitScript(() => localStorage.setItem("reader-tour", "1"));
@@ -89,21 +89,52 @@ test("settings on a wide window list the sections and show the chosen one's rows
   await page.goto("/#page-1");
   await button(page, "الإعدادات").click();
   const sections = page.getByRole("navigation", { name: "أقسام الإعدادات" });
-  await expect(sections.getByRole("button", { name: "الواجهة" })).toHaveAttribute(
+  await expect(sections.getByRole("button", { name: "المظهر والألوان" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+  await expect(page.getByRole("switch", { name: "خلفية بيضاء للمظهر الفاتح" })).toBeVisible();
+  await sections.getByRole("button", { name: "القراءة والصفحات" }).click();
+  await expect(page.getByRole("heading", { name: "القراءة والصفحات" })).toBeVisible();
   await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeVisible();
-  await sections.getByRole("button", { name: "الحفظ" }).click();
-  await expect(page.getByRole("heading", { name: "الحفظ" })).toBeVisible();
-  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toHaveCount(0);
-  await sections.getByRole("button", { name: "عن التطبيق" }).click();
-  await expect(page.getByText("آي وبيان لقراءة القرآن الكريم")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "خلفية بيضاء للمظهر الفاتح" })).toHaveCount(0);
 
-  // A phone keeps one list, every group under its category.
+  // A phone shows one of the two: the chosen section as a page, with a way back to the directory.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(sections).toHaveCount(0);
-  await expect(page.getByRole("switch", { name: "التفصيل الموضوعي" })).toBeVisible();
+  await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeVisible();
+  await button(page, "العودة إلى الإعدادات").click();
+  await expect(sections.getByRole("button", { name: "المظهر والألوان" })).toBeVisible();
+});
+
+test("a search of the settings leads to the row, changes nothing, and is there on the way back", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await reader(page);
+  await page.goto("/#page-1");
+  await button(page, "الإعدادات").click();
+  const search = page.getByRole("textbox", { name: "البحث في الإعدادات" });
+  const results = page.getByRole("group", { name: "نتائج البحث" });
+  // A choice the row offers, written without its marks: the row is far down its page.
+  await search.fill("غنه");
+  await results.getByRole("button", { name: "مستوى التحقّق" }).click();
+  await expect(page.getByRole("heading", { name: "الحفظ والتسميع" })).toBeVisible();
+  const choice = page.getByRole("button", { name: "الغنّة" });
+  await expect(choice).toBeInViewport();
+  await expect(choice).toHaveAttribute("aria-pressed", "false");
+
+  // Escape goes back to the results, empties the search, then closes Settings.
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("غنه");
+  await expect(results.getByRole("button", { name: "مستوى التحقّق" })).toBeFocused();
+  await search.fill("كلام لا إعداد له");
+  await expect(page.getByText("لم نجد إعدادًا بهذا الاسم")).toBeVisible();
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(button(page, "المظهر والألوان")).toBeVisible();
+  await search.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("the index tabs stand as a rail beside a wide page and at the top on a phone", async ({

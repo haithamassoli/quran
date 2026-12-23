@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { checkGroups, checkGroupsOf, checkLevelOf } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
 import { Segmented } from "../segmented";
+import type { SettingId } from "../settings-catalog";
 import { ReaderSwitch } from "../switch";
 import {
   type Action,
@@ -184,7 +185,7 @@ function Checks() {
   const level = levels.find((level) => level === checkLevelOf(checks));
   const groups = checkGroups() as Group[];
   return (
-    <div className="column py-3">
+    <div className="column py-3" data-setting="CHECKING">
       <div>
         {t("checks")}
         <p className="text-sm text-muted-foreground">{t(`checksSummary.${level ?? "own"}`)}</p>
@@ -220,33 +221,47 @@ function Checks() {
   );
 }
 
+/** Two groups: what stays hidden while reading from memory, then what a take listens for, under its name. */
 export function PracticeSettings() {
   const { color, byWord, hideGuides, hideNumbers, teacher, update } = usePracticeSettings();
   const t = useTranslations("Practice");
-  const switches = [
-    { name: "byWord", on: byWord },
-    { name: "hideGuides", on: hideGuides },
-    { name: "hideNumbers", on: hideNumbers },
-    { name: "teacher", on: teacher },
-  ] as const;
+  const option = (
+    name: "byWord" | "hideGuides" | "hideNumbers" | "teacher",
+    on: boolean | undefined,
+    setting: SettingId,
+  ) => (
+    <label
+      className="flex cursor-pointer items-center justify-between gap-3 py-3"
+      data-setting={setting}
+    >
+      <span>
+        {t(name)}
+        <span className="block text-sm text-muted-foreground">{t(`${name}Summary`)}</span>
+      </span>
+      <ReaderSwitch checked={on === true} onChange={(value) => update({ [name]: value })} />
+    </label>
+  );
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2 py-3">
-        {t("defaultColor")}
-        <div className="flex">
-          <Swatches chosen={color} choose={(color) => update({ color })} />
+    <div>
+      <div className="settings-group">
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 py-3"
+          data-setting="MARK_COLOR"
+        >
+          {t("defaultColor")}
+          <div className="flex">
+            <Swatches chosen={color} choose={(color) => update({ color })} />
+          </div>
         </div>
+        {option("byWord", byWord, "WORD_BY_WORD")}
+        {option("hideGuides", hideGuides, "HIDE_GUIDES")}
+        {option("hideNumbers", hideNumbers, "HIDE_NUMBERS")}
       </div>
-      {switches.map(({ name, on }) => (
-        <label key={name} className="flex cursor-pointer items-center justify-between gap-3 py-3">
-          <span>
-            {t(name)}
-            <span className="block text-sm text-muted-foreground">{t(`${name}Summary`)}</span>
-          </span>
-          <ReaderSwitch checked={on === true} onChange={(value) => update({ [name]: value })} />
-        </label>
-      ))}
-      <Checks />
-    </>
+      <h3>{t("recite")}</h3>
+      <div className="settings-group">
+        {option("teacher", teacher, "TEACHER")}
+        <Checks />
+      </div>
+    </div>
   );
 }
