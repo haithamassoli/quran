@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { Styled } from "../annotations/text";
 import { readData } from "../data";
 import { useCopy } from "../notice";
 import { Sheet } from "../sheet";
@@ -247,7 +248,9 @@ function Preview({ ayah, title }: { ayah: Ayah; title?: string }) {
     <span className="block w-full border-t pt-2">
       <span className="text-sm text-muted-foreground">{title}</span>
       <span className="line-clamp-3 leading-8">
-        {parseStudyText(text).runs.map((run) => (run.kind === "footnote" ? "" : run.text))}
+        {parseStudyText(text).runs.map(
+          (run) => run.kind !== "footnote" && <Styled key={run.offset} run={run} />,
+        )}
       </span>
     </span>
   ) : null;

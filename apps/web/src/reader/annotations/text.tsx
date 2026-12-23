@@ -31,11 +31,25 @@ import { type Annotation, useEntryAnnotations, useStoreLoaded } from "./store";
 /** The place whose toolbar a tafsir's text answers to: the tafsir mode or the study sheet (selection.ts). */
 export const AnnotationSurface = createContext<string | undefined>(undefined);
 
+/** A quotation of the Quran: in Amiri, which has its signs and is drawn smaller than the interface face around it. */
+function Quotation({ className = "", children }: { className?: string; children: string }) {
+  return <span className={`font-naskh text-[1.25em] leading-none ${className}`}>{children}</span>;
+}
+
+/** The text of a passage without markup, as an annotation keeps it, with the quotations it holds (`﴿…﴾`) set apart. */
+export function PassageText({ text }: { text: string }) {
+  return text.split(/(﴿[^﴿﴾]*﴾)/).map((part, i) =>
+    // Every other part is what the pattern matched.
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of a passage never move.
+    i % 2 ? <Quotation key={i}>{part}</Quotation> : part,
+  );
+}
+
 /** One tafsir entry with its run styled ([Styled]) and nothing to annotate it with: the word panel's texts. */
 export function Styled({ run, text = run.text }: { run: Run; text?: string }) {
   switch (run.kind) {
     case "quote":
-      return <span className="text-[var(--quotation)]">{text}</span>;
+      return <Quotation className="text-[var(--quotation)]">{text}</Quotation>;
     case "heading":
       return <strong className="text-primary">{text}</strong>;
     case "emphasis":

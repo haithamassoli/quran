@@ -14,7 +14,7 @@ import { parseStudyText } from "./text";
 export function Commentary({ text, entry }: { text: string; entry?: Omit<EntryTarget, "text"> }) {
   const { runs, notes } = useMemo(() => parseStudyText(text), [text]);
   return (
-    <div className="font-naskh text-[1.35em] leading-[2] wrap-anywhere whitespace-pre-line">
+    <div className="text-[1.0625em] leading-[1.9] wrap-anywhere whitespace-pre-line">
       {entry ? (
         <AnnotatedText raw={text} runs={runs} entry={entry} />
       ) : (

@@ -78,6 +78,8 @@
 @layer components {
   .quran-font {
     font-family: Hafs, var(--font-naskh-face), serif;
+    /* Quran text inside a heading keeps its letters as the mushaf has them. */
+    font-feature-settings: normal;
   }
   .icon-btn,
   .pill,

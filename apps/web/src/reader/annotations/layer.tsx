@@ -28,7 +28,7 @@ import {
   useEntryAnnotations,
   withoutNote,
 } from "./store";
-import { AnnotationSurface } from "./text";
+import { AnnotationSurface, PassageText } from "./text";
 import "./annotations.css";
 
 /**
@@ -291,7 +291,7 @@ function Toolbar({ selection }: { selection: Selection }) {
 function Passage({ sheet, color }: { sheet: SheetState; color?: AnnotationColor | null }) {
   return (
     <blockquote className="annotation-passage" data-color={color ?? undefined}>
-      {segmentsText(sheet.target.text, sheet.span.start, sheet.span.count)}
+      <PassageText text={segmentsText(sheet.target.text, sheet.span.start, sheet.span.count)} />
     </blockquote>
   );
 }
@@ -406,7 +406,9 @@ function QuoteSheet({ sheet }: { sheet: SheetState }) {
     <Sheet title={t("quote")} onClose={closeSheet}>
       <div className="grid gap-4 p-5">
         <p className="-mt-2 text-sm text-muted-foreground">{t("quoteHint")}</p>
-        <p className="annotation-quote-card font-naskh">{text}</p>
+        <p className="annotation-quote-card">
+          <PassageText text={text} />
+        </p>
         <div className="flex gap-3">
           <button
             type="button"

@@ -185,7 +185,7 @@ function TafsirNote({ note, onClick }: { note?: string; onClick: () => void }) {
       onClick={onClick}
     >
       <span className="block text-sm text-muted-foreground">{t("yourNote")}</span>
-      <bdi className="line-clamp-4 wrap-anywhere whitespace-pre-wrap">{note}</bdi>
+      <bdi className="-mb-1 line-clamp-4 pb-1 wrap-anywhere whitespace-pre-wrap">{note}</bdi>
     </button>
   );
 }

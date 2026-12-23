@@ -165,7 +165,7 @@ export function SavedList({
                     <span className="block text-sm text-primary">{bookName(row.book)}</span>
                   )}
                   {row.note && (
-                    <bdi className="my-1 line-clamp-4 wrap-anywhere whitespace-pre-wrap">
+                    <bdi className="mt-1 line-clamp-4 pb-1 wrap-anywhere whitespace-pre-wrap">
                       {row.note}
                     </bdi>
                   )}

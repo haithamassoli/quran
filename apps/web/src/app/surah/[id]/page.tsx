@@ -92,7 +92,7 @@ export default async function SurahPage({ params }: Props) {
 
           <header className="pt-8 pb-10 text-center sm:pt-12">
             <h1>
-              <span className="surah-frame mx-auto block max-w-md font-naskh text-4xl leading-[1.6] font-bold sm:text-5xl sm:leading-[1.6]">
+              <span className="surah-frame mx-auto block max-w-md text-3xl leading-[1.6] font-bold sm:text-4xl sm:leading-[1.6]">
                 <span className="surah-frame-star surah-frame-star-start">
                   <Star size="size-9" />
                 </span>
@@ -165,7 +165,7 @@ function PagerLink({
       />
       <span className="min-w-0">
         <span className="block text-sm text-muted-foreground">{label}</span>
-        <span className="block font-naskh text-2xl leading-[1.5]">{surah.nameArabic}</span>
+        <span className="block text-xl leading-[1.5] font-medium">{surah.nameArabic}</span>
       </span>
     </Link>
   );

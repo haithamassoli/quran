@@ -47,7 +47,7 @@ export function SlotEditor({
           <input
             type="text"
             dir="auto"
-            className="rounded-xl border border-input p-3"
+            className="rounded-xl border border-input px-3"
             placeholder={t(`color.${color}`)}
             value={name}
             onChange={(event) => setName(event.target.value)}

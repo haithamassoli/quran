@@ -54,7 +54,7 @@ export function SearchSheet(props: NavigationProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("hint")}
             aria-label={t("hint")}
-            className="h-12 min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
+            className="min-w-0 flex-1 bg-transparent outline-none focus-visible:outline-none"
           />
           {query && (
             <button
@@ -186,7 +186,11 @@ function Results({
               {key === "juz" && juz && (
                 <Entry
                   title={juz.name}
-                  detail={catalog.quarters.find((q) => q.juz === juz.juz)?.text}
+                  detail={
+                    <span className="quran-font">
+                      {catalog.quarters.find((q) => q.juz === juz.juz)?.text}
+                    </span>
+                  }
                   onClick={() => goTo(juz.page)}
                 />
               )}

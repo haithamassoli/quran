@@ -492,7 +492,7 @@ export function Recitation({
         <i />
         <i />
       </span>
-      <span role="status" className="line-clamp-2 min-w-0 flex-1 leading-tight">
+      <span role="status" className="-mb-1 line-clamp-2 min-w-0 flex-1 pb-1 leading-tight">
         {listening && place && label ? (
           <span className="block text-sm">
             <span className="flex items-center gap-1 font-medium text-destructive">

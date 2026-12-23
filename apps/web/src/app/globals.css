@@ -21,6 +21,16 @@
     min-block-size: 100dvh;
   }
 
+  /* The headings' final letters end in the long strokes of Thmanyah Sans' own alternates. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-feature-settings: "salt" 1;
+  }
+
   /* One focus treatment for every interactive element, visible in both themes. */
   :focus-visible {
     outline: 2px solid var(--ring);
@@ -36,6 +46,13 @@
   ::selection {
     background-color: color-mix(in oklab, var(--primary) 22%, transparent);
   }
+}
+
+/* A cut line hides what leaves its box, and the dots under Thmanyah Sans' final ي do at the usual line heights. The
+   box grows around the line and gives the room back, so nothing moves. */
+@utility truncate {
+  padding-block: 0.25rem;
+  margin-block: -0.25rem;
 }
 
 @layer components {
@@ -107,6 +124,17 @@
   }
 }
 /* biome-ignore-end lint/complexity/noImportantStyles: the reader's unlayered classes outrank a universal selector. */
+
+/* A browser clips the text of a field to the font's own height, which cuts the dots under Thmanyah Sans' final ي,
+   unless the line fills the field: 48 px at 16 px. Our fields take their height from the line or from a min-height,
+   since Safari still clips in one with a fixed height. The placeholder is a box of its own, clipped the same way.
+   Unlayered, so it outranks the line height that comes with a text size. */
+input {
+  line-height: 3;
+}
+input::placeholder {
+  overflow: visible;
+}
 
 /*
  * No focus ring after a tap or a click (src/components/focus-modality.tsx says which came last); Tab or an arrow
