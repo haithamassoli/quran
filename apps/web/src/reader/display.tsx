@@ -169,13 +169,10 @@ function DisplayRows({
         <Legend>{h("theme")}</Legend>
         <ThemeChoice />
       </Row>
-      {/* The text pages write their ayahs without the mushaf's frames. */}
-      {!scale && (
-        <Row column>
-          <Legend>{t("ornaments")}</Legend>
-          <OrnamentsChoice preferences={preferences} />
-        </Row>
-      )}
+      <Row column>
+        <Legend>{t("ornaments")}</Legend>
+        <OrnamentsChoice preferences={preferences} />
+      </Row>
       {resolvedTheme === "light" && (
         <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />
       )}

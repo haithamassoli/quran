@@ -5,6 +5,7 @@ import { Suspense, use, useEffect } from "react";
 import { ServerError } from "@/components/server-error";
 import { ThemeProvider } from "@/components/theme-provider";
 import { fontVariables } from "@/lib/fonts";
+import { OrnamentsBoot } from "@/reader/ornaments/boot";
 import "./globals.css";
 
 /**
@@ -21,6 +22,9 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
 
   return (
     <html lang="ar" dir="rtl" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <OrnamentsBoot />
+      </head>
       <body className="flex flex-col">
         <ThemeProvider>
           <main className="flex-1">

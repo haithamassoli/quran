@@ -17,6 +17,8 @@ import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
  *
  * Secondary text departs from Ayah on purpose: its brown (#8C6B46) read at 4.1:1 on the bars and its translucent grey
  * at 2.6:1 in the dark theme, under WCAG's 4.5:1. #765632 and #9AA0AA pass on every background the app draws them on.
+ *
+ * These are the colours of the brown and the green «السمة». The others colour the whole app: see OrnamentColors.kt.
  */
 
 /** Ayah-specific colours that have no Material role. Read them through [AyWaBayanThemeTokens.colors]. */
@@ -199,99 +201,6 @@ internal val BlackAyahColors = DarkAyahColors.copy(quranBackground = Color(0xFF0
 
 /** [LightAyahColors] with the white page background option. Only the page changes; chrome stays cream. */
 internal val WhiteAyahColors = LightAyahColors.copy(quranBackground = Color.White)
-
-/** The colours of the page with the frames of one «السمة», on each of its four backgrounds. */
-internal class OrnamentColors(
-    val light: AyahColors,
-    val white: AyahColors,
-    val dark: AyahColors,
-    val black: AyahColors,
-)
-
-internal val ClassicOrnamentColors = OrnamentColors(LightAyahColors, WhiteAyahColors, DarkAyahColors, BlackAyahColors)
-
-/**
- * The colours of the page with painted frames. Only what is written beside and in the frames changes with them: the
- * [header] beside the page's top edge, the ayah's number ([marker]) and the page's ([footer]).
- */
-private fun ornamentColors(
-    style: OrnamentStyle,
-    header: Color,
-    marker: Color,
-    footer: Color,
-    nightHeader: Color,
-    nightFooter: Color,
-): OrnamentColors {
-    val light =
-        LightAyahColors.copy(
-            quranHeaderText = header,
-            quranMarkerText = marker,
-            quranFooterText = footer,
-            ornaments = style,
-        )
-    val dark = DarkAyahColors.copy(quranHeaderText = nightHeader, quranFooterText = nightFooter, ornaments = style)
-    return OrnamentColors(
-        light = light,
-        white = light.copy(quranBackground = WhiteAyahColors.quranBackground),
-        dark = dark,
-        black = dark.copy(quranBackground = BlackAyahColors.quranBackground),
-    )
-}
-
-/** «السمة الخضراء» */
-internal val GreenOrnamentColors =
-    ornamentColors(
-        OrnamentStyle.GREEN,
-        header = Color(0xFF567A66),
-        marker = Color(0xFF24312A),
-        footer = Color(0xFF3F5C4B),
-        nightHeader = Color(0xFF7F9A8A),
-        nightFooter = Color(0xFF9DB3A5),
-    )
-
-/** «السمة الزرقاء» */
-internal val BlueOrnamentColors =
-    ornamentColors(
-        OrnamentStyle.BLUE,
-        header = Color(0xFF3A6E85),
-        marker = Color(0xFF12303E),
-        footer = Color(0xFF2B5A70),
-        nightHeader = Color(0xFF7E9BA8),
-        nightFooter = Color(0xFFA3BAC6),
-    )
-
-/** «السمة البنفسجية» */
-internal val PurpleOrnamentColors =
-    ornamentColors(
-        OrnamentStyle.PURPLE,
-        header = Color(0xFF6D578A),
-        marker = Color(0xFF312441),
-        footer = Color(0xFF584573),
-        nightHeader = Color(0xFF9D92AF),
-        nightFooter = Color(0xFFBAB1C7),
-    )
-
-/** «السمة الزهرية» */
-internal val PinkOrnamentColors =
-    ornamentColors(
-        OrnamentStyle.PINK,
-        header = Color(0xFF894E65),
-        marker = Color(0xFF401F2C),
-        footer = Color(0xFF723B51),
-        nightHeader = Color(0xFFAE8E9A),
-        nightFooter = Color(0xFFC7AEB7),
-    )
-
-/** «السمة الحمراء» */
-internal val RedOrnamentColors =
-    ornamentColors(
-        OrnamentStyle.RED,
-        header = Color(0xFF944A48),
-        marker = Color(0xFF42201F),
-        footer = Color(0xFF7C3836),
-        nightHeader = Color(0xFFB58D8A),
-        nightFooter = Color(0xFFCDADAB),
-    )
 
 internal val LightColors: ColorScheme =
     lightColorScheme(

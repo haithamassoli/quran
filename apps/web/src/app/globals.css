@@ -3,6 +3,7 @@
 @import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
 @import "@aywabayan/ui/theme.css";
+@import "../reader/ornaments/themes.css";
 
 /* Tailwind scans this app automatically; the shared UI package has to be named. */
 @source "../../../../packages/ui/src";

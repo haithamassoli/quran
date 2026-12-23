@@ -1,6 +1,7 @@
 /**
- * «السمة»: the colours of the mushaf's frames. The green ones are the default; the reader may choose the pack's own
- * brown ones, or another colour. reader.css draws the frames from three custom properties, by the choice named on <html>.
+ * «السمة»: the green and the brown one are the colours of the mushaf's frames alone, green being the default; the
+ * others colour the whole site with them (themes.css). The choice is named on <html> ([wearOrnaments]), where the
+ * stylesheets find it; reader.css draws the frames from three custom properties.
  * The server reads this file too (paint.ts), so no hook belongs here.
  */
 export const ornamentStyles = ["green", "classic", "blue", "purple", "pink", "red"] as const;
@@ -30,6 +31,28 @@ export const defaultOrnaments: Ornaments = "green";
 /** The stored choice; anything else, and nothing, is the default. */
 export const toOrnaments = (stored: string | null): Ornaments =>
   ornamentStyles.find((style) => style === stored) ?? defaultOrnaments;
+
+/** The mushaf's page in each theme (`--background`), where no stylesheet reaches: a shared picture, the browser's bar. */
+export const papers = {
+  green: { light: "#fff9f2", dark: "#19191b" },
+  classic: { light: "#fff9f2", dark: "#19191b" },
+  blue: { light: "#f6fafe", dark: "#16191d" },
+  purple: { light: "#fbf9ff", dark: "#1a191d" },
+  pink: { light: "#fff8fa", dark: "#1d1819" },
+  red: { light: "#fff9f6", dark: "#1d1816" },
+} as const satisfies Record<Ornaments, { light: string; dark: string }>;
+
+/**
+ * Colours the page in [style]: names it on <html> (the default needs no name) and gives the browser's own bar the
+ * page's colour, which the server could only write for the default (`viewport` in app/layout.tsx).
+ */
+export function wearOrnaments(style: Ornaments) {
+  const { dataset } = document.documentElement;
+  if (style === defaultOrnaments) delete dataset.ornaments;
+  else dataset.ornaments = style;
+  for (const bar of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+    bar.content = papers[style][bar.media.includes("dark") ? "dark" : "light"];
+}
 
 /**
  * The painted frames reader.css draws, by their names under `/api/mushaf/frames/<style>/`, each with the day file of

@@ -13,7 +13,7 @@ web strings in `apps/web/messages/ar.json`.
 
 | Changed | Look at |
 | --- | --- |
-| `shared/ui/.../designsystem/theme` | every native screen below, in the three native themes |
+| `shared/ui/.../designsystem/theme` | every native screen below, in the three native themes and in each «السمة» |
 | `shared/ui/.../designsystem/components` | the screens that use the component (search for its name) |
 | `shared/ui/.../listening` | listening mode, system playback controls, Android Auto and CarPlay, downloads and backgrounds |
 | `shared/ui/.../reader`, `reader/rendering` | reader, bars, page slider, index drawer edge, ayah highlights |
@@ -29,7 +29,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
 | `shared/core`, `shared/data` | the screens that show the changed data (search results, index, bookmarks, tafsir) |
-| `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes |
+| `apps/web`, `packages/ui` | the web pages below that render the changed component, in all web themes; `reader/ornaments/themes.css`: all of them, in each «السمة» |
 
 ## Native app (Android and iOS)
 
@@ -489,8 +489,8 @@ progress ring and Arabic percentage show determinate progress.
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
   «صفحتان في الوضع الأفقي», the theme, the white and the black background, «التفصيل الموضوعي», «إبقاء الشاشة مضاءة» and «السمة», applied
-  at once and shared with the settings. The tafsir mode and the text mushaf omit the direction, the two pages, the
-  topic sections, which do not reach their lists, and «السمة», of which they only have the colour of the surah titles, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
+  at once and shared with the settings. The tafsir mode and the text mushaf omit the direction, the two pages and the
+  topic sections, which do not reach their lists, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
 - **Index drawer.** «الفهرس» in the top bar, or a swipe in from the right edge while the bars show and search is closed. It slides
   in from the right over a dark scrim, takes taps and scrolls as soon as it stands, and closes once a row is chosen.
@@ -760,18 +760,22 @@ progress ring and Arabic percentage show determinate progress.
 
 ### Themes
 
-Four backgrounds: **light** (cream), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
+Four backgrounds: **light** (cream, or a hint of the colour of «السمة»), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
 (dark with «خلفية سوداء للمظهر الداكن» on). White and black change the page, and «مفتاح ألوان التجويد», which shows its
 colours on the page's own background; not the bars, the sheets or the picture of a shared ayah. With «حسب
 النظام» the app follows the system (`adb shell cmd uimode night yes`, `xcrun simctl ui <UDID> appearance dark`);
 «فاتح» and «داكن» ignore it. White and black can only be set in the app. The theme is stored with the app's data, so write
 down the settings you found and set them back when you are done.
 
-«السمة» is a second choice beside them, on the web too: the mushaf's frames **green** with pink flowers (the default),
-as the pack has them (brown, grey by night), **blue**, **purple** or **pink** with pale flowers of the same colour, or
-**red** with gold flowers and ivory fields. The painted ones are deeper by night, and have the surah, juz and page
-numbers beside them in a grey of the same colour.
-Only the page and the shared picture change, not the bars or the buttons. The pack has no picture of the painted frames: the
+«السمة» is a second choice beside them, on the web too. **Green** (the default, with pink flowers) and **brown** (as the
+pack has them, grey by night) change the mushaf's frames, and what is written beside them, alone: the app keeps its
+cream and green, by night its charcoal and teal. **Blue**, **purple**, **pink** (pale flowers of the same colour) and
+**red** (gold flowers, ivory fields) colour the whole app: the page, the bars, the sheets, the buttons, the selected ayah
+and the shared picture, each by day and by night. Not the bookmarks, the highlights or the tajweed rules, whose colours
+carry a meaning, nor listening mode, which wears its surah's colours, nor the home screen widgets, the notifications and
+the first frame while the app starts. In the red theme «حذف» is an orange red, apart from the wine red of the buttons.
+The painted frames are deeper by night, and have the surah, juz and page numbers beside them in a grey of the same
+colour. The pack has no picture of them: the
 apps paint them from its day frames (`shared/core` `paintFrame`), and so does the web's server, whose build writes them as
 `/api/mushaf/frames/<style>/<frame>.webp`. The painting knows the parts of a frame by their
 exact colours. After a new release of the pack with other frames, look at each of them on page 604 on all four
@@ -850,7 +854,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (six frames, green at first,
-  brown, blue, purple, pink and red; mushaf pages only, though the surah titles of the text pages take its colour), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other

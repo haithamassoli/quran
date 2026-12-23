@@ -38,8 +38,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * «السمة»: the colours of the mushaf's frames, each choice shown by the frame itself as the page draws it in the
- * theme in use. Settings and the «العرض» sheet show the same rows.
+ * «السمة»: the colours of the mushaf's frames, and of the whole app in the blue, purple, pink and red ones. Each choice
+ * is shown by the frame itself as the page draws it in the light or dark theme in use; the app around the rows shows
+ * the rest as soon as it is chosen. Settings and the «العرض» sheet show the same rows.
  */
 @Composable
 internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {

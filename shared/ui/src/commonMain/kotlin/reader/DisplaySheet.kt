@@ -233,8 +233,7 @@ private fun DisplayRows(
         onCheckedChange = viewModel::setKeepAwake,
         shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
     )
-    // The tafsir mode and the text mushaf write their ayahs without the page's frames.
-    if (!tafsir) OrnamentStyleRows()
+    OrnamentStyleRows()
 }
 
 /**

@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useState } from "react";
 import { currentTab } from "./backup/tabs";
-import { defaultOrnaments, type Ornaments, toOrnaments } from "./ornaments";
+import { type Ornaments, toOrnaments, wearOrnaments } from "./ornaments";
 // Loaded with the reader rather than with Settings: the display sheet draws its rows with these rules too, and they
 // keep their place before reader.css in the cascade.
 import "./settings.css";
@@ -61,15 +61,9 @@ export function usePreferences() {
     autoSpeed: recallNumber("autoSpeed"),
   }));
   const [ornaments, chooseOrnaments] = useState(() => toOrnaments(recall("reader-ornaments")));
-  // Named on the page for reader.css; the default needs no name. Before the paint: a page drawn with the default
-  // frames first would flash them.
-  useLayoutEffect(() => {
-    if (ornaments === defaultOrnaments) return;
-    document.documentElement.dataset.ornaments = ornaments;
-    return () => {
-      delete document.documentElement.dataset.ornaments;
-    };
-  }, [ornaments]);
+  // Before the paint, so a new choice colours the page at once. The page came in the stored one already
+  // (ornaments/boot.tsx), and keeps it after the reader: the rest of the site wears it too.
+  useLayoutEffect(() => wearOrnaments(ornaments), [ornaments]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!prefs.wake) return;

@@ -9,6 +9,7 @@ import { env } from "@/env";
 import { fontVariables } from "@/lib/fonts";
 import { openGraph } from "@/lib/metadata";
 import { ReaderBoot } from "@/reader/boot";
+import { OrnamentsBoot } from "@/reader/ornaments/boot";
 import { surahStarts } from "@/reader/starts";
 import "./globals.css";
 
@@ -62,6 +63,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <ReaderBoot starts={surahStarts()} />
+        {/* After the reader's: a classic script waits for the stylesheets above it, and all below it waits too. */}
+        <OrnamentsBoot />
       </head>
       <body className="flex flex-col">
         <NextIntlClientProvider>

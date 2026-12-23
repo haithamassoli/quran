@@ -101,7 +101,7 @@ interface AppearanceSettings {
 
     suspend fun setWhiteBackground(enabled: Boolean)
 
-    /** The colours of the page's frames; [OrnamentStyle.Default] until the reader picks one. */
+    /** «السمة», the colours of the frames and of the app; [OrnamentStyle.Default] until the reader picks one. */
     val ornamentStyle: Flow<OrnamentStyle>
 
     suspend fun setOrnamentStyle(style: OrnamentStyle)

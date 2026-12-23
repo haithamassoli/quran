@@ -71,6 +71,10 @@ enum class SettingId(
         "زهري",
         "وردي",
         "أحمر",
+        "ثيم",
+        "ثيمات",
+        "theme",
+        "color",
     ),
 
     VERTICAL_SCROLL(SettingsSection.READING, "سكرول", "سحب", "تقليب", "حركة الصفحات", "أفقي", "scroll"),

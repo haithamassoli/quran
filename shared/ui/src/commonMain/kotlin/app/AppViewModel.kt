@@ -37,7 +37,7 @@ class AppViewModel(
     val whiteBackground: StateFlow<Boolean> =
         settingsRepository.whiteBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
-    /** The colours of the page's frames; `null` until read, as a guess would decode the other frames for nothing. */
+    /** «السمة»; `null` until read, as a guess would show the app in other colours and decode their frames for nothing. */
     val ornamentStyle: StateFlow<OrnamentStyle?> =
         settingsRepository.ornamentStyle.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 

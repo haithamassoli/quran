@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -34,21 +35,19 @@ internal fun ayahColors(
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 ): AyahColors {
-    val colors =
-        when (ornaments) {
-            OrnamentStyle.CLASSIC -> ClassicOrnamentColors
-            OrnamentStyle.GREEN -> GreenOrnamentColors
-            OrnamentStyle.BLUE -> BlueOrnamentColors
-            OrnamentStyle.PURPLE -> PurpleOrnamentColors
-            OrnamentStyle.PINK -> PinkOrnamentColors
-            OrnamentStyle.RED -> RedOrnamentColors
-        }
+    val colors = ornamentColors(ornaments)
     return when {
         dark -> if (blackBackground) colors.black else colors.dark
         whiteBackground -> colors.white
         else -> colors.light
     }
 }
+
+/** The Material roles of the same theme. The background of the page does not reach them. */
+internal fun colorScheme(
+    dark: Boolean,
+    ornaments: OrnamentStyle,
+): ColorScheme = ornamentColors(ornaments).let { if (dark) it.darkScheme else it.lightScheme }
 
 /** Entry point for the Ayah-specific tokens: `AyWaBayanThemeTokens.colors.quranText`. */
 object AyWaBayanThemeTokens {
@@ -74,7 +73,7 @@ fun AyWaBayanTheme(
     ) {
         MaterialExpressiveTheme(
             motionScheme = MotionScheme.expressive(),
-            colorScheme = if (dark) DarkColors else LightColors,
+            colorScheme = colorScheme(dark, ornaments),
             typography = typography,
             content = content,
         )
