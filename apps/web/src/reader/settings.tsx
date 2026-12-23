@@ -6,6 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { currentTab } from "./backup/tabs";
+import { type Ornaments, toOrnaments, useOrnaments } from "./ornaments";
 // Loaded with the reader rather than with Settings: the display sheet draws its rows with these rules too, and they
 // keep their place before reader.css in the cascade.
 import "./settings.css";
@@ -58,6 +59,8 @@ export function usePreferences() {
     tafsirScale: recallNumber("tafsirScale"),
     autoSpeed: recallNumber("autoSpeed"),
   }));
+  const [ornaments, chooseOrnaments] = useState(() => toOrnaments(recall("reader-ornaments")));
+  useOrnaments(ornaments);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!prefs.wake) return;
@@ -94,7 +97,11 @@ export function usePreferences() {
     remember(`reader-${key}`, String(next));
     set((current) => ({ ...current, [key]: next }));
   }
-  return { prefs, toggle, setValue, failed };
+  function setOrnaments(style: Ornaments) {
+    remember("reader-ornaments", style);
+    chooseOrnaments(style);
+  }
+  return { prefs, toggle, setValue, ornaments, setOrnaments, failed };
 }
 
 export type Preferences = ReturnType<typeof usePreferences>;

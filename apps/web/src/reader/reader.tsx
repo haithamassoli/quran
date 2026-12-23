@@ -1042,6 +1042,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           catalog={catalog}
           ayah={overlay.ayah}
           tafsir={tafsir}
+          ornaments={preferences.ornaments}
           onClose={close}
           onBack={() =>
             open(overlay.over ?? { type: "ayah", ayah: overlay.ayah, source: overlay.source })

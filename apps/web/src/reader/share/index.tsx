@@ -2,6 +2,7 @@ import { Check, Download, Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
+import type { Ornaments } from "../ornaments";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
@@ -34,6 +35,8 @@ export interface SharePageProps {
   ayah: Ayah;
   /** The reader's tafsirs, the bundled and the downloaded books, to send one with the ayahs. */
   tafsir: Tafsir;
+  /** The frames of the page, which the picture wears too. */
+  ornaments: Ornaments;
   onClose: () => void;
   /** The back arrow and Escape: the reader returns to what the page was opened from. Without it no arrow is shown. */
   onBack?: () => void;
@@ -66,7 +69,7 @@ const subscribeWide = (change: () => void) => {
  * the text with its link goes to the share sheet, else onto the clipboard, and when neither works it is shown to
  * copy by hand.
  */
-export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageProps) {
+export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }: SharePageProps) {
   const s = useTranslations("Share");
   const titles = useTranslations("Surah");
   const surah = catalog.surahs[ayah.surah - 1];
@@ -165,14 +168,14 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
   useEffect(() => {
     if (!image) return;
     let current = true;
-    loadAssets(options.imageTheme === "dark").then(
+    loadAssets(options.imageTheme === "dark", ornaments).then(
       (loaded) => current && setAssets({ theme: options.imageTheme, assets: loaded }),
       () => current && setAssets({ theme: options.imageTheme, assets: null }),
     );
     return () => {
       current = false;
     };
-  }, [image, options.imageTheme]);
+  }, [image, options.imageTheme, ornaments]);
   const ready = assets?.theme === options.imageTheme ? assets.assets : undefined;
   const png = useRef<Promise<File>>(undefined);
   const name = fileName(ayah.surah, first, last);
@@ -190,6 +193,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
         title: surah.title,
         basmala: texts?.basmala,
         theme: options.imageTheme,
+        ornaments,
         showAppName: options.showAppName,
         byApp,
       },
@@ -208,6 +212,7 @@ export function SharePage({ catalog, ayah, tafsir, onClose, onBack }: SharePageP
     surah,
     texts,
     options.imageTheme,
+    ornaments,
     options.showAppName,
     name,
     byApp,

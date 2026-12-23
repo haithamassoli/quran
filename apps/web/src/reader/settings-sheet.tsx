@@ -23,6 +23,7 @@ import { APP_LINKS } from "@/lib/links";
 import { BackupRows } from "./backup/rows";
 import { Chevron, LinkRow } from "./link-row";
 import { Offline } from "./offline";
+import { OrnamentsChoice } from "./ornaments/choice";
 import { PracticeSettings } from "./practice/settings";
 import { Segmented } from "./segmented";
 import type { BooleanKey, Preferences } from "./settings";
@@ -261,6 +262,11 @@ function SectionRows({
               }))}
               onChange={setTheme}
             />
+          </fieldset>
+          <fieldset className="settings-row column">
+            <legend className="sr-only">{t("Reader.ornaments")}</legend>
+            <span aria-hidden="true">{t("Reader.ornaments")}</span>
+            <OrnamentsChoice preferences={preferences} />
           </fieldset>
           {option("black", "blackSummary")}
           {option("wake", "wakeSummary")}

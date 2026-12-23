@@ -6,6 +6,7 @@ import { THEME_OPTIONS } from "@/components/theme-provider";
 import { formatNumber } from "@/lib/format";
 import { ModeIcon } from "./chrome";
 import { type Mode, modes as modeInfo, modeList } from "./modes";
+import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
 import { Sheet } from "./sheet";
@@ -182,6 +183,13 @@ function DisplayRows({
           onChange={setTheme}
         />
       </Row>
+      {/* The text pages write their ayahs without the mushaf's frames. */}
+      {!scale && (
+        <Row column>
+          <Legend>{t("ornaments")}</Legend>
+          <OrnamentsChoice preferences={preferences} />
+        </Row>
+      )}
       {resolvedTheme === "dark" && (
         <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
       )}

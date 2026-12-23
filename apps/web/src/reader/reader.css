@@ -18,6 +18,9 @@
   --section: #f0e4d6;
   --selection: #e6d3b3;
   --quran-tint: #885822;
+  /* The surah, the juz and the number of a page, and the ayah numbers in their frames. */
+  --page-label: #885822;
+  --marker-ink: var(--foreground);
   --bars: #f2e9dd;
   --slider: #f5ede4;
   --track: #e4d8ca;
@@ -33,6 +36,7 @@
   --section: #29292d;
   --selection: #303540;
   --quran-tint: #9399a4;
+  --page-label: #9399a4;
   --bars: #272829;
   --slider: #252527;
   --track: #3a3a3d;
@@ -40,6 +44,24 @@
   --chapter: url("/api/mushaf/ornaments/chapter_header_night.webp");
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
+}
+/*
+ * The green theme («السمة», ornaments/): its painted frames are set on the element itself once they are there, and
+ * until then none is drawn, not the brown one.
+ */
+[data-ornaments="green"] {
+  --page-label: #567a66;
+  /* Darker than the labels: the page number stands on the green field of its frame. */
+  --page-number: #3f5c4b;
+  --marker-ink: #24312a;
+  --chapter: none;
+  --verse: none;
+  --frame: none;
+}
+[data-theme="dark"][data-ornaments="green"] {
+  --page-label: #7f9a8a;
+  --page-number: #9db3a5;
+  --marker-ink: var(--foreground);
 }
 [data-theme="dark"] .black-paper {
   background: #010101;
@@ -553,7 +575,7 @@
   line-height: 1;
   font-weight: 600;
   padding-inline: 2.7%;
-  color: var(--quran-tint);
+  color: var(--page-label);
 }
 .mushaf footer {
   font-size: 3cqw;
@@ -570,6 +592,7 @@
   display: grid;
   place-items: center;
   background: var(--frame) center / contain no-repeat;
+  color: var(--page-number, inherit);
 }
 .mushaf-lines {
   height: 159cqw;
@@ -671,7 +694,7 @@
   z-index: 3;
   display: grid;
   place-items: center;
-  color: var(--foreground);
+  color: var(--marker-ink);
 }
 .verse::after {
   content: "";
