@@ -185,16 +185,27 @@ export function resolveSegments(
 }
 
 export {
+  checkClasses,
+  checkGroupOfClass,
+  checkGroups,
+  checkGroupsOf,
+  checkLevelOf,
+  coversPage,
   dailyPages,
+  isMemorizationNote,
+  isSlipSign,
   listeningSky,
   listeningStep,
+  pageStanding,
   partialDiacritics,
   quizOrder,
   quizSimilar,
+  recitationSlip,
   recitationUrl,
   repeatStep,
   surahAudioUrl,
   surahTimingUrl,
+  vowelId,
   weaknessDue,
   withoutDiacritics,
 } from "@aywabayan/core";

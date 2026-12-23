@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarCheck,
+  Grid3x3,
   Headphones,
   Highlighter,
   History as HistoryIcon,
@@ -24,6 +25,7 @@ import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
 import { Daily, dayNumber } from "./daily";
 import { Guided } from "./guided";
 import { Listen } from "./listen";
+import { PageMap } from "./map";
 import { dueAyahs } from "./progress";
 import { Quiz } from "./quiz";
 import { History } from "./results";
@@ -36,7 +38,7 @@ import { type Preferences, usePracticeSettings } from "./settings";
  * similar passages and the settings are sheets of their own, which replace it.
  */
 const training = { review: ListChecks, quiz: Shuffle, listen: Headphones };
-type Tool = keyof typeof training | "daily" | "results" | "tools";
+type Tool = keyof typeof training | "daily" | "map" | "results" | "tools";
 
 /** How many of today's pages are done, or nothing before a plan or after its last page. */
 function today(plan: Preferences["plan"]) {
@@ -89,6 +91,7 @@ export function Tools({
   onSimilar,
   onSettings,
   onExit,
+  onTest,
 }: {
   catalog: Catalog;
   page: ReaderPage;
@@ -99,6 +102,8 @@ export function Tools({
   onSimilar: () => void;
   onSettings: () => void;
   onExit: () => void;
+  /** Recite a whole page from memory, wherever the reader is now. */
+  onTest: (page: number) => void;
 }) {
   const t = useTranslations();
   const [tool, setTool] = useState(start);
@@ -109,6 +114,7 @@ export function Tools({
   const due = dueAyahs(settings);
   const plan = today(settings.plan);
   const marked = Object.keys(settings.marks).length;
+  const tested = Object.keys(settings.pages ?? {}).length;
   const lookup = tool === "quiz" || tool === "review" || tool === "listen";
   useEffect(() => {
     if (!lookup || failed || rows) return;
@@ -185,6 +191,19 @@ export function Tools({
                 </h3>
                 <div className="divide-y overflow-hidden rounded-2xl bg-card">
                   <Row
+                    icon={Grid3x3}
+                    label={t("Training.map")}
+                    detail={
+                      tested
+                        ? t("Training.pageCount", {
+                            count: tested,
+                            formatted: formatNumber(tested),
+                          })
+                        : undefined
+                    }
+                    onClick={() => setTool("map")}
+                  />
+                  <Row
                     icon={Highlighter}
                     label={t("Practice.marks")}
                     detail={marked ? formatNumber(marked) : undefined}
@@ -246,6 +265,7 @@ export function Tools({
               review={() => setTool("review")}
             />
           )}
+          {tool === "map" && <PageMap catalog={catalog} page={page.page} recite={onTest} />}
           {tool === "results" && <History catalog={catalog} />}
           {lookup &&
             (!rows ? (

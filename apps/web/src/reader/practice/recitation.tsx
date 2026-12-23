@@ -1,22 +1,35 @@
-import type { ErrorClass, MemorizationPassage } from "@tilawa/core";
+import type { CheckerEvent, ErrorClass, MemorizationPassage } from "@tilawa/core";
 import { Mic, Square, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { checkClasses, recitationSlip } from "@/lib/quran";
 import { Sheet } from "../sheet";
-import type { Catalog, Word } from "../types";
+import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey } from "./exercise";
-import { reportNote, TakeMetrics } from "./metrics";
+import { type Covered, pageResults, reportNote, TakeMetrics } from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
-import { noteLabel, Review } from "./results";
+import type { Recording } from "./recorder";
+import { noteLabel, Review, type TakeNote } from "./results";
 import { usePracticeSettings } from "./settings";
 import { Teacher, type Turn } from "./teacher";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
+/** A finished take, with every note it ended on: what the reader dismisses is left out as it is counted. */
+interface Ended {
+  result: Result;
+  notes: TakeNote[];
+  covered: Covered[];
+  recording?: Recording;
+}
 interface RecitationProps {
   words: Word[];
+  /** The pages [words] are on, whole: a take that covers one gives it a result in the map. */
+  pages: Pick<ReaderPage, "page" | "words">[];
+  /** Offer the whole of [words] first, not their first surah: a page is tested as one, from the map. */
+  whole?: boolean;
   children?: ReactNode;
   onHints: (capture: (key: number) => boolean) => void;
   catalog: Catalog;
@@ -30,6 +43,8 @@ interface RecitationProps {
 
 export function Recitation({
   words,
+  pages,
+  whole,
   children,
   onHints,
   catalog,
@@ -41,20 +56,22 @@ export function Recitation({
 }: RecitationProps) {
   const t = useTranslations("Practice");
   const choices = passages(words);
-  const [selection, setSelection] = useState(choices[0]);
+  // Without a passage the take is of the whole page, which with several surahs is none the engine can be told.
+  const [selection, setSelection] = useState(whole && choices.length > 1 ? undefined : choices[0]);
   const [sdk, setSdk] = useState<Sdk>();
   const [phase, setPhase] = useState<Phase>("choose");
   const [error, setError] = useState<Failure>();
   const [progress, setProgress] = useState(0);
   const [heard, setHeard] = useState<Word>();
   const [note, setNote] = useState<{ word: Word; kind: ErrorClass }>();
-  const [result, setResult] = useState<Result>();
+  const [ended, setEnded] = useState<Ended>();
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   /** «وضع المعلّم»: the word the take waits at. */
   const [stopped, setStopped] = useState<Word>();
   const skip = useRef(() => {});
   const finish = useRef(() => {});
   const [chime] = useState(createChime);
-  const { track, teacher: teaches } = usePracticeSettings();
+  const { track, settle, checks = [], teacher: teaches } = usePracticeSettings();
   const metrics = useRef<TakeMetrics | undefined>(undefined);
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
 
@@ -102,12 +119,15 @@ export function Recitation({
     return () => clearTimeout(timer);
   }, [note]);
 
-  function start(sdk: Sdk, passage: MemorizationPassage, repeated: number[] = []) {
-    const section = words.filter(
-      (w) => w.surah === passage.surah && w.ayah >= passage.fromAyah && w.ayah <= passage.toAyah,
-    );
+  function start(sdk: Sdk, passage: MemorizationPassage | undefined, repeated: number[] = []) {
+    const section = passage
+      ? words.filter(
+          (w) =>
+            w.surah === passage.surah && w.ayah >= passage.fromAyah && w.ayah <= passage.toAyah,
+        )
+      : words;
     const keys = section.map((w) => w.key);
-    const notes = new Map<string, { word: Word; kind: ErrorClass }>();
+    const notes = new Map<string, { word: Word; kind: ErrorClass; event: CheckerEvent }>();
     const log = new TakeMetrics();
     metrics.current = log;
     const teacher = teaches ? new Teacher() : undefined;
@@ -166,7 +186,8 @@ export function Recitation({
       obey("released");
     };
     setPhase("preparing");
-    take.current = startTake(sdk, passage, {
+    const options = { passage, checks: checkClasses(checks), record: true };
+    take.current = startTake(sdk, options, {
       progress: setProgress,
       failed: (error) => {
         onHints(() => false);
@@ -216,7 +237,7 @@ export function Recitation({
           const word = section.find((w) => w.key === printedKey(event.location));
           if (word) obey(teacher?.check(event, word.key));
           if (event.state === "confirmed" && word) {
-            const found = { word, kind: event.errorClass };
+            const found = { word, kind: event.errorClass, event };
             notes.set(event.id, found);
             // The teacher has already said so, for longer than a note stays.
             if (!teacher?.missed.has(word.key)) setNote(found);
@@ -224,16 +245,41 @@ export function Recitation({
           warn();
         }
       },
-      review: () => {
-        const noted = new Set(Array.from(notes.values(), ({ word }) => word.key));
-        const missed = Array.from(teacher?.missed.values() ?? [])
-          .filter(({ word }) => !noted.has(word))
-          .map(({ word, kind }) => ({ word: { key: word }, kind }));
+      review: (recording) => {
+        const found: TakeNote[] = Array.from(notes, ([id, { word, kind, event }]) => {
+          const slip = recitationSlip(kind, event.expected, event.observed);
+          const sounds = slip && { expected: slip.expected, heard: slip.heard ?? undefined };
+          return { id, note: { ...reportNote(word.key, kind), ...sounds } };
+        });
+        const noted = new Set(found.map(({ note }) => note.key));
+        for (const { word, kind } of teacher?.missed.values() ?? [])
+          if (!noted.has(word)) found.push({ id: `missed-${word}`, note: reportNote(word, kind) });
+        found.sort((a, b) => a.note.key - b.note.key);
+        const all = found.map(({ note }) => note);
+        const result = log.result(passage, all);
+        const covered = log.covered(pages, all);
+        settle(result, pageResults(covered, all, result.date));
         setStopped(undefined);
-        setResult(log.result(passage, [...notes.values(), ...missed]));
+        setEnded({ result, notes: found, covered, recording });
         setPhase("review");
       },
     });
+  }
+
+  /** The result as the reader left it: what they [dismissed] counts nowhere. */
+  const standing = (dismissed: ReadonlySet<string>) =>
+    ended?.notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note) ?? [];
+
+  /** «ليس خطأً», and «تراجع»: the page, a saved copy of the result and the map follow at once. */
+  function toggle(id: string) {
+    if (!ended) return;
+    const next = new Set(dismissed);
+    if (!next.delete(id)) next.add(id);
+    const notes = standing(next);
+    setDismissed(next);
+    onWarnings(new Set(notes.map((note) => note.key)));
+    const { result, covered } = ended;
+    settle({ ...result, notes }, pageResults(covered, notes, result.date));
   }
 
   if (error || phase === "review") {
@@ -244,7 +290,8 @@ export function Recitation({
       setHeard(undefined);
       setNote(undefined);
       setStopped(undefined);
-      setResult(undefined);
+      setEnded(undefined);
+      setDismissed(new Set());
       setProgress(0);
       setError(undefined);
       setPhase("choose");
@@ -256,15 +303,24 @@ export function Recitation({
           {error ? (
             <p role="alert">{t(error)}</p>
           ) : (
-            result && (
+            ended && (
               <Review
-                result={result}
+                result={{ ...ended.result, notes: standing(dismissed) }}
                 words={words}
                 catalog={catalog}
-                retry={() => {
-                  const heard = Array.from(metrics.current?.heardAyahs ?? [], (key) => key * 1000);
-                  reset();
-                  if (sdk && selection) start(sdk, selection, heard);
+                take={{
+                  notes: ended.notes,
+                  recording: ended.recording,
+                  dismissed,
+                  toggle,
+                  retry: () => {
+                    const heard = Array.from(
+                      metrics.current?.heardAyahs ?? [],
+                      (key) => key * 1000,
+                    );
+                    reset();
+                    if (sdk) start(sdk, selection, heard);
+                  },
                 }}
               />
             )
@@ -283,14 +339,13 @@ export function Recitation({
       </Sheet>
     );
   }
-  if (phase === "choose" && selection) {
+  if (phase === "choose") {
     const name = (id: number) =>
       t("surah", { name: catalog.surahs[id - 1]?.name ?? formatNumber(id) });
-    const range = choices.find((p) => p.surah === selection.surah) ?? selection;
-    const values = Array.from(
-      { length: range.toAyah - range.fromAyah + 1 },
-      (_, i) => range.fromAyah + i,
-    );
+    const range = choices.find((p) => p.surah === selection?.surah);
+    const values = range
+      ? Array.from({ length: range.toAyah - range.fromAyah + 1 }, (_, i) => range.fromAyah + i)
+      : [];
     return (
       <Sheet title={t("title")} onClose={onClose}>
         <div className="p-5">
@@ -298,48 +353,52 @@ export function Recitation({
           <div className="my-5 flex flex-wrap items-center gap-2">
             <select
               className="pill"
-              aria-label={name(selection.surah)}
-              value={selection.surah}
+              aria-label={selection ? name(selection.surah) : t("wholePage")}
+              value={selection?.surah ?? 0}
               disabled={choices.length === 1}
               onChange={(e) =>
                 setSelection(choices.find((c) => c.surah === Number(e.target.value)))
               }
             >
+              {choices.length > 1 && <option value={0}>{t("wholePage")}</option>}
               {choices.map((item) => (
                 <option key={item.surah} value={item.surah}>
                   {name(item.surah)}
                 </option>
               ))}
             </select>
-            {(["from", "to"] as const).map((side) => {
-              const field = side === "from" ? "fromAyah" : "toAyah";
-              const label = (value: number) => t(side, { value: formatNumber(value) });
-              return (
-                <select
-                  key={side}
-                  className="pill"
-                  aria-label={label(selection[field])}
-                  value={selection[field]}
-                  onChange={(e) => setSelection({ ...selection, [field]: Number(e.target.value) })}
-                >
-                  {values
-                    .filter((n) =>
-                      side === "from" ? n <= selection.toAyah : n >= selection.fromAyah,
-                    )
-                    .map((n) => (
-                      <option value={n} key={n}>
-                        {label(n)}
-                      </option>
-                    ))}
-                </select>
-              );
-            })}
+            {selection &&
+              (["from", "to"] as const).map((side) => {
+                const field = side === "from" ? "fromAyah" : "toAyah";
+                const label = (value: number) => t(side, { value: formatNumber(value) });
+                return (
+                  <select
+                    key={side}
+                    className="pill"
+                    aria-label={label(selection[field])}
+                    value={selection[field]}
+                    onChange={(e) =>
+                      setSelection({ ...selection, [field]: Number(e.target.value) })
+                    }
+                  >
+                    {values
+                      .filter((n) =>
+                        side === "from" ? n <= selection.toAyah : n >= selection.fromAyah,
+                      )
+                      .map((n) => (
+                        <option value={n} key={n}>
+                          {label(n)}
+                        </option>
+                      ))}
+                  </select>
+                );
+              })}
           </div>
           <p className="text-sm text-muted-foreground">
-            {t("privacy")}{" "}
+            {t("takePrivacy")}{" "}
             <a
               className="underline"
-              href="https://github.com/yazinsai/tilawa/blob/v2.4.0/NOTICE.md"
+              href="https://github.com/yazinsai/tilawa/blob/v2.5.1/NOTICE.md"
               target="_blank"
               rel="noreferrer"
             >

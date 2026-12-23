@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Sdk, startTake } from "./reciter";
+import { record } from "./recorder";
+
+vi.mock("./recorder", () => ({ record: vi.fn() }));
+afterEach(() => vi.mocked(record).mockReset());
 
 const passage = { surah: 1, fromAyah: 2, toAyah: 6 };
 
@@ -29,7 +33,7 @@ function fakeSdk() {
     engine,
     microphone,
     sdk,
-    start: () => startTake(sdk as unknown as Sdk, passage, callbacks),
+    start: () => startTake(sdk as unknown as Sdk, { passage }, callbacks),
   };
 }
 
@@ -58,8 +62,7 @@ describe("recitation lifecycle", () => {
     "silences a cancelled %s session and ignores late events",
     async (mode) => {
       const { start, sdk, callbacks, session, engine, microphone } = fakeSdk();
-      const take =
-        mode === "free" ? startTake(sdk as unknown as Sdk, undefined, callbacks) : start();
+      const take = mode === "free" ? startTake(sdk as unknown as Sdk, {}, callbacks) : start();
       await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
       if (mode === "free") {
         expect(engine.startFreeRecitation).toHaveBeenCalledOnce();
@@ -85,6 +88,7 @@ describe("recitation lifecycle", () => {
     );
     expect(engine.startMemorization).toHaveBeenCalledWith(passage, {
       confirm: { after: "next-word" },
+      pronunciation: false,
     });
     let finish = () => {};
     const pending = new Promise<void>((resolve) => {
@@ -99,5 +103,27 @@ describe("recitation lifecycle", () => {
     expect(microphone.stop).toHaveBeenCalledOnce();
     expect(session.dispose).toHaveBeenCalledOnce();
     expect(engine.dispose).toHaveBeenCalledOnce();
+  });
+  it("closes the recording before the SDK ends the microphone, and never records a followed voice", async () => {
+    const { sdk, callbacks, microphone } = fakeSdk();
+    const order: string[] = [];
+    const recording = { file: new Blob(["sound"]), seconds: 3 };
+    vi.mocked(record).mockReturnValue(async () => {
+      order.push("closing");
+      await Promise.resolve();
+      order.push("closed");
+      return recording;
+    });
+    microphone.stop.mockImplementation(async () => {
+      order.push("microphone");
+    });
+    startTake(sdk as unknown as Sdk, {}, callbacks);
+    await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
+    expect(record).not.toHaveBeenCalled();
+    const take = startTake(sdk as unknown as Sdk, { record: true }, callbacks);
+    await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledTimes(2));
+    await take.stop();
+    expect(order).toEqual(["closing", "closed", "microphone"]);
+    expect(callbacks.review).toHaveBeenCalledWith(recording);
   });
 });

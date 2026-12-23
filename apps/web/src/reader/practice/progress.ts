@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { weaknessDue } from "@/lib/quran";
+import { isSlipSign, weaknessDue } from "@/lib/quran";
 
 const count = z.number().int().nonnegative();
 const page = count.min(1).max(604);
@@ -8,6 +8,35 @@ const item = z.object({
   retries: count.optional(),
   confirmed: z.array(count).optional(),
   mastered: z.boolean().optional(),
+});
+export interface Note {
+  key: number;
+  kind?: string;
+  reason: "skipped" | "added" | "missing" | "wrong";
+  /** The two sounds of a note on pronunciation (`recitationSlip`); without [heard], a vowel was left out. */
+  expected?: string;
+  heard?: string;
+}
+const note = z
+  .object({
+    key: count,
+    kind: z.string().min(1).max(200).optional(),
+    reason: z.enum(["skipped", "added", "missing", "wrong"]),
+    expected: z.string().optional().catch(undefined),
+    heard: z.string().optional().catch(""),
+  })
+  // These are shown as they are, so only signs the app knows; the note itself stands without them.
+  .transform(
+    ({ expected, heard, ...note }): Note =>
+      expected && isSlipSign(expected) && (heard === undefined || isSlipSign(heard))
+        ? { ...note, expected, heard }
+        : note,
+  );
+const pageResult = z.object({
+  at: count.positive().max(8640000000000000),
+  words: count.positive(),
+  mistakes: count,
+  hints: count,
 });
 const result = z
   .object({
@@ -19,13 +48,7 @@ const result = z
     seconds: count,
     verses: count,
     hints: count,
-    notes: z.array(
-      z.object({
-        key: count,
-        kind: z.string().min(1).max(200).optional(),
-        reason: z.enum(["skipped", "added", "missing", "wrong"]),
-      }),
-    ),
+    notes: z.array(note),
     similar: z.array(count),
   })
   .refine(
@@ -59,9 +82,26 @@ export const training = z.object({
       done: z.array(page),
     })
     .optional(),
+  /** What a take checks besides the words, by `checkGroups`; without any, only the words. */
+  checks: z.array(z.string()).optional().catch(undefined),
+  /** How each page went when it was last recited whole («خريطة الحفظ»); a damaged one is dropped as a report is. */
+  pages: z
+    .record(z.string(), z.unknown())
+    .catch({})
+    .transform((rows) => {
+      const pages: Record<number, PageResult> = {};
+      for (const [number, row] of Object.entries(rows)) {
+        const parsed = pageResult.safeParse(row);
+        if (parsed.success && page.safeParse(Number(number)).success)
+          pages[Number(number)] = parsed.data;
+      }
+      return pages;
+    })
+    .optional(),
 });
 export type Training = z.infer<typeof training>;
 export type Result = z.infer<typeof result>;
+export type PageResult = z.infer<typeof pageResult>;
 type Item = z.infer<typeof item>;
 export type Action = "peek" | "repeat" | "confirm" | "master";
 

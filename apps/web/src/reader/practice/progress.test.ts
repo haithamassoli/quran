@@ -1,6 +1,7 @@
 import type { PositionEvent } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
-import { TakeMetrics } from "./metrics";
+import type { Word } from "../types";
+import { pageResults, reportNote, TakeMetrics } from "./metrics";
 import { dueAyahs, record, training } from "./progress";
 
 describe("review reminders", () => {
@@ -30,19 +31,20 @@ describe("review reminders", () => {
   });
 });
 
+const word = { surah: 1, ayah: 1, word: 1 };
+const candidate = { word, span: { start: word, end: word }, confidence: 1, cost: 0, per: 0 };
+const event: PositionEvent = {
+  type: "position",
+  v: 1,
+  timeMs: 300,
+  referenceVersion: "test",
+  expected: null,
+  observed: [candidate],
+  state: "locked",
+};
+
 it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audio", () => {
   const log = new TakeMetrics();
-  const word = { surah: 1, ayah: 1, word: 1 };
-  const candidate = { word, span: { start: word, end: word }, confidence: 1, cost: 0, per: 0 };
-  const event: PositionEvent = {
-    type: "position",
-    v: 1,
-    timeMs: 300,
-    referenceVersion: "test",
-    expected: null,
-    observed: [candidate],
-    state: "locked",
-  };
   log.start();
   log.observe(event, [1001001, 1002002]);
   log.observe(event, [1002002, 1002003]);
@@ -55,7 +57,7 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
   log.stop();
   expect([...log.heardAyahs]).toEqual([1002]);
   const report = log.result({ surah: 1, fromAyah: 1, toAyah: 3 }, [
-    { word: { key: 1002002 }, kind: "omitted_word" },
+    reportNote(1002002, "omitted_word"),
   ]);
   expect(report).toEqual({
     surah: 1,
@@ -68,4 +70,53 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
     seconds: expect.any(Number),
     hints: 1,
   });
+});
+
+it("judges only a page recited whole, by its mistakes of memory, and follows a dismissed note", () => {
+  const log = new TakeMetrics();
+  const page = (page: number, surah: number) => ({
+    page,
+    words: Array.from({ length: 20 }, (_, i) => ({ key: surah * 1_000_000 + 1001 + i }) as Word),
+  });
+  const [read, begun] = [page(603, 109), page(604, 112)];
+  const heard = [...read.words, ...begun.words.slice(0, 8)].map(({ key }) => key);
+  const missed = 109001005;
+  log.observe(
+    event,
+    heard.filter((key) => key !== missed),
+  );
+  log.hints.add(109001009);
+  const omission = reportNote(missed, "omitted_word");
+  const notes = [omission, reportNote(missed, "wrong_word"), reportNote(109001002, "ghunna")];
+  const covered = log.covered([read, begun], notes);
+  const at = 5;
+  expect(pageResults(covered, notes, at)).toEqual({
+    603: { at, words: 20, mistakes: 1, hints: 1 },
+  });
+  expect(pageResults(covered, notes.slice(2), at)).toEqual({
+    603: { at, words: 20, mistakes: 0, hints: 1 },
+  });
+  // The mushaf's last pages hold several surahs: such a take is named by the first ayah heard.
+  expect(log.result(undefined, [])).toMatchObject({ first: 109001, notes: [] });
+});
+
+it("drops a damaged page result or a damaged slip alone", () => {
+  const good = { at: 5, words: 20, mistakes: 1, hints: 0 };
+  const note = { key: 1001001, reason: "wrong", kind: "consonant_qaf_kaf" };
+  const result = { date: 5, seconds: 1, verses: 1, hints: 0, similar: [] };
+  const parsed = training.parse({
+    pages: { 5: good, 6: { ...good, words: -1 }, 605: good },
+    reports: [
+      {
+        ...result,
+        notes: [
+          { ...note, expected: "ق", heard: "ك" },
+          { ...note, expected: "<b>", heard: "ك" },
+          { ...note, expected: "ق", heard: 4 },
+        ],
+      },
+    ],
+  });
+  expect(parsed.pages).toEqual({ 5: good });
+  expect(parsed.reports?.[0]?.notes).toEqual([{ ...note, expected: "ق", heard: "ك" }, note, note]);
 });

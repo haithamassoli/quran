@@ -43,6 +43,8 @@ const stores: Record<string, string> = {
     byWord: true,
     hideNumbers: true,
     teacher: true,
+    checks: ["letters", "madd"],
+    pages: { 2: { at: 120, words: 40, mistakes: 1, hints: 2 } },
     marks: { 2001001: { page: 2, color: "blue" } },
     comparisons: { "1002|2001": "حفظ" },
     items: { 2001: { peeks: { 1: 3 }, retries: 2, confirmed: [0, 1] }, 1002: { mastered: true } },
@@ -56,7 +58,16 @@ const stores: Record<string, string> = {
         seconds: 20,
         verses: 2,
         hints: 1,
-        notes: [{ key: 2001001, reason: "missing" }],
+        notes: [
+          { key: 2001001, reason: "missing" },
+          {
+            key: 2001002,
+            reason: "wrong",
+            kind: "consonant_qaf_kaf",
+            expected: "ق",
+            heard: "ك",
+          },
+        ],
         similar: [2002],
       },
     ],
@@ -101,7 +112,10 @@ it("round-trips the web stores through the phone validator without conflating ma
   expect(backup.listening).toMatchObject({ speed: 135, positions: { "2": 2, "114": 6 } });
   expect(backup.memorization).toMatchObject({
     tenths: 13,
-    pronunciation: null,
+    // An app without the groups reads this one instead.
+    pronunciation: true,
+    checks: ["letters", "madd"],
+    pages: [{ page: 2, at: 120, words: 40, mistakes: 1, hints: 2 }],
     hideGuides: false,
     hideNumbers: true,
     teacher: true,
@@ -117,7 +131,10 @@ it("round-trips the web stores through the phone validator without conflating ma
       {
         first: null,
         range: { surah: 2, fromAyah: 1, toAyah: 3 },
-        warnings: [{ word: "2:1:1", kind: "omitted_word" }],
+        warnings: [
+          { word: "2:1:1", kind: "omitted_word", expected: null, heard: null },
+          { word: "2:1:2", kind: "consonant_qaf_kaf", expected: "ق", heard: "ك" },
+        ],
       },
     ],
   });
@@ -145,8 +162,8 @@ it("keeps a phone report's first ayah and detailed warnings even beside a broken
     ayahs: 1,
     hints: 0,
     warnings: [
-      { word: "2:1:1", kind: "short_vowel" },
-      { word: "2:1:2", kind: "future_kind" },
+      { word: "2:1:1", kind: "short_vowel", expected: "\u064E", heard: null },
+      { word: "2:1:2", kind: "future_kind", expected: null, heard: null },
     ],
     ambiguous: ["2:2"],
   };
@@ -162,6 +179,21 @@ it("keeps a phone report's first ayah and detailed warnings even beside a broken
   const again = collect((key) => local[key] ?? null, annotations, downloads);
   expect(checked(JSON.stringify(again)).backup.memorization.reports).toEqual([report]);
 });
+
+it.each([
+  [true, ["letters", "vowels", "madd", "tafkheem", "ghunna", "qalqalah"]],
+  [false, undefined],
+])(
+  "reads the one pronunciation choice of an older file (%s) as groups",
+  (pronunciation, checks) => {
+    const old = exportWeb();
+    Object.assign(old.memorization, { pronunciation, checks: undefined, pages: undefined });
+    const { local } = restore(checked(JSON.stringify(old)).backup);
+    const progress = JSON.parse(local["aywabayan.practice"] ?? "{}");
+    expect(progress.checks).toEqual(checks);
+    expect(progress.pages).toBeUndefined();
+  },
+);
 
 it("skips an unsupported tafsir without turning its note into an ayah note", () => {
   const phone = exportWeb();

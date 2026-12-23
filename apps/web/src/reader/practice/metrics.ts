@@ -1,6 +1,8 @@
-import type { ErrorClass, MemorizationPassage, PositionEvent } from "@tilawa/core";
+import type { MemorizationPassage, PositionEvent } from "@tilawa/core";
+import { coversPage, isMemorizationNote } from "@/lib/quran";
+import type { ReaderPage } from "../types";
 import { printedKey } from "./exercise";
-import type { Result } from "./progress";
+import type { Note, PageResult, Result } from "./progress";
 
 export const warningKinds = {
   skipped: "skipped_passage",
@@ -10,11 +12,30 @@ export const warningKinds = {
 };
 
 // Older web reports kept just the four labels. Keep unfamiliar kinds verbatim across a second export.
-export function reportNote(key: number, kind: string): Result["notes"][number] {
+export function reportNote(key: number, kind: string): Note {
   for (const reason of ["skipped", "added", "missing", "wrong"] as const) {
     if (kind === warningKinds[reason]) return { key, reason };
   }
   return { key, reason: "wrong", kind };
+}
+
+/** A mistake of memory: what the map of the pages counts, unlike a note on how a word was pronounced. */
+const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warningKinds[reason]);
+
+/** How the pages a take [covered] went, by the notes that still stand; [hints] in words of each page. */
+export function pageResults(covered: Covered[], notes: Note[], at: number) {
+  const missed = new Set(notes.filter(forgotten).map((note) => note.key));
+  const pages: Record<number, PageResult> = {};
+  for (const { page, keys, hints } of covered) {
+    const mistakes = keys.filter((key) => missed.has(key)).length;
+    pages[page] = { at, words: keys.length, mistakes, hints };
+  }
+  return pages;
+}
+export interface Covered {
+  page: number;
+  keys: number[];
+  hints: number;
 }
 
 // Count distinct printed locations, not the overlapping recognition spans or audio samples.
@@ -43,19 +64,30 @@ export class TakeMetrics {
   get heardAyahs() {
     return new Set(Array.from(this.heard, (key) => Math.floor(key / 1000)));
   }
-  result(
-    { surah, fromAyah, toAyah }: MemorizationPassage,
-    warnings: Iterable<{ word: { key: number }; kind: ErrorClass }>,
-  ): Result {
+  /**
+   * The pages the take went over well enough to judge them. A word noted as missed was reached all the same, and
+   * stays so when the reader says it was not missed: this is asked once, with every note.
+   */
+  covered(pages: Pick<ReaderPage, "page" | "words">[], notes: Note[]): Covered[] {
+    const missed = new Set(notes.filter(forgotten).map((note) => note.key));
+    return pages.flatMap(({ page, words }) => {
+      const keys = words.map((word) => word.key);
+      if (!coversPage(keys.map((key) => this.heard.has(key) || missed.has(key)))) return [];
+      return [{ page, keys, hints: keys.filter((key) => this.hints.has(key)).length }];
+    });
+  }
+  /** Without a [passage], of a take of a whole page with several surahs: named by the first ayah heard. */
+  result(passage: MemorizationPassage | undefined, notes: Note[]): Result {
+    const [first] = this.heardAyahs;
     return {
-      surah,
-      fromAyah,
-      toAyah,
+      ...(passage
+        ? { surah: passage.surah, fromAyah: passage.fromAyah, toAyah: passage.toAyah }
+        : { first }),
       date: Date.now(),
       seconds: this.elapsed,
       verses: this.heardAyahs.size,
       hints: this.hints.size,
-      notes: Array.from(warnings, ({ word, kind }) => reportNote(word.key, kind)),
+      notes,
       similar: [...this.similar],
     };
   }

@@ -1,10 +1,18 @@
 import { Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
+import { checkGroups, checkGroupsOf, checkLevelOf } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
+import { Segmented } from "../segmented";
 import { ReaderSwitch } from "../switch";
-
-import { type Action, record, type Training, training } from "./progress";
+import {
+  type Action,
+  type PageResult,
+  type Result,
+  record,
+  type Training,
+  training,
+} from "./progress";
 
 const colors = ["orange", "blue", "green", "gray"] as const;
 export type Color = (typeof colors)[number];
@@ -39,6 +47,8 @@ function load(): Preferences {
     delete p.items;
     delete p.reports;
     delete p.plan;
+    delete p.checks;
+    delete p.pages;
     if (parsed.success) Object.assign(p, parsed.data);
     if (
       p.comparisons !== undefined &&
@@ -123,7 +133,20 @@ export function usePracticeSettings() {
   function track(action: Action, ...keys: number[]) {
     return update({ items: record(snapshot().items, action, keys) });
   }
-  return { ...options, update, mark, track };
+  /**
+   * What a take leaves by itself: how its [pages] went, and [result] in the place of its saved copy when there is
+   * one. Done again as the reader dismisses a note; a page recited again since then keeps its later result.
+   */
+  function settle(result: Result, pages: Record<number, PageResult>) {
+    const { pages: prior = {}, reports } = snapshot();
+    const mine = Object.entries(pages).filter(([n, { at }]) => (prior[Number(n)]?.at ?? 0) <= at);
+    const changes: Partial<Preferences> = {};
+    if (mine.length) changes.pages = { ...prior, ...Object.fromEntries(mine) };
+    if (reports?.some((r) => r.date === result.date))
+      changes.reports = reports.map((r) => (r.date === result.date ? result : r));
+    if (changes.pages || changes.reports) update(changes);
+  }
+  return { ...options, update, mark, track, settle };
 }
 
 export function dot(color: Color) {
@@ -149,6 +172,52 @@ export function Swatches({ chosen, choose }: { chosen?: Color; choose: (color: C
       </span>
     </button>
   ));
+}
+
+const levels = ["easy", "normal", "strict"] as const;
+type Group = "letters" | "vowels" | "madd" | "tafkheem" | "ghunna" | "qalqalah";
+
+/** «مستوى التحقّق»: three ready choices of what a take checks, and the choices themselves under them. */
+function Checks() {
+  const { checks = [], update } = usePracticeSettings();
+  const t = useTranslations("Practice");
+  const level = levels.find((level) => level === checkLevelOf(checks));
+  const groups = checkGroups() as Group[];
+  return (
+    <div className="column py-3">
+      <div>
+        {t("checks")}
+        <p className="text-sm text-muted-foreground">{t(`checksSummary.${level ?? "own"}`)}</p>
+      </div>
+      <Segmented
+        label={t("checks")}
+        className="even"
+        value={level}
+        choices={levels.map((value) => ({ value, label: t(`level.${value}`) }))}
+        onChange={(level) => update({ checks: checkGroupsOf(level) })}
+      />
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would need its legend, which the row shows already. */}
+      <div role="group" aria-label={t("checks")} className="flex flex-wrap gap-2">
+        {groups.map((group) => (
+          <button
+            key={group}
+            type="button"
+            className="check-chip"
+            aria-pressed={checks.includes(group)}
+            onClick={() =>
+              update({
+                checks: groups.filter((g) => checks.includes(g) !== (g === group)),
+              })
+            }
+          >
+            {checks.includes(group) && <Check aria-hidden size={16} />}
+            {t(`group.${group}`)}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-muted-foreground">{t("checksTrial")}</p>
+    </div>
+  );
 }
 
 export function PracticeSettings() {
@@ -177,6 +246,7 @@ export function PracticeSettings() {
           <ReaderSwitch checked={on === true} onChange={(value) => update({ [name]: value })} />
         </label>
       ))}
+      <Checks />
     </>
   );
 }

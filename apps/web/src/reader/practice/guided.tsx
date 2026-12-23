@@ -23,7 +23,7 @@ export function Guided({
   close: () => void;
 }) {
   const t = useTranslations();
-  const [words, setWords] = useState<Word[]>();
+  const [passage, setPassage] = useState<{ words: Word[]; pages: ReaderPage[] }>();
   const [page, setPage] = useState<ReaderPage>();
   const [current, setCurrent] = useState<number>();
   const [place, setPlace] = useState<number>();
@@ -60,10 +60,10 @@ export function Guided({
     };
   }, [target, failed]);
   useEffect(() => {
-    if (failed || words) return;
+    if (failed || passage) return;
     const controller = new AbortController();
     async function load() {
-      const pages = [
+      const numbers = [
         ...new Set(
           rows
             .filter(
@@ -72,28 +72,28 @@ export function Guided({
             .map((r) => r.page),
         ),
       ];
-      const result: Word[] = [];
+      const pages: ReaderPage[] = [];
       // Fetch word boxes without decoding line images for the entire surah.
-      for (let i = 0; i < pages.length; i += 4) {
+      for (let i = 0; i < numbers.length; i += 4) {
         const batch = await Promise.all(
-          pages.slice(i, i + 4).map((n) => readData<ReaderPage>(`page/${n}`, controller.signal)),
+          numbers.slice(i, i + 4).map((n) => readData<ReaderPage>(`page/${n}`, controller.signal)),
         );
-        for (const page of batch)
-          result.push(
-            ...page.words.filter(
-              (w) => w.surah === range.surah && w.ayah >= range.fromAyah && w.ayah <= range.toAyah,
-            ),
-          );
+        pages.push(...batch);
       }
-      if (!result.length) throw new Error("Missing passage");
-      if (!controller.signal.aborted) setWords(result);
+      const words = pages.flatMap((page) =>
+        page.words.filter(
+          (w) => w.surah === range.surah && w.ayah >= range.fromAyah && w.ayah <= range.toAyah,
+        ),
+      );
+      if (!words.length) throw new Error("Missing passage");
+      if (!controller.signal.aborted) setPassage({ words, pages });
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [failed, words, rows, range]);
-  if (failed || !words || !page)
+  }, [failed, passage, rows, range]);
+  if (failed || !passage || !page)
     return (
       <Sheet title={t("Practice.recite")} onClose={close}>
         {failed ? (
@@ -105,9 +105,11 @@ export function Guided({
         )}
       </Sheet>
     );
+  const { words, pages } = passage;
   return (
     <Recitation
       words={words}
+      pages={pages}
       catalog={catalog}
       onClose={close}
       onHints={(capture) => {

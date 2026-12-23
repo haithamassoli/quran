@@ -444,6 +444,37 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
 });
 
+test("the map shows how each page went, and starts a take of the page chosen in it", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "aywabayan.practice",
+      JSON.stringify({
+        color: "orange",
+        byWord: false,
+        seconds: 1,
+        marks: {},
+        pages: { 2: { at: Date.UTC(2026, 0, 5), words: 100, mistakes: 0, hints: 0 } },
+      }),
+    ),
+  );
+  await enterPractice(page);
+  await button(page, "أدوات الحفظ").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^خريطة الحفظ/ }).click();
+  await expect(dialog.getByRole("radio", { name: "الصفحة ٢، متقنة" })).toBeVisible();
+  // One stop for the Tab key, and the arrows from page to page.
+  await dialog.getByRole("radio", { name: "الصفحة ١، لم تُختبر" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(dialog.getByRole("radio", { name: "الصفحة ٢، متقنة" })).toBeChecked();
+  await dialog.getByRole("button", { name: "سمّع هذه الصفحة" }).click();
+  // The page opens under the question what to recite: the microphone waits for the tap there.
+  await expect(dialog.getByRole("button", { name: "بدء التسميع" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-page"))).toBe("2");
+});
+
 test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
   page,
 }) => {

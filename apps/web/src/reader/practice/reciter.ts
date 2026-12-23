@@ -1,6 +1,17 @@
-/** Only the first tap on Start can request the microphone. No session audio or evidence is retained. */
-import type { EngineEvent, MemorizationPassage, Tilawa, TilawaSession } from "@tilawa/core";
+/**
+ * Only the first tap on Start can request the microphone. The engine retains neither audio nor evidence; a take that
+ * asks for a recording gets its own, in memory (recorder.ts).
+ */
+import type {
+  EngineEvent,
+  MemorizationPassage,
+  PronunciationErrorClass,
+  SessionPolicy,
+  Tilawa,
+  TilawaSession,
+} from "@tilawa/core";
 import type { Microphone, PreparedMicrophone } from "@tilawa/core/web";
+import { type Recording, record } from "./recorder";
 
 export type Sdk = typeof import("@tilawa/core/web");
 export type Failure = "denied" | "micError" | "loadError" | "error";
@@ -8,20 +19,30 @@ interface Callbacks {
   progress: (percent: number) => void;
   listening: () => void;
   event: (event: EngineEvent) => void;
-  review?: () => void;
+  review?: (recording?: Recording) => void;
   level?: (db: number) => void;
   failed: (message: Failure) => void;
 }
 
+interface Options {
+  /** What is recited; without it the voice is looked for in the whole mushaf. */
+  passage?: MemorizationPassage;
+  /** The pronunciation classes to check besides the words. */
+  checks?: string[];
+  /** Keep the sound for the review. Said, not read off a missing passage: a whole page is recited without one too. */
+  record?: boolean;
+}
+
 export function startTake(
   sdk: Sdk,
-  passage: MemorizationPassage | undefined,
+  { passage, checks = [], record: records = false }: Options,
   callbacks: Callbacks,
 ) {
   let prepared: PreparedMicrophone | undefined;
   let engine: Tilawa | undefined;
   let session: TilawaSession | undefined;
   let microphone: Microphone | undefined;
+  let endRecording: ReturnType<typeof record>;
   let stopping = false;
   const controller = new AbortController();
   const { signal } = controller;
@@ -66,9 +87,14 @@ export function startTake(
         },
       });
       if (signal.aborted) return void engine.dispose().catch(() => {});
+      const policy: SessionPolicy = {
+        confirm: { after: "next-word" },
+        // The shared core names the classes; one this engine does not have matches nothing.
+        pronunciation: checks.length > 0 && { classes: checks as PronunciationErrorClass[] },
+      };
       session = passage
-        ? engine.startMemorization(passage, { confirm: { after: "next-word" } })
-        : engine.startFreeRecitation();
+        ? engine.startMemorization(passage, policy)
+        : engine.startFreeRecitation(policy);
       session.subscribe((event) => {
         if (!signal.aborted) callbacks.event(event);
       });
@@ -83,6 +109,7 @@ export function startTake(
         onError: () => fail("error"),
       });
       if (signal.aborted) return void microphone.stop().catch(() => {});
+      if (records) endRecording = record(stream);
       callbacks.listening();
     } catch (error) {
       const denied =
@@ -96,11 +123,13 @@ export function startTake(
     if (!microphone || signal.aborted || stopping) return;
     stopping = true;
     try {
+      // First, while the tracks still live: the SDK stops them.
+      const recording = await endRecording?.();
       // stop drains pending audio, including checker results for the last words.
       await microphone.stop();
       if (signal.aborted) return;
       cancel();
-      callbacks.review?.();
+      callbacks.review?.(recording);
     } catch {
       fail("error");
     }

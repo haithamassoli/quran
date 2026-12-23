@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
 import { Mushaf } from "../mushaf";
@@ -39,6 +39,10 @@ interface Props {
   onTake: (running: boolean) => void;
   /** The reader was just looking at this page: its words take their leave instead of being gone. */
   entering: boolean;
+  /** This page was opened from the map of the pages, to be recited whole. */
+  testing: boolean;
+  /** Asks for [testing] on the page that opens next, or, without a page, says it was seen to. */
+  onTest: (page?: number) => void;
 }
 
 /**
@@ -143,6 +147,8 @@ export function Practice({
   onControls,
   onTake,
   entering,
+  testing,
+  onTest,
 }: Props) {
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
@@ -164,7 +170,8 @@ export function Practice({
   const [choice, setChoice] = useState<Choice>();
   const [comparison, setComparison] = useState<number>();
   const [listing, setListing] = useState(false);
-  const [reciting, setReciting] = useState(false);
+  const [take, setTake] = useState<"passage" | "page" | undefined>(testing ? "page" : undefined);
+  const reciting = take !== undefined;
   const [current, setCurrent] = useState<number>();
   const [warnings, setWarnings] = useState(new Set<number>());
 
@@ -172,6 +179,11 @@ export function Practice({
     onTake(reciting);
     return () => onTake(false);
   }, [reciting, onTake]);
+  // Once: the reader who comes back to this page later is not asked to recite it again.
+  const tested = useEffectEvent(() => onTest());
+  useEffect(() => {
+    tested();
+  }, []);
   useEffect(() => {
     const active = timers.current;
     return () => {
@@ -194,6 +206,11 @@ export function Practice({
         timers.current.delete(key);
       }, 2000),
     );
+  }
+  function recite(what: "passage" | "page") {
+    setPeeks(new Set());
+    onControls(false);
+    setTake(what);
   }
   function change(show: boolean, all = false) {
     onControls(false);
@@ -345,11 +362,13 @@ export function Practice({
               <Recitation
                 catalog={catalog}
                 words={words}
+                pages={[page]}
+                whole={take === "page"}
                 onHints={(capture) => {
                   hints.current = capture;
                 }}
                 onClose={() => {
-                  setReciting(false);
+                  setTake(undefined);
                   setCurrent(undefined);
                   setWarnings(new Set());
                 }}
@@ -363,11 +382,7 @@ export function Practice({
                   type="button"
                   className="primary-btn"
                   disabled={!words.length}
-                  onClick={() => {
-                    setPeeks(new Set());
-                    onControls(false);
-                    setReciting(true);
-                  }}
+                  onClick={() => recite("passage")}
                 >
                   <Mic aria-hidden />
                   <span className="recite-label">{t("reciteShort")}</span>
@@ -424,6 +439,14 @@ export function Practice({
             onSettings();
           }}
           onExit={onExit}
+          onTest={(n) => {
+            setTools(undefined);
+            if (n === page.page) recite("page");
+            else {
+              onTest(n);
+              goTo(n);
+            }
+          }}
         />
       )}
       {listing && (
