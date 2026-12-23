@@ -150,6 +150,8 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 
@@ -399,38 +401,50 @@ internal val SettingId.tab: RemindersTab?
             else -> RemindersTab.PRAYER
         }
 
-/** Everything the search can lead to on this device, in the order of the screen: each section, then its settings. */
-internal suspend fun settingsSearch(support: SettingsSupport): SettingsSearch<SettingsTarget> =
+/**
+ * Everything the search can lead to on this device, in the order of the screen: each section, then its settings. It
+ * reads some 150 strings and prepares them to be searched: call it off the main thread, with the [environment] of the
+ * screen, as the resources would otherwise ask UIKit for theirs, which answers on the main thread alone.
+ */
+@OptIn(ExperimentalResourceApi::class)
+internal suspend fun settingsSearch(
+    support: SettingsSupport,
+    environment: ResourceEnvironment,
+): SettingsSearch<SettingsTarget> =
     SettingsSearch(
         SettingsSection.entries.flatMap { section ->
-            val title = getString(section.title)
+            val title = getString(environment, section.title)
             val settings = SettingId.entries.filter { it.section == section && it.offered(support) }
             val whole =
                 SettingsEntry<SettingsTarget>(
                     section,
                     title,
                     "",
-                    getString(section.summary),
+                    getString(environment, section.summary),
                     emptyList(),
                     section.keywords,
                 )
-            listOf(whole) + settings.mapNotNull { it.entry(title, support.ios) }
+            listOf(whole) + settings.mapNotNull { it.entry(title, support.ios, environment) }
         },
     )
 
+@OptIn(ExperimentalResourceApi::class)
 private suspend fun SettingId.entry(
     section: String,
     ios: Boolean,
+    environment: ResourceEnvironment,
 ): SettingsEntry<SettingsTarget>? {
     val texts = texts(ios) ?: return null
     val tones =
-        if (texts.tones) TONES.map { getString(Res.string.reminders_tone, it.displayNumber()) } else emptyList()
+        (if (texts.tones) TONES else IntRange.EMPTY).map {
+            getString(environment, Res.string.reminders_tone, it.displayNumber())
+        }
     return SettingsEntry(
         target = this,
-        title = getString(texts.title),
-        section = listOfNotNull(section, tab?.let { getString(it.title) }).joinToString(" "),
-        summary = texts.summary?.let { getString(it) }.orEmpty(),
-        options = texts.options.map { getString(it) } + tones,
+        title = getString(environment, texts.title),
+        section = listOfNotNull(section, tab?.let { getString(environment, it.title) }).joinToString(" "),
+        summary = texts.summary?.let { getString(environment, it) }.orEmpty(),
+        options = texts.options.map { getString(environment, it) } + tones,
         keywords = keywords,
     )
 }

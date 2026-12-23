@@ -4,6 +4,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.unit.IntRect
+import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
@@ -13,7 +16,6 @@ import org.jetbrains.skia.Data
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.IRect
-import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Pixmap
 import org.jetbrains.skia.impl.use
@@ -122,37 +124,49 @@ internal actual fun releaseLineMask(mask: ImageBitmap) {
 // Full colour, so N32. Skia uploads a raster image when it is first drawn; Compose has no earlier hook on iOS.
 internal actual fun decodeOrnament(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap()
 
-internal actual fun repaintOrnament(
-    bytes: ByteArray,
-    paint: (pixels: IntArray, width: Int) -> Unit,
-): ImageBitmap {
-    val source = bytes.decodeToImageBitmap()
-    val width = source.width
-    val height = source.height
-    val pixels = IntArray(width * height)
-    source.asSkiaBitmap().use { source.readPixels(pixels) }
-    paint(pixels, width)
-    val info = ImageInfo.makeN32Premul(width, height)
-    val paintedInfo = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
-    val stride = width * Int.SIZE_BYTES
-    val painted =
+internal actual fun decodeOrnamentPixels(bytes: ByteArray): OrnamentPixels =
+    Data.makeFromBytes(bytes).use { data ->
+        Codec.makeFromData(data).use { codec ->
+            // Not premultiplied, so that the half-clear colours come back exactly as the pack has them.
+            val pixels = IntArray(codec.width * codec.height)
+            Bitmap().use { bitmap ->
+                check(bitmap.allocPixels(argbInfo(codec.width, codec.height))) { "Cannot allocate an ornament" }
+                codec.readPixels(bitmap)
+                checkNotNull(bitmap.peekPixels()) { "Cannot reach the pixels of an ornament" }.use { decoded ->
+                    pixels.asPixmap(codec.width) { check(decoded.readPixels(it)) { "Cannot read an ornament" } }
+                }
+            }
+            OrnamentPixels(pixels, codec.width)
+        }
+    }
+
+internal actual fun OrnamentPixels.toImageBitmap(): ImageBitmap {
+    // Out here, as inside newBitmap these are the sizes of the new bitmap itself, still 0.
+    val columns = width
+    val info = ImageInfo.makeN32Premul(columns, height)
+    val bitmap =
         newBitmap {
             check(allocPixels(info)) { "Cannot allocate a painted ornament" }
-            Image.makeRaster(paintedInfo, pixels.toBgraBytes(), stride).use { image ->
-                check(image.readPixels(this)) { "Cannot write a painted ornament" }
+            checkNotNull(peekPixels()) { "Cannot reach the pixels of a painted ornament" }.use { target ->
+                argb.asPixmap(columns) { check(it.readPixels(target)) { "Cannot write a painted ornament" } }
             }
             true
         }
-    return checkNotNull(painted).asComposeImageBitmap()
+    return checkNotNull(bitmap).asComposeImageBitmap()
 }
 
-/** ARGB integers as bytes, blue first, as they lie in the memory of every device iOS runs on. */
-private fun IntArray.toBgraBytes(): ByteArray {
-    val bytes = ByteArray(size * Int.SIZE_BYTES)
-    for (at in indices) {
-        val pixel = this[at]
-        val start = at * Int.SIZE_BYTES
-        for (byte in 0 until Int.SIZE_BYTES) bytes[start + byte] = (pixel ushr (byte * Byte.SIZE_BITS)).toByte()
-    }
-    return bytes
+/** Lets Skia read or write these ARGB integers where they lie, for as long as [block] runs. */
+@OptIn(ExperimentalForeignApi::class)
+private inline fun IntArray.asPixmap(
+    width: Int,
+    block: (Pixmap) -> Unit,
+) = usePinned { pinned ->
+    val height = size / width
+    Pixmap.make(argbInfo(width, height), pinned.addressOf(0).rawValue, width * Int.SIZE_BYTES).use(block)
 }
+
+/** ARGB integers are bytes with the blue first in the memory of every device iOS runs on. */
+private fun argbInfo(
+    width: Int,
+    height: Int,
+) = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)

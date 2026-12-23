@@ -126,24 +126,22 @@ internal actual fun decodeOrnament(bytes: ByteArray): ImageBitmap {
     return bitmap.asImageBitmap()
 }
 
-internal actual fun repaintOrnament(
-    bytes: ByteArray,
-    paint: (pixels: IntArray, width: Int) -> Unit,
-): ImageBitmap {
+internal actual fun decodeOrnamentPixels(bytes: ByteArray): OrnamentPixels {
     // Not premultiplied: the half-clear colours then come back exactly as the pack has them.
     val options = BitmapFactory.Options().apply { inPremultiplied = false }
     val source =
         requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)) { "Not a decodable ornament" }
-    val width = source.width
-    val height = source.height
-    val pixels =
-        try {
-            IntArray(width * height).also { source.getPixels(it, 0, width, 0, 0, width, height) }
-        } finally {
-            source.recycle()
-        }
-    paint(pixels, width)
-    val painted = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-    painted.prepareToDraw()
-    return painted.asImageBitmap()
+    try {
+        val pixels = IntArray(source.width * source.height)
+        source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+        return OrnamentPixels(pixels, source.width)
+    } finally {
+        source.recycle()
+    }
+}
+
+internal actual fun OrnamentPixels.toImageBitmap(): ImageBitmap {
+    val bitmap = Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888)
+    bitmap.prepareToDraw()
+    return bitmap.asImageBitmap()
 }

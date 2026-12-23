@@ -60,7 +60,11 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.settings_search
 import com.haithamassoli.aywabayan.ui.resources.settings_search_hint
 import com.haithamassoli.aywabayan.ui.resources.settings_title
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.rememberResourceEnvironment
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -192,6 +196,7 @@ private fun SettingsSearchField(query: TextFieldState) {
 }
 
 /** The sections, or what the search found as long as there is something in its field. */
+@OptIn(ExperimentalResourceApi::class)
 @Composable
 private fun DirectoryOrResults(
     query: TextFieldState,
@@ -200,7 +205,10 @@ private fun DirectoryOrResults(
     onOpen: (SettingsTarget) -> Unit,
 ) {
     val support = rememberSettingsSupport()
-    val search by produceState<SettingsSearch<SettingsTarget>?>(null, support) { value = settingsSearch(support) }
+    val environment = rememberResourceEnvironment()
+    val search by produceState<SettingsSearch<SettingsTarget>?>(null, support, environment) {
+        value = withContext(Dispatchers.Default) { settingsSearch(support, environment) }
+    }
     val typed = query.text.toString()
     if (typed.isBlank()) {
         SettingsDirectory(if (beside) section ?: DEFAULT_SECTION else null, onOpen)

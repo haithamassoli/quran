@@ -62,7 +62,7 @@ internal fun PagesInMode(
     // its text.
     val besidePage = if (textPages) tafsirBesidePage() else null
     val pageShown = !textPages || besidePage != null
-    // Only the mushaf page draws these: the tafsir alone would decode about 12 MB of ornaments for nothing.
+    // Only the mushaf page draws these: the tafsir alone would decode about 7 MB of ornaments for nothing.
     val ornaments = rememberOrnaments(images, AyWaBayanThemeTokens.colors.ornamentTheme, enabled = pageShown, logger)
     val numbersFont = if (pageShown) rememberPackFont(PackFont.QURAN_NUMBERS) else null
     val longPress = viewModel.selectWithBuzz(haptics, fromPage = false)
@@ -126,10 +126,10 @@ private fun ReaderViewModel.selectWithBuzz(
     }
 
 /**
- * The ornaments of the current theme; `null` until decoded (or when they cannot be). Nothing is decoded while not
- * [enabled]; ornaments decoded before stay, so the mushaf page has them at once when it comes back, unless the
+ * The ornaments of the current theme, each `null` until it is decoded (or when it cannot be). Nothing is decoded while
+ * not [enabled]; ornaments decoded before stay, so the mushaf page has them at once when it comes back, unless the
  * theme changed meanwhile: they are kept with the theme they were decoded for, and those of the other theme are
- * never returned (the page draws without ornaments until the new set is decoded, not with the wrong colours).
+ * never returned (the page draws without an ornament until the new one is decoded, not with the wrong colours).
  */
 @Composable
 private fun rememberOrnaments(
@@ -138,13 +138,11 @@ private fun rememberOrnaments(
     enabled: Boolean,
     logger: Logger,
 ): PageOrnaments? {
-    val decoded by produceState<Pair<OrnamentTheme, PageOrnaments?>?>(null, images, theme, enabled) {
+    val ornaments by produceState<Pair<OrnamentTheme, PageOrnaments>?>(null, images, theme, enabled) {
         if (!enabled) return@produceState
-        val loaded =
-            attemptOrNull({ images.ornaments(theme) }) { e ->
-                logger.e(e) { "Could not decode the page ornaments" }
-            }
-        value = theme to loaded
+        attemptOrNull({ images.ornaments(theme, onStart = { value = theme to it }) }) { e ->
+            logger.e(e) { "Could not decode the page ornaments" }
+        }
     }
-    return decoded?.takeIf { (decodedTheme, _) -> decodedTheme == theme }?.second
+    return ornaments?.takeIf { (ofTheme, _) -> ofTheme == theme }?.second
 }

@@ -8,34 +8,40 @@ import androidx.test.uiautomator.Until
 
 // The screens around the page, opened and closed again the way a reader looks into them.
 
-internal const val SETTINGS = "الإعدادات"
+private const val SETTINGS = "الإعدادات"
 private const val PRACTICE_MODE = "وضع الحفظ"
 private const val LEAVE_PRACTICE = "إنهاء وضع الحفظ"
 private const val LISTENING_MODE = "وضع الاستماع"
 private const val BACK = "رجوع"
+private const val APPEARANCE_SECTION = "المظهر والألوان"
+private const val DISPLAY_SHEET = "حركة الصفحات"
+private const val FRAMES = "السمة"
+private const val LAST_SECTION = "المساعدة وعن التطبيق"
 private const val REMEMBERED_MS = 1_000L
 
 /** The back button of the listening screen, which the reader has none of. */
 internal val LISTENING_SCREEN: BySelector = By.desc(BACK)
 
 /**
- * Looks into each screen a reader opens over the page: the surah card, the display sheet, the settings, the
- * memorization and the listening mode. Starts and ends on the page in the reading mode. It plays nothing, asks for no
- * permission and changes no setting.
+ * Looks into each screen a reader opens over the page: the surah card, the display sheet, the settings with their
+ * themes and frames, the memorization and the listening mode. Starts and ends on the page in the reading mode. It
+ * plays nothing, asks for no permission and changes no setting.
  */
 internal fun UiDevice.visitScreens() {
     openPageSlider()
     closePageSlider()
 
     openDisplaySheet()
+    // A back that comes before the sheet leaves the app.
+    find(By.text(DISPLAY_SHEET))
     waitForIdle()
     pressBack()
     waitForIdle()
 
-    showBars()
-    find(By.desc(SETTINGS)).click()
-    find(By.desc(BACK))
+    openSettings(APPEARANCE_SECTION)
+    find(By.text(FRAMES))
     flingScreen(times = 1)
+    leaveSection()
     closeSettings()
 
     openFromModes(PRACTICE_MODE)
@@ -58,7 +64,28 @@ internal fun UiDevice.leaveScreen(): Boolean {
     return true
 }
 
-/** Back to the reader, with nothing of the settings left on screen for a tap to land on. */
+/**
+ * Opens the [section] of the settings. A second after a start the bars hide by themselves, and a tap aimed at one then
+ * lands on the page: it is given once more.
+ */
+internal fun UiDevice.openSettings(section: String) {
+    showBars()
+    find(By.desc(SETTINGS)).click()
+    if (!wait(Until.hasObject(By.text(section)), UI_TIMEOUT_MS)) {
+        showBars()
+        find(By.desc(SETTINGS)).click()
+    }
+    find(By.text(section)).click()
+}
+
+/** From a section of the settings back to their directory, which names the sections. */
+internal fun UiDevice.leaveSection() {
+    pressBack()
+    find(By.text(LAST_SECTION))
+    waitForIdle()
+}
+
+/** From the directory of the settings back to the reader, with nothing left on screen for a tap to land on. */
 internal fun UiDevice.closeSettings() {
     pressBack()
     check(wait(Until.gone(By.desc(BACK)), UI_TIMEOUT_MS)) { "The settings did not close" }

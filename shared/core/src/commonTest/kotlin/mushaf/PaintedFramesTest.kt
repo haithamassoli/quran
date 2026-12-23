@@ -42,6 +42,22 @@ class PaintedFramesTest {
         assertEquals(listOf("ff2e8850"), painted(0x6B8A561F))
     }
 
+    /** The painter remembers some 4,000 mixes: of these 10,000 edges, one often takes the place of another. */
+    @Test
+    fun anEdgeIsPaintedTheSameWhateverWasPaintedBefore() {
+        val edges =
+            (0x9A..0xB9).flatMap { red ->
+                (0x60..0x7F).flatMap { green -> (0x30..0x39).map { rgb(red, green, it) } }
+            }
+
+        fun paintedBesideAVine(edges: List<Long>) =
+            painted(*edges.flatMap { listOf(VINE, it, VINE) }.toLongArray()).filterIndexed { at, _ -> at % 3 == 1 }
+        val painted = paintedBesideAVine(edges)
+
+        assertEquals(painted, paintedBesideAVine(edges.reversed()).reversed())
+        assertTrue(painted.distinct().size > 10, "not painted as edges")
+    }
+
     @Test
     fun aNumberStandsOnThePaleFieldNotOnAPetal() {
         assertEquals(listOf("ffbcdecb"), painted(PETAL))
@@ -65,6 +81,12 @@ class PaintedFramesTest {
             )
         assertEquals(expected, grounds.chunked(2))
     }
+
+    private fun rgb(
+        red: Int,
+        green: Int,
+        blue: Int,
+    ): Long = 0xFF000000 or (red shl 16 or (green shl 8) or blue).toLong()
 
     private companion object {
         const val OUTLINE = 0xFF885822

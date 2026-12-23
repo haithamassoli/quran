@@ -9,9 +9,9 @@ import androidx.test.uiautomator.Until
 // reader with and the size of their text.
 
 private const val TAJWEED_MODE = "المصحف المجوّد"
-private const val CLOSE_PINCH_TIP = "إغلاق التلميح"
 private const val TOOLS = "الأدوات"
 private const val DISPLAY = "العرض"
+private const val READING_SECTION = "القراءة والصفحات"
 private const val TEXT_LARGER = "تكبير النص"
 private const val TEXT_SMALLER = "تصغير النص"
 private const val TEXT_SIZE_STEPS = 11
@@ -61,8 +61,8 @@ internal fun UiDevice.openFromModes(mode: String): String {
  * shows, which would be measured with the page. It arrives a moment after the mode.
  */
 private fun UiDevice.closePinchTip() {
-    wait(Until.findObject(By.desc(CLOSE_PINCH_TIP)), TIP_TIMEOUT_MS)?.click()
-    wait(Until.gone(By.desc(CLOSE_PINCH_TIP)), UI_TIMEOUT_MS)
+    wait(Until.findObject(By.desc(CLOSE_TIP)), TIP_TIMEOUT_MS)?.click()
+    wait(Until.gone(By.desc(CLOSE_TIP)), UI_TIMEOUT_MS)
 }
 
 /**
@@ -90,16 +90,16 @@ internal fun UiDevice.resetTextSize() {
  */
 internal fun UiDevice.setVerticalScroll(enabled: Boolean) = setSwitch("التمرير العمودي", enabled)
 
-/** Sets the switch named [title] in the settings. */
+/** Sets the switch named [title], one of those for reading in the settings. */
 internal fun UiDevice.setSwitch(
     title: String,
     enabled: Boolean,
 ) {
-    showBars()
-    find(By.desc(SETTINGS)).click()
+    openSettings(READING_SECTION)
     val row = find(By.checkable(true).hasDescendant(By.text(title)))
     if (row.isChecked != enabled) row.click()
     waitForIdle()
+    leaveSection()
     closeSettings()
     // They may have hidden meanwhile, a second after a start.
     showBars()

@@ -64,6 +64,12 @@ private class FramePainter(
     // show on a dark page.
     private val outline = (if (night && kind == FrameKind.PAGE) shades.vine else shades.outline).toInt()
 
+    // The mixes already worked out, each at a place its colour and its part give; [EDGE] where there is none yet. A
+    // drawing has up to 90,000 pixels on its edges, but only some 1,600 colours among them.
+    private val mixedColours = IntArray(MIXES)
+    private val mixedParts = IntArray(MIXES) { EDGE }
+    private val mixes = IntArray(MIXES)
+
     fun paint(
         pixels: IntArray,
         width: Int,
@@ -126,9 +132,15 @@ private class FramePainter(
         part: Int,
     ): Int {
         if (part == EDGE) return outline
-        val old = if (part == CLEAR) 0 else DayColours[part]
-        val new = if (part == CLEAR) 0 else painted[part]
-        return mix(outline, new, shareOf(colour, from = OUTLINE, to = old))
+        val place = ((colour + part) * SPREAD) ushr (Int.SIZE_BITS - MIXES_BITS)
+        if (mixedParts[place] != part || mixedColours[place] != colour) {
+            val old = if (part == CLEAR) 0 else DayColours[part]
+            val new = if (part == CLEAR) 0 else painted[part]
+            mixes[place] = mix(outline, new, shareOf(colour, from = OUTLINE, to = old))
+            mixedColours[place] = colour
+            mixedParts[place] = part
+        }
+        return mixes[place]
     }
 }
 
@@ -247,6 +259,13 @@ private val DayColours = IntArray(FramePart.entries.size) { FramePart.entries[it
 
 /** An outline's soft edge is one or two pixels wide. */
 private const val EDGE_REACH = 2
+
+/** Room for the mixes of a whole drawing, some of which land on another's place and are worked out again. */
+private const val MIXES_BITS = 12
+private const val MIXES = 1 shl MIXES_BITS
+
+/** Knuth's multiplier (2³² over the golden ratio): it spreads near colours over all the places. */
+private const val SPREAD = 0x9E3779B1.toInt()
 
 /** The steps to the pixels around one, `x` then `y`, the nearest first. */
 private val Beside: IntArray =

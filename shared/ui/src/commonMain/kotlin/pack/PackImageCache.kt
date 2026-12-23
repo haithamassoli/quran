@@ -1,9 +1,12 @@
 package com.haithamassoli.aywabayan.ui.pack
 
-import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.graphics.ImageBitmap
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
@@ -29,25 +32,64 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The ornament bitmaps of one [OrnamentTheme], decoded together because every page needs most of them. */
-@Immutable
-internal class PageOrnaments(
-    val verseMarker: ImageBitmap?,
-    val chapterHeader: ImageBitmap?,
-    val pageMarker: ImageBitmap?,
-    val quarterMarkerLeft: ImageBitmap?,
-    val quarterMarkerRight: ImageBitmap?,
+/**
+ * The ornament bitmaps of one [OrnamentTheme], each there as soon as it is decoded: the surah's frame alone takes
+ * longer than the lines of a page, and five pages in six have none. They are snapshot state, so what draws one of them
+ * draws again once it comes; one the pack does not have stays `null`. The three that mark an ayah come together.
+ */
+@Stable
+internal class PageOrnaments {
+    private val decoded = Ornament.entries.map { mutableStateOf<Decoded?>(null) }
+
+    val verseMarker: ImageBitmap? get() = this[Ornament.VERSE_MARKER]
+    val chapterHeader: ImageBitmap? get() = this[Ornament.CHAPTER_HEADER]
+    val pageMarker: ImageBitmap? get() = this[Ornament.PAGE_MARKER]
+    val quarterMarkerLeft: ImageBitmap? get() = this[Ornament.QUARTER_MARKER_LEFT]
+    val quarterMarkerRight: ImageBitmap? get() = this[Ornament.QUARTER_MARKER_RIGHT]
+
     /**
      * The marker frame of a bookmarked ayah: `verse_marker_outline` by day; by night the night [verseMarker], as
      * the Ayah app has no night outline (spec 01 §3.3).
      */
-    val badgeFrame: ImageBitmap?,
+    val badgeFrame: ImageBitmap? get() = this[Ornament.VERSE_MARKER_OUTLINE]
+
     /**
      * The bookmark drawn over [badgeFrame] instead of the ayah number, tinted with the bookmark colour at draw
      * time (day file in both themes).
      */
-    val bookmarkSymbol: ImageBitmap?,
-)
+    val bookmarkSymbol: ImageBitmap? get() = this[Ornament.VERSE_MARKER_BOOKMARK_SYMBOL]
+
+    /** Whether [page] has all it draws. What only other pages draw may still be on its way. */
+    fun areReadyFor(page: MushafPage): Boolean =
+        Ornament.entries.all { decoded[it.ordinal].value != null || !it.isDrawnOn(page) }
+
+    private operator fun get(name: Ornament): ImageBitmap? = decoded[name.ordinal].value?.image
+
+    operator fun set(
+        name: Ornament,
+        image: ImageBitmap?,
+    ) {
+        decoded[name.ordinal].value = Decoded(image)
+    }
+
+    /** Tells an ornament the pack does not have, `null` here, from one still being decoded. */
+    private class Decoded(
+        val image: ImageBitmap?,
+    )
+}
+
+/** What marks the end of an ayah, bookmarked or not. */
+private val AyahMarkers =
+    listOf(Ornament.VERSE_MARKER, Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL)
+
+/** A bookmark can come to any page, so its marker counts for all of them. */
+private fun Ornament.isDrawnOn(page: MushafPage): Boolean =
+    when (this) {
+        Ornament.CHAPTER_HEADER -> page.surahHeaders.isNotEmpty()
+        Ornament.PAGE_MARKER -> page.startingQuarter == null
+        Ornament.QUARTER_MARKER_LEFT, Ornament.QUARTER_MARKER_RIGHT -> page.startingQuarter != null
+        Ornament.VERSE_MARKER, Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL -> true
+    }
 
 /**
  * Turns the bytes of [DataPackFiles] into bitmaps for the mushaf pages.
@@ -58,7 +100,7 @@ internal class PageOrnaments(
  * on screen, its two pre-composed neighbours and two pages the reader swiped back from, at about 5 MB a page
  * of 8-bit alpha masks on both platforms ([decodeLineMask]).
  *
- * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 12 MB of
+ * Only the ornaments of the theme asked for last are kept: after a theme switch the other set (about 7 MB of
  * bitmaps) is not needed until the next switch.
  *
  * A request that is cancelled (the page scrolled out of composition) does not cancel the decode, which runs in
@@ -79,7 +121,7 @@ internal class PackImageCache(
     private val decodeMask: (ByteArray) -> ImageBitmap = ::decodeLineMask,
     private val stackMasks: (page: Int, lines: List<ImageBitmap?>, sample: Int) -> PageLineMasks = ::stackLineMasks,
     private val decodeImage: (ByteArray) -> ImageBitmap = ::decodeOrnament,
-    private val repaintImage: (ByteArray, (IntArray, Int) -> Unit) -> ImageBitmap = ::repaintOrnament,
+    private val remakeImage: (ByteArray, (OrnamentPixels) -> OrnamentPixels) -> ImageBitmap = ::remakeOrnament,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
@@ -87,7 +129,7 @@ internal class PackImageCache(
     private val pages = LruMap<MaskKey, PageLoad>(maxOf(pageCapacity, SPREAD_CAPACITY))
     private val singlePages = pageCapacity
     private val kept = MutableStateFlow(pageCapacity)
-    private val ornaments = LruMap<OrnamentTheme, Deferred<PageOrnaments>>(capacity = 1)
+    private val ornaments = LruMap<OrnamentTheme, OrnamentLoad>(capacity = 1)
 
     /** Urgent loads still running; prefetched lines start only while there are none. */
     private val urgentLoads = MutableStateFlow(0)
@@ -191,13 +233,26 @@ internal class PackImageCache(
             hintNativeMemoryReleased()
         }
 
-    /** The ornaments of [theme]. Every page needs them, so urgent. */
-    suspend fun ornaments(theme: OrnamentTheme): PageOrnaments {
-        val load =
-            lock.withLock {
-                ornaments.getOrPut(theme) { scope.async { decodeOrnaments(theme) }.also(::countAsUrgent) }
-            }
-        return awaitOrForget(load) { ornaments.remove(theme, load) }
+    /**
+     * The ornaments of [theme], returned once all are decoded. [onStart] gets them at once, for a page to draw each as
+     * it comes. Every page needs them, so urgent.
+     */
+    suspend fun ornaments(
+        theme: OrnamentTheme,
+        onStart: (PageOrnaments) -> Unit = {},
+    ): PageOrnaments {
+        val load = lock.withLock { ornaments.getOrPut(theme) { OrnamentLoad(theme) } }
+        onStart(load.ornaments)
+        awaitOrForget(load.decoding) { ornaments.remove(theme, load) }
+        return load.ornaments
+    }
+
+    /** The decode of one theme's ornaments, shared by every request for it. Created under [lock]. */
+    private inner class OrnamentLoad(
+        theme: OrnamentTheme,
+    ) {
+        val ornaments = PageOrnaments()
+        val decoding: Deferred<Unit> = scope.async { ornaments.decode(theme) }.also(::countAsUrgent)
     }
 
     /** One page's decode, shared by every request for it. Created and promoted under [lock]. */
@@ -268,28 +323,24 @@ internal class PackImageCache(
             traceSection("stackLines") { stackMasks(key.page, masks, key.sample) }
         }
 
-    private suspend fun decodeOrnaments(theme: OrnamentTheme): PageOrnaments =
+    private suspend fun PageOrnaments.decode(theme: OrnamentTheme) {
+        val ornaments = this
+
+        suspend fun image(name: Ornament) = files.ornamentImage(name, theme, decodeImage, remakeImage)
         coroutineScope {
-            // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
-            val needed = if (theme.night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
-            val decoded =
-                needed.associateWith { name ->
-                    async { files.ornamentImage(name, theme, decodeImage, repaintImage) }
-                }
-
-            suspend fun get(name: Ornament): ImageBitmap? = decoded.getValue(name).await()
-
-            val verseMarker = get(Ornament.VERSE_MARKER)
-            PageOrnaments(
-                verseMarker = verseMarker,
-                chapterHeader = get(Ornament.CHAPTER_HEADER),
-                pageMarker = get(Ornament.PAGE_MARKER),
-                quarterMarkerLeft = get(Ornament.QUARTER_MARKER_LEFT),
-                quarterMarkerRight = get(Ornament.QUARTER_MARKER_RIGHT),
-                badgeFrame = if (theme.night) verseMarker else get(Ornament.VERSE_MARKER_OUTLINE),
-                bookmarkSymbol = get(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL),
-            )
+            launch {
+                val marker = async { image(Ornament.VERSE_MARKER) }
+                // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
+                val outline = if (theme.night) marker else async { image(Ornament.VERSE_MARKER_OUTLINE) }
+                val symbol = async { image(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL) }
+                val images = AyahMarkers.zip(awaitAll(marker, outline, symbol))
+                // All at once: a bookmarked ayah would show its number, or the symbol on the plain frame, until the
+                // rest is there.
+                Snapshot.withMutableSnapshot { for ((name, image) in images) ornaments[name] = image }
+            }
+            for (name in Ornament.entries - AyahMarkers) launch { ornaments[name] = image(name) }
         }
+    }
 
     /** A page decoded at one size: the two sizes of a page are two entries. */
     private data class MaskKey(

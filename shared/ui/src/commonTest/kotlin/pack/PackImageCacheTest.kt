@@ -7,10 +7,12 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.IntRect
+import com.haithamassoli.aywabayan.core.mushaf.SurahHeaderFrame
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
+import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -37,10 +40,20 @@ internal class PackImageCacheTest {
             decodeMask = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
             stackMasks = ::fakeStack,
             decodeImage = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
-            // Named for the colour the surah's ground is painted, which tells the themes apart.
-            repaintImage = { bytes, paint ->
-                val ground = intArrayOf(0x4A8A561F).also { paint(it, 1) }.single().toHexString()
-                FakeImageBitmap("$ground ${bytes.decodeToString()}").also { decoded += it.name }
+            // Named for the colour the surah's ground is painted, which tells the themes apart, and for its size.
+            remakeImage = { bytes, edit ->
+                val pixels = edit(OrnamentPixels(IntArray(SIDE * SIDE) { GROUND }, SIDE))
+                val ground = pixels.argb.first().takeIf { it != GROUND }
+                val name =
+                    listOfNotNull(
+                        ground?.toHexString(),
+                        bytes.decodeToString(),
+                        "@2".takeIf {
+                            pixels.width <
+                                SIDE
+                        },
+                    )
+                FakeImageBitmap(name.joinToString(" ")).also { decoded += it.name }
             },
             // A supervisor, like the app's scope: one failed decode must not cancel the others.
             scope =
@@ -165,7 +178,10 @@ internal class PackImageCacheTest {
             val cache = cache()
             val night = cache.ornaments(Night)
             assertEquals("ornaments/verse_marker_night.png", (night.verseMarker as FakeImageBitmap).name)
-            assertEquals("ornaments/quarter_marker_left_night.png", (night.quarterMarkerLeft as FakeImageBitmap).name)
+            assertEquals(
+                "ornaments/quarter_marker_left_night.png @2",
+                (night.quarterMarkerLeft as FakeImageBitmap).name,
+            )
             val day = cache.ornaments(Day)
             assertEquals("ornaments/chapter_header.png", (day.chapterHeader as FakeImageBitmap).name)
         }
@@ -187,13 +203,48 @@ internal class PackImageCacheTest {
             for ((theme, ground) in grounds) {
                 val painted = cache.ornaments(theme)
                 assertEquals("$ground ornaments/chapter_header.png", (painted.chapterHeader as FakeImageBitmap).name)
-                assertEquals("$ground ornaments/page_marker.png", (painted.pageMarker as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/page_marker.png @2", (painted.pageMarker as FakeImageBitmap).name)
                 // Not a frame: it takes the bookmark's colour when it is drawn.
                 assertEquals(
                     "ornaments/verse_marker_bookmark_symbol.png",
                     (painted.bookmarkSymbol as FakeImageBitmap).name,
                 )
             }
+        }
+
+    @Test
+    fun aPageIsReadyWithoutTheFramesItDoesNotDraw() =
+        runTest {
+            val header = CompletableDeferred<Unit>()
+            files.ornamentGates[Ornament.CHAPTER_HEADER] = header
+            val cache = cache()
+            lateinit var coming: PageOrnaments
+            val all = async { cache.ornaments(Day, onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertTrue(coming.areReadyFor(page()))
+            assertNotNull(coming.pageMarker)
+            assertFalse(
+                coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))),
+                "its surah's frame is still to come",
+            )
+            header.complete(Unit)
+            assertSame(coming, all.await())
+            assertTrue(coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))))
+        }
+
+    @Test
+    fun theMarkerOfAnAyahComesWithItsBookmark() =
+        runTest {
+            val symbol = CompletableDeferred<Unit>()
+            files.ornamentGates[Ornament.VERSE_MARKER_BOOKMARK_SYMBOL] = symbol
+            lateinit var coming: PageOrnaments
+            val all = async { cache().ornaments(Day, onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertNull(coming.verseMarker, "a bookmarked ayah would show its number until the symbol comes")
+            symbol.complete(Unit)
+            assertNotNull(all.await().verseMarker)
         }
 
     @Test
@@ -363,6 +414,7 @@ private class FakePackFiles : DataPackFiles {
     var gate: CompletableDeferred<Unit>? = null
     val pageGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
     var ornamentGate: CompletableDeferred<Unit>? = null
+    val ornamentGates = mutableMapOf<Ornament, CompletableDeferred<Unit>>()
     var failing = false
     val failingPages = mutableSetOf<Int>()
 
@@ -382,6 +434,7 @@ private class FakePackFiles : DataPackFiles {
         night: Boolean,
     ): ByteArray {
         ornamentGate?.await()
+        ornamentGates[name]?.await()
         val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL)
         return "ornaments/${name.fileName}${if (nightVariant) "_night" else ""}.png".encodeToByteArray()
     }
@@ -425,6 +478,12 @@ internal class FakeImageBitmap(
 
     override fun prepareToDraw() = Unit
 }
+
+private fun page(vararg headers: SurahHeaderFrame) = page10Line3().copy(surahHeaders = headers.toList())
+
+/** The green of the surah's ground in the pack's own frame, half seen through, and the side of the test's frames. */
+private const val GROUND = 0x4A8A561F
+private const val SIDE = 2
 
 private val Day = OrnamentTheme(night = false, OrnamentStyle.CLASSIC)
 private val Night = OrnamentTheme(night = true, OrnamentStyle.CLASSIC)
