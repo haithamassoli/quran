@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,12 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
-import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -81,7 +77,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 
 /**
  * A system permission prompt can pause the activity. Only leaving the foreground cancels a pending start, and a take
@@ -100,13 +95,6 @@ internal fun RecitationDialogs(
         away = scope.launch { state.finishWhenSilent() }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { away?.cancel() }
-    val mushaf = koinInject<MushafRepository>()
-    val logger = koinInject<Logger>()
-    LaunchedEffect(state.review) {
-        val review = state.review ?: return@LaunchedEffect
-        // Not in this effect: closing the review at once would leave the take without its place on the map.
-        scope.launch { logger.loadOrNull("the pages of a take") { review.judge(mushaf, state::practice) } }
-    }
     when (state.phase) {
         Phase.INTRO -> RecitationIntro(state.proposal.first != null, state::close) { state.accept(engine) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }

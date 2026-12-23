@@ -155,16 +155,33 @@ private fun ReciteChosenPage(
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sheets.testing = null }
     LaunchedEffect(sheets.testing) {
         val target = sheets.testing ?: return@LaunchedEffect
-        val from = shown.page
-        val there =
-            withTimeoutOrNull(PageWait) {
-                snapshotFlow { shown.page to shown.words.isNotEmpty() }
-                    .first { (page, ready) -> if (page == target) ready else page != from }
-            }
+        val ready = pageReady(target) { shown.page to shown.words.isNotEmpty() }
+        // Off the screen nothing is composed again, which would have ended this effect with the request.
+        val asked = sheets.testing == target
         sheets.testing = null
         // Tilawa takes a range within one surah: a page of several is recited freely, from wherever the reader starts.
-        if (there?.first == target) shown.recitation.recite(engine, shown.recitation.passages.singleOrNull())
+        if (ready && asked) shown.recitation.recite(engine, shown.recitation.passages.singleOrNull())
     }
+}
+
+/**
+ * Waits until [target] is on screen with its words; false when it takes too long, or the reader turns to another page,
+ * also away from [target] while its words are loading. [shown] is the page on screen, and whether its words are there.
+ */
+internal suspend fun pageReady(
+    target: Int,
+    shown: () -> Pair<Int, Boolean>,
+): Boolean {
+    val from = shown().first
+    var reached = false
+    val last =
+        withTimeoutOrNull(PageWait) {
+            snapshotFlow(shown).first { (page, ready) ->
+                if (page == target) reached = true
+                if (page == target) ready else reached || page != from
+            }
+        }
+    return last?.first == target
 }
 
 private val PageWait = 5.seconds

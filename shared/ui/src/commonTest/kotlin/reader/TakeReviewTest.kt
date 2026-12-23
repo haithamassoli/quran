@@ -1,5 +1,11 @@
 package com.haithamassoli.aywabayan.ui.reader
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import co.touchlab.kermit.Logger
+import co.touchlab.kermit.StaticConfig
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.PageStanding
@@ -13,9 +19,14 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.tip_letter
 import com.haithamassoli.aywabayan.ui.resources.tip_qaf
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -108,6 +119,22 @@ class TakeReviewTest {
             assertEquals(later, saved.pages[4])
         }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun closingTheReviewAtOnceKeepsTheResultAndASettingChangedMeanwhile() =
+        runTest {
+            listen()
+            engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 1))
+            engine.emit(RecitationEvent.Ended)
+            var stored = practice.options
+            TakeResults(mushaf, this, Logger(StaticConfig())) { stored }.save(take)
+            take.close()
+            stored = stored.copy(hideNumbers = !stored.hideNumbers)
+            advanceUntilIdle()
+            assertEquals(setOf(4), saved.pages.keys)
+            assertEquals(stored.hideNumbers, saved.hideNumbers)
+        }
+
     @Test
     fun thePageAnAyahRunsOnToIsJudgedByItsOwnWords() =
         runTest {
@@ -132,9 +159,61 @@ class TakeReviewTest {
                 RecitationEvent.Withdrawn(printed.getValue(5).map { RecitationLocation(2, it.ayah.ayah, it.word) }),
             )
             engine.emit(RecitationEvent.Ended)
+            assertEquals(Passage(2, 19, 20), take.repeatRange, "ayah 20 was begun, 21 never read")
+            assertEquals(2, take.report?.ayahs)
             take.review?.judge(mushaf) { practice }
             assertEquals(setOf(4), saved.pages.keys)
             assertEquals(PageStanding.CLEAN, saved.pages.getValue(4).standing)
+        }
+
+    @Test
+    fun wordsTakenBackAreCoveredUntilTheyAreHeardAgain() {
+        listen()
+        val (hinted, voiced) = words(19, 1..2)
+        practice.reveal(hinted)
+        engine.emit(Heard(2, 19, 2, startWord = 1))
+        engine.emit(RecitationEvent.Withdrawn(listOf(RecitationLocation(2, 19, 1), RecitationLocation(2, 19, 2))))
+        assertTrue(practice.visible(hinted), "the reader uncovered it")
+        assertFalse(practice.visible(voiced))
+        engine.emit(Heard(2, 19, 2, startWord = 1))
+        assertTrue(practice.visible(voiced))
+    }
+
+    @Test
+    fun theOpeningOfAlBaqarahIsTakenBackWithItsBasmala() {
+        val opening = (1..5).map { WordRef(AyahKey(2, 1), it) }
+        val page = Memorization(2, opening, saved, save = { saved = it })
+        page.recitation.recite(engine)
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(Heard(2, 1, 1, startWord = 1))
+        assertTrue(opening.all(page::visible))
+        engine.emit(RecitationEvent.Withdrawn(listOf(RecitationLocation(2, 1, 1))))
+        assertTrue(opening.none(page::visible))
+        engine.emit(RecitationEvent.Ended)
+        assertTrue(opening.none(page.recitation.metrics.evidence::read))
+        assertEquals(0, page.recitation.report?.ayahs)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aPageChosenOnTheMapIsNotRecitedOnceTheReaderTurnedAway() =
+        runTest {
+            var place by mutableStateOf(1 to true)
+
+            suspend fun ready(vararg turns: Pair<Int, Boolean>): Boolean {
+                place = 1 to true
+                val ready = async { pageReady(604) { place } }
+                for (turn in turns) {
+                    runCurrent()
+                    place = turn
+                    Snapshot.sendApplyNotifications()
+                }
+                return ready.await()
+            }
+            assertTrue(ready(604 to false, 604 to true))
+            assertFalse(ready(2 to true, 604 to true), "another page")
+            assertFalse(ready(604 to false, 1 to true, 604 to true), "there and back, before its words came")
+            assertFalse(ready(604 to false), "a page that does not load")
         }
 
     @Test

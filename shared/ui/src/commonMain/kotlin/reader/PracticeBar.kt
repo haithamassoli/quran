@@ -87,6 +87,7 @@ internal fun rememberPractice(
             position.jump(target - 1)
         }
     }
+    LaunchedEffect(take.review) { viewModel.takeResults.save(take) }
     // The settings screen can change the default colour or the stepping while a page is open.
     LaunchedEffect(practice) { viewModel.practiceChanges.collect(practice::adopt) }
     return practice

@@ -4,14 +4,19 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.coversPage
 import com.haithamassoli.aywabayan.core.practice.isMemorizationNote
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** A note of a finished take. [key] stays the same while the reader dismisses it and brings it back. */
 internal data class TakeNote(
@@ -102,6 +107,29 @@ internal class TakeReview(
         return covered.mapValues { (_, page) ->
             val (words, hints) = page
             PageResult(summary.timestamp, words.size, words.count { it in missed }, hints)
+        }
+    }
+}
+
+/**
+ * Saves how the pages of a take went. In [scope], the reader's own and not the exercise's: a reader who closes the
+ * review or leaves the memorization at once keeps the result.
+ */
+internal class TakeResults(
+    private val mushaf: MushafRepository,
+    private val scope: CoroutineScope,
+    private val logger: Logger,
+    private val options: () -> MemorizationPreferences,
+) {
+    fun save(take: Recitation) {
+        val review = take.review ?: return
+        scope.launch {
+            logger.loadOrNull("the pages of a take") {
+                review.judge(mushaf) {
+                    // An exercise the reader has left misses a change in the settings: writing it back would undo it.
+                    take.practice.also { if (it.options != options()) it.adopt(options()) }
+                }
+            }
         }
     }
 }

@@ -237,7 +237,11 @@ internal class Recitation(
             }
 
             is RecitationEvent.Withdrawn -> {
-                metrics.withdraw(event.words.mapNotNull { printedWord(it.surah, it.ayah, it.word) })
+                val words = event.words.flatMapTo(mutableSetOf(), ::withdrawnWords)
+                metrics.withdraw(words)
+                evidence.withdraw(words, practice)
+                // Otherwise the next decision of the teacher would show them again.
+                heard = heard?.takeUnless { it.second in words }
             }
 
             is Check -> {
@@ -440,6 +444,12 @@ internal fun printedWord(
             else -> word
         }
     return WordRef(key, number)
+}
+
+/** The printed words Tilawa takes back with one of its own: at 2:1 also the basmala, which its one word uncovered. */
+private fun withdrawnWords(place: RecitationLocation): List<WordRef> {
+    val word = printedWord(place.surah, place.ayah, place.word) ?: return emptyList()
+    return if (word.ayah == BAQARAH_OPENING) (1..word.word).map { WordRef(word.ayah, it) } else listOf(word)
 }
 
 private val BAQARAH_OPENING = AyahKey(2, 1)

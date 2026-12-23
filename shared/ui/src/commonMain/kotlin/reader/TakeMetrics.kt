@@ -64,9 +64,27 @@ internal class TakeMetrics(
         }
     }
 
-    /** Only the pages are judged without these words; the ayahs counted stay as the reader saw them. */
+    /** [words] were read as another place: an ayah nothing else was read of counts no more. */
     fun withdraw(words: Collection<WordRef>) {
         withdrawn.addAll(words)
+        for ((ayah, taken) in words.groupBy { it.ayah }) {
+            val end = taken.maxOf { it.word }
+            if (stretches.none { it.reads(ayah, end) }) heard.remove(ayah)
+        }
+    }
+
+    /**
+     * Whether a word of [ayah] still stands in this stretch. One that runs on past the ayah does not know its length:
+     * then [end], the last word taken back, is its end, since Tilawa names every word it showed there.
+     */
+    private fun ClosedWords.reads(
+        ayah: AyahKey,
+        end: Int,
+    ): Boolean {
+        if (ayah < first.ayah || ayah > last.ayah) return false
+        val from = if (ayah == first.ayah) first.word else 1
+        val to = if (ayah == last.ayah) last.word else end
+        return (from..to).any { WordRef(ayah, it) !in withdrawn }
     }
 
     /** A recognition window can contain multiple ayahs. Repeated windows count only once. */

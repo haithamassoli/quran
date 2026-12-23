@@ -171,6 +171,9 @@ internal class ReaderViewModel(
     /** The exercise on screen, which outlives a visit to the settings. */
     val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
 
+    /** Puts the pages of a finished take on «خريطة الحفظ». */
+    internal val takeResults = TakeResults(mushaf, viewModelScope, logger) { practiceOptions }
+
     /**
      * Whether the reader has seen the explanation of the download and the privacy, which the memorization's take and
      * the reader's [VoiceFollow] share: the same model, the same microphone. Once seen it is saved.
