@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.core.study
 
+import com.haithamassoli.aywabayan.core.study.quranpedia.QuranpediaBook
+
 /**
  * A tafsir available for download, independent of the bundled ones in quran-study.db.
  *
@@ -10,12 +12,17 @@ data class DownloadableTafsir(
     val slug: String,
     val nameArabic: String,
     val authorArabic: String,
-    /** Wahy’s source identifier, independent of the permanent local slug and catalog order. */
-    val wahyId: Int,
+    /**
+     * The book's number in the web app, which saves choices and downloads by it, so it is as permanent as [slug].
+     * For a book of Wahy it is Wahy's own identifier.
+     */
+    val webId: Int,
     /** Approximate installed size in bytes. The source can receive corrections. */
     val sizeBytes: Long,
     /** How many of the 6236 ayahs have an entry in this tafsir. */
     val ayahCount: Int,
+    /** Where to find the book in الموسوعة القرآنية; `null` for a book of Wahy. */
+    val quranpedia: QuranpediaBook? = null,
 )
 
 /**

@@ -46,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.downloads.bookSize
 import com.haithamassoli.aywabayan.ui.downloads.storageSize
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_open
@@ -222,7 +223,8 @@ private fun TafsirRow(
                 color = colors.text,
             )
             Text(text = tafsir.authorArabic, fontSize = 13.sp, color = colors.secondaryText, maxLines = 2)
-            Text(text = storageSize(tafsir.sizeBytes), fontSize = 12.sp, color = colors.tertiaryText)
+            val size = if (state == TafsirDownloadState.Downloaded) storageSize(tafsir.sizeBytes) else bookSize(tafsir)
+            Text(text = size, fontSize = 12.sp, color = colors.tertiaryText)
         }
         Spacer(Modifier.width(8.dp))
         TafsirAction(tafsir, state, onDownload, onDelete)

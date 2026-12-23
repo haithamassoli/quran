@@ -9,11 +9,13 @@ import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
 import com.haithamassoli.aywabayan.data.pack.BundleDirectoryPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
+import com.haithamassoli.aywabayan.data.pack.PackDatabases
 import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.BUNDLED_TAFSIRS_DIRECTORY
 import com.haithamassoli.aywabayan.data.study.DirectoryTafsirSource
+import com.haithamassoli.aywabayan.data.study.QuranpediaTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
 import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -67,7 +69,7 @@ internal actual fun platformDataModule(): Module =
                 DirectoryTafsirSource(files = get()) {
                     NSBundle.mainBundle.resourcePath?.let { "$it/$BUNDLED_TAFSIRS_DIRECTORY" }
                 }
-            WahyTafsirSource(bundled)
+            QuranpediaTafsirSource(bundled, WahyTafsirSource(bundled), get<PackDatabases>().core)
         }
     }
 

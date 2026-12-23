@@ -31,7 +31,6 @@ function enqueue(entry: (typeof extraBooks)[number], catalog: Catalog, remove: b
       window.dispatchEvent(new Event("tafsir-change"));
       update(book);
     } catch {
-      if (!remove) await removeBook(book).catch(() => {});
       update(book, remove ? "deleteFailed" : "downloadFailed");
     }
   });
@@ -67,6 +66,11 @@ export function Manager({
             <div key={book} className="flex min-h-15 items-center justify-between gap-2 py-2">
               <div>
                 {deleting ? t("deleting", { name }) : name}
+                {"download" in entry && !installed && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("largeDownload", { size: formatNumber(entry.download) })}
+                  </p>
+                )}
                 {(state === "downloadFailed" || state === "deleteFailed") && (
                   <p role="alert" className="text-sm text-destructive">
                     {t(state)}

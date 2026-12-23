@@ -281,7 +281,7 @@ private fun tafsirNote(
         }
 
         TafsirDownloadState.NotDownloaded -> {
-            storageSize(book.sizeBytes)
+            bookSize(book)
         }
 
         TafsirDownloadState.Unavailable -> {

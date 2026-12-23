@@ -1,11 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { extraBooks } from "./catalog";
+import { backupSourceOfBook, TafsirDump } from "@/lib/quran";
+import messages from "../../../messages/ar.json";
+import { extraBooks, isFromQuranpedia } from "./catalog";
 import { parseChapter } from "./wahy";
 
 describe("extra commentaries", () => {
-  it("has 29 distinct sources outside the bundled IDs", () => {
-    expect(new Set(extraBooks.map((x) => x.book)).size).toBe(29);
-    expect(extraBooks.every((x) => x.book > 6 && x.coverage > 0 && x.coverage <= 6236)).toBe(true);
+  it("lists books the phones know too, each with a title and one source", () => {
+    expect(new Set(extraBooks.map((x) => x.book)).size).toBe(extraBooks.length);
+    for (const { book, coverage, title } of extraBooks) {
+      expect(backupSourceOfBook(book), title).toBeTruthy();
+      expect(messages.Study, title).toHaveProperty(title);
+      expect(coverage > 0 && coverage <= 6236, title).toBe(true);
+      const open = () => new TafsirDump(book, []);
+      if (isFromQuranpedia(book)) expect(open().ayahCount, title).toBe(coverage);
+      else expect(open, title).toThrow();
+    }
   });
   it("shares passages, preserving individual text and omitting invalid rows", () => {
     expect(

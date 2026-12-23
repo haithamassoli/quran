@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.ui.designsystem.arabicNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_none
 import com.haithamassoli.aywabayan.ui.resources.downloads_nothing
 import com.haithamassoli.aywabayan.ui.resources.downloads_recitations
+import com.haithamassoli.aywabayan.ui.resources.downloads_size_and_download
 import com.haithamassoli.aywabayan.ui.resources.downloads_size_gb
 import com.haithamassoli.aywabayan.ui.resources.downloads_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_used
@@ -148,6 +150,18 @@ internal fun storageSize(bytes: Long): String {
             FileSize.SizeUnit.MB -> Res.string.study_tafsir_manager_size_mb
         }
     return stringResource(unit, size.amount.arabicNumber())
+}
+
+/**
+ * What a book that is not on the device costs. Its download is named only when it is far larger than the space the
+ * book takes: البحر المحيط comes as 180 MB, of which 33 stay.
+ */
+@Composable
+internal fun bookSize(book: DownloadableTafsir): String {
+    val size = storageSize(book.sizeBytes)
+    val download = book.quranpedia?.downloadBytes ?: 0L
+    if (download < book.sizeBytes * 2) return size
+    return stringResource(Res.string.downloads_size_and_download, size, storageSize(download))
 }
 
 internal const val PERCENT = 100

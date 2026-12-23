@@ -21,6 +21,7 @@
     <string name="downloads_delete_recitation_detail">ستحتاج إلى الإنترنت لتنزيلها من جديد.</string>
     <string name="downloads_delete_tafsir_detail">ستحتاج إلى الإنترنت لتنزيله من جديد.</string>
     <string name="downloads_size_gb">%1$s غيغابايت</string>
+    <string name="downloads_size_and_download">%1$s، ويستهلك تنزيله %2$s</string>
     <string name="downloads_complete">%1$s، متاحة دون اتصال</string>
     <string name="downloads_partial">%1$s، %2$s</string>
     <string name="downloads_paused">متوقّف عند %1$s٪</string>

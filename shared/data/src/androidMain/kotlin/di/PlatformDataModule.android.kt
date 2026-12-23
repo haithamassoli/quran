@@ -10,11 +10,13 @@ import com.haithamassoli.aywabayan.data.pack.AssetPack
 import com.haithamassoli.aywabayan.data.pack.BundledPack
 import com.haithamassoli.aywabayan.data.pack.DatabaseStore
 import com.haithamassoli.aywabayan.data.pack.FileDatabaseStore
+import com.haithamassoli.aywabayan.data.pack.PackDatabases
 import com.haithamassoli.aywabayan.data.pack.packAssets
 import com.haithamassoli.aywabayan.data.settings.DEVICE_SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.SETTINGS_FILE_NAME
 import com.haithamassoli.aywabayan.data.settings.createSettingsDataStore
 import com.haithamassoli.aywabayan.data.study.AssetTafsirSource
+import com.haithamassoli.aywabayan.data.study.QuranpediaTafsirSource
 import com.haithamassoli.aywabayan.data.study.TafsirSource
 import com.haithamassoli.aywabayan.data.study.WahyTafsirSource
 import org.koin.core.module.Module
@@ -52,7 +54,10 @@ internal actual fun platformDataModule(): Module =
             val path = get<Context>().noBackupFilesDir.resolve(DOWNLOADED_TAFSIRS_DIRECTORY).absolutePath
             suspend { path }
         }
-        single<TafsirSource> { WahyTafsirSource(AssetTafsirSource(get<Context>().assets)) }
+        single<TafsirSource> {
+            val bundled = AssetTafsirSource(get<Context>().assets)
+            QuranpediaTafsirSource(bundled, WahyTafsirSource(bundled), get<PackDatabases>().core)
+        }
         // Next to the database and settings it can put back, so the system's backup keeps it with them.
         single<suspend () -> String>(named(BACKUP_STORAGE_DIR)) {
             val path = get<Context>().filesDir.resolve("backup").absolutePath

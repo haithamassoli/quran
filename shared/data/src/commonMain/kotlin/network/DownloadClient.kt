@@ -18,13 +18,16 @@ internal fun downloadClient(timeoutMillis: Long): HttpClient =
 
 /**
  * For a body read as it arrives, however long it takes: the transfer fails only when the connection cannot be made
- * or no byte comes for [stallMillis].
+ * or no byte comes for [stallMillis]. A caller that goes on with a cut transfer itself sets [retries] to 0.
  */
-internal fun streamingClient(stallMillis: Long): HttpClient =
+internal fun streamingClient(
+    stallMillis: Long,
+    retries: Int = 2,
+): HttpClient =
     HttpClient {
         install(HttpRequestRetry) {
-            retryOnServerErrors(maxRetries = 2)
-            retryOnException(maxRetries = 2, retryOnTimeout = true)
+            retryOnServerErrors(retries)
+            retryOnException(retries, retryOnTimeout = true)
             exponentialDelay()
         }
         install(HttpTimeout) {

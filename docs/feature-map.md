@@ -607,7 +607,9 @@ progress ring and Arabic percentage show determinate progress.
   device with the other marks.
 - **Tafsir picker.** The title button of tafsir mode. «التفاسير المختارة» (checkboxes, drag handles) and «تفاسير
   أخرى», and «تحميل المزيد من التفاسير» at the end. The Quran text alone is the text mushaf now, not a row here.
-- **Tafsir manager.** «التفاسير الإضافية» lists 34 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to download one from Wahy. The circle shows
+- **Tafsir manager.** «التفاسير الإضافية» lists 51 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to
+  download one from Wahy or, for the last 17, from الموسوعة القرآنية (Quranpedia). «البحر المحيط» downloads far more
+  than it keeps, so its row says both: «٣٣ ميغابايت، ويستهلك تنزيله ١٨٠ ميغابايت». The circle shows
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally. A card
@@ -929,7 +931,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
   «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
   a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
-  remove 29 more books from Wahy.
+  remove 29 more books from Wahy and 17 from الموسوعة القرآنية; the row of «البحر المحيط» says how much it downloads.
 - **Tafsir highlights and notes (web).** In «وضع التفسير» and in «تفسير الآية», a click or a tap on a passage of a
   tafsir (a segment, about a clause) selects it: a tint with an outline, and a floating pill at the bottom (over the
   tafsir half beside the page; inside the sheet in «تفسير الآية») with «فائدة» (yellow), «تدبّر» (green), «سؤال»

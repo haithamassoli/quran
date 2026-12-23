@@ -45,6 +45,7 @@ export {
   surahAudioUrl,
   surahTimingKind,
   surahTimingUrl,
+  TafsirDump,
   tafsirSegmentKey,
   tafsirSegments,
   withoutDiacritics,
