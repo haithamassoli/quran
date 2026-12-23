@@ -112,12 +112,14 @@ internal fun practiceSheetPlace(): SheetPlace {
 }
 
 /** [MENU] is the tools sheet itself, which opens the others. */
-internal enum class PracticeTool { MENU, REVIEW, LISTEN, QUIZ, DAILY, REPORTS }
+internal enum class PracticeTool { MENU, REVIEW, LISTEN, QUIZ, DAILY, REPORTS, MAP }
 
 /** What the tools sheet opens outside [PracticeTool]: sheets and dialogs of the reader, the settings, the exit. */
 internal class ToolActions(
     val marks: () -> Unit,
     val reciteRange: () -> Unit,
+    /** Goes to a page and recites the whole of it. */
+    val recitePage: (Int) -> Unit,
     val settings: () -> Unit,
     val exit: () -> Unit,
 )
@@ -133,10 +135,7 @@ internal fun PracticeTools(
     besidePanel: Boolean = false,
 ) {
     val close = { select(null) }
-    val recite: (Passage) -> Unit = { passage ->
-        practice.recitation.choose()
-        practice.recitation.start(engine, passage, follow = true)
-    }
+    val recite: (Passage) -> Unit = { practice.recitation.recite(engine, it, follow = true) }
     when (tool) {
         PracticeTool.MENU -> {
             ToolsSheet(practice, close, select, actions, besidePanel)
@@ -148,6 +147,13 @@ internal fun PracticeTools(
 
         PracticeTool.REPORTS -> {
             SavedReports(practice, close)
+        }
+
+        PracticeTool.MAP -> {
+            PagesMap(practice, close) {
+                close()
+                actions.recitePage(it)
+            }
         }
 
         PracticeTool.LISTEN -> {

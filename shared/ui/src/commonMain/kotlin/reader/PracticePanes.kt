@@ -100,6 +100,12 @@ internal fun BoxScope.PracticeChrome(
         if (!practice.recitation.active) practice.recitation.close()
         requestDone()
     }
+    LaunchedEffect(practice, sheets.testing) {
+        if (sheets.testing != practice.page || practice.words.isEmpty()) return@LaunchedEffect
+        sheets.testing = null
+        // Tilawa takes a range within one surah: a page of several is recited freely, from wherever the reader starts.
+        practice.recitation.recite(engine, practice.recitation.passages.singleOrNull())
+    }
     PracticeEffects(practice, paused, sheets.open || practice.covered, volumeButtons)
     val layout = practiceLayout(LocalWindowShape.current)
     val enter = if (swapped) Modifier.fadesIn() else Modifier
@@ -148,6 +154,9 @@ internal class PracticeSheetState(
 
     var marks by marks
 
+    /** The page chosen on «خريطة الحفظ», until it is there to recite. */
+    var testing by mutableStateOf<Int?>(null)
+
     val open: Boolean get() = marks || tool != null
 }
 
@@ -177,6 +186,10 @@ private fun PracticeSheets(
             ToolActions(
                 marks = { sheets.marks = true },
                 reciteRange = { practice.reciteRange() },
+                recitePage = { page ->
+                    sheets.testing = page
+                    if (page != practice.page) navigate(page)
+                },
                 settings = exits.openSettings,
                 exit = exits.exit,
             )

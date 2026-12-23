@@ -47,8 +47,10 @@ import com.haithamassoli.aywabayan.ui.resources.daily_empty
 import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_similar
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
+import com.haithamassoli.aywabayan.ui.resources.map_title
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
 import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
@@ -165,6 +167,25 @@ private fun ReviseSection(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             })
+            ReviseRow(
+                Res.string.map_title,
+                MiddleRowShape,
+                { select(PracticeTool.MAP) },
+                {
+                    Icon(
+                        painterResource(Res.drawable.ic_pages_map),
+                        null,
+                        Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+            ) {
+                Text(
+                    testedPages(options.pages),
+                    color = AyWaBayanThemeTokens.colors.secondaryText,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             ReviseRow(Res.string.tools_reports, LastRowShape, {
                 select(PracticeTool.REPORTS)
             }, {
