@@ -64,7 +64,11 @@ internal fun listeningArrangement(
     val low = height < LowHeight
     return stacked(shape, content, height)
         ?: panes(shape, content, width, height, low)
-        ?: if (low && width > SidewaysWidth) ListeningArrangement.Sideways else ListeningArrangement.Single(dial = !low)
+        ?: if (low && width > SidewaysWidth) {
+            ListeningArrangement.Sideways
+        } else {
+            ListeningArrangement.Single(dial = height >= SingleDialHeight)
+        }
 }
 
 /**
@@ -110,8 +114,11 @@ private fun panes(
 /** Kept clear on each side of a spine or a fold, besides the padding of what sits beside it. */
 internal val Gutter = 16.dp
 
-/** Below this the dial gives way to the ayah, as in half of a split screen. */
+/** Below this a window is a phone on its side or half of a split screen. */
 private val LowHeight = 480.dp
+
+/** The header, the controls and the dial in one column, with a line of the ayah left between them. */
+private val SingleDialHeight = 560.dp
 
 /** A low window wider than this puts the ayah beside the controls: a phone on its side. */
 private val SidewaysWidth = 560.dp

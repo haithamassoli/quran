@@ -233,7 +233,7 @@ progress ring and Arabic percentage show determinate progress.
     the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move
     into the next surah's colours with the recitation. Check the text on every background, the sky at noon
     included. «القارئ والسرعة» opened from the reader's recitation row keeps the app's theme.
-  - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
+  - On a short phone and in half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
   - **Folding phones and tablets (Android and iOS).** Open flat or half open like a book (iPhone Duo, Pixel Fold),
     or a tablet on its side: the ayah fills the left of the fold, and the right holds, from the top, «رجوع», the

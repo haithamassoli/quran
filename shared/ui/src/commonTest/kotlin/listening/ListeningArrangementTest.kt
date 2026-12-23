@@ -56,6 +56,11 @@ class ListeningArrangementTest {
     }
 
     @Test
+    fun aShortPhoneGivesTheDialUpForTheAyah() {
+        assertEquals(ListeningArrangement.Single(dial = false), arrange(320, 568, top = 24, bottom = 24))
+    }
+
+    @Test
     fun theCoverScreenOfAFoldingPhoneIsOneColumn() {
         assertEquals(ListeningArrangement.Single(dial = true), arrange(466, 678, top = 44, bottom = 34))
     }
