@@ -43,6 +43,7 @@ const stores: Record<string, string> = {
     byWord: true,
     hideNumbers: true,
     teacher: true,
+    vibration: false,
     checks: ["letters", "madd"],
     pages: { 2: { at: 120, words: 40, mistakes: 1, hints: 2 } },
     marks: { 2001001: { page: 2, color: "blue" } },
@@ -127,6 +128,7 @@ it("round-trips the web stores through the phone validator without conflating ma
     hideGuides: false,
     hideNumbers: true,
     teacher: true,
+    vibration: false,
     marks: { "2:1:1": { page: 2, color: "blue" } },
     comparisons: { "1:2|2:1": "حفظ" },
     review: {

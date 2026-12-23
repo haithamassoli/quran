@@ -36,7 +36,9 @@
     <string name="recite_added">كلمة زائدة</string>
     <string name="recite_wrong">اختلاف في الكلمة</string>
     <string name="recite_teacher">وضع المعلّم</string>
-    <string name="recite_teacher_summary">يتوقّف التسميع عند الكلمة التي تركتها أو أخطأت فيها، وينبّهك بصوت واهتزاز لتعود إليها، ثم يتابع معك. ميزة تجريبية: قد تفوتها أخطاء.</string>
+    <string name="recite_teacher_summary">يتوقّف التسميع عند الكلمة التي تركتها أو أخطأت فيها، وينبّهك بصوت لتعود إليها، ثم يتابع معك. ميزة تجريبية: قد تفوتها أخطاء.</string>
+    <string name="recite_vibration">الاهتزاز عند الخطأ</string>
+    <string name="recite_vibration_summary">يهتزّ الجهاز إذا تركت كلمة أو زدتها أو غيّرتها، وحين يوقفك وضع المعلّم. أمّا ملاحظات النطق فتظهر بلا اهتزاز.</string>
     <string name="recite_again">أعد من هنا</string>
     <string name="recite_skip">تجاوز</string>
     <string name="recite_background">متابعة الاستماع والشاشة مقفلة</string>

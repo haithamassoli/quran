@@ -114,7 +114,7 @@ private class AndroidReciter(
     private var engine: Tilawa? = null
     private var active: Job? = null
     private var finish: CompletableDeferred<Unit>? = null
-    private val alert = TeacherAlert(context)
+    private val alert = MistakeAlert(context)
 
     override fun start(
         request: TakeRequest,
@@ -139,7 +139,9 @@ private class AndroidReciter(
         finish?.complete(Unit)
     }
 
-    override fun alert() = alert.play()
+    override fun alert(vibrate: Boolean) = alert.stop(vibrate)
+
+    override fun nudge() = alert.nudge()
 
     override fun cancel() {
         active?.cancel()

@@ -39,8 +39,13 @@ internal interface Reciter {
     /** Stop the microphone and drain decisions. */
     fun stop()
 
-    /** The sound and the vibration of «وضع المعلّم», over the open microphone and with the phone locked. */
-    fun alert()
+    /**
+     * The sound of «وضع المعلّم», and with [vibrate] its vibration, over the open microphone and with the phone locked.
+     */
+    fun alert(vibrate: Boolean)
+
+    /** One short vibration, unlike the teacher's: the reader made a mistake, and the take goes on. */
+    fun nudge()
 
     /** Discard an interrupted take, including outstanding permission and download callbacks. */
     fun cancel()
@@ -80,7 +85,8 @@ internal sealed interface RecitationEvent {
 
     /**
      * A warning is withdrawn when no flag is set. Tilawa keeps its id through all decisions. One that is [suspected]
-     * but not [provisional] can be fleeting: it is not shown, only [Teacher] weighs it.
+     * but not [provisional] can be fleeting: it is not shown until the reader has
+     * gone on past the word for long enough ([Suspicions]).
      */
     data class Check(
         val id: String,

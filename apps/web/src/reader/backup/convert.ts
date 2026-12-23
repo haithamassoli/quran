@@ -56,6 +56,7 @@ function memorization(p: Preferences) {
     hideGuides: p.hideGuides === true,
     hideNumbers: p.hideNumbers === true,
     teacher: p.teacher === true,
+    vibration: p.vibration !== false,
     marks: Object.fromEntries(Object.entries(p.marks).map(([key, m]) => [wordId(Number(key)), m])),
     comparisons: Object.fromEntries(
       Object.entries(p.comparisons ?? {}).map(([pair, text]) => [
@@ -138,6 +139,8 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
     hideGuides: m.hideGuides || undefined,
     hideNumbers: m.hideNumbers || undefined,
     teacher: m.teacher || undefined,
+    // On unless the file says otherwise, as in the store.
+    vibration: m.vibration === false ? false : undefined,
     checks: checksOf(m),
     pages: m.pages?.length
       ? Object.fromEntries(m.pages.map(({ page, ...result }) => [page, result]))

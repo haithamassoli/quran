@@ -14,7 +14,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var loading: RecitationEvents?
     private var recording: RecitationEvents?
     private var files: [File: Double] = [:]
-    private let chime = TeacherChime()
+    private let alert = MistakeAlert()
 
     init() {
         // Before any take, so there is none to lose.
@@ -71,7 +71,9 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         drain = Task { try await microphone.stop() }
     }
 
-    func alert() { chime.play() }
+    func alert(vibrate: Bool) { alert.stop(vibrate: vibrate) }
+
+    func nudge() { alert.nudge() }
 
     func cancel() {
         loading = nil

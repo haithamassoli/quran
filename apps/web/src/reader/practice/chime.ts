@@ -1,6 +1,13 @@
 /**
- * What «وضع المعلّم» says when it stops: two short tones, and a vibration where the browser has one. The tones are far
- * from a voice, so the open microphone does not take them for one.
+ * Whether a vibration would be felt: Safari and Firefox have none, and Chrome offers it on a computer too, where it
+ * does nothing.
+ */
+export const canVibrate = () =>
+  "vibrate" in navigator && matchMedia("(any-pointer: coarse)").matches;
+
+/**
+ * What a take says of a mistake. The tones are far from a voice, so the open microphone does not take them for one, and
+ * the vibrations are short.
  */
 export function createChime() {
   let context: AudioContext | undefined;
@@ -9,8 +16,9 @@ export function createChime() {
     prepare() {
       context ??= new AudioContext();
     },
-    play() {
-      navigator.vibrate?.([120, 90, 120]);
+    /** «وضع المعلّم» stops: two short tones, and with [vibrate] two vibrations. */
+    stop(vibrate: boolean) {
+      if (vibrate) navigator.vibrate?.([120, 90, 120]);
       if (!context) return;
       const start = context.currentTime;
       for (const [frequency, at, length] of [
@@ -25,6 +33,10 @@ export function createChime() {
         tone.start(start + at);
         tone.stop(start + at + length);
       }
+    },
+    /** A mistake the take goes on after: one vibration, shorter than either of the teacher's. */
+    nudge() {
+      navigator.vibrate?.(80);
     },
     close() {
       void context?.close();

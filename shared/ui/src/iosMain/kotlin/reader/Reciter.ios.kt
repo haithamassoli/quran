@@ -22,8 +22,11 @@ interface RecitationHost {
 
     fun stop()
 
-    /** The sound and the vibration of «وضع المعلّم», while the microphone records. */
-    fun alert()
+    /** The sound of «وضع المعلّم», and with [vibrate] its vibration, while the microphone records. */
+    fun alert(vibrate: Boolean)
+
+    /** One short vibration, for a mistake the take goes on after. */
+    fun nudge()
 
     fun cancel()
 
@@ -119,7 +122,9 @@ private class IosReciter(
 
     override fun stop() = host.stop()
 
-    override fun alert() = host.alert()
+    override fun alert(vibrate: Boolean) = host.alert(vibrate)
+
+    override fun nudge() = host.nudge()
 
     override fun cancel() = host.cancel()
 }

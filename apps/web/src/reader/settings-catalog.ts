@@ -88,6 +88,11 @@ export const settings = {
     title: "Practice.teacher",
     summary: "Practice.teacherSummary",
   },
+  VIBRATION: {
+    section: "MEMORIZATION",
+    title: "Practice.vibration",
+    summary: "Practice.vibrationSummary",
+  },
   CHECKING: {
     section: "MEMORIZATION",
     title: "Practice.checks",
@@ -133,18 +138,24 @@ export const isSection = (id: SectionId | SettingId): id is SectionId => id in s
 
 /**
  * What the search looks through: each section, then its settings. [offline] and [undo] say whether this browser keeps
- * the mushaf and whether there is an import to undo, [coloured] whether the «السمة» gives the page a colour, so that no
- * result leads to a row that is not there.
+ * the mushaf and whether there is an import to undo, [coloured] whether the «السمة» gives the page a colour and
+ * [vibrates] whether the device can vibrate, so that no result leads to a row that is not there.
  */
 export function settingsEntries(
   text: (key: SettingsText) => string,
-  { offline, undo, coloured }: { offline: boolean; undo: boolean; coloured: boolean },
+  {
+    offline,
+    undo,
+    coloured,
+    vibrates,
+  }: { offline: boolean; undo: boolean; coloured: boolean; vibrates: boolean },
 ): SettingsEntry<SectionId | SettingId>[] {
   const rows = (Object.keys(settings) as SettingId[]).filter(
     (id) =>
       (id !== "OFFLINE" || offline) &&
       (id !== "BACKUP_UNDO" || undo) &&
-      (id !== "CREAM_BACKGROUND" || coloured),
+      (id !== "CREAM_BACKGROUND" || coloured) &&
+      (id !== "VIBRATION" || vibrates),
   );
   return (Object.keys(sections) as SectionId[]).flatMap((section) => {
     const { title, summary } = sections[section];

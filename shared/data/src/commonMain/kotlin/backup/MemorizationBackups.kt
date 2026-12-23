@@ -49,6 +49,7 @@ internal fun MemorizationPreferences.toBackup() =
         hideGuides = hideGuides,
         hideNumbers = hideNumbers,
         teacher = teacher,
+        vibration = vibration,
         checks = checkGroups.map { it.id },
         pages =
             pages
@@ -147,6 +148,7 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
         hideGuides = hideGuides ?: false,
         hideNumbers = hideNumbers ?: false,
         teacher = teacher ?: false,
+        vibration = vibration ?: true,
         checks = checks?.toSet(),
         pages = pages.orEmpty().associate { it.page to PageResult(it.at, it.words, it.mistakes, it.hints) },
     )

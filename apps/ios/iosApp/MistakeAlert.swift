@@ -1,20 +1,37 @@
 import AudioToolbox
 import AVFoundation
+import UIKit
 
-/// What «وضع المعلّم» says when it stops: two short tones and a vibration, which also reach a phone in a pocket. The
-/// tones are far from a voice, so the open microphone does not take them for one. Made here rather than bundled: they
-/// must be as short as this.
+/// What a take says of a mistake over the open microphone. The tones are far from a voice, so it does not take them for
+/// one. Made here rather than bundled: they must be as short as this.
 @MainActor
-final class TeacherChime {
+final class MistakeAlert {
     private var player: AVAudioPlayer?
 
-    func play() {
-        // iOS silences vibrations while an app records, unless it says that it wants them.
-        try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(true)
-        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    /// «وضع المعلّم» stops: two short tones, and a long vibration that also reaches a phone in a pocket.
+    func stop(vibrate: Bool) {
+        if vibrate { buzz() }
         if player == nil { player = try? AVAudioPlayer(data: Self.tones, fileTypeHint: AVFileType.wav.rawValue) }
         player?.currentTime = 0
         player?.play()
+    }
+
+    /// A mistake the take goes on after: the system's light pattern for an error. It has none behind the lock screen,
+    /// where only the long vibration is left.
+    func nudge() {
+        guard UIApplication.shared.applicationState == .active else { return buzz() }
+        allowHaptics()
+        UINotificationFeedbackGenerator().notificationOccurred(.error)
+    }
+
+    private func buzz() {
+        allowHaptics()
+        AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
+    }
+
+    /// iOS silences vibrations while an app records, unless it says that it wants them.
+    private func allowHaptics() {
+        try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(true)
     }
 
     /// 16-bit mono WAV: 880 Hz, a gap, then 660 Hz, each fading out so neither end clicks.

@@ -22,7 +22,7 @@ internal class Teacher {
     var missed by mutableStateOf(emptyMap<WordRef, Warning>())
         private set
 
-    private val open = mutableMapOf<String, Suspicion>()
+    private val suspicions = Suspicions()
     private val skipped = mutableSetOf<WordRef>()
     private var returned = false
 
@@ -30,11 +30,6 @@ internal class Teacher {
     private var reread = false
     private var finishing = false
     private var past = 0
-    private var run = 0
-    private var last: WordRef? = null
-
-    /** The word before the tracker's latest move to another than the next one. */
-    private var leftFrom: WordRef? = null
 
     /** What the take has to do after an event. */
     enum class Turn {
@@ -46,51 +41,32 @@ internal class Teacher {
         RELEASED,
     }
 
-    private class Suspicion(
-        val warning: Warning,
-        val run: Int,
-        leftFrom: WordRef?,
-        noticedAt: WordRef?,
-    ) {
-        /**
-         * The words heard past it. The one it was noticed at counts too, for a reader who pauses soon after, but only
-         * if the tracker came to it from the word before the missed one: after any other jump it may still be settling.
-         */
-        var past =
-            if (warning.kind == OMITTED && warning.word.follows(leftFrom) && noticedAt?.after(warning.word) == true) {
-                1
-            } else {
-                0
-            }
-
-        /** The reader has gone back since. Reading over the word answers this doubt; only a new one stops them. */
-        var retried = false
-    }
-
     fun check(
         event: Check,
         word: WordRef,
     ): Turn {
-        val warning = Warning(word, event.errorClass, provisional = false)
-        val blocking = event.errorClass in BLOCKING
-        val doubt = open.remove(event.id)
+        val blocking = event.errorClass in Suspicions.BLOCKING
+        val doubt = suspicions.check(event, word)
+        val now = doubt.now
         return when {
-            blocking && event.suspected -> {
-                // Tilawa can change its mind about what is wrong under the same id.
-                val suspicion =
-                    doubt?.takeIf { it.warning == warning } ?: Suspicion(warning, doubt?.run ?: run, leftFrom, last)
-                open[event.id] = suspicion
-                if (event.provisional && !answered(suspicion)) halt(warning) else Turn.NONE
+            now != null -> {
+                if (event.provisional && !answered(now)) halt(now.warning) else Turn.NONE
             }
 
             blocking && event.confirmed -> {
                 // An omission is confirmed ayahs later: too late to send the reader back.
-                if (event.errorClass == WRONG_WORD) halt(warning) else Turn.NONE
+                if (event.errorClass ==
+                    Suspicions.WRONG_WORD
+                ) {
+                    halt(Warning(word, event.errorClass, provisional = false))
+                } else {
+                    Turn.NONE
+                }
             }
 
             // Withdrawn, or no longer of a kind to go back for.
-            blocking || doubt != null -> {
-                withdraw(doubt?.warning?.word ?: word, retried = doubt?.retried == true)
+            blocking || doubt.before != null -> {
+                withdraw(doubt.before?.warning?.word ?: word, retried = doubt.before?.retried == true)
             }
 
             else -> {
@@ -105,40 +81,22 @@ internal class Teacher {
         word: WordRef,
     ): Turn {
         // The tracker may also correct where the words began, which counts for the retry alone.
-        val moved = word != last
-        if (moved && !word.follows(last)) leftFrom = last
-        last = word
-        if (moved) run++
+        val moved = suspicions.move(word)
         var turn = resume(first, word, moved)
         // One turn at a time: what was held since the last stop has to be shown before the next one covers its own.
         if (moved && turn == Turn.NONE) {
-            for (suspicion in open.values) {
-                if (overdue(suspicion, word)) halt(suspicion.warning).takeIf { it != Turn.NONE }?.let { turn = it }
+            for (suspicion in suspicions.overdue(word)) {
+                if (!answered(suspicion)) halt(suspicion.warning).takeIf { it != Turn.NONE }?.let { turn = it }
             }
         }
         return turn
     }
 
-    /** Counts the words heard past [suspicion], and tells whether they are enough to stop the reader. */
-    private fun overdue(
-        suspicion: Suspicion,
-        word: WordRef,
-    ): Boolean {
-        val missed = suspicion.warning
-        if (!word.after(missed.word)) {
-            suspicion.past = 0
-        } else if (missed.kind != WRONG_WORD && suspicion.run >= SETTLED) {
-            suspicion.past++
-        }
-        return suspicion.past >= PAST && !answered(suspicion)
-    }
-
-    private fun answered(suspicion: Suspicion) = reread && suspicion.retried && suspicion.warning.word == stop?.word
+    private fun answered(suspicion: Suspicions.Suspicion) =
+        reread && suspicion.retried && suspicion.warning.word == stop?.word
 
     /** The tracker no longer knows the place. */
-    fun lost() {
-        run = 0
-    }
+    fun lost() = suspicions.lost()
 
     /** The reader goes on without the word, which will not stop this take again. */
     fun skip() {
@@ -155,7 +113,7 @@ internal class Teacher {
         word: WordRef,
         retried: Boolean,
     ): Turn {
-        if (stop?.word != word || open.values.any { it.warning.word == word }) return Turn.NONE
+        if (stop?.word != word || suspicions.of(word).isNotEmpty()) return Turn.NONE
         return when {
             // Before the reader ever went back: the engine was wrong, not the reader.
             !returned -> {
@@ -196,7 +154,7 @@ internal class Teacher {
                     Turn.NONE
                 }
 
-                reread && open.values.none { it.warning.word == target } -> {
+                reread && suspicions.of(target).isEmpty() -> {
                     Turn.PASSED
                 }
 
@@ -217,15 +175,17 @@ internal class Teacher {
     private fun goBack(target: WordRef) {
         returned = true
         past = 0
-        for (suspicion in open.values) if (suspicion.warning.word == target) suspicion.retried = true
+        for (suspicion in suspicions.of(target)) suspicion.retried = true
     }
 
     private fun halt(warning: Warning): Turn {
         // One word at a time: a later one waits for this stop to end. An earlier one is where to go back to now.
         val waiting = stop?.let { !returned || warning.word.after(it.word) } == true
         if (finishing || waiting || warning.word in skipped) return Turn.NONE
-        stop = warning
-        missed = missed + (warning.word to warning)
+        // The review shows it with what is certain: the take did stop here.
+        val stopped = warning.copy(provisional = false)
+        stop = stopped
+        missed = missed + (stopped.word to stopped)
         returned = false
         reread = false
         past = 0
@@ -233,24 +193,7 @@ internal class Teacher {
     }
 
     private companion object {
-        const val WRONG_WORD = "wrong_word"
-        const val OMITTED = "omitted_word"
-
-        /** An added word or a pronunciation note leaves nothing to go back to: both stay plain notes. */
-        val BLOCKING = setOf(WRONG_WORD, OMITTED, "skipped_passage")
-
-        /** Before this many words the tracker may still be settling on the place: what it misses there means little. */
-        const val SETTLED = 3
-
-        /** Words heard after an omission before it stops the reader, when the engine has not called it due. */
-        const val PAST = 2
-
         /** The reader who goes on this long has not heard the teacher, or does not want to go back. */
         const val MOVED_ON = 10
     }
 }
-
-/** The next word of the ayah, or the first of the next ayah. */
-private fun WordRef.follows(before: WordRef?) =
-    before != null && ayah.surah == before.ayah.surah &&
-        if (word == 1) ayah.ayah == before.ayah.ayah + 1 else ayah == before.ayah && word == before.word + 1

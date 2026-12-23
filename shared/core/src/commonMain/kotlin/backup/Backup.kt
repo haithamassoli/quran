@@ -206,6 +206,8 @@ data class MemorizationBackup(
     val checks: List<String>? = null,
     /** The latest result of each page recited from memory; optional as the options above. */
     val pages: List<PageResultBackup>? = null,
+    /** The device vibrates at a mistake; optional as the options above. */
+    val vibration: Boolean? = null,
 )
 
 /** How a page went when it was last recited whole: see [PageStanding]. */

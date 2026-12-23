@@ -14,9 +14,16 @@ import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
 import { noteLabel, Review, type TakeNote } from "./results";
 import { usePracticeSettings } from "./settings";
+import { createFelt, Suspicions } from "./suspicions";
 import { Teacher, type Turn } from "./teacher";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
+/** Without its `event` a note is not certain yet: it says «ربما», and stays out of the review. */
+interface LiveNote {
+  word: Word;
+  kind: ErrorClass;
+  event?: CheckerEvent;
+}
 /** A finished take, with every note it ended on: what the reader dismisses is left out as it is counted. */
 interface Ended {
   result: Result;
@@ -24,6 +31,10 @@ interface Ended {
   covered: Covered[];
   recording?: Recording;
 }
+/** The words to underline. A dashed one may still be taken back. */
+export type Warnings = ReadonlyMap<number, "solid" | "dashed">;
+const certain = (keys: number[]): Warnings => new Map(keys.map((key) => [key, "solid"]));
+
 interface RecitationProps {
   words: Word[];
   /** The pages [words] are on, whole: a take that covers one gives it a result in the map. */
@@ -38,7 +49,7 @@ interface RecitationProps {
   onTint: (key?: number) => void;
   /** Where the reader is, or has to go back to: also while the take waits at a word and none is tinted. */
   onPlace?: (key?: number) => void;
-  onWarnings: (keys: Set<number>) => void;
+  onWarnings: (warnings: Warnings) => void;
 }
 
 export function Recitation({
@@ -63,7 +74,7 @@ export function Recitation({
   const [error, setError] = useState<Failure>();
   const [progress, setProgress] = useState(0);
   const [heard, setHeard] = useState<Word>();
-  const [note, setNote] = useState<{ word: Word; kind: ErrorClass }>();
+  const [note, setNote] = useState<LiveNote>();
   const [ended, setEnded] = useState<Ended>();
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   /** «وضع المعلّم»: the word the take waits at. */
@@ -71,7 +82,7 @@ export function Recitation({
   const skip = useRef(() => {});
   const finish = useRef(() => {});
   const [chime] = useState(createChime);
-  const { track, settle, checks = [], teacher: teaches } = usePracticeSettings();
+  const { track, settle, checks = [], teacher: teaches, vibration = true } = usePracticeSettings();
   const metrics = useRef<TakeMetrics | undefined>(undefined);
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
 
@@ -127,10 +138,13 @@ export function Recitation({
         )
       : words;
     const keys = section.map((w) => w.key);
-    const notes = new Map<string, { word: Word; kind: ErrorClass; event: CheckerEvent }>();
+    const notes = new Map<string, LiveNote>();
     const log = new TakeMetrics();
     metrics.current = log;
     const teacher = teaches ? new Teacher() : undefined;
+    // The teacher weighs its own. Without it, what was left out is a note soon after, not ayahs later.
+    const suspicions = teacher ? undefined : new Suspicions();
+    const isFelt = createFelt(Boolean(teacher));
     if (teacher) chime.prepare();
     // The words the voice uncovered, and those it reached while the take waits at a missed one.
     const voiced = new Set<number>();
@@ -142,13 +156,15 @@ export function Recitation({
       for (const key of words) voiced.add(key);
       onShow(words, true);
     };
-    const warn = () =>
+    const warn = () => {
+      const sure = Array.from(notes.values()).filter((note) => note.event);
       onWarnings(
-        new Set([
-          ...Array.from(notes.values(), (note) => note.word.key),
-          ...(teacher?.missed.keys() ?? []),
+        new Map([
+          ...Array.from(notes.values(), (note) => [note.word.key, "dashed"] as const),
+          ...certain([...sure.map((note) => note.word.key), ...(teacher?.missed.keys() ?? [])]),
         ]),
       );
+    };
     const obey = (turn: Turn) => {
       if (!turn) return;
       const stop = teacher?.stop?.word;
@@ -166,7 +182,7 @@ export function Recitation({
         onTint();
         onPlace?.(stop);
         setNote(undefined);
-        chime.play();
+        chime.stop(vibration);
       } else {
         if (turn === "released") uncover([...held]);
         held.clear();
@@ -178,7 +194,21 @@ export function Recitation({
       setStopped(section.find((word) => word.key === stop));
       warn();
     };
-    finish.current = () => teacher?.finish();
+    let finishing = false;
+    finish.current = () => {
+      finishing = true;
+      teacher?.finish();
+    };
+    const addNote = (id: string, key: number, kind: ErrorClass, event?: CheckerEvent) => {
+      const word = section.find((word) => word.key === key);
+      if (!word) return;
+      const found = { word, kind, event };
+      notes.set(id, found);
+      // The teacher has already said so, for longer than a note stays.
+      if (!teacher?.missed.has(key)) setNote(found);
+      if (!finishing && isFelt({ word: key, kind }) && vibration) chime.nudge();
+      warn();
+    };
     skip.current = () => {
       if (!teacher?.stop) return;
       held.add(teacher.stop.word);
@@ -218,13 +248,18 @@ export function Recitation({
             onShow(withdrawn, false);
           }
           located = event.state === "locked";
-          if (!located) teacher?.lost();
+          if (!located) (teacher ?? suspicions)?.lost();
           const [first, current] = [span[0], span.at(-1)];
           if (!first || !current) return;
           // A held lock repeats where the last one was.
           if (event.hold !== "start") {
             last = span;
             obey(teacher?.heard(first, current));
+            if (suspicions?.move(current)) {
+              for (const { id, word, kind } of suspicions.overdue(current)) {
+                if (!notes.has(id)) addNote(id, word, kind);
+              }
+            }
           }
           const limit = teacher?.stop?.word ?? Number.POSITIVE_INFINITY;
           for (const key of span) if (key >= limit) held.add(key);
@@ -235,24 +270,33 @@ export function Recitation({
         }
         if (event.type === "checker") {
           const word = section.find((w) => w.key === printedKey(event.location));
-          if (word) obey(teacher?.check(event, word.key));
-          if (event.state === "confirmed" && word) {
-            const found = { word, kind: event.errorClass, event };
-            notes.set(event.id, found);
-            // The teacher has already said so, for longer than a note stays.
-            if (!teacher?.missed.has(word.key)) setNote(found);
-          } else if (!notes.delete(event.id)) return;
-          warn();
+          if (word) {
+            obey(teacher?.check(event, word.key));
+            suspicions?.check(event, word.key);
+          }
+          const { id, errorClass: kind } = event;
+          const shown = notes.get(id);
+          if (word && event.state === "confirmed") addNote(id, word.key, kind, event);
+          else if (word && event.state === "suspected" && event.due) addNote(id, word.key, kind);
+          else {
+            const same = shown?.word === word && shown?.kind === kind;
+            // Withdrawn, or in doubt again about something else.
+            if (!(event.state === "suspected" && same) && notes.delete(id)) {
+              setNote((note) => (note === shown ? undefined : note));
+              warn();
+            }
+          }
         }
       },
       review: (recording) => {
-        const found: TakeNote[] = Array.from(notes, ([id, { word, kind, event }]) => {
+        const found = Array.from(notes).flatMap(([id, { word, kind, event }]): TakeNote[] => {
+          if (!event) return [];
+          const { surah, ayah } = event.location;
           const slip = recitationSlip(kind, event.expected, event.observed);
           const sounds = slip && { expected: slip.expected, heard: slip.heard ?? undefined };
-          const { surah, ayah } = event.location;
           const madd = recitationMadd(event.madd?.rule, event.madd?.held, surah, ayah);
           const length = madd && { madd: madd.rule, held: madd.held };
-          return { id, note: { ...reportNote(word.key, kind), ...sounds, ...length } };
+          return [{ id, note: { ...reportNote(word.key, kind), ...sounds, ...length } }];
         });
         const missed = missedNotes(
           teacher?.missed.values() ?? [],
@@ -261,6 +305,8 @@ export function Recitation({
         for (const note of missed) found.push({ id: `missed-${note.key}`, note });
         found.sort((a, b) => a.note.key - b.note.key);
         const all = found.map(({ note }) => note);
+        // What Tilawa never decided on goes from the page too.
+        onWarnings(certain(all.map((note) => note.key)));
         const result = log.result(passage, all);
         const covered = log.covered(pages, all);
         settle(result, pageResults(covered, all, result.date));
@@ -282,14 +328,14 @@ export function Recitation({
     if (!next.delete(id)) next.add(id);
     const notes = standing(next);
     setDismissed(next);
-    onWarnings(new Set(notes.map((note) => note.key)));
+    onWarnings(certain(notes.map((note) => note.key)));
     const { result, covered } = ended;
     settle({ ...result, notes }, pageResults(covered, notes, result.date));
   }
 
   if (error || phase === "review") {
     function reset() {
-      onWarnings(new Set());
+      onWarnings(new Map());
       onTint();
       onPlace?.();
       setHeard(undefined);
@@ -433,7 +479,9 @@ export function Recitation({
   const listening = phase === "listening";
   // A stop is a note that stays until the reader has gone back.
   const place = stopped ?? note?.word;
-  const label = stopped ? "again" : note && noteLabel(reportNote(note.word.key, note.kind));
+  const label = stopped
+    ? "again"
+    : note && (note.event ? noteLabel(reportNote(note.word.key, note.kind)) : "due");
   const bar = (
     <div className="flex w-full min-w-0 items-center gap-2.5">
       {/* An indicator, not the level of the voice. The status beside it says the same in words. */}

@@ -20,7 +20,7 @@ import type { Catalog, GoTo, ReaderPage } from "../types";
 import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
 import { MarkPopover, Marks } from "./marks";
-import { Recitation } from "./recitation";
+import { Recitation, type Warnings } from "./recitation";
 import { usePracticeSettings } from "./settings";
 import { SimilarSheet } from "./similar";
 import { Tools } from "./tools";
@@ -173,7 +173,7 @@ export function Practice({
   const [take, setTake] = useState<"passage" | "page" | undefined>(testing ? "page" : undefined);
   const reciting = take !== undefined;
   const [current, setCurrent] = useState<number>();
-  const [warnings, setWarnings] = useState(new Set<number>());
+  const [warnings, setWarnings] = useState<Warnings>(new Map());
 
   useEffect(() => {
     onTake(reciting);
@@ -317,7 +317,7 @@ export function Practice({
               return {
                 hidden: !shown.has(key) && !hint,
                 tint: hint ? "var(--quran-tint)" : undefined,
-                mistake: warnings.has(key),
+                mistake: warnings.get(key),
                 highlight:
                   mark === "gray"
                     ? "color-mix(in srgb,var(--muted-foreground) 24%,transparent)"
@@ -372,7 +372,7 @@ export function Practice({
                 onClose={() => {
                   setTake(undefined);
                   setCurrent(undefined);
-                  setWarnings(new Set());
+                  setWarnings(new Map());
                 }}
                 onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
                 onTint={setCurrent}

@@ -104,6 +104,11 @@ internal class Recitation(
     private var selected by mutableStateOf<Passage?>(null)
     private val evidence = HeardWords()
 
+    /** Without «وضع المعلّم», which weighs its own: what was left out is a note soon after, not ayahs later. */
+    private var suspicions = Suspicions()
+
+    private var felt = FeltMistakes(teacher = false)
+
     /** What the take listens for: everything, or its passage, on this page only unless the take turns pages. */
     private val scope get() = Scope(selected, practice.words.takeUnless { followRange })
 
@@ -166,6 +171,8 @@ internal class Recitation(
         phase = Phase.LOADING
         reciter = engine
         teacher = if (practice.options.teacher) Teacher() else null
+        suspicions = Suspicions()
+        felt = FeltMistakes(teacher = teacher != null)
         background = practice.options.backgroundListening
         val id = ++take
         engine.start(TakeRequest(passage, practice.options.checkGroups, background, record = true)) { event ->
@@ -288,7 +295,10 @@ internal class Recitation(
         located = false
         candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
         if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
-        if (!event.held) teacher?.lost()
+        if (!event.held) {
+            teacher?.lost()
+            suspicions.lost()
+        }
         val here = event.places.takeIf { selected == null && stopped == null }?.onlyWordIn(practice.words) ?: return
         current = here
         candidates = emptyList()
@@ -312,6 +322,11 @@ internal class Recitation(
         located = true
         metrics.observe(first, word)
         obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
+        if (teacher == null && suspicions.move(word)) {
+            // As if Tilawa had called them due.
+            val overdue = suspicions.overdue(word).filter { it.event.id !in warnings }
+            overdue.forEach { checkWord(it.event.copy(provisional = true)) }
+        }
     }
 
     /** Also shows where the voice was last: it may already be on the next page, or say nothing more after a stop. */
@@ -322,7 +337,7 @@ internal class Recitation(
             Teacher.Turn.STOPPED -> {
                 val missed = stopped?.word ?: return
                 evidence.hold(missed, practice)
-                reciter?.alert()
+                reciter?.alert(vibrate = practice.options.vibration)
             }
 
             Teacher.Turn.PASSED -> {
@@ -342,22 +357,33 @@ internal class Recitation(
 
     private fun checkWord(event: Check) {
         val word = printedWord(event.surah, event.ayah, event.word)?.takeIf { it in scope }
-        val turn = word?.let { teacher?.check(event, it) } ?: Teacher.Turn.NONE
-        if (turn != Teacher.Turn.NONE) obey(turn)
-        when {
-            event.confirmed || event.provisional -> {
-                if (word == null) return
-                val note = Warning(word, event.errorClass, event.provisional, event.slip, event.madd)
-                warnings = warnings + (event.id to note)
-                // The teacher has already said so, for longer than a note stays.
-                if (word !in teacher?.missed.orEmpty()) latest = event.id
-            }
-
-            !event.suspected -> {
-                warnings = warnings - event.id
+        if (word != null) {
+            val turn = teacher?.check(event, word)
+            if (turn == null) {
+                suspicions.check(event, word)
+            } else if (turn != Teacher.Turn.NONE) {
+                obey(turn)
             }
         }
+        if (!event.confirmed && !event.provisional) {
+            warnings = warnings.settle(event, word)
+        } else if (word != null) {
+            val note = Warning(word, event.errorClass, event.provisional, event.slip, event.madd)
+            warnings = warnings + (event.id to note)
+            // The teacher has already said so, for longer than a note stays.
+            if (word !in teacher?.missed.orEmpty()) latest = event.id
+            if (phase == Phase.LISTENING && felt.add(note) && practice.options.vibration) reciter?.nudge()
+        }
     }
+}
+
+/** A note goes when Tilawa takes it back, and when it is in doubt again about something else. */
+private fun Map<String, Warning>.settle(
+    event: Check,
+    word: WordRef?,
+): Map<String, Warning> {
+    val same = this[event.id]?.let { it.word == word && it.kind == event.errorClass } == true
+    return if (event.suspected && same) this else this - event.id
 }
 
 /**

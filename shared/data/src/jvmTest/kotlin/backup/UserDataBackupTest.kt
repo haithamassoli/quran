@@ -222,6 +222,20 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aFileMadeBeforeTheVibrationTurnsItOnAsANewInstallHasIt() =
+        runTest {
+            phone.fill()
+            val file = phone.exported()
+
+            tablet.backup.restore(file.copy(memorization = file.memorization.copy(vibration = null)))
+            assertTrue(
+                tablet.settings.memorization
+                    .first()
+                    .vibration,
+            )
+        }
+
+    @Test
     fun aFileMadeBeforeTheWhitePageBringsTheCreamOneUntilUndone() =
         runTest {
             phone.fill()
@@ -305,6 +319,7 @@ class UserDataBackupTest {
                         pages = mapOf(42 to PageResult(1_000, 128, 1, 0)),
                         hideNumbers = true,
                         teacher = true,
+                        vibration = false,
                         reports = listOf(maddReport),
                     ).checking(setOf(CheckGroup.MADD))
             }

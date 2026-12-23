@@ -3,7 +3,7 @@ import { coversPage, isMemorizationNote } from "@/lib/quran";
 import type { ReaderPage } from "../types";
 import { withdrawnKeys } from "./exercise";
 import type { Note, PageResult, Result } from "./progress";
-import type { Miss } from "./teacher";
+import type { Miss } from "./suspicions";
 
 export const warningKinds = {
   skipped: "skipped_passage",
