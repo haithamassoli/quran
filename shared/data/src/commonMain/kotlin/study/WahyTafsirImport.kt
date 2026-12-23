@@ -44,27 +44,34 @@ internal fun SQLiteConnection.importSurah(
             // A few source records are numbered past the end of a surah. Never guess their destination.
             // Only valid ayahs contribute to the coverage checked before installation.
             if (ayah !in 1..surah.ayahCount || !entry.hasText()) continue
-            val id = AyahKey(surah.number, ayah).dbKey
-            insert.bindInt(1, id)
+            insert.bindInt(1, AyahKey(surah.number, ayah).dbKey)
             insert.bindText(2, entry.studyText())
             insert.step()
             insert.reset()
             // As in the web reader, a verse's own text wins over a range that also covers it.
-            passages[ayah] = id
+            passages[ayah] = ayah
             for (number in entry.range(ayah, surah.ayahCount)) {
-                if (number !in passages) passages[number] = id
+                if (number !in passages) passages[number] = ayah
             }
         }
     }
+    insertVerses(surah.number, passages)
+    return passages.size
+}
+
+/** Records which passage each ayah of [surah] reads: [passages] maps its ayahs to the ayah the passage is under. */
+internal fun SQLiteConnection.insertVerses(
+    surah: Int,
+    passages: Map<Int, Int>,
+) {
     prepare("INSERT INTO verse VALUES (?, ?)").use { insert ->
-        for ((ayah, id) in passages) {
-            insert.bindInt(1, AyahKey(surah.number, ayah).dbKey)
-            insert.bindInt(2, id)
+        for ((ayah, first) in passages) {
+            insert.bindInt(1, AyahKey(surah, ayah).dbKey)
+            insert.bindInt(2, AyahKey(surah, first).dbKey)
             insert.step()
             insert.reset()
         }
     }
-    return passages.size
 }
 
 @Serializable

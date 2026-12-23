@@ -1,11 +1,14 @@
 package com.haithamassoli.aywabayan.core.study
 
+import com.haithamassoli.aywabayan.core.study.quranpedia.quranpediaTafsirs
+
 /**
  * The catalog of tafsirs that can be downloaded separately from the data pack. Hardcoded for the same reason
  * [com.haithamassoli.aywabayan.core.Surahs] is: the list changes only with app updates, and embedding it avoids
  * a network request at startup.
  *
- * Source IDs come from https://web.wahy.net/api/catalog. Sizes and coverage are measured after import.
+ * The source IDs of the first books come from https://web.wahy.net/api/catalog; the last ones, from
+ * https://quranpedia.net/dumps, are in [quranpediaTafsirs]. Sizes and coverage are measured after import.
  * Append books only: saved choices and installed databases keep their IDs and slugs across upgrades.
  */
 object DownloadableTafsirs {
@@ -255,7 +258,7 @@ object DownloadableTafsirs {
                 45_699_072,
                 6236,
             ),
-        )
+        ) + quranpediaTafsirs
 
     private val bySlug: Map<String, DownloadableTafsir> = all.associateBy { it.slug }
 

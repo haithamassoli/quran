@@ -28,6 +28,7 @@ internal class DownloadedTafsirDisk(
     suspend fun stateOf(slug: String): TafsirDownloadState =
         storage.exclusive(slug) { path ->
             deleteQuietly("$path.tmp")
+            deleteQuietly("$path.tmp$DUMP_SUFFIX")
             when {
                 !files.exists(path) -> {
                     notInstalledState(slug)

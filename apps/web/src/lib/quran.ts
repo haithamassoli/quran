@@ -19,6 +19,7 @@ import {
   type SurahInfo,
   searchSurahs,
   surahTimingKind,
+  TafsirDump,
   TOTAL_AYAHS,
   TOTAL_SURAHS,
   tafsirSegmentKey,
@@ -236,4 +237,4 @@ export {
   weaknessDue,
   withoutDiacritics,
 } from "@aywabayan/core";
-export { normalizeArabic, PassageIndex, passageDifferences };
+export { normalizeArabic, PassageIndex, passageDifferences, TafsirDump };

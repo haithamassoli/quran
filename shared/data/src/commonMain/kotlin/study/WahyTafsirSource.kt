@@ -42,7 +42,7 @@ internal class WahyTafsirSource(
                 var count = 0
                 for (surah in Surahs.all) {
                     currentCoroutineContext().ensureActive()
-                    val response = fetch(book.wahyId, surah.number)
+                    val response = fetch(book.webId, surah.number)
                     count += db.importSurah(surah, response)
                     onProgress(surah.number.toFloat() / TOTAL_SURAHS)
                 }

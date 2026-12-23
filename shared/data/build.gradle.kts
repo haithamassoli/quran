@@ -35,6 +35,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }
+        // The desktop target has no engine of its own; the tests of the downloader need a real one.
+        jvmTest.dependencies { implementation(libs.ktor.client.okhttp) }
     }
 }
 

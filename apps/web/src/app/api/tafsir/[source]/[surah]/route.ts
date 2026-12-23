@@ -1,10 +1,10 @@
-import { extraBooks } from "@/reader/study/catalog";
+import { wahyBooks } from "@/reader/study/catalog";
 
 // Wahy's public reader doesn't grant cross-origin access. Only forward a catalog
 // ID and canonical chapter number. No reader queries, credentials or pack data.
 export async function GET(request: Request, context: RouteContext<"/api/tafsir/[source]/[surah]">) {
   const { source, surah } = await context.params;
-  const book = extraBooks.find((entry) => String(entry.book) === source);
+  const book = wahyBooks.find((entry) => String(entry.book) === source);
   if (!book || !/^[1-9]\d{0,2}$/.test(surah) || Number(surah) > 114) {
     return new Response(null, { status: 404 });
   }
