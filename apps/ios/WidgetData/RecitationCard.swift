@@ -14,20 +14,38 @@ struct RecitationCard: Codable, Equatable, Sendable {
     let reciter: String
     let playing: Bool
     let failed: Bool
-    /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too. Nil in a card of an older app.
-    let shuffled: Bool?
+    /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too.
+    let shuffled: Bool
     /// When the app wrote it. A card left on «playing» by an app that ended is only believed for a while.
     let written: Date
 
     /// The listening slider's fraction: the first ayah is the start of the bar and the last its end.
     var progress: Double { ayahCount <= 1 ? 1 : Double(ayah - 1) / Double(ayahCount - 1) }
-    var hasPrevious: Bool { shuffled == true || surah > 1 }
-    var hasNext: Bool { shuffled == true || surah < Self.surahs }
+    var hasPrevious: Bool { shuffled || surah > 1 }
+    var hasNext: Bool { shuffled || surah < Self.surahs }
 
     func paused() -> Self {
         Self(
             surah: surah, ayah: ayah, ayahCount: ayahCount, surahName: surahName, reciter: reciter, playing: false,
             failed: failed, shuffled: shuffled, written: written
+        )
+    }
+}
+
+extension RecitationCard {
+    /// A card written before the app had a shuffle has no `shuffled`; the widget shows it until the app writes again.
+    init(from decoder: any Decoder) throws {
+        let card = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            surah: try card.decode(Int.self, forKey: .surah),
+            ayah: try card.decode(Int.self, forKey: .ayah),
+            ayahCount: try card.decode(Int.self, forKey: .ayahCount),
+            surahName: try card.decode(String.self, forKey: .surahName),
+            reciter: try card.decode(String.self, forKey: .reciter),
+            playing: try card.decode(Bool.self, forKey: .playing),
+            failed: try card.decode(Bool.self, forKey: .failed),
+            shuffled: try card.decodeIfPresent(Bool.self, forKey: .shuffled) ?? false,
+            written: try card.decode(Date.self, forKey: .written)
         )
     }
 }
