@@ -1,4 +1,5 @@
 import CarPlay
+import Network
 import Shared
 
 /// The recitation in CarPlay: three tabs that mirror Android Auto's (السور، القرّاء، المنزّلة), lists CarPlay
@@ -7,15 +8,20 @@ import Shared
 /// Playing screen reads what `PlatformPlayer.ios.kt` already publishes to `MPNowPlayingInfoCenter` and answers the
 /// commands it registers with `MPRemoteCommandCenter`: nothing here plays audio.
 ///
-/// CarPlay connects this scene only to an app signed with the CarPlay audio entitlement, which Apple grants on
-/// request (docs/feature-map.md, «Android Auto وCarPlay»). Without it the scene never connects and nothing changes.
+/// CarPlay connects this scene only to an app signed with the CarPlay audio entitlement, which Apple granted to the
+/// app's team (docs/feature-map.md, «Android Auto وCarPlay»). Without it the scene never connects.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interface: CPInterfaceController?
     private var watch: CarWatch?
+    private var failures: CarWatch?
+    /// Knows whether the phone has any connection when a recitation fails to load. A cancelled one cannot start again.
+    private var network: NWPathMonitor?
     private var tabs: [(folder: String, template: CPListTemplate)] = []
     /// Bumped at each connection, so a listing that finishes after a disconnection changes nothing.
     private var connection = 0
+    /// Bumped whenever a failure comes or goes, so the words of one that is over are not shown.
+    private var failure = 0
 
     func templateApplicationScene(
         _ templateApplicationScene: CPTemplateApplicationScene,
@@ -23,17 +29,33 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     ) {
         connection += 1
         interface = interfaceController
-        tabs = Self.folders.map { folder, symbol in
-            let template = CPListTemplate(title: nil, sections: [])
-            template.tabImage = UIImage(systemName: symbol)
-            return (folder, template)
+        let current = connection
+        // CarPlay requires a root before this method returns; the tabs replace this empty list once they have titles.
+        interfaceController.setRootTemplate(CPListTemplate(title: nil, sections: []), animated: false) { _, _ in }
+        Task { @MainActor in
+            // The titles come first: the bar draws one that arrives after it was shown only once its tab is opened.
+            let titles = (try? await CarListening.shared.items(folder: CarFolder.shared.ROOT)) ?? []
+            guard current == connection else { return }
+            showTabs(titles.map(\.title))
         }
-        let root = CPTabBarTemplate(templates: tabs.map(\.template))
-        interfaceController.setRootTemplate(root, animated: false) { _, _ in }
+    }
+
+    private func showTabs(_ titles: [String]) {
+        tabs = Self.folders.enumerated().map { index, tab in
+            let template = CPListTemplate(title: nil, sections: [])
+            template.tabTitle = titles[safe: index]
+            template.tabImage = UIImage(systemName: tab.1)
+            return (tab.0, template)
+        }
+        interface?.setRootTemplate(CPTabBarTemplate(templates: tabs.map(\.template)), animated: false) { _, _ in }
         // A car may open the app before any screen of it was shown: the lists wait for where the reader left off.
-        let watch = CarListening.shared.watch { [weak self] in self?.reload() }
-        self.watch = watch
+        watch = CarListening.shared.watch { [weak self] in self?.reload() }
         reload()
+        network = NWPathMonitor()
+        network?.start(queue: .main)
+        failures = CarFailures.shared.watch { [weak self] failed in
+            if failed.boolValue { self?.showFailure() } else { self?.hideFailure() }
+        }
     }
 
     func templateApplicationScene(
@@ -41,8 +63,13 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         didDisconnectInterfaceController interfaceController: CPInterfaceController
     ) {
         connection += 1
+        failure += 1
         watch?.cancel()
         watch = nil
+        failures?.cancel()
+        failures = nil
+        network?.cancel()
+        network = nil
         interface = nil
         tabs = []
     }
@@ -58,17 +85,15 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let current = connection
         Task { @MainActor in
             do {
-                let titles = try await CarListening.shared.items(folder: CarFolder.shared.ROOT)
-                for (index, tab) in tabs.enumerated() {
+                for tab in tabs {
                     let rows = try await CarListening.shared.items(folder: tab.folder)
                     let empty = try await CarListening.shared.emptyText(folder: tab.folder)
                     guard current == connection else { return }
-                    tab.template.tabTitle = titles[safe: index]?.title
                     tab.template.emptyViewTitleVariants = empty.map { [$0] } ?? []
-                    tab.template.updateSections(sections(rows, title: titles[safe: index]?.title))
+                    tab.template.updateSections(sections(rows, title: tab.template.tabTitle))
                 }
             } catch {
-                // The controller failed to restore; the lists stay as they were until the next change.
+                // Only a cancelled listing lands here; the lists stay as they were until the next change.
             }
         }
     }
@@ -109,6 +134,43 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         }
         return item
+    }
+
+    /// Says why the voice stopped. Without it the driver sees only a Now Playing screen that went empty.
+    private func showFailure() {
+        failure += 1
+        let current = failure
+        let offline = network?.currentPath.status == .unsatisfied
+        Task { @MainActor [weak self] in
+            guard let words = try? await CarFailures.shared.current(offline: offline),
+                  let self, current == failure, let interface else { return }
+            let retry = CPAlertAction(title: words.retry, style: .default) { [weak self] _ in
+                Task { @MainActor in
+                    try? await CarFailures.shared.retry()
+                    self?.showNowPlaying()
+                }
+            }
+            let close = CPAlertAction(title: words.close, style: .cancel) { [weak self] _ in
+                self?.hideFailure()
+                self?.leaveNowPlaying()
+            }
+            // Not an alert: a car may allow it one button, and the driver needs a way out as well as another try.
+            let sheet = CPActionSheetTemplate(title: words.message, message: nil, actions: [retry, close])
+            interface.presentTemplate(sheet, animated: true) { _, _ in }
+        }
+    }
+
+    /// Another attempt started or the recitation closed, here or on the phone, or the driver closed the message.
+    private func hideFailure() {
+        failure += 1
+        guard let interface, interface.presentedTemplate != nil else { return }
+        interface.dismissTemplate(animated: false) { _, _ in }
+    }
+
+    /// Nothing plays: back to the lists, to choose something else.
+    private func leaveNowPlaying() {
+        guard let interface, interface.topTemplate === CPNowPlayingTemplate.shared else { return }
+        interface.popTemplate(animated: true) { _, _ in }
     }
 
     private func showNowPlaying() {

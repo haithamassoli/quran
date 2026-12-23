@@ -45,6 +45,7 @@ import org.jetbrains.compose.resources.getString
  */
 @OptIn(UnstableApi::class)
 internal object RecitationMedia {
+    private val scope = MainScope()
     private var created: MediaLibrarySession? = null
 
     val player by lazy { RecitationPlayer() }
@@ -61,8 +62,20 @@ internal object RecitationMedia {
                 created = it
                 // For the whole process, as the session: a list a car keeps open must not go stale.
                 CarListening.watch { RecitationLibrary.refresh(it) }
+                CarFailures.watch { failed -> if (failed) reportFailure(it) }
             }
         }
+
+    /**
+     * Tells the car why the voice stopped. The app cannot say that there is no connection at all: it does without
+     * the permission to look at the network's state.
+     */
+    private fun reportFailure(session: MediaLibrarySession) {
+        scope.launch {
+            val failure = attempt { CarFailures.current(offline = false) } ?: return@launch
+            session.sendError(SessionError(SessionError.ERROR_UNKNOWN, failure.message))
+        }
+    }
 
     /** The token the notification's media style names, so the system draws it as this session's controls. */
     fun token(context: Context): android.media.session.MediaSession.Token = session(context).platformToken

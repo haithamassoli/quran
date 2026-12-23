@@ -51,6 +51,18 @@ internal data class DownloadState(
     val removalFailed: Boolean = false,
 )
 
+/** Why the voice could not start or go on: each needs its own words where the listener cannot look into it. */
+internal enum class PlaybackFailure {
+    /** The recording could not be fetched or streamed: the connection as a rule, a full disk now and then. */
+    CONNECTION,
+
+    /** The system refused the speaker: a call, or an app that shares it with nobody. */
+    BUSY,
+
+    /** The voice would not start or go on, for a reason that is neither. */
+    PLAYBACK,
+}
+
 internal data class ListeningState(
     val ready: Boolean = false,
     /** A recitation was started and not closed yet, even while paused: the reader shows its controls. */
@@ -59,7 +71,8 @@ internal data class ListeningState(
     val reciter: Reciter = Reciters.all.first(),
     val playing: Boolean = false,
     val loading: Boolean = false,
-    val failed: Boolean = false,
+    /** Why the voice stopped by itself, until the next attempt. */
+    val failure: PlaybackFailure? = null,
     /** In percent, see [isRecitationSpeed]. */
     val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
@@ -69,4 +82,6 @@ internal data class ListeningState(
 ) {
     /** The voice is heard now, not only asked for: [playing] is already true while its recording loads. */
     val heard: Boolean get() = playing && !loading
+
+    val failed: Boolean get() = failure != null
 }

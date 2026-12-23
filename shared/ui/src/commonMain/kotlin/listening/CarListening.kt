@@ -125,7 +125,7 @@ object CarListening {
         }
 }
 
-/** A running [CarListening.watch]. */
+/** A running [CarListening.watch] or [CarFailures.watch]. */
 class CarWatch internal constructor(
     private val job: Job,
 ) {

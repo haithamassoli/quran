@@ -2,6 +2,8 @@ package com.haithamassoli.aywabayan.ui.app
 
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeUIViewController
@@ -57,14 +59,20 @@ private fun trackFlingsOnScreen() {
  * Starts dependency injection on iOS. Call it once from the initialiser of the SwiftUI `App`; Swift sees it as
  * `MainViewControllerKt.doInitKoin(recitation:widgets:reading:)`.
  *
+ * It also registers Compose's text and graphics engine, which Compose does by itself only when it creates a view
+ * controller. CarPlay and the widgets can start the app without its window, and the surah's cover is drawn with
+ * Compose: without this the car shows no cover. Registering it again, as the window does later, changes nothing.
+ *
  * @param widgets the home-screen player widgets, which the shared listening code keeps up to date.
  * @param reading the widgets of the bookmarks, the daily plan and the ayah of the day.
  */
+@OptIn(InternalComposeUiApi::class)
 fun initKoin(
     recitation: RecitationHost,
     widgets: RecitationWidgetHost,
     reading: ReadingWidgetHost,
 ) {
+    registerSkikoComposeImplementation()
     initKoin {
         modules(
             module {

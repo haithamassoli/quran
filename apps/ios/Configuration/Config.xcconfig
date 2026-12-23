@@ -14,7 +14,7 @@ APP_DISPLAY_NAME[config=Debug] = آي وبيان (تطوير)
 BUNDLE_ID[config=Debug] = com.haithamassoli.aywabayan.debug
 APP_ICON_NAME[config=Debug] = AppIcon-Debug
 MARKETING_VERSION = 1.4.0
-CURRENT_PROJECT_VERSION = 5
+CURRENT_PROJECT_VERSION = 6
 IPHONEOS_DEPLOYMENT_TARGET = 16.0
 
 // The shared Kotlin framework is built for Apple silicon only (iosArm64 and iosSimulatorArm64); Kotlin no

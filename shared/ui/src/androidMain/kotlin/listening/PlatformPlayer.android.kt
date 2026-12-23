@@ -91,7 +91,7 @@ private class AndroidPlayer(
     private val main = Handler(Looper.getMainLooper())
     private var session: AndroidSession? = null
     private var clip: MediaPlayer? = null
-    private var failure: (() -> Unit)? = null
+    private var failure: ((PlaybackFailure?) -> Unit)? = null
 
     /** The stretch being heard, and what to call at its end. */
     private var stretch: RecitationClip? = null
@@ -187,7 +187,7 @@ private class AndroidPlayer(
         clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
-        onError: () -> Unit,
+        onError: (PlaybackFailure?) -> Unit,
     ) {
         failure = onError
         stretch = clip
@@ -198,7 +198,7 @@ private class AndroidPlayer(
         player.setAudioAttributes(attributes)
         player.setWakeMode(context, PowerManager.PARTIAL_WAKE_LOCK)
         player.setOnErrorListener { source, _, _ ->
-            if (source === this.clip) onError()
+            if (source === this.clip) onError(null)
             true
         }
         player.setOnCompletionListener {
@@ -216,11 +216,11 @@ private class AndroidPlayer(
             player.setDataSource(clip.source)
             player.prepareAsync()
         } catch (_: IOException) {
-            onError()
+            onError(null)
         } catch (_: IllegalArgumentException) {
-            onError()
+            onError(null)
         } catch (_: IllegalStateException) {
-            onError()
+            onError(null)
         }
     }
 
@@ -279,9 +279,11 @@ private class AndroidPlayer(
                 session?.publish(PlaybackState.STATE_PLAYING, player)
                 return@whenForeground
             }
+            var refusal = PlaybackFailure.PLAYBACK
             val started =
                 try {
                     val granted = ready && audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                    if (ready && !granted) refusal = PlaybackFailure.BUSY
                     if (granted) {
                         stretch?.let { streaming.hold(it.source) }
                         player.start()
@@ -297,7 +299,7 @@ private class AndroidPlayer(
                 watchEnd()
                 onStarted()
             } else {
-                failure?.invoke()
+                failure?.invoke(refusal)
             }
         }
     }
@@ -345,7 +347,7 @@ private class AndroidPlayer(
         try {
             player.start()
         } catch (_: IllegalStateException) {
-            failure?.invoke()
+            failure?.invoke(PlaybackFailure.PLAYBACK)
             return
         }
         stretch?.let { streaming.hold(it.source) }

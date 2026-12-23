@@ -342,6 +342,50 @@ class ListeningControllerTest {
             assertFalse(controller.state.value.playing)
             assertEquals(1, player.continued)
         }
+
+    @Test
+    fun aFailureSaysWhatStoppedTheVoiceUntilTheNextAttempt() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            library.unreachable = true
+            controller.play()
+            runCurrent()
+            assertEquals(PlaybackFailure.CONNECTION, controller.state.value.failure)
+            library.unreachable = false
+            controller.play()
+            runCurrent()
+            assertEquals(null, controller.state.value.failure)
+            assertTrue(controller.state.value.playing)
+            player.error(null)
+            assertEquals(PlaybackFailure.PLAYBACK, controller.state.value.failure)
+            library.host = "https://host/"
+            controller.play()
+            runCurrent()
+            player.error(null)
+            assertEquals(PlaybackFailure.CONNECTION, controller.state.value.failure)
+            controller.play()
+            runCurrent()
+            player.error(PlaybackFailure.BUSY)
+            assertEquals(PlaybackFailure.BUSY, controller.state.value.failure)
+        }
+
+    @Test
+    fun loadingCutShortInTheBackgroundIsAFailureNotAPause() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(2)
+            controller.giveUpLoading()
+            runCurrent()
+            assertEquals(PlaybackFailure.CONNECTION, controller.state.value.failure)
+            assertFalse(controller.state.value.playing)
+            assertEquals("", player.path)
+            controller.play()
+            runCurrent()
+            assertEquals(AyahKey(2, 1), controller.state.value.key)
+            assertTrue(controller.state.value.heard)
+        }
 }
 
 /** A reciter with one file per surah: its tests use the fake timings of [TestLibrary]. */
@@ -354,6 +398,10 @@ internal val SURAH_RECITER = Reciters.all.first { it.audio is RecitationAudio.Pe
 internal class TestLibrary : ListeningLibrary {
     private var saved = ListeningPreferences()
     val missing = mutableSetOf<AyahKey>()
+
+    /** Before each source: an address makes it a stream. */
+    var host = ""
+    var unreachable = false
 
     override suspend fun restore() = saved
 
@@ -377,7 +425,10 @@ internal class TestLibrary : ListeningLibrary {
     override suspend fun clip(
         reciter: String,
         key: AyahKey,
-    ) = stream(reciter, key)
+    ): RecitationClip {
+        if (unreachable) error("No connection")
+        return stream(reciter, key).let { it.copy(source = host + it.source) }
+    }
 
     override suspend fun stream(
         reciter: String,
@@ -406,6 +457,7 @@ internal class TestLibrary : ListeningLibrary {
 internal class TestPlayer : PlatformPlayer {
     var path = ""
     var end: () -> Unit = {}
+    var error: (PlaybackFailure?) -> Unit = {}
     var resumes = 0
     var continued = 0
     var stretch: RecitationClip? = null
@@ -424,12 +476,13 @@ internal class TestPlayer : PlatformPlayer {
         clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
-        onError: () -> Unit,
+        onError: (PlaybackFailure?) -> Unit,
     ) {
         path = clip.source
         stretch = clip
         speeds += speed
         end = onEnded
+        error = onError
         onStarted()
     }
 
