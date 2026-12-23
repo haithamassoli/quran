@@ -1,10 +1,18 @@
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { checkGroupOfClass, vowelId } from "@/lib/quran";
+import type messages from "../../../messages/ar.json";
+import { readData } from "../data";
 import { reference, StorageError } from "../navigation/common";
-import type { Catalog, Word } from "../types";
-import type { Result } from "./progress";
+import { pageOf } from "../page-of";
+import type { Catalog, ReaderPage, Word } from "../types";
+import { TakePlayer } from "./player";
+import type { Note, Result } from "./progress";
+import type { Recording } from "./recorder";
 import { usePracticeSettings } from "./settings";
+
+type Messages = typeof messages;
 
 const detailedWarnings = [
   "short_vowel",
@@ -21,6 +29,7 @@ const detailedWarnings = [
   "consonant_zha_dhal",
   "consonant_kha_ha",
   "consonant_shin_sin",
+  "consonant_other",
   "missing_shadda",
   "madd_natural",
   "tafkheem",
@@ -29,8 +38,71 @@ const detailedWarnings = [
 ] as const;
 
 /** The message that names a note: its own class where it has one, else one of the four reasons. */
-export const noteLabel = ({ reason, kind }: Result["notes"][number]) =>
+export const noteLabel = ({ reason, kind }: Note) =>
   detailedWarnings.find((label) => label === kind) ?? reason;
+
+/** How to say a letter, by the letter the word has; the other letters share one tip. */
+const letters = [..."قكصسضدطتحهعءغخذثظزش"] as (keyof Messages["Practice"]["letterTip"])[];
+/** How to say what the other pronunciation notes are about. A change in the words needs no tip. */
+const tips = [
+  "short_vowel",
+  "long_vowel",
+  "vowel_length",
+  "missing_shadda",
+  "madd_natural",
+  "tafkheem",
+  "ghunna",
+  "qalqalah",
+] as const;
+type Vowel = keyof Messages["Practice"]["vowel"];
+
+/** What a note on pronunciation heard and what the word has, when it is one sound, and one tip on how to say it. */
+function Explanation({ note: { kind, expected, heard } }: { note: Note }) {
+  const t = useTranslations("Practice");
+  const sound = (sign: string) => {
+    const vowel = vowelId(sign);
+    return vowel ? t(`vowel.${vowel as Vowel}`) : sign;
+  };
+  const tip = tips.find((tip) => tip === kind);
+  const letter = letters.find((letter) => letter === expected);
+  return (
+    <>
+      {expected && (
+        <p>
+          {heard
+            ? t("slip", { heard: sound(heard), expected: sound(expected) })
+            : t("slipLeftOut", { expected: sound(expected) })}
+        </p>
+      )}
+      {tip ? (
+        <p className="text-sm text-muted-foreground">{t(`tip.${tip}`)}</p>
+      ) : (
+        kind &&
+        checkGroupOfClass(kind) === "letters" && (
+          <p className="text-sm text-muted-foreground">
+            {letter ? t(`letterTip.${letter}`) : t("tip.letters")}
+          </p>
+        )
+      )}
+    </>
+  );
+}
+
+/** A note of a finished take. [id] stays the same while the reader dismisses it and brings it back. */
+export interface TakeNote {
+  id: string;
+  note: Note;
+}
+
+/** A take that has just ended, which the reader can still hear, correct and make again. */
+interface Take {
+  notes: TakeNote[];
+  dismissed: ReadonlySet<string>;
+  /** «ليس خطأً», and «تراجع». */
+  toggle: (id: string) => void;
+  recording?: Recording;
+  retry: () => void;
+}
 
 function Stats({ result }: { result: Result }) {
   const t = useTranslations("Training");
@@ -66,7 +138,7 @@ function Confirm({ id }: { id: number }) {
   return (
     <button
       type="button"
-      className="min-h-11 text-primary"
+      className="min-h-11 rounded-lg text-primary"
       disabled={confirmed}
       onClick={() => track("confirm", id)}
     >
@@ -75,58 +147,130 @@ function Confirm({ id }: { id: number }) {
   );
 }
 
+function NoteCard({
+  note,
+  word,
+  dismissed,
+  toggle,
+}: {
+  note: Note;
+  word?: Word;
+  dismissed?: boolean;
+  toggle?: () => void;
+}) {
+  const t = useTranslations("Practice");
+  const text = word && <span className="quran-font text-3xl leading-relaxed">{word.text}</span>;
+  const undo = useRef<HTMLButtonElement>(null);
+  // The two states have a button each: the focus goes from the one that left to the one in its place.
+  const moved = useRef(false);
+  useEffect(() => {
+    if (moved.current) undo.current?.focus();
+    moved.current = false;
+  });
+  const button = toggle && (
+    <button
+      ref={undo}
+      type="button"
+      className="min-h-11 rounded-lg text-primary"
+      onClick={() => {
+        moved.current = true;
+        toggle();
+      }}
+    >
+      {t(dismissed ? "restoreNote" : "dismissNote")}
+    </button>
+  );
+  if (dismissed)
+    return (
+      <li className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-1">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-3 opacity-60">
+          {text}
+          <span className="text-sm">{t("noteDismissed")}</span>
+        </span>
+        {button}
+      </li>
+    );
+  return (
+    <li className="rounded-2xl bg-card px-4 pt-2 pb-1">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        {text}
+        <span className="py-1 text-sm text-muted-foreground">
+          {t("noteAt", {
+            ayah: formatNumber(Math.floor(note.key / 1000) % 1000),
+            word: formatNumber(note.key % 1000),
+          })}
+        </span>
+      </div>
+      <h4 className="font-medium">{t(noteLabel(note))}</h4>
+      <Explanation note={note} />
+      <div className="flex flex-wrap gap-x-5">
+        {button}
+        <Confirm id={note.key} />
+      </div>
+    </li>
+  );
+}
+
+/** A finished [take], or a saved [result] of an earlier one, whose sound and page are gone. */
 export function Review({
   catalog,
   result,
   words,
-  retry,
+  take,
 }: {
   catalog: Catalog;
   result: Result;
   words?: Word[];
-  retry?: () => void;
+  take?: Take;
 }) {
   const t = useTranslations();
   const { reports = [], update } = usePracticeSettings();
   const [failed, setFailed] = useState(false);
   const saved = reports.some((r) => r.date === result.date);
+  const notes: TakeNote[] =
+    take?.notes ??
+    result.notes.map((note) => ({ id: `${note.key}-${note.kind ?? note.reason}`, note }));
   return (
     <div className="space-y-4">
+      {take?.recording && <TakePlayer recording={take.recording} />}
       <Stats result={result} />
       {!result.verses && <p>{t("Practice.unheard")}</p>}
-      {result.notes.length || result.similar.length ? (
-        <details className="rounded-2xl bg-card px-4">
-          <summary className="cursor-pointer py-3 text-primary">{t("Training.details")}</summary>
-          {result.notes.map(({ key, reason, kind }) => (
-            <div key={`${key}-${kind ?? reason}`} className="border-t py-2">
-              <p className="quran-font text-2xl">{words?.find((w) => w.key === key)?.text}</p>
-              <p>
-                {t("Practice.note", {
-                  ayah: formatNumber(Math.floor(key / 1000) % 1000),
-                  word: formatNumber(key % 1000),
-                  reason: t(`Practice.${noteLabel({ key, reason, kind })}`),
-                })}
-              </p>
-              <Confirm id={key} />
-            </div>
-          ))}
-          {result.similar.length > 0 && (
-            <p className="py-2 text-muted-foreground">{t("Training.ambiguous")}</p>
-          )}
+      {notes.length > 0 && (
+        <section>
+          <h3 className="mb-2 px-1 font-medium">
+            {t("Practice.notes", { count: formatNumber(result.notes.length) })}
+          </h3>
+          <ul className="space-y-2">
+            {notes.map(({ id, note }) => (
+              <NoteCard
+                key={id}
+                note={note}
+                word={words?.find((w) => w.key === note.key)}
+                dismissed={take?.dismissed.has(id)}
+                toggle={take && (() => take.toggle(id))}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {result.similar.length > 0 && (
+        <section className="divide-y rounded-2xl bg-card px-4">
+          <p className="py-3 text-sm text-muted-foreground">{t("Training.ambiguous")}</p>
           {result.similar.map((key) => (
-            <div key={key} className="flex flex-wrap items-center justify-between gap-2 border-t">
+            <div key={key} className="flex flex-wrap items-center justify-between gap-2">
               {reference(catalog, key)}
               <Confirm id={key * 1000} />
             </div>
           ))}
-        </details>
-      ) : (
-        result.verses > 0 && <p>{t("Practice.noNotes")}</p>
+        </section>
+      )}
+      {!notes.length && !result.similar.length && result.verses > 0 && (
+        <p>{t("Practice.noNotes")}</p>
       )}
       {failed && <StorageError />}
-      {retry && (
+      {take && (
         <div className="flex flex-wrap gap-2">
-          <button className="primary-btn" type="button" onClick={retry}>
+          <button className="primary-btn" type="button" onClick={take.retry}>
             {t("Training.retry")}
           </button>
           <button
@@ -143,6 +287,57 @@ export function Review({
   );
 }
 
+/** The words the notes of a saved [result] are on: it keeps their places only, and the mushaf has the text. */
+async function notedWords(catalog: Catalog, result: Result, signal: AbortSignal) {
+  const ayahs = new Set(result.notes.map((note) => Math.floor(note.key / 1000)));
+  const found = await Promise.all(
+    Array.from(ayahs, (key) => pageOf(catalog, Math.floor(key / 1000), key % 1000)),
+  );
+  const pages = await Promise.all(
+    Array.from(new Set(found), (page) =>
+      // A page that cannot be read leaves its notes without their word, as all of them are without a mushaf.
+      page ? readData<ReaderPage>(`page/${page}`, signal).catch(() => undefined) : undefined,
+    ),
+  );
+  return pages.flatMap((page) => page?.words ?? []);
+}
+
+/** A saved [result], closed until it is asked for; only then are its words read. */
+function SavedResult({ catalog, result }: { catalog: Catalog; result: Result }) {
+  const [open, setOpen] = useState(false);
+  const [words, setWords] = useState<Word[]>();
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    notedWords(catalog, result, controller.signal).then((words) => {
+      if (!controller.signal.aborted) setWords(words);
+    });
+    return () => controller.abort();
+  }, [open, catalog, result]);
+  return (
+    <details className="border-b pb-3" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer py-2">
+        {result.surah && result.fromAyah && result.toAyah ? (
+          <bdi>
+            {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
+            {formatNumber(result.toAyah)}
+          </bdi>
+        ) : result.first ? (
+          reference(catalog, result.first)
+        ) : null}
+        {/* Apart from the ayah's number, or the two would be laid out as one run of digits. */}
+        <bdi className="ms-3 text-sm text-muted-foreground">
+          {new Date(result.date).toLocaleString("ar-u-nu-arab", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+        </bdi>
+      </summary>
+      <Review result={result} catalog={catalog} words={words} />
+    </details>
+  );
+}
+
 export function History({ catalog }: { catalog: Catalog }) {
   const { reports = [] } = usePracticeSettings();
   const t = useTranslations("Training");
@@ -150,25 +345,7 @@ export function History({ catalog }: { catalog: Catalog }) {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">{t(reports.length ? "history" : "empty")}</p>
       {reports.map((result) => (
-        <details key={result.date} className="border-b pb-3">
-          <summary className="cursor-pointer py-2">
-            {result.surah && result.fromAyah && result.toAyah ? (
-              <>
-                {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
-                {formatNumber(result.toAyah)}
-              </>
-            ) : result.first ? (
-              reference(catalog, result.first)
-            ) : null}
-            <span className="ms-3 text-sm text-muted-foreground">
-              {new Date(result.date).toLocaleString("ar-u-nu-arab", {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
-            </span>
-          </summary>
-          <Review result={result} catalog={catalog} />
-        </details>
+        <SavedResult key={result.date} catalog={catalog} result={result} />
       ))}
     </div>
   );

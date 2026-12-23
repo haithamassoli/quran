@@ -124,7 +124,7 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 :root[data-modality="pointer"]
-  :is(.page-slider-thumb, .reciter-row, .share-script):has(:focus-visible) {
+  :is(.page-slider-thumb, .page-cell, .reciter-row, .share-script):has(:focus-visible) {
   outline: none;
 }
 :root[data-modality="pointer"] .listen-knob:has(:focus-visible) {

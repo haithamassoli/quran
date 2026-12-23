@@ -257,6 +257,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [bars, show] = useState(true);
   // A take of the memorization owns the keyboard: a turned page would throw it away.
   const [taking, setTaking] = useState(false);
+  // The page the map of the pages was asked to test, until it opens.
+  const [testing, setTesting] = useState<number>();
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
@@ -875,6 +877,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           onControls={show}
           onTake={setTaking}
           entering={entered === page.page}
+          testing={testing === page.page}
+          onTest={setTesting}
         />
       ) : (
         <div

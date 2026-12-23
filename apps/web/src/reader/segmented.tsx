@@ -14,7 +14,8 @@ export function Segmented<T extends string>({
 }: {
   /** The group's name for a screen reader; the row shows it already. */
   label: string;
-  value: T;
+  /** Without one, none of the choices is what the reader has. */
+  value: T | undefined;
   choices: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
   className?: string;
@@ -23,7 +24,7 @@ export function Segmented<T extends string>({
     <SegmentedControl
       className={className ? `segmented ${className}` : "segmented"}
       aria-label={label}
-      value={value}
+      value={value ?? null}
       onValueChange={(chosen) => {
         const choice = choices.find((c) => c.value === chosen);
         if (choice) onChange(choice.value);

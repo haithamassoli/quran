@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.core.backup
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
+import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -230,6 +231,12 @@ private class BackupChecks(
         memorization.dailyPlan?.let(::dailyPlan)
         review(memorization.review)
         memorization.reports.forEachIndexed { i, entry -> report("memorization.reports[$i]", entry) }
+        val pages = memorization.pages.orEmpty()
+        check(pages.distinctBy { it.page }.size == pages.size, "memorization.pages twice")
+        pages.forEach {
+            check(Mushaf.isValidPage(it.page) && BackupIds.isTime(it.at), "memorization.pages.${it.page}")
+            check(it.words >= 1 && it.mistakes >= 0 && it.hints >= 0, "memorization.pages.${it.page}.counts")
+        }
     }
 
     private fun dailyPlan(plan: DailyPlanBackup) {
@@ -266,6 +273,7 @@ private class BackupChecks(
         check(report.seconds >= 0 && report.ayahs >= 0 && report.hints >= 0, "$field.counts")
         report.warnings.forEach {
             check(BackupIds.isWord(it.word) && it.kind.length in 1..BackupLimits.MAX_NAME, "$field.warnings")
+            check(listOfNotNull(it.expected, it.heard).all(Slip::isSign), "$field.warnings.slip")
         }
         report.ambiguous.forEach { check(BackupIds.isAyah(it), "$field.ambiguous") }
     }

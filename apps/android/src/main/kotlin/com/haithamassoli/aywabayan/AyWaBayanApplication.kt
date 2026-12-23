@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.shortcuts.AndroidAppShortcuts
 import com.haithamassoli.aywabayan.ui.app.initKoin
 import com.haithamassoli.aywabayan.ui.listening.RecitationWidgetHost
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutHost
+import com.haithamassoli.aywabayan.ui.reader.deleteLeftRecordings
 import com.haithamassoli.aywabayan.ui.settings.WidgetPinHost
 import com.haithamassoli.aywabayan.ui.widgets.ReadingWidgetHost
 import com.haithamassoli.aywabayan.widgets.AndroidWidgetPins
@@ -16,6 +17,7 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.concurrent.thread
 
 class AyWaBayanApplication : Application() {
     internal val reminders = AndroidReminders(this)
@@ -39,6 +41,7 @@ class AyWaBayanApplication : Application() {
         }
         // A new process recites nothing yet: a player widget left showing «إيقاف مؤقت» by the last one shows play.
         GlobalContext.get().get<AndroidListeningWidgets>().refresh()
+        thread(name = "left-recordings") { deleteLeftRecordings(this) }
         val pins = GlobalContext.get().get<AndroidWidgetPins>()
         reminderWork { pins.publishPreviews() }
     }

@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +48,8 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -54,7 +57,10 @@ import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_short
 import com.haithamassoli.aywabayan.ui.resources.practice_next_short
 import com.haithamassoli.aywabayan.ui.resources.practice_step_label
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The memorization's controls for the shape of the window ([practiceLayout]), in place of the reader's bars:
@@ -100,6 +106,7 @@ internal fun BoxScope.PracticeChrome(
         if (!practice.recitation.active) practice.recitation.close()
         requestDone()
     }
+    ReciteChosenPage(practice, sheets, engine)
     PracticeEffects(practice, paused, sheets.open || practice.covered, volumeButtons)
     val layout = practiceLayout(LocalWindowShape.current)
     val enter = if (swapped) Modifier.fadesIn() else Modifier
@@ -134,6 +141,51 @@ internal fun BoxScope.PracticeChrome(
     PracticeSheets(practice, sheets, engine, navigate, exits, besidePanel = besidePanel)
 }
 
+/**
+ * Recites the page chosen on «خريطة الحفظ» once it is there. The microphone must not open long after the tap: a reader
+ * who turned to another page meanwhile, left the app or met a page that does not load has to ask again.
+ */
+@Composable
+private fun ReciteChosenPage(
+    practice: Memorization,
+    sheets: PracticeSheetState,
+    engine: Reciter,
+) {
+    val shown by rememberUpdatedState(practice)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sheets.testing = null }
+    LaunchedEffect(sheets.testing) {
+        val target = sheets.testing ?: return@LaunchedEffect
+        val ready = pageReady(target) { shown.page to shown.words.isNotEmpty() }
+        // Off the screen nothing is composed again, which would have ended this effect with the request.
+        val asked = sheets.testing == target
+        sheets.testing = null
+        // Tilawa takes a range within one surah: a page of several is recited freely, from wherever the reader starts.
+        if (ready && asked) shown.recitation.recite(engine, shown.recitation.passages.singleOrNull())
+    }
+}
+
+/**
+ * Waits until [target] is on screen with its words; false when it takes too long, or the reader turns to another page,
+ * also away from [target] while its words are loading. [shown] is the page on screen, and whether its words are there.
+ */
+internal suspend fun pageReady(
+    target: Int,
+    shown: () -> Pair<Int, Boolean>,
+): Boolean {
+    val from = shown().first
+    var reached = false
+    val last =
+        withTimeoutOrNull(PageWait) {
+            snapshotFlow(shown).first { (page, ready) ->
+                if (page == target) reached = true
+                if (page == target) ready else reached || page != from
+            }
+        }
+    return last?.first == target
+}
+
+private val PageWait = 5.seconds
+
 /** Which of the mode's sheets is open: the tools sheet or one it opened, and the marked words. */
 @Stable
 internal class PracticeSheetState(
@@ -147,6 +199,9 @@ internal class PracticeSheetState(
         }
 
     var marks by marks
+
+    /** The page chosen on «خريطة الحفظ», until it is there to recite. */
+    var testing by mutableStateOf<Int?>(null)
 
     val open: Boolean get() = marks || tool != null
 }
@@ -177,6 +232,10 @@ private fun PracticeSheets(
             ToolActions(
                 marks = { sheets.marks = true },
                 reciteRange = { practice.reciteRange() },
+                recitePage = { page ->
+                    sheets.testing = page
+                    if (page != practice.page) navigate(page)
+                },
                 settings = exits.openSettings,
                 exit = exits.exit,
             )

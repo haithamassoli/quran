@@ -16,6 +16,9 @@ internal class HeardWords {
     /** The words uncovered here: covering them again must not take what the reader uncovered. */
     private val voiced = mutableSetOf<WordRef>()
 
+    /** Words of the spans that Tilawa took back, until they are heard again. */
+    private val withdrawn = mutableSetOf<WordRef>()
+
     /** Replay just the evidence on a newly printed page. */
     fun attach(page: Memorization) {
         voiced.clear()
@@ -31,12 +34,22 @@ internal class HeardWords {
     ) {
         val span = HeardSpan(first, last)
         val shown = span.before(limit)
+        val returned = withdrawn.removeAll { it in span }
         val previous = spans.lastOrNull()
-        if (previous == shown) return
+        if (previous == shown && !returned) return
         if (shown.limit != null) held.add(span)
         if (previous != null && shown.covers(previous)) spans.removeAt(spans.lastIndex)
         spans.add(shown)
-        uncover(shown, page, previous)
+        uncover(shown, page, previous.takeUnless { returned })
+    }
+
+    /** Covers [words] again, except those the reader uncovered. */
+    fun withdraw(
+        words: Collection<WordRef>,
+        page: Memorization,
+    ) {
+        withdrawn.addAll(words)
+        page.setPageVisible(false, words.filter(voiced::remove))
     }
 
     /** One word, without evidence that it was read. */
@@ -74,6 +87,7 @@ internal class HeardWords {
 
     /** Shows [word] here and on every later visit to its page. */
     fun concede(word: WordRef) {
+        withdrawn.remove(word)
         spans.add(HeardSpan(word, word))
     }
 
@@ -81,6 +95,7 @@ internal class HeardWords {
         spans.clear()
         held.clear()
         voiced.clear()
+        withdrawn.clear()
     }
 
     private fun uncover(
@@ -90,7 +105,7 @@ internal class HeardWords {
     ) {
         val words = page.words
         if (words.isEmpty() || span.first.after(words.last()) || words.first().after(span.last)) return
-        for (word in words) {
+        for (word in words - withdrawn) {
             if (word in span && (previous == null || word !in previous)) uncover(word, page)
         }
     }

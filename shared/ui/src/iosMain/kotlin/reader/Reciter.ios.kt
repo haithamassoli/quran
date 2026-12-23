@@ -3,14 +3,20 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.compose.koinInject
+import platform.Foundation.NSFileManager
 
 /** Swift owns the SwiftPM engine. Only the requested passage and its results cross the framework boundary. */
 interface RecitationHost {
-    /** [pronunciation] asks Tilawa's Pronunciation Mode for this take. */
+    /**
+     * [classes] are the error classes of Tilawa's Pronunciation Mode this take checks; none leaves it off. With [record]
+     * the voice is kept for the review ([RecitationEvents.recorded]).
+     */
     fun start(
         passage: RecitationPassage?,
-        pronunciation: Boolean,
+        classes: List<String>,
+        record: Boolean,
         events: RecitationEvents,
     )
 
@@ -47,7 +53,11 @@ class RecitationEvents internal constructor(
         observed: List<RecitationLocation>,
         hypotheses: List<RecitationLocation>,
         start: RecitationLocation?,
-    ) = emit(recitationPosition(state, held, observed, hypotheses, start))
+        withdrawn: List<RecitationLocation>,
+    ) {
+        if (withdrawn.isNotEmpty()) emit(RecitationEvent.Withdrawn(withdrawn))
+        emit(recitationPosition(state, held, observed, hypotheses, start))
+    }
 
     fun check(
         id: String,
@@ -55,12 +65,23 @@ class RecitationEvents internal constructor(
         errorClass: String,
         state: String,
         due: Boolean,
+        expected: String?,
+        observed: String?,
     ) {
-        location.decision(id, errorClass, state, due)?.let(emit)
+        location.decision(id, errorClass, state, due, expected to observed)?.let(emit)
     }
 
     /** Something else took the microphone and did not give it back. What was heard is still worth a review. */
     fun interrupted() = emit(RecitationEvent.StopRequested)
+
+    /** The voice of the take, a file at [path]; before [ended]. The review deletes it. */
+    @OptIn(ExperimentalForeignApi::class)
+    fun recorded(path: String) =
+        emit(
+            RecitationEvent.Recorded(
+                TakeRecording(path) { NSFileManager.defaultManager.removeItemAtPath(path, error = null) },
+            ),
+        )
 
     fun ended() = emit(RecitationEvent.Ended)
 
@@ -83,13 +104,17 @@ internal actual fun rememberReciter(): Reciter {
 private class IosReciter(
     private val host: RecitationHost,
 ) : Reciter {
+    // iOS lets a recording that began on the screen go on after it (UIBackgroundModes: audio): the request's
+    // `background` leaves nothing to prepare.
     override fun start(
-        passage: Passage?,
-        pronunciation: Boolean,
-        // iOS lets a recording that began on the screen go on after it (UIBackgroundModes: audio). Nothing to prepare.
-        background: Boolean,
+        request: TakeRequest,
         emit: (RecitationEvent) -> Unit,
-    ) = host.start(passage?.let(::RecitationPassage), pronunciation, RecitationEvents(emit))
+    ) = host.start(
+        passage = request.passage?.let(::RecitationPassage),
+        classes = request.checks.flatMap { it.classes },
+        record = request.record,
+        events = RecitationEvents(emit),
+    )
 
     override fun stop() = host.stop()
 

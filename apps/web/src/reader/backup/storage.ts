@@ -2,6 +2,7 @@ import { backupFileName, backupSourceOfBook } from "@/lib/quran";
 import { type Annotation, readAnnotations, replaceAnnotations } from "../annotations/store";
 import { downloadComplete, downloadedReciters } from "../listening/audio";
 import { listReciters } from "../listening/reciters";
+import { localDay, saveFile } from "../save-file";
 import { extraBooks } from "../study/catalog";
 import { installedBooks } from "../study/downloads";
 import type { Catalog } from "../types";
@@ -77,15 +78,7 @@ export async function downloadBackup(catalog: Catalog) {
   );
   const file = new Blob([json], { type: "application/json" });
   if (file.size > maxBackupBytes) throw new Error("Too large to import anywhere");
-  const date = new Date(backup.exportedAt);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 10);
-  const link = document.createElement("a");
-  link.download = backupFileName(local);
-  link.href = URL.createObjectURL(file);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  saveFile(file, backupFileName(localDay(new Date(backup.exportedAt))));
 }
 
 // Free space before growing any value, including on rollback after a quota failure.

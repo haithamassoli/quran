@@ -78,7 +78,7 @@ class DrillTest {
         metrics.stop()
         clock += 3.seconds
         metrics.hint(word.copy(word = 2))
-        val report = metrics.summary(emptyList(), listOf(first, second))
+        val report = metrics.summary(listOf(first, second))
         assertEquals(4, report.seconds)
         assertEquals(3, report.ayahs)
         assertEquals(1, report.hints)

@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.CheckLevel
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 
@@ -18,11 +20,18 @@ data class MemorizationPreferences(
     val reports: List<PracticeReport> = emptyList(),
     /** The reader has read how recitation works, what it downloads and where the audio stays. */
     val recitationIntroduced: Boolean = false,
-    /**
-     * Recitation also checks how each word is pronounced (harakat, shadda, makharij, madd and tajweed), with Tilawa's
-     * v5 word verifier. Off by default: it misses many of those mistakes and adds notes a memorizer may not want.
-     */
+    /** The reader has read that a take is recorded until its review closes, which [recitationIntroduced] came before. */
+    val recordingIntroduced: Boolean = false,
+    /** What [checks] was before it had groups: all or nothing. Read through [checkGroups] alone. */
     val pronunciation: Boolean = false,
+    /**
+     * What recitation checks besides the words, with Tilawa's v5 word verifier, by [CheckGroup.id]; `null` until the
+     * reader chooses. Nothing by default: the verifier misses many of those mistakes and adds notes a memorizer may
+     * not want. Names rather than the enum: one a later version drops must not cost the reader the other options.
+     */
+    val checks: Set<String>? = null,
+    /** The latest result of each page of the mushaf («خريطة الحفظ»). */
+    val pages: Map<Int, PageResult> = emptyMap(),
     /** No faint line under a hidden word: together the lines tell how long the ayah is. */
     val hideGuides: Boolean = false,
     /** No marker at the end of an ayah that is still hidden: it tells where the ayah ends, and its number. */
@@ -36,7 +45,13 @@ data class MemorizationPreferences(
      */
     @Transient
     val backgroundListening: Boolean = false,
-)
+) {
+    val checkGroups: Set<CheckGroup>
+        get() = checks?.let(CheckGroup::of) ?: if (pronunciation) CheckLevel.STRICT.groups else CheckLevel.EASY.groups
+
+    fun checking(groups: Set<CheckGroup>) =
+        copy(checks = groups.mapTo(LinkedHashSet()) { it.id }, pronunciation = groups.isNotEmpty())
+}
 
 @Serializable
 data class WordMark(

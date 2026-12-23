@@ -29,6 +29,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -39,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import kotlin.math.roundToInt
 import dev.tilawa.Passage as TilawaPassage
@@ -117,9 +117,7 @@ private class AndroidReciter(
     private val alert = TeacherAlert(context)
 
     override fun start(
-        passage: Passage?,
-        pronunciation: Boolean,
-        background: Boolean,
+        request: TakeRequest,
         emit: (RecitationEvent) -> Unit,
     ) {
         cancel()
@@ -127,14 +125,11 @@ private class AndroidReciter(
         finish = stop
         active =
             scope.launch {
-                if (!permission(background)) {
+                if (!permission(request.background)) {
                     emit(RecitationEvent.Failure.DENIED)
                     return@launch
                 }
-                val outcome =
-                    access.withLock {
-                        runTake(passage, pronunciation, background, stop, emit)
-                    }
+                val outcome = access.withLock { runTake(request, stop, emit) }
                 currentCoroutineContext().ensureActive()
                 emit(outcome)
             }
@@ -164,22 +159,21 @@ private class AndroidReciter(
     }
 
     private suspend fun runTake(
-        passage: Passage?,
-        pronunciation: Boolean,
-        background: Boolean,
+        request: TakeRequest,
         stop: CompletableDeferred<Unit>,
         emit: (RecitationEvent) -> Unit,
     ): RecitationEvent =
         try {
             val tilawa = engine ?: load(emit)
-            val session = withContext(NonCancellable) { tilawa.startSession(passage, pronunciation) }
+            val session = withContext(NonCancellable) { tilawa.startSession(request) }
             var hold: RecitationService.Hold? = null
             try {
                 currentCoroutineContext().ensureActive()
-                if (background) hold = RecitationService.hold(context) { emit(RecitationEvent.StopRequested) }
+                if (request.background) hold = RecitationService.hold(context) { emit(RecitationEvent.StopRequested) }
                 lifecycle.withResumed { }
                 if (hold?.begin() == false) emit(RecitationEvent.ScreenOnly)
-                session.record(stop, passage == null, emit)
+                val voice = if (request.record) VoiceWriter(context.newTakeFile()) else null
+                session.listenTo(stop, voice, free = request.passage == null, emit)
                 RecitationEvent.Ended
             } finally {
                 hold?.end()
@@ -187,13 +181,10 @@ private class AndroidReciter(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (e: TilawaException) {
-            when {
-                engine == null -> RecitationEvent.Failure.LOAD
-                e.name != "MicrophoneError" -> RecitationEvent.Failure.ENGINE
-                e.detail == "denied" -> RecitationEvent.Failure.DENIED
-                else -> RecitationEvent.Failure.MICROPHONE
-            }
+        } catch (_: TilawaException) {
+            if (engine == null) RecitationEvent.Failure.LOAD else RecitationEvent.Failure.ENGINE
+        } catch (_: EngineBehindException) {
+            RecitationEvent.Failure.ENGINE
         } catch (_: IOException) {
             RecitationEvent.Failure.LOAD
         } catch (_: SecurityException) {
@@ -263,39 +254,48 @@ private const val PERCENT = 100
 
 // The constant of the same name in the SDK came with Android 13, the first to ask for it.
 private const val NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS"
-private const val MIC_CHECK_MS = 1000L
 
-private suspend fun Tilawa.startSession(
-    passage: Passage?,
-    pronunciation: Boolean,
-): TilawaSession {
+private suspend fun Tilawa.startSession(request: TakeRequest): TilawaSession {
+    val classes = request.checks.flatMap { it.classes }
     val policy =
         SessionPolicy(
             confirm = SessionPolicy.Confirm.AfterNextWord,
-            pronunciation = SessionPolicy.Pronunciation.All.takeIf { pronunciation },
+            pronunciation = if (classes.isEmpty()) null else SessionPolicy.Pronunciation.Only(classes),
         )
-    if (passage == null) return startFreeRecitation(policy)
+    val passage = request.passage ?: return startFreeRecitation(policy)
     return startMemorization(TilawaPassage(passage.surah, passage.from, passage.to), policy)
 }
 
-private suspend fun TilawaSession.record(
+/** One take from the open microphone to the last decision, and its recording when [voice] could keep the whole of it. */
+private suspend fun TilawaSession.listenTo(
     stop: CompletableDeferred<Unit>,
+    voice: VoiceWriter?,
     free: Boolean,
     emit: (RecitationEvent) -> Unit,
 ) = coroutineScope {
+    var given = false
+    val writing = voice?.let { async { it.write() } }
     // Subscribe before capture. The stream closes after stop has sent all the final checker decisions.
     val collector =
         launch(start = CoroutineStart.UNDISPATCHED) {
-            events.collect { event -> event.toRecitationEvent(free)?.let(emit) }
+            events.collect { event ->
+                (event as? TilawaEvent.Position)?.withdrawn?.takeIf { it.isNotEmpty() }?.let { words ->
+                    emit(RecitationEvent.Withdrawn(words.map { it.asLocation() }))
+                }
+                event.toRecitationEvent(free)?.let(emit)
+            }
         }
-    val microphone = withContext(Dispatchers.IO) { listen() }
-    emit(RecitationEvent.Listening)
-    // AudioRecord can end a read with an error without the SDK closing the event stream.
-    while (withTimeoutOrNull(MIC_CHECK_MS) { stop.await() } == null) {
-        check(microphone.isRecording)
+    try {
+        capture(stop, voice) { emit(RecitationEvent.Listening) }
+        end()
+        collector.join()
+        writing?.await()?.let {
+            given = true
+            emit(RecitationEvent.Recorded(it))
+        }
+    } finally {
+        if (!given) voice?.discard()
     }
-    microphone.stop()
-    collector.join()
 }
 
 private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
@@ -311,7 +311,7 @@ private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
         }
 
         is TilawaEvent.Checker -> {
-            location.asLocation().decision(id, errorClass, state, due)
+            location.asLocation().decision(id, errorClass, state, due, expected to observed)
         }
 
         else -> {
@@ -320,3 +320,6 @@ private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
     }
 
 private fun WordRef.asLocation() = RecitationLocation(surah, ayah, word)
+
+/** The phone recognizes slower than the reader recites, by more than it can catch up with. */
+internal class EngineBehindException : Exception()

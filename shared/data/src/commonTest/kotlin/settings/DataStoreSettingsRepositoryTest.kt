@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
+import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.CheckLevel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -131,6 +133,14 @@ class DataStoreSettingsRepositoryTest {
             assertEquals(true, stored.byWord)
             assertEquals(MarkColor.BLUE, stored.defaultColor)
         }
+
+    @Test
+    fun theOldPronunciationSwitchBecomesALevelAndAnUnknownGroupCostsNothing() {
+        assertEquals(CheckLevel.STRICT.groups, decodePractice("""{"pronunciation":true}""").checkGroups)
+        assertEquals(CheckLevel.EASY.groups, decodePractice("""{"tenths":8}""").checkGroups)
+        val later = decodePractice("""{"tenths":8,"checks":["madd","later"]}""")
+        assertEquals(8 to setOf(CheckGroup.MADD), later.tenths to later.checkGroups)
+    }
 
     @Test
     fun listeningWithThePhoneLockedStaysOutOfTheFileTheSystemBacksUp() =

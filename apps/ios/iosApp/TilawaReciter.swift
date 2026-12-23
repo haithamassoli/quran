@@ -3,12 +3,12 @@ import Shared
 import Tilawa
 import UIKit
 
-/// Compose calls the host on the main thread. Tilawa runs inference on its engine thread and resamples
-/// the microphone natively. Keep the engine warm between takes, but release it on leaving practice.
+/// Compose calls the host on the main thread. Tilawa runs inference on its engine thread. Keep the engine warm between
+/// takes, but release it on leaving practice.
 @MainActor
 final class TilawaReciter: @preconcurrency RecitationHost {
     private var engine: Tilawa?
-    private var microphone: Microphone?
+    private var microphone: TakeMicrophone?
     private var work: Task<Void, Never>?
     private var drain: Task<Void, Error>?
     private var loading: RecitationEvents?
@@ -16,7 +16,12 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private var files: [File: Double] = [:]
     private let chime = TeacherChime()
 
-    func start(passage: RecitationPassage?, pronunciation: Bool, events: RecitationEvents) {
+    init() {
+        // Before any take, so there is none to lose.
+        VoiceFile.deleteLeft()
+    }
+
+    func start(passage: RecitationPassage?, classes: [String], record: Bool, events: RecitationEvents) {
         cancel()
         let range = passage.map {
             Passage(surah: Int($0.surah), fromAyah: Int($0.fromAyah), toAyah: Int($0.toAyah))
@@ -31,12 +36,25 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             do {
                 let tilawa = try await load(events)
                 try Task.checkCancellation()
-                try await listen(tilawa, range, pronunciation: pronunciation, events)
-                if !Task.isCancelled { events.ended() }
+                let voice = record ? VoiceFile() : nil
+                do {
+                    try await listen(tilawa, range, classes: classes.map(ErrorClass.init), voice: voice, events)
+                } catch {
+                    voice?.discard()
+                    throw error
+                }
+                // Nothing suspends between the check and the two events: the review takes the file, or it goes here.
+                let path = await voice?.finish()
+                guard !Task.isCancelled else {
+                    voice?.discard()
+                    return
+                }
+                if let path { events.recorded(path: path) }
+                events.ended()
             } catch {
                 guard !Task.isCancelled else { return }
-                if let failure = error as? TilawaError, failure.name == "MicrophoneError" {
-                    if failure.reason == "denied" { events.denied() } else { events.microphoneFailed() }
+                if error is TakeMicrophone.Unavailable {
+                    events.microphoneFailed()
                 } else if engine == nil {
                     events.loadFailed()
                 } else {
@@ -50,7 +68,7 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         guard let microphone else { return }
         self.microphone = nil
         // stop() flushes the recognizer. The stream below delivers final decisions before ended().
-        drain = Task { _ = try await microphone.stop() }
+        drain = Task { try await microphone.stop() }
     }
 
     func alert() { chime.play() }
@@ -122,10 +140,11 @@ final class TilawaReciter: @preconcurrency RecitationHost {
     private func listen(
         _ engine: Tilawa,
         _ passage: Passage?,
-        pronunciation: Bool,
+        classes: [ErrorClass],
+        voice: VoiceFile?,
         _ events: RecitationEvents
     ) async throws {
-        let policy = SessionPolicy(confirm: .nextWord, pronunciation: pronunciation ? .all : nil)
+        let policy = SessionPolicy(confirm: .nextWord, pronunciation: classes.isEmpty ? nil : .only(classes))
         let session: TilawaSession
         if let passage {
             session = try await engine.startMemorization(passage, policy: policy)
@@ -136,7 +155,10 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         let stream = session.events
         try Task.checkCancellation()
         guard UIApplication.shared.applicationState != .background else { throw CancellationError() }
-        let mic = try await engine.listen(session)
+        let mic = try TakeMicrophone(session, voice: voice) { [weak self] in
+            // What was heard until then is still worth a review.
+            Task { @MainActor in self?.recording?.interrupted() }
+        }
         microphone = mic
         recording = events
         let interruptions = watchInterruptions()
@@ -157,14 +179,14 @@ final class TilawaReciter: @preconcurrency RecitationHost {
             try await drain?.value
             try Task.checkCancellation()
         } catch {
-            // Cancelling iteration leaves the SDK microphone open until we stop it.
-            _ = try? await mic.stop()
+            // Cancelling iteration leaves the microphone open until we stop it.
+            try? await mic.stop()
             throw error
         }
     }
 
-    /// After a call or Siri the SDK records again only if the system says the app should. When it does not, the take
-    /// would go on listening to nothing.
+    /// After a call or Siri the microphone records again only if the system says the app should. When it does not, the
+    /// take would go on listening to nothing.
     private func watchInterruptions() -> any NSObjectProtocol {
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
@@ -185,7 +207,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
                 held: position.hold == "start" || (free && position.spanHold == true),
                 observed: position.observed.map { $0.word.recitationLocation },
                 hypotheses: position.hypotheses?.map { $0.word.recitationLocation } ?? [],
-                start: position.observed.first?.span.start.recitationLocation
+                start: position.observed.first?.span.start.recitationLocation,
+                withdrawn: position.withdrawn.map(\.recitationLocation)
             )
         case .checker(let check):
             events.check(
@@ -193,11 +216,22 @@ final class TilawaReciter: @preconcurrency RecitationHost {
                 location: check.location.recitationLocation,
                 errorClass: check.errorClass.rawValue,
                 state: check.state.rawValue,
-                due: check.due == true
+                due: check.due == true,
+                expected: check.expected,
+                observed: check.observed
             )
         default:
             break
         }
+    }
+}
+
+private extension PositionEvent {
+    /// The words the tracker takes back. The SDK's type does not have them yet, only the event's JSON.
+    var withdrawn: [WordRef] {
+        struct Words: Decodable { var withdrawn: [WordRef]? }
+        guard json.contains("\"withdrawn\"") else { return [] }
+        return (try? JSONDecoder().decode(Words.self, from: Data(json.utf8)))?.withdrawn ?? []
     }
 }
 

@@ -95,19 +95,23 @@ export function useVoiceFollow({
     remember(introduced, "1");
     onStart();
     set({});
-    take.current = startTake(sdk, undefined, {
-      progress: (progress) => set({ progress }),
-      listening: () => set((current) => ({ ...current, listening: true })),
-      event: (event) => {
-        if (event.type === "position") set({ listening: true, position: event });
+    take.current = startTake(
+      sdk,
+      {},
+      {
+        progress: (progress) => set({ progress }),
+        listening: () => set((current) => ({ ...current, listening: true })),
+        event: (event) => {
+          if (event.type === "position") set({ listening: true, position: event });
+        },
+        // The raw signal arrives about 50 times a second. Only the meter needs those updates.
+        level: (db) => {
+          if (meter.current)
+            meter.current.style.scale = `1 ${Math.max(0, Math.min(1, (db + 60) / 50))}`;
+        },
+        failed: (error) => set({ error }),
       },
-      // The raw signal arrives about 50 times a second. Only the meter needs those updates.
-      level: (db) => {
-        if (meter.current)
-          meter.current.style.scale = `1 ${Math.max(0, Math.min(1, (db + 60) / 50))}`;
-      },
-      failed: (error) => set({ error }),
-    });
+    );
   }
 
   const position = session?.position;

@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,10 +24,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
-import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.recite_empty
-import com.haithamassoli.aywabayan.ui.resources.recite_no_notes
 import com.haithamassoli.aywabayan.ui.resources.recite_retry
 import com.haithamassoli.aywabayan.ui.resources.recite_review
 import com.haithamassoli.aywabayan.ui.resources.report_ayahs
@@ -50,43 +44,44 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Instant
 
-/** Review is transient. Only a reader's explicit save adds an entry to the local history. */
+/**
+ * The review of the take that has just ended, in one scroll: the reader's own voice, the figures, then the notes. It is
+ * transient, and so is the voice; only an explicit save adds an entry to the local history. What the reader does next
+ * stays at the foot, in reach however many notes there are.
+ */
 @Composable
 internal fun ReportSheet(
     state: Recitation,
     engine: Reciter,
 ) {
-    val report = state.report ?: return
-    var details by remember(report) { mutableStateOf(false) }
+    val review = state.review ?: return
+    val practice = state.practice
+    val report = review.report
+    val texts = rememberWordTexts(remember(review) { review.notes.map { it.warning } })
     PracticeSheet(Res.string.recite_review, state::close) {
-        val arriving = Modifier.fadesInOn(details)
-        if (details) {
-            TextButton(onClick = { details = false }) { Text(stringResource(Res.string.study_back)) }
-            Box(arriving) { Review(state.practice, report) }
-        } else {
-            Column(arriving.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Summary(report)
-                val hasNotes = report.notes + report.similar > 0
-                if (!state.recognized) {
-                    Text(stringResource(Res.string.recite_empty))
-                } else if (!hasNotes) {
-                    Text(stringResource(Res.string.recite_no_notes))
-                }
-                if (hasNotes) {
-                    Button(onClick = { details = true }) { Text(stringResource(Res.string.report_review)) }
-                }
-                val saved = report in state.practice.options.reports
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { state.retry(engine) }) { Text(stringResource(Res.string.report_repeat)) }
-                    TextButton(enabled = !saved, onClick = { state.practice.saveResult(report) }) {
-                        Text(stringResource(if (saved) Res.string.report_saved else Res.string.report_save))
-                    }
-                    TextButton(onClick = {
-                        state.close()
-                        state.recite(engine)
-                    }) { Text(stringResource(Res.string.recite_retry)) }
+        val playback = review.recording?.let { rememberTakePlayback(it) }?.takeIf { it.length > 0 }
+        LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            playback?.let { item { TakePlayerCard(it) } }
+            item { Summary(report) }
+            // By what the engine noted: dismissing the last note must not say that there was none.
+            notesHeading(report.notes, state.recognized, noted = review.notes.isNotEmpty())
+            items(review.notes, key = { it.key }) { note ->
+                NoteCard(practice, note.warning, texts[note.warning.word], note.key in review.dismissed) {
+                    review.toggle(note, practice)
                 }
             }
+            similarPlaces(practice, report)
+        }
+        val saved = practice.options.reports.holds(report)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { state.retry(engine) }) { Text(stringResource(Res.string.report_repeat)) }
+            TextButton(enabled = !saved, onClick = { practice.saveResult(report) }) {
+                Text(stringResource(if (saved) Res.string.report_saved else Res.string.report_save))
+            }
+            TextButton(onClick = {
+                state.close()
+                state.recite(engine)
+            }) { Text(stringResource(Res.string.recite_retry)) }
         }
     }
 }
@@ -102,7 +97,7 @@ internal fun SavedReports(
         val selected = details
         if (selected != null) {
             TextButton(onClick = { details = null }) { Text(stringResource(Res.string.study_back)) }
-            Box(Modifier.fadesIn()) { Review(practice, selected) }
+            Box(Modifier.fadesIn()) { SavedReview(practice, selected) }
             return@PracticeSheet
         }
         if (reports.isEmpty()) Text(stringResource(Res.string.tools_no_reports))

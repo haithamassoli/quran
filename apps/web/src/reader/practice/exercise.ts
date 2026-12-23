@@ -42,6 +42,13 @@ export function printedKey({ surah, ayah, word }: WordRef) {
   return key * 1000 + number;
 }
 
+/** The printed words Tilawa takes back: at 2:1 also the basmala, which its one word uncovered ([observedKeys]). */
+export const withdrawnKeys = (words: WordRef[]) =>
+  words.flatMap((word) => {
+    const key = printedKey(word);
+    return key === 2001005 ? [2001001, 2001002, 2001003, 2001004, key] : key;
+  });
+
 // Only an observed span can unlock words. Locking again after a skip leaves the gap hidden.
 export function observedKeys(keys: number[], candidate: Pick<PositionCandidate, "word" | "span">) {
   const end = keys.indexOf(printedKey(candidate.word));

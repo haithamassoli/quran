@@ -110,3 +110,23 @@
 .settings .segmented button:first-of-type {
   flex: 1.6;
 }
+/* The levels of what a take checks (practice/settings.tsx) are all short, over chips for each thing checked. */
+.settings .segmented.even button:first-of-type {
+  flex: 1;
+}
+.check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  font-size: 0.925rem;
+  transition: background-color 0.18s;
+}
+.check-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}

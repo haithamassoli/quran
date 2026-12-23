@@ -372,7 +372,8 @@ progress ring and Arabic percentage show determinate progress.
     («٢/٥») and «أتممت ٢ من ٥ · التالي: مراجعة قريبة، الصفحة ٢٩٨», «أتممت ورد اليوم كله», «أتممت جدول الحفظ.
     عدّل الخطة لتبدأ من جديد.» when the plan has no pages left, or «ابدأ خطة · حفظ جديد ومراجعة كل يوم» without a
     plan (a smaller ring than the panel's); it opens «ورد اليوم». «تدرّب», as low tiles: «راجع مواضع ضعفي» (tinted, with a badge «١٠ للمراجعة» counting the weak
-    ayahs), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «الكلمات المعلَّمة» (with «١٢ كلمة»;
+    ayahs), «اختبر حفظك», «استمع وردّد», «تسميع مقطع». «راجع»: «خريطة الحفظ» (with «٣ صفحات» once pages have a
+    result), «الكلمات المعلَّمة» (with «١٢ كلمة»;
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
@@ -415,7 +416,13 @@ progress ring and Arabic percentage show determinate progress.
   - «النتائج المحفوظة» lists the latest 50 reports saved explicitly on this device. End a microphone
     session and check duration, distinct ayahs, hints, notes and ambiguous locations. Try «إعادة المقطع»,
     «مراجعة الملاحظات» and «حفظ النتيجة». Confirming a suggestion adds it to practice. An ambiguous
-    recognition alone must not count as a mistake. No user audio is saved.
+    recognition alone must not count as a mistake. A saved result holds no audio.
+- **Memorization map (Android, iOS and web).** «الأدوات» › «خريطة الحفظ»: the 604 pages as squares under the names of
+  the ajza', coloured by the latest result of each page: «متقنة», «أخطاء قليلة», «تحتاج مراجعة» or «لم تُختبر», with
+  the counts in the legend. Colour is not the only sign: the marks differ, and a screen reader names the result. The
+  grid opens at the page being read. A tap on a square shows the page, its surah and its last result at the foot with
+  «سمّع هذه الصفحة», which opens the page and starts a take of it. Only a take that covered the whole page counts, and
+  dismissing a note recolours the square. The results are part of the backup.
 - **Similar passages (Android, iOS and web).** In «وضع الحفظ», hold an ayah number, choose
   «المتشابهات ومعينات الحفظ» in «الأدوات», or «المتشابهات» on a held word. «آيات الصفحة» offers lexical matches from the pack without revealing
   the page. Compare البقرة ٥٨ with الأعراف ١٦١. Both reordered phrases should be highlighted. «اختبر نفسك»
@@ -429,10 +436,12 @@ progress ring and Arabic percentage show determinate progress.
   «بدء التسميع» is tapped. «الأدوات» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
   page and the first and last ayahs. Starting requests microphone permission and prepares
   [Tilawa](https://github.com/yazinsai/tilawa) 2.5.1: the v3 Lite tracker and the v5 word verifier. The first
-  download is about 36 MB. The SDK caches its models and reference locally. With «التحقّق من النطق والتجويد» on
-  in the settings, the take also runs Tilawa's Pronunciation Mode: notes such as «خطأ في الحركة», «ترك الشدّة»,
+  download is about 36 MB. The SDK caches its models and reference locally. «مستوى التحقّق» in
+  the settings says what is checked: «سهل» the words only, «عادي» also the letters, vowels and madd, «دقيق» everything.
+  The chips below it («المخارج», «الحركات والشدّة», «المدّ», «التفخيم», «الغنّة», «القلقلة») choose one by one. Above
+  «سهل» the take also runs Tilawa's Pronunciation Mode: notes such as «خطأ في الحركة», «ترك الشدّة»,
   «خلط بين القاف والكاف», «مقدار المدّ», «الغنّة», «القلقلة» and «التفخيم والترقيق» appear like the
-  memorization notes, live and in the review. It processes audio on the device with telemetry and recording disabled.
+  memorization notes, live and in the review. It processes audio on the device with telemetry disabled.
   Listening resets the page in free mode or just the chosen passage. Start reciting on a different page
   in free mode. The reader waits for a lock, opens the matching page and follows the reciter across page
   turns without restarting the microphone. Only the observed span appears, with the current word tinted.
@@ -442,6 +451,13 @@ progress ring and Arabic percentage show determinate progress.
   «إنهاء» drains final decisions and opens «مراجعة التسميع» with the words and their surah,
   ayah and word numbers, or a separate message if no position was recognized. Ambiguous locations are
   shown with their ayah texts, separately from mistakes. «تسميع جديد» starts another take.
+  - **The recording.** The review starts with a player of the take: play, pause, a position to drag, and «حفظ
+    التسجيل», which hands the `.m4a` file to the system's file picker (a download on the web, `.webm` where the
+    browser cannot record mp4). The recording is a temporary file. Closing the review deletes it, and so does the next
+    start of the app if it was closed first.
+  - **The notes.** Each says what was heard and what was expected («سُمعت ك والمطلوب ق») with one line on how the sound
+    is made, when Tilawa gives the sounds. «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
+    copy and the map, and «تراجع» brings it back.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice cancels the take, and so does sending the app to the background
   unless «متابعة الاستماع والشاشة مقفلة» is on. A cancelled
@@ -601,7 +617,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; «مظهر الخط»: «التفصيل
-  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات», «التحقّق من النطق والتجويد», «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (the last three off by default; Android and iOS). «التنزيلات»: «إدارة
+  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات», «مستوى التحقّق» with its chips («سهل» at first), «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default; Android and iOS). «التنزيلات»: «إدارة
   التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
   the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك

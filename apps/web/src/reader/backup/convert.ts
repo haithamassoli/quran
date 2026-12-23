@@ -2,13 +2,21 @@
  * The web keeps references as base-1000 numbers and books as local ids. Only the portable forms cross
  * this boundary. shared/core's BackupJson checks both directions, including snapshots used for undo.
  */
-import { backupSourceOfBook, bookOfBackupSource, readBackup, surahCount } from "@/lib/quran";
+import {
+  backupSourceOfBook,
+  bookOfBackupSource,
+  checkGroups,
+  readBackup,
+  surahCount,
+} from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
 import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
 import { reportNote, warningKinds } from "../practice/metrics";
-import { type Training, training } from "../practice/progress";
+import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
+
+type PageBackup = PageResult & { page: number };
 
 const ayahId = (key: number) => `${Math.floor(key / 1000)}:${key % 1000}`;
 const wordId = (key: number) => `${ayahId(Math.floor(key / 1000))}:${key % 1000}`;
@@ -21,7 +29,7 @@ function place({ key, page, book, at }: Saved) {
 const named = (row: { book?: number }) => row.book === undefined || source(row.book) !== null;
 
 function memorization(p: Preferences) {
-  const { plan, items, reports } = training.parse(p);
+  const { plan, items, reports, checks = [], pages = {} } = training.parse(p);
   const peeks: Record<string, number> = {};
   const retries: Record<string, number> = {};
   const confirmed: string[] = [];
@@ -37,7 +45,13 @@ function memorization(p: Preferences) {
     tenths: Math.round(p.seconds * 10),
     defaultColor: p.color,
     byWord: p.byWord,
-    pronunciation: null as boolean | null,
+    // What the apps had before the groups, for one that still knows nothing else.
+    pronunciation: (checks.length > 0) as boolean | null,
+    checks: checks as string[] | null,
+    pages: Object.entries(pages).map(([page, result]) => ({
+      page: Number(page),
+      ...result,
+    })) as PageBackup[] | null,
     hideGuides: p.hideGuides === true,
     hideNumbers: p.hideNumbers === true,
     teacher: p.teacher === true,
@@ -73,13 +87,21 @@ function memorization(p: Preferences) {
       seconds: r.seconds,
       ayahs: r.verses,
       hints: r.hints,
-      warnings: r.notes.map(({ key, kind, reason }) => ({
+      warnings: r.notes.map(({ key, kind, reason, expected = null, heard = null }) => ({
         word: wordId(key),
         kind: kind ?? warningKinds[reason],
+        expected,
+        heard,
       })),
       ambiguous: r.similar.map(ayahId),
     })),
   };
+}
+
+/** What a take checked besides the words; a file made before the groups only says whether it did, and then all. */
+function checksOf({ checks, pronunciation }: ReturnType<typeof memorization>) {
+  const groups = checks ?? (pronunciation ? checkGroups() : []);
+  return groups.length ? groups : undefined;
 }
 
 function practice(m: ReturnType<typeof memorization>): Preferences {
@@ -113,6 +135,10 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
     hideGuides: m.hideGuides || undefined,
     hideNumbers: m.hideNumbers || undefined,
     teacher: m.teacher || undefined,
+    checks: checksOf(m),
+    pages: m.pages?.length
+      ? Object.fromEntries(m.pages.map(({ page, ...result }) => [page, result]))
+      : undefined,
     marks: Object.fromEntries(Object.entries(m.marks).map(([id, mark]) => [pack(id), mark])),
     comparisons: Object.fromEntries(
       Object.entries(m.comparisons).map(([pair, text]) => [
@@ -139,7 +165,11 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
       seconds: r.seconds,
       verses: r.ayahs,
       hints: r.hints,
-      notes: r.warnings.map(({ word, kind }) => reportNote(pack(word), kind)),
+      notes: r.warnings.map(({ word, kind, expected, heard }) => ({
+        ...reportNote(pack(word), kind),
+        expected: expected ?? undefined,
+        heard: heard ?? undefined,
+      })),
       similar: r.ambiguous.map(pack),
     })),
   };

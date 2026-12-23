@@ -5,6 +5,18 @@
 import { TOTAL_AYAHS as totalAyahs, TOTAL_SURAHS as totalSurahs } from "./aywabayan-core-kotlin.mjs";
 
 export {
+  checkClasses,
+  checkGroupOfClass,
+  checkGroups,
+  checkGroupsOf,
+  checkLevelOf,
+  coversPage,
+  isMemorizationNote,
+  isSlipSign,
+  pageStanding,
+  RecitationSlip,
+  recitationSlip,
+  vowelId,
   AyahKey,
   BackupCheck,
   backupFileName,
