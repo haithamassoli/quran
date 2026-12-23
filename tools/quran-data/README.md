@@ -104,8 +104,8 @@ has no pack and fail when a pack named with either setting is not there.
   lines/{page}/{line}.png       9,046 Ayah line images, 1440×232, byte-identical (~100 MB)
   ornaments/{name}.png          verse_marker, chapter_header, page_marker, quarter_marker_left, quarter_marker_right,
                                 verse_marker_outline and verse_marker_bookmark_symbol (the badge of a bookmarked ayah)
-  ornaments/{name}_night.png    the night variant of each frame; the badge files have none. The green theme is painted
-                                from the day files by their exact colours (shared/core GreenFrames.kt)
+  ornaments/{name}_night.png    the night variant of each frame; the badge files have none. The green and blue themes
+                                are painted from the day files by their exact colours (shared/core PaintedFrames.kt)
   ornaments/chapter_header{,_night}.webp  lossless WebP copies of the surah frame for the web reader (same pixels,
                                 less than half the bytes); the phone packs leave them out
   fonts/{name}.ttf              quran_numbers, quran_titles (Ayah), Hafs_18 (Surah)

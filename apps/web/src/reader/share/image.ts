@@ -9,7 +9,7 @@
  * canvas scaled down, so it cannot differ from what is sent.
  */
 import { formatNumber } from "@/lib/format";
-import { classicSurahFrame, greenSurahFrame, type Ornaments } from "../ornaments";
+import { classicSurahFrame, type Ornaments, paintedSurahFrame } from "../ornaments";
 import type { ShareAyah } from "./text";
 
 export interface ImageContent {
@@ -46,10 +46,10 @@ const titleSize = 20 * density;
 const logoSize = 28 * density;
 const byAppSize = 11 * density;
 
-/** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's brown, grey or green. */
+/** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's colour in each «السمة». */
 const colors = {
-  light: { page: "#FFF9F2", ink: "#000000", quiet: "#AD865A", green: "#567A66" },
-  dark: { page: "#19191B", ink: "#DEDFE1", quiet: "#717680", green: "#7F9A8A" },
+  light: { page: "#FFF9F2", ink: "#000000", classic: "#AD865A", green: "#567A66", blue: "#3A6E85" },
+  dark: { page: "#19191B", ink: "#DEDFE1", classic: "#717680", green: "#7F9A8A", blue: "#7E9BA8" },
 };
 
 const titleFamily = "AywabayanTitles";
@@ -73,9 +73,9 @@ function loadTitles(): Promise<boolean> {
 async function loadFrame(dark: boolean, ornaments: Ornaments): Promise<HTMLImageElement | null> {
   const image = new Image();
   image.src =
-    ornaments === "green"
-      ? await greenSurahFrame(dark).catch(() => classicSurahFrame(dark))
-      : classicSurahFrame(dark);
+    ornaments === "classic"
+      ? classicSurahFrame(dark)
+      : await paintedSurahFrame(ornaments, dark).catch(() => classicSurahFrame(dark));
   return image.decode().then(
     () => image,
     () => null,
@@ -217,7 +217,7 @@ export function drawShareImage(
     drawLogo(context, center - logoSize / 2, y, logoSize);
     y += logoSize + 6 * density;
     context.font = `600 ${byAppSize}px ${assets.ui}`;
-    context.fillStyle = content.ornaments === "green" ? palette.green : palette.quiet;
+    context.fillStyle = palette[content.ornaments];
     context.textBaseline = "top";
     context.fillText(content.byApp, center, y);
   }

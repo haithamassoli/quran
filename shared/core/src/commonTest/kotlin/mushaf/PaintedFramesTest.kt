@@ -4,14 +4,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-class GreenFramesTest {
+class PaintedFramesTest {
     private fun painted(
         vararg row: Long,
         kind: FrameKind = FrameKind.SURAH,
+        paint: FramePaint = FramePaint.GREEN,
         night: Boolean = false,
     ): List<String> =
         IntArray(row.size) { row[it].toInt() }
-            .also { paintGreen(it, width = it.size, kind = kind, night = night) }
+            .also { paintFrame(it, width = it.size, kind = kind, paint = paint, night = night) }
             .map { it.toHexString() }
 
     @Test
@@ -46,6 +47,15 @@ class GreenFramesTest {
         assertEquals(listOf("ffbcdecb"), painted(PETAL))
         assertEquals(listOf("ffd9e7d0"), painted(PETAL, kind = FrameKind.AYAH))
         assertEquals(listOf("ff1c2620"), painted(PETAL, kind = FrameKind.PAGE, night = true))
+    }
+
+    @Test
+    fun eachThemeHasItsOwnGroundByDayAndByNight() {
+        val grounds =
+            FramePaint.entries.flatMap { paint ->
+                listOf(false, true).map { night -> painted(0x4A8A561F, paint = paint, night = night).single() }
+            }
+        assertEquals(listOf("ff40a165", "ff21543a", "ff22a5d8", "ff16506c"), grounds)
     }
 
     private companion object {

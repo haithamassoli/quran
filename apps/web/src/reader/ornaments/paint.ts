@@ -1,9 +1,10 @@
 /**
- * The green frames, painted in the browser from the pack's day frames by the shared core (shared/core `paintGreen`),
+ * The green and the blue frames, painted in the browser from the pack's day frames by the shared core (shared/core `paintFrame`),
  * as Android and iOS paint theirs. A split point of its own (features.ts): it brings the Kotlin core, which the
- * reader's first load does without, and only a reader who looks at the green theme needs it.
+ * reader's first load does without, and only a reader who looks at one of these themes needs it.
  */
-import { paintGreen } from "@/lib/quran";
+import { paintFrame } from "@/lib/quran";
+import type { PaintedOrnaments } from ".";
 
 /** The day file of each frame reader.css draws, the only colours the core knows how to repaint. */
 const files = {
@@ -15,12 +16,16 @@ type Frame = keyof typeof files;
 
 const painted = new Map<string, Promise<string>>();
 
-/** The green [frame] as the URL of a picture, painted once a visit for the day and once for the night. */
-export function greenFrame(frame: Frame, night: boolean): Promise<string> {
-  const key = `${frame}/${night}`;
+/** The [frame] in [style] as the URL of a picture, painted once a visit for the day and once for the night. */
+export function paintedFrame(
+  style: PaintedOrnaments,
+  frame: Frame,
+  night: boolean,
+): Promise<string> {
+  const key = `${style}/${frame}/${night}`;
   let url = painted.get(key);
   if (!url) {
-    url = paint(frame, night);
+    url = paint(style, frame, night);
     painted.set(key, url);
     // Tried again the next time it is asked for: the network may be back.
     url.catch(() => painted.delete(key));
@@ -28,7 +33,7 @@ export function greenFrame(frame: Frame, night: boolean): Promise<string> {
   return url;
 }
 
-async function paint(frame: Frame, night: boolean) {
+async function paint(style: PaintedOrnaments, frame: Frame, night: boolean) {
   const image = new Image();
   // As the boot script asks for the surah's frame (boot.tsx), so that both share one download.
   image.crossOrigin = "anonymous";
@@ -41,7 +46,7 @@ async function paint(frame: Frame, night: boolean) {
   if (!context) throw new Error("No canvas");
   context.drawImage(image, 0, 0);
   const data = context.getImageData(0, 0, canvas.width, canvas.height);
-  paintGreen(new Int32Array(data.data.buffer), canvas.width, frame, night);
+  paintFrame(new Int32Array(data.data.buffer), canvas.width, frame, style, night);
   context.putImageData(data, 0, 0);
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) throw new Error("No image");

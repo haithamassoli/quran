@@ -54,14 +54,14 @@ class ThemeModeColorsTest {
     }
 
     @Test
-    fun theGreenFramesKeepTheThemeAndTheBlackPage() {
-        for (dark in listOf(false, true)) {
-            for (black in listOf(false, true)) {
+    fun thePaintedFramesKeepTheThemeAndTheBlackPage() {
+        for (style in OrnamentStyle.entries) {
+            for ((dark, black) in listOf(false to false, false to true, true to false, true to true)) {
                 val classic = ayahColors(dark, black)
-                val green = ayahColors(dark, black, OrnamentStyle.GREEN)
-                assertEquals(OrnamentStyle.GREEN, green.ornaments)
-                assertEquals(classic.isDark to classic.quranBackground, green.isDark to green.quranBackground)
-                assertEquals(classic.quranText, green.quranText)
+                val painted = ayahColors(dark, black, style)
+                assertEquals(style, painted.ornaments)
+                assertEquals(classic.isDark to classic.quranBackground, painted.isDark to painted.quranBackground)
+                assertEquals(classic.quranText, painted.quranText)
             }
         }
     }

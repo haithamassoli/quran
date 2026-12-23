@@ -3,10 +3,9 @@ package com.haithamassoli.aywabayan.core.mushaf
 import kotlin.math.roundToInt
 
 /**
- * Repaints a frame of the pack in the green theme («السمة الخضراء»): green ground, pink flowers and pale vines, in deeper
- * and quieter shades by [night].
+ * Repaints a frame of the pack in the colours of another theme («السمة»), in deeper and quieter shades by [night].
  *
- * The green frames are the pack's own drawings in other colours, so they are painted from them when they are needed
+ * The painted frames are the pack's own drawings in other colours, so they are painted from them when they are needed
  * instead of being shipped: every pack already released has what they are made of, and all three apps paint them with
  * this one function.
  *
@@ -15,16 +14,17 @@ import kotlin.math.roundToInt
  * flat and closed by an outline. So a pixel with a part's exact colour takes the part's new one, and a pixel between
  * them, on the soft edge of an outline, keeps its share of the outline and of the part it touches. Telling an edge by
  * its colour alone would not do: halfway between the brown outline and a white vine lies the colour of the buds, and
- * every vine would get a pink rim.
+ * every vine would get a rim of the flowers' colour.
  */
-fun paintGreen(
+fun paintFrame(
     pixels: IntArray,
     width: Int,
     kind: FrameKind,
+    paint: FramePaint,
     night: Boolean,
 ) {
     require(width > 0 && pixels.size % width == 0) { "Not rows of $width pixels: ${pixels.size}" }
-    GreenPaint(kind, night).paint(pixels, width)
+    FramePainter(shadesOf(paint, night), kind, night).paint(pixels, width)
 }
 
 /** The parts of the drawings, each with the [day] colour that fills it in the pack and no other part has. */
@@ -53,8 +53,8 @@ private enum class FramePart(
     BADGE_FIELD(day = 0x80FFF9F3),
 }
 
-/** The colours of the green theme, by the parts of a surah's frame. */
-private class GreenShades(
+/** The colours of one theme, by the parts of a surah's frame. */
+private class FrameShades(
     val outline: Long,
     val vine: Long,
     val petal: Long,
@@ -68,8 +68,8 @@ private class GreenShades(
     val badgeField: Long,
 )
 
-private val DayShades =
-    GreenShades(
+private val GreenDay =
+    FrameShades(
         outline = 0xFF24312A,
         vine = 0xFFFFFCF7,
         petal = 0xFFBCDECB,
@@ -83,8 +83,8 @@ private val DayShades =
         badgeField = 0x80FFFCF7,
     )
 
-private val NightShades =
-    GreenShades(
+private val GreenNight =
+    FrameShades(
         outline = 0xFF0E1511,
         vine = 0xFF9DB3A5,
         petal = 0xFF5F8A75,
@@ -98,11 +98,50 @@ private val NightShades =
         badgeField = 0x801C2620,
     )
 
-private class GreenPaint(
+private val BlueDay =
+    FrameShades(
+        outline = 0xFF12303E,
+        vine = 0xFFFFFFFF,
+        petal = 0xFFD5EEFA,
+        crown = 0xFFA9DCF3,
+        bud = 0xFF7FC9EA,
+        heart = 0xFF4BB0DC,
+        ground = 0xFF22A5D8,
+        deepGround = 0xFF0F86B8,
+        border = 0xFFD3EDF8,
+        field = 0xFFE2F5FD,
+        badgeField = 0x80FFFFFF,
+    )
+
+private val BlueNight =
+    FrameShades(
+        outline = 0xFF0B151B,
+        vine = 0xFFA3BAC6,
+        petal = 0xFF6F93A5,
+        crown = 0xFF4D7F98,
+        bud = 0xFF3F83A3,
+        heart = 0xFF2F7EA3,
+        ground = 0xFF16506C,
+        deepGround = 0xFF0F3C53,
+        border = 0xFF233B47,
+        field = 0xFF18242B,
+        badgeField = 0x8018242B,
+    )
+
+private fun shadesOf(
+    paint: FramePaint,
+    night: Boolean,
+): FrameShades =
+    when (paint) {
+        FramePaint.GREEN -> if (night) GreenNight else GreenDay
+        FramePaint.BLUE -> if (night) BlueNight else BlueDay
+    }
+
+private class FramePainter(
+    shades: FrameShades,
     kind: FrameKind,
     night: Boolean,
 ) {
-    private val shades = if (night) NightShades else DayShades
     private val painted = IntArray(FramePart.entries.size) { shades.of(FramePart.entries[it], kind).toInt() }
 
     // The vines around a page number are holes in its frame. Their outline alone draws them, and a dark one would not
@@ -177,7 +216,7 @@ private class GreenPaint(
     }
 }
 
-private fun GreenShades.of(
+private fun FrameShades.of(
     part: FramePart,
     kind: FrameKind,
 ): Long =
@@ -186,7 +225,7 @@ private fun GreenShades.of(
 
         FramePart.PETAL -> if (kind == FrameKind.SURAH) petal else field
 
-        // A pink band all around the number would draw the eye to the foot of every page.
+        // A bright band all around the number would draw the eye to the foot of every page.
         FramePart.CROWN -> if (kind == FrameKind.PAGE) petal else crown
 
         FramePart.BUD -> bud

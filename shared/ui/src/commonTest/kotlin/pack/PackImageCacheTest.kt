@@ -37,11 +37,10 @@ internal class PackImageCacheTest {
             decodeMask = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
             stackMasks = ::fakeStack,
             decodeImage = { bytes -> FakeImageBitmap(bytes.decodeToString()).also { decoded += it.name } },
-            repaintImage = {
-                bytes,
-                _,
-                ->
-                FakeImageBitmap("green ${bytes.decodeToString()}").also { decoded += it.name }
+            // Named for the colour the surah's ground is painted, which tells the themes apart.
+            repaintImage = { bytes, paint ->
+                val ground = intArrayOf(0x4A8A561F).also { paint(it, 1) }.single().toHexString()
+                FakeImageBitmap("$ground ${bytes.decodeToString()}").also { decoded += it.name }
             },
             // A supervisor, like the app's scope: one failed decode must not cancel the others.
             scope =
@@ -172,17 +171,24 @@ internal class PackImageCacheTest {
         }
 
     @Test
-    fun theGreenFramesArePaintedFromTheDayOnesInBothThemes() =
+    fun thePaintedFramesAreMadeFromTheDayOnesInBothThemes() =
         runTest {
             val cache = cache()
-            for (night in listOf(false, true)) {
-                val green = cache.ornaments(OrnamentTheme(night, OrnamentStyle.GREEN))
-                assertEquals("green ornaments/chapter_header.png", (green.chapterHeader as FakeImageBitmap).name)
-                assertEquals("green ornaments/page_marker.png", (green.pageMarker as FakeImageBitmap).name)
+            val grounds =
+                mapOf(
+                    OrnamentTheme(night = false, OrnamentStyle.GREEN) to "ff40a165",
+                    OrnamentTheme(night = true, OrnamentStyle.GREEN) to "ff21543a",
+                    OrnamentTheme(night = false, OrnamentStyle.BLUE) to "ff22a5d8",
+                    OrnamentTheme(night = true, OrnamentStyle.BLUE) to "ff16506c",
+                )
+            for ((theme, ground) in grounds) {
+                val painted = cache.ornaments(theme)
+                assertEquals("$ground ornaments/chapter_header.png", (painted.chapterHeader as FakeImageBitmap).name)
+                assertEquals("$ground ornaments/page_marker.png", (painted.pageMarker as FakeImageBitmap).name)
                 // Not a frame: it takes the bookmark's colour when it is drawn.
                 assertEquals(
                     "ornaments/verse_marker_bookmark_symbol.png",
-                    (green.bookmarkSymbol as FakeImageBitmap).name,
+                    (painted.bookmarkSymbol as FakeImageBitmap).name,
                 )
             }
         }

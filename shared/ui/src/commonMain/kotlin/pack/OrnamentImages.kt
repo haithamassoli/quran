@@ -6,7 +6,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.graphics.ImageBitmap
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.FrameKind
-import com.haithamassoli.aywabayan.core.mushaf.paintGreen
+import com.haithamassoli.aywabayan.core.mushaf.FramePaint
+import com.haithamassoli.aywabayan.core.mushaf.paintFrame
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
@@ -16,8 +17,8 @@ import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /**
- * The bitmap of the ornament [name] in [theme], `null` when the pack does not have it. The green frames are the day
- * ones repainted ([paintGreen]), by night too. Call it off the main thread.
+ * The bitmap of the ornament [name] in [theme], `null` when the pack does not have it. The painted styles repaint
+ * the day frames ([paintFrame]), by night too. Call it off the main thread.
  */
 internal suspend fun DataPackFiles.ornamentImage(
     name: Ornament,
@@ -25,12 +26,13 @@ internal suspend fun DataPackFiles.ornamentImage(
     decode: (ByteArray) -> ImageBitmap = ::decodeOrnament,
     repaint: (ByteArray, (IntArray, Int) -> Unit) -> ImageBitmap = ::repaintOrnament,
 ): ImageBitmap? {
-    val kind = name.frameKind.takeIf { theme.style == OrnamentStyle.GREEN }
-    return if (kind == null) {
+    val kind = name.frameKind
+    val paint = theme.style.paint
+    return if (kind == null || paint == null) {
         ornament(name, theme.night)?.let(decode)
     } else {
         ornament(name, night = false)?.let { bytes ->
-            repaint(bytes) { pixels, width -> paintGreen(pixels, width, kind, theme.night) }
+            repaint(bytes) { pixels, width -> paintFrame(pixels, width, kind, paint, theme.night) }
         }
     }
 }
@@ -53,6 +55,15 @@ internal fun rememberOrnament(
     }
     return loaded?.takeIf { (ofName, ofTheme) -> ofName == name && ofTheme == theme }?.third
 }
+
+/** `null` for the pack's own frames. */
+private val OrnamentStyle.paint: FramePaint?
+    get() =
+        when (this) {
+            OrnamentStyle.CLASSIC -> null
+            OrnamentStyle.GREEN -> FramePaint.GREEN
+            OrnamentStyle.BLUE -> FramePaint.BLUE
+        }
 
 /** `null` for the bookmark symbol: it is no frame, and takes the bookmark's colour as it is drawn. */
 private val Ornament.frameKind: FrameKind?

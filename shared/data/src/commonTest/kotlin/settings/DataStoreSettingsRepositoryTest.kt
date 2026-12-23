@@ -54,7 +54,7 @@ class DataStoreSettingsRepositoryTest {
             DataStoreSettingsRepository(store).setOrnamentStyle(OrnamentStyle.GREEN)
             assertEquals(OrnamentStyle.GREEN, DataStoreSettingsRepository(store).ornamentStyle.first())
 
-            val unknown = preferencesOf(stringPreferencesKey("ornament_style") to "blue")
+            val unknown = preferencesOf(stringPreferencesKey("ornament_style") to "unknown")
             assertEquals(
                 OrnamentStyle.CLASSIC,
                 DataStoreSettingsRepository(InMemoryPreferencesDataStore(unknown)).ornamentStyle.first(),

@@ -27,8 +27,8 @@ export const loadSettingsSheet = () => import("./settings-sheet").then((m) => m.
 export const loadTour = () => import("./tour").then((m) => m.Tour);
 // The search of an installed mushaf normalizes with the Kotlin core, which only a search needs (data.ts).
 export const loadSearchAyahs = () => import("./search").then((m) => m.searchAyahs);
-// The green frames are painted by the Kotlin core, for a reader who chose or looks at them (ornaments/).
-export const loadGreenFrames = () => import("./ornaments/paint").then((m) => m.greenFrame);
+// The green and the blue frames are painted by the Kotlin core, for a reader who chose or looks at them (ornaments/).
+export const loadPaintedFrames = () => import("./ornaments/paint").then((m) => m.paintedFrame);
 
 /** Every split point, for the offline installation (offline.tsx). */
 export const allFeatures = [
@@ -55,5 +55,5 @@ export const allFeatures = [
   loadSettingsSheet,
   loadTour,
   loadSearchAyahs,
-  loadGreenFrames,
+  loadPaintedFrames,
 ];

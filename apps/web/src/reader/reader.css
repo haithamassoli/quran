@@ -46,21 +46,33 @@
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
 }
 /*
- * The green theme («السمة», ornaments/): its painted frames are set on the element itself once they are there, and
- * until then none is drawn, not the brown one.
+ * The painted themes («السمة», ornaments/): their frames are set on the element itself once they are there, and until
+ * then none is drawn, not the brown one.
  */
-[data-ornaments="green"] {
-  --page-label: #567a66;
-  /* Darker than the labels: the page number stands on the green field of its frame. */
-  --page-number: #3f5c4b;
-  --marker-ink: #24312a;
+[data-ornaments] {
   --chapter: none;
   --verse: none;
   --frame: none;
 }
+[data-ornaments="green"] {
+  --page-label: #567a66;
+  /* Darker than the labels: the page number stands on the coloured field of its frame. */
+  --page-number: #3f5c4b;
+  --marker-ink: #24312a;
+}
+[data-ornaments="blue"] {
+  --page-label: #3a6e85;
+  --page-number: #2b5a70;
+  --marker-ink: #12303e;
+}
 [data-theme="dark"][data-ornaments="green"] {
   --page-label: #7f9a8a;
   --page-number: #9db3a5;
+  --marker-ink: var(--foreground);
+}
+[data-theme="dark"][data-ornaments="blue"] {
+  --page-label: #7e9ba8;
+  --page-number: #a3bac6;
   --marker-ink: var(--foreground);
 }
 [data-theme="dark"] .black-paper {

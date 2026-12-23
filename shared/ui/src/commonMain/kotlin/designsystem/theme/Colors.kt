@@ -221,6 +221,24 @@ internal val GreenDarkAyahColors =
 
 internal val GreenBlackAyahColors = GreenDarkAyahColors.copy(quranBackground = BlackAyahColors.quranBackground)
 
+// And with the blue ones («السمة الزرقاء»).
+internal val BlueLightAyahColors =
+    LightAyahColors.copy(
+        quranHeaderText = Color(0xFF3A6E85),
+        quranMarkerText = Color(0xFF12303E),
+        quranFooterText = Color(0xFF2B5A70),
+        ornaments = OrnamentStyle.BLUE,
+    )
+
+internal val BlueDarkAyahColors =
+    DarkAyahColors.copy(
+        quranHeaderText = Color(0xFF7E9BA8),
+        quranFooterText = Color(0xFFA3BAC6),
+        ornaments = OrnamentStyle.BLUE,
+    )
+
+internal val BlueBlackAyahColors = BlueDarkAyahColors.copy(quranBackground = BlackAyahColors.quranBackground)
+
 internal val LightColors: ColorScheme =
     lightColorScheme(
         primary = Color(0xFF007330),

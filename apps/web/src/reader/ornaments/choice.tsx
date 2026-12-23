@@ -5,10 +5,14 @@ import { useId } from "react";
 import type { Preferences } from "../settings";
 import { type Ornaments, ornamentStyles, useSurahFrame } from ".";
 
-const names = { classic: "ornamentsClassic", green: "ornamentsGreen" } as const;
+const names = {
+  classic: "ornamentsClassic",
+  green: "ornamentsGreen",
+  blue: "ornamentsBlue",
+} as const;
 
 /**
- * The two themes of «السمة», each shown by the end of its surah frame as the page draws it, under the title of the
+ * The themes of «السمة», each shown by the end of its surah frame as the page draws it, under the title of the
  * row that holds them in Settings and in the display sheet. Radios, so the arrows move between them.
  */
 export function OrnamentsChoice({ preferences }: { preferences: Preferences }) {
@@ -60,7 +64,7 @@ function Choice({
           style={frame ? { backgroundImage: `url("${frame}")` } : undefined}
         />
       )}
-      {checked && <Check aria-hidden="true" className="size-5 shrink-0 text-primary" />}
+      {checked && <Check aria-hidden="true" className="ornaments-tick" />}
     </label>
   );
 }

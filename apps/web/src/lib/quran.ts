@@ -197,7 +197,7 @@ export {
   listeningSky,
   listeningStep,
   pageStanding,
-  paintGreen,
+  paintFrame,
   partialDiacritics,
   quizOrder,
   quizSimilar,
