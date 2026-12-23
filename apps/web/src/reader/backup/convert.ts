@@ -246,6 +246,8 @@ export function collect(
       blackBackground: get("reader-black") === "1",
       // `null` in a file made before the choice, which had the cream page.
       whiteBackground: (get("reader-white") === "1") as boolean | null,
+      // `null` in a file made before the choice, which left the page in the colour of «السمة».
+      creamBackground: (get("reader-cream") === "1") as boolean | null,
       // `null` in a file made before the choice, which leaves it to the default.
       ornaments: toOrnaments(get("reader-ornaments")) as Ornaments | null,
       topicSections: get("reader-topics") === "1",
@@ -320,6 +322,7 @@ export function restore(backup: Backup) {
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
     "reader-white": display.whiteBackground ? "1" : "0",
+    "reader-cream": display.creamBackground ? "1" : "0",
     "reader-ornaments": display.ornaments ?? defaultOrnaments,
     "reader-topics": display.topicSections ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),

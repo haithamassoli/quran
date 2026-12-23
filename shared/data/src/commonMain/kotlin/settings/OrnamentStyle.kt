@@ -1,6 +1,9 @@
 package com.haithamassoli.aywabayan.data.settings
 
-/** The colours of the frames on the mushaf page («السمة»), apart from the light or dark [ThemeMode]. */
+/**
+ * «السمة», apart from the light or dark [ThemeMode]: the colours of the frames on the mushaf page and, but for [GREEN]
+ * and [CLASSIC], which keep the app's own, of the whole app.
+ */
 enum class OrnamentStyle(
     /** Stable identifier written to storage; never rename. */
     val id: String,
@@ -23,6 +26,9 @@ enum class OrnamentStyle(
     /** Crimson with gold flowers. */
     RED("red"),
     ;
+
+    /** Whether it colours the whole app, rather than the frames alone. */
+    val coloursApp: Boolean get() = this != GREEN && this != CLASSIC
 
     companion object {
         val Default: OrnamentStyle = GREEN

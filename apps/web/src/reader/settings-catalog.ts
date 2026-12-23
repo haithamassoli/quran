@@ -40,6 +40,11 @@ export const settings = {
     title: "Reader.ornaments",
     options: ornamentStyles.map((style) => `Reader.${ornamentNames[style]}` as const),
   },
+  CREAM_BACKGROUND: {
+    section: "APPEARANCE",
+    title: "Reader.cream",
+    summary: "ScrollNav.creamSummary",
+  },
   WHITE_BACKGROUND: {
     section: "APPEARANCE",
     title: "Reader.white",
@@ -128,14 +133,18 @@ export const isSection = (id: SectionId | SettingId): id is SectionId => id in s
 
 /**
  * What the search looks through: each section, then its settings. [offline] and [undo] say whether this browser keeps
- * the mushaf and whether there is an import to undo, so that no result leads to a row that is not there.
+ * the mushaf and whether there is an import to undo, [coloured] whether the «السمة» gives the page a colour, so that no
+ * result leads to a row that is not there.
  */
 export function settingsEntries(
   text: (key: SettingsText) => string,
-  { offline, undo }: { offline: boolean; undo: boolean },
+  { offline, undo, coloured }: { offline: boolean; undo: boolean; coloured: boolean },
 ): SettingsEntry<SectionId | SettingId>[] {
   const rows = (Object.keys(settings) as SettingId[]).filter(
-    (id) => (id !== "OFFLINE" || offline) && (id !== "BACKUP_UNDO" || undo),
+    (id) =>
+      (id !== "OFFLINE" || offline) &&
+      (id !== "BACKUP_UNDO" || undo) &&
+      (id !== "CREAM_BACKGROUND" || coloured),
   );
   return (Object.keys(sections) as SectionId[]).flatMap((section) => {
     const { title, summary } = sections[section];

@@ -9,7 +9,7 @@
  * canvas scaled down, so it cannot differ from what is sent.
  */
 import { formatNumber } from "@/lib/format";
-import { type Ornaments, surahFrame } from "../ornaments";
+import { type Ornaments, papers, surahFrame } from "../ornaments";
 import type { ShareAyah } from "./text";
 
 export interface ImageContent {
@@ -46,10 +46,9 @@ const titleSize = 20 * density;
 const logoSize = 28 * density;
 const byAppSize = 11 * density;
 
-/** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's colour in each «السمة». */
+/** Native's `LightAyahColors` and `DarkAyahColors`: the ink of the page and the header's colour in each «السمة». */
 const colors = {
   light: {
-    page: "#FFF9F2",
     ink: "#000000",
     classic: "#AD865A",
     green: "#567A66",
@@ -59,7 +58,6 @@ const colors = {
     red: "#944A48",
   },
   dark: {
-    page: "#19191B",
     ink: "#DEDFE1",
     classic: "#717680",
     green: "#7F9A8A",
@@ -195,7 +193,7 @@ export function drawShareImage(
 
   canvas.width = width;
   canvas.height = Math.ceil(height);
-  context.fillStyle = palette.page;
+  context.fillStyle = papers[content.ornaments][content.theme];
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.direction = "rtl";
   context.textAlign = "center";

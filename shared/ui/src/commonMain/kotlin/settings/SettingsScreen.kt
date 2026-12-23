@@ -211,7 +211,11 @@ private fun DirectoryOrResults(
 }
 
 @Composable
-private fun rememberSettingsSupport(backup: BackupViewModel = koinViewModel()): SettingsSupport {
+private fun rememberSettingsSupport(
+    backup: BackupViewModel = koinViewModel(),
+    settings: SettingsViewModel = koinViewModel(),
+): SettingsSupport {
+    val ornaments by settings.ornamentStyle.collectAsStateWithLifecycle()
     val undo by backup.canUndo.collectAsStateWithLifecycle()
     val activities by Reminders.activities.access.collectAsStateWithLifecycle()
     return SettingsSupport(
@@ -220,6 +224,7 @@ private fun rememberSettingsSupport(backup: BackupViewModel = koinViewModel()): 
         compactSpread = offersCompactSpread(LocalWindowShape.current),
         playerWidgets = HomeWidget.LISTENING_COVER.offered,
         liveActivities = activities != ActivityAccess.UNSUPPORTED,
+        colouredPage = ornaments.coloursApp,
         undo = undo,
     )
 }

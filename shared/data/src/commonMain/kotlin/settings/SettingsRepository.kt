@@ -96,12 +96,23 @@ interface AppearanceSettings {
 
     suspend fun setBlackBackground(enabled: Boolean)
 
-    /** White mushaf background, instead of the cream one, while the light theme is active. Default `false`. */
+    /** White mushaf background, instead of the theme's own, while the light theme is active. Default `false`. */
     val whiteBackground: Flow<Boolean>
 
+    /** A page has one colour: turning this on turns [creamBackground] off. */
     suspend fun setWhiteBackground(enabled: Boolean)
 
-    /** The colours of the page's frames; [OrnamentStyle.Default] until the reader picks one. */
+    /**
+     * Cream mushaf background, instead of the hint of its colour a style that [colours the app]
+     * [OrnamentStyle.coloursApp] gives it, while the light theme is active. The others are cream already. Default
+     * `false`.
+     */
+    val creamBackground: Flow<Boolean>
+
+    /** A page has one colour: turning this on turns [whiteBackground] off. */
+    suspend fun setCreamBackground(enabled: Boolean)
+
+    /** «السمة», the colours of the frames and of the app; [OrnamentStyle.Default] until the reader picks one. */
     val ornamentStyle: Flow<OrnamentStyle>
 
     suspend fun setOrnamentStyle(style: OrnamentStyle)

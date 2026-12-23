@@ -204,6 +204,22 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aPageIsWhiteOrCreamAndABackupCarriesWhich() =
+        runTest {
+            phone.settings.setWhiteBackground(true)
+            phone.settings.setCreamBackground(true)
+            assertFalse(phone.settings.whiteBackground.first())
+
+            tablet.settings.setWhiteBackground(true)
+            tablet.backup.restore(phone.exported())
+            assertTrue(tablet.settings.creamBackground.first())
+            assertFalse(tablet.settings.whiteBackground.first())
+
+            tablet.settings.setWhiteBackground(true)
+            assertFalse(tablet.settings.creamBackground.first())
+        }
+
+    @Test
     fun aFileMadeBeforeTheWhitePageBringsTheCreamOneUntilUndone() =
         runTest {
             phone.fill()

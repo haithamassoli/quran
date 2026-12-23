@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -27,28 +28,31 @@ fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
         ThemeMode.LIGHT -> false
     }
 
-/** The colours of the page: [whiteBackground] applies in the light theme only, [blackBackground] in the dark one. */
+/**
+ * The colours of the page: [whiteBackground] and [creamBackground] apply in the light theme only, white before cream,
+ * and [blackBackground] in the dark one.
+ */
 internal fun ayahColors(
     dark: Boolean,
     blackBackground: Boolean = false,
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+    creamBackground: Boolean = false,
 ): AyahColors {
-    val colors =
-        when (ornaments) {
-            OrnamentStyle.CLASSIC -> ClassicOrnamentColors
-            OrnamentStyle.GREEN -> GreenOrnamentColors
-            OrnamentStyle.BLUE -> BlueOrnamentColors
-            OrnamentStyle.PURPLE -> PurpleOrnamentColors
-            OrnamentStyle.PINK -> PinkOrnamentColors
-            OrnamentStyle.RED -> RedOrnamentColors
-        }
+    val colors = ornamentColors(ornaments)
     return when {
         dark -> if (blackBackground) colors.black else colors.dark
         whiteBackground -> colors.white
+        creamBackground -> colors.cream
         else -> colors.light
     }
 }
+
+/** The Material roles of the same theme. The background of the page does not reach them. */
+internal fun colorScheme(
+    dark: Boolean,
+    ornaments: OrnamentStyle,
+): ColorScheme = ornamentColors(ornaments).let { if (dark) it.darkScheme else it.lightScheme }
 
 /** Entry point for the Ayah-specific tokens: `AyWaBayanThemeTokens.colors.quranText`. */
 object AyWaBayanThemeTokens {
@@ -63,18 +67,19 @@ fun AyWaBayanTheme(
     blackBackground: Boolean = false,
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+    creamBackground: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
     val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
     CompositionLocalProvider(
-        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments),
+        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments, creamBackground),
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(
             motionScheme = MotionScheme.expressive(),
-            colorScheme = if (dark) DarkColors else LightColors,
+            colorScheme = colorScheme(dark, ornaments),
             typography = typography,
             content = content,
         )

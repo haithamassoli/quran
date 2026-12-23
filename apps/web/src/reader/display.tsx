@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { ModeIcon } from "./chrome";
 import { type Mode, modes as modeInfo, modeList } from "./modes";
+import { coloursSite } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
@@ -169,12 +170,12 @@ function DisplayRows({
         <Legend>{h("theme")}</Legend>
         <ThemeChoice />
       </Row>
-      {/* The text pages write their ayahs without the mushaf's frames. */}
-      {!scale && (
-        <Row column>
-          <Legend>{t("ornaments")}</Legend>
-          <OrnamentsChoice preferences={preferences} />
-        </Row>
+      <Row column>
+        <Legend>{t("ornaments")}</Legend>
+        <OrnamentsChoice preferences={preferences} />
+      </Row>
+      {resolvedTheme === "light" && coloursSite(preferences.ornaments) && (
+        <Switch label={t("creamPage")} checked={prefs.cream} onChange={() => toggle("cream")} />
       )}
       {resolvedTheme === "light" && (
         <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />

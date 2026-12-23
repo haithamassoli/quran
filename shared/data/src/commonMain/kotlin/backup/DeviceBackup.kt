@@ -30,6 +30,7 @@ import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
 import com.haithamassoli.aywabayan.data.listening.listeningOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
+import com.haithamassoli.aywabayan.data.settings.CREAM_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
 import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
@@ -106,6 +107,7 @@ internal suspend fun DeviceData.toBackup(
                 theme = ThemeMode.fromId(preferences[THEME_MODE]).mappedTo<ThemeBackup>(),
                 blackBackground = preferences[BLACK_BACKGROUND] ?: false,
                 whiteBackground = preferences[WHITE_BACKGROUND] ?: false,
+                creamBackground = preferences[CREAM_BACKGROUND] ?: false,
                 ornaments = OrnamentStyle.fromId(preferences[ORNAMENT_STYLE]).mappedTo<OrnamentsBackup>(),
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 textMushafScale =

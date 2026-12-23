@@ -17,10 +17,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
+import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.OrnamentTheme
@@ -32,30 +35,51 @@ import com.haithamassoli.aywabayan.ui.resources.ornaments_green
 import com.haithamassoli.aywabayan.ui.resources.ornaments_pink
 import com.haithamassoli.aywabayan.ui.resources.ornaments_purple
 import com.haithamassoli.aywabayan.ui.resources.ornaments_red
+import com.haithamassoli.aywabayan.ui.resources.settings_cream_background
+import com.haithamassoli.aywabayan.ui.resources.settings_cream_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * «السمة»: the colours of the mushaf's frames, each choice shown by the frame itself as the page draws it in the
- * theme in use. Settings and the «العرض» sheet show the same rows.
+ * «السمة»: the colours of the mushaf's frames, and of the whole app in the blue, purple, pink and red ones. Each choice
+ * is shown by the frame itself as the page draws it in the light or dark theme in use; the app around the rows shows
+ * the rest as soon as it is chosen. Settings and the «العرض» sheet show the same rows.
+ *
+ * Under a style that colours the app comes «خلفية كريمية للمظهر الفاتح», for a reader who wants its colour everywhere
+ * but behind the ayahs. It stands below the styles, not with the white page, so that no style moves away from the
+ * finger that tries them one after another.
  */
 @Composable
 internal fun OrnamentStyleRows(viewModel: SettingsViewModel = koinViewModel()) {
     val selected by viewModel.ornamentStyle.collectAsStateWithLifecycle()
+    val cream by viewModel.creamBackground.collectAsStateWithLifecycle()
     val styles = OrnamentStyle.entries
+    val count = if (selected.coloursApp) styles.size + 1 else styles.size
     SettingsCategory(stringResource(Res.string.settings_ornaments))
     styles.forEachIndexed { index, style ->
         SegmentedListItem(
             selected = style == selected,
             onClick = { viewModel.setOrnamentStyle(style) },
-            shapes = ListItemDefaults.segmentedShapes(index = index, count = styles.size),
+            shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
             colors = settingsItemColors(),
             verticalAlignment = Alignment.CenterVertically,
             trailingContent = { MenuCheck(style == selected) },
         ) {
             FramePreview(style)
+        }
+    }
+    Unfolding(selected.coloursApp) {
+        Setting(SettingId.CREAM_BACKGROUND) {
+            SettingsSwitchRow(
+                title = stringResource(Res.string.settings_cream_background),
+                summary = stringResource(Res.string.settings_cream_background_summary),
+                checked = cream,
+                onCheckedChange = viewModel::setCreamBackground,
+                // The same while it folds away, when the styles have closed their group without it.
+                shapes = ListItemDefaults.segmentedShapes(index = styles.size, count = styles.size + 1),
+            )
         }
     }
 }

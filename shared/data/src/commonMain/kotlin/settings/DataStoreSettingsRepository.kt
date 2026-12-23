@@ -143,6 +143,7 @@ internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
 internal val THEME_MODE = stringPreferencesKey("theme_mode")
 internal val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
 internal val WHITE_BACKGROUND = booleanPreferencesKey("white_background")
+internal val CREAM_BACKGROUND = booleanPreferencesKey("cream_background")
 internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val LAST_PAGE = intPreferencesKey("last_page")
@@ -221,7 +222,20 @@ private class DataStoreAppearanceSettings(
         preferences.map { it[WHITE_BACKGROUND] ?: false }.distinctUntilChanged()
 
     override suspend fun setWhiteBackground(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[WHITE_BACKGROUND] = enabled }
+        dataStore.edit { preferences ->
+            preferences[WHITE_BACKGROUND] = enabled
+            if (enabled) preferences[CREAM_BACKGROUND] = false
+        }
+    }
+
+    override val creamBackground: Flow<Boolean> =
+        preferences.map { it[CREAM_BACKGROUND] ?: false }.distinctUntilChanged()
+
+    override suspend fun setCreamBackground(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[CREAM_BACKGROUND] = enabled
+            if (enabled) preferences[WHITE_BACKGROUND] = false
+        }
     }
 
     override val ornamentStyle: Flow<OrnamentStyle> =

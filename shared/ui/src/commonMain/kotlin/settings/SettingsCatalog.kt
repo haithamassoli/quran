@@ -114,6 +114,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_black_background
 import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread
 import com.haithamassoli.aywabayan.ui.resources.settings_compact_spread_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_cream_background
+import com.haithamassoli.aywabayan.ui.resources.settings_cream_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback
 import com.haithamassoli.aywabayan.ui.resources.settings_feedback_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
@@ -159,6 +161,8 @@ internal data class SettingsSupport(
     val compactSpread: Boolean,
     val playerWidgets: Boolean,
     val liveActivities: Boolean,
+    /** «السمة» colours the app, so its page can be cream instead. */
+    val colouredPage: Boolean,
     val undo: Boolean,
 )
 
@@ -174,6 +178,8 @@ internal fun SettingId.offered(support: SettingsSupport): Boolean =
         SettingId.PLAYER_WIDGETS -> support.playerWidgets
 
         SettingId.LIVE_ACTIVITIES -> support.liveActivities
+
+        SettingId.CREAM_BACKGROUND -> support.colouredPage
 
         SettingId.BACKUP_UNDO -> support.undo
 
@@ -231,6 +237,8 @@ private val appTexts: Map<SettingId, SettingTexts> =
             texts(Res.string.settings_black_background, Res.string.settings_black_background_summary),
         SettingId.ORNAMENTS to
             SettingTexts(Res.string.settings_ornaments, null, OrnamentStyle.entries.map { it.title }),
+        SettingId.CREAM_BACKGROUND to
+            texts(Res.string.settings_cream_background, Res.string.settings_cream_background_summary),
         SettingId.VERTICAL_SCROLL to
             texts(Res.string.settings_vertical_scroll, Res.string.settings_vertical_scroll_summary),
         SettingId.COMPACT_SPREAD to

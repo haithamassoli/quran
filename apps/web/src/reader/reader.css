@@ -29,7 +29,7 @@
   /* A button filled on the bars, a step darker than them (the toolbar's surah chip). */
   --chip: color-mix(in srgb, var(--foreground) 9%, var(--bars));
   --scrim: #40280d33;
-  /* «السمة» (ornaments/): the green frames, unless the reader chose others below. */
+  /* «السمة» (ornaments/): the green frames, unless the reader chose the brown ones below or a theme of themes.css. */
   --chapter: url("/api/mushaf/frames/green/surah.webp");
   --verse: url("/api/mushaf/frames/green/ayah.webp");
   --frame: url("/api/mushaf/frames/green/page.webp");
@@ -65,72 +65,12 @@
   --verse: url("/api/mushaf/ornaments/verse_marker_night.png");
   --frame: url("/api/mushaf/ornaments/page_marker_night.png");
 }
-[data-ornaments="blue"] {
-  --page-label: #3a6e85;
-  --page-number: #2b5a70;
-  --marker-ink: #12303e;
-  --chapter: url("/api/mushaf/frames/blue/surah.webp");
-  --verse: url("/api/mushaf/frames/blue/ayah.webp");
-  --frame: url("/api/mushaf/frames/blue/page.webp");
-}
-[data-theme="dark"][data-ornaments="blue"] {
-  --page-label: #7e9ba8;
-  --page-number: #a3bac6;
-  --marker-ink: var(--foreground);
-  --chapter: url("/api/mushaf/frames/blue/surah_night.webp");
-  --verse: url("/api/mushaf/frames/blue/ayah_night.webp");
-  --frame: url("/api/mushaf/frames/blue/page_night.webp");
-}
-[data-ornaments="purple"] {
-  --page-label: #6d578a;
-  --page-number: #584573;
-  --marker-ink: #312441;
-  --chapter: url("/api/mushaf/frames/purple/surah.webp");
-  --verse: url("/api/mushaf/frames/purple/ayah.webp");
-  --frame: url("/api/mushaf/frames/purple/page.webp");
-}
-[data-theme="dark"][data-ornaments="purple"] {
-  --page-label: #9d92af;
-  --page-number: #bab1c7;
-  --marker-ink: var(--foreground);
-  --chapter: url("/api/mushaf/frames/purple/surah_night.webp");
-  --verse: url("/api/mushaf/frames/purple/ayah_night.webp");
-  --frame: url("/api/mushaf/frames/purple/page_night.webp");
-}
-[data-ornaments="pink"] {
-  --page-label: #894e65;
-  --page-number: #723b51;
-  --marker-ink: #401f2c;
-  --chapter: url("/api/mushaf/frames/pink/surah.webp");
-  --verse: url("/api/mushaf/frames/pink/ayah.webp");
-  --frame: url("/api/mushaf/frames/pink/page.webp");
-}
-[data-theme="dark"][data-ornaments="pink"] {
-  --page-label: #ae8e9a;
-  --page-number: #c7aeb7;
-  --marker-ink: var(--foreground);
-  --chapter: url("/api/mushaf/frames/pink/surah_night.webp");
-  --verse: url("/api/mushaf/frames/pink/ayah_night.webp");
-  --frame: url("/api/mushaf/frames/pink/page_night.webp");
-}
-[data-ornaments="red"] {
-  --page-label: #944a48;
-  --page-number: #7c3836;
-  --marker-ink: #42201f;
-  --chapter: url("/api/mushaf/frames/red/surah.webp");
-  --verse: url("/api/mushaf/frames/red/ayah.webp");
-  --frame: url("/api/mushaf/frames/red/page.webp");
-}
-[data-theme="dark"][data-ornaments="red"] {
-  --page-label: #b58d8a;
-  --page-number: #cdadab;
-  --marker-ink: var(--foreground);
-  --chapter: url("/api/mushaf/frames/red/surah_night.webp");
-  --verse: url("/api/mushaf/frames/red/ayah_night.webp");
-  --frame: url("/api/mushaf/frames/red/page_night.webp");
-}
 [data-theme="dark"] .black-paper {
   background: #010101;
+}
+/* The green and the brown theme are cream already, whatever was chosen for the others. */
+[data-theme="light"] .cream-paper {
+  background: #fff9f2;
 }
 [data-theme="light"] .white-paper {
   background: #fff;

@@ -71,7 +71,12 @@ enum class SettingId(
         "زهري",
         "وردي",
         "أحمر",
+        "ثيم",
+        "ثيمات",
+        "theme",
+        "color",
     ),
+    CREAM_BACKGROUND(SettingsSection.APPEARANCE, "كريمي", "بيج", "لون الصفحة", "لون الخلفية", "cream", "beige"),
 
     VERTICAL_SCROLL(SettingsSection.READING, "سكرول", "سحب", "تقليب", "حركة الصفحات", "أفقي", "scroll"),
     COMPACT_SPREAD(SettingsSection.READING, "صفحتين", "صفحة مزدوجة", "أفقي", "عرضي", "landscape"),

@@ -21,6 +21,8 @@
   --mark-note-ink: #1f7a8c;
   --mark-tonal: #dbebd3;
   --mark-tonal-ink: #007330;
+  /* The Quran quoted in a tafsir. */
+  --quotation: #007440;
 }
 [data-theme="dark"] {
   --mark-benefit: #423719;
@@ -37,6 +39,7 @@
   --mark-note-ink: #4fc3d1;
   --mark-tonal: #203b1e;
   --mark-tonal-ink: #62ba46;
+  --quotation: var(--primary);
 }
 
 [data-color="benefit"] {

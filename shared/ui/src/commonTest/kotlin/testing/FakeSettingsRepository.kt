@@ -80,6 +80,14 @@ internal class FakeSettingsRepository(
 
     override suspend fun setWhiteBackground(enabled: Boolean) {
         whiteBackground.value = enabled
+        if (enabled) creamBackground.value = false
+    }
+
+    override val creamBackground = MutableStateFlow(false)
+
+    override suspend fun setCreamBackground(enabled: Boolean) {
+        creamBackground.value = enabled
+        if (enabled) whiteBackground.value = false
     }
 
     override val ornamentStyle = MutableStateFlow(OrnamentStyle.Default)
