@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape

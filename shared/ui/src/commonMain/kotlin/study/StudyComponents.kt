@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.study
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow

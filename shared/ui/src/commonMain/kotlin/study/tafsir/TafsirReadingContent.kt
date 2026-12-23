@@ -35,7 +35,6 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +56,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoom
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardSlice
 import com.haithamassoli.aywabayan.ui.designsystem.pinchToZoomText
-import com.haithamassoli.aywabayan.ui.designsystem.scaledLineHeight
 import com.haithamassoli.aywabayan.ui.designsystem.textZoomPreview
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
