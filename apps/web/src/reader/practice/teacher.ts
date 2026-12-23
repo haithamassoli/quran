@@ -28,12 +28,23 @@ export interface Miss {
 }
 interface Suspicion extends Miss {
   run: number;
+  /**
+   * The words heard past it. The one it was noticed at counts too, for a reader who pauses soon after, but only if the
+   * tracker came to it from the word before the missed one: after any other jump it may still be settling.
+   */
   past: number;
   /** The reader has gone back since. Reading over the word answers this doubt; only a new one stops them. */
   retried?: boolean;
 }
 /** `released`: the stop is over without a retry, so what was heard since counts. */
 export type Turn = "stopped" | "passed" | "released" | undefined;
+
+/** The next word of the ayah, or the first of the next ayah. */
+function follows(word: number, before?: number) {
+  if (before === undefined) return false;
+  if (word % 1000 !== 1) return word === before + 1;
+  return Math.floor(word / 1000) === Math.floor(before / 1000) + 1;
+}
 
 export class Teacher {
   /** Where to go back to, while the take waits there. */
@@ -49,6 +60,8 @@ export class Teacher {
   private past = 0;
   private run = 0;
   private last?: number;
+  /** The word before the tracker's latest move to another than the next one. */
+  private leftFrom?: number;
 
   check(event: Pick<CheckerEvent, "id" | "state" | "errorClass" | "due">, word: number): Turn {
     const kind = event.errorClass;
@@ -58,7 +71,9 @@ export class Teacher {
       if (event.state === "suspected") {
         // Tilawa can change its mind about what is wrong under the same id.
         const same = doubt?.word === word && doubt.kind === kind;
-        const suspicion = same ? doubt : { word, kind, run: doubt?.run ?? this.run, past: 0 };
+        const passed = this.last !== undefined && this.last > word;
+        const past = kind === "omitted_word" && passed && follows(word, this.leftFrom) ? 1 : 0;
+        const suspicion = same ? doubt : { word, kind, run: doubt?.run ?? this.run, past };
         this.open.set(event.id, suspicion);
         return event.due && !this.answered(suspicion) ? this.halt(suspicion) : undefined;
       }
@@ -98,6 +113,7 @@ export class Teacher {
   heard(first: number, word: number): Turn {
     // The tracker may also correct where the words began, which counts for the retry alone.
     const moved = word !== this.last;
+    if (moved && !follows(word, this.last)) this.leftFrom = this.last;
     this.last = word;
     if (moved) this.run++;
     let turn = this.resume(first, word, moved);

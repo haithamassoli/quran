@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { Teacher } from "./teacher";
 
-// The rules are tested in full on the apps' copy (RecitationTest.kt); this keeps the web's copy in step with it.
+// The rules are tested in full on the apps' copy (RecitationTest.kt, TeacherTest.kt); this keeps the web's copy in step with it.
 const word = (n: number) => 2_006_000 + n;
 const omission = (id: string, state: "suspected" | "resolved", due?: true) => ({
   id,
@@ -27,6 +27,23 @@ test("a take waits at a missed word until the reader goes back and reads it", ()
   teacher.check(omission("a", "resolved"), word(4));
   expect(teacher.heard(word(3), word(5))).toBe("passed");
   expect([...teacher.missed.keys()]).toEqual([word(4)]);
+});
+
+test("a reader who pauses soon after the missed word is stopped", () => {
+  const teacher = reading();
+  teacher.heard(word(5), word(5));
+  expect(teacher.check(omission("a", "suspected"), word(4))).toBeUndefined();
+  expect(teacher.heard(word(5), word(6))).toBe("stopped");
+});
+
+test("a jump of the tracker gives a doubt no head start", () => {
+  const teacher = reading();
+  teacher.heard(1_002, 1_002);
+  teacher.heard(word(5), word(5));
+  teacher.check(omission("a", "suspected"), word(4));
+  expect(teacher.heard(word(5), word(6))).toBeUndefined();
+  teacher.check(omission("a", "resolved"), word(4));
+  expect(teacher.heard(word(5), word(7))).toBeUndefined();
 });
 
 test("a retry that misses the word again stops again, and a skipped word does not", () => {
