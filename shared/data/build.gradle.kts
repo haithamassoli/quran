@@ -55,23 +55,8 @@ dependencies {
 // environment variable names the quran-data folder itself and wins over both. When either is given, a missing
 // pack fails the pack tests instead of skipping them.
 val schemaDirectory = rootProject.layout.projectDirectory.dir("tools/quran-data/schema")
-val packDirectory =
-    providers
-        .environmentVariable("QURAN_PACK_DIR")
-        .map {
-            rootProject.layout.projectDirectory
-                .dir(it)
-                .asFile.absolutePath
-        }.orElse(
-            providers
-                .gradleProperty("aywabayan.packDir")
-                .map { rootProject.layout.projectDirectory.dir(it) }
-                .orElse(rootProject.layout.buildDirectory.dir("quran-pack"))
-                .map { it.dir("quran-data").asFile.absolutePath },
-        )
-val packRequired: Boolean =
-    providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
-        providers.gradleProperty("aywabayan.packDir").isPresent
+val packDirectory = quranPackDirectory()
+val packRequired = quranPackRequired()
 
 fun Test.readsThePack() {
     inputs.dir(schemaDirectory).withPropertyName("schemaDirectory")

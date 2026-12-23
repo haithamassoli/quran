@@ -4,7 +4,6 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
-    id("aywabayan.kmp.library")
     id("aywabayan.kmp.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
@@ -51,7 +50,6 @@ kotlin {
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.kermit)
             implementation(libs.koin.compose.viewmodel)
-            implementation(libs.kotlinx.serialization.core)
             implementation(libs.kotlinx.datetime)
             implementation(libs.reorderable)
         }
@@ -79,23 +77,8 @@ kotlin {
 // `-Paywabayan.packDir` names its parent, and the default is build/quran-pack of this checkout. `simctl spawn`
 // passes a variable to the test process only with the SIMCTL_CHILD_ prefix, which it strips; the Kotlin plugin
 // does not add it. When a pack was named explicitly, a missing one fails the test instead of skipping it.
-val packDirectory =
-    providers
-        .environmentVariable("QURAN_PACK_DIR")
-        .map {
-            rootProject.layout.projectDirectory
-                .dir(it)
-                .asFile.absolutePath
-        }.orElse(
-            providers
-                .gradleProperty("aywabayan.packDir")
-                .map { rootProject.layout.projectDirectory.dir(it) }
-                .orElse(rootProject.layout.buildDirectory.dir("quran-pack"))
-                .map { it.dir("quran-data").asFile.absolutePath },
-        )
-val packRequired: Boolean =
-    providers.environmentVariable("QURAN_PACK_DIR").isPresent ||
-        providers.gradleProperty("aywabayan.packDir").isPresent
+val packDirectory = quranPackDirectory()
+val packRequired = quranPackRequired()
 
 // The Kotlin plugin makes every test run a part of `allTests` and `check`, the release one too. It links an
 // optimised test binary (minutes) and runs every iOS test a second time, so it runs only when asked for by name;
