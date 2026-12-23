@@ -617,7 +617,7 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
   full-row switches «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; under them «السمة», three rows that each show the end of a surah frame,
-  brown, green or blue, the chosen one ticked (screen readers hear «السمة الأصلية», «السمة الخضراء» and «السمة
+  green (at first), brown or blue, the chosen one ticked (screen readers hear «السمة الخضراء», «السمة الأصلية» and «السمة
   الزرقاء»); «مظهر الخط»: «التفصيل
   الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات», «مستوى التحقّق» with its chips («سهل» at first), «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default; Android and iOS). «التنزيلات»: «إدارة
   التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
@@ -758,11 +758,12 @@ colours on the page's own background; not the bars, the sheets or the picture of
 «فاتح» and «داكن» ignore it. White and black can only be set in the app. The theme is stored with the app's data, so write
 down the settings you found and set them back when you are done.
 
-«السمة» is a second choice beside them, on the web too: the mushaf's frames as the pack has them (brown, grey by
-night), **green** with pink flowers, or **blue** with pale blue ones, both deeper by night, with the surah, juz and page
+«السمة» is a second choice beside them, on the web too: the mushaf's frames **green** with pink flowers (the default),
+as the pack has them (brown, grey by night), or **blue** with pale blue flowers, the green and the blue deeper by night, with the surah, juz and page
 numbers beside them in a grey of the same colour.
-Only the page and the shared picture change, not the bars or the buttons. No picture of the green or blue frames exists: the
-apps paint them from the pack's day frames (`shared/core` `paintFrame`), which knows the parts of a frame by their
+Only the page and the shared picture change, not the bars or the buttons. The pack has no picture of the green or blue frames: the
+apps paint them from its day frames (`shared/core` `paintFrame`), and so does the web's server, whose build writes them as
+`/api/mushaf/frames/<style>/<frame>.webp`. The painting knows the parts of a frame by their
 exact colours. After a new release of the pack with other frames, look at both on page 604 in all three
 backgrounds.
 
@@ -838,8 +839,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page with
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
-- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (three frames, brown,
-  green and blue; mushaf pages only, though the surah titles of the text pages take its colour), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (three frames, green at first,
+  brown and blue; mushaf pages only, though the surah titles of the text pages take its colour), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -996,7 +997,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Sharing the app.** «الإعدادات» › «أخرى» › «شارك التطبيق» opens the browser's share sheet with the site, App
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
-- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن; «السمة», the brown, the green or the blue frames; the switches
+- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن; «السمة», the green (at first), the brown or the blue frames; the switches
   «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
   («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
   «ملاحظات واقتراحات», «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any

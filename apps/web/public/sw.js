@@ -122,7 +122,9 @@ self.addEventListener("fetch", (event) => {
   }
   // Immutable chunks may sit in either cache: the reader's, or the offline page's.
   const immutable = url.pathname.startsWith("/_next/static/");
-  const pack = /^\/api\/mushaf\/(catalog|page\/\d+|fonts\/.+|ornaments\/.+)$/.test(url.pathname);
+  const pack = /^\/api\/mushaf\/(catalog|page\/\d+|fonts\/.+|ornaments\/.+|frames\/.+)$/.test(
+    url.pathname,
+  );
   if (!immutable && !pack) return;
   event.respondWith(
     (async () => {

@@ -11,7 +11,7 @@ import {
 } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
 import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
-import { type Ornaments, toOrnaments } from "../ornaments";
+import { defaultOrnaments, type Ornaments, toOrnaments } from "../ornaments";
 import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
@@ -246,7 +246,7 @@ export function collect(
       blackBackground: get("reader-black") === "1",
       // `null` in a file made before the choice, which had the cream page.
       whiteBackground: (get("reader-white") === "1") as boolean | null,
-      // `null` in a file made before the choice, which had the pack's own frames.
+      // `null` in a file made before the choice, which leaves it to the default.
       ornaments: toOrnaments(get("reader-ornaments")) as Ornaments | null,
       topicSections: get("reader-topics") === "1",
       textMushafScale: number("reader-textScale") ?? 1,
@@ -320,7 +320,7 @@ export function restore(backup: Backup) {
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
     "reader-white": display.whiteBackground ? "1" : "0",
-    "reader-ornaments": display.ornaments ?? "classic",
+    "reader-ornaments": display.ornaments ?? defaultOrnaments,
     "reader-topics": display.topicSections ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),
     "reader-tafsirScale": String(display.tafsirTextScale),

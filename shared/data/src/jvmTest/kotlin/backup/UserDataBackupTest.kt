@@ -275,7 +275,7 @@ class UserDataBackupTest {
             settings.setLastPage(42)
             settings.setPageMode(PageMode.TAFSIR)
             settings.setThemeMode(ThemeMode.DARK)
-            settings.setOrnamentStyle(OrnamentStyle.GREEN)
+            settings.setOrnamentStyle(OrnamentStyle.BLUE)
             settings.setWhiteBackground(true)
             settings.setTafsirSelection(listOf("saadi", "@irab"))
             settings.setTextMushafScale(1.25f)
