@@ -7,10 +7,12 @@ import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.colorspace.ColorSpace
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.IntRect
+import com.haithamassoli.aywabayan.core.mushaf.SurahHeaderFrame
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
+import com.haithamassoli.aywabayan.ui.testing.page10Line3
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -21,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -210,6 +213,41 @@ internal class PackImageCacheTest {
         }
 
     @Test
+    fun aPageIsReadyWithoutTheFramesItDoesNotDraw() =
+        runTest {
+            val header = CompletableDeferred<Unit>()
+            files.ornamentGates[Ornament.CHAPTER_HEADER] = header
+            val cache = cache()
+            lateinit var coming: PageOrnaments
+            val all = async { cache.ornaments(Day, onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertTrue(coming.areReadyFor(page()))
+            assertNotNull(coming.pageMarker)
+            assertFalse(
+                coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))),
+                "its surah's frame is still to come",
+            )
+            header.complete(Unit)
+            assertSame(coming, all.await())
+            assertTrue(coming.areReadyFor(page(SurahHeaderFrame(surah = 2, line = 1, centerY = 0.5f))))
+        }
+
+    @Test
+    fun theMarkerOfAnAyahComesWithItsBookmark() =
+        runTest {
+            val symbol = CompletableDeferred<Unit>()
+            files.ornamentGates[Ornament.VERSE_MARKER_BOOKMARK_SYMBOL] = symbol
+            lateinit var coming: PageOrnaments
+            val all = async { cache().ornaments(Day, onStart = { coming = it }) }
+            testScheduler.runCurrent()
+
+            assertNull(coming.verseMarker, "a bookmarked ayah would show its number until the symbol comes")
+            symbol.complete(Unit)
+            assertNotNull(all.await().verseMarker)
+        }
+
+    @Test
     fun aBookmarkedMarkerUsesTheOutlineByDayAndThePlainFrameByNight() =
         runTest {
             val cache = cache()
@@ -376,6 +414,7 @@ private class FakePackFiles : DataPackFiles {
     var gate: CompletableDeferred<Unit>? = null
     val pageGates = mutableMapOf<Int, CompletableDeferred<Unit>>()
     var ornamentGate: CompletableDeferred<Unit>? = null
+    val ornamentGates = mutableMapOf<Ornament, CompletableDeferred<Unit>>()
     var failing = false
     val failingPages = mutableSetOf<Int>()
 
@@ -395,6 +434,7 @@ private class FakePackFiles : DataPackFiles {
         night: Boolean,
     ): ByteArray {
         ornamentGate?.await()
+        ornamentGates[name]?.await()
         val nightVariant = night && name !in setOf(Ornament.VERSE_MARKER_OUTLINE, Ornament.VERSE_MARKER_BOOKMARK_SYMBOL)
         return "ornaments/${name.fileName}${if (nightVariant) "_night" else ""}.png".encodeToByteArray()
     }
@@ -438,6 +478,8 @@ internal class FakeImageBitmap(
 
     override fun prepareToDraw() = Unit
 }
+
+private fun page(vararg headers: SurahHeaderFrame) = page10Line3().copy(surahHeaders = headers.toList())
 
 /** The green of the surah's ground in the pack's own frame, half seen through, and the side of the test's frames. */
 private const val GROUND = 0x4A8A561F

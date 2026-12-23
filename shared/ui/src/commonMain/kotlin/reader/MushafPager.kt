@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -312,7 +313,10 @@ private fun PageContent(
     val savedHere = remember(savedOnPage) { savedOnPage }
     if (reportsFirstDraw) {
         // Fully drawn once the page has its text, line images, ornaments and marker numbers.
-        ReportFullyDrawnWhen(page != null && masks != null && ornaments != null && numbersFont != null)
+        val decorated by remember(page, ornaments) {
+            derivedStateOf { page?.let { ornaments?.areReadyFor(it.page) } ?: false }
+        }
+        ReportFullyDrawnWhen(decorated && masks != null && numbersFont != null)
     }
     Box(Modifier.fillMaxSize()) {
         val colored = if (tajweed) page?.let { rememberTajweedPage(it.page, logger) } else null

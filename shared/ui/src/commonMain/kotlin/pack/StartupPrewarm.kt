@@ -51,7 +51,7 @@ internal class StartupPrewarm(
  * guess would decode the other theme's ornaments for nothing.
  *
  * @param opensOnReader whether the app opens on the reader; `null` until known. On another screen (the listening one,
- *   reopened) the page may never be looked at, and holds some 17 MB once decoded. The reader loads it when it shows.
+ *   reopened) the page may never be looked at, and holds some 12 MB once decoded. The reader loads it when it shows.
  */
 @Composable
 internal fun StartupPrewarmEffect(
