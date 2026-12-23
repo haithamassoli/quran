@@ -3,6 +3,7 @@ import { coversPage, isMemorizationNote } from "@/lib/quran";
 import type { ReaderPage } from "../types";
 import { printedKey } from "./exercise";
 import type { Note, PageResult, Result } from "./progress";
+import type { Miss } from "./teacher";
 
 export const warningKinds = {
   skipped: "skipped_passage",
@@ -21,6 +22,17 @@ export function reportNote(key: number, kind: string): Note {
 
 /** A mistake of memory: what the map of the pages counts, unlike a note on how a word was pronounced. */
 const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warningKinds[reason]);
+
+/**
+ * The words the teacher stopped at, as notes, without those [notes] already has as mistakes of memory. A note on how
+ * such a word was pronounced, once the reader went back to it, does not say that it had been missed.
+ */
+export function missedNotes(missed: Iterable<Miss>, notes: Note[]) {
+  const noted = new Set(notes.filter(forgotten).map((note) => note.key));
+  return Array.from(missed)
+    .filter(({ word }) => !noted.has(word))
+    .map(({ word, kind }) => reportNote(word, kind));
+}
 
 /** How the pages a take [covered] went, by the notes that still stand; [hints] in words of each page. */
 export function pageResults(covered: Covered[], notes: Note[], at: number) {

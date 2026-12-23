@@ -16,7 +16,10 @@ const BITS = 64_000;
 /** An encoder that never closes its file must not hold the review back. */
 const CLOSE_MS = 3000;
 
-/** Starts at once. The caller stops it before the tracks of [stream] end, or the last words may be missing. */
+/**
+ * Starts at once. The caller calls the returned function before it ends the tracks of [stream], or the last words may
+ * be missing. It need not wait for the file: the recorder has all the sound as soon as it is told to stop.
+ */
 export function record(stream: MediaStream) {
   if (typeof MediaRecorder === "undefined") return undefined;
   try {

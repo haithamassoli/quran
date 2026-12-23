@@ -3,8 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { checkGroupOfClass, vowelId } from "@/lib/quran";
 import type messages from "../../../messages/ar.json";
+import { readData } from "../data";
 import { reference, StorageError } from "../navigation/common";
-import type { Catalog, Word } from "../types";
+import { pageOf } from "../page-of";
+import type { Catalog, ReaderPage, Word } from "../types";
 import { TakePlayer } from "./player";
 import type { Note, Result } from "./progress";
 import type { Recording } from "./recorder";
@@ -285,6 +287,57 @@ export function Review({
   );
 }
 
+/** The words the notes of a saved [result] are on: it keeps their places only, and the mushaf has the text. */
+async function notedWords(catalog: Catalog, result: Result, signal: AbortSignal) {
+  const ayahs = new Set(result.notes.map((note) => Math.floor(note.key / 1000)));
+  const found = await Promise.all(
+    Array.from(ayahs, (key) => pageOf(catalog, Math.floor(key / 1000), key % 1000)),
+  );
+  const pages = await Promise.all(
+    Array.from(new Set(found), (page) =>
+      // A page that cannot be read leaves its notes without their word, as all of them are without a mushaf.
+      page ? readData<ReaderPage>(`page/${page}`, signal).catch(() => undefined) : undefined,
+    ),
+  );
+  return pages.flatMap((page) => page?.words ?? []);
+}
+
+/** A saved [result], closed until it is asked for; only then are its words read. */
+function SavedResult({ catalog, result }: { catalog: Catalog; result: Result }) {
+  const [open, setOpen] = useState(false);
+  const [words, setWords] = useState<Word[]>();
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    notedWords(catalog, result, controller.signal).then((words) => {
+      if (!controller.signal.aborted) setWords(words);
+    });
+    return () => controller.abort();
+  }, [open, catalog, result]);
+  return (
+    <details className="border-b pb-3" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer py-2">
+        {result.surah && result.fromAyah && result.toAyah ? (
+          <bdi>
+            {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
+            {formatNumber(result.toAyah)}
+          </bdi>
+        ) : result.first ? (
+          reference(catalog, result.first)
+        ) : null}
+        {/* Apart from the ayah's number, or the two would be laid out as one run of digits. */}
+        <bdi className="ms-3 text-sm text-muted-foreground">
+          {new Date(result.date).toLocaleString("ar-u-nu-arab", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+        </bdi>
+      </summary>
+      <Review result={result} catalog={catalog} words={words} />
+    </details>
+  );
+}
+
 export function History({ catalog }: { catalog: Catalog }) {
   const { reports = [] } = usePracticeSettings();
   const t = useTranslations("Training");
@@ -292,26 +345,7 @@ export function History({ catalog }: { catalog: Catalog }) {
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">{t(reports.length ? "history" : "empty")}</p>
       {reports.map((result) => (
-        <details key={result.date} className="border-b pb-3">
-          <summary className="cursor-pointer py-2">
-            {result.surah && result.fromAyah && result.toAyah ? (
-              <bdi>
-                {reference(catalog, result.surah * 1000 + result.fromAyah)} –{" "}
-                {formatNumber(result.toAyah)}
-              </bdi>
-            ) : result.first ? (
-              reference(catalog, result.first)
-            ) : null}
-            {/* Apart from the ayah's number, or the two would be laid out as one run of digits. */}
-            <bdi className="ms-3 text-sm text-muted-foreground">
-              {new Date(result.date).toLocaleString("ar-u-nu-arab", {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
-            </bdi>
-          </summary>
-          <Review result={result} catalog={catalog} />
-        </details>
+        <SavedResult key={result.date} catalog={catalog} result={result} />
       ))}
     </div>
   );

@@ -8,7 +8,7 @@ import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey } from "./exercise";
-import { type Covered, pageResults, reportNote, TakeMetrics } from "./metrics";
+import { type Covered, missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
@@ -251,9 +251,11 @@ export function Recitation({
           const sounds = slip && { expected: slip.expected, heard: slip.heard ?? undefined };
           return { id, note: { ...reportNote(word.key, kind), ...sounds } };
         });
-        const noted = new Set(found.map(({ note }) => note.key));
-        for (const { word, kind } of teacher?.missed.values() ?? [])
-          if (!noted.has(word)) found.push({ id: `missed-${word}`, note: reportNote(word, kind) });
+        const missed = missedNotes(
+          teacher?.missed.values() ?? [],
+          found.map(({ note }) => note),
+        );
+        for (const note of missed) found.push({ id: `missed-${note.key}`, note });
         found.sort((a, b) => a.note.key - b.note.key);
         const all = found.map(({ note }) => note);
         const result = log.result(passage, all);

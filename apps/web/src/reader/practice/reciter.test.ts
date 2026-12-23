@@ -5,6 +5,14 @@ import { record } from "./recorder";
 vi.mock("./recorder", () => ({ record: vi.fn() }));
 afterEach(() => vi.mocked(record).mockReset());
 
+function deferred<T>() {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 const passage = { surah: 1, fromAyah: 2, toAyah: 6 };
 
 function fakeSdk() {
@@ -104,26 +112,51 @@ describe("recitation lifecycle", () => {
     expect(session.dispose).toHaveBeenCalledOnce();
     expect(engine.dispose).toHaveBeenCalledOnce();
   });
-  it("closes the recording before the SDK ends the microphone, and never records a followed voice", async () => {
-    const { sdk, callbacks, microphone } = fakeSdk();
+  /** A take that records, stopped while its recorder still writes the file and the microphone still drains. */
+  async function stopping() {
+    const fake = fakeSdk();
     const order: string[] = [];
     const recording = { file: new Blob(["sound"]), seconds: 3 };
-    vi.mocked(record).mockReturnValue(async () => {
-      order.push("closing");
-      await Promise.resolve();
-      order.push("closed");
-      return recording;
+    const file = deferred<typeof recording>();
+    const drained = deferred<void>();
+    vi.mocked(record).mockReturnValue(() => {
+      order.push("recorder");
+      return file.promise;
     });
-    microphone.stop.mockImplementation(async () => {
+    fake.microphone.stop.mockImplementation(() => {
       order.push("microphone");
+      return drained.promise;
     });
+    const take = startTake(fake.sdk as unknown as Sdk, { record: true }, fake.callbacks);
+    await vi.waitFor(() => expect(fake.callbacks.listening).toHaveBeenCalledOnce());
+    return { ...fake, take, order, recording, file, drained, stopped: take.stop() };
+  }
+  it("shuts the microphone at once, after the recorder, and reviews when both are done", async () => {
+    const { callbacks, order, recording, file, drained, stopped } = await stopping();
+    // Before anything is awaited: what is said after the tap belongs to nobody.
+    expect(order).toEqual(["recorder", "microphone"]);
+    drained.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(callbacks.review).not.toHaveBeenCalled();
+    file.resolve(recording);
+    await stopped;
+    expect(callbacks.review).toHaveBeenCalledExactlyOnceWith(recording);
+  });
+  it("does not review a take cancelled while it stops", async () => {
+    const { callbacks, session, take, order, recording, file, drained, stopped } = await stopping();
+    take.cancel();
+    expect(session.dispose).toHaveBeenCalledOnce();
+    file.resolve(recording);
+    drained.resolve();
+    await stopped;
+    expect(order).toEqual(["recorder", "microphone"]);
+    expect(callbacks.review).not.toHaveBeenCalled();
+    expect(callbacks.failed).not.toHaveBeenCalled();
+  });
+  it("never records a followed voice", async () => {
+    const { sdk, callbacks } = fakeSdk();
     startTake(sdk as unknown as Sdk, {}, callbacks);
     await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
     expect(record).not.toHaveBeenCalled();
-    const take = startTake(sdk as unknown as Sdk, { record: true }, callbacks);
-    await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledTimes(2));
-    await take.stop();
-    expect(order).toEqual(["closing", "closed", "microphone"]);
-    expect(callbacks.review).toHaveBeenCalledWith(recording);
   });
 });

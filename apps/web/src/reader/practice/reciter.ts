@@ -52,6 +52,7 @@ export function startTake(
     controller.abort();
     session?.dispose();
     if (!microphone) prepared?.release();
+    // A take that is stopping has shut its microphone already; only its review is still to come, and does not.
     else if (!stopping) void microphone.stop().catch(() => {});
     void engine?.dispose().catch(() => {});
   }
@@ -123,10 +124,11 @@ export function startTake(
     if (!microphone || signal.aborted || stopping) return;
     stopping = true;
     try {
-      // First, while the tracks still live: the SDK stops them.
-      const recording = await endRecording?.();
-      // stop drains pending audio, including checker results for the last words.
-      await microphone.stop();
+      // Both begin at once, so nothing said after the tap is heard. The recorder goes first, while the tracks still
+      // live: the SDK ends them, then drains the pending audio, with the checker's results for the last words.
+      const closing = endRecording?.();
+      const drained = microphone.stop();
+      const [recording] = await Promise.all([closing, drained]);
       if (signal.aborted) return;
       cancel();
       callbacks.review?.(recording);

@@ -27,7 +27,8 @@ export function TakePlayer({ recording: { file, seconds } }: { recording: Record
   const [at, setAt] = useState(0);
   // The file may only learn its length once it has been read to the end; until then it is the one we measured.
   const [total, setTotal] = useState(seconds);
-  const [saved, setSaved] = useState<"saved" | "failed">();
+  // A download link does not say whether the file was written, only that the browser took it.
+  const [saved, setSaved] = useState<"started" | "failed">();
   useEffect(() => {
     const url = URL.createObjectURL(file);
     setUrl(url);
@@ -100,7 +101,7 @@ export function TakePlayer({ recording: { file, seconds } }: { recording: Record
             try {
               const extension = file.type === "audio/mp4" ? "m4a" : "webm";
               saveFile(file, `tasmee-${localDay(new Date())}.${extension}`);
-              setSaved("saved");
+              setSaved("started");
             } catch {
               setSaved("failed");
             }
@@ -111,8 +112,8 @@ export function TakePlayer({ recording: { file, seconds } }: { recording: Record
       </div>
       <p role="status" className="px-1 text-sm text-muted-foreground">
         {t(
-          saved === "saved"
-            ? "recordingSaved"
+          saved === "started"
+            ? "recordingDownload"
             : saved === "failed"
               ? "recordingFailed"
               : "recordingKept",

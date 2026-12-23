@@ -1,7 +1,7 @@
 import type { PositionEvent } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
 import type { Word } from "../types";
-import { pageResults, reportNote, TakeMetrics } from "./metrics";
+import { missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
 import { dueAyahs, record, training } from "./progress";
 
 describe("review reminders", () => {
@@ -98,6 +98,18 @@ it("judges only a page recited whole, by its mistakes of memory, and follows a d
   });
   // The mushaf's last pages hold several surahs: such a take is named by the first ayah heard.
   expect(log.result(undefined, [])).toMatchObject({ first: 109001, notes: [] });
+});
+
+it("keeps a miss of the teacher beside a note on how its word was pronounced, once beside one on memory", () => {
+  const missed = [
+    { word: 1005001, kind: "skipped_passage" as const },
+    { word: 1005002, kind: "wrong_word" as const },
+  ];
+  const notes = [reportNote(1005001, "short_vowel"), reportNote(1005002, "omitted_word")];
+  const left = missedNotes(missed, notes);
+  expect(left).toEqual([{ key: 1005001, reason: "skipped" }]);
+  const covered = [{ page: 1, keys: [1005001, 1005002, 1005003], hints: 0 }];
+  expect(pageResults(covered, [...notes, ...left], 5)[1]?.mistakes).toBe(2);
 });
 
 it("drops a damaged page result or a damaged slip alone", () => {
