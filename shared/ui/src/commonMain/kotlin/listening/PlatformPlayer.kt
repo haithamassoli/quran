@@ -11,6 +11,9 @@ internal interface RemoteControls {
     fun nextSurah()
 
     fun previousSurah()
+
+    /** The system gives a recording that loads in the background no more time. */
+    fun giveUpLoading()
 }
 
 internal interface PlatformPlayer {
@@ -26,13 +29,14 @@ internal interface PlatformPlayer {
 
     /**
      * Plays [clip] from its start. At its end the player calls [onEnded] and pauses, unless [onEnded] carried the
-     * voice on with [continueTo].
+     * voice on with [continueTo]. [onError] is told why when the clip is not to blame, and null when it failed to
+     * load or play.
      */
     fun play(
         clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
-        onError: () -> Unit,
+        onError: (PlaybackFailure?) -> Unit,
     )
 
     /**

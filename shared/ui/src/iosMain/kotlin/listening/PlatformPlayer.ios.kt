@@ -90,7 +90,7 @@ private class IosPlayer(
     private var controls: SystemControls? = null
 
     // iOS may suspend us between two ayahs while fetching a cache miss with the screen locked.
-    private val loading = BackgroundTask { remote.pause() }
+    private val loading = BackgroundTask { remote.giveUpLoading() }
     private var title = ""
     private var artist = ""
     private var paused = false
@@ -152,14 +152,14 @@ private class IosPlayer(
         clip: RecitationClip,
         onStarted: () -> Unit,
         onEnded: () -> Unit,
-        onError: () -> Unit,
+        onError: (PlaybackFailure?) -> Unit,
     ) {
         // Keeps the background task prepare() began: it ends once the new stretch is heard.
         stretch?.close()
         stretch = null
         val local = clip.source.startsWith("/")
         val url = if (local) NSURL.fileURLWithPath(clip.source) else NSURL.URLWithString(clip.source)
-        if (url == null) return onError()
+        if (url == null) return onError(null)
         // Exact timing makes AVFoundation read a whole MP3 first: cheap on the device, a long wait over the network.
         // Without it a stream seeks by its bitrate, which is exact here: every surah file is constant bitrate.
         val asset =
@@ -202,7 +202,7 @@ private class IosPlayer(
             // Still loading: the stretch starts by itself once it can.
             paused = false
         } else if (!startPlayback(current.audio)) {
-            fail()
+            fail(PlaybackFailure.BUSY)
         }
     }
 
@@ -250,10 +250,10 @@ private class IosPlayer(
         return ready
     }
 
-    private fun fail() {
+    private fun fail(failure: PlaybackFailure? = null) {
         val error = stretch?.callbacks?.onError
         releaseClip()
-        error?.invoke()
+        error?.invoke(failure)
     }
 
     private fun releaseClip() {
@@ -372,7 +372,7 @@ private class IosPlayer(
                 // Paused while it loaded: it waits, ready, for resume().
                 stage = Stage.PLAYING
             } else if (!startPlayback(audio)) {
-                fail()
+                fail(PlaybackFailure.BUSY)
             }
         }
 
@@ -445,7 +445,7 @@ private class IosPlayer(
     private data class Callbacks(
         val onStarted: () -> Unit,
         val onEnded: () -> Unit,
-        val onError: () -> Unit,
+        val onError: (PlaybackFailure?) -> Unit,
     )
 
     private companion object {
@@ -460,7 +460,7 @@ private class IosPlayer(
     }
 }
 
-/** Lets the next ayah load with the screen locked; when iOS ends it first, the recitation pauses. */
+/** Lets the next ayah load with the screen locked; when iOS ends it first, [onExpired] stops waiting. */
 private class BackgroundTask(
     private val onExpired: () -> Unit,
 ) {

@@ -118,6 +118,13 @@ internal class ListeningController(
         }
     }
 
+    override fun giveUpLoading() {
+        if (!current.loading) return pause()
+        generation++
+        loading?.cancel()
+        fail(PlaybackFailure.CONNECTION)
+    }
+
     fun close() {
         if (!current.active) return
         switch(current.key, start = false)
@@ -268,7 +275,7 @@ internal class ListeningController(
         heard = null
         resumable = false
         val active = start || current.active
-        current = current.copy(active = active, key = key, playing = start, loading = start, failed = false)
+        current = current.copy(active = active, key = key, playing = start, loading = start, failure = null)
         save()
         if (!start) {
             player.stop()
@@ -283,7 +290,7 @@ internal class ListeningController(
                 val clip = attempt { library.clip(reciter, key) }
                 if (token != generation) return@launch
                 if (clip == null) {
-                    fail()
+                    fail(PlaybackFailure.CONNECTION)
                 } else {
                     player.speed = current.speed.toRate()
                     heard = clip
@@ -291,7 +298,7 @@ internal class ListeningController(
                         clip,
                         onStarted = { if (generation == token) started() },
                         onEnded = { if (generation == token) ended(token) },
-                        onError = { if (generation == token) fail() },
+                        onError = { if (generation == token) fail(it ?: clip.failure()) },
                     )
                 }
             }
@@ -365,10 +372,10 @@ internal class ListeningController(
 
     private fun title(key: AyahKey) = "${key.surahInfo.nameArabic} · ${key.ayah.toArabicIndicDigits()}"
 
-    private fun fail() {
+    private fun fail(failure: PlaybackFailure) {
         resumable = false
         player.stop()
-        current = current.copy(failed = true, playing = false, loading = false)
+        current = current.copy(failure = failure, playing = false, loading = false)
     }
 
     private companion object {
@@ -378,5 +385,9 @@ internal class ListeningController(
         const val MAX_SHARED = 3
     }
 }
+
+/** What a clip that failed to load or play points to: only a stream needs the connection. */
+private fun RecitationClip.failure() =
+    if (source.startsWith("https://")) PlaybackFailure.CONNECTION else PlaybackFailure.PLAYBACK
 
 private fun Int.toRate() = toFloat() / NORMAL_SPEED

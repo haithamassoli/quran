@@ -98,5 +98,10 @@
     <string name="car_resume">متابعة الاستماع</string>
     <string name="car_resume_detail">%1$s · الآية %2$s · %3$s</string>
     <string name="car_none_downloaded">لا توجد تلاوات منزّلة.</string>
+    <!-- Why the voice stopped by itself, on a car's screen. -->
+    <string name="car_offline">لا يوجد اتصال بالإنترنت، وهذه التلاوة غير منزّلة.</string>
+    <string name="car_unloaded">تعذّر تحميل التلاوة. قد يكون الاتصال ضعيفًا أو منقطعًا.</string>
+    <string name="car_busy">تعذّر تشغيل التلاوة. قد تكون هناك مكالمة أو صوت من تطبيق آخر.</string>
+    <string name="car_unplayed">تعذّر تشغيل التلاوة.</string>
     <string name="car_not_found">لم نجد سورة أو قارئًا بهذا الاسم.</string>
 </resources>

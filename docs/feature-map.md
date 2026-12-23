@@ -311,9 +311,11 @@ progress ring and Arabic percentage show determinate progress.
   surah plays in the current voice, a reciter takes over the current surah, and the car's own screen shows the cover,
   the ayah, play or pause and previous and next surah. On Android Auto a spoken request («شغّل سورة يس», a reciter's
   name) plays the best match; one that names nothing reads «لم نجد سورة أو قارئًا بهذا الاسم.» and changes nothing.
-  The same request said to the Assistant on the phone opens «وضع الاستماع» on the match. On CarPlay the surahs come in
-  groups of the size the car allows. Android Auto works from any install: check it with the Desktop Head Unit on a
-  phone, or on an Android Automotive emulator. CarPlay runs only in an app signed with the
+  The same request said to the Assistant on the phone opens «وضع الاستماع» on the match. A voice that cannot start
+  or go on says why in the car: no connection (CarPlay only), a recording that would not load, a speaker held by a
+  call or another app, or one that would not play. CarPlay puts «إعادة المحاولة» and «إغلاق» under it. On CarPlay the
+  surahs come in groups of the size the car allows. Android Auto works from any install: check it with the Desktop
+  Head Unit on a phone, or on an Android Automotive emulator. CarPlay runs only in an app signed with the
   `com.apple.developer.carplay-audio` entitlement, which Apple granted to the app's team. Xcode 27's Simulator has no
   CarPlay, so check it in a car or on an iPhone connected by USB, with Siri on: Device Hub › Device › CarPlay
   Simulator.
