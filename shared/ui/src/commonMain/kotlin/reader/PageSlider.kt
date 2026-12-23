@@ -1,13 +1,7 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -26,7 +20,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -38,9 +31,9 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 /**
- * Material's slider lays out both its active track and its handle right to left, starting at page 1. A [vertical]
- * one, in a side rail, runs from page 1 at the top to page 604 at the bottom, the way the pages of a book are read
- * down a list.
+ * Material's expressive slider as it comes: a bar of a handle, clear of the track on both sides, that thins under the
+ * finger. It lays out both its active track and its handle right to left, starting at page 1. A [vertical] one, in a
+ * side rail, runs from page 1 at the top to page 604 at the bottom, the way the pages of a book are read down a list.
  *
  * Dragging only previews ([onPreview] with the page under the thumb, then `null`); the page is opened when the
  * finger lifts ([onPageSelected]), so the pager does not decode every page the thumb passes over.
@@ -90,7 +83,6 @@ internal fun PageSlider(
                 topToBottom = true,
                 modifier = modifier.fillMaxHeight().then(described),
                 colors = sliderColors,
-                thumb = { PageThumb() },
             )
         }
     } else {
@@ -99,27 +91,9 @@ internal fun PageSlider(
                 state = state,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
-                modifier = modifier.fillMaxWidth().then(described),
+                modifier = modifier.fillMaxWidth().withoutBackGesture().then(described),
                 colors = sliderColors,
-                thumb = { PageThumb() },
             )
         }
     }
 }
-
-/**
- * A round handle, ringed in the colour of the bar it stands on. Material's handle is a thin bar across the track,
- * which over the vertical slider of a rail read as a line under the page number rather than as something to drag.
- */
-@Composable
-private fun PageThumb() {
-    Box(
-        Modifier
-            .size(ThumbSize)
-            .background(MaterialTheme.colorScheme.primary, CircleShape)
-            .border(ThumbRing, AyWaBayanThemeTokens.colors.quranBars, CircleShape),
-    )
-}
-
-private val ThumbSize = 24.dp
-private val ThumbRing = 3.dp

@@ -30,7 +30,6 @@
 import {
   Slider,
   SliderControl,
-  SliderIndicator,
   SliderThumb,
   SliderTrack,
   type SliderValueChangeDetails,
@@ -529,6 +528,8 @@ function PageSlider({
   const slider = (
     <Slider
       className="page-slider"
+      // Where the thumb stands from the end page 1 is at, for the two parts of the track (reader.css).
+      style={{ "--fraction": vertical ? current / 605 : (current - 1) / 603 } as CSSProperties}
       orientation={vertical ? "vertical" : "horizontal"}
       thumbAlignment="edge"
       min={vertical ? -605 : 1}
@@ -557,7 +558,6 @@ function PageSlider({
     >
       <SliderControl className="page-slider-control">
         <SliderTrack ref={track} className="page-slider-track">
-          <SliderIndicator className="page-slider-fill" />
           <SliderThumb className="page-slider-thumb" aria-label={t("go")} />
         </SliderTrack>
       </SliderControl>

@@ -1,13 +1,7 @@
-import {
-  Slider,
-  SliderControl,
-  SliderIndicator,
-  SliderThumb,
-  SliderTrack,
-} from "@ui-sdk/react/slider";
+import { Slider, SliderControl, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { Download, Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { localDay, saveFile } from "../save-file";
 import type { Recording } from "./recorder";
@@ -70,7 +64,8 @@ export function TakePlayer({ recording: { file, seconds } }: { recording: Record
           {clock(at)}
         </span>
         <Slider
-          className="page-slider take-slider"
+          className="page-slider"
+          style={{ "--fraction": total > 0 ? Math.min(at / total, 1) : 0 } as CSSProperties}
           thumbAlignment="edge"
           min={0}
           max={total}
@@ -84,7 +79,6 @@ export function TakePlayer({ recording: { file, seconds } }: { recording: Record
         >
           <SliderControl className="page-slider-control">
             <SliderTrack className="page-slider-track">
-              <SliderIndicator className="page-slider-fill" />
               <SliderThumb className="page-slider-thumb" aria-label={t("recordingPosition")} />
             </SliderTrack>
           </SliderControl>

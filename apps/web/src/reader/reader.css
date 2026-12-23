@@ -1432,7 +1432,11 @@ body:has(.reader) > footer {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* The page slider (chrome.tsx), a @ui-sdk Slider: a thin track filled up to the page, and an upright bar of a thumb. */
+/*
+ * The page slider (chrome.tsx) and the recording of a take (practice/player.tsx), a @ui-sdk Slider drawn as Material's
+ * expressive one on the phones: a 16 px track in two parts, the first filled, and a 4 px bar of a thumb that stands
+ * 6 px clear of both and thins while it is dragged. `--fraction` is where the thumb stands from the filled end.
+ */
 .page-slider {
   flex: 1;
   min-width: 0;
@@ -1449,37 +1453,50 @@ body:has(.reader) > footer {
 }
 .page-slider-track {
   width: 100%;
-  height: 0.375rem;
-  border-radius: 999px;
-  background: var(--track);
-}
-.page-slider-fill {
-  border-radius: 999px;
-  background: var(--primary);
-}
-/* A round thumb, ringed in the bar's colour: an upright bar of a thumb read as a line under the rail's page number. */
-.page-slider-thumb {
-  width: 1.25rem;
-  height: 1.25rem;
-  border-radius: 999px;
-  background: var(--primary);
-  box-shadow: 0 0 0 0.2rem var(--bars);
-}
-/* The recording of a take (practice/player.tsx), on a card: the reader's page slider without the bar's colour. */
-.take-slider .page-slider-thumb {
-  width: 1rem;
   height: 1rem;
-  box-shadow: none;
+}
+.page-slider-track::before,
+.page-slider-track::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+}
+.page-slider-track::before {
+  inset-inline-start: 0;
+  width: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
+  border-start-start-radius: 0.5rem;
+  border-end-start-radius: 0.5rem;
+  border-start-end-radius: 2px;
+  border-end-end-radius: 2px;
+  background: var(--primary);
+}
+.page-slider-track::after {
+  inset-inline-end: 0;
+  width: max(0px, calc((1 - var(--fraction)) * (100% - 4px) - 6px));
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
+  border-start-end-radius: 0.5rem;
+  border-end-end-radius: 0.5rem;
+  /* The dot that ends Material's track. */
+  background:
+    radial-gradient(circle at 0.5rem 50%, var(--primary) 1.5px, transparent 2px), var(--track);
+}
+.page-slider-thumb {
+  width: 4px;
+  height: 2.75rem;
+  border-radius: 2px;
+  background: var(--primary);
+  transition: scale 0.15s;
+}
+.page-slider-thumb[data-dragging] {
+  scale: 0.5 1;
 }
 /* The thumb's range input takes the focus, out of sight: the ring goes around the thumb. */
 .page-slider-thumb:has(:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 0.25rem;
 }
-/*
- * Page 1 at the top. The slider grows upward and holds the page negated (chrome.tsx), so the part it fills, from the
- * bottom to the thumb, is the pages ahead: the track is the read part and the fill the rest.
- */
+/* Page 1 at the top: the filled part hangs from there, though the slider itself grows upward (chrome.tsx). */
 .page-slider[data-orientation="vertical"] {
   flex: 1 1 15rem;
   width: 2.75rem;
@@ -1491,12 +1508,33 @@ body:has(.reader) > footer {
   justify-content: center;
 }
 .page-slider[data-orientation="vertical"] .page-slider-track {
-  width: 0.375rem;
+  width: 1rem;
   height: 100%;
-  background: var(--primary);
 }
-.page-slider[data-orientation="vertical"] .page-slider-fill {
-  background: var(--track);
+.page-slider[data-orientation="vertical"] .page-slider-track::before,
+.page-slider[data-orientation="vertical"] .page-slider-track::after {
+  inset: 0;
+  width: auto;
+}
+.page-slider[data-orientation="vertical"] .page-slider-track::before {
+  bottom: auto;
+  height: max(0px, calc(var(--fraction) * (100% - 4px) - 6px));
+  border-radius: 0.5rem 0.5rem 2px 2px;
+}
+.page-slider[data-orientation="vertical"] .page-slider-track::after {
+  top: auto;
+  height: max(0px, calc((1 - var(--fraction)) * (100% - 4px) - 6px));
+  border-radius: 2px 2px 0.5rem 0.5rem;
+  background:
+    radial-gradient(circle at 50% calc(100% - 0.5rem), var(--primary) 1.5px, transparent 2px),
+    var(--track);
+}
+.page-slider[data-orientation="vertical"] .page-slider-thumb {
+  width: 2.75rem;
+  height: 4px;
+}
+.page-slider[data-orientation="vertical"] .page-slider-thumb[data-dragging] {
+  scale: 1 0.5;
 }
 /* What the rail's slider shows while it is dragged, beside the rail (the toolbar's navigator names the page itself). */
 .page-card {
@@ -1553,6 +1591,8 @@ body:has(.reader) > footer {
 .reader-rail.pages {
   min-height: 0;
   flex-shrink: 1;
+  /* On page 604 the wide thumb stands above the rail's round end, not across it. */
+  padding-bottom: 0.875rem;
 }
 .reader-rail .page-label {
   min-height: 2rem;

@@ -190,7 +190,9 @@ private fun SideRails(
                 ) {
                     Rail(parts.direction, Modifier.weight(1f, fill = false)) {
                         parts.pageNumber()
-                        parts.slider(Modifier.weight(1f, fill = false).heightIn(max = SliderLength))
+                        parts.slider(
+                            Modifier.weight(1f, fill = false).padding(bottom = SliderEnd).heightIn(max = SliderLength),
+                        )
                     }
                     Rail(parts.direction) {
                         parts.runs()
@@ -407,6 +409,9 @@ internal fun railEdges(): RailEdges {
 
 /** The longest the vertical page slider grows: longer, and the rail would reach the top of a tablet. */
 private val SliderLength = 240.dp
+
+/** Under the slider that ends a rail: on page 604 its wide handle stands above the round end, not across it. */
+private val SliderEnd = 10.dp
 
 /** Between the two rails of a cover screen. */
 private val CoverRailSpacing = 12.dp

@@ -137,7 +137,7 @@ progress ring and Arabic percentage show determinate progress.
   height (at the foot of a phone on its side). Right side: «البحث» over «الإعدادات» on their own in the top corner;
   below, «القراءة والعرض» (the mode's icon over a small chevron, on the mode's tonal colours; in tajweed the palette
   and in tafsir «اختيار التفاسير» follow it) and «الفهرس», filled. Left side: «ص ١» over a vertical page slider with
-  page 1 at the top and a round thumb (preview card beside the rail, a tick at each surah); below, «التمرير
+  page 1 at the top and a bar of a thumb (preview card beside the rail, a tick at each surah); below, «التمرير
   التلقائي», «تتبّع التلاوة» and «استماع», filled. «القراءة والعرض» opens one sheet of the same name: «الوضع», the six
   modes with the current one ticked (choosing one closes the sheet), and «العرض», the rows of the display sheet; on a
   phone on its side the modes stand on the right and the display on the left, each scrolling on its own. An upright
