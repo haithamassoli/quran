@@ -60,11 +60,13 @@ internal class AppViewModelTest : MainDispatcherTest() {
     @Test
     fun exposesTheStoredThemeAndBackground() {
         val settings = FakeSettingsRepository(ThemeMode.DARK).apply { blackBackgroundState.value = true }
+        settings.whiteBackground.value = true
 
         val viewModel = AppViewModel(settings, FakeDataPack())
 
         assertEquals(ThemeMode.DARK, viewModel.themeMode.value)
         assertEquals(true, viewModel.blackBackground.value)
+        assertEquals(true, viewModel.whiteBackground.value)
     }
 
     @Test

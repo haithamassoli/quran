@@ -96,6 +96,11 @@ interface AppearanceSettings {
 
     suspend fun setBlackBackground(enabled: Boolean)
 
+    /** White mushaf background, instead of the cream one, while the light theme is active. Default `false`. */
+    val whiteBackground: Flow<Boolean>
+
+    suspend fun setWhiteBackground(enabled: Boolean)
+
     /** The colours of the page's frames; [OrnamentStyle.Default] until the reader picks one. */
     val ornamentStyle: Flow<OrnamentStyle>
 

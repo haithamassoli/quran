@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.data.settings.THEME_MODE
 import com.haithamassoli.aywabayan.data.settings.TOPIC_SECTIONS
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.VERTICAL_SCROLL
+import com.haithamassoli.aywabayan.data.settings.WHITE_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.decodeSharing
 import com.haithamassoli.aywabayan.data.settings.keepAwakeOf
@@ -102,6 +103,7 @@ internal suspend fun DeviceData.toBackup(
             DisplayBackup(
                 theme = ThemeMode.fromId(preferences[THEME_MODE]).toBackup(),
                 blackBackground = preferences[BLACK_BACKGROUND] ?: false,
+                whiteBackground = preferences[WHITE_BACKGROUND] ?: false,
                 ornaments = OrnamentStyle.fromId(preferences[ORNAMENT_STYLE]).mappedTo<OrnamentsBackup>(),
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 textMushafScale =

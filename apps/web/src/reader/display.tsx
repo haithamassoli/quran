@@ -190,6 +190,9 @@ function DisplayRows({
           <OrnamentsChoice preferences={preferences} />
         </Row>
       )}
+      {resolvedTheme === "light" && (
+        <Switch label={t("whitePage")} checked={prefs.white} onChange={() => toggle("white")} />
+      )}
       {resolvedTheme === "dark" && (
         <Switch label={t("blackPage")} checked={prefs.black} onChange={() => toggle("black")} />
       )}

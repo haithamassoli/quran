@@ -79,7 +79,8 @@ const stores: Record<string, string> = {
   "listening-reader": "husary",
   "listening-scene": "ink",
   theme: "dark",
-  "reader-black": "1",
+  "reader-black": "0",
+  "reader-white": "1",
   "reader-ornaments": "green",
   "reader-textScale": "1.25",
   "reader-tafsirScale": "1.5",
@@ -108,6 +109,9 @@ it("round-trips the web stores through the phone validator without conflating ma
   ]);
   expect(backup.display).toMatchObject({
     compactSpread: null,
+    blackBackground: false,
+    whiteBackground: true,
+    ornaments: "green",
     tafsirSelection: ["mokhtasar", "@irab", "@nozool", "qurtubi"],
   });
   expect(backup.listening).toMatchObject({ speed: 135, positions: { "2": 2, "114": 6 } });

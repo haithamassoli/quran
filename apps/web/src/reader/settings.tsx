@@ -50,6 +50,7 @@ function recallNumber(key: NumberKey) {
 export function usePreferences() {
   const [prefs, set] = useState(() => ({
     black: recall("reader-black") === "1",
+    white: recall("reader-white") === "1",
     wake: recall("reader-wake") === "1",
     // The web reads in one scrolling column unless the reader chose the turning pages: a scroll is what a browser
     // does already, with a wheel, a trackpad or the keys. The topics are a choice too. A choice already stored stays.
@@ -105,4 +106,4 @@ export function usePreferences() {
 }
 
 export type Preferences = ReturnType<typeof usePreferences>;
-export type BooleanKey = "black" | "wake" | "vertical" | "topics";
+export type BooleanKey = "black" | "white" | "wake" | "vertical" | "topics";

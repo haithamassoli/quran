@@ -203,7 +203,10 @@ internal val DarkAyahColors =
 /** [DarkAyahColors] with the pure-black page background option. Only the page changes; chrome stays grey. */
 internal val BlackAyahColors = DarkAyahColors.copy(quranBackground = Color(0xFF010101))
 
-// The same three with the green frames («السمة الخضراء»): only what is written beside and in the frames changes with them.
+/** [LightAyahColors] with the white page background option. Only the page changes; chrome stays cream. */
+internal val WhiteAyahColors = LightAyahColors.copy(quranBackground = Color.White)
+
+// The same four with the green frames («السمة الخضراء»): only what is written beside and in the frames changes with them.
 internal val GreenLightAyahColors =
     LightAyahColors.copy(
         quranHeaderText = Color(0xFF567A66),
@@ -211,6 +214,8 @@ internal val GreenLightAyahColors =
         quranFooterText = Color(0xFF3F5C4B),
         ornaments = OrnamentStyle.GREEN,
     )
+
+internal val GreenWhiteAyahColors = GreenLightAyahColors.copy(quranBackground = WhiteAyahColors.quranBackground)
 
 internal val GreenDarkAyahColors =
     DarkAyahColors.copy(
@@ -229,6 +234,8 @@ internal val BlueLightAyahColors =
         quranFooterText = Color(0xFF2B5A70),
         ornaments = OrnamentStyle.BLUE,
     )
+
+internal val BlueWhiteAyahColors = BlueLightAyahColors.copy(quranBackground = WhiteAyahColors.quranBackground)
 
 internal val BlueDarkAyahColors =
     DarkAyahColors.copy(

@@ -7,6 +7,8 @@
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="settings_white_background">خلفية بيضاء للمظهر الفاتح</string>
+    <string name="settings_white_background_summary">خلفية مصحف بيضاء تمامًا عند تفعيل المظهر الفاتح.</string>
     <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
     <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
     <string name="settings_ornaments">السمة</string>

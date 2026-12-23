@@ -802,7 +802,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const stacked = Boolean(session) && !shape.rails && visible && mode !== "practice";
   return (
     <div
-      className={`reader ${prefs.black ? "black-paper" : ""}`}
+      className={`reader ${prefs.black ? "black-paper" : ""} ${prefs.white ? "white-paper" : ""}`}
       data-rails={shape.rails && mode !== "practice" ? "" : undefined}
       data-docked={docked && !auto && !voice.bar ? "" : undefined}
       data-voice={voice.bar ? "" : undefined}

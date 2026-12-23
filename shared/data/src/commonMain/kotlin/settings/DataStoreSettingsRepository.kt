@@ -140,6 +140,7 @@ internal val SHARING = stringPreferencesKey("sharing")
 internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
 internal val THEME_MODE = stringPreferencesKey("theme_mode")
 internal val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
+internal val WHITE_BACKGROUND = booleanPreferencesKey("white_background")
 internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val LAST_PAGE = intPreferencesKey("last_page")
@@ -203,6 +204,13 @@ private class DataStoreAppearanceSettings(
 
     override suspend fun setBlackBackground(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
+    }
+
+    override val whiteBackground: Flow<Boolean> =
+        preferences.map { it[WHITE_BACKGROUND] ?: false }.distinctUntilChanged()
+
+    override suspend fun setWhiteBackground(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[WHITE_BACKGROUND] = enabled }
     }
 
     override val ornamentStyle: Flow<OrnamentStyle> =

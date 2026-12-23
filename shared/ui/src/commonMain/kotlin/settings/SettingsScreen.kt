@@ -72,6 +72,8 @@ import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll
 import com.haithamassoli.aywabayan.ui.resources.settings_vertical_scroll_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
+import com.haithamassoli.aywabayan.ui.resources.settings_white_background
+import com.haithamassoli.aywabayan.ui.resources.settings_white_background_summary
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
@@ -223,7 +225,6 @@ private fun SettingsList(
 @Composable
 internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     val verticalScroll by viewModel.verticalScroll.collectAsStateWithLifecycle()
     ThemeSelector(
@@ -231,12 +232,7 @@ internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
         onSelect = viewModel::setThemeMode,
         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 4),
     )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_black_background),
-        summary = stringResource(Res.string.settings_black_background_summary),
-        checked = blackBackground,
-        onCheckedChange = viewModel::setBlackBackground,
-    )
+    PageBackgroundRows()
     SettingsSwitchRow(
         title = stringResource(Res.string.settings_keep_awake),
         summary = stringResource(Res.string.settings_keep_awake_summary),
@@ -266,6 +262,28 @@ internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
         CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.segmentedShapes(index = 4, count = 5))
     }
     OrnamentStyleRows()
+}
+
+/**
+ * The page of each theme: «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن». Settings and the «العرض» sheet
+ * show the same two rows, whichever theme is on.
+ */
+@Composable
+internal fun PageBackgroundRows(viewModel: SettingsViewModel = koinViewModel()) {
+    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
+    val black by viewModel.blackBackground.collectAsStateWithLifecycle()
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_white_background),
+        summary = stringResource(Res.string.settings_white_background_summary),
+        checked = white,
+        onCheckedChange = viewModel::setWhiteBackground,
+    )
+    SettingsSwitchRow(
+        title = stringResource(Res.string.settings_black_background),
+        summary = stringResource(Res.string.settings_black_background_summary),
+        checked = black,
+        onCheckedChange = viewModel::setBlackBackground,
+    )
 }
 
 /**

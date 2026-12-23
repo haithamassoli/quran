@@ -70,10 +70,10 @@ describe("the offline reader", () => {
     // A shell kept before the version mark existed, which knows fewer voices.
     shell = new Response("<html></html>");
     expect(await hasOfflineReader()).toBe(false);
-    // One that can paint the green frames, but not the blue.
-    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "3" } });
-    expect(await hasOfflineReader()).toBe(false);
+    // One that knows the blue frames, but not the white page.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "4" } });
+    expect(await hasOfflineReader()).toBe(false);
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "5" } });
     expect(await hasOfflineReader()).toBe(true);
   });
 

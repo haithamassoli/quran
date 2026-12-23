@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.data.settings.THEME_MODE
 import com.haithamassoli.aywabayan.data.settings.TOPIC_SECTIONS
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.VERTICAL_SCROLL
+import com.haithamassoli.aywabayan.data.settings.WHITE_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.decodePractice
 import com.haithamassoli.aywabayan.data.settings.joinedSelection
 import com.haithamassoli.aywabayan.data.settings.practiceJson
@@ -60,6 +61,7 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     val display = backup.display
     this[THEME_MODE] = display.theme.toDevice().id
     this[BLACK_BACKGROUND] = display.blackBackground
+    setOrRemove(WHITE_BACKGROUND, display.whiteBackground)
     setOrRemove(ORNAMENT_STYLE, display.ornaments?.mappedTo<OrnamentStyle>()?.id)
     this[TOPIC_SECTIONS] = display.topicSections
     this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
