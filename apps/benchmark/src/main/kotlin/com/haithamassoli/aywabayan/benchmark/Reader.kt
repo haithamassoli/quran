@@ -30,6 +30,9 @@ private const val JUZ_HEADER = "الجزء"
 
 // The tour a fresh install opens on: «تخطَّ» jumps to its last page, whose button opens the mushaf.
 private val TOUR_BUTTONS = listOf("تخطَّ", "افتح المصحف")
+
+/** Of the cards that teach a gesture. The first lies over the head of the page, where [tapPageHeader] taps. */
+internal const val CLOSE_TIP = "إغلاق التلميح"
 private const val SEARCH = "البحث"
 internal const val READING_MODE = "وضع القراءة"
 internal const val TAFSIR_MODE = "وضع التفسير"
@@ -116,6 +119,10 @@ internal fun UiDevice.showBars() {
             TOUR_BUTTONS.firstNotNullOfOrNull { findObject(By.text(it)) }?.also { it.click() } != null -> {
                 // The last page of the tour slides in.
                 SystemClock.sleep(BARS_ANIMATION_MS)
+            }
+
+            findObject(By.desc(CLOSE_TIP))?.also { it.click() } != null -> {
+                wait(Until.gone(By.desc(CLOSE_TIP)), UI_TIMEOUT_MS)
             }
 
             else -> {
