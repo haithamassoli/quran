@@ -16,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
@@ -145,7 +144,7 @@ internal class SavedMarks(
      * [SavedEdits.failed].
      */
     fun toggleStar(failed: () -> Unit = {}) {
-        if (star == null) edits.save(key, null, source, failed) else edits.remove(star, failed)
+        if (star == null) edits.save(key, null, source, failed = failed) else edits.remove(star, failed = failed)
     }
 }
 
@@ -221,10 +220,10 @@ internal fun NoteDialog(
         },
         confirmButton = {
             if (deleting && entry != null) {
-                DeleteNoteButton(enabled = !edits.busy) { edits.remove(entry, dismiss) }
+                DeleteNoteButton(enabled = !edits.busy) { edits.remove(entry, done = dismiss) }
             } else {
                 TextButton(
-                    onClick = { edits.save(key, draft.text.toString(), source, dismiss) },
+                    onClick = { edits.save(key, draft.text.toString(), source, done = dismiss) },
                     shapes = ButtonDefaults.shapes(),
                     enabled = draft.text.isNotBlank() && !edits.busy,
                 ) {
