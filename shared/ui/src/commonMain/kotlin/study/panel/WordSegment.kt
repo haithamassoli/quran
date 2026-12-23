@@ -27,10 +27,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.WordStudy
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.ic_study_stop
@@ -88,7 +87,7 @@ private fun WordInAyah(part: WordPart) {
         }
     Text(
         text = text,
-        fontFamily = rememberPackFont(PackFont.HAFS),
+        fontFamily = rememberQuranFont(),
         fontSize = 22.sp,
         lineHeight = 44.sp,
         textAlign = TextAlign.Center,
@@ -108,7 +107,7 @@ private fun WordTitle(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
                 text = study.displayText,
-                fontFamily = rememberPackFont(PackFont.HAFS),
+                fontFamily = rememberQuranFont(),
                 fontSize = 44.sp,
                 lineHeight = 80.sp,
                 color = colors.tint,

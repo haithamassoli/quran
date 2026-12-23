@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_available
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_all
@@ -210,7 +211,7 @@ private fun LazyListScope.sectionHeader(
                 stringResource(title),
                 Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
                 color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleSmallEmphasized,
+                style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
             )
             if (deleteAll != null) {
                 TextButton(onClick = deleteAll, shapes = ButtonDefaults.shapes()) {

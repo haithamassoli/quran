@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.reminders.MomentKind
 import com.haithamassoli.aywabayan.ui.reminders.PrayerMoment
 import com.haithamassoli.aywabayan.ui.reminders.PrayerPlanner
@@ -258,7 +259,7 @@ private fun MomentText(
         val prayer = moment.prayer
         val name = if (moment.tomorrow) stringResource(Res.string.reminders_tomorrow, prayer.name) else prayer.name
         val time = if (moment.kind == MomentKind.IQAMA) prayer.iqamaTime else prayer.time
-        Text("$name  $time", style = type.titleLargeEmphasized)
+        Text("$name  $time", style = type.titleLargeEmphasized.asPlain())
         val elapsed = moment.kind == MomentKind.ELAPSED
         val duration = durationLabel(moment.millis, seconds, roundUp = !elapsed)
         Text(

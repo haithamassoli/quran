@@ -31,6 +31,7 @@ import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
 import com.haithamassoli.aywabayan.ui.resources.reader_direction_horizontal
@@ -123,7 +124,7 @@ private fun SetupLabel(text: String) {
     Text(
         text,
         Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmall.asHeading(),
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onSurface,
     )

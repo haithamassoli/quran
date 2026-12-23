@@ -209,8 +209,8 @@ internal fun railSides(shape: WindowShape): WindowInsetsSides =
     }
 
 /**
- * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» is wider than a fifth of the drawer in
- * the iOS font. `BasicText` does not read the theme, so it takes the tab's style, colour and the content direction
+ * A label that shrinks to fit its tab instead of losing its end: «الملاحظات» can be wider than a fifth of the
+ * drawer, with larger text or on a narrow phone. `BasicText` does not read the theme, so it takes the tab's style, colour and the content direction
  * (docs/rtl.md, rule 7).
  */
 @Composable

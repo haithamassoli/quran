@@ -53,6 +53,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
@@ -156,7 +157,12 @@ private fun ReciterCard(
                 Modifier.size(48.dp).background(Gold, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(reciterInitial(name), color = DeepInk, style = MaterialTheme.typography.titleLargeEmphasized)
+                Text(
+                    reciterInitial(name),
+                    color = DeepInk,
+                    // One letter: the heading form of the style would run its stroke out of the tile.
+                    style = MaterialTheme.typography.titleLargeEmphasized.asPlain(),
+                )
             }
             Column(Modifier.weight(1f)) {
                 Text(

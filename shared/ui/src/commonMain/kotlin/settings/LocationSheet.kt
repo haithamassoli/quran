@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.reminders.DEVICE_CITY
 import com.haithamassoli.aywabayan.ui.reminders.LocationProblem
 import com.haithamassoli.aywabayan.ui.reminders.LocationStatus
@@ -91,7 +92,7 @@ internal fun LocationSheet(
         Text(
             stringResource(Res.string.reminders_cities),
             Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
             color = MaterialTheme.colorScheme.primary,
         )
         if (cities.isEmpty()) {

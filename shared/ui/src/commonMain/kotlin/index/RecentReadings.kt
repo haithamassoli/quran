@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -27,6 +28,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_history
 import com.haithamassoli.aywabayan.ui.resources.recent_page
@@ -68,6 +70,7 @@ internal fun RecentReadingsSection(
         color = AyWaBayanThemeTokens.colors.secondaryText,
         fontSize = 14.sp,
         fontWeight = FontWeight.Bold,
+        style = LocalTextStyle.current.asHeading(),
         modifier =
             Modifier
                 .fillMaxWidth()

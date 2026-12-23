@@ -507,11 +507,23 @@ fun TafsirModeTitle(
 ) {
     val choice by koinViewModel<TafsirReadingViewModel>().selection.collectAsStateWithLifecycle()
     val chosen = choice ?: return
-    TextButton(shapes = ButtonDefaults.shapes(), onClick = onClick, modifier = modifier) {
+    TextButton(
+        shapes = ButtonDefaults.shapes(),
+        onClick = onClick,
+        modifier = modifier,
+        // Tighter than Material's, so that «المختصر في التفسير», the first choice, fits on an iPhone's bar.
+        contentPadding = PaddingValues(horizontal = 8.dp),
+    ) {
         FadingText(
             text = tafsirModeTitle(chosen),
             color = AyWaBayanThemeTokens.colors.tint,
-            style = LocalTextStyle.current.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
+            // With its own line height: a line that overflows is clipped to it, and a button's cuts the dots under «في».
+            style =
+                LocalTextStyle.current.copy(
+                    fontSize = 17.sp,
+                    lineHeight = 34.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
             fadeWidth = 32.dp,
         )
     }

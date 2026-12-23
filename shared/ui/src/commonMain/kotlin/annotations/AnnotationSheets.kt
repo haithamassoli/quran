@@ -21,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.rememberTextSharer
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.annotation_copy
@@ -58,6 +60,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_study_share
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import com.haithamassoli.aywabayan.ui.resources.saved_save
+import com.haithamassoli.aywabayan.ui.study.rememberPassage
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -97,7 +100,7 @@ private fun NoteSheet(
         close = { annotator.sheet = null },
     ) {
         Text(
-            text = quote,
+            text = rememberPassage(quote),
             fontSize = 17.sp,
             lineHeight = 30.sp,
             maxLines = 3,
@@ -162,7 +165,7 @@ private fun QuoteSheet(
         close = { annotator.sheet = null },
     ) {
         Text(
-            text = text,
+            text = rememberPassage(text),
             fontSize = 17.sp,
             lineHeight = 30.sp,
             color = colors.text,
@@ -241,7 +244,13 @@ private fun AnnotationSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                Text(
+                    title,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.text,
+                    style = LocalTextStyle.current.asHeading(),
+                )
                 Text(subtitle, fontSize = 14.sp, color = colors.secondaryText)
             }
             content()

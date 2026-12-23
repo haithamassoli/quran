@@ -9,6 +9,7 @@ import {
   annotationColors,
   useAnnotations,
 } from "../annotations/store";
+import { PassageText } from "../annotations/text";
 import { ChoiceGroup } from "../choice-group";
 import { useBookName } from "../study/choices";
 import { reference, StorageError } from "./common";
@@ -181,10 +182,12 @@ function Row({
           <span className="ms-auto font-normal text-muted-foreground">{place}</span>
         </span>
         <span
-          className={`annotation-row-quote font-naskh ${changed ? "text-muted-foreground" : ""}`}
+          className={`annotation-row-quote ${changed ? "text-muted-foreground" : ""}`}
           data-plain={changed || !row.color ? "" : undefined}
         >
-          <span>{row.quote}</span>
+          <span>
+            <PassageText text={row.quote} />
+          </span>
         </span>
         <span className="text-[0.8125rem] font-semibold text-primary">{name}</span>
         {row.note && (
@@ -193,7 +196,9 @@ function Row({
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0 text-[var(--mark-note-ink)]"
             />
-            <bdi className="line-clamp-2 wrap-anywhere whitespace-pre-wrap">{row.note}</bdi>
+            <bdi className="-mb-1 line-clamp-2 pb-1 wrap-anywhere whitespace-pre-wrap">
+              {row.note}
+            </bdi>
           </span>
         )}
       </button>

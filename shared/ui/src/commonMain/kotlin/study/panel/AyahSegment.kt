@@ -13,11 +13,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.WordStudy
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_irab_ayah
 import com.haithamassoli.aywabayan.ui.resources.study_irab_words
@@ -208,7 +207,7 @@ private fun WordList(
 private fun QuotedWord(word: WordStudy) {
     Text(
         text = word.displayText,
-        fontFamily = rememberPackFont(PackFont.HAFS),
+        fontFamily = rememberQuranFont(),
         fontSize = 22.sp,
         lineHeight = 40.sp,
         color = AyWaBayanThemeTokens.colors.tafsirReference,

@@ -28,12 +28,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
+import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.reader.stableNavigationBars
 import com.haithamassoli.aywabayan.ui.reader.stableStatusBars
 import org.koin.compose.viewmodel.koinViewModel
@@ -72,7 +71,7 @@ fun IndexDrawerContent(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(IndexTab.SURAHS) }
     // The quarter titles are Quran text; until the pack font has loaded they use the default font.
-    val quranFont = rememberPackFont(PackFont.HAFS) ?: FontFamily.Default
+    val quranFont = rememberQuranFont()
 
     val shape = LocalWindowShape.current
     val atSide = indexTabsAtSide(shape)

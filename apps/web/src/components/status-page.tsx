@@ -23,7 +23,7 @@ export function StatusPage({ mark, title, children, actions }: StatusPageProps) 
           {mark}
         </span>
       </Star>
-      <h1 className="mt-8 font-naskh text-4xl leading-[1.5] font-bold text-balance">{title}</h1>
+      <h1 className="mt-8 text-3xl leading-[1.5] font-bold text-balance">{title}</h1>
       <div className="mt-3 space-y-2 text-muted-foreground text-pretty">{children}</div>
       <div className="mt-8 flex flex-wrap items-center justify-center gap-3">{actions}</div>
     </div>

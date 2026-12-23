@@ -38,6 +38,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.index_load_failed
 import com.haithamassoli.aywabayan.ui.resources.index_quarter_subtitle
@@ -166,7 +167,7 @@ private fun JuzHeader(
         // The ordinal from the pack: «الجزء الأول».
         text = juz.title,
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmallEmphasized,
+        style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         modifier =
             Modifier
                 .fillMaxWidth()

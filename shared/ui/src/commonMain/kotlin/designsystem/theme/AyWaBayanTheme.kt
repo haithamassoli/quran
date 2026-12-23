@@ -72,7 +72,8 @@ fun AyWaBayanTheme(
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
     val layoutDirection = LocalLayoutDirection.current
-    val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
+    val font = rememberAppFont()
+    val typography = remember(layoutDirection, font) { expressiveTypography(layoutDirection, font) }
     CompositionLocalProvider(
         LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments, creamBackground),
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
@@ -87,9 +88,30 @@ fun AyWaBayanTheme(
 }
 
 // The shorter Typography constructor defaults emphasized styles to the regular ones. The font-family
-// overload resolves both sets of Material type tokens, using the platform font for Arabic.
-internal fun expressiveTypography(layoutDirection: LayoutDirection): Typography =
-    Typography(fontFamily = FontFamily.Default).withContentDirection(layoutDirection)
+// overload resolves both sets of Material type tokens.
+internal fun expressiveTypography(
+    layoutDirection: LayoutDirection,
+    fontFamily: FontFamily = FontFamily.Default,
+): Typography = Typography(fontFamily = fontFamily).withHeadings().withContentDirection(layoutDirection)
+
+/** The styles that only ever head a screen, a sheet or a dialog, drawn as headings. */
+private fun Typography.withHeadings(): Typography =
+    copy(
+        displayLarge = displayLarge.asHeading(),
+        displayMedium = displayMedium.asHeading(),
+        displaySmall = displaySmall.asHeading(),
+        headlineLarge = headlineLarge.asHeading(),
+        headlineMedium = headlineMedium.asHeading(),
+        headlineSmall = headlineSmall.asHeading(),
+        titleLarge = titleLarge.asHeading(),
+        displayLargeEmphasized = displayLargeEmphasized.asHeading(),
+        displayMediumEmphasized = displayMediumEmphasized.asHeading(),
+        displaySmallEmphasized = displaySmallEmphasized.asHeading(),
+        headlineLargeEmphasized = headlineLargeEmphasized.asHeading(),
+        headlineMediumEmphasized = headlineMediumEmphasized.asHeading(),
+        headlineSmallEmphasized = headlineSmallEmphasized.asHeading(),
+        titleLargeEmphasized = titleLargeEmphasized.asHeading(),
+    )
 
 /**
  * [this] typography with every style taking its paragraph direction from its own text, while staying on the side

@@ -91,7 +91,7 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
               }
             }}
             placeholder={t("searchPlaceholder")}
-            className="h-12 bg-card ps-11 pe-12 text-base md:text-base"
+            className="h-auto bg-card py-0 ps-11 pe-12 text-base md:text-base"
           />
           {query === "" ? null : (
             <Button
@@ -164,7 +164,7 @@ function SurahRow({ surah }: { surah: Surah }) {
         {formatNumber(surah.number)}
       </Star>
       <span className="min-w-0 flex-1">
-        <span className="block font-naskh text-[1.625rem] leading-[1.5]">{surah.nameArabic}</span>
+        <span className="block text-xl leading-[1.5] font-medium">{surah.nameArabic}</span>
         <span className="block text-sm text-muted-foreground">{revelation}</span>
       </span>
       <span className="shrink-0 text-sm text-muted-foreground">{ayahs}</span>

@@ -66,6 +66,8 @@
   gap: 1rem;
   margin-block: 1.25rem 0.5rem;
   padding-inline: 0.75rem;
+  /* A heading of the interface, inside an article set in the Quran's font. */
+  font-family: var(--font-sans);
   font-size: calc(1.375rem * var(--text-scale));
   line-height: 1.6;
   font-weight: 600;

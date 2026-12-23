@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.about_ayah
 import com.haithamassoli.aywabayan.ui.resources.about_cities
@@ -64,7 +65,7 @@ private fun AboutContent(
             Column {
                 Text(
                     stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    style = MaterialTheme.typography.titleMediumEmphasized.asHeading(),
                 )
                 Text(stringResource(Res.string.settings_version, version))
             }

@@ -117,7 +117,6 @@
 }
 .reciter-search {
   width: 100%;
-  height: 3rem;
   padding-inline: 2.75rem 3.25rem;
   border-radius: 999px;
   background: var(--card);

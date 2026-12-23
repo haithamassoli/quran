@@ -161,14 +161,14 @@ async function installReader() {
 
 /**
  * Loads the weights of the interface face, for the list of downloads to find their files: nothing else asks for a
- * weight before the first text written in it (src/lib/fonts.ts), which may come only once offline. The Arabic letter
- * picks the Arabic files. One that fails is no reason to stop, here: a face keeps its failure for as long as the tab
- * is open, and the download then asks for its file again.
+ * weight before the first text written in it (src/lib/fonts.ts), which may come only once offline. One that fails is
+ * no reason to stop, here: a face keeps its failure for as long as the tab is open, and the download then asks for
+ * its file again.
  */
 function interfaceFaces() {
   const family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui");
   return Promise.allSettled(
-    [400, 500, 600].map((w) => document.fonts.load(`${w} 1em ${family}`, "ا")),
+    [400, 500, 700].map((w) => document.fonts.load(`${w} 1em ${family}`, "ا")),
   );
 }
 

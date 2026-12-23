@@ -31,8 +31,8 @@ import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 /**
  * The span styles of study text in the current theme: Quran quotations in the tafsir reference colour, key terms and
  * heading lines in semi-bold tint, footnotes as small numbered markers. The words of a quotation are set in [hafs];
- * its ornate brackets are not, as the font has no glyphs for them. Until the pack font is loaded ([hafs] `null`),
- * quotations use the default font.
+ * its ornate brackets are not, as the font has no glyphs for them: they take the system's font, and so does the whole
+ * quotation until the pack font is loaded ([hafs] `null`).
  *
  * A list remembers these once and hands them to its items, rather than every item asking for the font and colours.
  */
@@ -53,7 +53,8 @@ internal fun rememberStudyTextStyles(hafs: FontFamily? = rememberPackFont(PackFo
     val colors = AyWaBayanThemeTokens.colors
     return remember(colors, hafs) {
         StudyTextStyles(
-            quran = SpanStyle(color = colors.tafsirReference),
+            // What Hafs does not write is in the system's font, not the interface font of the text around it.
+            quran = SpanStyle(color = colors.tafsirReference, fontFamily = FontFamily.Default),
             quranWords = SpanStyle(fontFamily = hafs),
             emphasis = SpanStyle(color = colors.tint, fontWeight = FontWeight.SemiBold),
             footnoteMarker =
@@ -81,11 +82,7 @@ internal fun StudyChunk.styled(styles: StudyTextStyles): AnnotatedString =
                 }
 
                 StudySpanKind.QURAN -> {
-                    withStyle(styles.quran) {
-                        append(QURAN_OPEN)
-                        appendQuotation(span.text.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE"), styles.quranWords)
-                        append(QURAN_CLOSE)
-                    }
+                    withStyle(styles.quran) { appendBracketed(span.text, styles.quranWords) }
                 }
 
                 StudySpanKind.EMPHASIS, StudySpanKind.HEADING -> {
@@ -100,10 +97,19 @@ internal fun StudyChunk.styled(styles: StudyTextStyles): AnnotatedString =
         }
     }
 
+internal fun AnnotatedString.Builder.appendBracketed(
+    quotation: String,
+    words: SpanStyle,
+) {
+    append(QURAN_OPEN)
+    appendQuotation(quotation.removeSurrounding("$QURAN_OPEN", "$QURAN_CLOSE"), words)
+    append(QURAN_CLOSE)
+}
+
 /**
  * Hafs_18 maps some characters (including Persian yeh in المأثور and الجلالين) to a dotted placeholder.
  * Use the pack's spellings only for display with this font. Leave punctuation and words with rare unsupported
- * marks in the surrounding font so a combining mark stays with its base.
+ * marks in the quotation's own font, the system's, so a combining mark stays with its base.
  */
 private fun AnnotatedString.Builder.appendQuotation(
     words: String,

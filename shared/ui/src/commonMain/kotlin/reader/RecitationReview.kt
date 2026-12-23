@@ -37,6 +37,8 @@ import com.haithamassoli.aywabayan.data.settings.ReportWarning
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asQuranWord
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Failure
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.note_dismiss
@@ -110,7 +112,7 @@ internal fun LazyListScope.notesHeading(
             Text(
                 stringResource(Res.string.recite_notes, notes.toArabicIndicDigits()),
                 Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.asHeading(),
             )
         } else {
             Text(stringResource(if (recognized) Res.string.recite_no_notes else Res.string.recite_empty))
@@ -128,7 +130,7 @@ internal fun LazyListScope.similarPlaces(
         Text(
             stringResource(Res.string.recite_similar_review),
             Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.asHeading(),
         )
     }
     items(report.ambiguous.mapNotNull(AyahKey::parse)) {
@@ -176,7 +178,7 @@ internal fun NoteCard(
                     Text(
                         it,
                         Modifier.alpha(if (dismissed) DISMISSED_ALPHA else 1f),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleLarge.asQuranWord(),
                     )
                 }
                 Text(

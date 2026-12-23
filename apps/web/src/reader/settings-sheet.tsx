@@ -297,7 +297,7 @@ function About() {
       <div className="flex items-center gap-4">
         {/* biome-ignore lint/performance/noImgElement: a fixed 56 px SVG, which next/image would not shrink. */}
         <img src="/icon.svg" alt="" width={56} height={56} className="size-14 rounded-2xl" />
-        <span className="font-naskh text-2xl font-semibold">{t("Site.name")}</span>
+        <span className="text-xl font-semibold">{t("Site.name")}</span>
       </div>
       <p>{t("Reader.aboutText")}</p>
       {(["aboutMushaf", "aboutAyah", "aboutSurah"] as const).map((key) => (

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.ui.designsystem.arabicNumber
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_none
 import com.haithamassoli.aywabayan.ui.resources.downloads_nothing
@@ -71,7 +72,7 @@ internal fun UsageCard(usage: DownloadsUsage) {
             Text(stringResource(Res.string.downloads_nothing), style = MaterialTheme.typography.bodyLarge)
             return@Column
         }
-        Text(storageSize(usage.total), style = MaterialTheme.typography.headlineMediumEmphasized)
+        Text(storageSize(usage.total), style = MaterialTheme.typography.headlineMediumEmphasized.asPlain())
         UsageBar(usage, scheme.primary, scheme.tertiary)
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             // Half each, so a narrow pane wraps both alike instead of squeezing the second one.
