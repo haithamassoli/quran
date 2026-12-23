@@ -2,6 +2,7 @@ import { Check, NotebookPen, Quote, Trash2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { typedDirection } from "@/lib/typed-direction";
 import { notify, useCopy } from "../notice";
 import { Sheet } from "../sheet";
 import { anchorOf, segmentsText } from "../study/segments";
@@ -341,7 +342,7 @@ function NoteSheet({ sheet }: { sheet: SheetState }) {
         <label className="grid gap-2 text-sm font-medium">
           {t("yourNote")}
           <textarea
-            dir="auto"
+            dir={typedDirection(draft)}
             rows={5}
             className="min-h-33 w-full resize-y rounded-xl border border-input bg-background p-3 text-base font-normal"
             value={draft}

@@ -14,6 +14,7 @@ import { useId, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { surahPath } from "@/lib/links";
 import type { Surah } from "@/lib/quran";
+import { typedDirection } from "@/lib/typed-direction";
 import { Star } from "./star";
 
 type SurahSearch = Pick<typeof import("@/lib/quran"), "hasSearchTerm" | "searchSurahNumbers">;
@@ -77,7 +78,7 @@ export function SurahIndex({ surahs }: SurahIndexProps) {
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            dir="auto"
+            dir={typedDirection(query)}
             value={query}
             onFocus={prepareSearch}
             onChange={(event) => {

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { PassageIndex, passageDifferences } from "@/lib/quran";
+import { typedDirection } from "@/lib/typed-direction";
 import { readData } from "../data";
 import { Choice, reference, rowClass } from "../navigation/common";
 import { Sheet } from "../sheet";
@@ -299,7 +300,7 @@ function Editor({
           <p>{t("Similar.confirm")}</p>
         ) : (
           <textarea
-            dir="auto"
+            dir={typedDirection(draft)}
             rows={3}
             aria-label={t("Similar.note")}
             placeholder={t("Similar.note")}

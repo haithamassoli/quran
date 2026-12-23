@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
+import { typedDirection } from "@/lib/typed-direction";
 import { Chevron } from "./link-row";
 import {
   isSection,
@@ -46,8 +47,7 @@ export function SettingsSearchField({
         <input
           ref={input}
           type="text"
-          // Empty, it takes the page's direction, for the hint to stand at the start.
-          dir={query ? "auto" : undefined}
+          dir={typedDirection(query)}
           value={query}
           aria-label={t("search")}
           placeholder={t("searchHint")}

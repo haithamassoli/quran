@@ -19,6 +19,7 @@ import {
 } from "react";
 import { formatNumber } from "@/lib/format";
 import type { CatalogReciter } from "@/lib/quran";
+import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
@@ -258,7 +259,7 @@ export function ReciterSearch({ query, onQuery }: { query: string; onQuery(query
         enterKeyHint="search"
         autoComplete="off"
         spellCheck={false}
-        dir="auto"
+        dir={typedDirection(query)}
         value={query}
         placeholder={t("searchHint")}
         className="reciter-search"

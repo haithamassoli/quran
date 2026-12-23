@@ -3,6 +3,7 @@ import { Bookmark, Check, CircleMinus, History, Info, Plus } from "lucide-react"
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { useBookName } from "../study/choices";
@@ -46,7 +47,7 @@ export function SlotEditor({
           {t("bookmarkName")}
           <input
             type="text"
-            dir="auto"
+            dir={typedDirection(name)}
             className="rounded-xl border border-input px-3"
             placeholder={t(`color.${color}`)}
             value={name}
