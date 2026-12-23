@@ -1,5 +1,6 @@
 import {
   type AyahSpan,
+  listeningAfter,
   listeningStep,
   recitationUrl,
   reciterCatalog,
@@ -10,12 +11,22 @@ import { recall, remember } from "../settings";
 import type { Catalog } from "../types";
 import { audioClip, reciterKind, savedSurahFile, seekTo, surahTiming } from "./audio";
 
+/** What is drawn by lot when a surah ends (shared/core `ListeningShuffle`); `off` keeps the order of the mushaf. */
+export const shuffles = ["surah", "reciter", "all", "off"] as const;
+export type Shuffle = (typeof shuffles)[number];
+
+function savedShuffle(saved: string | null): Shuffle {
+  return shuffles.find((shuffle) => shuffle === saved) ?? "off";
+}
+
 export interface RecitationState {
   reader: string;
   surah: number;
   ayah: number;
   phase: "paused" | "loading" | "playing" | "error";
   timer: "off" | "end" | number;
+  /** Kept between sessions as `listening-shuffle`. */
+  shuffle: Shuffle;
   /** The playback rate, kept between sessions as `listening-speed`. */
   speed: number;
   /** The mushaf page of the ayah, once known: the reader turns to it while it follows the recitation. */
@@ -47,6 +58,12 @@ function recallSpeed() {
 }
 
 const positionKey = (surah: number) => `listening-ayah-${surah}`;
+
+/** A surah and who recites it. */
+interface Heard {
+  surah: number;
+  reader: string;
+}
 
 /** The surah file in the element, for a reciter with one file per surah. */
 interface SurahFile {
@@ -85,6 +102,10 @@ export class Player {
    * screen goes back to the place each surah was left.
    */
   private continuous = false;
+  /** What follows this surah, once asked: a draw is warmed ahead and must be the one that is then heard. */
+  private following?: Heard;
+  /** What was heard before each draw, for the system's previous track. */
+  private drawnFrom: Heard[] = [];
   private listeners = new Set<() => void>();
 
   constructor(catalog: Catalog, initial: number) {
@@ -98,6 +119,7 @@ export class Player {
       ayah: this.resumeAt(surah),
       phase: "paused",
       timer: "off",
+      shuffle: savedShuffle(recall("listening-shuffle")),
       speed: recallSpeed(),
       moved: "reader",
     };
@@ -170,37 +192,72 @@ export class Player {
     play: boolean,
     moved: RecitationState["moved"],
     page?: number,
+    reader = this.state.reader,
   ) {
-    if (this.holds(this.state.reader, surah)) {
+    this.following = undefined;
+    if (reader !== this.state.reader) {
+      remember("listening-reader", reader);
+      this.reset();
+    }
+    if (this.holds(reader, surah)) {
       // The same surah file stays loaded: the next start seeks within it instead of loading it again.
       this.stopTracking();
       if (!play) this.audio?.pause();
       this.seek = true;
     } else this.reset();
-    this.update({ surah, ayah, phase: "paused", moved, page: this.locate(surah, ayah, page) });
+    this.update({
+      reader,
+      surah,
+      ayah,
+      phase: "paused",
+      moved,
+      page: this.locate(surah, ayah, page),
+    });
     remember("listening-surah", String(surah));
     remember(positionKey(surah), String(ayah));
     if (play) this.play();
   }
 
+  private after(): Heard {
+    const { shuffle, surah, reader } = this.state;
+    if (!this.following) {
+      const next = listeningAfter(shuffle, surah, reader);
+      this.following = { surah: next.surah, reader: next.reciter };
+    }
+    return this.following;
+  }
+
+  /** What is heard after this ayah. `within` its surah, or another one: a draw may recite the same surah again. */
   private next() {
-    const { surah, ayah, timer } = this.state;
-    return listeningStep(
+    const { surah, ayah, timer, reader } = this.state;
+    const after = this.after();
+    const step = listeningStep(
       surah,
       ayah,
-      this.continuous ? 1 : this.resumeAt(surah + 1),
+      // The same surah in another voice starts over: its place is the ayah just heard.
+      this.continuous || after.surah === surah ? 1 : this.resumeAt(after.surah),
       timer === "end",
       typeof timer === "number" && Date.now() >= timer,
+      after.surah,
     );
+    const within = ayah < (this.catalog.surahs[surah - 1]?.count ?? 0);
+    return {
+      surah: step.surah,
+      ayah: step.ayah,
+      stop: step.stop,
+      within,
+      reader: within || step.stop ? reader : after.reader,
+    };
   }
 
   /** The ayah is over: on to the next one, which may be in another surah or not at all. */
   private ended() {
-    const { surah } = this.state;
+    const { surah, reader, shuffle } = this.state;
     const next = this.next();
     if (surah !== next.surah) remember(positionKey(surah), "1");
     if (next.stop) this.update({ timer: "off" });
-    this.move(next.surah, next.ayah, !next.stop, "voice");
+    else if (!next.within && shuffle !== "off") this.drawnFrom.push({ surah, reader });
+    this.move(next.surah, next.ayah, !next.stop, "voice", undefined, next.reader);
   }
 
   /**
@@ -215,7 +272,7 @@ export class Player {
     for (;;) {
       const { surah } = this.state;
       const next = this.next();
-      const within = !next.stop && next.surah === surah;
+      const within = !next.stop && next.within;
       const skipped = within && spans[next.ayah - 1] === heard;
       if (within && (skipped || !fileEnded)) {
         this.update({
@@ -292,6 +349,8 @@ export class Player {
     if (!this.active || (typeof timer === "number" && Date.now() >= timer))
       this.update({ timer: "off" });
     this.continuous = true;
+    // The mushaf is recited in its own order.
+    this.keepShuffle("off");
     this.move(surah, ayah, true, "reader", page);
   }
 
@@ -308,11 +367,26 @@ export class Player {
   /** Another voice for the same ayah, playing if the recitation was. */
   setReader(reader: string) {
     if (reader === this.state.reader) return;
-    remember("listening-reader", reader);
-    const play = this.active;
-    this.reset();
-    this.update({ reader });
-    this.move(this.state.surah, this.state.ayah, play, "reader", this.state.page);
+    const { surah, ayah, page } = this.state;
+    this.move(surah, ayah, this.active, "reader", page, reader);
+  }
+
+  private keepShuffle(shuffle: Shuffle) {
+    remember("listening-shuffle", shuffle);
+    this.following = undefined;
+    if (shuffle === "off") this.drawnFrom = [];
+    this.update({ shuffle });
+  }
+
+  /**
+   * Shuffling draws at once and is heard, and choosing the same shuffle again draws again. Back in order, the surah
+   * being heard goes on as it is.
+   */
+  setShuffle(shuffle: Shuffle) {
+    this.keepShuffle(shuffle);
+    if (shuffle === "off") return;
+    this.continuous = false;
+    this.skipSurah(1);
   }
 
   /** A surah chosen in the listening screen, from where it was left. */
@@ -324,9 +398,18 @@ export class Player {
 
   /**
    * The surah before or after (the system's previous and next track): a recitation through the mushaf goes on from
-   * its first ayah, any other from where it was left.
+   * its first ayah, any other from where it was left. Shuffled, the next one is drawn, and the previous one is what
+   * was heard before the last draw, or before any the start of this surah.
    */
   skipSurah(delta: number) {
+    if (this.state.shuffle !== "off") {
+      const { surah, reader } = this.state;
+      if (delta > 0) this.drawnFrom.push({ surah, reader });
+      const to = delta > 0 ? this.after() : this.drawnFrom.pop();
+      if (to) this.move(to.surah, this.resumeAt(to.surah), true, "reader", undefined, to.reader);
+      else this.move(surah, 1, true, "reader");
+      return;
+    }
     const surah = this.state.surah + delta;
     if (!this.catalog.surahs[surah - 1]) return;
     if (this.continuous) this.move(surah, 1, true, "reader");
@@ -420,9 +503,9 @@ export class Player {
   private prefetch(signal: AbortSignal) {
     const next = this.next();
     if (next.stop) return;
-    const { reader, surah } = this.state;
+    const { reader } = next;
     if (reciterKind(reader) === "surah") {
-      if (next.surah !== surah) {
+      if (!next.within) {
         const count = this.catalog.surahs[next.surah - 1]?.count ?? 0;
         void surahTiming(reader, next.surah, count, signal).catch(() => {});
       }

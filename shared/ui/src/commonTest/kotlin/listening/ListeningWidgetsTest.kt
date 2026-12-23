@@ -54,6 +54,8 @@ class ListeningWidgetsTest {
         val last = first.copy(surah = TOTAL_SURAHS)
         assertTrue(last.hasPrevious)
         assertFalse(last.hasNext)
+        assertTrue(first.copy(shuffled = true).hasPrevious)
+        assertTrue(last.copy(shuffled = true).hasNext)
     }
 
     @Test

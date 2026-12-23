@@ -80,6 +80,7 @@ const stores: Record<string, string> = {
   "listening-speed": "1.35",
   "listening-reader": "husary",
   "listening-scene": "ink",
+  "listening-shuffle": "reciter",
   theme: "dark",
   "reader-black": "0",
   "reader-white": "0",

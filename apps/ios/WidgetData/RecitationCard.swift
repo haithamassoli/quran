@@ -14,18 +14,20 @@ struct RecitationCard: Codable, Equatable, Sendable {
     let reciter: String
     let playing: Bool
     let failed: Bool
+    /// The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too. Nil in a card of an older app.
+    let shuffled: Bool?
     /// When the app wrote it. A card left on «playing» by an app that ended is only believed for a while.
     let written: Date
 
     /// The listening slider's fraction: the first ayah is the start of the bar and the last its end.
     var progress: Double { ayahCount <= 1 ? 1 : Double(ayah - 1) / Double(ayahCount - 1) }
-    var hasPrevious: Bool { surah > 1 }
-    var hasNext: Bool { surah < Self.surahs }
+    var hasPrevious: Bool { shuffled == true || surah > 1 }
+    var hasNext: Bool { shuffled == true || surah < Self.surahs }
 
     func paused() -> Self {
         Self(
             surah: surah, ayah: ayah, ayahCount: ayahCount, surahName: surahName, reciter: reciter, playing: false,
-            failed: failed, written: written
+            failed: failed, shuffled: shuffled, written: written
         )
     }
 }

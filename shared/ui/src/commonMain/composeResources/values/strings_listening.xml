@@ -23,6 +23,17 @@
     <string name="listening_timer_60">ساعة</string>
     <string name="listening_timer_remaining">الوقت المتبقّي: %1$s د</string>
     <string name="listening_timer_finishing">ستتوقّف التلاوة عند تمام الآية</string>
+    <string name="listening_shuffle">عشوائي</string>
+    <string name="listening_shuffle_title">الاستماع العشوائي</string>
+    <string name="listening_shuffle_detail">تبدأ التلاوة فورًا، ثم يتجدّد الاختيار بعد كل سورة. اضغط الخيار نفسه مرة أخرى لاختيار جديد.</string>
+    <string name="listening_shuffle_surah">سورة عشوائية</string>
+    <string name="listening_shuffle_surah_note">بصوت القارئ نفسه</string>
+    <string name="listening_shuffle_reciter">قارئ عشوائي</string>
+    <string name="listening_shuffle_reciter_note">للسورة نفسها</string>
+    <string name="listening_shuffle_all">الكل عشوائي</string>
+    <string name="listening_shuffle_all_note">السورة والقارئ</string>
+    <string name="listening_shuffle_off">بالترتيب</string>
+    <string name="listening_shuffle_off_note">سورة بعد سورة</string>
     <string name="listening_background">خلفية الاستماع</string>
     <string name="listening_background_detail">ألوان السورة تتبدّل مع كل سورة كما في صورتها. والسماء تتغيّر من الفجر إلى العشاء وفق مواقيت صلاة تقريبية لمنطقتك الزمنية، دون استخدام موقعك.</string>
     <string name="listening_surah_colors">ألوان السورة</string>

@@ -123,6 +123,8 @@ internal data class NowPlaying(
     val positionMillis: Long,
     val durationMillis: Long?,
     val speed: Float,
+    /** See [RemoteControls.shuffled]. */
+    val shuffled: Boolean,
 ) {
     override fun equals(other: Any?) = this === other
 
@@ -168,8 +170,8 @@ internal class RecitationPlayer : SimpleBasePlayer(Looper.getMainLooper()) {
                     COMMAND_GET_CURRENT_MEDIA_ITEM,
                     COMMAND_GET_TIMELINE,
                     COMMAND_GET_METADATA,
-                ).addIf(COMMAND_SEEK_TO_PREVIOUS, now == null || now.surah > 1)
-                .addIf(COMMAND_SEEK_TO_NEXT, now == null || now.surah < TOTAL_SURAHS)
+                ).addIf(COMMAND_SEEK_TO_PREVIOUS, now == null || now.shuffled || now.surah > 1)
+                .addIf(COMMAND_SEEK_TO_NEXT, now == null || now.shuffled || now.surah < TOTAL_SURAHS)
                 .build()
         val state = State.Builder().setAvailableCommands(commands)
         if (now == null) return idle(state)

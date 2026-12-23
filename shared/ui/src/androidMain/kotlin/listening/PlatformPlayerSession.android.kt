@@ -310,6 +310,7 @@ internal class AndroidSession(
                 positionMillis = position,
                 durationMillis = duration,
                 speed = speed,
+                shuffled = remote.shuffled,
             )
 
     private fun requestService() {

@@ -169,6 +169,7 @@ internal class AndroidListeningWidgets(
             putString(NAME, snapshot.surahName)
             putString(RECITER, snapshot.reciter)
             putBoolean(FAILED, snapshot.failed)
+            putBoolean(SHUFFLED, snapshot.shuffled)
         }
 
     private fun restore(): RecitationSnapshot? {
@@ -181,6 +182,7 @@ internal class AndroidListeningWidgets(
             reciter = saved.getString(RECITER, null).orEmpty(),
             playing = false,
             failed = saved.getBoolean(FAILED, false),
+            shuffled = saved.getBoolean(SHUFFLED, false),
         )
     }
 
@@ -196,6 +198,7 @@ internal class AndroidListeningWidgets(
         const val NAME = "name"
         const val RECITER = "reciter"
         const val FAILED = "failed"
+        const val SHUFFLED = "shuffled"
         const val COVER_SURAH = "cover"
     }
 }

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
 import com.haithamassoli.aywabayan.ui.designsystem.Gold
@@ -61,6 +62,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_next_ayah
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_pause
 import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
+import com.haithamassoli.aywabayan.ui.resources.ic_shuffle
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
@@ -72,6 +74,7 @@ import com.haithamassoli.aywabayan.ui.resources.listening_play
 import com.haithamassoli.aywabayan.ui.resources.listening_previous_ayah
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter
 import com.haithamassoli.aywabayan.ui.resources.listening_reciter_card
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle
 import com.haithamassoli.aywabayan.ui.resources.listening_timer
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending
 import com.haithamassoli.aywabayan.ui.resources.listening_timer_ending_spoken
@@ -288,6 +291,13 @@ private fun SceneActions(
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        val shuffled = state.shuffle != ListeningShuffle.OFF
+        SceneTile(
+            Res.drawable.ic_shuffle,
+            stringResource(if (shuffled) state.shuffle.label else Res.string.listening_shuffle),
+            active = shuffled,
+            directional = true,
+        ) { open(ListeningSheet.SHUFFLE) }
         val timer = timerLabels(state, controller)
         SceneTile(
             Res.drawable.ic_moon,
@@ -378,6 +388,7 @@ private fun RowScope.SceneTile(
     label: String,
     active: Boolean,
     description: String = label,
+    directional: Boolean = false,
     onClick: () -> Unit,
 ) {
     Button(
@@ -401,7 +412,8 @@ private fun RowScope.SceneTile(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Icon(painterResource(icon), null, Modifier.size(22.dp))
+            val turned = if (directional) Modifier.mirroredInRtl() else Modifier
+            Icon(painterResource(icon), null, Modifier.size(22.dp).then(turned))
             Text(
                 label,
                 style = MaterialTheme.typography.labelLargeEmphasized,

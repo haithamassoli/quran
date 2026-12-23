@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 
@@ -76,6 +77,7 @@ internal data class ListeningState(
     /** In percent, see [isRecitationSpeed]. */
     val speed: Int = NORMAL_SPEED,
     val timer: SleepTimer = SleepTimer.OFF,
+    val shuffle: ListeningShuffle = ListeningShuffle.OFF,
     val background: ListeningBackground = ListeningBackground.SURAH,
     val sky: Float = 0f,
     val downloads: Map<Reciter, DownloadState> = emptyMap(),

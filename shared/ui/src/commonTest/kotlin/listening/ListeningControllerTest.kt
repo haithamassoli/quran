@@ -1,6 +1,7 @@
 package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.practice.RecitationAudio
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.data.listening.ListeningLibrary
@@ -12,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.TestTimeSource
@@ -341,6 +343,96 @@ class ListeningControllerTest {
             runCurrent()
             assertFalse(controller.state.value.playing)
             assertEquals(1, player.continued)
+        }
+
+    @Test
+    fun aShuffleDrawsAtOnceAndAfterEachSurahAndGoesBackToWhatWasHeard() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(1)
+            controller.selectAyah(7)
+            controller.setShuffle(ListeningShuffle.ALL)
+            runCurrent()
+            val drawn = controller.state.value
+            assertTrue(drawn.playing)
+            assertNotEquals(1, drawn.key.surah)
+            assertNotEquals("husary", drawn.reciter.id)
+            controller.selectAyah(drawn.key.surahInfo.ayahCount)
+            runCurrent()
+            player.end()
+            runCurrent()
+            val next = controller.state.value
+            assertTrue(next.playing)
+            assertNotEquals(drawn.key.surah, next.key.surah)
+            assertNotEquals(drawn.reciter, next.reciter)
+            assertTrue(player.path.startsWith("${next.reciter.id}/${next.key.surah}"))
+            controller.previousSurah()
+            assertEquals(drawn.reciter, controller.state.value.reciter)
+            assertEquals(AyahKey(drawn.key.surah, 1), controller.state.value.key)
+            controller.previousSurah()
+            assertEquals("husary", controller.state.value.reciter.id)
+            assertEquals(AyahKey(1, 7), controller.state.value.key)
+        }
+
+    @Test
+    fun anotherVoiceKeepsTheAyahAtOnceAndStartsTheSurahOverAtItsEnd() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.selectSurah(114)
+            controller.selectAyah(6)
+            controller.setShuffle(ListeningShuffle.RECITER)
+            runCurrent()
+            val drawn = controller.state.value
+            assertEquals(AyahKey(114, 6), drawn.key)
+            assertNotEquals("husary", drawn.reciter.id)
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(114, 1), controller.state.value.key)
+            assertNotEquals(drawn.reciter, controller.state.value.reciter)
+            assertTrue(controller.state.value.playing)
+            // The timer for the end of the surah comes before a draw.
+            controller.selectAyah(6)
+            runCurrent()
+            val last = controller.state.value.reciter
+            controller.setTimer(SleepTimer.END_SURAH)
+            player.end()
+            runCurrent()
+            assertFalse(controller.state.value.playing)
+            assertEquals(last, controller.state.value.reciter)
+        }
+
+    @Test
+    fun aShuffleComesBackWithTheAppAndEndsWithTheOrderOrTheMushaf() =
+        runTest {
+            val controller = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            controller.setShuffle(ListeningShuffle.SURAH)
+            runCurrent()
+            val restored = ListeningController(library, this, clock, { player }) { it }
+            runCurrent()
+            assertEquals(ListeningShuffle.SURAH, restored.state.value.shuffle)
+            restored.playFrom(AyahKey(1, 7))
+            runCurrent()
+            assertEquals(ListeningShuffle.OFF, restored.state.value.shuffle)
+            player.end()
+            runCurrent()
+            assertEquals(AyahKey(2, 1), restored.state.value.key)
+            // Back in order without a break, though the draw was already fetched.
+            restored.setShuffle(ListeningShuffle.ALL)
+            restored.selectSurah(1)
+            restored.selectAyah(7)
+            runCurrent()
+            val clips = player.speeds.size
+            restored.setShuffle(ListeningShuffle.OFF)
+            runCurrent()
+            assertEquals(clips, player.speeds.size)
+            val voice = restored.state.value.reciter
+            player.end()
+            runCurrent()
+            assertEquals(2, restored.state.value.key.surah)
+            assertEquals(voice, restored.state.value.reciter)
         }
 
     @Test

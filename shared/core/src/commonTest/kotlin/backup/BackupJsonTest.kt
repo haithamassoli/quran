@@ -216,6 +216,7 @@ internal fun sampleBackup() =
                 reciter = "husary",
                 speed = 125,
                 background = ListeningBackgroundBackup.SKY,
+                shuffle = ListeningShuffleBackup.RECITER,
             ),
         display =
             DisplayBackup(
