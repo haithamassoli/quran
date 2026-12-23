@@ -10,6 +10,9 @@ enum class OrnamentStyle(
 
     /** Green with pink flowers, painted from the classic frames. */
     GREEN("green"),
+
+    /** Blue with pale blue flowers, painted likewise. */
+    BLUE("blue"),
     ;
 
     companion object {

@@ -26,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.OrnamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberOrnament
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ornaments_blue
 import com.haithamassoli.aywabayan.ui.resources.ornaments_classic
 import com.haithamassoli.aywabayan.ui.resources.ornaments_green
 import com.haithamassoli.aywabayan.ui.resources.settings_ornaments
@@ -63,6 +64,7 @@ private fun FramePreview(style: OrnamentStyle) {
             when (style) {
                 OrnamentStyle.CLASSIC -> Res.string.ornaments_classic
                 OrnamentStyle.GREEN -> Res.string.ornaments_green
+                OrnamentStyle.BLUE -> Res.string.ornaments_blue
             },
         )
     val night = AyWaBayanThemeTokens.colors.isDark

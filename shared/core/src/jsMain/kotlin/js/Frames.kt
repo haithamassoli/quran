@@ -3,22 +3,25 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.mushaf.FrameKind
-import com.haithamassoli.aywabayan.core.mushaf.paintGreen as corePaintGreen
+import com.haithamassoli.aywabayan.core.mushaf.FramePaint
+import com.haithamassoli.aywabayan.core.mushaf.paintFrame as corePaintFrame
 
 /**
- * Repaints a day frame of the pack in the green theme, in place. [pixels] is the buffer of an `ImageData` as an
- * `Int32Array`, [width] its width, and [frame] `"surah"`, `"ayah"` or `"page"`.
+ * Repaints a day frame of the pack in other colours, in place. [pixels] is the buffer of an `ImageData` as an
+ * `Int32Array`, [width] its width, [frame] `"surah"`, `"ayah"` or `"page"`, and [paint] `"green"` or `"blue"`.
  */
 @JsExport
-fun paintGreen(
+fun paintFrame(
     pixels: IntArray,
     width: Int,
     frame: String,
+    paint: String,
     night: Boolean,
 ) {
     val kind = FrameKind.entries.first { it.name.equals(frame, ignoreCase = true) }
+    val colours = FramePaint.entries.first { it.name.equals(paint, ignoreCase = true) }
     swapRedAndBlue(pixels)
-    corePaintGreen(pixels, width, kind, night)
+    corePaintFrame(pixels, width, kind, colours, night)
     swapRedAndBlue(pixels)
 }
 

@@ -32,11 +32,16 @@ internal fun ayahColors(
     blackBackground: Boolean,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 ): AyahColors {
-    val green = ornaments == OrnamentStyle.GREEN
+    val (light, night, black) =
+        when (ornaments) {
+            OrnamentStyle.CLASSIC -> Triple(LightAyahColors, DarkAyahColors, BlackAyahColors)
+            OrnamentStyle.GREEN -> Triple(GreenLightAyahColors, GreenDarkAyahColors, GreenBlackAyahColors)
+            OrnamentStyle.BLUE -> Triple(BlueLightAyahColors, BlueDarkAyahColors, BlueBlackAyahColors)
+        }
     return when {
-        !dark -> if (green) GreenLightAyahColors else LightAyahColors
-        blackBackground -> if (green) GreenBlackAyahColors else BlackAyahColors
-        else -> if (green) GreenDarkAyahColors else DarkAyahColors
+        !dark -> light
+        blackBackground -> black
+        else -> night
     }
 }
 

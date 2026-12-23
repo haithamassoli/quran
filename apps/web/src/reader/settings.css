@@ -114,22 +114,24 @@
 .settings .segmented.even button:first-of-type {
   flex: 1;
 }
-/* «السمة» (ornaments/choice.tsx): the end of each theme's surah frame, up to where its title begins, and a tick. */
+/* «السمة» (ornaments/choice.tsx): the end of each theme's surah frame, up to where its title begins. */
 .ornaments-choice {
   display: flex;
   gap: 0.5rem;
 }
 .ornaments-choice label {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.375rem;
+  justify-content: center;
   min-height: 3.5rem;
-  padding: 0.5rem 0.625rem;
+  padding: 0.5rem;
   border: 1px solid var(--border);
   border-radius: 0.875rem;
+  font-size: 0.875rem;
+  text-align: center;
   cursor: pointer;
   transition: border-color 0.18s;
 }
@@ -145,6 +147,18 @@
   flex: 0 1 6.5rem;
   height: 2.125rem;
   background: right center / auto 100% no-repeat;
+}
+/* On the corner of the chosen one: beside the frames it would leave three of them no room on a phone. */
+.ornaments-tick {
+  position: absolute;
+  inset-block-start: -0.375rem;
+  inset-inline-end: -0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0.1875rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .check-chip {
   display: inline-flex;
