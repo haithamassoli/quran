@@ -34,9 +34,10 @@ data class Slip(
             expected: String,
             observed: String,
         ): Slip? {
-            if (expected.length != observed.length) return null
-            val at = expected.indices.singleOrNull { expected[it] != observed[it] } ?: return null
-            return Slip(sign(expected[at]) ?: return null, sign(observed[at]) ?: return null)
+            val changes = expected.zip(observed).filter { (wanted, heard) -> wanted != heard }
+            if (expected.length != observed.length || changes.size != 1) return null
+            val (wanted, heard) = changes.single().let { (wanted, heard) -> sign(wanted) to sign(heard) }
+            return if (wanted == null || heard == null) null else Slip(wanted, heard)
         }
 
         private fun leftOut(
@@ -48,8 +49,8 @@ data class Slip(
             // At an edge the vowel may be dropped rightly: a reader stops on a sukun, or joins the word before.
             val inside = at in 1 until expected.lastIndex && expected[at - 1] in LETTERS
             val short = expected[at] in SHORT_VOWELS
-            if (!inside || !short || expected.substring(at + 1) != observed.substring(at)) return null
-            return Slip(SIGNS.getValue(expected[at]).toString(), null)
+            val rest = expected.substring(at + 1) == observed.substring(at)
+            return if (inside && short && rest) Slip(SIGNS.getValue(expected[at]).toString(), null) else null
         }
 
         private fun sign(phoneme: Char): String? = (phoneme.takeIf { it in LETTERS } ?: SIGNS[phoneme])?.toString()

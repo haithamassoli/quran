@@ -9,8 +9,13 @@ import kotlinx.coroutines.CompletableDeferred
 import platform.AVFAudio.AVAudioPlayer
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
+import platform.AVFAudio.AVAudioSessionRouteChangeNotification
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
+import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
 import platform.Foundation.NSFileManager
-import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSNumber
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSURL
 import platform.UIKit.UIDocumentPickerDelegateProtocol
 import platform.UIKit.UIDocumentPickerViewController
@@ -20,7 +25,7 @@ import platform.darwin.NSObject
 @Composable
 internal actual fun rememberTakePlayer(path: String): TakePlayer {
     val player = remember(path) { IosTakePlayer(path) }
-    DisposableEffect(player) { onDispose(player::pause) }
+    DisposableEffect(player) { onDispose(player::release) }
     return player
 }
 
@@ -31,8 +36,18 @@ private class IosTakePlayer(
     /** `null` when the file does not play. */
     private val player =
         AVAudioPlayer(contentsOfURL = NSURL.fileURLWithPath(path), error = null).takeIf {
-            it.duration >
-                0
+            it.duration > 0
+        }
+
+    /** The reader's own voice must not move to the speaker when the headphones go. A call pauses the player itself. */
+    private val headphones =
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            AVAudioSessionRouteChangeNotification,
+            AVAudioSession.sharedInstance(),
+            NSOperationQueue.mainQueue,
+        ) {
+            val reason = (it?.userInfo?.get(AVAudioSessionRouteChangeReasonKey) as? NSNumber)?.unsignedLongLongValue
+            if (reason == AVAudioSessionRouteChangeReasonOldDeviceUnavailable) pause()
         }
 
     override val duration = player?.duration?.toMillis() ?: 0
@@ -41,8 +56,7 @@ private class IosTakePlayer(
 
     // After its end AVAudioPlayer starts over by itself.
     override fun play() {
-        // The take left the category of a recording; this one is
-        // also heard with the ring/silent switch on silent.
+        // The take left the category of a recording; this one is also heard with the ring/silent switch on silent.
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, error = null)
         player?.play()
     }
@@ -53,6 +67,11 @@ private class IosTakePlayer(
 
     override fun seek(position: Long) {
         player?.currentTime = position / MILLIS
+    }
+
+    fun release() {
+        NSNotificationCenter.defaultCenter.removeObserver(headphones)
+        pause()
     }
 }
 
@@ -81,12 +100,13 @@ private class IosTakeSaver(
     ): Boolean? {
         // The picker offers the file under its own name, so it gets a copy with the one the reader should see.
         val manager = NSFileManager.defaultManager
-        val folder = NSTemporaryDirectory() + FOLDER
+        // Beside the recording, so that the sweep at the next start finds it if the app is closed under the picker.
+        val folder = path.substringBeforeLast('/') + "/export"
         val copy = "$folder/$fileName"
         manager.removeItemAtPath(folder, error = null)
         manager.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
-        if (!manager.copyItemAtPath(path, toPath = copy, error = null)) return false
         try {
+            if (!manager.copyItemAtPath(path, toPath = copy, error = null)) return false
             val answer = CompletableDeferred<Boolean?>()
             delegate?.answer?.complete(null)
             val delegate = ExportDelegate(answer).also { delegate = it }
@@ -98,10 +118,6 @@ private class IosTakeSaver(
         } finally {
             manager.removeItemAtPath(folder, error = null)
         }
-    }
-
-    private companion object {
-        const val FOLDER = "recording"
     }
 }
 

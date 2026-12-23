@@ -70,6 +70,11 @@ internal sealed interface RecitationEvent {
         val startSurah: Int = surah,
     ) : RecitationEvent
 
+    /** These words were not read after all: Tilawa first took the recitation for the opening it was told to expect. */
+    data class Withdrawn(
+        val words: List<RecitationLocation>,
+    ) : RecitationEvent
+
     /**
      * A warning is withdrawn when no flag is set. Tilawa keeps its id through all decisions. One that is [suspected]
      * but not [provisional] can be fleeting: it is not shown, only [Teacher] weighs it.

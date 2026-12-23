@@ -3,7 +3,8 @@ import Shared
 import Tilawa
 import UIKit
 
-/// Compose calls the host on the main thread. Tilawa runs inference on its engine thread. Keep the engine warm between takes, but release it on leaving practice.
+/// Compose calls the host on the main thread. Tilawa runs inference on its engine thread. Keep the engine warm between
+/// takes, but release it on leaving practice.
 @MainActor
 final class TilawaReciter: @preconcurrency RecitationHost {
     private var engine: Tilawa?
@@ -154,7 +155,10 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         let stream = session.events
         try Task.checkCancellation()
         guard UIApplication.shared.applicationState != .background else { throw CancellationError() }
-        let mic = try TakeMicrophone(session, voice: voice)
+        let mic = try TakeMicrophone(session, voice: voice) { [weak self] in
+            // What was heard until then is still worth a review.
+            Task { @MainActor in self?.recording?.interrupted() }
+        }
         microphone = mic
         recording = events
         let interruptions = watchInterruptions()
@@ -181,8 +185,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         }
     }
 
-    /// After a call or Siri the microphone records again only if the system says the app should. When it does not, the take
-    /// would go on listening to nothing.
+    /// After a call or Siri the microphone records again only if the system says the app should. When it does not, the
+    /// take would go on listening to nothing.
     private func watchInterruptions() -> any NSObjectProtocol {
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
@@ -203,7 +207,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
                 held: position.hold == "start" || (free && position.spanHold == true),
                 observed: position.observed.map { $0.word.recitationLocation },
                 hypotheses: position.hypotheses?.map { $0.word.recitationLocation } ?? [],
-                start: position.observed.first?.span.start.recitationLocation
+                start: position.observed.first?.span.start.recitationLocation,
+                withdrawn: position.withdrawn.map(\.recitationLocation)
             )
         case .checker(let check):
             events.check(
@@ -218,6 +223,15 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         default:
             break
         }
+    }
+}
+
+private extension PositionEvent {
+    /// The words the tracker takes back. The SDK's type does not have them yet, only the event's JSON.
+    var withdrawn: [WordRef] {
+        struct Words: Decodable { var withdrawn: [WordRef]? }
+        guard json.contains("\"withdrawn\"") else { return [] }
+        return (try? JSONDecoder().decode(Words.self, from: Data(json.utf8)))?.withdrawn ?? []
     }
 }
 

@@ -302,8 +302,8 @@ private class StandingLook(
     private val mark: DrawableResource?,
 ) {
     @Composable
-    fun Mark() {
-        mark?.let { Icon(painterResource(it), null, Modifier.size(MarkSize), tint = ink) }
+    fun Mark(modifier: Modifier = Modifier) {
+        mark?.let { Icon(painterResource(it), null, modifier.size(MarkSize), tint = ink) }
     }
 }
 

@@ -278,7 +278,12 @@ private suspend fun TilawaSession.listenTo(
     // Subscribe before capture. The stream closes after stop has sent all the final checker decisions.
     val collector =
         launch(start = CoroutineStart.UNDISPATCHED) {
-            events.collect { event -> event.toRecitationEvent(free)?.let(emit) }
+            events.collect { event ->
+                (event as? TilawaEvent.Position)?.withdrawn?.takeIf { it.isNotEmpty() }?.let { words ->
+                    emit(RecitationEvent.Withdrawn(words.map { it.asLocation() }))
+                }
+                event.toRecitationEvent(free)?.let(emit)
+            }
         }
     try {
         capture(stop, voice) { emit(RecitationEvent.Listening) }
@@ -315,3 +320,6 @@ private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
     }
 
 private fun WordRef.asLocation() = RecitationLocation(surah, ayah, word)
+
+/** The phone recognizes slower than the reader recites, by more than it can catch up with. */
+internal class EngineBehindException : Exception()

@@ -17,19 +17,26 @@ final class TakeMicrophone: @unchecked Sendable {
     // On `queue` once started.
     private var observers: [any NSObjectProtocol] = []
     private var closed = false
+    private var interrupted = false
+    private let lost: @Sendable () -> Void
 
-    /// - Parameter voice: where to keep the voice; `nil` keeps none of it.
-    init(_ session: TilawaSession, voice: VoiceFile?) throws {
+    /// - Parameters:
+    ///   - voice: where to keep the voice; `nil` keeps none of it.
+    ///   - lost: the microphone stopped and does not start again; called at most once.
+    init(_ session: TilawaSession, voice: VoiceFile?, lost: @escaping @Sendable () -> Void) throws {
         self.session = session
         self.voice = voice
+        self.lost = lost
         do {
             let audio = AVAudioSession.sharedInstance()
             // `measurement` turns off the voice processing (gain control, noise suppression) the models weren't
             // trained with.
             try audio.setCategory(.playAndRecord, mode: .measurement, options: [.defaultToSpeaker])
             try audio.setActive(true)
-            observe(AVAudioSession.interruptionNotification, of: audio) { note in
+            observe(AVAudioSession.interruptionNotification, of: audio) { [weak self] note in
                 let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                let began = type == AVAudioSession.InterruptionType.began.rawValue
+                self?.queue.async { self?.interrupted = began }
                 let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
                 return type == AVAudioSession.InterruptionType.ended.rawValue
                     && AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
@@ -53,9 +60,11 @@ final class TakeMicrophone: @unchecked Sendable {
         of object: AnyObject,
         restartsOn condition: @escaping (Notification) -> Bool
     ) {
-        observers.append(NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] in
-            if condition($0) { self?.restart() }
-        })
+        observers.append(
+            NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] in
+                if condition($0) { self?.restart() }
+            }
+        )
     }
 
     private func run() throws {
@@ -66,20 +75,27 @@ final class TakeMicrophone: @unchecked Sendable {
         }
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { [session, voice] buffer, _ in
             guard let samples = speech.convert(buffer) else { return }
-            session.pushAudio(samples.floats, sampleRate: Speech.format.sampleRate)
+            session.pushAudio(samples.floats, sampleRate: Speech.sampleRate)
             voice?.add(samples)
         }
         engine.prepare()
         try engine.start()
     }
 
-    /// An interruption or a new route stops the engine and can change the input's format.
-    private func restart() {
-        queue.async { [weak self] in
+    /// An interruption or a new route stops the engine and can change the input's format. A new input may need a
+    /// moment; if it still does not start then, nobody listens any more, and the take has to say so. During a call the
+    /// microphone cannot start: that take goes on, or ends, when the call does.
+    private func restart(after delay: TimeInterval = 0) {
+        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self, !closed else { return }
             engine.stop()
             engine.inputNode.removeTap(onBus: 0)
-            try? run()
+            do {
+                try run()
+            } catch {
+                guard !interrupted else { return }
+                if delay == 0 { restart(after: 0.5) } else { lost() }
+            }
         }
     }
 
@@ -98,21 +114,26 @@ final class TakeMicrophone: @unchecked Sendable {
 
 /// One stream of the microphone's audio, resampled to what Tilawa takes. Its calls must not overlap: one tap.
 private final class Speech {
-    static let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+    static let sampleRate = 16_000.0
 
     private let converter: AVAudioConverter
+    private let format: AVAudioFormat
 
     init?(from input: AVAudioFormat) {
-        guard let converter = AVAudioConverter(from: input, to: Self.format) else { return nil }
+        guard
+            let format = AVAudioFormat(standardFormatWithSampleRate: Self.sampleRate, channels: 1),
+            let converter = AVAudioConverter(from: input, to: format)
+        else { return nil }
         converter.downmix = true
         self.converter = converter
+        self.format = format
     }
 
     /// `noDataNow` keeps the converter's state between buffers, so that they join without a click.
     func convert(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
-        let ratio = Self.format.sampleRate / buffer.format.sampleRate
+        let ratio = Self.sampleRate / buffer.format.sampleRate
         let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-        guard let output = AVAudioPCMBuffer(pcmFormat: Self.format, frameCapacity: capacity) else { return nil }
+        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
         var given = false
         converter.convert(to: output, error: nil) { _, status in
             status.pointee = given ? .noDataNow : .haveData
@@ -130,10 +151,11 @@ private extension AVAudioPCMBuffer {
     }
 }
 
-/// Writes the voice of a take to an AAC file as it is spoken: an hour takes about 20 MB, and none of it stays in memory.
+/// Writes the voice of a take to an AAC file as it is spoken: an hour takes about 20 MB, and none of it stays in
+/// memory.
 ///
-/// The recording must never cost the reader the take: the microphone never waits for it, and whatever goes wrong (a full
-/// disk) leaves a review without a player.
+/// The recording must never cost the reader the take: the microphone never waits for it, and whatever goes wrong (a
+/// full disk) leaves a review without a player.
 final class VoiceFile: @unchecked Sendable {
     /// The cache is in no backup, and the system may empty it when the phone is full.
     private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -193,7 +215,7 @@ final class VoiceFile: @unchecked Sendable {
             forWriting: url,
             settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: Speech.format.sampleRate,
+                AVSampleRateKey: Speech.sampleRate,
                 AVNumberOfChannelsKey: 1,
                 AVEncoderBitRateKey: 48_000
             ],

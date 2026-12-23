@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -212,7 +213,7 @@ internal fun NoteCard(
 }
 
 @Composable
-private fun NoteBody(note: Warning) {
+private fun ColumnScope.NoteBody(note: Warning) {
     Text(note.label(), style = MaterialTheme.typography.titleSmall)
     note.slip?.let { Text(it.text(), style = MaterialTheme.typography.bodyMedium) }
     tipFor(note.kind, note.slip)?.let {

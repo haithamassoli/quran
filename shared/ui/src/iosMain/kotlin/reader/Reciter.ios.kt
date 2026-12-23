@@ -53,7 +53,11 @@ class RecitationEvents internal constructor(
         observed: List<RecitationLocation>,
         hypotheses: List<RecitationLocation>,
         start: RecitationLocation?,
-    ) = emit(recitationPosition(state, held, observed, hypotheses, start))
+        withdrawn: List<RecitationLocation>,
+    ) {
+        if (withdrawn.isNotEmpty()) emit(RecitationEvent.Withdrawn(withdrawn))
+        emit(recitationPosition(state, held, observed, hypotheses, start))
+    }
 
     fun check(
         id: String,

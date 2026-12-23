@@ -19,12 +19,16 @@ internal class TakeMetrics(
     /** The stretches read, each as long as the tracker's windows overlapped: whole pages in a few entries. */
     private val stretches = mutableListOf<ClosedWords>()
 
+    /** Words Tilawa took back once it knew the place better, until they are heard again. */
+    private val withdrawn = mutableSetOf<WordRef>()
+
     /** What the take can say of the pages it went over, once it is over. */
-    val evidence get() = TakeEvidence(stretches.toList(), hints.toSet())
+    val evidence get() = TakeEvidence(stretches.toList(), hints.toSet(), withdrawn.toSet())
 
     fun begin() {
         heard.clear()
         stretches.clear()
+        withdrawn.clear()
         hints.clear()
         elapsed = 0
         started = clock.markNow()
@@ -45,15 +49,24 @@ internal class TakeMetrics(
         last: WordRef,
     ) {
         observe(first.ayah, last.ayah)
-        val latest = stretches.lastOrNull()
         val span = ClosedWords(first, last)
-        if (latest != null && first in latest) {
-            stretches[stretches.lastIndex] = if (last.after(latest.last)) latest.copy(last = last) else latest
-        } else if (latest != null && latest.first in span) {
-            stretches[stretches.lastIndex] = span
+        withdrawn.removeAll { it in span }
+        val latest = stretches.lastOrNull()
+        if (latest != null && (first in latest || latest.first in span)) {
+            // A reader who goes back some words has still read those further on.
+            stretches[stretches.lastIndex] =
+                ClosedWords(
+                    if (latest.first.after(first)) first else latest.first,
+                    if (last.after(latest.last)) last else latest.last,
+                )
         } else {
             stretches.add(span)
         }
+    }
+
+    /** Only the pages are judged without these words; the ayahs counted stay as the reader saw them. */
+    fun withdraw(words: Collection<WordRef>) {
+        withdrawn.addAll(words)
     }
 
     /** A recognition window can contain multiple ayahs. Repeated windows count only once. */
@@ -113,7 +126,10 @@ internal data class ClosedWords(
 internal class TakeEvidence(
     val stretches: List<ClosedWords>,
     val hints: Set<WordRef>,
-)
+    private val withdrawn: Set<WordRef>,
+) {
+    fun read(word: WordRef) = word !in withdrawn && stretches.any { word in it }
+}
 
 /** A report is known by its time: its notes can change after it was saved. */
 internal fun List<PracticeReport>.holds(report: PracticeReport) = any { it.timestamp == report.timestamp }

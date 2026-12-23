@@ -146,8 +146,27 @@ private fun ReviseSection(
         SectionTitle(Res.string.practice_revise)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             ReviseRow(
-                Res.string.practice_marks,
+                Res.string.map_title,
                 FirstRowShape,
+                { select(PracticeTool.MAP) },
+                {
+                    Icon(
+                        painterResource(Res.drawable.ic_pages_map),
+                        null,
+                        Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                },
+            ) {
+                Text(
+                    testedPages(options.pages),
+                    color = AyWaBayanThemeTokens.colors.secondaryText,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            ReviseRow(
+                Res.string.practice_marks,
+                MiddleRowShape,
                 marks,
                 {
                     MarkDot(options.defaultColor)
@@ -167,25 +186,6 @@ private fun ReviseSection(
                     tint = MaterialTheme.colorScheme.primary,
                 )
             })
-            ReviseRow(
-                Res.string.map_title,
-                MiddleRowShape,
-                { select(PracticeTool.MAP) },
-                {
-                    Icon(
-                        painterResource(Res.drawable.ic_pages_map),
-                        null,
-                        Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                },
-            ) {
-                Text(
-                    testedPages(options.pages),
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
             ReviseRow(Res.string.tools_reports, LastRowShape, {
                 select(PracticeTool.REPORTS)
             }, {

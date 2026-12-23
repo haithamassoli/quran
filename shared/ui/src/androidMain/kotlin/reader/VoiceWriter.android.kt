@@ -100,9 +100,14 @@ private class AacFile(
     fun add(pcm: ShortArray) {
         start()
         var from = 0
+        var waits = 0
         while (from < pcm.size) {
             val index = codec.dequeueInputBuffer(WAIT_MICROS)
-            if (index >= 0) {
+            if (index < 0) {
+                // The take waits for its recording to end, and must not wait for good.
+                check(++waits < MAX_WAITS) { "The encoder is stuck" }
+            } else {
+                waits = 0
                 val buffer = checkNotNull(codec.getInputBuffer(index)).order(ByteOrder.nativeOrder()).asShortBuffer()
                 val count = minOf(buffer.remaining(), pcm.size - from)
                 buffer.put(pcm, from, count)
@@ -128,10 +133,10 @@ private class AacFile(
             drain()
         }
         while (!drain(WAIT_MICROS)) check(++waits < MAX_WAITS) { "The encoder is stuck" }
-        if (track < 0) return false
+        val written = track >= 0
         // Writes the index of the file: without it nothing plays.
-        muxer.stop()
-        return true
+        if (written) muxer.stop()
+        return written
     }
 
     fun release() {

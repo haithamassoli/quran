@@ -121,6 +121,38 @@ class TakeReviewTest {
         }
 
     @Test
+    fun goingBackKeepsWhatWasReadFurtherOnButNotTheWordsTilawaTakesBack() =
+        runTest {
+            listen()
+            engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 6))
+            engine.emit(Heard(2, 19, 10, startWord = 1))
+            // Six words of page 4 and all of page 5, taken for its opening before the place was known.
+            engine.emit(Heard(2, 21, 15, startAyah = 20, startWord = 11))
+            engine.emit(
+                RecitationEvent.Withdrawn(printed.getValue(5).map { RecitationLocation(2, it.ayah.ayah, it.word) }),
+            )
+            engine.emit(RecitationEvent.Ended)
+            take.review?.judge(mushaf) { practice }
+            assertEquals(setOf(4), saved.pages.keys)
+            assertEquals(PageStanding.CLEAN, saved.pages.getValue(4).standing)
+        }
+
+    @Test
+    fun aNoteOnTheSoundOfAWordDoesNotReplaceThatItWasLeftOut() {
+        practice.configure(practice.options.copy(teacher = true))
+        listen()
+        engine.emit(Heard(2, 19, 4, startWord = 1))
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(3, take.stopped?.word?.word)
+        engine.emit(Heard(2, 19, 2, startWord = 2))
+        engine.emit(Heard(2, 19, 5, startWord = 2))
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = false))
+        engine.emit(Check("sound", 2, 19, 3, "ghunna", confirmed = true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(setOf("missed:2:19:3", "sound"), checkNotNull(take.review).notes.map { it.key }.toSet())
+    }
+
+    @Test
     fun theRecordingLivesAsLongAsItsReview() {
         val deleted = mutableListOf<String>()
 

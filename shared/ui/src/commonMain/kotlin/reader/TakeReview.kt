@@ -85,12 +85,16 @@ internal class TakeReview(
                         line.words.map { it.word }
                     }
                 }.mapNotNull { (page, words) ->
-                    val reached = words.map { word -> word in noted || evidence.stretches.any { word in it } }
+                    val reached = words.map { word -> word in noted || evidence.read(word) }
                     if (!coversPage(reached)) return@mapNotNull null
                     page to (words.toSet() to words.count { it in evidence.hints })
                 }.toMap()
         if (covered.isEmpty()) return
-        with(practice()) { configure(options.copy(pages = options.pages + results())) }
+        with(practice()) {
+            // The pages can be read after the reader has closed the review and recited one of them again.
+            val fresh = results().filterKeys { (options.pages[it]?.at ?: 0) <= summary.timestamp }
+            configure(options.copy(pages = options.pages + fresh))
+        }
     }
 
     private fun results(): Map<Int, PageResult> {

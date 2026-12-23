@@ -103,12 +103,12 @@ internal fun RecitationDialogs(
     val mushaf = koinInject<MushafRepository>()
     val logger = koinInject<Logger>()
     LaunchedEffect(state.review) {
-        state.review?.let { review ->
-            logger.loadOrNull("the pages of a take") { review.judge(mushaf, state::practice) }
-        }
+        val review = state.review ?: return@LaunchedEffect
+        // Not in this effect: closing the review at once would leave the take without its place on the map.
+        scope.launch { logger.loadOrNull("the pages of a take") { review.judge(mushaf, state::practice) } }
     }
     when (state.phase) {
-        Phase.INTRO -> RecitationIntro(state.proposesRange, state::close) { state.accept(engine) }
+        Phase.INTRO -> RecitationIntro(state.proposal.first != null, state::close) { state.accept(engine) }
         Phase.CHOOSING -> ChoosePassage(state.passages, state::close) { state.start(engine, it) }
         Phase.FAILED -> FailureDialog(state)
         Phase.REVIEW -> ReportSheet(state, engine)

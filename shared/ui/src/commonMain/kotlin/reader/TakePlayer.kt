@@ -12,12 +12,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +48,7 @@ import com.haithamassoli.aywabayan.ui.resources.recording_progress
 import com.haithamassoli.aywabayan.ui.resources.recording_save
 import com.haithamassoli.aywabayan.ui.resources.recording_save_failed
 import com.haithamassoli.aywabayan.ui.resources.recording_saved
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -83,30 +85,83 @@ internal typealias TakeSaver = suspend (path: String, fileName: String) -> Boole
 @Composable
 internal expect fun rememberTakeSaver(): TakeSaver
 
-/** The reader's own voice in the review: heard here, and gone with it unless they save it. */
-@Composable
-internal fun TakePlayerCard(recording: TakeRecording) {
-    val player = rememberTakePlayer(recording.path)
+/**
+ * What the reader does with the recording. The review keeps it, not its player card: that one is a row of a list, and
+ * the voice must go on, and a file still be saved, while the reader scrolls down to the notes.
+ */
+@Stable
+internal class TakePlayback(
+    private val player: TakePlayer,
+    private val recording: TakeRecording,
+    private val saver: TakeSaver,
+    private val scope: CoroutineScope,
+) {
     val length = player.duration
-    if (length <= 0) return
-    var playing by remember(player) { mutableStateOf(false) }
-    var position by remember(player) { mutableFloatStateOf(0f) }
-    var dragging by remember(player) { mutableStateOf(false) }
-    var saved by remember(recording) { mutableStateOf<Boolean?>(null) }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+    val slider = SliderState(0f, 0, 0f..length.coerceAtLeast(1).toFloat())
+    private var dragging = false
+    var playing by mutableStateOf(false)
+        private set
+    var saving by mutableStateOf(false)
+        private set
+
+    /** `false` when the last attempt failed, `null` before the first. */
+    var saved by mutableStateOf<Boolean?>(null)
+        private set
+
+    fun toggle() {
+        if (playing) pause() else player.play()
+        playing = player.playing
+    }
+
+    fun pause() {
         player.pause()
         playing = false
     }
-    LaunchedEffect(player, playing) {
+
+    fun drag(position: Float) {
+        dragging = true
+        slider.value = position
+    }
+
+    fun drop() {
+        player.seek(slider.value.toLong())
+        dragging = false
+    }
+
+    /** Moves the slider while it plays. The player also stops by itself: at the end, for a call, without headphones. */
+    suspend fun follow() {
         while (playing) {
-            if (!dragging) position = player.position.toFloat()
+            if (!dragging) slider.value = player.position.toFloat()
             playing = player.playing
             delay(TICK_MILLIS)
         }
-        if (!dragging) position = player.position.toFloat()
+        if (!dragging) slider.value = player.position.toFloat()
     }
-    val label = stringResource(Res.string.recording_position)
-    val progress = stringResource(Res.string.recording_progress, clock(position.toLong()), clock(length))
+
+    fun save() {
+        saving = true
+        scope.launch {
+            val day = Clock.System.todayIn(TimeZone.currentSystemDefault())
+            saver(recording.path, "tasmee-$day.m4a")?.let { saved = it }
+            saving = false
+        }
+    }
+}
+
+@Composable
+internal fun rememberTakePlayback(recording: TakeRecording): TakePlayback {
+    val player = rememberTakePlayer(recording.path)
+    val saver = rememberTakeSaver()
+    val scope = rememberCoroutineScope()
+    val playback = remember(player, saver) { TakePlayback(player, recording, saver, scope) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playback.pause() }
+    LaunchedEffect(playback, playback.playing) { playback.follow() }
+    return playback
+}
+
+/** The reader's own voice in the review: heard here, and gone with it unless they save it. */
+@Composable
+internal fun TakePlayerCard(playback: TakePlayback) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -117,51 +172,27 @@ internal fun TakePlayerCard(recording: TakeRecording) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilledIconButton(
-                    onClick = {
-                        if (playing) player.pause() else player.play()
-                        playing = !playing
-                    },
+                FilledIconButton(onClick = playback::toggle, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painterResource(if (playback.playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
+                        stringResource(if (playback.playing) Res.string.recording_pause else Res.string.recording_play),
+                    )
+                }
+                TakePosition(playback, Modifier.weight(1f))
+                IconButton(
+                    onClick = playback::save,
+                    enabled = !playback.saving,
                     shapes = IconButtonDefaults.shapes(),
                 ) {
                     Icon(
-                        painterResource(if (playing) Res.drawable.ic_pause else Res.drawable.ic_study_play),
-                        stringResource(if (playing) Res.string.recording_pause else Res.string.recording_play),
+                        painterResource(Res.drawable.ic_download_recitation),
+                        stringResource(Res.string.recording_save),
                     )
                 }
-                Column(Modifier.weight(1f)) {
-                    Slider(
-                        value = position.coerceIn(0f, length.toFloat()),
-                        onValueChange = {
-                            dragging = true
-                            position = it
-                        },
-                        onValueChangeFinished = {
-                            player.seek(position.toLong())
-                            dragging = false
-                        },
-                        valueRange = 0f..length.toFloat(),
-                        modifier =
-                            Modifier.semantics {
-                                contentDescription = label
-                                stateDescription = progress
-                            },
-                    )
-                    // The slider says both times already.
-                    Row(
-                        Modifier.fillMaxWidth().clearAndSetSemantics {},
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        for (time in listOf(position.toLong(), length)) {
-                            Text(clock(time), style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
-                }
-                SaveButton(recording) { saved = it }
             }
             Text(
                 stringResource(
-                    when (saved) {
+                    when (playback.saved) {
                         null -> Res.string.recording_kept
                         true -> Res.string.recording_saved
                         false -> Res.string.recording_save_failed
@@ -176,26 +207,31 @@ internal fun TakePlayerCard(recording: TakeRecording) {
 }
 
 @Composable
-private fun SaveButton(
-    recording: TakeRecording,
-    result: (Boolean) -> Unit,
+private fun TakePosition(
+    playback: TakePlayback,
+    modifier: Modifier = Modifier,
 ) {
-    val save = rememberTakeSaver()
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    IconButton(
-        onClick = {
-            busy = true
-            scope.launch {
-                val day = Clock.System.todayIn(TimeZone.currentSystemDefault())
-                save(recording.path, "tasmee-$day.m4a")?.let(result)
-                busy = false
-            }
-        },
-        enabled = !busy,
-        shapes = IconButtonDefaults.shapes(),
-    ) {
-        Icon(painterResource(Res.drawable.ic_download_recitation), stringResource(Res.string.recording_save))
+    val times = listOf(clock(playback.slider.value.toLong()), clock(playback.length))
+    val label = stringResource(Res.string.recording_position)
+    val progress = stringResource(Res.string.recording_progress, times.first(), times.last())
+    Column(modifier) {
+        Slider(
+            state = playback.slider,
+            onValueChange = playback::drag,
+            onValueChangeFinished = playback::drop,
+            modifier =
+                Modifier.semantics {
+                    contentDescription = label
+                    stateDescription = progress
+                },
+        )
+        // The slider says both times already.
+        Row(
+            Modifier.fillMaxWidth().clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            for (time in times) Text(time, style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

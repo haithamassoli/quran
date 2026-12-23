@@ -59,8 +59,9 @@ internal fun ReportSheet(
     val report = review.report
     val texts = rememberWordTexts(remember(review) { review.notes.map { it.warning } })
     PracticeSheet(Res.string.recite_review, state::close) {
+        val playback = review.recording?.let { rememberTakePlayback(it) }?.takeIf { it.length > 0 }
         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            review.recording?.let { item { TakePlayerCard(it) } }
+            playback?.let { item { TakePlayerCard(it) } }
             item { Summary(report) }
             // By what the engine noted: dismissing the last note must not say that there was none.
             notesHeading(report.notes, state.recognized, noted = review.notes.isNotEmpty())

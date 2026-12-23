@@ -18,9 +18,6 @@ import kotlinx.coroutines.launch
  * to the session and to the recording.
  */
 
-/** The phone recognizes slower than the reader recites, by more than it can catch up with. */
-internal class EngineBehindException : Exception()
-
 /**
  * Sends the microphone to the session, and to [voice], until [stop]; returns once the session has taken all of it.
  * [started] tells that the microphone is open. Throws [IllegalStateException] when it does not open or stops by itself.

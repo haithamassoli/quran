@@ -231,10 +231,7 @@ private class BackupChecks(
         memorization.dailyPlan?.let(::dailyPlan)
         review(memorization.review)
         memorization.reports.forEachIndexed { i, entry -> report("memorization.reports[$i]", entry) }
-        pages(memorization.pages.orEmpty())
-    }
-
-    private fun pages(pages: List<PageResultBackup>) {
+        val pages = memorization.pages.orEmpty()
         check(pages.distinctBy { it.page }.size == pages.size, "memorization.pages twice")
         pages.forEach {
             check(Mushaf.isValidPage(it.page) && BackupIds.isTime(it.at), "memorization.pages.${it.page}")

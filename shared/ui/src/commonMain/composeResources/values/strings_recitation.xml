@@ -108,8 +108,8 @@
     <string name="tip_long_vowel">أظهر صوت حرف المدّ بوضوح.</string>
     <string name="tip_vowel_length">فرّق بين الحركة القصيرة وحرف المدّ الذي يُمدّ حركتين.</string>
     <string name="tip_shadda">أعطِ الحرف المشدّد زمن حرفين: ساكن ثم متحرّك.</string>
-    <string name="tip_madd">لم يأخذ المدّ مقداره. أطِله أكثر من المدّ الطبيعي.</string>
-    <string name="tip_tafkheem">رُقّق حرف حقّه التفخيم. فخّمه بملء الفم.</string>
+    <string name="tip_madd">أعطِ المدّ مقداره بحسب حكمه.</string>
+    <string name="tip_tafkheem">أعطِ الحرف حقّه من التفخيم أو الترقيق.</string>
     <string name="tip_ghunna">أخرج الغنّة من الخيشوم وأعطها زمن حركتين.</string>
     <string name="tip_qalqalah">اقرأ حرف القلقلة الساكن بنبرة خفيفة، دون أن تحرّكه.</string>
     <!-- What a take checks, in the settings -->
