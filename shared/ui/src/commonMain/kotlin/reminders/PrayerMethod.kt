@@ -64,8 +64,7 @@ internal const val CUSTOM_METHOD = "custom"
 private fun angles(
     fajr: Double,
     isha: Double,
-    adjustments: PrayerAdjustments = PrayerAdjustments(),
-) = CalculationParameters(fajrAngle = fajr, ishaAngle = isha, methodAdjustments = adjustments)
+) = CalculationParameters(fajrAngle = fajr, ishaAngle = isha)
 
 /** In the order the method sheet lists them, after «تلقائي»: the Arab world first, then by region. */
 internal val prayerMethods: Map<String, PrayerMethod> =

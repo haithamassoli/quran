@@ -8,8 +8,8 @@ import androidx.compose.runtime.mutableStateSetOf
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
-import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
+import com.haithamassoli.aywabayan.ui.designsystem.arabicNumber
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -181,15 +181,9 @@ internal fun Memorization.stepByWord(byWord: Boolean) {
 /** An interval as the reader reads it, `١٫٥`, with the Arabic decimal separator: the automatic scroll's speed. */
 internal fun secondsLabel(tenths: Int): String = decimalLabel(tenths / TENTHS_PER_SECOND)
 
-internal fun decimalLabel(value: Double): String =
-    value
-        .toString()
-        .removeSuffix(".0")
-        .replace('.', ARABIC_DECIMAL_SEPARATOR)
-        .withArabicIndicDigits()
+internal fun decimalLabel(value: Double): String = value.toString().removeSuffix(".0").arabicNumber()
 
 private const val TENTHS_PER_SECOND = 10.0
-private const val ARABIC_DECIMAL_SEPARATOR = '\u066B'
 
 private const val PEEK_MILLIS = 2000L
 

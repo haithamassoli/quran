@@ -1,10 +1,8 @@
 package com.haithamassoli.aywabayan.ui.study.share
 
 import android.Manifest
-import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -20,8 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
-import com.haithamassoli.aywabayan.ui.designsystem.findActivity
+import com.haithamassoli.aywabayan.ui.designsystem.shareFile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -58,27 +55,9 @@ private class AndroidImageSharer(
         png: ByteArray,
         name: String,
     ) {
-        // The receiving app reads the file through this app's FileProvider, which exposes cache/shared alone. One
-        // image at a time: the one shared before is no longer needed. A long range makes a PNG of several MB, so the
-        // write stays off the main thread.
-        val uri =
-            withContext(Dispatchers.IO) {
-                val directory = File(context.cacheDir, SHARED_DIRECTORY)
-                if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Cannot create $directory")
-                directory.listFiles()?.forEach { it.delete() }
-                val file = File(directory, "$name.png").apply { writeBytes(png) }
-                FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file)
-            }
-        val send =
-            Intent(Intent.ACTION_SEND)
-                .setType(PNG)
-                .putExtra(Intent.EXTRA_STREAM, uri)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // The clip data carries the read grant to the chooser's preview and on to the app the reader picks.
-        send.clipData = ClipData.newRawUri(name, uri)
-        val chooser = Intent.createChooser(send, null).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        if (context.findActivity() == null) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(chooser)
+        // One image at a time in cache/shared, which the FileProvider exposes: the one shared before is no longer
+        // needed. A long range makes a PNG of several MB, which shareFile writes off the main thread.
+        context.shareFile(png, "$name.png", type = PNG, directory = SHARED_DIRECTORY, label = name)
     }
 
     override suspend fun save(
@@ -170,9 +149,6 @@ private class AndroidImageSharer(
     private companion object {
         const val PNG = "image/png"
         const val SHARED_DIRECTORY = "shared"
-
-        /** The FileProvider is declared under the package name with this suffix in the app's manifest. */
-        const val AUTHORITY_SUFFIX = ".share"
         const val ALBUM = "آي وبيان"
     }
 }

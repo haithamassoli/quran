@@ -1,14 +1,11 @@
 package com.haithamassoli.aywabayan.ui.downloads
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -32,10 +29,11 @@ import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
+import com.haithamassoli.aywabayan.ui.designsystem.components.LeadingTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.listening.error
-import com.haithamassoli.aywabayan.ui.listening.recitationSize
+import com.haithamassoli.aywabayan.ui.listening.recitationSizeLabel
 import com.haithamassoli.aywabayan.ui.listening.reciterInitial
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_cancel
@@ -51,8 +49,6 @@ import com.haithamassoli.aywabayan.ui.resources.ic_delete
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
-import com.haithamassoli.aywabayan.ui.resources.listening_download_size_gb
-import com.haithamassoli.aywabayan.ui.resources.listening_download_size_mb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_available
 import org.jetbrains.compose.resources.DrawableResource
@@ -157,10 +153,7 @@ private fun reciterNote(
         }
 
         else -> {
-            val size = recitationSize(item.reciter.downloadBytes)
-            val unit =
-                if (size.gigabytes) Res.string.listening_download_size_gb else Res.string.listening_download_size_mb
-            stringResource(unit, size.amount.arabicNumber())
+            recitationSizeLabel(item.reciter.downloadBytes)
         }
     }
 }
@@ -299,21 +292,11 @@ private fun tafsirNote(
 /** The tafsir's counterpart of a reciter's letter: a book, filled once it is on the device. */
 @Composable
 private fun BookTile(installed: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    Box(
-        Modifier
-            .size(44.dp)
-            .clearAndSetSemantics {}
-            .background(
-                if (installed) scheme.primary else scheme.surfaceVariant,
-                if (installed) RoundedCornerShape(14.dp) else CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
+    LeadingTile(installed) { color ->
         Icon(
             painterResource(Res.drawable.ic_menu_book),
             contentDescription = null,
-            tint = if (installed) scheme.onPrimary else scheme.onSurface,
+            tint = color,
             modifier = Modifier.size(22.dp),
         )
     }

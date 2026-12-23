@@ -51,6 +51,7 @@ import com.haithamassoli.aywabayan.ui.reminders.ReminderDay
 import com.haithamassoli.aywabayan.ui.reminders.ReminderDigits
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.reminders.SECOND_MILLIS
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.reminders.place
 import com.haithamassoli.aywabayan.ui.reminders.prayerMoment
@@ -211,9 +212,6 @@ private fun PrayerCard(
     tomorrow: ReminderDay,
     openLocation: () -> Unit,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
-    val scheme = MaterialTheme.colorScheme
-    val type = MaterialTheme.typography
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var visible by remember { mutableStateOf(true) }
@@ -228,7 +226,7 @@ private fun PrayerCard(
     val moment = prayerMoment(now, yesterday, today, tomorrow, settings)
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = colors.secondaryGroupedBackground,
+        color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
         modifier = Modifier.onVisibilityChanged { visible = it },
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -271,7 +269,6 @@ private fun MomentText(
     }
 }
 
-private const val SECOND_MILLIS = 1_000L
 private const val MINUTE_MILLIS = 60_000L
 private const val SECONDS_PER_MINUTE = 60L
 private const val MINUTES_PER_HOUR = 60L

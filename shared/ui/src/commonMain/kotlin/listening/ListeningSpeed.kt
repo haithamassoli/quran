@@ -37,8 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.ui.designsystem.DeepInk
@@ -65,14 +63,10 @@ import kotlin.math.roundToInt
 internal fun speedLabel(percent: Int): String =
     stringResource(Res.string.listening_speed_value, decimalLabel(percent / NORMAL_SPEED.toDouble()))
 
-/** The speed in place of an icon. The button around it has a fixed size, so large text grows only up to [limit]. */
+/** The speed in place of an icon. The button around it has a fixed size, so large text grows only up to 14 dp. */
 @Composable
-internal fun SpeedText(
-    percent: Int,
-    size: TextUnit = 14.sp,
-    limit: Dp = 14.dp,
-) {
-    val fitting = with(LocalDensity.current) { minOf(size.toDp(), limit).toSp() }
+internal fun SpeedText(percent: Int) {
+    val fitting = with(LocalDensity.current) { minOf(14.sp.toDp(), 14.dp).toSp() }
     Text(
         speedLabel(percent),
         // The button says it, as the state of what it opens.

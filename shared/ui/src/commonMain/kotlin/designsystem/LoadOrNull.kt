@@ -13,6 +13,14 @@ internal suspend fun <T> Logger.loadOrNull(
     block: suspend () -> T,
 ): T? = attemptOrNull(block) { e -> w(e) { "Could not load $what" } }
 
+/** Runs [block], logging a failure: a write that cannot be made must not stop what comes after it. */
+internal suspend fun Logger.attempt(
+    what: String,
+    block: suspend () -> Unit,
+) {
+    attemptOrNull(block) { e -> w(e) { "Could not $what" } }
+}
+
 /**
  * A failed read or write can be recoverable, but cancellation must still stop the caller. Each feature
  * decides what to report in [onFailure], including which details are safe to log.

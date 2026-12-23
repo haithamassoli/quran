@@ -343,37 +343,27 @@ private fun Backgrounds(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.listening_background_detail), style = MaterialTheme.typography.bodyMedium)
-        Options(ListeningBackground.entries, state.background, { it.label }, choose) {
-            ListeningBackdrop(
-                it,
-                state.sky,
-                state.key.surah,
-                Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium),
-            )
-        }
-    }
-}
-
-/** One choice out of a few, as a list of separate pieces whose chosen one is rounder than the others. */
-@Composable
-private fun <T> Options(
-    entries: List<T>,
-    selected: T,
-    label: (T) -> StringResource,
-    select: (T) -> Unit,
-    thumbnail: (@Composable (T) -> Unit)? = null,
-) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        entries.forEachIndexed { index, entry ->
-            SegmentedListItem(
-                selected = entry == selected,
-                onClick = { select(entry) },
-                shapes = ListItemDefaults.segmentedShapes(index, entries.size),
-                leadingContent = thumbnail?.let { { it(entry) } },
-                trailingContent = { RadioButton(entry == selected, onClick = null) },
-                colors = optionColors(),
-            ) {
-                Text(stringResource(label(entry)))
+        // Separate pieces, whose chosen one is rounder than the others.
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            ListeningBackground.entries.forEachIndexed { index, background ->
+                val selected = background == state.background
+                SegmentedListItem(
+                    selected = selected,
+                    onClick = { choose(background) },
+                    shapes = ListItemDefaults.segmentedShapes(index, ListeningBackground.entries.size),
+                    leadingContent = {
+                        ListeningBackdrop(
+                            background,
+                            state.sky,
+                            state.key.surah,
+                            Modifier.size(66.dp, 54.dp).clip(MaterialTheme.shapes.medium),
+                        )
+                    },
+                    trailingContent = { RadioButton(selected, onClick = null) },
+                    colors = optionColors(),
+                ) {
+                    Text(stringResource(background.label))
+                }
             }
         }
     }

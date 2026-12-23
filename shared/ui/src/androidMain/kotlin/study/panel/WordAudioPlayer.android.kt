@@ -1,9 +1,9 @@
 package com.haithamassoli.aywabayan.ui.study.panel
 
-import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import com.haithamassoli.aywabayan.ui.listening.speechAttributes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -95,13 +95,7 @@ private class MediaPlayerWordAudioPlayer : WordAudioPlayer {
 
     private fun newPlayer(): MediaPlayer =
         MediaPlayer().apply {
-            setAudioAttributes(
-                AudioAttributes
-                    .Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                    .build(),
-            )
+            setAudioAttributes(speechAttributes())
             setOnPreparedListener {
                 if (start > 0) it.seekTo(start, MediaPlayer.SEEK_CLOSEST) else begin(it)
             }

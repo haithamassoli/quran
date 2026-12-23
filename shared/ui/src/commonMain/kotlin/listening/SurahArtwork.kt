@@ -41,7 +41,7 @@ import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
 import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.surahPalette
 import com.haithamassoli.aywabayan.ui.pack.PackFontCache
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +53,7 @@ import org.koin.compose.koinInject
  * notification and up to the width of the quick settings card; the iOS lock screen shows it at most this wide, on the
  * largest iPads.
  */
-internal const val SYSTEM_ARTWORK_PIXELS = 720
+private const val SYSTEM_ARTWORK_PIXELS = 720
 
 /**
  * How a surah is named on its artwork: the mushaf's calligraphic «سورة …» from the pack's title font, or, without the
@@ -88,11 +88,15 @@ internal class SurahArtworks(
 
     suspend fun title(surah: Int): ArtworkTitle {
         loadedTitle(surah)?.let { return it }
-        val glyph =
-            (glyphs ?: load("the surah title glyphs") { mushaf.surahs().associate { it.number to it.titleCodePoint } })
-                ?.also { glyphs = it }
-                ?.get(surah)
-        val font = glyph?.let { load("the title font") { fonts.family(PackFont.QURAN_TITLES) } }
+        val all =
+            glyphs ?: logger.loadOrNull("the surah title glyphs for the artwork") {
+                mushaf.surahs().associate { it.number to it.titleCodePoint }
+            }
+        val glyph = all?.also { glyphs = it }?.get(surah)
+        val font =
+            glyph?.let {
+                logger.loadOrNull("the title font for the artwork") { fonts.family(PackFont.QURAN_TITLES) }
+            }
         return if (glyph != null && font != null) {
             ArtworkTitle(glyph.toChar().toString(), font)
         } else {
@@ -101,20 +105,20 @@ internal class SurahArtworks(
     }
 
     /**
-     * The artwork of [surah] as a [side]-pixel square. The last few are kept: the system asks again on every ayah,
-     * and a recitation stays in one surah for many of them.
+     * The artwork of [surah] as a square of [SYSTEM_ARTWORK_PIXELS]. The last few are kept: the system asks again on
+     * every ayah, and a recitation stays in one surah for many of them.
      */
     suspend fun image(
         surah: Int,
-        side: Int,
         fonts: FontFamily.Resolver,
     ): ImageBitmap {
-        images[surah]?.takeIf { it.width == side }?.let { return it }
+        images[surah]?.let { return it }
         val title = title(surah)
         val image =
             withContext(Dispatchers.Default) {
                 val density = Density(1f)
                 val measurer = TextMeasurer(fonts, density, LayoutDirection.Rtl)
+                val side = SYSTEM_ARTWORK_PIXELS
                 val canvas = Size(side.toFloat(), side.toFloat())
                 val text = measureArtwork(measurer, density, title, surah, canvas.width)
                 ImageBitmap(side, side).also { bitmap ->
@@ -127,11 +131,6 @@ internal class SurahArtworks(
         if (images.size > KEPT_IMAGES) images.remove(images.keys.first())
         return image
     }
-
-    private suspend fun <T> load(
-        what: String,
-        block: suspend () -> T,
-    ): T? = attemptOrNull(block) { e -> logger.w(e) { "Could not load $what for the artwork" } }
 
     private companion object {
         const val KEPT_IMAGES = 3

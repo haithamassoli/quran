@@ -121,10 +121,15 @@ class WindowShapeTest {
     fun twoPanesMeetOnTheFoldAndClearOfItsHinge() {
         assertNull(window(402, 874).panes, "phone held upright")
         assertNull(window(466, 678).panes, "iPhone Duo cover screen")
+        assertNull(window(812, 375).panes, "small phone sideways")
+        assertNull(window(820, 1180).panes, "tablet upright")
+        assertNull(window(1032, 1376).panes, "large tablet upright")
         assertNull(window(669, 951, horizontalFold(475, 669)).panes, "tabletop")
         assertEquals(WindowShape.Panes(475.dp, 475.dp, onFold = true), window(951, 669, verticalFold(475, 669)).panes)
+        assertEquals(WindowShape.Panes(395.dp, 395.dp, onFold = true), window(790, 820, verticalFold(395, 820)).panes)
         val hinge = Fold(DpRect(470.dp, 0.dp, 490.dp, 700.dp), vertical = true, halfOpen = false)
         assertEquals(WindowShape.Panes(470.dp, 490.dp, onFold = true), window(960, 700, hinge).panes)
         assertEquals(WindowShape.Panes(590.dp, 590.dp, onFold = false), window(1180, 820).panes, "tablet sideways")
+        assertEquals(WindowShape.Panes(437.dp, 437.dp, onFold = false), window(874, 402).panes, "large phone sideways")
     }
 }

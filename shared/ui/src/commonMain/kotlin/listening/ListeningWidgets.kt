@@ -144,8 +144,7 @@ private const val WIDGET_ARTWORK_PIXELS = 360
  * A surah's cover for the widgets. It is the size the system's media controls ask for, which [SurahArtworks]
  * keeps, so the surah is drawn once for both; [widgetArtwork] scales it down.
  */
-internal suspend fun SurahArtworks.widgetCover(surah: Int): ImageBitmap =
-    image(surah, SYSTEM_ARTWORK_PIXELS, widgetFonts())
+internal suspend fun SurahArtworks.widgetCover(surah: Int): ImageBitmap = image(surah, widgetFonts())
 
 /**
  * [cover] at the widgets' size, with its PNG. Off the main thread: it only reads [cover], which the caches of

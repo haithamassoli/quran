@@ -219,7 +219,7 @@ internal fun WidgetFrame(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 content()
-                if (adder.offers(widget)) AddButton(name, widget, adder)
+                if (widget.offered) AddButton(name, widget, adder)
             }
         }
     }
@@ -238,11 +238,7 @@ private fun AddButton(
 ) {
     val title = stringResource(name)
     val label =
-        if (adder.direct) {
-            stringResource(Res.string.widgets_pin_named, title)
-        } else {
-            stringResource(Res.string.widgets_how_title, title)
-        }
+        stringResource(if (adder.direct) Res.string.widgets_pin_named else Res.string.widgets_how_title, title)
     FilledTonalButton({ adder.add(widget) }) {
         if (adder.direct) {
             Icon(painterResource(Res.drawable.ic_add), null, Modifier.size(ButtonDefaults.IconSize))
@@ -263,7 +259,7 @@ private fun PlayerWidgets(adder: WidgetAdder) {
             Triple(HomeWidget.LISTENING_COVER, Res.string.widgets_player_cover, Res.string.widgets_player_cover_hint),
             Triple(HomeWidget.LISTENING_BAR, Res.string.widgets_player_bar, Res.string.widgets_player_bar_hint),
             Triple(HomeWidget.LISTENING_STAGE, Res.string.widgets_player_stage, Res.string.widgets_player_stage_hint),
-        ).filter { adder.offers(it.first) }
+        ).filter { it.first.offered }
     if (widgets.isEmpty()) return
     SettingsCategory(stringResource(Res.string.widgets_player))
     widgets.forEachIndexed { index, (widget, title, hint) ->

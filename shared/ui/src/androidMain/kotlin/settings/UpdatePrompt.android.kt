@@ -38,9 +38,7 @@ import com.haithamassoli.aywabayan.ui.resources.update_downloaded
 import com.haithamassoli.aywabayan.ui.resources.update_restart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import org.jetbrains.compose.resources.stringResource
-import kotlin.coroutines.resume
 import kotlin.time.Clock
 
 /**
@@ -65,7 +63,9 @@ internal actual fun AppUpdateEffect(settings: SettingsRepository) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(manager, owner, offerRestart, offerUpdate) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            val info = manager.updateInfo() ?: return@repeatOnLifecycle
+            // Play does not answer in a debug build, on a device without Play or offline.
+            val info =
+                manager.appUpdateInfo.awaitOrNull("No update information from Play") ?: return@repeatOnLifecycle
             if (info.installStatus() == InstallStatus.DOWNLOADED) offerRestart() else offerUpdate(info)
         }
     }
@@ -170,17 +170,5 @@ private fun Context.installedFromPlay(): Boolean {
         } catch (_: PackageManager.NameNotFoundException) {
             null
         }
-    return installer == PLAY_STORE_PACKAGE
+    return installer == PLAY_STORE
 }
-
-private const val PLAY_STORE_PACKAGE = "com.android.vending"
-
-/** What Play knows of the update, or `null` when it does not answer (a debug build, a device without Play, offline). */
-private suspend fun AppUpdateManager.updateInfo(): AppUpdateInfo? =
-    suspendCancellableCoroutine { continuation ->
-        appUpdateInfo.addOnCompleteListener { request ->
-            if (!request.isSuccessful) Logger.i(request.exception) { "No update information from Play" }
-            // A continuation already cancelled ignores this.
-            continuation.resume(if (request.isSuccessful) request.result else null)
-        }
-    }

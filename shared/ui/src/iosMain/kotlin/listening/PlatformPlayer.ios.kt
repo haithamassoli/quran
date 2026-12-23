@@ -544,7 +544,7 @@ private class NowPlayingArtwork(
                 val png =
                     attempt {
                         // Drawn on main, where SurahArtworks keeps its cache; the 720 px PNG is encoded off it.
-                        val image = artworks.image(surah, SYSTEM_ARTWORK_PIXELS, fonts)
+                        val image = artworks.image(surah, fonts)
                         withContext(Dispatchers.Default) { image.encodeToPng() }
                     }
                 val image = png?.let { UIImage.imageWithData(it.toNSData()) }

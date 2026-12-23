@@ -25,9 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
-import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
+import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
-import com.haithamassoli.aywabayan.ui.listening.searchReciters
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_available
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_all
@@ -103,24 +102,14 @@ internal val TafsirDownloadState.onDevice: Boolean
 internal fun filterReciters(
     all: List<ReciterDownload>,
     query: String,
-): List<ReciterDownload> {
-    if (query.isBlank()) return all
-    val found = searchReciters(query).toSet()
-    return all.filter { it.reciter in found }
-}
+): List<ReciterDownload> = all.matching(query) { it.reciter.name }
 
-/** The books whose name or author holds every word typed, however hamza or ta marbuta are spelled. */
+/** The books whose name or author holds every word typed. */
 internal fun filterTafsirs(
     all: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
     query: String,
-): List<Pair<DownloadableTafsir, TafsirDownloadState>> {
-    val words = ArabicNormalizer.normalize(query).split(' ').filter { it.isNotEmpty() }
-    if (words.isEmpty()) return all
-    return all.filter { (book, _) ->
-        val text = ArabicNormalizer.normalize("${book.nameArabic} ${book.authorArabic}")
-        words.all { it in text }
-    }
-}
+): List<Pair<DownloadableTafsir, TafsirDownloadState>> =
+    all.matching(query) { (book, _) -> "${book.nameArabic} ${book.authorArabic}" }
 
 internal fun LazyListScope.reciterItems(
     reciters: List<ReciterDownload>,

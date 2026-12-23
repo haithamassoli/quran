@@ -61,6 +61,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.Pearl
+import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.reader.SystemBarsVisibilityEffect
@@ -335,7 +336,7 @@ private fun ListeningHeader(
             val details =
                 listOfNotNull(
                     juz?.let { stringResource(Res.string.listening_juz, it.toArabicIndicDigits()) },
-                    stringResource(info.revelationLabel),
+                    info.revelationPlace.localizedLabel(),
                     ayahCount(info.ayahCount),
                 )
             Text(
