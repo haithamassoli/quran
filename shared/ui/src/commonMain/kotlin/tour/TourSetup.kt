@@ -47,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.tour_setup_body
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_side
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_swipe_up
 import com.haithamassoli.aywabayan.ui.resources.tour_setup_theme_system
+import com.haithamassoli.aywabayan.ui.resources.tour_setup_white
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -65,6 +66,7 @@ internal fun SetupStep(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val white by viewModel.whiteBackground.collectAsStateWithLifecycle()
     val black by viewModel.blackBackground.collectAsStateWithLifecycle()
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val awake by viewModel.keepAwake.collectAsStateWithLifecycle()
@@ -85,7 +87,10 @@ internal fun SetupStep(
                 onSelect = { viewModel.setThemeMode(themes[it]) },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
-            // Black only changes the dark page, so it shows whenever the app is dark, chosen or by the system.
+            // Each changes the page of one theme only, so it shows while the app is in it, chosen or by the system.
+            Unfolding(!AyWaBayanThemeTokens.colors.isDark) {
+                SwitchRow(stringResource(Res.string.tour_setup_white), null, white, viewModel::setWhiteBackground)
+            }
             Unfolding(AyWaBayanThemeTokens.colors.isDark) {
                 SwitchRow(stringResource(Res.string.tour_setup_black), null, black, viewModel::setBlackBackground)
             }

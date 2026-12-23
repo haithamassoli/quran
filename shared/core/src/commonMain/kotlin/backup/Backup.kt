@@ -325,6 +325,8 @@ enum class ListeningBackgroundBackup {
 data class DisplayBackup(
     val theme: ThemeBackup,
     val blackBackground: Boolean,
+    /** A white page in the light theme; absent in files made before there was a choice. */
+    val whiteBackground: Boolean? = null,
     /** The colours of the page's frames; absent in files made before there was a choice. */
     val ornaments: OrnamentsBackup? = null,
     val topicSections: Boolean,

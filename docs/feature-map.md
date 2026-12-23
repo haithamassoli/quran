@@ -66,8 +66,8 @@ progress ring and Arabic percentage show determinate progress.
   4. «احفظ بإخفاء الكلمات»: hidden words with one peeked and one marked, and «أظهر الآية التالية».
   5. «استمع، ثم سمّع من حفظك»: three reciter chips over a still wavy line (flat under reduced motion), and the
      recitation check with a skipped word over a dashed red line.
-  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية سوداء للصفحة» while dark,
-     page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
+  6. «اجعله مريحًا لعينيك»: a page preview, the theme (حسب الجهاز، فاتح، داكن), «خلفية بيضاء للصفحة»
+     while light or «خلفية سوداء للصفحة» while dark, page motion (أفقية، عمودية) and «إبقاء الشاشة مضاءة». These write the same settings as Settings and the display
      sheet.
 
   «تخطَّ» (top left, pages 1 to 5) jumps to the setup page; the first launch ends only with «افتح المصحف» on it.
@@ -488,7 +488,7 @@ progress ring and Arabic percentage show determinate progress.
   the play button shrinks out of the row and moves into the recitation's play button between «الآية السابقة» and
   «الآية التالية», and the toolbar takes its width; ✕ brings it back.
 - **Display sheet (Android and iOS).** «العرض» under ⋯ in the bottom bar: «حركة الصفحات» («أفقية» or «عمودية»), on a phone
-  «صفحتان في الوضع الأفقي», the theme, the black background, «التفصيل الموضوعي», «إبقاء الشاشة مضاءة» and «السمة», applied
+  «صفحتان في الوضع الأفقي», the theme, the white and the black background, «التفصيل الموضوعي», «إبقاء الشاشة مضاءة» and «السمة», applied
   at once and shared with the settings. The tafsir mode and the text mushaf omit the direction, the two pages, the
   topic sections, which do not reach their lists, and «السمة», of which they only have the colour of the surah titles, and start with «حجم النص»: ＋ «تكبير النص» and − «تصغير النص» step
   the size the pinch sets (٨٠٪ to ٢٥٠٪, shown under the title), and the page behind the sheet follows at once.
@@ -615,7 +615,7 @@ progress ring and Arabic percentage show determinate progress.
   «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
   take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
 - **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
-  full-row switches «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
+  full-row switches «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
   never on a tablet), «صفحتان في الوضع الأفقي»; under them «السمة», three rows that each show the end of a surah frame,
   brown, green or blue, the chosen one ticked (screen readers hear «السمة الأصلية», «السمة الخضراء» and «السمة
   الزرقاء»); «مظهر الخط»: «التفصيل
@@ -751,9 +751,11 @@ progress ring and Arabic percentage show determinate progress.
 
 ### Themes
 
-Three backgrounds: **light**, **dark**, and **black** (dark with «خلفية سوداء للمظهر الداكن» on). With «حسب
+Four backgrounds: **light** (cream), **white** (light with «خلفية بيضاء للمظهر الفاتح» on), **dark**, and **black**
+(dark with «خلفية سوداء للمظهر الداكن» on). White and black change the page, and «مفتاح ألوان التجويد», which shows its
+colours on the page's own background; not the bars, the sheets or the picture of a shared ayah. With «حسب
 النظام» the app follows the system (`adb shell cmd uimode night yes`, `xcrun simctl ui <UDID> appearance dark`);
-«فاتح» and «داكن» ignore it. Black can only be set in the app. The theme is stored with the app's data, so write
+«فاتح» and «داكن» ignore it. White and black can only be set in the app. The theme is stored with the app's data, so write
 down the settings you found and set them back when you are done.
 
 «السمة» is a second choice beside them, on the web too: the mushaf's frames as the pack has them (brown, grey by
@@ -837,7 +839,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
 - **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (three frames, brown,
-  green and blue; mushaf pages only, though the surah titles of the text pages take its colour), «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+  green and blue; mushaf pages only, though the surah titles of the text pages take its colour), «خلفية بيضاء للصفحة» while light, «خلفية سوداء للصفحة» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -995,7 +997,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
 - **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن; «السمة», the brown, the green or the blue frames; the switches
-  «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
+  «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
   («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
   «ملاحظات واقتراحات», «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
   window at least 1024 px wide, shows list and detail: the sections as large rows with icons on the right, the chosen
@@ -1007,7 +1009,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
   «التراجع عن الاستيراد» restores the previous data once.
-- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the black background option in dark mode, and each «السمة», in
+- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the white background option in light mode, the black one in dark mode, and each «السمة», in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

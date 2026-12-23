@@ -78,6 +78,9 @@
 [data-theme="dark"] .black-paper {
   background: #010101;
 }
+[data-theme="light"] .white-paper {
+  background: #fff;
+}
 @layer components {
   .quran-font {
     font-family: Hafs, var(--font-naskh-face), serif;

@@ -204,6 +204,20 @@ class UserDataBackupTest {
         }
 
     @Test
+    fun aFileMadeBeforeTheWhitePageBringsTheCreamOneUntilUndone() =
+        runTest {
+            phone.fill()
+            tablet.settings.setWhiteBackground(true)
+            val older = phone.exported().let { it.copy(display = it.display.copy(whiteBackground = null)) }
+
+            tablet.backup.restore(older)
+            assertFalse(tablet.settings.whiteBackground.first())
+
+            tablet.backup.undo()
+            assertTrue(tablet.settings.whiteBackground.first())
+        }
+
+    @Test
     fun theWebsSepiaOpensLight() =
         runTest {
             phone.fill()
@@ -262,6 +276,7 @@ class UserDataBackupTest {
             settings.setPageMode(PageMode.TAFSIR)
             settings.setThemeMode(ThemeMode.DARK)
             settings.setOrnamentStyle(OrnamentStyle.GREEN)
+            settings.setWhiteBackground(true)
             settings.setTafsirSelection(listOf("saadi", "@irab"))
             settings.setTextMushafScale(1.25f)
             settings.updateMemorization {

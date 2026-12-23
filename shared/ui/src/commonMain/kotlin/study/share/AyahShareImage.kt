@@ -100,7 +100,6 @@ internal fun AyahShareImagePreview(
     val colors =
         ayahColors(
             dark = content.theme == ShareImageTheme.DARK,
-            blackBackground = false,
             ornaments = AyWaBayanThemeTokens.colors.ornaments,
         )
     val frame = rememberOrnament(Ornament.CHAPTER_HEADER, colors.ornamentTheme)

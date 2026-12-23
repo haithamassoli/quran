@@ -244,6 +244,8 @@ export function collect(
     display: {
       theme: get("theme") ?? "system",
       blackBackground: get("reader-black") === "1",
+      // `null` in a file made before the choice, which had the cream page.
+      whiteBackground: (get("reader-white") === "1") as boolean | null,
       // `null` in a file made before the choice, which had the pack's own frames.
       ornaments: toOrnaments(get("reader-ornaments")) as Ornaments | null,
       topicSections: get("reader-topics") === "1",
@@ -317,6 +319,7 @@ export function restore(backup: Backup) {
     "listening-scene": listening.background,
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
+    "reader-white": display.whiteBackground ? "1" : "0",
     "reader-ornaments": display.ornaments ?? "classic",
     "reader-topics": display.topicSections ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),

@@ -13,7 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The preferences of the settings screen. Every change is written to [SettingsRepository] right away. */
+/**
+ * The preferences of the settings screen. Every change is written to [SettingsRepository] right away.
+ *
+ * TooManyFunctions is suppressed: each row of the screen needs its own setter, and they share nothing else to split by.
+ */
+@Suppress("TooManyFunctions")
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     logger: Logger,
@@ -24,6 +29,9 @@ class SettingsViewModel(
 
     /** «خلفية سوداء للمظهر الداكن»: a pure black page while the dark theme is on. */
     val blackBackground: StateFlow<Boolean> = settingsRepository.blackBackground.asState(false)
+
+    /** «خلفية بيضاء للمظهر الفاتح»: a white page instead of the cream one while the light theme is on. */
+    val whiteBackground: StateFlow<Boolean> = settingsRepository.whiteBackground.asState(false)
 
     /** «السمة»: the colours of the page's frames. */
     val ornamentStyle: StateFlow<OrnamentStyle> = settingsRepository.ornamentStyle.asState(OrnamentStyle.Default)
@@ -86,6 +94,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.setBlackBackground(enabled)
             logger.d { "Black background ${if (enabled) "on" else "off"}" }
+        }
+    }
+
+    fun setWhiteBackground(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setWhiteBackground(enabled)
+            logger.d { "White background ${if (enabled) "on" else "off"}" }
         }
     }
 

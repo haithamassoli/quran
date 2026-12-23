@@ -27,21 +27,31 @@ fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
         ThemeMode.LIGHT -> false
     }
 
+/** The colours of the page: [whiteBackground] applies in the light theme only, [blackBackground] in the dark one. */
 internal fun ayahColors(
     dark: Boolean,
-    blackBackground: Boolean,
+    blackBackground: Boolean = false,
+    whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
 ): AyahColors {
-    val (light, night, black) =
+    val (light, white, night, black) =
         when (ornaments) {
-            OrnamentStyle.CLASSIC -> Triple(LightAyahColors, DarkAyahColors, BlackAyahColors)
-            OrnamentStyle.GREEN -> Triple(GreenLightAyahColors, GreenDarkAyahColors, GreenBlackAyahColors)
-            OrnamentStyle.BLUE -> Triple(BlueLightAyahColors, BlueDarkAyahColors, BlueBlackAyahColors)
+            OrnamentStyle.CLASSIC -> {
+                listOf(LightAyahColors, WhiteAyahColors, DarkAyahColors, BlackAyahColors)
+            }
+
+            OrnamentStyle.GREEN -> {
+                listOf(GreenLightAyahColors, GreenWhiteAyahColors, GreenDarkAyahColors, GreenBlackAyahColors)
+            }
+
+            OrnamentStyle.BLUE -> {
+                listOf(BlueLightAyahColors, BlueWhiteAyahColors, BlueDarkAyahColors, BlueBlackAyahColors)
+            }
         }
     return when {
-        !dark -> light
-        blackBackground -> black
-        else -> night
+        dark -> if (blackBackground) black else night
+        whiteBackground -> white
+        else -> light
     }
 }
 
@@ -56,6 +66,7 @@ object AyWaBayanThemeTokens {
 fun AyWaBayanTheme(
     themeMode: ThemeMode,
     blackBackground: Boolean = false,
+    whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
     content: @Composable () -> Unit,
 ) {
@@ -63,7 +74,7 @@ fun AyWaBayanTheme(
     val layoutDirection = LocalLayoutDirection.current
     val typography = remember(layoutDirection) { expressiveTypography(layoutDirection) }
     CompositionLocalProvider(
-        LocalAyahColors provides ayahColors(dark, blackBackground, ornaments),
+        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments),
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(

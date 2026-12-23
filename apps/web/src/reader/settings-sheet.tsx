@@ -237,7 +237,7 @@ function SectionRows({
   const { toggle, prefs, failed } = preferences;
   const option = (
     key: BooleanKey,
-    summary: "blackSummary" | "wakeSummary" | "verticalSummary" | "topicsSummary",
+    summary: "whiteSummary" | "blackSummary" | "wakeSummary" | "verticalSummary" | "topicsSummary",
   ) => (
     <SwitchRow
       title={t(`Reader.${key}`)}
@@ -268,6 +268,7 @@ function SectionRows({
             <span aria-hidden="true">{t("Reader.ornaments")}</span>
             <OrnamentsChoice preferences={preferences} />
           </fieldset>
+          {option("white", "whiteSummary")}
           {option("black", "blackSummary")}
           {option("wake", "wakeSummary")}
           {prefs.wake && failed && (

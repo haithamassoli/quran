@@ -46,8 +46,6 @@ import com.haithamassoli.aywabayan.ui.resources.reader_direction_vertical
 import com.haithamassoli.aywabayan.ui.resources.reader_display
 import com.haithamassoli.aywabayan.ui.resources.reader_mode
 import com.haithamassoli.aywabayan.ui.resources.reader_mode_and_display
-import com.haithamassoli.aywabayan.ui.resources.settings_black_background
-import com.haithamassoli.aywabayan.ui.resources.settings_black_background_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake
 import com.haithamassoli.aywabayan.ui.resources.settings_keep_awake_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_topic_sections
@@ -58,6 +56,7 @@ import com.haithamassoli.aywabayan.ui.resources.text_zoom_in
 import com.haithamassoli.aywabayan.ui.resources.text_zoom_out
 import com.haithamassoli.aywabayan.ui.settings.CompactSpreadRow
 import com.haithamassoli.aywabayan.ui.settings.OrnamentStyleRows
+import com.haithamassoli.aywabayan.ui.settings.PageBackgroundRows
 import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.settings.ThemeSelector
 import com.haithamassoli.aywabayan.ui.study.SheetHeader
@@ -190,7 +189,6 @@ private fun DisplayRows(
     val tafsir = textPages != null
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-    val blackBackground by viewModel.blackBackground.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
@@ -219,12 +217,7 @@ private fun DisplayRows(
         onSelect = viewModel::setThemeMode,
         shapes = ListItemDefaults.segmentedShapes(index = if (compactSpread) 2 else 1, count = count),
     )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.settings_black_background),
-        summary = stringResource(Res.string.settings_black_background_summary),
-        checked = blackBackground,
-        onCheckedChange = viewModel::setBlackBackground,
-    )
+    PageBackgroundRows()
     if (!tafsir) {
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_topic_sections),
@@ -314,10 +307,10 @@ private fun DirectionRow(
     )
 }
 
-private const val ROWS = 5
+private const val ROWS = 6
 
 /** Between the modes and the display when one stands above the other. */
 private val SectionGap = 20.dp
 
-// The text size, the theme, the black background and keeping the screen on.
-private const val TAFSIR_ROWS = 4
+// The text size, the theme, its white and black backgrounds and keeping the screen on.
+private const val TAFSIR_ROWS = 5

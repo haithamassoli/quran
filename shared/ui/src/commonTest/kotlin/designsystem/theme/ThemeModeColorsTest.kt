@@ -54,14 +54,25 @@ class ThemeModeColorsTest {
     }
 
     @Test
-    fun thePaintedFramesKeepTheThemeAndTheBlackPage() {
+    fun whiteBackgroundOnlyAppliesToTheLightPage() {
+        assertSame(DarkAyahColors, ayahColors(dark = true, whiteBackground = true))
+        val white = ayahColors(dark = false, whiteBackground = true)
+        assertEquals(Color.White, white.quranBackground)
+        // The chrome keeps the regular light colours.
+        assertEquals(LightAyahColors.copy(quranBackground = Color.White), white)
+    }
+
+    @Test
+    fun thePaintedFramesKeepTheThemeAndThePage() {
         for (style in OrnamentStyle.entries) {
-            for ((dark, black) in listOf(false to false, false to true, true to false, true to true)) {
-                val classic = ayahColors(dark, black)
-                val painted = ayahColors(dark, black, style)
-                assertEquals(style, painted.ornaments)
-                assertEquals(classic.isDark to classic.quranBackground, painted.isDark to painted.quranBackground)
-                assertEquals(classic.quranText, painted.quranText)
+            for (dark in listOf(false, true)) {
+                for ((black, white) in listOf(false to false, false to true, true to false, true to true)) {
+                    val classic = ayahColors(dark, black, white)
+                    val painted = ayahColors(dark, black, white, style)
+                    assertEquals(style, painted.ornaments)
+                    assertEquals(classic.isDark to classic.quranBackground, painted.isDark to painted.quranBackground)
+                    assertEquals(classic.quranText, painted.quranText)
+                }
             }
         }
     }

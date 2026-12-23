@@ -118,6 +118,9 @@ internal class SettingsViewModelTest : MainDispatcherTest() {
             Switch("black background", { it.blackBackground }, { vm, on -> vm.setBlackBackground(on) }) {
                 it.blackBackgroundState.value
             },
+            Switch("white background", { it.whiteBackground }, { vm, on -> vm.setWhiteBackground(on) }) {
+                it.whiteBackground.value
+            },
             Switch("topic sections", { it.topicSections }, { vm, on -> vm.setTopicSections(on) }) {
                 it.topicSectionsState.value
             },
