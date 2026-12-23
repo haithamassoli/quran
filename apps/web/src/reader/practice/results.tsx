@@ -54,10 +54,12 @@ const tips = [
   "ghunna",
   "qalqalah",
 ] as const;
+/** The elongations a note can measure; another one is only named. */
+const madds = ["muttasil", "muttasil_waqf", "lazim", "aarid"] as const;
 type Vowel = keyof Messages["Practice"]["vowel"];
 
 /** What a note on pronunciation heard and what the word has, when it is one sound, and one tip on how to say it. */
-function Explanation({ note: { kind, expected, heard } }: { note: Note }) {
+function Explanation({ note: { kind, expected, heard, madd, held } }: { note: Note }) {
   const t = useTranslations("Practice");
   const sound = (sign: string) => {
     const vowel = vowelId(sign);
@@ -65,6 +67,7 @@ function Explanation({ note: { kind, expected, heard } }: { note: Note }) {
   };
   const tip = tips.find((tip) => tip === kind);
   const letter = letters.find((letter) => letter === expected);
+  const rule = madds.find((rule) => rule === madd);
   return (
     <>
       {expected && (
@@ -74,7 +77,18 @@ function Explanation({ note: { kind, expected, heard } }: { note: Note }) {
             : t("slipLeftOut", { expected: sound(expected) })}
         </p>
       )}
-      {tip ? (
+      {rule && held && (
+        <p>
+          {t("madd", {
+            held,
+            formatted: formatNumber(held),
+            wanted: t(`maddWanted.${rule}`),
+          })}
+        </p>
+      )}
+      {rule ? (
+        <p className="text-sm text-muted-foreground">{t(`maddTip.${rule}`)}</p>
+      ) : tip ? (
         <p className="text-sm text-muted-foreground">{t(`tip.${tip}`)}</p>
       ) : (
         kind &&

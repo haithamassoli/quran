@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.core.practice.isMemorizationNote
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
@@ -39,6 +40,7 @@ internal data class Warning(
     val kind: String,
     val provisional: Boolean,
     val slip: Slip? = null,
+    val madd: Madd? = null,
 )
 
 /** Audio belongs to the native engine. One take can outlive many page exercises and their load placeholders. */
@@ -345,7 +347,8 @@ internal class Recitation(
         when {
             event.confirmed || event.provisional -> {
                 if (word == null) return
-                warnings = warnings + (event.id to Warning(word, event.errorClass, event.provisional, event.slip))
+                val note = Warning(word, event.errorClass, event.provisional, event.slip, event.madd)
+                warnings = warnings + (event.id to note)
                 // The teacher has already said so, for longer than a note stays.
                 if (word !in teacher?.missed.orEmpty()) latest = event.id
             }

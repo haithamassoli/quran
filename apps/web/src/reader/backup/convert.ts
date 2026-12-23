@@ -88,11 +88,13 @@ function memorization(p: Preferences) {
       seconds: r.seconds,
       ayahs: r.verses,
       hints: r.hints,
-      warnings: r.notes.map(({ key, kind, reason, expected = null, heard = null }) => ({
+      warnings: r.notes.map(({ key, kind, reason, ...note }) => ({
         word: wordId(key),
         kind: kind ?? warningKinds[reason],
-        expected,
-        heard,
+        expected: note.expected ?? null,
+        heard: note.heard ?? null,
+        madd: note.madd ?? null,
+        held: note.held ?? null,
       })),
       ambiguous: r.similar.map(ayahId),
     })),
@@ -166,10 +168,12 @@ function practice(m: ReturnType<typeof memorization>): Preferences {
       seconds: r.seconds,
       verses: r.ayahs,
       hints: r.hints,
-      notes: r.warnings.map(({ word, kind, expected, heard }) => ({
+      notes: r.warnings.map(({ word, kind, expected, heard, madd, held }) => ({
         ...reportNote(pack(word), kind),
         expected: expected ?? undefined,
         heard: heard ?? undefined,
+        madd: madd ?? undefined,
+        held: held ?? undefined,
       })),
       similar: r.ambiguous.map(pack),
     })),

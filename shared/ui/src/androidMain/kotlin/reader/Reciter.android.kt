@@ -311,7 +311,7 @@ private fun TilawaEvent.toRecitationEvent(free: Boolean): RecitationEvent? =
         }
 
         is TilawaEvent.Checker -> {
-            location.asLocation().decision(id, errorClass, state, due, expected to observed)
+            location.asLocation().decision(id, errorClass, state, due, expected to observed, json)
         }
 
         else -> {

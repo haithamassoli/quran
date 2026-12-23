@@ -67,6 +67,7 @@ const stores: Record<string, string> = {
             expected: "ق",
             heard: "ك",
           },
+          { key: 2001003, reason: "wrong", kind: "madd_natural", madd: "muttasil", held: 3 },
         ],
         similar: [2002],
       },
@@ -139,8 +140,9 @@ it("round-trips the web stores through the phone validator without conflating ma
         first: null,
         range: { surah: 2, fromAyah: 1, toAyah: 3 },
         warnings: [
-          { word: "2:1:1", kind: "omitted_word", expected: null, heard: null },
+          { word: "2:1:1", kind: "omitted_word", expected: null, heard: null, madd: null },
           { word: "2:1:2", kind: "consonant_qaf_kaf", expected: "ق", heard: "ك" },
+          { word: "2:1:3", kind: "madd_natural", expected: null, madd: "muttasil", held: 3 },
         ],
       },
     ],
@@ -169,8 +171,15 @@ it("keeps a phone report's first ayah and detailed warnings even beside a broken
     ayahs: 1,
     hints: 0,
     warnings: [
-      { word: "2:1:1", kind: "short_vowel", expected: "\u064E", heard: null },
-      { word: "2:1:2", kind: "future_kind", expected: null, heard: null },
+      {
+        word: "2:1:1",
+        kind: "short_vowel",
+        expected: "\u064E",
+        heard: null,
+        madd: null,
+        held: null,
+      },
+      { word: "2:1:2", kind: "future_kind", expected: null, heard: null, madd: "lazim", held: 1 },
     ],
     ambiguous: ["2:2"],
   };

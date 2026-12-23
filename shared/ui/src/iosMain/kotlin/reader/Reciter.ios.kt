@@ -67,8 +67,9 @@ class RecitationEvents internal constructor(
         due: Boolean,
         expected: String?,
         observed: String?,
+        json: String,
     ) {
-        location.decision(id, errorClass, state, due, expected to observed)?.let(emit)
+        location.decision(id, errorClass, state, due, expected to observed, json)?.let(emit)
     }
 
     /** Something else took the microphone and did not give it back. What was heard is still worth a review. */

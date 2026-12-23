@@ -15,6 +15,8 @@ export {
   isSlipSign,
   pageStanding,
   paintFrame,
+  RecitationMadd,
+  recitationMadd,
   RecitationSlip,
   recitationSlip,
   vowelId,

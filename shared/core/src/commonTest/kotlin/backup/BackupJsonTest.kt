@@ -279,7 +279,11 @@ private fun sampleMemorization() =
                     seconds = 60,
                     ayahs = 5,
                     hints = 1,
-                    warnings = listOf(ReportWarningBackup("2:2:1", "consonant_qaf_kaf", "ق", "ك")),
+                    warnings =
+                        listOf(
+                            ReportWarningBackup("2:2:1", "consonant_qaf_kaf", "ق", "ك"),
+                            ReportWarningBackup("2:2:2", "madd_natural", madd = "a_later_rule", held = 3),
+                        ),
                     ambiguous = listOf("2:3"),
                 ),
             ),

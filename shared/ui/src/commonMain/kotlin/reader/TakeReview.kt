@@ -132,4 +132,5 @@ internal class TakeResults(
     }
 }
 
-private fun Warning.saved() = ReportWarning(word.ayah.toString(), word.word, kind, slip?.expected, slip?.heard)
+private fun Warning.saved() =
+    ReportWarning(word.ayah.toString(), word.word, kind, slip?.expected, slip?.heard, madd?.rule?.id, madd?.held)

@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.core.practice
 
+import com.haithamassoli.aywabayan.core.AyahKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,6 +34,19 @@ class RecitationNotesTest {
         assertNull(Slip.of("short_vowel", null, "a"))
         assertFalse(Slip.isSign("<b>"))
         assertFalse(Slip.isSign("a"))
+    }
+
+    @Test
+    fun aMaddIsWholeCountsAndOnlyWhenItWasTooShort() {
+        assertEquals(Madd(MaddRule.MUTTASIL, 3), Madd.of("muttasil", 2.7))
+        assertEquals(Madd(MaddRule.LAZIM, 5), Madd.of("lazim", 4.9))
+        // Rounding must not say that a stop held 1.6 counts had the two it needs.
+        assertEquals(Madd(MaddRule.ARID, Madd.UNDER_TWO), Madd.of("aarid", 1.6))
+        assertNull(Madd.of("muttasil", 5.0))
+        assertNull(Madd.of("a_later_rule", 1.0))
+        assertNull(Madd.of("lazim", -1.0))
+        assertNull(Madd.of("lazim", null))
+        assertNull(Madd.of("lazim", 2.0, AyahKey(3, 1)), "read on into «ٱللَّهُ» it may be two counts")
     }
 
     @Test

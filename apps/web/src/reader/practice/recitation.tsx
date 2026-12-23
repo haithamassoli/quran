@@ -3,7 +3,7 @@ import { Mic, Square, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
-import { checkClasses, recitationSlip } from "@/lib/quran";
+import { checkClasses, recitationMadd, recitationSlip } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
@@ -249,7 +249,10 @@ export function Recitation({
         const found: TakeNote[] = Array.from(notes, ([id, { word, kind, event }]) => {
           const slip = recitationSlip(kind, event.expected, event.observed);
           const sounds = slip && { expected: slip.expected, heard: slip.heard ?? undefined };
-          return { id, note: { ...reportNote(word.key, kind), ...sounds } };
+          const { surah, ayah } = event.location;
+          const madd = recitationMadd(event.madd?.rule, event.madd?.held, surah, ayah);
+          const length = madd && { madd: madd.rule, held: madd.held };
+          return { id, note: { ...reportNote(word.key, kind), ...sounds, ...length } };
         });
         const missed = missedNotes(
           teacher?.missed.values() ?? [],

@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.settings
 
+import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.PageStanding
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.core.practice.coversPage
@@ -42,8 +43,12 @@ data class ReportWarning(
     /** The two sounds of a note on pronunciation, as [Slip] has them; [expected] is `null` when none is known. */
     val expected: String? = null,
     val heard: String? = null,
+    /** The rule and the counts of a madd cut short, as [Madd] has them. Read through [length] alone. */
+    val madd: String? = null,
+    val held: Int? = null,
 ) {
     val slip: Slip? get() = expected?.let { Slip(it, heard) }
+    val length: Madd? get() = Madd.of(madd, held?.toDouble())
 }
 
 /** The latest recitation of a page from memory, whole ([coversPage]). [mistakes] and [hints] count words. */

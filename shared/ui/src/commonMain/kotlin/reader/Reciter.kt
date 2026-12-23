@@ -3,7 +3,10 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.Slip
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** What one take listens for. */
 internal data class TakeRequest(
@@ -89,6 +92,7 @@ internal sealed interface RecitationEvent {
         val provisional: Boolean = false,
         val suspected: Boolean = provisional,
         val slip: Slip? = null,
+        val madd: Madd? = null,
     ) : RecitationEvent
 
     /** The take has to finish: from its notification on Android, or on iOS when a call took the microphone for good. */
@@ -142,7 +146,7 @@ internal fun recitationPosition(
 
 /**
  * Only a due omission has enough evidence for an early warning. Other suspicions can be fleeting. [sounds] are the
- * phonemes expected and heard, which only a [Slip] makes readable.
+ * phonemes expected and heard, which only a [Slip] makes readable, and [json] is the whole event.
  */
 internal fun RecitationLocation.decision(
     id: String,
@@ -150,6 +154,7 @@ internal fun RecitationLocation.decision(
     state: String,
     due: Boolean,
     sounds: Pair<String?, String?> = null to null,
+    json: String = "",
 ): RecitationEvent.Check? {
     val suspected = state == "suspected"
     val final = state == "confirmed" || state == "resolved" || state == "uncertain"
@@ -165,8 +170,34 @@ internal fun RecitationLocation.decision(
         provisional = suspected && due,
         suspected = suspected,
         slip = slip,
+        madd = if (CheckGroup.ofClass(errorClass) == CheckGroup.MADD) maddOf(json, AyahKey.of(surah, ayah)) else null,
     )
 }
+
+/** The native SDKs do not have a madd's length in their own types yet, only in the event's JSON. */
+private fun maddOf(
+    json: String,
+    ayah: AyahKey?,
+): Madd? =
+    try {
+        eventJson.decodeFromString<MaddEvent>(json).madd?.let { Madd.of(it.rule, it.held, ayah) }
+    } catch (_: IllegalArgumentException) {
+        // Another shape in a later engine: the note stands without its counts.
+        null
+    }
+
+@Serializable
+private class MaddEvent(
+    val madd: Length? = null,
+) {
+    @Serializable
+    class Length(
+        val rule: String,
+        val held: Double,
+    )
+}
+
+private val eventJson = Json { ignoreUnknownKeys = true }
 
 /** Retain the engine across takes in practice mode and release it on disposal. */
 @Composable

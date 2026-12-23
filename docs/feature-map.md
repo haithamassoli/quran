@@ -456,7 +456,8 @@ progress ring and Arabic percentage show determinate progress.
     browser cannot record mp4). The recording is a temporary file. Closing the review deletes it, and so does the next
     start of the app if it was closed first.
   - **The notes.** Each says what was heard and what was expected («سُمعت ك والمطلوب ق») with one line on how the sound
-    is made, when Tilawa gives the sounds. «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
+    is made, when Tilawa gives the sounds. A madd cut short says about how long it was and what its rule asks for
+    («سُمع المدّ نحو ٣ حركات والمطلوب ٤ أو ٥ حركات»), then which madd it is («مدّ متصل: …»). «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
     copy and the map, and «تراجع» brings it back.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice cancels the take, and so does sending the app to the background

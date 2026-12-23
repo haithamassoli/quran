@@ -2,12 +2,24 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.runtime.Composable
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
+import com.haithamassoli.aywabayan.core.practice.Madd
+import com.haithamassoli.aywabayan.core.practice.MaddRule
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.core.practice.vowelId
+import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.madd_counts
+import com.haithamassoli.aywabayan.ui.resources.madd_two
+import com.haithamassoli.aywabayan.ui.resources.madd_under_two
+import com.haithamassoli.aywabayan.ui.resources.madd_wants_arid
+import com.haithamassoli.aywabayan.ui.resources.madd_wants_lazim
+import com.haithamassoli.aywabayan.ui.resources.madd_wants_muttasil
+import com.haithamassoli.aywabayan.ui.resources.madd_wants_muttasil_stopped
 import com.haithamassoli.aywabayan.ui.resources.note_left_out
+import com.haithamassoli.aywabayan.ui.resources.note_madd
 import com.haithamassoli.aywabayan.ui.resources.note_slip
 import com.haithamassoli.aywabayan.ui.resources.tip_ain
+import com.haithamassoli.aywabayan.ui.resources.tip_arid
 import com.haithamassoli.aywabayan.ui.resources.tip_dad
 import com.haithamassoli.aywabayan.ui.resources.tip_dal
 import com.haithamassoli.aywabayan.ui.resources.tip_dhal
@@ -18,9 +30,12 @@ import com.haithamassoli.aywabayan.ui.resources.tip_hah
 import com.haithamassoli.aywabayan.ui.resources.tip_hamza
 import com.haithamassoli.aywabayan.ui.resources.tip_kaf
 import com.haithamassoli.aywabayan.ui.resources.tip_khah
+import com.haithamassoli.aywabayan.ui.resources.tip_lazim
 import com.haithamassoli.aywabayan.ui.resources.tip_letter
 import com.haithamassoli.aywabayan.ui.resources.tip_long_vowel
 import com.haithamassoli.aywabayan.ui.resources.tip_madd
+import com.haithamassoli.aywabayan.ui.resources.tip_muttasil
+import com.haithamassoli.aywabayan.ui.resources.tip_muttasil_stopped
 import com.haithamassoli.aywabayan.ui.resources.tip_qaf
 import com.haithamassoli.aywabayan.ui.resources.tip_qalqalah
 import com.haithamassoli.aywabayan.ui.resources.tip_sad
@@ -45,8 +60,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * What a note on the pronunciation tells the reader besides its kind: the sound heard for the one expected, and one
- * line on how to make it.
+ * What a note on the pronunciation tells the reader besides its kind: the sound heard for the one expected or the
+ * length of a madd, and one line on how to make it.
  */
 
 /** «سُمعت ك والمطلوب ق». A vowel goes by its name: its sign alone is hard to see. */
@@ -57,6 +72,37 @@ internal fun Slip.text(): String {
         ?: stringResource(Res.string.note_left_out, wanted)
 }
 
+/** «سُمع المدّ نحو ٣ حركات والمطلوب ٤ أو ٥ حركات». */
+@Composable
+internal fun Madd.text(): String {
+    val length =
+        when (held) {
+            Madd.UNDER_TWO -> stringResource(Res.string.madd_under_two)
+            2 -> stringResource(Res.string.madd_two)
+            else -> stringResource(Res.string.madd_counts, held.toArabicIndicDigits())
+        }
+    return stringResource(Res.string.note_madd, length, stringResource(rule.wanted))
+}
+
+private val MaddRule.wanted
+    get() =
+        when (this) {
+            MaddRule.MUTTASIL -> Res.string.madd_wants_muttasil
+            MaddRule.MUTTASIL_STOPPED -> Res.string.madd_wants_muttasil_stopped
+            MaddRule.LAZIM -> Res.string.madd_wants_lazim
+            MaddRule.ARID -> Res.string.madd_wants_arid
+        }
+
+/** Which madd it is and how to know it: what the counts asked for come from. */
+private val MaddRule.tip
+    get() =
+        when (this) {
+            MaddRule.MUTTASIL -> Res.string.tip_muttasil
+            MaddRule.MUTTASIL_STOPPED -> Res.string.tip_muttasil_stopped
+            MaddRule.LAZIM -> Res.string.tip_lazim
+            MaddRule.ARID -> Res.string.tip_arid
+        }
+
 @Composable
 private fun soundName(sign: String): String = VOWEL_NAMES[vowelId(sign)]?.let { stringResource(it) } ?: sign
 
@@ -64,10 +110,11 @@ private fun soundName(sign: String): String = VOWEL_NAMES[vowelId(sign)]?.let { 
 internal fun tipFor(
     kind: String,
     slip: Slip?,
+    madd: Madd? = null,
 ): StringResource? =
     when (CheckGroup.ofClass(kind)) {
         CheckGroup.LETTERS -> LETTER_TIPS[slip?.expected] ?: Res.string.tip_letter
-        else -> KIND_TIPS[kind]
+        else -> madd?.rule?.tip ?: KIND_TIPS[kind]
     }
 
 private val VOWEL_NAMES =

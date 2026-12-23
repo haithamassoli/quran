@@ -216,8 +216,8 @@ internal fun NoteCard(
 @Composable
 private fun ColumnScope.NoteBody(note: Warning) {
     Text(note.label(), style = MaterialTheme.typography.titleSmall)
-    note.slip?.let { Text(it.text(), style = MaterialTheme.typography.bodyMedium) }
-    tipFor(note.kind, note.slip)?.let {
+    (note.slip?.text() ?: note.madd?.text())?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+    tipFor(note.kind, note.slip, note.madd)?.let {
         Text(
             stringResource(it),
             color = AyWaBayanThemeTokens.colors.secondaryText,
@@ -228,7 +228,7 @@ private fun ColumnScope.NoteBody(note: Warning) {
 
 private fun ReportWarning.asWarning(): Warning? {
     val key = AyahKey.parse(ayah) ?: return null
-    return if (word < 1) null else Warning(WordRef(key, word), kind, false, slip)
+    return if (word < 1) null else Warning(WordRef(key, word), kind, false, slip, length)
 }
 
 /** In the order of the mushaf, not of the engine's decisions. */

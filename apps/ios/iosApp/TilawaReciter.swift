@@ -218,7 +218,8 @@ final class TilawaReciter: @preconcurrency RecitationHost {
                 state: check.state.rawValue,
                 due: check.due == true,
                 expected: check.expected,
-                observed: check.observed
+                observed: check.observed,
+                json: check.json
             )
         default:
             break

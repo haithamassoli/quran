@@ -92,6 +92,8 @@ private fun PracticeReport.toBackup(): ReportBackup? {
                         kind = it.kind.take(BackupLimits.MAX_NAME),
                         expected = it.expected,
                         heard = it.heard,
+                        madd = it.madd,
+                        held = it.held,
                     )
                 },
         ambiguous = ambiguous.filter(BackupIds::isAyah),
@@ -132,6 +134,8 @@ internal fun MemorizationBackup.toDevice(current: MemorizationPreferences) =
                                 it.kind,
                                 it.expected,
                                 it.heard,
+                                it.madd,
+                                it.held,
                             )
                         },
                     ambiguous = report.ambiguous,
