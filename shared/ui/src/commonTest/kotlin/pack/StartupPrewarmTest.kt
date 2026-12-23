@@ -5,6 +5,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +50,7 @@ internal class StartupPrewarmTest {
             settings.lastPageState.value = 42
             val (prewarm, fonts) = prewarm()
 
-            prewarm.prewarm(night = true)
+            prewarm.prewarm(OrnamentTheme(night = true, OrnamentStyle.CLASSIC))
 
             assertEquals(setOf(42), files.pages)
             assertEquals(setOf(true), files.ornamentThemes)
@@ -60,7 +61,7 @@ internal class StartupPrewarmTest {
     @Test
     fun startsOnPageOneBeforeAnyPageWasRead() =
         runTest {
-            prewarm().first.prewarm(night = false)
+            prewarm().first.prewarm(OrnamentTheme(night = false, OrnamentStyle.CLASSIC))
 
             assertEquals(setOf(1), files.pages)
             assertEquals(setOf(false), files.ornamentThemes)
@@ -73,7 +74,7 @@ internal class StartupPrewarmTest {
                 settings.pageMode.value = mode
                 fontsLoaded.clear()
 
-                prewarm().first.prewarm(night = false)
+                prewarm().first.prewarm(OrnamentTheme(night = false, OrnamentStyle.CLASSIC))
 
                 assertTrue(files.pages.isEmpty() && files.ornamentThemes.isEmpty(), "$mode")
                 assertEquals(listOf(PackFont.HAFS), fontsLoaded, "$mode")
@@ -84,7 +85,7 @@ internal class StartupPrewarmTest {
     fun aMissingPackLoadsNothingAndDoesNotThrow() =
         runTest {
             files.missing = true
-            prewarm().first.prewarm(night = false)
+            prewarm().first.prewarm(OrnamentTheme(night = false, OrnamentStyle.CLASSIC))
             assertTrue(fontsLoaded.isEmpty())
         }
 }

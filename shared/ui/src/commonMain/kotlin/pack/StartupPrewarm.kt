@@ -28,8 +28,8 @@ internal class StartupPrewarm(
     private val settings: SettingsRepository,
     private val logger: Logger,
 ) {
-    /** Loads the first page's images in the light theme, or in the dark one when [night]. Never throws. */
-    suspend fun prewarm(night: Boolean) {
+    /** Loads the first page's images, with the ornaments of [theme]. Never throws. */
+    suspend fun prewarm(theme: OrnamentTheme) {
         val mode = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: return
         // The tafsir mode and the text mushaf draw none of these, only ayahs in the Hafs font.
         if (mode == PageMode.TAFSIR || mode == PageMode.TEXT) {
@@ -40,7 +40,7 @@ internal class StartupPrewarm(
         val page = logger.loadOrNull("the last page") { settings.lastPage.first() }?.takeIf(Mushaf::isValidPage) ?: 1
         coroutineScope {
             launch { logger.loadOrNull("the line images of page $page") { images.lineMasks(page) } }
-            launch { logger.loadOrNull("the page ornaments") { images.ornaments(night) } }
+            launch { logger.loadOrNull("the page ornaments") { images.ornaments(theme) } }
             launch { logger.loadOrNull("the numbers font") { fonts.family(PackFont.QURAN_NUMBERS) } }
         }
     }
@@ -59,9 +59,9 @@ internal fun StartupPrewarmEffect(
     opensOnReader: Boolean?,
 ) {
     val prewarm = koinInject<StartupPrewarm>()
-    val night by rememberUpdatedState(AyWaBayanThemeTokens.colors.isDark)
+    val theme by rememberUpdatedState(AyWaBayanThemeTokens.colors.ornamentTheme)
     // Not while the pack is checked: a first launch then goes on to copy the databases, and decodes already started
     // would carry on in the cache's scope beside the copy. Later launches measured no gain from the earlier start.
     val ready = packState == DataPackState.Ready && opensOnReader == true
-    LaunchedEffect(prewarm, ready) { if (ready) prewarm.prewarm(night) }
+    LaunchedEffect(prewarm, ready) { if (ready) prewarm.prewarm(theme) }
 }

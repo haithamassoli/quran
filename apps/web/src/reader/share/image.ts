@@ -9,6 +9,7 @@
  * canvas scaled down, so it cannot differ from what is sent.
  */
 import { formatNumber } from "@/lib/format";
+import { classicSurahFrame, greenSurahFrame, type Ornaments } from "../ornaments";
 import type { ShareAyah } from "./text";
 
 export interface ImageContent {
@@ -21,6 +22,8 @@ export interface ImageContent {
   /** Drawn when the range starts at the surah's first ayah. */
   basmala?: string;
   theme: "light" | "dark";
+  /** The frames the reader chose for the mushaf, which the picture wears too. */
+  ornaments: Ornaments;
   showAppName: boolean;
   /** «بواسطة تطبيق آي وبيان». */
   byApp: string;
@@ -43,10 +46,10 @@ const titleSize = 20 * density;
 const logoSize = 28 * density;
 const byAppSize = 11 * density;
 
-/** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's brown or grey. */
+/** Native's `LightAyahColors` and `DarkAyahColors`: the page, its ink and the header's brown, grey or green. */
 const colors = {
-  light: { page: "#FFF9F2", ink: "#000000", quiet: "#AD865A" },
-  dark: { page: "#19191B", ink: "#DEDFE1", quiet: "#717680" },
+  light: { page: "#FFF9F2", ink: "#000000", quiet: "#AD865A", green: "#567A66" },
+  dark: { page: "#19191B", ink: "#DEDFE1", quiet: "#717680", green: "#7F9A8A" },
 };
 
 const titleFamily = "AywabayanTitles";
@@ -67,9 +70,12 @@ function loadTitles(): Promise<boolean> {
   return titleFont;
 }
 
-function loadFrame(dark: boolean): Promise<HTMLImageElement | null> {
+async function loadFrame(dark: boolean, ornaments: Ornaments): Promise<HTMLImageElement | null> {
   const image = new Image();
-  image.src = `/api/mushaf/ornaments/chapter_header${dark ? "_night" : ""}.webp`;
+  image.src =
+    ornaments === "green"
+      ? await greenSurahFrame(dark).catch(() => classicSurahFrame(dark))
+      : classicSurahFrame(dark);
   return image.decode().then(
     () => image,
     () => null,
@@ -80,10 +86,10 @@ function loadFrame(dark: boolean): Promise<HTMLImageElement | null> {
  * Waits for what the picture is drawn with: a picture drawn before its fonts would be shared in the system font.
  * Rejects only when Hafs cannot be loaded; the frame and the title font are drawn without when missing.
  */
-export async function loadAssets(dark: boolean): Promise<ImageAssets> {
+export async function loadAssets(dark: boolean, ornaments: Ornaments): Promise<ImageAssets> {
   const ui = getComputedStyle(document.body).fontFamily;
   const [frame, titles] = await Promise.all([
-    loadFrame(dark),
+    loadFrame(dark, ornaments),
     loadTitles(),
     document.fonts.load(`${quranSize}px Hafs`, "بِسۡمِ"),
     document.fonts.load(`600 ${byAppSize}px ${ui}`, "آي وبيان").catch(() => []),
@@ -211,7 +217,7 @@ export function drawShareImage(
     drawLogo(context, center - logoSize / 2, y, logoSize);
     y += logoSize + 6 * density;
     context.font = `600 ${byAppSize}px ${assets.ui}`;
-    context.fillStyle = palette.quiet;
+    context.fillStyle = content.ornaments === "green" ? palette.green : palette.quiet;
     context.textBaseline = "top";
     context.fillText(content.byApp, center, y);
   }

@@ -7,10 +7,13 @@ import androidx.compose.ui.unit.IntRect
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Codec
+import org.jetbrains.skia.ColorAlphaType
+import org.jetbrains.skia.ColorType
 import org.jetbrains.skia.Data
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.IRect
+import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 import org.jetbrains.skia.Pixmap
 import org.jetbrains.skia.impl.use
@@ -123,3 +126,41 @@ internal actual fun releaseLineMask(mask: ImageBitmap) {
 
 // Full colour, so N32. Skia uploads a raster image when it is first drawn; Compose has no earlier hook on iOS.
 internal actual fun decodeOrnament(bytes: ByteArray): ImageBitmap = bytes.decodeToImageBitmap()
+
+internal actual fun repaintOrnament(
+    bytes: ByteArray,
+    paint: (pixels: IntArray, width: Int) -> Unit,
+): ImageBitmap {
+    val source = bytes.decodeToImageBitmap()
+    val width = source.width
+    val height = source.height
+    val pixels = IntArray(width * height)
+    source.asSkiaBitmap().use { source.readPixels(pixels) }
+    paint(pixels, width)
+    val painted = Bitmap()
+    var returned = false
+    try {
+        check(painted.allocPixels(ImageInfo.makeN32Premul(width, height))) { "Cannot allocate a painted ornament" }
+        val info = ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL)
+        Image.makeRaster(info, pixels.toBgraBytes(), width * Int.SIZE_BYTES).use { image ->
+            check(image.readPixels(painted)) { "Cannot write a painted ornament" }
+        }
+        // As for the line masks: Compose copies a mutable bitmap on every draw.
+        painted.setImmutable()
+        returned = true
+        return painted.asComposeImageBitmap()
+    } finally {
+        if (!returned) painted.close()
+    }
+}
+
+/** ARGB integers as bytes, blue first, as they lie in the memory of every device iOS runs on. */
+private fun IntArray.toBgraBytes(): ByteArray {
+    val bytes = ByteArray(size * Int.SIZE_BYTES)
+    for (at in indices) {
+        val pixel = this[at]
+        val start = at * Int.SIZE_BYTES
+        for (byte in 0 until Int.SIZE_BYTES) bytes[start + byte] = (pixel ushr (byte * Byte.SIZE_BITS)).toByte()
+    }
+    return bytes
+}

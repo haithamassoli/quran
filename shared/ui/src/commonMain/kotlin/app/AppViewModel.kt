@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackState
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
@@ -31,6 +32,10 @@ class AppViewModel(
     /** Pure black page background in the dark theme. */
     val blackBackground: StateFlow<Boolean> =
         settingsRepository.blackBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
+
+    /** The colours of the page's frames; `null` until read, as a guess would decode the other frames for nothing. */
+    val ornamentStyle: StateFlow<OrnamentStyle?> =
+        settingsRepository.ornamentStyle.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
     /** Whether the data pack is ready; the app shows its screens only once it is [DataPackState.Ready]. */
     val packState: StateFlow<DataPackState> = dataPack.state

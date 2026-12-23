@@ -10,6 +10,7 @@ export {
   isMemorizationNote,
   isSlipSign,
   pageStanding,
+  paintGreen,
   RecitationSlip,
   recitationSlip,
   vowelId,

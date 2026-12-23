@@ -21,6 +21,8 @@ import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
 import com.haithamassoli.aywabayan.data.settings.KEEP_AWAKE
 import com.haithamassoli.aywabayan.data.settings.LAST_PAGE
 import com.haithamassoli.aywabayan.data.settings.MEMORIZATION
+import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PAGE_MODE
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.QURAN_TEXT_ONLY
@@ -58,6 +60,7 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     val display = backup.display
     this[THEME_MODE] = display.theme.toDevice().id
     this[BLACK_BACKGROUND] = display.blackBackground
+    setOrRemove(ORNAMENT_STYLE, display.ornaments?.mappedTo<OrnamentStyle>()?.id)
     this[TOPIC_SECTIONS] = display.topicSections
     this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
     this[TAFSIR_TEXT_SCALE] = display.tafsirTextScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)

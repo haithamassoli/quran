@@ -217,7 +217,7 @@ private fun SettingsList(
 }
 
 /**
- * «الواجهة»: the appearance choices first, visible before the first interaction. Each group of rows reads the
+ * «الواجهة»: the appearance choices first, visible before the first interaction, then «السمة» under them. Each group of rows reads the
  * view model of the Settings entry itself, so the single list and the left pane show the same rows.
  */
 @Composable
@@ -265,6 +265,7 @@ internal fun InterfaceRows(viewModel: SettingsViewModel = koinViewModel()) {
         val checked by viewModel.compactSpread.collectAsStateWithLifecycle()
         CompactSpreadRow(checked, viewModel::setCompactSpread, ListItemDefaults.segmentedShapes(index = 4, count = 5))
     }
+    OrnamentStyleRows()
 }
 
 /**

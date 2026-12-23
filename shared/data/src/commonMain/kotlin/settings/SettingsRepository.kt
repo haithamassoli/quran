@@ -84,8 +84,27 @@ interface DeviceConsents {
     suspend fun setBackgroundListening(allowed: Boolean)
 }
 
+/** How the app and the mushaf's page look. */
+interface AppearanceSettings {
+    /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
+    val themeMode: Flow<ThemeMode>
+
+    suspend fun setThemeMode(mode: ThemeMode)
+
+    /** Pure black mushaf background while the dark theme is active. Default `false`. */
+    val blackBackground: Flow<Boolean>
+
+    suspend fun setBlackBackground(enabled: Boolean)
+
+    /** The colours of the page's frames; [OrnamentStyle.Default] until the reader picks one. */
+    val ornamentStyle: Flow<OrnamentStyle>
+
+    suspend fun setOrnamentStyle(style: OrnamentStyle)
+}
+
 /** The reader's preferences, persisted on the device. */
 interface SettingsRepository :
+    AppearanceSettings,
     DeviceConsents,
     ReaderNavigationSettings,
     ReadingTextSettings,
@@ -112,16 +131,6 @@ interface SettingsRepository :
     val sharing: Flow<SharePreferences>
 
     suspend fun updateSharing(transform: (SharePreferences) -> SharePreferences)
-
-    /** The selected theme; [ThemeMode.Default] until the reader picks one. Emits again on every change. */
-    val themeMode: Flow<ThemeMode>
-
-    suspend fun setThemeMode(mode: ThemeMode)
-
-    /** Pure black mushaf background while the dark theme is active. Default `false`. */
-    val blackBackground: Flow<Boolean>
-
-    suspend fun setBlackBackground(enabled: Boolean)
 
     /** Shade alternating topic sections on the page (التفصيل الموضوعي). Default `false`. */
     val topicSections: Flow<Boolean>

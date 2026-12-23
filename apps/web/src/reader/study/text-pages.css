@@ -69,7 +69,7 @@
   font-size: calc(1.375rem * var(--text-scale));
   line-height: 1.6;
   font-weight: 600;
-  color: var(--quran-tint);
+  color: var(--page-label);
   text-align: center;
 }
 .surah-title::before,

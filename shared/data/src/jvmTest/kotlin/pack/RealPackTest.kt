@@ -2,10 +2,12 @@ package com.haithamassoli.aywabayan.data.pack
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.mushaf.FrameKind
 import com.haithamassoli.aywabayan.core.mushaf.LineType
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.mushaf.paintGreen
 import com.haithamassoli.aywabayan.core.search.QuranSearch
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.study.AyahTexts
@@ -24,6 +26,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import java.io.File
 import java.security.MessageDigest
+import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -383,6 +386,27 @@ class RealPackTest {
             Ornament.entries.forEach { assertNotNull(files.ornament(it, night = true), "$it") }
             PackFont.entries.forEach { assertNotNull(files.font(it), "$it") }
         }
+
+    @Test
+    fun theGreenThemeKnowsThePartsOfEveryFrame() {
+        val kinds =
+            mapOf(
+                Ornament.CHAPTER_HEADER to FrameKind.SURAH,
+                Ornament.VERSE_MARKER to FrameKind.AYAH,
+                Ornament.VERSE_MARKER_OUTLINE to FrameKind.AYAH,
+                Ornament.PAGE_MARKER to FrameKind.PAGE,
+                Ornament.QUARTER_MARKER_LEFT to FrameKind.PAGE,
+                Ornament.QUARTER_MARKER_RIGHT to FrameKind.PAGE,
+            )
+        for ((name, kind) in kinds) {
+            val image = ImageIO.read(File(requireNotNull(directory), "ornaments/${name.fileName}.png"))
+            val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+            paintGreen(pixels, image.width, kind, night = false)
+            // A part whose colour is not known, in a pack with other drawings, would be painted as an outline.
+            val outline = pixels.count { it == 0xFF24312A.toInt() }.toDouble() / pixels.size
+            assertTrue(outline in 0.05..0.2, "$name: $outline")
+        }
+    }
 
     @Test
     fun ayatAlKursiHasSixTafsirs() =

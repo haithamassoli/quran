@@ -29,7 +29,7 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** The ornament bitmaps of one theme (day or night), decoded together because every page needs most of them. */
+/** The ornament bitmaps of one [OrnamentTheme], decoded together because every page needs most of them. */
 @Immutable
 internal class PageOrnaments(
     val verseMarker: ImageBitmap?,
@@ -79,6 +79,7 @@ internal class PackImageCache(
     private val decodeMask: (ByteArray) -> ImageBitmap = ::decodeLineMask,
     private val stackMasks: (page: Int, lines: List<ImageBitmap?>, sample: Int) -> PageLineMasks = ::stackLineMasks,
     private val decodeImage: (ByteArray) -> ImageBitmap = ::decodeOrnament,
+    private val repaintImage: (ByteArray, (IntArray, Int) -> Unit) -> ImageBitmap = ::repaintOrnament,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
     pageCapacity: Int = PAGE_CAPACITY,
 ) {
@@ -86,7 +87,7 @@ internal class PackImageCache(
     private val pages = LruMap<MaskKey, PageLoad>(maxOf(pageCapacity, SPREAD_CAPACITY))
     private val singlePages = pageCapacity
     private val kept = MutableStateFlow(pageCapacity)
-    private val ornaments = LruMap<Boolean, Deferred<PageOrnaments>>(capacity = 1)
+    private val ornaments = LruMap<OrnamentTheme, Deferred<PageOrnaments>>(capacity = 1)
 
     /** Urgent loads still running; prefetched lines start only while there are none. */
     private val urgentLoads = MutableStateFlow(0)
@@ -190,13 +191,13 @@ internal class PackImageCache(
             hintNativeMemoryReleased()
         }
 
-    /** The ornaments of the light theme, or of the dark theme when [night]. Every page needs them, so urgent. */
-    suspend fun ornaments(night: Boolean): PageOrnaments {
+    /** The ornaments of [theme]. Every page needs them, so urgent. */
+    suspend fun ornaments(theme: OrnamentTheme): PageOrnaments {
         val load =
             lock.withLock {
-                ornaments.getOrPut(night) { scope.async { decodeOrnaments(night) }.also(::countAsUrgent) }
+                ornaments.getOrPut(theme) { scope.async { decodeOrnaments(theme) }.also(::countAsUrgent) }
             }
-        return awaitOrForget(load) { ornaments.remove(night, load) }
+        return awaitOrForget(load) { ornaments.remove(theme, load) }
     }
 
     /** One page's decode, shared by every request for it. Created and promoted under [lock]. */
@@ -267,13 +268,13 @@ internal class PackImageCache(
             traceSection("stackLines") { stackMasks(key.page, masks, key.sample) }
         }
 
-    private suspend fun decodeOrnaments(night: Boolean): PageOrnaments =
+    private suspend fun decodeOrnaments(theme: OrnamentTheme): PageOrnaments =
         coroutineScope {
             // The night theme draws a bookmarked ayah on the plain night frame, so the outline is not needed.
-            val needed = if (night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
+            val needed = if (theme.night) Ornament.entries - Ornament.VERSE_MARKER_OUTLINE else Ornament.entries
             val decoded =
                 needed.associateWith { name ->
-                    async { files.ornament(name, night)?.let(decodeImage) }
+                    async { files.ornamentImage(name, theme, decodeImage, repaintImage) }
                 }
 
             suspend fun get(name: Ornament): ImageBitmap? = decoded.getValue(name).await()
@@ -285,7 +286,7 @@ internal class PackImageCache(
                 pageMarker = get(Ornament.PAGE_MARKER),
                 quarterMarkerLeft = get(Ornament.QUARTER_MARKER_LEFT),
                 quarterMarkerRight = get(Ornament.QUARTER_MARKER_RIGHT),
-                badgeFrame = if (night) verseMarker else get(Ornament.VERSE_MARKER_OUTLINE),
+                badgeFrame = if (theme.night) verseMarker else get(Ornament.VERSE_MARKER_OUTLINE),
                 bookmarkSymbol = get(Ornament.VERSE_MARKER_BOOKMARK_SYMBOL),
             )
         }

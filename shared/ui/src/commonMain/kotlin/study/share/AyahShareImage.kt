@@ -2,7 +2,6 @@ package com.haithamassoli.aywabayan.ui.study.share
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,27 +44,22 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.study.AyahTexts
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.Ornament
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.ShareImageTheme
-import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
-import com.haithamassoli.aywabayan.ui.designsystem.theme.DarkAyahColors
-import com.haithamassoli.aywabayan.ui.designsystem.theme.LightAyahColors
-import com.haithamassoli.aywabayan.ui.pack.decodeOrnament
+import com.haithamassoli.aywabayan.ui.designsystem.theme.ayahColors
+import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
+import com.haithamassoli.aywabayan.ui.pack.rememberOrnament
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.app_logo
 import com.haithamassoli.aywabayan.ui.resources.share_image_by_app
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
 import kotlin.math.roundToInt
 
 /**
@@ -103,7 +96,14 @@ internal fun AyahShareImagePreview(
 ) {
     val hafs = rememberPackFont(PackFont.HAFS)
     val titles = rememberPackFont(PackFont.QURAN_TITLES)
-    val frame = rememberChapterFrame(night = content.theme == ShareImageTheme.DARK)
+    // The picture has a light or dark page of its own, and the frames the reader chose for the mushaf.
+    val colors =
+        ayahColors(
+            dark = content.theme == ShareImageTheme.DARK,
+            blackBackground = false,
+            ornaments = AyWaBayanThemeTokens.colors.ornaments,
+        )
+    val frame = rememberOrnament(Ornament.CHAPTER_HEADER, colors.ornamentTheme)
     val ready = hafs != null && titles != null && frame != null
     SideEffect { onReady(ready) }
     val corner = with(LocalDensity.current) { PreviewCorner.toPx() }
@@ -139,6 +139,7 @@ internal fun AyahShareImagePreview(
         ) {
             ShareImageLayout(
                 content = content,
+                colors = colors,
                 hafs = hafs,
                 titles = titles,
                 frame = frame,
@@ -155,12 +156,12 @@ internal fun AyahShareImagePreview(
 @Composable
 private fun ShareImageLayout(
     content: AyahShareImage,
+    colors: AyahColors,
     hafs: FontFamily?,
     titles: FontFamily?,
     frame: ImageBitmap?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = if (content.theme == ShareImageTheme.DARK) DarkAyahColors else LightAyahColors
     Column(
         modifier
             .width(ImageWidth)
@@ -256,24 +257,6 @@ private fun AppSignature(colors: AyahColors) {
  */
 private fun ayahsWithMarkers(ayahs: List<AyahTexts>): AnnotatedString =
     AnnotatedString(ayahs.joinToString(" ") { "${it.uthmani} ${it.key.ayah.toArabicIndicDigits()}" })
-
-/** The chapter frame of the day or night mushaf, decoded on its own: the page cache keeps one theme's ornaments. */
-@Composable
-private fun rememberChapterFrame(night: Boolean): ImageBitmap? {
-    val files = koinInject<DataPackFiles>()
-    val logger = koinInject<Logger>()
-    val frame by produceState<ImageBitmap?>(null, files, night) {
-        // The other theme's frame must not stay on a picture of this theme meanwhile, nor be shared with it.
-        value = null
-        value =
-            attemptOrNull({
-                withContext(
-                    Dispatchers.Default,
-                ) { files.ornament(Ornament.CHAPTER_HEADER, night)?.let(::decodeOrnament) }
-            }) { e -> logger.e(e) { "Could not load the chapter frame" } }
-    }
-    return frame
-}
 
 /** The title glyphs are presentation forms (U+FB51 to U+FC57), one UTF-16 unit each. */
 private fun codePointString(codePoint: Int): String = codePoint.toChar().toString()

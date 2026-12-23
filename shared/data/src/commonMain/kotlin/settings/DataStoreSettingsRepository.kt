@@ -37,6 +37,7 @@ internal class DataStoreSettingsRepository(
     private val dataStore: DataStore<Preferences>,
     device: DataStore<Preferences> = dataStore,
 ) : SettingsRepository,
+    AppearanceSettings by DataStoreAppearanceSettings(dataStore),
     ReaderNavigationSettings by DataStoreNavigationSettings(dataStore),
     ReadingTextSettings by DataStoreReadingTextSettings(dataStore),
     OpenSessions by DataStoreOpenSessions(dataStore),
@@ -96,20 +97,6 @@ internal class DataStoreSettingsRepository(
         }
     }
 
-    override val themeMode: Flow<ThemeMode> =
-        preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
-
-    override suspend fun setThemeMode(mode: ThemeMode) {
-        dataStore.edit { preferences -> preferences[THEME_MODE] = mode.id }
-    }
-
-    override val blackBackground: Flow<Boolean> =
-        preferences.map { it[BLACK_BACKGROUND] ?: false }.distinctUntilChanged()
-
-    override suspend fun setBlackBackground(enabled: Boolean) {
-        dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
-    }
-
     override val topicSections: Flow<Boolean> =
         preferences.map { it[TOPIC_SECTIONS] ?: false }.distinctUntilChanged()
 
@@ -153,6 +140,7 @@ internal val SHARING = stringPreferencesKey("sharing")
 internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
 internal val THEME_MODE = stringPreferencesKey("theme_mode")
 internal val BLACK_BACKGROUND = booleanPreferencesKey("black_background")
+internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val LAST_PAGE = intPreferencesKey("last_page")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
@@ -197,6 +185,33 @@ internal fun keepAwakeOf(prefs: Preferences): Boolean = prefs[KEEP_AWAKE] ?: leg
 // An unreadable file must not take the app down: fall back to the defaults.
 private fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
     data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+
+private class DataStoreAppearanceSettings(
+    private val dataStore: DataStore<Preferences>,
+) : AppearanceSettings {
+    private val preferences = dataStore.readPreferences()
+
+    override val themeMode: Flow<ThemeMode> =
+        preferences.map { ThemeMode.fromId(it[THEME_MODE]) }.distinctUntilChanged()
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { preferences -> preferences[THEME_MODE] = mode.id }
+    }
+
+    override val blackBackground: Flow<Boolean> =
+        preferences.map { it[BLACK_BACKGROUND] ?: false }.distinctUntilChanged()
+
+    override suspend fun setBlackBackground(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[BLACK_BACKGROUND] = enabled }
+    }
+
+    override val ornamentStyle: Flow<OrnamentStyle> =
+        preferences.map { OrnamentStyle.fromId(it[ORNAMENT_STYLE]) }.distinctUntilChanged()
+
+    override suspend fun setOrnamentStyle(style: OrnamentStyle) {
+        dataStore.edit { preferences -> preferences[ORNAMENT_STYLE] = style.id }
+    }
+}
 
 private class DataStoreNavigationSettings(
     private val dataStore: DataStore<Preferences>,

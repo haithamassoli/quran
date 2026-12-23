@@ -25,6 +25,7 @@ import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.DataStoreSettingsRepository
 import com.haithamassoli.aywabayan.data.settings.InMemoryPreferencesDataStore
 import com.haithamassoli.aywabayan.data.settings.MarkColor
+import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
@@ -260,6 +261,7 @@ class UserDataBackupTest {
             settings.setLastPage(42)
             settings.setPageMode(PageMode.TAFSIR)
             settings.setThemeMode(ThemeMode.DARK)
+            settings.setOrnamentStyle(OrnamentStyle.GREEN)
             settings.setTafsirSelection(listOf("saadi", "@irab"))
             settings.setTextMushafScale(1.25f)
             settings.updateMemorization {
