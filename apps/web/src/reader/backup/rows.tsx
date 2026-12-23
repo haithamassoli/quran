@@ -1,12 +1,12 @@
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { LinkRow } from "../link-row";
 import { notify } from "../notice";
 import { Sheet } from "../sheet";
 import type { Catalog } from "../types";
 import { type Backup, checked } from "./convert";
-import { applyBackup, downloadBackup, hasUndo, maxBackupBytes, readFile } from "./storage";
+import { applyBackup, downloadBackup, maxBackupBytes, readFile } from "./storage";
 
 function Summary({ backup }: { backup: Backup }) {
   const t = useTranslations("Backup");
@@ -41,16 +41,13 @@ type Confirmation =
   | { action: "export" | "undo" }
   | { action: "import"; file: ReturnType<typeof checked> };
 
-export function BackupRows({ catalog }: { catalog: Catalog }) {
+/** [undo]: there is an import to take back (`hasUndo`), which the search of Settings needs to know as well. */
+export function BackupRows({ catalog, undo }: { catalog: Catalog; undo: boolean }) {
   const t = useTranslations("Backup");
   const cancel = useTranslations("Navigation")("cancel");
   const input = useRef<HTMLInputElement>(null);
   const [dialog, show] = useState<Confirmation>();
-  const [undo, setUndo] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    void hasUndo().then(setUndo, () => setUndo(false));
-  }, []);
 
   async function choose(file: File) {
     if (file.size > maxBackupBytes) return notify(t("invalid"));
@@ -89,12 +86,14 @@ export function BackupRows({ catalog }: { catalog: Catalog }) {
     <>
       <div className="settings-group">
         <LinkRow
+          setting="BACKUP_EXPORT"
           title={t("export")}
           summary={t("exportSummary")}
           disabled={busy}
           onClick={() => show({ action: "export" })}
         />
         <LinkRow
+          setting="BACKUP_IMPORT"
           title={t("import")}
           summary={t("importSummary")}
           disabled={busy}
@@ -102,6 +101,7 @@ export function BackupRows({ catalog }: { catalog: Catalog }) {
         />
         {undo && (
           <LinkRow
+            setting="BACKUP_UNDO"
             title={t("undo")}
             summary={t("undoSummary")}
             disabled={busy}

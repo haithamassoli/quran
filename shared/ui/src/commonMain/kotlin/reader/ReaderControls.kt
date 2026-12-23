@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -43,7 +44,7 @@ internal fun BoxScope.ReaderControls(
     session: SessionControls?,
     actions: ReaderActions,
     openSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     selectMode: (ReaderMode) -> Unit,
     endPractice: () -> Unit,
@@ -53,11 +54,12 @@ internal fun BoxScope.ReaderControls(
 ) {
     val shape = LocalWindowShape.current
     val chrome = readerChrome(shape)
+    val openSettings = { onOpenSettings(null) }
     val stopScroll: () -> Unit = { position.autoScroll?.stop() }
     val title: @Composable () -> Unit = { ModeTitle(mode, onOpenTafsirPicker, selectMode, stopScroll, popups) }
     val shown = barsVisible && practice == null
     if (chrome == ReaderChrome.BARS) {
-        ReaderTopBar(shown, actions.index, openSearch, onOpenSettings, Modifier.align(Alignment.TopCenter), title)
+        ReaderTopBar(shown, actions.index, openSearch, openSettings, Modifier.align(Alignment.TopCenter), title)
     }
     if (chrome.rails) {
         ReaderRails(
@@ -68,14 +70,14 @@ internal fun BoxScope.ReaderControls(
             actions = actions,
             running = session != null,
             openSearch = openSearch,
-            openSettings = onOpenSettings,
+            openSettings = openSettings,
             onNavigateToPage = navigateToPage,
         ) { ModeRailButton(mode, onOpenTafsirPicker, actions.display, stopScroll, popups) }
     }
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)
     if (practice != null) {
-        val exits = PracticeExits(actions.index, onOpenSettings, exit = endPractice)
+        val exits = PracticeExits(actions.index, { onOpenSettings(SettingsSection.MEMORIZATION) }, exit = endPractice)
         PracticeChrome(
             practice,
             exits,
@@ -94,7 +96,7 @@ internal fun BoxScope.ReaderControls(
             VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
         }
         val header: @Composable () -> Unit = {
-            TopBarRow(actions.index, openSearch, onOpenSettings, Modifier.fillMaxWidth(), title)
+            TopBarRow(actions.index, openSearch, openSettings, Modifier.fillMaxWidth(), title)
         }
         ReadingFoot(
             shape,

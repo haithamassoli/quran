@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedToggles
@@ -111,15 +112,17 @@ internal fun PrayerSettings(
     CalculationSettings(settings, prayers, open)
     IqamaSettings(settings, open)
     SettingsCategory(stringResource(Res.string.reminders_at_prayer))
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_all),
-        summary = stringResource(Res.string.reminders_all_hint),
-        checked = settings.prayers.size == prayers.size,
-        onCheckedChange = { all ->
-            Reminders.save(settings.copy(prayers = if (all) prayers.indices.toSet() else emptySet()))
-        },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-    )
+    Setting(SettingId.PRAYER_ALERTS) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_all),
+            summary = stringResource(Res.string.reminders_all_hint),
+            checked = settings.prayers.size == prayers.size,
+            onCheckedChange = { all ->
+                Reminders.save(settings.copy(prayers = if (all) prayers.indices.toSet() else emptySet()))
+            },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+        )
+    }
     ConnectedToggles(
         labels = prayers.map { it.name },
         isSelected = { it in settings.prayers },
@@ -130,30 +133,40 @@ internal fun PrayerSettings(
         modifier = Modifier.padding(top = 6.dp),
     )
     Unfolding(settings.prayers.isNotEmpty(), spacing = ListItemDefaults.SegmentedGap) { PrayerTiming(settings) }
-    SoundSetting(settings.prayerSound, ReminderKind.ADHAN) { Reminders.save(settings.copy(prayerSound = it)) }
-    PrayerOverSilent(settings)
+    Setting(SettingId.ADHAN_SOUND) {
+        SoundSetting(settings.prayerSound, ReminderKind.ADHAN) { Reminders.save(settings.copy(prayerSound = it)) }
+    }
+    Setting(SettingId.ADHAN_OVER_SILENT) {
+        PrayerOverSilent(settings)
+    }
     DisplaySettings(settings)
 }
 
 @Composable
 private fun PrayerTiming(settings: ReminderSettings) {
     SettingsCategory(stringResource(Res.string.reminders_timing))
-    MinuteSetting(Res.string.reminders_before, settings.beforeMinutes) {
-        Reminders.save(settings.copy(beforeMinutes = it))
+    Setting(SettingId.BEFORE_ADHAN) {
+        MinuteSetting(Res.string.reminders_before, settings.beforeMinutes) {
+            Reminders.save(settings.copy(beforeMinutes = it))
+        }
     }
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_wasilah),
-        summary = stringResource(Res.string.reminders_wasilah_hint),
-        checked = settings.wasilah,
-        onCheckedChange = { Reminders.save(settings.copy(wasilah = it)) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_iqama_alert),
-        summary = stringResource(Res.string.reminders_iqama_alert_hint),
-        checked = settings.iqamaAlert,
-        onCheckedChange = { Reminders.save(settings.copy(iqamaAlert = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
-    )
+    Setting(SettingId.WASILAH) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_wasilah),
+            summary = stringResource(Res.string.reminders_wasilah_hint),
+            checked = settings.wasilah,
+            onCheckedChange = { Reminders.save(settings.copy(wasilah = it)) },
+        )
+    }
+    Setting(SettingId.IQAMA_ALERT) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_iqama_alert),
+            summary = stringResource(Res.string.reminders_iqama_alert_hint),
+            checked = settings.iqamaAlert,
+            onCheckedChange = { Reminders.save(settings.copy(iqamaAlert = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 2, count = 3),
+        )
+    }
 }
 
 private const val MAX_MINUTES = 30
@@ -191,49 +204,72 @@ private fun MinuteSetting(
 
 @Composable
 internal fun DhikrSettings(settings: ReminderSettings) {
-    SettingsCategory(stringResource(Res.string.reminders_daily))
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_morning),
-        summary = stringResource(Res.string.reminders_morning_hint),
-        checked = settings.morning,
-        onCheckedChange = { Reminders.save(settings.copy(morning = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_evening),
-        summary = stringResource(Res.string.reminders_evening_hint),
-        checked = settings.evening,
-        onCheckedChange = { Reminders.save(settings.copy(evening = it)) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_after_prayer),
-        summary = stringResource(Res.string.reminders_after_prayer_hint),
-        checked = settings.afterPrayer,
-        onCheckedChange = { Reminders.save(settings.copy(afterPrayer = it)) },
-    )
-    DailyCount(settings)
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_dua),
-        summary = stringResource(Res.string.reminders_dua_hint).displayDigits(),
-        checked = settings.dua,
-        onCheckedChange = { Reminders.save(settings.copy(dua = it)) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_night),
-        summary = stringResource(Res.string.reminders_night_hint).displayDigits(),
-        checked = settings.night,
-        onCheckedChange = { Reminders.save(settings.copy(night = it)) },
-    )
-    SettingsSwitchRow(
-        title = stringResource(Res.string.reminders_friday),
-        summary = stringResource(Res.string.reminders_friday_hint).displayDigits(),
-        checked = settings.friday,
-        onCheckedChange = { Reminders.save(settings.copy(friday = it)) },
-        shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
-    )
-    SoundSetting(settings.reminderSound, ReminderKind.DHIKR) { Reminders.save(settings.copy(reminderSound = it)) }
-    DhikrOverSilent(settings)
+    DailyDhikr(settings)
+    Setting(SettingId.DHIKR_SOUND) {
+        SoundSetting(settings.reminderSound, ReminderKind.DHIKR) { Reminders.save(settings.copy(reminderSound = it)) }
+    }
+    Setting(SettingId.DHIKR_OVER_SILENT) {
+        DhikrOverSilent(settings)
+    }
     Unfolding(settings.reminderSound == "spoken") { SettingsNote(Res.string.reminders_spoken_hint) }
+}
+
+@Composable
+private fun DailyDhikr(settings: ReminderSettings) {
+    SettingsCategory(stringResource(Res.string.reminders_daily))
+    Setting(SettingId.MORNING) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_morning),
+            summary = stringResource(Res.string.reminders_morning_hint),
+            checked = settings.morning,
+            onCheckedChange = { Reminders.save(settings.copy(morning = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 2),
+        )
+    }
+    Setting(SettingId.EVENING) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_evening),
+            summary = stringResource(Res.string.reminders_evening_hint),
+            checked = settings.evening,
+            onCheckedChange = { Reminders.save(settings.copy(evening = it)) },
+        )
+    }
+    Setting(SettingId.AFTER_PRAYER) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_after_prayer),
+            summary = stringResource(Res.string.reminders_after_prayer_hint),
+            checked = settings.afterPrayer,
+            onCheckedChange = { Reminders.save(settings.copy(afterPrayer = it)) },
+        )
+    }
+    Setting(SettingId.THROUGH_DAY) {
+        DailyCount(settings)
+    }
+    Setting(SettingId.DUA) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_dua),
+            summary = stringResource(Res.string.reminders_dua_hint).displayDigits(),
+            checked = settings.dua,
+            onCheckedChange = { Reminders.save(settings.copy(dua = it)) },
+        )
+    }
+    Setting(SettingId.NIGHT) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_night),
+            summary = stringResource(Res.string.reminders_night_hint).displayDigits(),
+            checked = settings.night,
+            onCheckedChange = { Reminders.save(settings.copy(night = it)) },
+        )
+    }
+    Setting(SettingId.FRIDAY) {
+        SettingsSwitchRow(
+            title = stringResource(Res.string.reminders_friday),
+            summary = stringResource(Res.string.reminders_friday_hint).displayDigits(),
+            checked = settings.friday,
+            onCheckedChange = { Reminders.save(settings.copy(friday = it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = 1, count = 2),
+        )
+    }
 }
 
 @Composable
@@ -292,7 +328,9 @@ private fun DailyKinds(settings: ReminderSettings) {
     }
 }
 
-private val tones = (1..7).map { "tone_0$it" } + listOf("default", "silent")
+/** «نغمة ١» to «نغمة ٧», which the search of Settings names too. */
+internal val TONES = 1..7
+private val tones = TONES.map { "tone_0$it" } + listOf("default", "silent")
 private val adhans = listOf("adhan_mishary", "adhan_qatami", "adhan_suraihi")
 private val prayerSounds = listOf(BY_PRAYER) + adhans + tones
 private val reminderSounds = listOf("spoken") + adhans + tones

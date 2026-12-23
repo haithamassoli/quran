@@ -1,0 +1,156 @@
+import type { SettingsEntry } from "@/lib/quran";
+
+/**
+ * The sections of Settings and what each holds, for its directory and its search. The names are those of
+ * `SettingsSection` and `SettingId` in shared/core, which adds the other words readers use for each of them, so a
+ * query finds the same thing here and on the phones. A row carries its name in `data-setting`, where a result leads.
+ *
+ * The web has no prayer times and no list of downloads: the offline copy of the mushaf is about reading, and is
+ * there.
+ */
+export const sections = {
+  APPEARANCE: { title: "Settings.appearance", summary: "Settings.appearanceSummary" },
+  READING: { title: "Settings.reading", summary: "Settings.readingSummary" },
+  MEMORIZATION: { title: "Settings.memorization", summary: "Settings.memorizationSummary" },
+  BACKUP: { title: "Backup.title", summary: "Settings.backupSummary" },
+  HELP: { title: "Settings.help", summary: "Settings.helpSummary" },
+} as const;
+
+/** The directory's groups, parted by a gap: how the app looks and works, the reader's data, help. */
+export const sectionGroups = [
+  ["APPEARANCE", "READING", "MEMORIZATION"],
+  ["BACKUP"],
+  ["HELP"],
+] as const satisfies SectionId[][];
+
+/** Every setting by its section, in the order of the rows; [options] are the names of the choices a row offers. */
+export const settings = {
+  THEME: {
+    section: "APPEARANCE",
+    title: "Header.theme",
+    options: [
+      "Header.themeOptions.system",
+      "Header.themeOptions.light",
+      "Header.themeOptions.dark",
+    ],
+  },
+  ORNAMENTS: {
+    section: "APPEARANCE",
+    title: "Reader.ornaments",
+    options: ["Reader.ornamentsClassic", "Reader.ornamentsGreen", "Reader.ornamentsBlue"],
+  },
+  WHITE_BACKGROUND: {
+    section: "APPEARANCE",
+    title: "Reader.white",
+    summary: "ScrollNav.whiteSummary",
+  },
+  BLACK_BACKGROUND: {
+    section: "APPEARANCE",
+    title: "Reader.black",
+    summary: "ScrollNav.blackSummary",
+  },
+  VERTICAL_SCROLL: {
+    section: "READING",
+    title: "Reader.vertical",
+    summary: "ScrollNav.verticalSummary",
+  },
+  KEEP_AWAKE: { section: "READING", title: "Reader.wake", summary: "ScrollNav.wakeSummary" },
+  TOPIC_SECTIONS: {
+    section: "READING",
+    title: "Reader.topics",
+    summary: "ScrollNav.topicsSummary",
+  },
+  OFFLINE: { section: "READING", title: "Reader.offline", summary: "Reader.offlineInfo" },
+  MARK_COLOR: { section: "MEMORIZATION", title: "Practice.defaultColor" },
+  WORD_BY_WORD: {
+    section: "MEMORIZATION",
+    title: "Practice.byWord",
+    summary: "Practice.byWordSummary",
+  },
+  HIDE_GUIDES: {
+    section: "MEMORIZATION",
+    title: "Practice.hideGuides",
+    summary: "Practice.hideGuidesSummary",
+  },
+  HIDE_NUMBERS: {
+    section: "MEMORIZATION",
+    title: "Practice.hideNumbers",
+    summary: "Practice.hideNumbersSummary",
+  },
+  TEACHER: {
+    section: "MEMORIZATION",
+    title: "Practice.teacher",
+    summary: "Practice.teacherSummary",
+  },
+  CHECKING: {
+    section: "MEMORIZATION",
+    title: "Practice.checks",
+    options: [
+      "Practice.level.easy",
+      "Practice.level.normal",
+      "Practice.level.strict",
+      "Practice.group.letters",
+      "Practice.group.vowels",
+      "Practice.group.madd",
+      "Practice.group.tafkheem",
+      "Practice.group.ghunna",
+      "Practice.group.qalqalah",
+    ],
+  },
+  BACKUP_EXPORT: { section: "BACKUP", title: "Backup.export", summary: "Backup.exportSummary" },
+  BACKUP_IMPORT: { section: "BACKUP", title: "Backup.import", summary: "Backup.importSummary" },
+  BACKUP_UNDO: { section: "BACKUP", title: "Backup.undo", summary: "Backup.undoSummary" },
+  TOUR: { section: "HELP", title: "Reader.tour" },
+  SHARE: { section: "HELP", title: "Reader.shareApp", summary: "ScrollNav.shareAppSummary" },
+  FEEDBACK: { section: "HELP", title: "Reader.feedback", summary: "ScrollNav.feedbackSummary" },
+  ABOUT: { section: "HELP", title: "Reader.about" },
+} as const satisfies Record<string, Setting>;
+
+interface Setting {
+  section: SectionId;
+  title: string;
+  summary?: string;
+  options?: readonly string[];
+}
+
+export type SectionId = keyof typeof sections;
+export type SettingId = keyof typeof settings;
+type Row = (typeof settings)[SettingId];
+/** The messages the catalog names. */
+export type SettingsText =
+  | (typeof sections)[SectionId]["title" | "summary"]
+  | Row["title"]
+  | Extract<Row, { summary: string }>["summary"]
+  | Extract<Row, { options: readonly string[] }>["options"][number];
+
+export const isSection = (id: SectionId | SettingId): id is SectionId => id in sections;
+
+/**
+ * What the search looks through: each section, then its settings. [offline] and [undo] say whether this browser keeps
+ * the mushaf and whether there is an import to undo, so that no result leads to a row that is not there.
+ */
+export function settingsEntries(
+  text: (key: SettingsText) => string,
+  { offline, undo }: { offline: boolean; undo: boolean },
+): SettingsEntry<SectionId | SettingId>[] {
+  const rows = (Object.keys(settings) as SettingId[]).filter(
+    (id) => (id !== "OFFLINE" || offline) && (id !== "BACKUP_UNDO" || undo),
+  );
+  return (Object.keys(sections) as SectionId[]).flatMap((section) => {
+    const { title, summary } = sections[section];
+    const whole = { id: section, title: text(title), section: "", summary: text(summary) };
+    const own = rows
+      .filter((id) => settings[id].section === section)
+      .map((id) => {
+        const row: Row = settings[id];
+        return {
+          id,
+          title: text(row.title),
+          section: whole.title,
+          summary: "summary" in row ? text(row.summary) : "",
+          options: "options" in row ? row.options.map((option) => text(option)) : [],
+        };
+      });
+    return [{ ...whole, options: [] }, ...own];
+  });
+}

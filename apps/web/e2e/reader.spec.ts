@@ -70,8 +70,9 @@ test("the continuous reader positions the current page inside the viewport", asy
   await page.goto("/#page-50");
   // The vertical pages are the default, and Settings says so.
   await button(page, "الإعدادات").click();
+  await button(page, "القراءة والصفحات").click();
   await expect(page.getByRole("switch", { name: "التمرير العمودي" })).toBeChecked();
-  await page.keyboard.press("Escape");
+  await button(page, "إغلاق").click();
   await expect(page.locator("[data-page='50']")).toBeInViewport({ ratio: 0.9 });
   await page.locator('[data-page="51"]').scrollIntoViewIfNeeded();
   await sliderAt(page, "٥١");
@@ -200,6 +201,7 @@ test("sharing the app sends the site and both store links in one message", async
   await reader(page);
   await page.goto("/#page-1");
   await button(page, "الإعدادات").click();
+  await button(page, "المساعدة وعن التطبيق").click();
   await button(page, "شارك التطبيق").click();
   const text = await page.waitForFunction(
     () => (window as unknown as { shared?: ShareData }).shared?.text,

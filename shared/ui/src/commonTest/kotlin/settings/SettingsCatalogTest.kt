@@ -1,0 +1,70 @@
+package com.haithamassoli.aywabayan.ui.settings
+
+import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
+import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+
+class SettingsCatalogTest {
+    private val nothing =
+        SettingsSupport(
+            ios = false,
+            volumeButtons = false,
+            compactSpread = false,
+            playerWidgets = false,
+            liveActivities = false,
+            undo = false,
+        )
+    private val everything = SettingsSupport(true, true, true, true, true, true)
+
+    @Test
+    fun everySettingThePhonesOfferHasItsNameInTheSearch() {
+        for (setting in SettingId.entries.filter { it.offered(everything) }) {
+            assertNotNull(setting.texts(ios = true), "$setting on iOS")
+            assertNotNull(setting.texts(ios = false), "$setting on Android")
+        }
+    }
+
+    @Test
+    fun theSearchLeavesOutWhatThisDeviceDoesNotOffer() {
+        val missing = SettingId.entries.filter { it.offered(everything) && !it.offered(nothing) }
+        assertEquals(
+            setOf(
+                SettingId.VOLUME_BUTTONS,
+                SettingId.COMPACT_SPREAD,
+                SettingId.PLAYER_WIDGETS,
+                SettingId.LIVE_ACTIVITIES,
+                SettingId.BACKUP_UNDO,
+            ),
+            missing.toSet(),
+        )
+    }
+
+    @Test
+    fun aPrayerSettingOpensTheTabItIsOn() {
+        assertEquals(RemindersTab.PRAYER, SettingId.DIGITS.tab)
+        assertEquals(RemindersTab.PRAYER, SettingId.SECONDS.tab)
+        assertEquals(RemindersTab.DHIKR, SettingId.MORNING.tab)
+        assertEquals(RemindersTab.DHIKR, SettingId.DHIKR_OVER_SILENT.tab)
+        assertEquals(RemindersTab.WIDGETS, SettingId.WIDGETS.tab)
+        assertEquals(RemindersTab.WIDGETS, SettingId.PERMISSIONS.tab)
+        assertEquals(
+            setOf(null),
+            SettingId.entries
+                .filter { it.section != SettingsSection.PRAYER }
+                .map { it.tab }
+                .toSet(),
+        )
+    }
+
+    @Test
+    fun aFoldedAwaySettingLeadsToTheOneThatUnfoldsIt() {
+        val off = ReminderSettings(prayers = emptySet())
+        val on = ReminderSettings(prayers = setOf(0))
+        assertEquals(SettingId.PRAYER_ALERTS, SettingId.WASILAH.shownWith(off))
+        assertEquals(SettingId.WASILAH, SettingId.WASILAH.shownWith(on))
+        assertEquals(SettingId.ADHAN_SOUND, SettingId.ADHAN_SOUND.shownWith(off))
+    }
+}

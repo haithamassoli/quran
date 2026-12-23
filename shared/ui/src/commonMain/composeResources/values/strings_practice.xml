@@ -16,7 +16,6 @@
     <string name="practice_mark_label">سورة %1$s · الآية %2$s · الصفحة %3$s</string>
     <string name="practice_no_marks">لم تعلّم أي كلمة بعد. المس كلمة مرتين أثناء الحفظ لتعليمها.</string>
     <string name="practice_gray">الرمادي</string>
-    <string name="practice_category">الحفظ</string>
     <string name="practice_default_color">اللون الأساسي للعلامات</string>
     <string name="practice_by_word">إظهار كلمة كلمة</string>
     <string name="practice_by_word_summary">يجعل «＋ الكلمة التالية» و«−» يُظهران ويُخفيان كلمة واحدة بدل آية كاملة. وهو اختيار «خطوة الإظهار» نفسه في «أدوات الحفظ».</string>

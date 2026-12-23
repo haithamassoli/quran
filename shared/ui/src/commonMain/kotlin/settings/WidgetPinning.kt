@@ -105,11 +105,12 @@ internal class WidgetAdder(
     val direct: Boolean,
     val add: (HomeWidget) -> Unit,
 ) {
-    /** iOS 16 has only the widgets without buttons: the tasbih and the player need iOS 17 (ReminderWidgets.swift). */
-    fun offers(widget: HomeWidget): Boolean =
-        !Reminders.isIos || appleMajorVersion >= IOS_INTERACTIVE_WIDGETS ||
-            widget !in INTERACTIVE
+    fun offers(widget: HomeWidget): Boolean = widget.offered
 }
+
+/** iOS 16 has only the widgets without buttons: the tasbih and the player need iOS 17 (ReminderWidgets.swift). */
+internal val HomeWidget.offered: Boolean
+    get() = !Reminders.isIos || appleMajorVersion >= IOS_INTERACTIVE_WIDGETS || this !in INTERACTIVE
 
 private const val IOS_INTERACTIVE_WIDGETS = 17
 private val INTERACTIVE =

@@ -25,6 +25,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
@@ -64,7 +65,7 @@ import org.koin.dsl.module
 @Composable
 fun ReaderScreen(
     initialPage: Int?,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
@@ -84,7 +85,7 @@ fun ReaderScreen(
 private fun Reader(
     viewModel: ReaderViewModel,
     startPage: Int,
-    onOpenSettings: () -> Unit,
+    onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,

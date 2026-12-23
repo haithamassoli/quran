@@ -42,11 +42,24 @@ internal data object TafsirPickerRoute : Route
 @Serializable
 internal data object ListeningRoute : Route
 
+/**
+ * Settings, on its directory or on the [section] a shortcut leads to, by the name of a
+ * [com.haithamassoli.aywabayan.core.settings.SettingsSection]: a back stack saved by an older version may name one that
+ * is gone.
+ */
 @Serializable
-internal data object SettingsRoute : Route
+internal data class SettingsRoute(
+    val section: String? = null,
+) : Route
 
+/**
+ * «الصلاة والأذكار», pointing at the [setting] the search of Settings led to, by the name of a
+ * [com.haithamassoli.aywabayan.core.settings.SettingId].
+ */
 @Serializable
-internal data object RemindersRoute : Route
+internal data class RemindersRoute(
+    val setting: String? = null,
+) : Route
 
 /** «إدارة التنزيلات», on the tafsirs tab when [tafsirs] (opened from the tafsir manager), else on the recitations. */
 @Serializable

@@ -5,6 +5,10 @@ package com.haithamassoli.aywabayan.core.js
 import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.search.comparePassages
+import com.haithamassoli.aywabayan.core.settings.SettingId
+import com.haithamassoli.aywabayan.core.settings.SettingsEntry
+import com.haithamassoli.aywabayan.core.settings.SettingsSection
+import com.haithamassoli.aywabayan.core.settings.SettingsTarget
 import com.haithamassoli.aywabayan.core.study.resolveSegments
 import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.core.study.studySegments
@@ -14,6 +18,7 @@ import com.haithamassoli.aywabayan.core.SurahInfo as CoreSurahInfo
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS as CORE_TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS as CORE_TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.search.searchSurahs as coreSearchSurahs
+import com.haithamassoli.aywabayan.core.settings.SettingsSearch as CoreSettingsSearch
 
 // The JavaScript/TypeScript surface of the `@aywabayan/core` package. It is a thin facade over the common API
 // that only exposes plain JavaScript types: numbers, strings and arrays rather than Kotlin collections
@@ -91,6 +96,38 @@ private fun CoreSurahInfo.toJs(): JsSurahInfo =
         ayahCount = ayahCount,
         revelationPlace = revelationPlace.id,
     )
+
+/**
+ * The search of Settings (`SettingsSearch`) over what the web app shows. [add] each result the search can give, in the
+ * order of the screen; `id` is the name of a `SettingsSection` or a `SettingId`, whose other names are matched too.
+ */
+@JsExport
+class SettingsSearch {
+    private val entries = mutableListOf<SettingsEntry<SettingsTarget>>()
+    private val search by lazy { CoreSettingsSearch(entries) }
+
+    fun add(
+        id: String,
+        title: String,
+        section: String,
+        summary: String,
+        options: Array<String>,
+    ) {
+        val target = (SettingsSection.entries + SettingId.entries).first { it.name == id }
+        entries += SettingsEntry(target, title, section, summary, options.toList(), target.keywords)
+    }
+
+    /** The best match first. */
+    fun find(query: String): Array<SettingsResult> =
+        search.find(query).map { SettingsResult(it.target.name, it.option) }.toTypedArray()
+}
+
+/** A result of [SettingsSearch], and the option of it that the query named. */
+@JsExport
+class SettingsResult internal constructor(
+    val id: String,
+    val option: String?,
+)
 
 /** Ranked locations in the supplied mushaf, indexed from zero. */
 @JsExport

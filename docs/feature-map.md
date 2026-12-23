@@ -24,7 +24,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
 | `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
-| `shared/ui/.../settings` | settings screen (one list, and list and detail on a wide window), inline theme selector, about dialog, and the reader in the theme you chose |
+| `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts and the reading widgets' links, from a running app and from a cold start |
 | `shared/ui/.../widgets`, `apps/android/.../widgets`, `ReadingWidgets.swift` | the widgets «الفواصل», «ورد اليوم» and «آية اليوم», their samples under «الأدوات» |
 | `shared/ui/.../app`, `pack`, `tour` | launch, pack gate (also without the pack), tour and replay from Settings |
@@ -73,7 +73,7 @@ progress ring and Arabic percentage show determinate progress.
   «تخطَّ» (top left, pages 1 to 5) jumps to the setup page; the first launch ends only with «افتح المصحف» on it.
   The back button (top right, from page 2) and Back go to the previous page; Back on the welcome does nothing on
   first launch. The Quran text of the pictures is Al-Fatiha from the pack in the Hafs font, or abstract lines
-  without it. Settings › «جولة في التطبيق» replays the tour; its first page has a back button and Back returns to
+  without it. Settings › «المساعدة وعن التطبيق» › «جولة في التطبيق» replays the tour; its first page has a back button and Back returns to
   Settings, and the last button reads «إنهاء الجولة».
 - **The bars hide by themselves** one second after opening the reader. Tap the page to bring them back. On a fresh
   install they stay until the first tap on the page hides them, so a new reader can see what they offer.
@@ -317,7 +317,7 @@ progress ring and Arabic percentage show determinate progress.
   `com.apple.developer.carplay-audio` entitlement, which Apple grants on request; until the app's profile has it,
   the CarPlay code is built but never runs. Xcode 27's Simulator has no CarPlay, so check it in a car or with
   Device Hub and a physical iPhone.
-- **Volume buttons (Android).** «الإعدادات» › «الواجهة» › «التحكم بأزرار الصوت» starts on. Volume up advances
+- **Volume buttons (Android).** «الإعدادات» › «القراءة والصفحات» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
   normal volume control. The system retains the buttons outside the reader, while an ayah plays in the mushaf and
@@ -377,7 +377,7 @@ progress ring and Arabic percentage show determinate progress.
     a sheet of marked words in mushaf order, opening at full height when the list is long: the word, «سورة … ·
     الآية … · الصفحة …», a cross to remove), «المتشابهات ومعينات الحفظ», «النتائج المحفوظة». «خطوة الإظهار»
     with «آية» / «كلمة» (spoken «خطوة الإظهار: آية»), the same setting as «إظهار كلمة كلمة» in the settings. At
-    the foot «وضع المعلّم» with its switch (Android and iOS), then «إعدادات الحفظ» and «إنهاء وضع الحفظ» in red;
+    the foot «وضع المعلّم» with its switch (Android and iOS), then «إعدادات الحفظ» (the section «الحفظ والتسميع» of the settings; Back returns to the page) and «إنهاء وضع الحفظ» in red;
     the content scrolls down to the window's bottom edge, and these end clear of the navigation bar.
   - **Word card**: hold a word for a card beside it (above, or below near the top): the word in the Hafs font,
     «الآية ٥٦ · الكلمة ٣», a close button, «علّمها للمراجعة» with «برتقالي», «أزرق», «أخضر», «رمادي» (the
@@ -604,7 +604,7 @@ progress ring and Arabic percentage show determinate progress.
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally. A card
   «إدارة التنزيلات» at the top opens the downloads screen on «التفاسير».
-- **Downloads.** «الإعدادات» › «التنزيلات» › «إدارة التنزيلات», or the links in «التلاوات المحفوظة» and the tafsir
+- **Downloads.** «الإعدادات» › «إدارة التنزيلات», or the links in «التلاوات المحفوظة» and the tafsir
   manager. «المساحة المستخدمة» shows the total the reciters and the downloaded tafsirs take, a bar split between
   them (recitations in the accent, tafsirs in the tertiary colour) and each one's size under its name («لا شيء»
   when empty); before any download it reads «لا شيء منزّل بعد…». Under it the tabs «التلاوات» and «التفاسير», a
@@ -614,14 +614,18 @@ progress ring and Arabic percentage show determinate progress.
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
   «حذف الكل» asks first; «حذف الكل» says how much it frees. Sideways or on a wide window the card, tabs and search
   take the right pane (it scrolls) and the list the left one; upright, one list at most 640 dp wide.
-- **Settings.** «الإعدادات» in the top bar. «الواجهة»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن») and the
-  full-row switches «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة», «التمرير العمودي» and, on a phone (upright too,
-  never on a tablet), «صفحتان في الوضع الأفقي»; under them «السمة», three rows that each show the end of a surah frame,
-  green (at first), brown or blue, the chosen one ticked (screen readers hear «السمة الخضراء», «السمة الأصلية» and «السمة
-  الزرقاء»); «مظهر الخط»: «التفصيل
-  الموضوعي»; «الحفظ»: «اللون الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات», «إخفاء أرقام الآيات», «مستوى التحقّق» with its chips («سهل» at first), «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default; Android and iOS). «التنزيلات»: «إدارة
-  التنزيلات» (the downloads screen). «أخرى» includes «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات» and «عن التطبيق», which shows
-  the app icon «آي» beside the name and version. «شارك التطبيق» opens the system share sheet (a popover in the
+- **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then seven sections as large rows
+  with an icon and a line on what each holds, in three groups. A section opens as a page of its own; Back returns to
+  the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
+  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», three rows that each show the end of a
+  surah frame, green (at first), brown or blue, the chosen one ticked (screen readers hear «السمة الخضراء», «السمة
+  الأصلية» and «السمة الزرقاء»). «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
+  «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة» and «التفصيل الموضوعي». «الحفظ والتسميع»: «اللون
+  الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
+  «وضع المعلّم» and «متابعة الاستماع والشاشة مقفلة» (both off by default) and «مستوى التحقّق» with its chips («سهل» at
+  first). «الصلاة والأذكار» and «إدارة التنزيلات» open their screens; «النسخ الاحتياطي والنقل» is below. «المساعدة وعن التطبيق»:
+  «جولة في التطبيق», «شارك التطبيق», «قيّم التطبيق», «ملاحظات واقتراحات», and at the end the app icon «آي» beside the name and
+  version, with the credits. «شارك التطبيق» opens the system share sheet (a popover in the
   middle of an iPad) with one message holding the web, App Store and Google Play links. «قيّم التطبيق» («اكتب رأيك
   في المتجر، فيعين غيرك على إيجاد التطبيق.») opens the app in Google Play (the Play Store app, or its web page on a
   device without it) or on the review form of the App Store, and the app stops asking on its own after that. On its
@@ -635,8 +639,7 @@ progress ring and Arabic percentage show determinate progress.
   simulator) a dialog «تعذّر فتح البريد» shows the address, selectable, with «نسخ العنوان» and «إغلاق». A row's chevron or switch stays centred on it when its summary wraps. Every dropdown
   (adhan sound, reading mode) and every list in a sheet (location, calculation method) marks the chosen item the
   same way: the accent's light container and a check.
-- **«النسخ الاحتياطي والنقل» (Android and iOS).** In «الإعدادات» after «التنزيلات», and as a section with the devices
-  icon on a wide window. «تصدير بياناتي» warns that the file holds the reader's notes, then opens the share sheet
+- **«النسخ الاحتياطي والنقل» (Android and iOS).** A section of «الإعدادات», with the devices icon. «تصدير بياناتي» warns that the file holds the reader's notes, then opens the share sheet
   (a popover in the middle of an iPad) with `aywabayan-backup-YYYY-MM-DD.json`. «استيراد نسخة احتياطية» opens the
   system's file picker; a file from Android, iOS or the web shows «من أندرويد، …» or the like, the day it was
   made and its counts of bookmarks, stars, notes and highlights before «استيراد» replaces the data. Another file
@@ -644,14 +647,20 @@ progress ring and Arabic percentage show determinate progress.
   update. After an import the books and reciters the old device had downloaded and this one has not are listed,
   with «إدارة التنزيلات»; «تم» or that button opens a fresh reader. «التراجع عن الاستيراد» then shows under the
   two rows and puts the data back once. The web's former paper theme in an older file arrives as «فاتح».
+- **Search in the settings.** «ابحث في الإعدادات» over the directory finds a section, a setting or a choice inside one,
+  as you type: the title first, then the way to it («الصلاة والأذكار › الصلاة») and the choice the words named («· الغنّة»).
+  Marks, hamzas and «ال» do not matter, nor the order of the words or the start of a question («كيف أغيّر…»); other
+  names work too («دارك», «ويدجت», «باك أب»), and one slip in a word of four letters or more («التمرر») when nothing else
+  matches. A result opens its place, scrolls to the row and lights it for a moment; it never changes a setting. The
+  rows this device does not have (the volume buttons on iOS, «التراجع عن الاستيراد» without an import) are not found.
+  Back returns to the results, then empties the search, then leaves. Nothing found: «لم نجد إعدادًا بهذا الاسم».
 - **Settings on a wide window (Android and iOS).** Where the window has a spine (an open folding phone, a tablet
   or a large phone held sideways), «الإعدادات» is a list and its detail. The right pane holds the title, the back
-  button and the sections as large rows with an icon: «الصلاة والأذكار»، «الواجهة»، «مظهر الخط»، «الحفظ»،
-  «إدارة التنزيلات»، «النسخ الاحتياطي والنقل»، «جولة في التطبيق»، «شارك التطبيق»، «قيّم التطبيق» (an outlined star)، «ملاحظات واقتراحات»، «عن التطبيق». The chosen row is filled with the accent and its rows show in
-  the left pane under its name («الواجهة» at first); «الصلاة والأذكار»، «إدارة التنزيلات» and «جولة في التطبيق» keep a
-  chevron and open their screens, «شارك التطبيق», «قيّم التطبيق» and «ملاحظات واقتراحات» keep one and open the share sheet, the store or the mail app without changing the left pane, «عن التطبيق» shows the icon, version and credits in the left pane. Neither pane crosses the fold, and
-  the chosen section survives rotating, folding and unfolding. Without a spine (a phone held upright, the cover
-  screen, a tablet held upright) Settings stays one list, at most 640 dp wide and centred.
+  button, the search and the sections or the results; the chosen section is filled with the accent and its rows show in
+  the left pane under its name («المظهر والألوان» at first). «الصلاة والأذكار» and «إدارة التنزيلات» keep a chevron and open
+  their screens. Neither pane crosses the fold, and the chosen section and the query survive rotating, folding and
+  unfolding. Without a spine (a phone held upright, the cover screen, a tablet held upright) the directory and the
+  sections are pages, at most 640 dp wide and centred.
 - **Prayer and remembrance.** Go to «الإعدادات» › «الصلاة والأذكار». The card under the tabs shows what comes
   next and the five times on a 12-hour clock with ص and م for the chosen place: «الصلاة القادمة» with «بعد …»
   (tomorrow’s Fajr after Isha), «الإقامة» between the adhan and the iqama when «العدّ التنازلي للإقامة» is on, and
@@ -777,7 +786,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   sheet of six pages, swiped or stepped with «التالي» and «السابق»: five pictures of the reader (abstract lines for
   the text) with a title and two lines, then the theme, «التمرير العمودي» and «إبقاء الشاشة مضاءة», which write
   the same preferences as Settings. «تخطَّ» on the welcome jumps to them; «افتح المصحف» or ✕ ends the tour.
-  Replay it under «الإعدادات». `/surah/1` through `/surah/114` open the page containing
+  Replay it under «الإعدادات» › «المساعدة وعن التطبيق». `/surah/1` through `/surah/114` open the page containing
   the start of that surah. `/#page-50` opens a page. Shared links use `/#ayah-2255` for surah 2, ayah 255.
   Unknown addresses and `/surah/115` answer 404. Old `/ar` and `/en` prefixes redirect.
 - **Status pages.** One layout: the status in the eight-pointed star, a heading, a line and the way out. 404
@@ -994,19 +1003,22 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   another page: the voice goes on, the page stays, and «عُد إلى موضع التلاوة» returns. The tafsir mode and the text
   mushaf highlight the ayah without turning pages. Word audio and the automatic scroll pause it, memorization and ✕
   end it (with its sleep timer and media controls). Without a network: «تعذّر تشغيل الصوت», and play tries again.
-- **Sharing the app.** «الإعدادات» › «أخرى» › «شارك التطبيق» opens the browser's share sheet with the site, App
+- **Sharing the app.** «الإعدادات» › «المساعدة وعن التطبيق» › «شارك التطبيق» opens the browser's share sheet with the site, App
   Store and Google Play links in one message. A browser without one copies the message and says «نُسخت روابط
   التطبيق»; if copying fails too, the message is shown to copy by hand.
-- **Settings.** «الإعدادات» as on the phones: «الواجهة» («المظهر» inline: حسب النظام، فاتح، داكن; «السمة», the green (at first), the brown or the blue frames; the switches
-  «خلفية بيضاء للمظهر الفاتح», «خلفية سوداء للمظهر الداكن», «إبقاء الشاشة مضاءة» and «التمرير العمودي» with their summaries), «مظهر الخط»
-  («التفصيل الموضوعي»), «الحفظ», and «أخرى» (the offline download in production, «جولة في التطبيق», «شارك التطبيق»,
-  «ملاحظات واقتراحات», «عن التطبيق» with the icon «آي», the description and the credits). A landscape window at least 840 px wide, or any
-  window at least 1024 px wide, shows list and detail: the sections as large rows with icons on the right, the chosen
-  one filled, and its rows on the left («الواجهة» at first); «جولة في التطبيق», «شارك التطبيق» and «ملاحظات واقتراحات» act
-  without changing the left pane. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
+- **Settings.** «الإعدادات» as on the phones: a directory with a search field over five sections (no prayer and no
+  downloads), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
+  النظام، فاتح، داكن; «السمة», the green (at first), the brown or the blue frames; the white and the black background),
+  «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and, in production, the offline download),
+  «الحفظ والتسميع», «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
+  the icon «آي», the description and the credits). The search is the phones' (same Kotlin code): a result opens the
+  section, brings the row into view, lights it and moves the focus to its control, and changes nothing. Escape in the
+  field empties it before it closes the sheet. A landscape window at least 840 px wide, or any window at least 1024 px
+  wide, shows list and detail: the search and the sections on the right, the chosen one filled, and its rows on the left
+  («المظهر والألوان» at first). In memorization «الإعدادات» shows the memorization rows alone. «ملاحظات واقتراحات» opens the mail app with the same message as on the phones (the
   system and the browser by name and major version in place of the device) and shows under the row «إن لم يُفتح تطبيق
-  البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان». Other windows show one centred list.
-- **«النسخ الاحتياطي والنقل».** In «الإعدادات» before «أخرى», «تصدير بياناتي» saves a JSON file after a privacy
+  البريد، راسلنا على هذا العنوان:», the address and «نسخ العنوان».
+- **«النسخ الاحتياطي والنقل».** A section of «الإعدادات»: «تصدير بياناتي» saves a JSON file after a privacy
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
   «التراجع عن الاستيراد» restores the previous data once.

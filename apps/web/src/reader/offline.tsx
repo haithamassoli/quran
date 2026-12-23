@@ -6,10 +6,13 @@ import { currentServiceWorker } from "@/lib/service-worker";
 import { offlineCache as cacheName, clearIndex } from "./data";
 import { allFeatures } from "./features";
 import { frameFiles, paintedStyles } from "./ornaments";
+import type { SettingId } from "./settings-catalog";
 import { createStore } from "./store";
 
 const path = "/api/mushaf/";
 type State = "idle" | "installed" | "failed" | number;
+/** Its name in settings-catalog.ts, for the search of Settings to lead to it in every state. */
+const setting: SettingId = "OFFLINE";
 const { subscribe, snapshot, update } = createStore<State>("idle");
 let controller: AbortController | undefined;
 
@@ -181,15 +184,18 @@ async function remove() {
   }
 }
 
+/** Offline reading needs a service worker, which only the production build registers. */
+export const offlineSupported = () =>
+  typeof window !== "undefined" &&
+  "serviceWorker" in navigator &&
+  "caches" in window &&
+  process.env.NODE_ENV === "production";
+
 export function Offline() {
   const t = useTranslations("Reader");
   const status = useSyncExternalStore(subscribe, snapshot, () => "idle" as const);
   const [confirm, setConfirm] = useState(false);
-  const supported =
-    typeof window !== "undefined" &&
-    "serviceWorker" in navigator &&
-    "caches" in window &&
-    process.env.NODE_ENV === "production";
+  const supported = offlineSupported();
   useEffect(() => {
     if (!supported) return;
     shellReady().then(
@@ -202,7 +208,7 @@ export function Offline() {
   if (!supported) return null;
   if (typeof status === "number")
     return (
-      <div className="flex items-center min-h-14 gap-3">
+      <div className="flex items-center min-h-14 gap-3" data-setting={setting}>
         <progress
           className="accent-primary flex-1 min-w-0"
           aria-label={t("offline")}
@@ -217,7 +223,7 @@ export function Offline() {
     );
   if (confirm)
     return (
-      <div className="flex items-center min-h-14 gap-2 py-2">
+      <div className="flex items-center min-h-14 gap-2 py-2" data-setting={setting}>
         <span className="flex-1">{t("removeQuestion")}</span>
         <button type="button" className="pill" onClick={() => setConfirm(false)}>
           {t("cancel")}
@@ -239,6 +245,7 @@ export function Offline() {
     <button
       type="button"
       className="w-full text-start flex items-center gap-4 min-h-14 justify-between py-3"
+      data-setting={setting}
       onClick={() => {
         if (done) return setConfirm(true);
         asked = true;
