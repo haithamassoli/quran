@@ -72,6 +72,13 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
   });
 });
 
+it("takes the basmala back with the opening of al-Baqarah", () => {
+  const log = new TakeMetrics();
+  log.observe(event, [2001001, 2001002, 2001003, 2001004, 2001005]);
+  log.observe({ ...event, withdrawn: [{ surah: 2, ayah: 1, word: 1 }] }, []);
+  expect(log.heardAyahs.size).toBe(0);
+});
+
 it("judges only a page recited whole, by its mistakes of memory, and follows a dismissed note", () => {
   const log = new TakeMetrics();
   const page = (page: number, surah: number) => ({

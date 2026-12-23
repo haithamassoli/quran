@@ -7,7 +7,7 @@ import { checkClasses, recitationSlip } from "@/lib/quran";
 import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
-import { observedKeys, passages, printedKey } from "./exercise";
+import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
 import { type Covered, missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
@@ -212,7 +212,7 @@ export function Recitation({
               : [];
           log.observe(event, span);
           if (event.withdrawn) {
-            const withdrawn = event.withdrawn.map(printedKey).filter((key) => keys.includes(key));
+            const withdrawn = withdrawnKeys(event.withdrawn).filter((key) => keys.includes(key));
             for (const key of withdrawn) held.delete(key);
             last = last.filter((key) => !withdrawn.includes(key));
             onShow(withdrawn, false);

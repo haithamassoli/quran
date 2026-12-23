@@ -1,7 +1,7 @@
 import type { MemorizationPassage, PositionEvent } from "@tilawa/core";
 import { coversPage, isMemorizationNote } from "@/lib/quran";
 import type { ReaderPage } from "../types";
-import { printedKey } from "./exercise";
+import { withdrawnKeys } from "./exercise";
 import type { Note, PageResult, Result } from "./progress";
 import type { Miss } from "./teacher";
 
@@ -65,7 +65,7 @@ export class TakeMetrics {
     this.elapsed = Math.round((performance.now() - this.started) / 1000);
   }
   observe(event: PositionEvent, span: number[]) {
-    for (const key of event.withdrawn ?? []) this.heard.delete(printedKey(key));
+    for (const key of withdrawnKeys(event.withdrawn ?? [])) this.heard.delete(key);
     for (const key of span) this.heard.add(key);
     if (event.state === "ambiguous") {
       for (const { word } of event.hypotheses ?? event.observed) {
