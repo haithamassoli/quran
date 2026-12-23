@@ -7,8 +7,8 @@ import Shared
 /// Playing screen reads what `PlatformPlayer.ios.kt` already publishes to `MPNowPlayingInfoCenter` and answers the
 /// commands it registers with `MPRemoteCommandCenter`: nothing here plays audio.
 ///
-/// CarPlay connects this scene only to an app signed with the CarPlay audio entitlement, which Apple grants on
-/// request (docs/feature-map.md, «Android Auto وCarPlay»). Without it the scene never connects and nothing changes.
+/// CarPlay connects this scene only to an app signed with the CarPlay audio entitlement, which Apple granted to the
+/// app's team (docs/feature-map.md, «Android Auto وCarPlay»). Without it the scene never connects.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interface: CPInterfaceController?

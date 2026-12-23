@@ -307,16 +307,16 @@ progress ring and Arabic percentage show determinate progress.
 - **Android Auto وCarPlay.** The car lists three tabs: «السور» (first «متابعة الاستماع» with the surah, ayah
   and reciter where the reader stopped, then the 114 surahs, the playing one marked «تُتلى الآن · الآية ٤» and
   the others with their ayah count or where they were stopped), «القرّاء» (the current reciter first) and
-  «المنزّلة» (reciters whose whole recitation is downloaded; empty: «نزّل تلاوة قارئ من التطبيق لتستمع إليها
-  هنا دون اتصال.»). A surah plays in the current voice, a reciter takes over the current surah, and the car's own
-  screen shows the cover, the ayah, play or pause and previous and next surah. On Android Auto a spoken request
-  («شغّل سورة يس», a reciter's name) plays the best match; one that names nothing reads «لم نجد سورة أو قارئًا
-  بهذا الاسم.» and changes nothing. The same request said to the Assistant on the phone opens «وضع الاستماع» on the
-  match. On CarPlay the surahs come in groups of the size the car allows. Android Auto works from any install:
-  check it with the Desktop Head Unit on a phone, or on an Android Automotive emulator. CarPlay needs the
-  `com.apple.developer.carplay-audio` entitlement, which Apple grants on request; until the app's profile has it,
-  the CarPlay code is built but never runs. Xcode 27's Simulator has no CarPlay, so check it in a car or with
-  Device Hub and a physical iPhone.
+  «المنزّلة» (reciters whose whole recitation is downloaded; CarPlay reads «لا توجد تلاوات منزّلة.» without any). A
+  surah plays in the current voice, a reciter takes over the current surah, and the car's own screen shows the cover,
+  the ayah, play or pause and previous and next surah. On Android Auto a spoken request («شغّل سورة يس», a reciter's
+  name) plays the best match; one that names nothing reads «لم نجد سورة أو قارئًا بهذا الاسم.» and changes nothing.
+  The same request said to the Assistant on the phone opens «وضع الاستماع» on the match. On CarPlay the surahs come in
+  groups of the size the car allows. Android Auto works from any install: check it with the Desktop Head Unit on a
+  phone, or on an Android Automotive emulator. CarPlay runs only in an app signed with the
+  `com.apple.developer.carplay-audio` entitlement, which Apple granted to the app's team. Xcode 27's Simulator has no
+  CarPlay, so check it in a car or on an iPhone connected by USB, with Siri on: Device Hub › Device › CarPlay
+  Simulator.
 - **Volume buttons (Android).** «الإعدادات» › «القراءة والصفحات» › «التحكم بأزرار الصوت» starts on. Volume up advances
   one page and volume down goes back one, including vertical reading and tafsir. In memorization they act as
   ＋ and − with the selected ayah or word step. Holding a button does not repeat. Disable the switch to restore
