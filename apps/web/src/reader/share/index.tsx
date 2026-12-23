@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import type { Ornaments } from "../ornaments";
+import { saveFile } from "../save-file";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import type { Tafsir } from "../study/choices";
@@ -252,11 +253,7 @@ export function SharePage({ catalog, ayah, tafsir, ornaments, onClose, onBack }:
     setBusy(true);
     try {
       const file = await imageFile();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(file);
-      link.download = file.name;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      saveFile(file, file.name);
       setStatus("saved");
     } catch {
       setStatus("saveFailed");
