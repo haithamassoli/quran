@@ -209,7 +209,9 @@ private fun HifzRecord.recited(
     val after = before.learning(unit, from..to, dated)
     val items =
         day?.items.orEmpty().map {
-            if (it.unit == unit.id && it.from >= from && it.to <= to) it.copy(done = after != null) else it
+            // Nor must correcting an earlier one tick off what is to be recited today.
+            val recited = dated.day == today && it.unit == unit.id && it.from >= from && it.to <= to
+            if (recited) it.copy(done = after != null) else it
         }
     return copy(
         units = (units.filter { it.id != unit.id } + listOfNotNull(after)).sortedBy { it.id },

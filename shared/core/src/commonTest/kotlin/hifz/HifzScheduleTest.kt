@@ -182,6 +182,22 @@ class HifzScheduleTest {
     }
 
     @Test
+    fun correctingAnEarlierRecitationDoesNotTickOffToday() {
+        val known = MushafUnits.ofPage(5).map { HifzKnown(it.id, HifzStrength.STRONG) }
+        val record = begun(HifzPlan(), known)
+        val first = record.recite(record.items().single(), SUNDAY, HifzStrength.WEAK, at = 5)
+        val later = first.on(SUNDAY + 7)
+        val corrected = later.recite(later.items().single(), SUNDAY + 7, HifzStrength.FAIR, at = 5)
+        assertEquals(false, corrected.items().single().done)
+        assertEquals(
+            SUNDAY,
+            corrected.units
+                .single()
+                .state.last,
+        )
+    }
+
+    @Test
     fun aLessonCorrectedToForgottenIsALessonAgain() {
         val record = begun(HifzPlan(newLines = 15, start = 3))
         val item = record.items().single()
