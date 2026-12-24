@@ -63,6 +63,7 @@ export {
   tafsirSegmentKey,
   tafsirSegments,
   tafsirShelves,
+  tilawaAssetBase,
   withoutDiacritics,
 } from "./aywabayan-core-kotlin.mjs";
 

@@ -158,6 +158,28 @@ use IndexedDB separately. The six server books, study panels and word audio requ
 The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
 downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.
 
+#### Recitation models
+
+The three apps download Tilawa's models, its reference and (the web only) ONNX Runtime from our own copy, at
+`TILAWA_ASSET_BASE` in `shared/core`. That is the folder `tilawa/v3/` of the R2 bucket `aywabayan-models`, behind the
+domain `models.assoli.site`. The bucket lets every origin read it (CORS), which the web app needs.
+
+Installed apps keep asking for these addresses, so never change or delete a file there: a new version of a file gets
+a new path, and a new generation of models a new folder and a new `TILAWA_ASSET_BASE`. Before you raise `@tilawa/core`,
+`tilawa` in the Gradle catalog or `onnxruntime-web`, upload what the new version asks for.
+`apps/web/src/reader/practice/tilawa-assets.test.ts` lists the files and fails when that list changes. Take the models
+from Tilawa's [releases](https://github.com/yazinsai/tilawa/releases) (`models-v3`), the reference from `assets/` of
+`@tilawa/core`, and the runtime from `dist/` of `onnxruntime-web`; keep the licence files beside them. For each file:
+
+```sh
+npx wrangler r2 object put aywabayan-models/tilawa/v3/<path> --remote --file <file> \
+  --content-type <type> --cache-control 'public, max-age=31536000, immutable'
+```
+
+`.mjs` files need the type `text/javascript` and `.wasm` files `application/wasm`. Then start a recitation in a browser
+without the models and look at its requests: the web SDK goes on without the word verifier when that is missing, and
+says nothing.
+
 #### Deploying to Vercel
 
 The site runs on Vercel as the project `aywabayan`. Vercel cannot build it: `@aywabayan/core` needs Gradle,

@@ -94,9 +94,11 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         files = [:]
         loading = events
         defer { loading = nil }
-        let tilawa = try await Tilawa.create(TilawaOptions(tier: .lite, telemetry: false) { [weak self] progress in
+        var options = TilawaOptions(tier: .lite, telemetry: false) { [weak self] progress in
             Task { @MainActor in self?.report(progress) }
-        })
+        }
+        options.assetBase = URL(string: Reciter_iosKt.tilawaAssetBase)
+        let tilawa = try await Tilawa.create(options)
         engine = tilawa
         return tilawa
     }
