@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.core.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.practice.Reciters
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -21,6 +23,26 @@ class ListeningTest {
         assertEquals(ListeningStep(AyahKey(1, 1), true), listeningStep(last, 3, true, false))
         assertEquals(ListeningStep(AyahKey(1, 1), true), listeningStep(last, 3, false, true))
         assertEquals(ListeningStep(AyahKey(114, 1), true), listeningStep(AyahKey(114, 6), 1, false, false))
+    }
+
+    @Test
+    fun aDrawChangesOnlyWhatIsShuffledAndNeverRepeatsWhatWasJustHeard() {
+        val random = Random(0)
+        val heard = SurahInVoice(114, Reciters.all.first())
+        repeat(500) {
+            val surah = ListeningShuffle.SURAH.after(heard, random)
+            assertTrue(surah.surah in 1..113 && surah.reciter == heard.reciter)
+            val reciter = ListeningShuffle.RECITER.after(heard, random)
+            assertTrue(reciter.surah == 114 && reciter.reciter != heard.reciter)
+            val both = ListeningShuffle.ALL.after(heard, random)
+            assertTrue(both.surah in 1..113 && both.reciter != heard.reciter)
+        }
+        // The end of the mushaf stops the recitation in order only.
+        val last = AyahKey(114, 6)
+        val next = ListeningShuffle.OFF.after(heard)
+        assertTrue(listeningStep(last, 1, false, false, next.surah).stop)
+        assertEquals(ListeningStep(AyahKey(3, 9), false), listeningStep(last, 9, false, false, 3))
+        assertEquals(ListeningStep(AyahKey(114, 1), true), listeningStep(last, 9, true, false, 3))
     }
 
     @Test

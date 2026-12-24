@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.ui.study.share.encodeToPng
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -41,12 +42,14 @@ data class RecitationSnapshot(
     /** True while the next ayah loads too: the button offers to pause what the reader asked to hear. */
     val playing: Boolean,
     val failed: Boolean,
+    /** The next surah is drawn, so there is one after «الناس» and before «الفاتحة» too. */
+    val shuffled: Boolean = false,
 ) {
     /** The listening slider's fraction: the first ayah is the start of the bar and the last its end. */
     val progress: Float get() = if (ayahCount <= 1) 1f else (ayah - 1).toFloat() / (ayahCount - 1)
 
-    val hasPrevious: Boolean get() = surah > 1
-    val hasNext: Boolean get() = surah < TOTAL_SURAHS
+    val hasPrevious: Boolean get() = shuffled || surah > 1
+    val hasNext: Boolean get() = shuffled || surah < TOTAL_SURAHS
 }
 
 /**
@@ -175,6 +178,7 @@ internal fun ListeningState.snapshot(): RecitationSnapshot? {
         reciter = reciter.name,
         playing = playing,
         failed = failed,
+        shuffled = shuffle != ListeningShuffle.OFF,
     )
 }
 

@@ -2,6 +2,10 @@ package com.haithamassoli.aywabayan.ui.listening
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
+import com.haithamassoli.aywabayan.core.listening.ListeningStep
+import com.haithamassoli.aywabayan.core.listening.SurahInVoice
+import com.haithamassoli.aywabayan.core.listening.after
 import com.haithamassoli.aywabayan.core.listening.listeningSky
 import com.haithamassoli.aywabayan.core.listening.listeningStep
 import com.haithamassoli.aywabayan.core.practice.Reciter
@@ -64,6 +68,12 @@ internal class ListeningController(
 
     /** Follows the printed mushaf: after a surah comes the start of the next one, not where it was last left. */
     private var continuous = false
+
+    /** What follows this surah, once asked: a draw is fetched ahead and must be the one that is then heard. */
+    private var following: SurahInVoice? = null
+
+    /** What was heard before each draw since the reader last chose, for the system's «previous». */
+    private val drawnFrom = ArrayDeque<SurahInVoice>()
     private var generation = 0
 
     init {
@@ -84,6 +94,7 @@ internal class ListeningController(
     private suspend fun restoreSaved() {
         val saved = attempt { library.restore() } ?: ListeningPreferences()
         positions.clear()
+        drawnFrom.clear()
         positions.putAll(saved.positions)
         val theme = ListeningBackground.entries.find { it.name == saved.background }
         current =
@@ -93,6 +104,7 @@ internal class ListeningController(
                 reciter = Reciters.find(saved.reciter) ?: current.reciter,
                 background = theme ?: current.background,
                 speed = saved.speed.takeIf(::isRecitationSpeed) ?: current.speed,
+                shuffle = ListeningShuffle.entries.find { it.name == saved.shuffle } ?: ListeningShuffle.OFF,
             )
     }
 
@@ -133,9 +145,43 @@ internal class ListeningController(
         setTimer(SleepTimer.OFF)
     }
 
-    override fun nextSurah() = skipTo(current.key.surah + 1)
+    override val shuffled get() = current.shuffle != ListeningShuffle.OFF
 
-    override fun previousSurah() = skipTo(current.key.surah - 1)
+    override fun nextSurah() {
+        if (!shuffled) return skipTo(current.key.surah + 1)
+        drawnFrom += current.surahInVoice
+        val next = following()
+        switch(position(next.surah), start = true, next.reciter)
+    }
+
+    /** Shuffled, back to what was heard before the last draw, and before any to the start of this surah. */
+    override fun previousSurah() {
+        if (!shuffled) return skipTo(current.key.surah - 1)
+        val previous = drawnFrom.removeLastOrNull()
+        if (previous == null) {
+            switch(AyahKey(current.key.surah, 1), start = true)
+        } else {
+            switch(position(previous.surah), start = true, previous.reciter)
+        }
+    }
+
+    /**
+     * Shuffling draws at once and is heard, and choosing the same shuffle again draws again. Back in order, the surah
+     * being heard goes on as it is.
+     */
+    fun setShuffle(shuffle: ListeningShuffle) {
+        current = current.copy(shuffle = shuffle)
+        following = null
+        if (shuffled) {
+            continuous = false
+            nextSurah()
+        } else {
+            drawnFrom.clear()
+            save()
+            // What was fetched ahead may be the draw.
+            if (resumable) fetchUpcoming()
+        }
+    }
 
     private fun skipTo(surah: Int) {
         if (continuous && surah in 1..TOTAL_SURAHS) {
@@ -148,6 +194,7 @@ internal class ListeningController(
     fun selectSurah(number: Int) {
         if (number !in 1..TOTAL_SURAHS) return
         continuous = false
+        drawnFrom.clear()
         switch(position(number), start = true)
     }
 
@@ -165,6 +212,9 @@ internal class ListeningController(
         // A timer set in the listening mode and left there belongs to no recitation, and its time may be over.
         if (!current.active || deadline?.hasPassedNow() == true) setTimer(SleepTimer.OFF)
         continuous = true
+        // The mushaf is recited in its own order.
+        current = current.copy(shuffle = ListeningShuffle.OFF)
+        drawnFrom.clear()
         switch(key, start = true)
     }
 
@@ -177,10 +227,9 @@ internal class ListeningController(
     }
 
     fun selectReciter(reciter: Reciter) {
-        if (current.reciter != reciter) {
-            current = current.copy(reciter = reciter)
-            switch(current.key, current.playing)
-        }
+        if (current.reciter == reciter) return
+        drawnFrom.clear()
+        switch(current.key, current.playing, reciter)
     }
 
     /**
@@ -260,6 +309,7 @@ internal class ListeningController(
                 current.reciter.id,
                 current.background.name,
                 current.speed,
+                current.shuffle.name,
             )
         scope.launch { attempt { library.save(saved) } }
     }
@@ -267,15 +317,25 @@ internal class ListeningController(
     private fun switch(
         key: AyahKey,
         start: Boolean,
+        voice: Reciter = current.reciter,
     ) {
         val token = ++generation
         loading?.cancel()
         prefetch?.cancel()
         upcoming = emptyList()
         heard = null
+        following = null
         resumable = false
         val active = start || current.active
-        current = current.copy(active = active, key = key, playing = start, loading = start, failure = null)
+        current =
+            current.copy(
+                active = active,
+                key = key,
+                reciter = voice,
+                playing = start,
+                loading = start,
+                failure = null,
+            )
         save()
         if (!start) {
             player.stop()
@@ -306,13 +366,22 @@ internal class ListeningController(
 
     private fun step() = step(current.key)
 
-    private fun step(key: AyahKey) =
-        listeningStep(
+    private fun step(key: AyahKey): ListeningStep {
+        val next = following().surah
+        return listeningStep(
             key,
-            if (continuous) 1 else positions[key.surah + 1] ?: 1,
+            // The same surah in another voice starts over: its place is the ayah just heard.
+            if (continuous || next == key.surah) 1 else positions[next] ?: 1,
             current.timer == SleepTimer.END_SURAH,
             deadline?.hasPassedNow() == true,
+            next,
         )
+    }
+
+    private fun following() = following ?: current.shuffle.after(current.surahInVoice).also { following = it }
+
+    /** Who recites what comes after [key]: a draw may change the voice, and only between surahs. */
+    private fun voiceAfter(key: AyahKey) = if (key.endsSurah) following().reciter else current.reciter
 
     private fun started() {
         resumable = true
@@ -321,7 +390,6 @@ internal class ListeningController(
     }
 
     private fun fetchUpcoming() {
-        val reciter = current.reciter.id
         val token = generation
         val from = current.key
         val shared = heard
@@ -334,7 +402,7 @@ internal class ListeningController(
                 var sharing = true
                 while (sharing && found.size <= MAX_SHARED) {
                     val next = step(key)
-                    val clip = if (next.stop) null else attempt { library.clip(reciter, next.key) }
+                    val clip = if (next.stop) null else attempt { library.clip(voiceAfter(key).id, next.key) }
                     if (clip != null) found += next.key to clip
                     sharing = clip != null && clip == shared
                     key = next.key
@@ -346,7 +414,7 @@ internal class ListeningController(
     private fun ended(token: Int) {
         val next = step()
         val key = current.key
-        if (key.ayah == key.surahInfo.ayahCount) positions.remove(key.surah)
+        if (key.endsSurah) positions.remove(key.surah)
         if (next.stop) setTimer(SleepTimer.OFF)
         val clip = upcoming.firstOrNull()?.takeIf { it.first == next.key }?.second
         if (!next.stop && clip != null && clip == heard) {
@@ -365,8 +433,11 @@ internal class ListeningController(
             current = current.copy(key = next.key)
             save()
             fetchUpcoming()
+        } else if (next.stop) {
+            switch(next.key, start = false)
         } else {
-            switch(next.key, !next.stop)
+            if (shuffled && key.endsSurah) drawnFrom += current.surahInVoice
+            switch(next.key, start = true, voiceAfter(key))
         }
     }
 
@@ -389,5 +460,9 @@ internal class ListeningController(
 /** What a clip that failed to load or play points to: only a stream needs the connection. */
 private fun RecitationClip.failure() =
     if (source.startsWith("https://")) PlaybackFailure.CONNECTION else PlaybackFailure.PLAYBACK
+
+private val ListeningState.surahInVoice get() = SurahInVoice(key.surah, reciter)
+
+private val AyahKey.endsSurah get() = ayah == surahInfo.ayahCount
 
 private fun Int.toRate() = toFloat() / NORMAL_SPEED

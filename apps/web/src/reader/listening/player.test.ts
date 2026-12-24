@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listSurahs } from "@/lib/quran";
 import type { Catalog } from "../types";
 
 // The player reads its preferences, the page index and the recordings through these; the tests keep them in memory.
@@ -9,12 +10,14 @@ vi.mock("../settings", () => ({
 }));
 const lookup = vi.fn();
 vi.mock("../data", () => ({ readData: () => lookup() }));
-vi.mock("./audio", () => ({
+vi.mock("./audio", async () => ({
   audioClip: async () => new Blob(["clip"]),
-  reciterKind: () => "ayah",
+  // A draw may fall on a reciter of either kind.
+  reciterKind: (await vi.importActual<typeof import("./audio")>("./audio")).reciterKind,
   savedSurahFile: async () => undefined,
   seekTo: async () => {},
-  surahTiming: async () => [],
+  surahTiming: async (_reader: string, _surah: number, count: number) =>
+    Array.from({ length: count }, (_, i) => ({ start: i * 1000, end: (i + 1) * 1000 })),
 }));
 
 /** Just enough of an audio element: it plays at once and ends when a test says so. */
@@ -56,6 +59,15 @@ const catalog = {
     { surah: 2, name: "البقرة", page: 2, end: 49, count: 286, title: 0, place: 0 },
     { surah: 3, name: "آل عمران", page: 50, end: 76, count: 200, title: 0, place: 0 },
   ],
+} as unknown as Catalog;
+
+/** All the surahs, for the draws. */
+const whole = {
+  surahs: listSurahs().map(({ number, ayahCount }) => ({
+    ...catalog.surahs[0],
+    surah: number,
+    count: ayahCount,
+  })),
 } as unknown as Catalog;
 
 // The page index is kept by the module: each test starts without it.
@@ -118,6 +130,56 @@ describe("Player", () => {
     player.tune(2);
     player.skipSurah(1);
     expect(player.snapshot()).toMatchObject({ surah: 3, ayah: 100 });
+  });
+
+  it("draws the surah and the voice at once and after each surah, and goes back to what was heard", async () => {
+    const player = new Player(whole, 5);
+    player.setShuffle("all");
+    await settle();
+    const drawn = player.snapshot();
+    expect(drawn.phase).toBe("playing");
+    expect(drawn.surah).not.toBe(5);
+    expect(drawn.reader).not.toBe("husary");
+    player.skip((whole.surahs[drawn.surah - 1]?.count ?? 0) - 1);
+    await settle();
+    audio().finish();
+    await settle();
+    const next = player.snapshot();
+    expect(next).toMatchObject({ ayah: 1, phase: "playing", moved: "voice" });
+    expect(next.surah).not.toBe(drawn.surah);
+    expect(next.reader).not.toBe(drawn.reader);
+    player.skipSurah(-1);
+    expect(player.snapshot()).toMatchObject({ surah: drawn.surah, reader: drawn.reader });
+    player.skipSurah(-1);
+    expect(player.snapshot()).toMatchObject({ surah: 5, reader: "husary" });
+    // A new visit keeps shuffling; a recitation started in the mushaf follows its order.
+    const visit = new Player(whole, 1);
+    expect(visit.snapshot().shuffle).toBe("all");
+    visit.playFrom(1, 7);
+    await settle();
+    audio().finish();
+    await settle();
+    expect(visit.snapshot()).toMatchObject({ surah: 2, reader: "husary", shuffle: "off" });
+    // A surah the reader chose is not undone: previous starts it over.
+    visit.setShuffle("all");
+    visit.tune(9);
+    visit.skipSurah(-1);
+    expect(visit.snapshot()).toMatchObject({ surah: 9, ayah: 1 });
+  });
+
+  it("recites the same surah again from its start in another voice, and past the last surah", async () => {
+    const player = new Player(whole, 114);
+    player.tune(114);
+    player.skip(5);
+    player.setShuffle("reciter");
+    await settle();
+    const { reader } = player.snapshot();
+    expect(player.snapshot()).toMatchObject({ surah: 114, ayah: 6 });
+    expect(reader).not.toBe("husary");
+    audio().finish();
+    await settle();
+    expect(player.snapshot()).toMatchObject({ surah: 114, ayah: 1, phase: "playing" });
+    expect(player.snapshot().reader).not.toBe(reader);
   });
 
   it("never reports a new ayah on the page of the one before", async () => {

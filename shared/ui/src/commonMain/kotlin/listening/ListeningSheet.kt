@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.core.listening.ListeningShuffle
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
@@ -42,6 +43,16 @@ import com.haithamassoli.aywabayan.ui.resources.listening_done
 import com.haithamassoli.aywabayan.ui.resources.listening_downloads
 import com.haithamassoli.aywabayan.ui.resources.listening_ink
 import com.haithamassoli.aywabayan.ui.resources.listening_pattern
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_all_note
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_detail
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_off
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_off_note
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_reciter
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_reciter_note
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_surah
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_surah_note
+import com.haithamassoli.aywabayan.ui.resources.listening_shuffle_title
 import com.haithamassoli.aywabayan.ui.resources.listening_sky
 import com.haithamassoli.aywabayan.ui.resources.listening_surah_colors
 import com.haithamassoli.aywabayan.ui.resources.listening_surahs_title
@@ -66,6 +77,7 @@ import org.jetbrains.compose.resources.stringResource
 internal enum class ListeningSheet(
     val title: StringResource,
 ) {
+    SHUFFLE(Res.string.listening_shuffle_title),
     TIMER(Res.string.listening_timer),
     VOICE(Res.string.listening_voice),
     BACKGROUND(Res.string.listening_background),
@@ -81,6 +93,25 @@ internal val SleepTimer.label: StringResource
             SleepTimer.MINUTES_15 -> Res.string.listening_timer_15
             SleepTimer.MINUTES_30 -> Res.string.listening_timer_30
             SleepTimer.MINUTES_60 -> Res.string.listening_timer_60
+        }
+
+internal val ListeningShuffle.label: StringResource
+    get() =
+        when (this) {
+            ListeningShuffle.OFF -> Res.string.listening_shuffle_off
+            ListeningShuffle.SURAH -> Res.string.listening_shuffle_surah
+            ListeningShuffle.RECITER -> Res.string.listening_shuffle_reciter
+            ListeningShuffle.ALL -> Res.string.listening_shuffle_all
+        }
+
+/** What a draw takes in, and what it leaves as it is. */
+private val ListeningShuffle.note: StringResource
+    get() =
+        when (this) {
+            ListeningShuffle.OFF -> Res.string.listening_shuffle_off_note
+            ListeningShuffle.SURAH -> Res.string.listening_shuffle_surah_note
+            ListeningShuffle.RECITER -> Res.string.listening_shuffle_reciter_note
+            ListeningShuffle.ALL -> Res.string.listening_shuffle_all_note
         }
 
 private val ListeningBackground.label: StringResource
@@ -185,6 +216,13 @@ private fun Settings(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         when (sheet) {
+            ListeningSheet.SHUFFLE -> {
+                Shuffles(state.shuffle) {
+                    controller.setShuffle(it)
+                    dismiss()
+                }
+            }
+
             ListeningSheet.TIMER -> {
                 Timers(state, controller) {
                     controller.setTimer(it)
@@ -205,6 +243,39 @@ private fun Settings(
 
             ListeningSheet.VOICE, ListeningSheet.SURAHS -> {}
         }
+    }
+}
+
+/** Each draw, and the order of the mushaf after them. Choosing the running draw again draws anew. */
+private val shuffleOrder = ListeningShuffle.entries - ListeningShuffle.OFF + ListeningShuffle.OFF
+
+@Composable
+private fun Shuffles(
+    chosen: ListeningShuffle,
+    choose: (ListeningShuffle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(stringResource(Res.string.listening_shuffle_detail), style = MaterialTheme.typography.bodyMedium)
+        ChoiceGrid(
+            shuffleOrder,
+            chosen,
+            columns = 2,
+            choose = choose,
+            minHeight = 72.dp,
+            reselectable = true,
+        ) { shuffle -> NamedChoice(stringResource(shuffle.label), stringResource(shuffle.note)) }
+    }
+}
+
+/** A choice over what it means, in a [ChoiceGrid]. */
+@Composable
+private fun NamedChoice(
+    name: String,
+    note: String,
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(name, style = MaterialTheme.typography.titleMediumEmphasized, textAlign = TextAlign.Center)
+        Text(note, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
     }
 }
 
@@ -240,20 +311,13 @@ private fun Timers(
             minHeight = 72.dp,
             reselectable = true,
         ) { timer ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    stringResource(timer.label),
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    textAlign = TextAlign.Center,
-                )
-                val note =
-                    when (timer) {
-                        SleepTimer.OFF -> stringResource(Res.string.listening_timer_continues)
-                        SleepTimer.END_SURAH -> "${state.key.surahInfo.nameArabic} · ${ayahsLeft(left)}"
-                        else -> stringResource(Res.string.listening_timer_minutes, timer.minutes.toArabicIndicDigits())
-                    }
-                Text(note, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
-            }
+            val note =
+                when (timer) {
+                    SleepTimer.OFF -> stringResource(Res.string.listening_timer_continues)
+                    SleepTimer.END_SURAH -> "${state.key.surahInfo.nameArabic} · ${ayahsLeft(left)}"
+                    else -> stringResource(Res.string.listening_timer_minutes, timer.minutes.toArabicIndicDigits())
+                }
+            NamedChoice(stringResource(timer.label), note)
         }
     }
 }

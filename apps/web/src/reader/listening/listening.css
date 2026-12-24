@@ -929,9 +929,15 @@
   border-start-end-radius: 1.5rem;
 }
 .listen-choice:last-child {
+  border-end-end-radius: 1.5rem;
+}
+/* An odd last choice has the whole row. `:where` leaves the chosen one its own shape. */
+.listen-choice:last-child:where(:nth-child(odd)) {
   grid-column: 1 / -1;
   border-end-start-radius: 1.5rem;
-  border-end-end-radius: 1.5rem;
+}
+.listen-choice:nth-last-child(2):where(:nth-child(odd)) {
+  border-end-start-radius: 1.5rem;
 }
 .listen-choice:hover {
   background: var(--accent);

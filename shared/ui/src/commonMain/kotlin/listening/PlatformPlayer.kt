@@ -4,6 +4,9 @@ import com.haithamassoli.aywabayan.data.listening.RecitationClip
 
 /** System commands and the in-app buttons share one playback cursor. All callbacks run on main. */
 internal interface RemoteControls {
+    /** The next and the previous surah are drawn: there is one after «الناس» and before «الفاتحة». */
+    val shuffled: Boolean
+
     fun play()
 
     fun pause()

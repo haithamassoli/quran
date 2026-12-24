@@ -29,6 +29,8 @@ data class ListeningPreferences(
     val background: String = "",
     /** In percent of the recorded pace. */
     val speed: Int = 100,
+    /** The name of a [com.haithamassoli.aywabayan.core.listening.ListeningShuffle], or empty. */
+    val shuffle: String = "",
 )
 
 /**

@@ -10,6 +10,7 @@ import {
   surahCount,
 } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
+import type { Shuffle } from "../listening/player";
 import { defaultSlots, type Reading, type Saved, type Slot } from "../navigation/library";
 import { defaultOrnaments, type Ornaments, toOrnaments } from "../ornaments";
 import { reportNote, warningKinds } from "../practice/metrics";
@@ -210,6 +211,7 @@ export function collect(
     if (ayah !== null) positions[s] = ayah;
   }
   const scene = get("listening-scene");
+  const shuffle = get("listening-shuffle");
   return {
     format: "aywabayan-backup",
     version: 1,
@@ -247,6 +249,10 @@ export function collect(
       reciter: get("listening-reader"),
       speed: Math.round((number("listening-speed") ?? 1) * 100),
       background: scene === "sky" || scene === "pattern" || scene === "ink" ? scene : "surah",
+      // `null` in a file made before the choice, which had none.
+      shuffle: (shuffle === "surah" || shuffle === "reciter" || shuffle === "all"
+        ? shuffle
+        : "off") as Shuffle | null,
     },
     display: {
       theme: get("theme") ?? "system",
@@ -326,6 +332,7 @@ export function restore(backup: Backup) {
     "listening-reader": listening.reciter,
     "listening-speed": String(listening.speed / 100),
     "listening-scene": listening.background,
+    "listening-shuffle": listening.shuffle,
     theme: display.theme,
     "reader-black": display.blackBackground ? "1" : "0",
     "reader-white": display.whiteBackground ? "1" : "0",

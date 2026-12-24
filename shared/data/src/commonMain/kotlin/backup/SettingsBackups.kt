@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.core.backup.BackupIds
 import com.haithamassoli.aywabayan.core.backup.BackupLimits
 import com.haithamassoli.aywabayan.core.backup.ListeningBackgroundBackup
 import com.haithamassoli.aywabayan.core.backup.ListeningBackup
+import com.haithamassoli.aywabayan.core.backup.ListeningShuffleBackup
 import com.haithamassoli.aywabayan.core.backup.ShareFormatBackup
 import com.haithamassoli.aywabayan.core.backup.ShareImageThemeBackup
 import com.haithamassoli.aywabayan.core.backup.ShareScriptBackup
@@ -109,6 +110,7 @@ internal fun ListeningPreferences?.toBackup(): ListeningBackup {
         speed = saved.speed.coerceIn(BackupLimits.MIN_SPEED, BackupLimits.MAX_SPEED),
         background =
             ListeningBackgroundBackup.entries.find { it.name == saved.background } ?: ListeningBackgroundBackup.SURAH,
+        shuffle = ListeningShuffleBackup.entries.find { it.name == saved.shuffle } ?: ListeningShuffleBackup.OFF,
     )
 }
 
@@ -120,6 +122,7 @@ private fun ListeningBackup.toDevice() =
         // The listening screen's own names (ListeningBackground), which the file writes in lower case.
         background = background.name,
         speed = speed,
+        shuffle = shuffle?.name.orEmpty(),
     )
 
 internal fun SharePreferences.toBackup() =

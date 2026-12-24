@@ -119,6 +119,22 @@ test("the listening screen names the surah, lists the surahs, sets a timer and k
   await button(page, "بدون مؤقّت").click();
   await expect(button(page, "مؤقّت النوم")).toBeVisible();
 
+  // «عشوائي»: another voice for the same surah, and back to the order. The voice is chosen again for what follows:
+  // the drawn one may read whole surah files, which are not served here.
+  await page.route("**/api/recitation/**", (route) => route.abort());
+  await button(page, "عشوائي").click();
+  await button(page, "قارئ عشوائي").click();
+  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "سورة الأولى" })).toBeVisible();
+  await button(page, "قارئ عشوائي").click();
+  await button(page, "بالترتيب").click();
+  await expect(button(page, "عشوائي")).toBeVisible();
+  await page.getByRole("button", { name: /^القارئ / }).click();
+  const voices = page.getByRole("dialog", { name: "القارئ والسرعة" });
+  await voices.getByText("محمود خليل الحصري", { exact: true }).click();
+  await voices.getByRole("button", { name: "تم" }).click();
+  await expect(button(page, "القارئ محمود خليل الحصري، السرعة ١×")).toBeVisible();
+
   // «قائمة السور»: a number in either digits finds a surah, and choosing it plays it.
   await button(page, "قائمة السور").click();
   const list = page.getByRole("dialog", { name: "السور" });

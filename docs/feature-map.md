@@ -190,8 +190,9 @@ progress ring and Arabic percentage show determinate progress.
   model only if the host's microphone is passed through.
 - **Listening.** Tap «وضع القراءة» › «وضع الاستماع». From the top: «رجوع», the surah's artwork in a cookie shape,
   the surah «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» (no juz without the pack) and «قائمة السور»; the ayah;
-  the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «مؤقّت النوم», «التنزيلات» and
-  «الخلفية»; the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
+  the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «عشوائي»,
+  «مؤقّت النوم», «التنزيلات» and «الخلفية», in two rows of two where a word would not fit in one (a 320 dp phone, or
+  large text on a 360 dp one); the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
   long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
   voice is heard the heard part of the slider waves; paused, or with reduced motion set in the system, it lies
   flat. Drag the slider or step between ayahs. Scroll the surah dial without changing the audio, then tap a name
@@ -232,17 +233,26 @@ progress ring and Arabic percentage show determinate progress.
     the surah's accent for what is chosen and on the play-coloured buttons, whatever the app's theme; they move
     into the next surah's colours with the recitation. Check the text on every background, the sky at noon
     included. «القارئ والسرعة» opened from the reader's recitation row keeps the app's theme.
-  - In half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
+  - On a short phone and in half of a split screen the dial gives way to the ayah. A phone on its side puts the ayah beside the
     controls, without the dial; the controls scroll when they do not fit.
   - **Folding phones and tablets (Android and iOS).** Open flat or half open like a book (iPhone Duo, Pixel Fold),
     or a tablet on its side: the ayah fills the left of the fold, and the right holds, from the top, «رجوع», the
-    surah and «قائمة السور», the reciter card, the slider, larger previous, play and next buttons, «مؤقّت النوم»,
-    «التنزيلات» and «الخلفية», and the dial when the height allows; that column scrolls when it does not fit.
+    surah and «قائمة السور», the reciter card, the slider, larger previous, play and next buttons, «عشوائي»,
+    «مؤقّت النوم», «التنزيلات» and «الخلفية», and the dial when the height allows; that column scrolls when it does not fit.
     Nothing touches the fold. The reciter, surah, timer, download and background choices open in the right half in
     place of the controls, not across the fold; «تم», «إغلاق» or Back returns to the controls. Bent like a laptop
     on a table (iPhone Duo held sideways), or across any horizontal fold: the surah and the ayah above the fold,
     the controls below it, with the dial if it fits. Folding, unfolding or turning the phone keeps the recitation,
     the ayah and an open sheet.
+  - «عشوائي» opens «الاستماع العشوائي», four choices in two columns: «سورة عشوائية» (the reciter stays), «قارئ
+    عشوائي» (the surah stays), «الكل عشوائي» and «بالترتيب» (at first). A shuffle plays its draw at once: another surah
+    from where it was left, another reciter from the same ayah. It draws again when a surah ends, never what was just
+    heard; with «قارئ عشوائي» the surah starts over in the new voice, and «الناس» no longer stops. Choosing the same
+    shuffle again draws again. The button turns golden and reads the shuffle, which is kept for the next launches and
+    carried by a backup. Next surah in the system's controls, the widgets and headphones draws too, and previous goes
+    back to what was heard before, unless a surah or a reciter was chosen since. A drawn reciter is streamed unless
+    their surah is downloaded, so «قارئ عشوائي» and «الكل عشوائي» need a connection. «بالترتيب» lets the voice go on and follows with the next surah; «استماع» and «استمع
+    من هنا» in the mushaf go back to it by themselves. «نهاية السورة» of the sleep timer stops before a draw.
   - «مؤقّت النوم» stops after the surah or the first complete ayah boundary after 15, 30 or 60 minutes. While one
     runs the button turns golden and reads «مؤقّت · ٢٤ د» or «مؤقّت · نهاية السورة»; a screen reader hears
     «مؤقّت النوم، يتبقى ٢٤ دقيقة». Its sheet shows a ring with the minutes or ayahs left, and the choices in two
@@ -288,7 +298,7 @@ progress ring and Arabic percentage show determinate progress.
   is blurred into a glass of its colours (Android 12 and later; a plain card before). Before any recitation they
   read «استمع إلى القرآن الكريم» over the app icon's green. The buttons work with the app closed: play starts the
   voice in the background where the reader left off, previous and next skip whole surahs (dimmed and inert at
-  «الفاتحة» and «الناس»), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
+  «الفاتحة» and «الناس», unless the listening is shuffled), and the widget follows each ayah. Tap anywhere else to open «وضع الاستماع». Check:
   close the app from the recent apps and press play; end the app while it plays (the widget may still show
   pause) and press it: nothing starts and the button turns to play; a failed stream reads «تعذّر التشغيل. اضغط
   للمحاولة مجددًا».
@@ -979,7 +989,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;
   the reciter card (letter, «القارئ», name, the speed golden when not ١×) opening «القارئ والسرعة»; the ayah slider
   with «الآية ١٠» and «من ١١٠» (the heard part waves while playing, flat when paused or with reduced motion);
-  previous, play in the surah's colour, next; «مؤقّت النوم», «التنزيلات», «الخلفية»; the surah dial (scrolling it
+  previous, play in the surah's colour, next; «عشوائي», «مؤقّت النوم», «التنزيلات», «الخلفية»; the surah dial (scrolling it
   changes nothing, a tap plays). The palette fades into the next surah's colours with the recitation. A tablet on its
   side or a desktop puts the ayah in the left half; a phone on its side puts it beside the controls without the
   dial. Back or Escape leaves the screen and the recitation keeps playing.
@@ -996,6 +1006,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
     «توقّفت عند الآية ٢٣» or «تُتلى الآن · الآية ١٠» with three moving bars. Tapping the surah being heard only closes
     it.
+  - «عشوائي» › «الاستماع العشوائي»: «سورة عشوائية», «قارئ عشوائي», «الكل عشوائي» and «بالترتيب», as on the phones; the
+    tile turns golden and reads the shuffle. A reload keeps it.
   - «مؤقّت النوم»: a ring with the minutes or ayahs left and «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة», «بدون
     مؤقّت»; the tile turns golden, «مؤقّت · ١٥ د».
   - At rest and the living background, as on the phones: eight seconds after the last touch, pointer move or key the

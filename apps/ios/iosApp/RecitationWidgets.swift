@@ -40,6 +40,7 @@ final class RecitationWidgets: @preconcurrency RecitationWidgetHost {
                 reciter: snapshot.reciter,
                 playing: snapshot.playing,
                 failed: snapshot.failed,
+                shuffled: snapshot.shuffled,
                 written: .now
             )
         )

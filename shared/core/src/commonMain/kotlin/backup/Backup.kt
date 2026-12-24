@@ -310,6 +310,8 @@ data class ListeningBackup(
     /** In percent of the recorded pace. */
     val speed: Int,
     val background: ListeningBackgroundBackup,
+    /** What is drawn by lot after a surah; `null` in a file made before the choice, which had none. */
+    val shuffle: ListeningShuffleBackup? = null,
 )
 
 @Serializable
@@ -325,6 +327,21 @@ enum class ListeningBackgroundBackup {
 
     @SerialName("ink")
     INK,
+}
+
+@Serializable
+enum class ListeningShuffleBackup {
+    @SerialName("off")
+    OFF,
+
+    @SerialName("surah")
+    SURAH,
+
+    @SerialName("reciter")
+    RECITER,
+
+    @SerialName("all")
+    ALL,
 }
 
 @Serializable

@@ -2,7 +2,7 @@
  * «وضع الاستماع», ported from the native screen (`listening/ListeningScreen.kt` and its siblings). From the top:
  * «رجوع», the surah's artwork in a cookie shape, «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات» and «قائمة
  * السور»; the ayah on its stage; the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» under it; previous,
- * play and next; «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
+ * play and next; «عشوائي», «مؤقّت النوم», «التنزيلات» and «الخلفية»; the surah dial.
  *
  * The window's shape only moves the pieces (listening.css, as native `ListeningArrangement.kt`): one column on a
  * phone, the ayah beside the controls on a phone on its side (without the dial), and on a tablet on its side or a
@@ -28,6 +28,7 @@ import {
   Palette,
   Pause,
   Play,
+  Shuffle,
   SkipBack,
   SkipForward,
 } from "lucide-react";
@@ -48,12 +49,13 @@ import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
 import { reciterInitial, reciterName } from "./reciters";
 import { useRest, useWayToMiddle } from "./rest";
+import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
 import { SurahList } from "./surah-list";
 import { TimerSheet, useTimerLabel } from "./timer";
 import "./listening.css";
 
-type Panel = "surahs" | "reciter" | "timer" | "downloads" | "background";
+type Panel = "surahs" | "reciter" | "shuffle" | "timer" | "downloads" | "background";
 type State = ReturnType<Player["snapshot"]>;
 
 /** Ayahs this long or longer take the medium and the small size, and drop the neighbours around them. */
@@ -285,6 +287,14 @@ function SceneActions({ state, open }: { state: State; open: (panel: Panel) => v
     <div className="listen-tiles">
       <button
         type="button"
+        data-active={state.shuffle !== "off" || undefined}
+        onClick={() => open("shuffle")}
+      >
+        <Shuffle className="rtl:rotate-180" aria-hidden="true" />
+        {state.shuffle === "off" ? t("shuffle") : t(shuffleNames[state.shuffle])}
+      </button>
+      <button
+        type="button"
         data-active={state.timer !== "off" || undefined}
         aria-label={timer.spoken}
         onClick={() => open("timer")}
@@ -447,6 +457,7 @@ export function Listening({
           />
         )}
         {panel === "reciter" && <ReciterSheet player={player} onClose={close} />}
+        {panel === "shuffle" && <ShuffleSheet player={player} onClose={close} />}
         {panel === "timer" && <TimerSheet player={player} catalog={catalog} onClose={close} />}
         {panel === "downloads" && (
           <Downloads reader={state.reader} catalog={catalog} onClose={close} />
