@@ -7,27 +7,8 @@ import com.haithamassoli.aywabayan.core.practice.Reciters
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class ListeningLabelsTest {
-    @Test
-    fun aReciterTileShowsTheFirstLetterOfTheFamilyName() {
-        assertEquals("ح", reciterInitial("محمود خليل الحصري"))
-        assertEquals("م", reciterInitial("محمد صدّيق المنشاوي"))
-        assertEquals("ع", reciterInitial("مشاري راشد العفاسي"))
-        assertEquals("ش", reciterInitial("سعود الشريم"))
-        assertEquals("ا", reciterInitial("ال"))
-        assertEquals("ح", reciterInitial("محمود خليل الحصري (مجوّد)"))
-    }
-
-    @Test
-    fun everyReciterTileHasALetterOfTheName() {
-        for (reciter in Reciters.all) {
-            val initial = reciterInitial(reciter.name)
-            assertTrue(initial.single().isLetter() && initial in reciter.name, reciter.name)
-        }
-    }
-
     @Test
     fun aReciterIsFoundByAnyPartOfTheNameHoweverHamzaIsWritten() {
         assertEquals(Reciters.all, searchReciters("  "))

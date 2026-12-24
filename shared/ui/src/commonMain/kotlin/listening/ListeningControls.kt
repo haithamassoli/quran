@@ -56,7 +56,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.SurahPalette
 import com.haithamassoli.aywabayan.ui.designsystem.components.ActionGroup
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupAction
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
-import com.haithamassoli.aywabayan.ui.designsystem.theme.asPlain
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_moon
@@ -67,6 +66,7 @@ import com.haithamassoli.aywabayan.ui.resources.ic_previous_ayah
 import com.haithamassoli.aywabayan.ui.resources.ic_shuffle
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.ic_study_play
+import com.haithamassoli.aywabayan.ui.resources.ic_voice
 import com.haithamassoli.aywabayan.ui.resources.listen_pause
 import com.haithamassoli.aywabayan.ui.resources.listening_background_short
 import com.haithamassoli.aywabayan.ui.resources.listening_download_percent
@@ -162,21 +162,23 @@ private fun ReciterCard(
                 Modifier.size(48.dp).background(Gold, RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    reciterInitial(name),
-                    color = DeepInk,
-                    // One letter: the heading form of the style would run its stroke out of the tile.
-                    style = MaterialTheme.typography.titleLargeEmphasized.asPlain(),
-                )
+                Icon(painterResource(Res.drawable.ic_voice), null, Modifier.size(24.dp), tint = DeepInk)
             }
             Column(Modifier.weight(1f)) {
+                // The tag shares the line of the label: beside the name it would cut a long one short.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        stringResource(Res.string.listening_reciter),
+                        color = Pearl.copy(alpha = SECONDARY),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    state.reciter.recording?.let { RecordingTag(it) }
+                }
                 Text(
-                    stringResource(Res.string.listening_reciter),
-                    color = Pearl.copy(alpha = SECONDARY),
-                    style = MaterialTheme.typography.labelMedium,
-                )
-                Text(
-                    name,
+                    state.reciter.person,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -23,7 +23,7 @@ import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
-import { reciterInitial, searchReciters } from "./reciters";
+import { searchReciters } from "./reciters";
 import { useTransfers, voiceSource } from "./saved";
 import "./reciter-sheet.css";
 
@@ -220,11 +220,8 @@ function ReciterRow({
   return (
     <label className="reciter-row display-row">
       <input type="radio" name={group} className="sr-only" checked={selected} onChange={onChoose} />
-      <span className="reciter-avatar" aria-hidden="true">
-        {reciterInitial(reciter.name)}
-      </span>
       <span className="min-w-0 flex-1 text-start">
-        <span className="block font-medium">{reciter.name}</span>
+        <ReciterTitle reciter={reciter} />
         <span className="block text-sm" data-source={source.kind}>
           {source.kind === "offline"
             ? t("offline")
@@ -235,6 +232,19 @@ function ReciterRow({
       </span>
       <span className="reciter-radio" aria-hidden="true" />
     </label>
+  );
+}
+
+/**
+ * A reciter in a list: the name, then what sets this recording apart from the others of the same voice (native
+ * ReciterTitle.kt). The tag goes under a name that leaves it no room.
+ */
+export function ReciterTitle({ reciter }: { reciter: CatalogReciter }) {
+  return (
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium">
+      <span>{reciter.person}</span>
+      {reciter.recording && <span className="recording-tag">{reciter.recording}</span>}
+    </span>
   );
 }
 

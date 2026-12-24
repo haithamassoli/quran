@@ -21,6 +21,10 @@ class RecitationInfo internal constructor(
     val id = reciter.id
     val name = reciter.name
 
+    /** [name] in its two parts, for a list that sets them apart; no recording for a person's plain one. */
+    val person = reciter.person
+    val recording = reciter.recording
+
     /** `ayah`: one file per ayah (EveryAyah); `surah`: one file per surah, cut at each ayah by Wahy's timings. */
     val kind = if (reciter.audio is RecitationAudio.PerAyah) "ayah" else "surah"
 

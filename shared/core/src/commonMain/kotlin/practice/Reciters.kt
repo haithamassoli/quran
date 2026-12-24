@@ -57,9 +57,10 @@ object Reciters {
             ),
             Reciter(
                 "minshawi-mujawwad",
-                "محمد صدّيق المنشاوي (مجوّد)",
+                "محمد صدّيق المنشاوي",
                 RecitationAudio.PerAyah("Minshawy_Mujawwad_64kbps"),
                 1_744_358_353,
+                recording = "مجوّد",
             ),
             Reciter(
                 "shaatree",
@@ -69,9 +70,10 @@ object Reciters {
             ),
             Reciter(
                 "husary-muallim",
-                "محمود خليل الحصري (المصحف المعلّم)",
+                "محمود خليل الحصري",
                 RecitationAudio.PerAyah("Husary_Muallim_128kbps"),
                 2_809_221_527,
+                recording = "المصحف المعلّم",
             ),
             Reciter(
                 "hani-rifai",
@@ -231,12 +233,13 @@ object Reciters {
             ),
             Reciter(
                 "abdulbasit-mujawwad",
-                "عبد الباسط عبد الصمد (مجوّد)",
+                "عبد الباسط عبد الصمد",
                 RecitationAudio.PerSurah(
                     "https://download.quranicaudio.com/qdc/abdul_baset/mujawwad/{surah}.mp3",
                     SurahTiming.QuranCom(1),
                 ),
                 3_374_164_989,
+                recording = "مجوّد",
             ),
             Reciter(
                 "abdulrahman-al-shahat",
@@ -366,12 +369,13 @@ object Reciters {
             ),
             Reciter(
                 "maher-muaiqly-muallim",
-                "ماهر المعيقلي (تعليمي)",
+                "ماهر المعيقلي",
                 RecitationAudio.PerSurah(
                     "https://mirrors.quranicaudio.com/qurancomplex/maher_muaiqly/{surah3}.mp3",
                     SurahTiming.Wahy(49),
                 ),
                 2_069_747_414,
+                recording = "تعليمي",
             ),
             Reciter(
                 "muhammad-ayyoub",
@@ -420,30 +424,33 @@ object Reciters {
             ),
             Reciter(
                 "husary-iza3a",
-                "محمود خليل الحصري (إذاعة)",
+                "محمود خليل الحصري",
                 RecitationAudio.PerSurah(
                     "https://download.quranicaudio.com/quran/mahmood_khaleel_al-husaree_iza3a/128kbps/{surah3}.mp3",
                     SurahTiming.Wahy(74),
                 ),
                 1_707_771_227,
+                recording = "إذاعة",
             ),
             Reciter(
                 "husary-mujawwad",
-                "محمود خليل الحصري (مجوّد)",
+                "محمود خليل الحصري",
                 RecitationAudio.PerSurah(
                     "https://download.quranicaudio.com/quran/generated/husary_mujawwad/{surah3}.mp3",
                     SurahTiming.Wahy(39),
                 ),
                 3_573_121_647,
+                recording = "مجوّد",
             ),
             Reciter(
                 "alafasy-california",
-                "مشاري راشد العفاسي (كاليفورنيا)",
+                "مشاري راشد العفاسي",
                 RecitationAudio.PerSurah(
                     "https://download.quranicaudio.com/quran/mishaari_california/{surah3}.mp3",
                     SurahTiming.Wahy(50),
                 ),
                 1_684_891_904,
+                recording = "كاليفورنيا",
             ),
             Reciter(
                 "mostafa-ismaeel",
@@ -492,12 +499,13 @@ object Reciters {
             ),
             Reciter(
                 "yaser-salamah-hadr",
-                "ياسر سلامة (حدر)",
+                "ياسر سلامة",
                 RecitationAudio.PerSurah(
                     "https://mirrors.quranicaudio.com/ayahapp/yasser_salama_hadr/{surah3}.mp3",
                     SurahTiming.Wahy(43),
                 ),
                 499_019_664,
+                recording = "حدر",
             ),
         )
 

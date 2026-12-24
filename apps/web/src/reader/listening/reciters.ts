@@ -8,9 +8,14 @@ export function listReciters(): CatalogReciter[] {
   return [...reciterCatalog()];
 }
 
+/** The voice of an id, or nothing for one that is not in the catalog. */
+export function findReciter(id: string) {
+  return reciterCatalog().find((reciter) => reciter.id === id);
+}
+
 /** The name of a voice, or an empty string for an id that is not in the catalog. */
 export function reciterName(id: string) {
-  return reciterCatalog().find((reciter) => reciter.id === id)?.name ?? "";
+  return findReciter(id)?.name ?? "";
 }
 
 /**
@@ -25,16 +30,6 @@ export function searchReciters(query: string) {
     const folded = normalizeArabic(name);
     return words.every((word) => folded.includes(word));
   });
-}
-
-/**
- * The letter on a reciter's avatar: the first of the family name without its article, as «الحصري» gives «ح», and
- * «محمود خليل الحصري (مجوّد)» too, since the recording's note is not part of the name (native ListeningLabels.kt).
- */
-export function reciterInitial(name: string) {
-  const family = name.split("(")[0]?.trim().split(" ").pop() ?? "";
-  const bare = family.startsWith("ال") ? family.slice(2) || family : family;
-  return [...bare][0] ?? "";
 }
 
 /**

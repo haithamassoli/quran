@@ -150,22 +150,19 @@
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
-.reciter-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  background: var(--muted);
-  font-weight: 600;
-  font-size: 1.1rem;
-  transition: border-radius 0.25s var(--spatial);
-}
-.reciter-row:has(> input:checked) .reciter-avatar {
-  border-radius: 0.875rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
+/* «مجوّد», «المصحف المعلّم»: in the colour of the text around it, so it suits a chosen row and every scene. */
+.recording-tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  /* On the narrow reciter card with large text it gives way instead of running under the speed. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .reciter-row [data-source] {
   color: var(--muted-foreground);
@@ -215,8 +212,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .speed-grid button,
-  .reciter-row,
-  .reciter-avatar {
+  .reciter-row {
     transition: none;
   }
 }

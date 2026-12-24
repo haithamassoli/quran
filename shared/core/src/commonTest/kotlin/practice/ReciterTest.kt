@@ -40,6 +40,17 @@ class ReciterTest {
     }
 
     @Test
+    fun aRecordingIsToldApartFromThePlainOneOfTheSamePerson() {
+        val mujawwad = Reciters.require("husary-mujawwad")
+        assertEquals("محمود خليل الحصري", mujawwad.person)
+        assertEquals("مجوّد", mujawwad.recording)
+        assertEquals("محمود خليل الحصري (مجوّد)", mujawwad.name)
+        assertEquals("محمود خليل الحصري", Reciters.require("husary").name)
+        // A note left in the name would show in brackets instead of as a tag.
+        for (reciter in Reciters.all) assertTrue('(' !in reciter.person, reciter.id)
+    }
+
+    @Test
     fun recordingsOnlyUseKnownDirectoriesAndRealVerses() {
         for (reciter in Reciters.all.filter { it.audio is RecitationAudio.PerAyah }) {
             assertTrue(recitationUrl(reciter.id, 2, 5).endsWith("/002005.mp3"))

@@ -209,14 +209,15 @@ progress ring and Arabic percentage show determinate progress.
     same artwork, square, is the cover of the system's media controls: the notification, the lock screen and, on
     Android 13 and later, the quick settings player, which fills its card with it and takes its colours from it;
     on iOS the lock screen and Control Centre.
-  - The reciter card (the letter of the reciter, «القارئ», the name, the speed and a chevron) opens «القارئ
+  - The reciter card (a voice icon in a golden tile, «القارئ», the name, the speed and a chevron) opens «القارئ
     والسرعة». The speed is golden when it is not ١×. The sheet: «سرعة التلاوة», the speed large between − «أبطأ»
     and + «أسرع» (٠٫٠٥ a press, dimmed at the ends), a slider from ٠٫٥× at its right end to ٣× (a screen reader hears
     «سرعة التلاوة» and the speed), and the connected buttons ٠٫٧٥×، ١×، ١٫٥×، ٢× (none filled at a speed between
     them, such as ١٫٣٥×). Each change is heard at once from the same word, at the same pitch, and kept for the next
     ayahs and launches (change it while paused: nothing starts playing); a saved speed off the steps opens as ١×. Then «ابحث عن قارئ» (a field «اسم القارئ», any
     part of the name, with or without hamza and tashkeel, «لا يوجد قارئ بهذا الاسم.» when nothing matches) and
-    the 57 reciters, the one chosen when the sheet opened first, each with its letter, a radio and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
+    the 57 reciters, the one chosen when the sheet opened first, each with a radio, a tag
+    after the name of a special recording («مجوّد», «المصحف المعلّم»; on the card the tag follows «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» while its download runs, or
     «تُبثّ من الإنترنت». «تم» closes it. Eleven reciters play one file per ayah; the others play whole-surah
     files that the app cuts at each ayah's time (Wahy's timings): check that a surah-file reciter such as «ماهر
     المعيقلي» starts on the chosen ayah, runs into the next ayah without a gap and follows it with the glow, and
@@ -259,7 +260,7 @@ progress ring and Arabic percentage show determinate progress.
     columns: «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة» with the ayahs left, and «بدون مؤقّت» across both.
     Choosing the running timer again starts its time over.
   - «التنزيلات» opens «التلاوات المحفوظة», and reads «تنزيل ٦٢٪» in gold while a download runs. The same search
-    field as the reciter sheet, then the chosen reciter, those downloaded or downloading, and the rest. A reciter
+    field as the reciter sheet, then the chosen reciter, those downloaded or downloading, and the rest, with the same tag for a special recording. A reciter
     not yet downloaded shows its size, «نحو ٧٣٦ ميغابايت» or «نحو ٢٫٣ غيغابايت». It downloads all 6,236 ayahs of
     a reciter (114 surah files with their timings for a surah-file reciter), counted in ayahs. Interrupt, resume,
     test offline, then confirm removal. The 100 recent clips are kept separately. Under the hint, «إدارة التنزيلات»
@@ -634,7 +635,7 @@ progress ring and Arabic percentage show determinate progress.
   manager. «المساحة المستخدمة» shows the total the reciters and the downloaded tafsirs take, a bar split between
   them (recitations in the accent, tafsirs in the tertiary colour) and each one's size under its name («لا شيء»
   when empty); before any download it reads «لا شيء منزّل بعد…». Under it the tabs «التلاوات» and «التفاسير», a
-  search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل», where the tafsirs stand under their categories; their search is the manager's. A reciter
+  search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل», where the tafsirs stand under their categories; their search is the manager's. A special recording has its tag after the name («مجوّد»). A reciter
   on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، متوقّف عند ٤٪» with resume and
   delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
@@ -995,7 +996,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
 - **Listening.** «وضع القراءة» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;
-  the reciter card (letter, «القارئ», name, the speed golden when not ١×) opening «القارئ والسرعة»; the ayah slider
+  the reciter card (a voice icon in a golden tile, «القارئ», name, the speed golden when not ١×) opening «القارئ والسرعة»; the ayah slider
   with «الآية ١٠» and «من ١١٠» (the heard part waves while playing, flat when paused or with reduced motion);
   previous, play in the surah's colour, next; «عشوائي», «مؤقّت النوم», «التنزيلات», «الخلفية»; the surah dial (scrolling it
   changes nothing, a tap plays). The palette fades into the next surah's colours with the recitation. A tablet on its
@@ -1009,8 +1010,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   - «القارئ والسرعة»: «سرعة التلاوة» as on the phones: the speed between «أبطأ» and «أسرع», a slider ٠٫٥× to ٣× in
     steps of ٠٫٠٥ (arrow keys step it), and ٠٫٧٥×، ١×، ١٫٥×، ٢× as connected buttons (heard at once, at the same
     pitch, kept, and chosen while paused without starting), then «ابحث عن قارئ» («اسم القارئ», with or without hamza and tashkeel;
-    «لا يوجد قارئ بهذا الاسم.») and the reciters, the chosen one first, each with its letter, a radio and «متاحة دون
-    اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت». «تم» closes it.
+    «لا يوجد قارئ بهذا الاسم.») and the reciters, the chosen one first, each with a radio, the tag
+    of a special recording («مجوّد», on the card after «القارئ») and «متاحة دون اتصال», «تنزيل ٦٢٪» or «تُبثّ من الإنترنت». «تم» closes it.
   - «قائمة السور» opens «السور» at the surah being recited: «اسم السورة أو رقمها», 114 rows with «مكية · ١١٠ آيات»,
     «توقّفت عند الآية ٢٣» or «تُتلى الآن · الآية ١٠» with three moving bars. Tapping the surah being heard only closes
     it.
@@ -1023,7 +1024,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
     brings them back does nothing else. They stay while the keyboard's focus is on one of them.
   - «الخلفية» opens «خلفية الاستماع»: «ألوان السورة» (the default), «السماء», «الزخرفة» and «الحبر»; a saved
     «الشفق القطبي» or «الكثبان» opens as «ألوان السورة».
-  - «التنزيلات» opens «التلاوات المحفوظة»: search, the chosen reciter, those saved or saving, then the rest with their
+  - «التنزيلات» opens «التلاوات المحفوظة»: search, the chosen reciter, those saved or saving, then the rest (the same tags) with their
     size («نحو ٧٣٦ ميغابايت»). A download checks the browser's free storage first, saves the 6,236 clips or the 114
     surah files and their timings into Cache Storage counted in ayahs, can stop and resume (also after a restart),
     and «حذف التنزيل» asks first. Downloading a reciter also prepares the reader for offline use in production. Test a

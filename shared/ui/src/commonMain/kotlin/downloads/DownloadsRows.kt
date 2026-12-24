@@ -29,13 +29,12 @@ import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.LeadingTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.listening.ReciterTitle
 import com.haithamassoli.aywabayan.ui.listening.error
 import com.haithamassoli.aywabayan.ui.listening.recitationSizeLabel
-import com.haithamassoli.aywabayan.ui.listening.reciterInitial
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.downloads_cancel
 import com.haithamassoli.aywabayan.ui.resources.downloads_complete
@@ -74,7 +73,6 @@ internal fun ReciterRow(
         shapes = ListItemDefaults.segmentedShapes(index, count),
         colors = settingsItemColors(),
         verticalAlignment = Alignment.CenterVertically,
-        leadingContent = { InitialTile(reciterInitial(name), selected = item.complete) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(reciterNote(item, percent))
@@ -116,12 +114,7 @@ internal fun ReciterRow(
             }
         },
     ) {
-        Text(
-            name,
-            style = MaterialTheme.typography.titleMediumEmphasized,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        ReciterTitle(item.reciter)
     }
 }
 
@@ -290,7 +283,7 @@ private fun tafsirNote(
         }
     }
 
-/** The tafsir's counterpart of a reciter's letter: a book, filled once it is on the device. */
+/** A book in front of a tafsir, filled once it is on the device. */
 @Composable
 private fun BookTile(installed: Boolean) {
     LeadingTile(installed) { color ->

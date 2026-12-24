@@ -75,18 +75,6 @@ internal fun juzOf(
     juzs: List<JuzEntry>,
 ): Int? = juzs.filter { it.start <= key }.maxByOrNull { it.start }?.number
 
-/**
- * The letter on a reciter's tile: the first of the family name, without its article, as «الحصري» gives «ح».
- * The name is the one the app shows, so the tile always matches it.
- */
-internal fun reciterInitial(name: String): String {
-    // «محمود خليل الحصري (مجوّد)» is still «ح»: the recording's note is not part of the name.
-    val family = name.substringBefore('(').trim().substringAfterLast(' ')
-    return family.removePrefix(ARTICLE).ifEmpty { family }.take(1)
-}
-
-private const val ARTICLE = "ال"
-
 /** What a reciter's row says about where its voice comes from. */
 internal sealed interface VoiceSource {
     data object Offline : VoiceSource
