@@ -17,7 +17,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyDocument
+import com.haithamassoli.aywabayan.ui.study.basmala
 import com.haithamassoli.aywabayan.ui.study.cardParts
+import com.haithamassoli.aywabayan.ui.study.opensWithBasmala
 import com.haithamassoli.aywabayan.ui.study.present
 import com.haithamassoli.aywabayan.ui.study.studyDocument
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,11 +34,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** One page of the tafsir mode: the ayahs that end on mushaf page [number], each with the chosen tafsirs. */
+/**
+ * One page of the tafsir mode: the ayahs that end on mushaf page [number], each with the chosen tafsirs, and the
+ * [basmala] when a surah that opens with it starts among them (`null` also when it could not be read).
+ */
 @Immutable
 internal data class TafsirPage(
     val number: Int,
     val ayahs: List<TafsirPageAyah>,
+    val basmala: String? = null,
 )
 
 @Immutable
@@ -109,6 +115,14 @@ internal sealed interface TafsirRow {
         override val key: String get() = "surah:$surah"
     }
 
+    /** The basmala between the surah's name and its first ayah, as the mushaf prints it. */
+    data class Basmala(
+        val surah: Int,
+        val text: String,
+    ) : TafsirRow {
+        override val key: String get() = "basmala:$surah"
+    }
+
     data class Ayah(
         val ayah: TafsirPageAyah,
     ) : TafsirRow {
@@ -156,9 +170,9 @@ internal fun TafsirRow.contentType(): Any =
     }
 
 /**
- * The rows of [page]: the surah's name before its first ayah, each ayah, then its tafsirs, or one line saying the
- * chosen books have nothing on it. Without a chosen source, the page opens with a way to choose one, unless the
- * reader chose the Quran text alone ([quranTextOnly]).
+ * The rows of [page]: the surah's name and the basmala before its first ayah, each ayah, then its tafsirs, or one
+ * line saying the chosen books have nothing on it. Without a chosen source, the page opens with a way to choose one,
+ * unless the reader chose the Quran text alone ([quranTextOnly]).
  */
 internal fun tafsirRows(
     page: TafsirPage,
@@ -168,7 +182,11 @@ internal fun tafsirRows(
     buildList {
         if (sources.isEmpty() && !quranTextOnly) add(TafsirRow.NoneChosen)
         page.ayahs.forEach { ayah ->
-            if (ayah.key.ayah == 1) add(TafsirRow.SurahTitle(ayah.key.surah))
+            val surah = ayah.key.surah
+            if (ayah.key.ayah == 1) {
+                add(TafsirRow.SurahTitle(surah))
+                if (page.basmala != null && opensWithBasmala(surah)) add(TafsirRow.Basmala(surah, page.basmala))
+            }
             add(TafsirRow.Ayah(ayah))
             ayah.tafsirs.forEach { tafsir ->
                 // Every card names its source, even the only one chosen: its marks and «…» sit beside the name.
@@ -282,7 +300,9 @@ internal class TafsirReadingViewModel(
                     }
                 TafsirPageAyah(key, study?.textUthmani ?: texts[key], tafsirTexts(sources, study, entries))
             }
-        return TafsirPage(number, ayahs)
+        val opening = keys.any { it.ayah == 1 && opensWithBasmala(it.surah) }
+        val basmala = if (opening) log.loadOrNull("basmala") { studyRepository.basmala() } else null
+        return TafsirPage(number, ayahs, basmala)
     }
 
     /** The Uthmani texts of [keys], one query for the ayahs of each surah; an ayah not read is left out. */

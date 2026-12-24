@@ -74,6 +74,13 @@
   color: var(--page-label);
   text-align: center;
 }
+/* The basmala under it, centred as in the mushaf, in the type of the ayahs below. */
+.basmala {
+  padding-inline: 0.75rem;
+  font-size: calc(1.75rem * var(--text-scale));
+  line-height: 2;
+  text-align: center;
+}
 .surah-title::before,
 .surah-title::after {
   content: "";

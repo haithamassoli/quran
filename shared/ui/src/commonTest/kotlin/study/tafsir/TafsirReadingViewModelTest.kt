@@ -1,9 +1,13 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.mushaf.MushafPage
+import com.haithamassoli.aywabayan.core.mushaf.PageAyah
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyChunk
 import com.haithamassoli.aywabayan.ui.study.StudySpan
@@ -40,16 +44,18 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
     private val downloaded = FakeDownloadedTafsirRepository()
     private val settings = FakeSettingsRepository()
 
-    private fun viewModel() =
-        TafsirReadingViewModel(
-            mushaf = mushaf,
-            studyRepository = study,
-            downloadedTafsirRepository = downloaded,
-            choiceReader = TafsirChoiceReader(study, downloaded, settings, logger),
-            textSettings = settings,
-            logger = logger,
-            loadDispatcher = Dispatchers.Unconfined,
-        )
+    private fun viewModel(
+        mushaf: MushafRepository = this.mushaf,
+        study: StudyRepository = this.study,
+    ) = TafsirReadingViewModel(
+        mushaf = mushaf,
+        studyRepository = study,
+        downloadedTafsirRepository = downloaded,
+        choiceReader = TafsirChoiceReader(study, downloaded, settings, logger),
+        textSettings = settings,
+        logger = logger,
+        loadDispatcher = Dispatchers.Unconfined,
+    )
 
     private val mokhtasar = TafsirSource.Book(TestTafsirBooks[0])
     private val moyassar = TafsirSource.Book(TestTafsirBooks[1])
@@ -230,6 +236,50 @@ internal class TafsirReadingViewModelTest : MainDispatcherTest() {
         // The first ayah, its card's header, then one row per chunk of its tafsir.
         assertEquals(2 + TafsirText(saadi, long).document.chunks.size, index)
     }
+
+    @Test
+    fun theBasmalaStandsAboveEverySurahButAlFatihahAndAtTawbah() {
+        val surahs = listOf(1, 2, 9, 114)
+        val page = TafsirPage(1, surahs.map { TafsirPageAyah(AyahKey(it, 1), "text", emptyList()) }, basmala = "b")
+
+        val rows = tafsirRows(page, emptyList(), quranTextOnly = true)
+
+        assertEquals(
+            listOf(TafsirRow.Basmala(2, "b"), TafsirRow.Basmala(114, "b")),
+            rows.filter { it is TafsirRow.Basmala },
+        )
+        // Between the surah's name and its first ayah.
+        val opening = rows.indexOf(TafsirRow.Basmala(2, "b"))
+        assertEquals(TafsirRow.SurahTitle(2), rows[opening - 1])
+        assertEquals(TafsirRow.Ayah(page.ayahs[1]), rows[opening + 1])
+    }
+
+    @Test
+    fun aPageReadsTheBasmalaOnlyWhereASurahThatHasItStarts() =
+        runTest {
+            val texts =
+                listOf(AyahKey(1, 1) to "بِسۡمِ ٱللَّهِ", AyahKey(2, 1) to "الٓمٓ", AyahKey(9, 1) to "بَرَآءَةٞ")
+                    .associate { (key, text) ->
+                        key to
+                            AyahStudy(key, text, irab = null, nozool = null, tajweedNotes = null)
+                    }
+            // Each of these ayahs is alone on the page of its surah's number.
+            val openings =
+                object : MushafRepository by mushaf {
+                    override suspend fun page(number: Int): MushafPage {
+                        val first = AyahKey(number, 1)
+                        val page = page10Line3(number)
+                        return page.copy(
+                            ayahs = listOf(PageAyah(first, section = 1, segments = emptyList())),
+                            markers = page.markers.map { it.copy(ayah = first) },
+                        )
+                    }
+                }
+            val viewModel = viewModel(openings, FakeStudyRepository(ayahs = texts))
+
+            assertEquals("بِسۡمِ ٱللَّهِ", assertNotNull(viewModel.loadPage(2, emptyList())).basmala)
+            assertNull(assertNotNull(viewModel.loadPage(9, emptyList())).basmala)
+        }
 
     @Test
     fun theQuranTextAloneIsTheAyahsWithoutAPromptToChoose() {

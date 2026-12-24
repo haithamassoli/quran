@@ -15,6 +15,8 @@ import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.study.basmala
+import com.haithamassoli.aywabayan.ui.study.opensWithBasmala
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -159,10 +161,10 @@ internal class AyahShareViewModel(
             val code = log.loadOrNull("surahs") { mushafRepository.surahs() }?.firstOrNull { it.number == surah.number }
             fixed.update { it.copy(titleCodePoint = code?.titleCodePoint) }
         }
-        if (surah.number != FATIHA && surah.number != TAWBAH) {
+        if (opensWithBasmala(surah.number)) {
             viewModelScope.launch {
-                val basmala = log.loadOrNull("basmala") { studyRepository.ayahTexts(FATIHA, 1..1) }?.firstOrNull()
-                fixed.update { it.copy(basmala = basmala?.uthmani) }
+                val basmala = log.loadOrNull("basmala") { studyRepository.basmala() }
+                fixed.update { it.copy(basmala = basmala) }
             }
         }
     }
@@ -206,10 +208,5 @@ internal class AyahShareViewModel(
                 entries?.firstOrNull()?.let { key to it.text }
             }
         return ShareTafsir(book.nameArabic, texts.toMap())
-    }
-
-    private companion object {
-        const val FATIHA = 1
-        const val TAWBAH = 9
     }
 }
