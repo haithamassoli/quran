@@ -73,17 +73,17 @@ const pageText = (page: Page, number: number) =>
 /** How far below the top of the window page [number] starts. */
 const start = (page: Page, number: number) =>
   pageText(page, number).evaluate((el) => Math.round(el.getBoundingClientRect().top));
-/** The ayah at the top of the text, clear of the bar. */
-const reading = (page: Page) =>
-  page.evaluate(() => {
+/** How far ayah [key] starts below the top of the text, clear of the bar. */
+const below = (page: Page, key: number) =>
+  page.evaluate((ayah) => {
     const scroller = document.querySelector(".text-pane") ?? document.querySelector(".reader-text");
-    if (!scroller) throw new Error("No text");
+    const row = document.querySelector(`.text-column [data-row="${ayah}"]`);
+    if (!scroller || !row) throw new Error("No text");
     const top =
       scroller.getBoundingClientRect().top +
       Number.parseFloat(getComputedStyle(scroller).paddingTop);
-    const rows = [...document.querySelectorAll<HTMLElement>(".text-column [data-row]")];
-    return rows.find((el) => el.getBoundingClientRect().bottom > top + 2)?.dataset.row;
-  });
+    return Math.abs(row.getBoundingClientRect().top - top);
+  }, key);
 const pagesDrawn = (page: Page) =>
   page
     .locator(".text-column [data-page]")
@@ -212,24 +212,30 @@ test("beside the drawn page the text goes to the ayah pointed at, and a rotation
   await reader(page);
   await page.goto("/#page-50");
   await expect.poll(() => pagesDrawn(page)).toEqual([48, 49, 50, 51, 52, 53]);
+  const glided = page
+    .locator(".text-pane")
+    .evaluate((el) => new Promise<void>((done) => el.addEventListener("scrollend", () => done())));
   await page.locator(".page-pane [data-word='1100001']").dispatchEvent("click");
   const row = page.locator(".text-column [data-row='1100']");
   await expect(row).toHaveAttribute("aria-current");
   await expect(row).toBeInViewport({ ratio: 1 });
 
-  // The second ayah of a page further on, which a column opened anew at that page would not start with.
+  // A scroll that interrupts the glide would end somewhere else.
+  await glided;
+
+  // The second ayah of a page further on, which a column opened anew at that page would not start with. The point
+  // held is the one at the very top of the text, just above it: within a line of there.
   await page
     .locator(".text-column [data-row='1104']")
     .evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(page).toHaveURL(/#page-5[23]$/);
-  const before = "1104";
-  expect(await reading(page)).toBe(before);
+  await expect.poll(() => below(page, 1104)).toBeLessThan(40);
   await page.setViewportSize({ width: 768, height: 1024 });
   await expect(page.locator(".page-pane")).toHaveCount(0);
-  expect(await reading(page)).toBe(before);
+  await expect.poll(() => below(page, 1104)).toBeLessThan(40);
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.locator(".page-pane")).toBeVisible();
-  expect(await reading(page)).toBe(before);
+  await expect.poll(() => below(page, 1104)).toBeLessThan(40);
 });
 
 test("a text size chosen in the display sheet leaves the line being read in place", async ({
