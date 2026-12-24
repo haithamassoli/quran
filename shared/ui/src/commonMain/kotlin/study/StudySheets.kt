@@ -559,6 +559,7 @@ val studyModule: Module =
             StudyPanelViewModel(
                 start = start,
                 studyRepository = get(),
+                downloadedTafsirRepository = get(),
                 mushafRepository = get(),
                 player = get(),
                 session = get(),

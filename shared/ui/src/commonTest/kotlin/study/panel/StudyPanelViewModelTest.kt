@@ -7,21 +7,26 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.study.AyahStudy
+import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.testing.FakeDownloadedTafsirRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import com.haithamassoli.aywabayan.ui.testing.testAyahWords
+import com.haithamassoli.aywabayan.ui.testing.testBook
 import com.haithamassoli.aywabayan.ui.testing.testSurahStudy
 import com.haithamassoli.aywabayan.ui.testing.testWordStudy
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 internal class StudyPanelViewModelTest : MainDispatcherTest() {
@@ -29,6 +34,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     private val word = WordRef(ayah, 2)
     private val player = FakeWordAudioPlayer()
     private val session = StudySession()
+    private val downloaded = FakeDownloadedTafsirRepository()
 
     // 90:1 has four words, 90:2 three; 89:30 (the end of al-Fajr) two. Each ayah is on its own test page.
     private val words = testAyahWords(ayah, 4) + testAyahWords(AyahKey(90, 2), 3) + testAyahWords(AyahKey(89, 30), 2)
@@ -48,7 +54,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
     private fun viewModel(
         repository: FakeStudyRepository = study,
         start: StudyFocus = StudyFocus(word, page = 594),
-    ) = StudyPanelViewModel(start, repository, mushaf, player, session, logger)
+    ) = StudyPanelViewModel(start, repository, downloaded, mushaf, player, session, logger, Dispatchers.Unconfined)
 
     @Test
     fun opensOnTheWordWithEveryPartLoaded() =
@@ -67,7 +73,7 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
 
     @Test
     fun theAyahWaitsForTheWordsBeforeReportingMissingContent() {
-        val raw = AyahRaw(ayah, null, emptyList(), emptyList())
+        val raw = AyahRaw(ayah, null, emptyList())
         val content = StudyPanelContent(StudyFocus(word, page = 594), ayah = Loadable.Ready(raw))
         val pending = studyPanelUiState(content, StudyPanelChoices(), StudySegment.WORD)
         assertEquals(Loadable.Loading, pending.ayah)
@@ -95,6 +101,41 @@ internal class StudyPanelViewModelTest : MainDispatcherTest() {
             // المختصر has its own tab; التفسير falls on the first other book with text, السعدي.
             assertEquals(3, ayahPart.tafsirBook?.id)
             assertEquals(listOf(IrabSource.WORDS, IrabSource.AYAH), ayahPart.content.irabSources)
+        }
+
+    @Test
+    fun theTafsirTabHasTheDownloadedBooksWithTextForTheAyah() =
+        runTest {
+            // The phone's pack holds المختصر alone; every other book of the tab is a downloaded one.
+            val phone = FakeStudyRepository(words = words, tafsirTexts = mapOf(ayah to mapOf(1 to "mukhtasar")))
+            val installed = listOf("qurtubi", "saadi", "katheer", "nasafi")
+            installed.forEach { downloaded.setState(it, TafsirDownloadState.Downloaded) }
+            downloaded.setText("qurtubi", ayah, "qurtubi text")
+            downloaded.setText("saadi", ayah, "saadi text")
+            downloaded.setText("nasafi", ayah, "-")
+
+            val viewModel = viewModel(phone)
+            val first = assertIs<Loadable.Ready<AyahPart>>(viewModel.state.value.ayah).value
+            assertTrue(AyahTab.TAFSIR in first.tabs)
+            // In the order of the tafsir screen, which the catalog of downloads has the other way round. ابن كثير has
+            // no entry for this ayah and النسفي an empty one.
+            assertEquals(listOf("saadi", "qurtubi"), first.content.tafsirBooks.map { it.slug })
+            assertEquals("saadi", first.tafsirBook?.slug)
+
+            viewModel.selectTafsirBook(testBook("qurtubi").id)
+            val chosen = assertIs<Loadable.Ready<AyahPart>>(viewModel.state.value.ayah).value
+            assertEquals("qurtubi text", chosen.content.tafsirText(assertNotNull(chosen.tafsirBook).id))
+        }
+
+    @Test
+    fun aFailedReadOfTheDownloadedBooksKeepsThePacksTexts() =
+        runTest {
+            downloaded.readFailure = IllegalStateException("broken")
+
+            val part = assertIs<Loadable.Ready<AyahPart>>(viewModel().state.value.ayah).value
+
+            assertEquals("mukhtasar", part.content.mukhtasar)
+            assertEquals("saadi", part.tafsirBook?.slug)
         }
 
     @Test

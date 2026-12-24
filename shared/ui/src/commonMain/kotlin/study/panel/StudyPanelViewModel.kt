@@ -7,12 +7,18 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
+import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
+import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.study.StudyPanelSheet
 import com.haithamassoli.aywabayan.ui.study.StudySession
+import com.haithamassoli.aywabayan.ui.study.present
 import com.haithamassoli.aywabayan.ui.study.rememberSheetViewModelStoreOwner
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +28,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * State of [StudyPanelSheet], opened on a long-pressed word of a page: the Surah app's study panel with its four
@@ -30,14 +37,18 @@ import kotlinx.coroutines.launch
  *
  * Owns the [player] of the word's recitation and releases it when the panel closes (the sheet scopes this view
  * model to itself, see [rememberSheetViewModelStoreOwner]).
+ *
+ * @param textDispatcher where the tafsirs are searched for content: off the main thread, as one runs to 170k characters.
  */
 internal class StudyPanelViewModel(
     start: StudyFocus,
     private val studyRepository: StudyRepository,
+    private val downloadedTafsirRepository: DownloadedTafsirRepository,
     private val mushafRepository: MushafRepository,
     private val player: WordAudioPlayer,
     private val session: StudySession,
     logger: Logger,
+    private val textDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel(),
     StudyPanelActions {
     private val log = logger.withTag("StudyPanel")
@@ -202,12 +213,23 @@ internal class StudyPanelViewModel(
         ayahJobs +=
             viewModelScope.launch {
                 val study = async { log.loadOrNull("study of $ayah") { studyRepository.ayah(ayah) } }
-                val books = async { log.loadOrNull("tafsir books") { studyRepository.tafsirBooks() } }
                 val tafsirs = async { log.loadOrNull("tafsirs of $ayah") { studyRepository.tafsirs(ayah) } }
-                val raw = AyahRaw(ayah, study.await(), books.await().orEmpty(), tafsirs.await().orEmpty())
+                // With the pack's, so the tabs and the books of التفسير do not change under the reader's finger.
+                val downloaded = async { downloadedTafsirs(ayah) }
+                val read = tafsirs.await().orEmpty() + downloaded.await()
+                val present = withContext(textDispatcher) { read.filter { it.text.present() != null } }
+                val raw = AyahRaw(ayah, study.await(), TafsirShelves.sorted(present) { it.book.slug })
                 // Whether there is anything to show is decided with the words, in [ayahPart].
                 content.update { it.copy(ayah = Loadable.Ready(raw)) }
             }
+    }
+
+    /** What the downloaded books hold for [ayah]; one that cannot be read is left out, as the tafsir screen reports it. */
+    private suspend fun downloadedTafsirs(ayah: AyahKey): List<TafsirEntry> {
+        val read =
+            log.loadOrNull("downloaded tafsirs of $ayah") { downloadedTafsirRepository.downloadedTafsirs(ayah) }
+        read?.issues?.forEach { log.w { "${it.book.slug} not read for $ayah: ${it.detail}" } }
+        return read?.entries.orEmpty()
     }
 
     private fun loadPage(page: Int) {

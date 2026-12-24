@@ -10,7 +10,7 @@ package com.haithamassoli.aywabayan.ui.study.panel
 internal data class StudyPanelChoices(
     val wordTab: WordTab? = null,
     val ayahTab: AyahTab? = null,
-    /** The book of التفسير, a `tafsir_book` id. */
+    /** The book of التفسير: a `tafsir_book` id, or the negative one of a downloaded book. */
     val tafsirBook: Int? = null,
     val irabSource: IrabSource? = null,
     val surahTab: SurahTab? = null,

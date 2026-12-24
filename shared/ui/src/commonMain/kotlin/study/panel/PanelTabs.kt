@@ -107,16 +107,16 @@ internal data class AyahContent(
     val study: AyahStudy?,
     /** Every word of the ayah, in order. */
     val words: List<WordStudy>,
-    val books: List<TafsirBook>,
+    /** See [AyahRaw.tafsirs]: only texts with content. */
     val tafsirs: List<TafsirEntry>,
 ) {
     /** المختصر, when the ayah has it. */
     val mukhtasar: String? get() = tafsirText(MUKHTASAR_BOOK)
 
-    /** The books of التفسير: all but المختصر, listed even without text for the ayah so the chips stay put. */
-    val tafsirBooks: List<TafsirBook> get() = books.filter { it.id != MUKHTASAR_BOOK }
+    /** The books of التفسير: all with a text for the ayah but المختصر. */
+    val tafsirBooks: List<TafsirBook> get() = tafsirs.map { it.book }.filter { it.id != MUKHTASAR_BOOK }
 
-    fun tafsirText(book: Int): String? = tafsirs.firstOrNull { it.book.id == book }?.text.present()
+    fun tafsirText(book: Int): String? = tafsirs.firstOrNull { it.book.id == book }?.text
 
     /** The words whose readers differ, with their parsed القراءات. */
     val qiraatWords: List<Pair<WordStudy, List<QiraatSection>>> by lazy {
@@ -142,7 +142,7 @@ internal data class AyahContent(
         AyahTab.entries.filter { tab ->
             when (tab) {
                 AyahTab.MUKHTASAR -> mukhtasar != null
-                AyahTab.TAFSIR -> tafsirBooks.any { tafsirText(it.id) != null }
+                AyahTab.TAFSIR -> tafsirBooks.isNotEmpty()
                 AyahTab.TAJWEED -> study?.tajweedNotes.present() != null
                 AyahTab.QIRAAT -> qiraatWords.isNotEmpty()
                 AyahTab.SARF -> words.any { it.sarf.present() != null }
