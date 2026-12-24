@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
@@ -35,9 +36,13 @@ import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
@@ -57,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirMatch
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
@@ -69,7 +75,6 @@ import com.haithamassoli.aywabayan.ui.resources.search_clear
 import com.haithamassoli.aywabayan.ui.resources.search_close
 import com.haithamassoli.aywabayan.ui.resources.search_failed
 import com.haithamassoli.aywabayan.ui.resources.search_hint
-import com.haithamassoli.aywabayan.ui.resources.search_no_results
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,6 +96,15 @@ internal fun SearchUiState.coversPage(shape: WindowShape): Boolean =
 internal fun searchPaneWidth(shape: WindowShape): Dp? =
     shape.panes?.let { (shape.size.width - it.rightStart).coerceAtLeast(0.dp) }
 
+/** The screens the search in the tafsirs leads to. */
+@Immutable
+class TafsirSearchDestinations(
+    /** The tafsir screen, on what was found. */
+    val match: (TafsirMatch) -> Unit,
+    /** The screen to download more tafsirs in. */
+    val manager: () -> Unit,
+)
+
 /**
  * The search over the reader: field on top, results under it. On a phone it fills the screen. On two panes it is a
  * pane on the right half, the drawer's side, and the page in the left half stays in sight under a light scrim:
@@ -102,6 +116,7 @@ internal fun searchPaneWidth(shape: WindowShape): Dp? =
  *   the page ([coversPage]); read through a lambda so that only the search recomposes when it changes.
  * @param onClose the back arrow, the system back gesture (handled by the caller) and a tap on a scrim.
  * @param onOpen a result was chosen: the caller closes the search and opens its page.
+ * @param destinations where a place in a tafsir opens: over the search, which stays for the next one.
  */
 @Composable
 internal fun ReaderSearch(
@@ -109,6 +124,7 @@ internal fun ReaderSearch(
     state: () -> SearchUiState,
     onClose: () -> Unit,
     onOpen: (SearchHit) -> Unit,
+    destinations: TafsirSearchDestinations,
     modifier: Modifier = Modifier,
 ) {
     // The field keeps its own text once shown; this only seeds it with the last query when the search reopens.
@@ -128,6 +144,7 @@ internal fun ReaderSearch(
         SearchPane(
             query = query,
             state = state,
+            tafsirs = viewModel.tafsirs,
             onQueryChange = viewModel::onQueryChange,
             onSubmit = {
                 // «أدخل رقم صفحة»: a page number and the keyboard's search key go straight to that page.
@@ -135,6 +152,7 @@ internal fun ReaderSearch(
             },
             onClose = onClose,
             onOpen = onOpen,
+            destinations = destinations,
             sides = if (paneWidth == null) WindowInsetsSides.Horizontal else WindowInsetsSides.Right,
             modifier =
                 if (paneWidth == null) {
@@ -160,15 +178,18 @@ internal fun ReaderSearch(
 private fun SearchPane(
     query: String,
     state: () -> SearchUiState,
+    tafsirs: TafsirSearch,
     onQueryChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onClose: () -> Unit,
     onOpen: (SearchHit) -> Unit,
+    destinations: TafsirSearchDestinations,
     sides: WindowInsetsSides,
     modifier: Modifier = Modifier,
 ) {
     val edges = WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(sides)
     val background = AyWaBayanThemeTokens.colors.groupedBackground
+    val field = rememberTextFieldState(query)
 
     // Touches end here: under the search the page would turn, toggle the bars or open a sheet, and beside a pane
     // the scrim would close the search.
@@ -176,7 +197,7 @@ private fun SearchPane(
         val current = state()
         SearchField(
             hasResults = current is SearchUiState.Results && current.sections.isNotEmpty(),
-            initialQuery = query,
+            field = field,
             edges = edges,
             onQueryChange = onQueryChange,
             onClose = onClose,
@@ -202,11 +223,11 @@ private fun SearchPane(
                 }
 
                 is SearchUiState.Results -> {
-                    if (current.sections.isEmpty()) {
-                        Message { MessageText(stringResource(Res.string.search_no_results)) }
-                    } else {
-                        ResultList(current.sections, onOpen)
-                    }
+                    ResultList(
+                        current.sections,
+                        tafsirs,
+                        ResultActions(onOpen, destinations, search = field::setTextAndPlaceCursorAtEnd),
+                    )
                 }
             }
         }
@@ -225,7 +246,7 @@ private fun Modifier.paneBackground(
  */
 @Composable
 private fun SearchField(
-    initialQuery: String,
+    field: TextFieldState,
     hasResults: Boolean,
     edges: WindowInsets,
     onQueryChange: (String) -> Unit,
@@ -233,11 +254,15 @@ private fun SearchField(
     onSubmit: () -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
-    val field = rememberTextFieldState(initialQuery)
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect(onQueryChange) }
-    LaunchedEffect(focus) { focus.requestFocus() }
+    // Once: back from a tafsir the results are what the reader came for, not the keyboard over them.
+    var focused by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focus) {
+        if (!focused) focus.requestFocus()
+        focused = true
+    }
 
     val hint = stringResource(Res.string.search_hint)
     val motion = MaterialTheme.motionScheme

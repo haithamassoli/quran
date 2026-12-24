@@ -8,6 +8,7 @@ import { allFeatures } from "./features";
 import { frameFiles, paintedStyles } from "./ornaments";
 import type { SettingId } from "./settings-catalog";
 import { createStore } from "./store";
+import { workerFiles } from "./tafsir-search/client";
 
 const path = "/api/mushaf/";
 type State = "idle" | "installed" | "failed" | number;
@@ -23,7 +24,7 @@ let controller: AbortController | undefined;
  * chunks again, and skips the pages, fonts and ornaments already kept, which do not change with it. The cache keeps
  * its name, which public/sw.js shares, so the older shell still opens offline meanwhile.
  */
-const shellVersion = "9";
+const shellVersion = "10";
 const shellMark = "X-Aywabayan-Shell";
 
 // Keep the download alive when the sheet closes. One response per page avoids making the server handle more than
@@ -124,6 +125,9 @@ async function installReader() {
       for (const el of source.querySelectorAll("script[src],link[href]"))
         add(el.getAttribute("src") ?? el.getAttribute("href") ?? "");
     for (const entry of performance.getEntriesByType("resource")) add(entry.name);
+    // The search in the downloaded tafsirs runs in a worker, whose code the page's own list does not have. In a
+    // browser that cannot start it, the rest of the reader still opens offline.
+    for (const file of await workerFiles().catch(() => [])) add(file);
     await cache.addAll([...urls].map((url) => new Request(url, { signal })));
     for (let n = 1; n <= 604; n++) {
       signal.throwIfAborted();

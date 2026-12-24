@@ -167,7 +167,7 @@
 - **أندرويد** — نفّذ <code dir="ltr">./gradlew :apps:android:assembleDebug</code> من جذر المستودع.
 - **iOS** — افتح <code dir="ltr">apps/ios/iosApp.xcodeproj</code> في Xcode وشغّل مخطط <code>iosApp</code>.
 
-**عند البناء من المستودع وحده، ستظهر رسالة تفيد بأن بيانات المصحف غير متوفّرة.** للتجربة، [نزّل حزمة البيانات](https://github.com/haithamassoli/quran/releases/download/data-2026-12-13/quran-pack.zip) وفكّ ضغطها داخل <code dir="ltr">build/quran-pack/</code> قبل بناء التطبيق. راجع [دليل التطوير بالإنجليزية](DEVELOPMENT.md) لإعداد البيئة وتشغيل الاختبارات والتعرّف إلى بنية المشروع.
+**عند البناء من المستودع وحده، ستظهر رسالة تفيد بأن بيانات المصحف غير متوفّرة.** للتجربة، [نزّل حزمة البيانات](https://github.com/haithamassoli/quran/releases/download/data-2026-12-13/quran-pack.zip) وفكّ ضغطها داخل <code dir="ltr">build/quran-pack/</code> قبل بناء التطبيق. وللبحث داخل التفاسير على الويب نفّذ بعدها <code dir="ltr">pnpm --filter @aywabayan/web tafsir-index</code>. راجع [دليل التطوير بالإنجليزية](DEVELOPMENT.md) لإعداد البيئة وتشغيل الاختبارات والتعرّف إلى بنية المشروع.
 
 ## المساهمة
 

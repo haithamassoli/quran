@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedEntry
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationSelection
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
@@ -51,12 +52,36 @@ internal fun rememberSectionAnnotator(
     return annotator
 }
 
-/** An annotation to show when the screen opens: [id], on the [entry] it belongs to. */
+/** The passage of [entry] to show when the screen opens. */
 @Immutable
-internal data class AnnotationFocus(
-    val entry: EntryKey,
-    val id: String,
-)
+internal sealed interface EntryFocus {
+    val entry: EntryKey
+
+    /** Where it is in [entry] as laid out; `null` when it is not (or not yet) there. */
+    fun find(entry: AnnotatedEntry): AnnotationSelection?
+
+    /** The passage of the reader's annotation [id]. */
+    data class Annotation(
+        override val entry: EntryKey,
+        val id: String,
+    ) : EntryFocus {
+        override fun find(entry: AnnotatedEntry): AnnotationSelection? = entry.marks.byId(id)?.selected(entry.key)
+    }
+
+    /**
+     * What the search found, by the [segmentKey][com.haithamassoli.aywabayan.core.study.segmentKey] of its segment: the
+     * first that reads so, when several do.
+     */
+    data class Passage(
+        override val entry: EntryKey,
+        val segment: String,
+    ) : EntryFocus {
+        override fun find(entry: AnnotatedEntry): AnnotationSelection? {
+            val at = entry.segments.keys.indexOf(segment)
+            return if (at == -1) null else AnnotationSelection(entry.key, at, 1)
+        }
+    }
+}
 
 /** The selected section's entry, when its text is parsed, with the reader's annotations on the ayah. */
 @Composable
@@ -77,7 +102,7 @@ private fun rememberSectionEntries(
  */
 @Composable
 internal fun RevealFocus(
-    focus: AnnotationFocus,
+    focus: EntryFocus,
     annotator: TafsirAnnotator,
     listState: LazyListState,
     beforeParts: Int,
@@ -93,20 +118,20 @@ internal fun RevealFocus(
             withTimeoutOrNull(FOCUS_WAIT_MILLIS) {
                 snapshotFlow {
                     annotator.entries[focus.entry]?.let { entry ->
-                        entry.marks.byId(focus.id)?.let(entry::to)
+                        focus.find(entry)?.let(entry::to)
                     }
                 }.filterNotNull()
                     .first()
             }
         shown = true
-        val (entry, mark) = placed ?: return@LaunchedEffect
-        val chunk = entry.segments.chunksOf(mark.first).firstOrNull() ?: return@LaunchedEffect
+        val (entry, passage) = placed ?: return@LaunchedEffect
+        val chunk = entry.segments.chunksOf(passage.first).firstOrNull() ?: return@LaunchedEffect
         listState.scrollToItem(beforeParts + chunk)
         // Down to the passage's first line inside its part, clear of the pinned tabs.
-        val top = withFrameNanos { annotator.topOf(entry, chunk, mark.first) } ?: 0f
+        val top = withFrameNanos { annotator.topOf(entry, chunk, passage.first) } ?: 0f
         val clearance = with(density) { FOCUS_CLEARANCE.toPx() }
         listState.animateScrollBy(top - clearance)
-        annotator.flash(mark.selected(entry.key), reducedMotion)
+        annotator.flash(passage, reducedMotion)
     }
 }
 

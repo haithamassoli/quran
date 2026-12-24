@@ -1,3 +1,6 @@
+/** How long the browser may take to fetch and compare the worker file before the download is told that it failed. */
+const updateTimeout = 20_000;
+
 /** The site's one service worker (public/sw.js), shared by the registration for every visitor and the reader's download. */
 const serviceWorkerUrl = "/sw.js";
 
@@ -12,11 +15,17 @@ export function registerServiceWorker() {
 /**
  * Waits until the worker of the deployed site, not an older one, is the active one. `navigator.serviceWorker.ready`
  * answers with whichever is active, and registering the same address again does not look for a newer file. Rejects
- * when the file cannot be fetched, the new worker fails to install or [signal] aborts.
+ * when the file cannot be fetched, the new worker fails to install, [signal] aborts or the browser never answers: a
+ * download once stood at 100 % for good, with no way to cancel it.
  */
 export async function currentServiceWorker(signal: AbortSignal) {
-  const registration = await registerServiceWorker();
-  await registration.update();
+  const registration = await unlessAborted(
+    registerServiceWorker().then(async (found) => {
+      await found.update();
+      return found;
+    }),
+    AbortSignal.any([signal, AbortSignal.timeout(updateTimeout)]),
+  );
   signal.throwIfAborted();
   const worker = registration.installing ?? registration.waiting ?? registration.active;
   if (!worker) throw new Error("No service worker");
@@ -28,5 +37,15 @@ export async function currentServiceWorker(signal: AbortSignal) {
     worker.addEventListener("statechange", check, { signal });
     signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     check();
+  });
+}
+
+/** [work], or a rejection as soon as [signal] aborts, for work that takes no signal of its own. */
+function unlessAborted<T>(work: Promise<T>, signal: AbortSignal) {
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(signal.reason);
+    if (signal.aborted) return stop();
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
   });
 }

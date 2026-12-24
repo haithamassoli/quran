@@ -43,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.listening.RecitationCommand
 import com.haithamassoli.aywabayan.ui.listening.performWhenReady
 import com.haithamassoli.aywabayan.ui.reader.ReaderScreen
 import com.haithamassoli.aywabayan.ui.reminders.Reminders
+import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
 import com.haithamassoli.aywabayan.ui.settings.RemindersScreen
 import com.haithamassoli.aywabayan.ui.settings.SettingsScreen
 import com.haithamassoli.aywabayan.ui.settings.restoreSection
@@ -118,6 +119,15 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenTafsir = { key, source, annotation ->
                     backStack.add(TafsirRoute(key.surah, key.ayah, source, annotation))
                 },
+                tafsirSearch =
+                    TafsirSearchDestinations(
+                        match = {
+                            val route =
+                                TafsirRoute(it.ayah.surah, it.ayah.ayah, it.book.slug, segment = it.snippet.segment)
+                            backStack.add(route)
+                        },
+                        manager = { backStack.add(TafsirManagerRoute) },
+                    ),
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute) },
                 onOpenHifz = backStack::openHifz,
@@ -130,6 +140,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 onOpenManager = { backStack.add(TafsirManagerRoute) },
                 source = route.source,
                 annotation = route.annotation,
+                segment = route.segment,
             )
         }
         entry<TafsirPickerRoute> {

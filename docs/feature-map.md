@@ -556,13 +556,25 @@ progress ring and Arabic percentage show determinate progress.
   and «تعديل الفاصل» show «اسم الفاصل» inside the field. A blank name previews the chosen colour's name.
   Pick one of six colours and save with «تم» or the keyboard, or dismiss with «إلغاء».
 - **Search.** «البحث» turns the top bar into a back arrow and the field «ابحث أو أدخل رقم صفحة». Results are
-  grouped: «الصفحات»، «السور»، «الأجزاء»، «الآيات»، «الأرباع». When more than one group matches, swipe the
-  horizontal filter row, choose a group to see only its matches, or choose «الكل» to restore the full list.
-  A new result set starts at the top with all groups visible. The keyboard's search key still opens a typed page
-  number directly. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
+  grouped: «الصفحات»، «السور»، «الأجزاء»، «الآيات»، «الأرباع», then for Arabic words «الموضوعات» and «في التفاسير».
+  Swipe the horizontal filter row and choose a group to see only its matches, or «الكل» to restore the full list, which
+  shows the first five ayahs, three topics and five places in the tafsirs, each with «عرض الكل».
+  A new result set starts at the top with all groups visible, but «في التفاسير» stays chosen while the words are
+  refined. The keyboard's search key still opens a typed page number directly; scrolling the results hides the
+  keyboard. An ayah result highlights the ayah and hides the bars. Nothing found: «لا توجد نتائج».
   Back or a tap on the empty search backdrop («إغلاق البحث») closes it. On two panes (an open folding phone, a
   tablet or a phone on its side) the search fills the right half only; the page stays in sight on the left under a
   light scrim, and a tap there closes the search.
+- **Search in the tafsirs** ([tafsir-search-plan.md](tafsir-search-plan.md)). «الموضوعات»: a row opens in place to its
+  ayahs, 24 and «بقية الآيات»; an ayah opens its page. «في التفاسير»: an ayah, the book, the sentence with the words
+  found in bold and «وفي تفسير آخر» when other books agree. A row opens «تفسير الآية» on that book, scrolled to the
+  sentence, which flashes; Back returns to the results where they were, without the keyboard. «بحثنا أيضًا عن: …»
+  names the words added, «ابحث بكلماتي فقط» leaves them out and «أضف الكلمات القريبة» brings them back.
+  «هل تقصد: …؟» after a slip. With «في التفاسير» chosen, «كل الكتب» (several at once; «تحميل كتب أخرى…» opens the
+  tafsir manager) and «كل السور» narrow the results; leaving the group clears them. Every book on the device is
+  searched, a new one a moment after its download: «نجهّز كتابًا للبحث فيه…» until then. Nothing found: «لم نجد ما
+  بحثت عنه في الكتب التي على جهازك», or «… في ما اخترته من الكتب والسور». Offline, all of it works. Try «علي بن أبي
+  طالب», «الماء» and «حمل الأمانة» (not about a pregnancy) besides the queries of the web below.
 - **Ayah sheet.** Tap or long-press an ayah's number medallion, or long-press a part of the ayah outside a word.
   The tap works in the reading, tajweed and text mushaf modes (not on the page beside the text or the tafsir, or while
   memorizing) and also lands on the free space around the medallion, about a finger wide, inside its line; a word next to it
@@ -968,6 +980,19 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   press Enter to jump. An ayah result highlights its target. In a landscape window at least 840 px wide, the index
   and the search fill the right half; the page stays in sight on the left under a light scrim, and a click there
   closes them.
+- **Search in the tafsirs.** Two Arabic letters or more also search the text of the tafsirs, after the other groups and
+  without holding them up. «الموضوعات»: a subject with its parent and number of ayahs opens in place to its ayahs, each
+  a way to its page, with «بقية الآيات» past 24. «في التفاسير»: an ayah's reference, the book, up to three lines with
+  the words found in bold and quotations in Amiri, and «وفي ٣ تفاسير أخرى». «الكل» shows three subjects and five ayahs,
+  then «عرض الكل»; the group's own chip shows them all, 20 at a time, with the filters «كل الكتب» (several can be
+  chosen) and «كل السور» in the same row on a phone on its side. «بحثنا أيضًا عن: …» names the words the dictionary
+  added, with «ابحث بكلماتي فقط» and back «أضف الكلمات القريبة»; a misspelt word offers «هل تقصد: …؟». A row opens
+  «تفسير الآية» on that book, its chip in the middle of the row of books, scrolled to the passage, which flashes; a
+  passage not found opens the book at its top. Downloaded books are searched in the browser and merged with the six: the first search after a
+  download may say «نجهّز كتابًا نزّلته للبحث فيه…». Without a connection they alone are searched, and a line says
+  that the six books and the subjects need one. Try «الربا», «اكتئاب», «الصلاه الوسطي», «الشيطن», a Latin name and a
+  number (neither searches the tafsirs), and a book downloaded then deleted. A server without the index
+  (DEVELOPMENT.md) says «البحث في الكتب الستة الأساسية وفي الموضوعات غير متاح الآن.».
 - **Study.** Press a verse number for the ayah sheet: «نسخ الآية», «مشاركة», a bookmark, star, note, «استمع من هنا»
   (not while memorizing) and «تفسير الآية» with the start of «المختصر في التفسير». Each number and each word of the
   page names its action for screen readers («خيارات الآية ٢ من سورة البقرة», «دراسة الكلمة …»), opens with Enter and
@@ -1125,7 +1150,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,
-  disconnect and reload, turn pages, search, open a surah link and the text mushaf. Removing the download asks for
+  disconnect and reload, turn pages, search (the downloaded tafsirs too), open a surah link and the text mushaf. Removing the download asks for
   confirmation, and leaves the worker in place. Study content, tajweed fonts not yet seen and word audio still need
   the network unless separately downloaded. Without the download, a page opened offline shows «لا يوجد اتصال
   بالإنترنت» at its own address, with the hint to download and «أعد المحاولة».

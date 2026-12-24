@@ -86,6 +86,7 @@
     <string name="about_mushaf">المصحف: نص مصحف المدينة النبوية وصور صفحاته من مجمع الملك فهد لطباعة المصحف الشريف.</string>
     <string name="about_ayah">تصميم الصفحات: الزخارف والخطوط والألوان وتخطيط الصفحات من تطبيق آية، بإذن من أصحابه.</string>
     <string name="about_surah">الدراسة: معاني الكلمات والإعراب والتصريف والرسم والقراءات والترجمة وتلاوة الكلمات والتفاسير من تطبيق سورة (surahapp.com)، بإذن من أصحابه.</string>
+    <string name="about_topics">موضوعات القرآن في البحث: الفهرس الموضوعي من الموسوعة القرآنية (quranpedia.net).</string>
     <string name="settings_keep_awake">إبقاء الشاشة مضاءة</string>
     <string name="settings_keep_awake_summary">منع انطفاء الشاشة أثناء القراءة والحفظ والتفسير.</string>
 </resources>

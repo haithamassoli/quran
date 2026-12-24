@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { resolveSegments } from "@/lib/quran";
 import { createStore } from "../store";
 import type { Segmented } from "../study/segments";
+import type { Passage } from "../types";
 import type { Annotation, AnnotationColor } from "./store";
 
 /**
@@ -153,9 +154,9 @@ export interface Sheet {
   annotation?: string;
 }
 
-/** An annotation the collection opened, to scroll to and flash once its entry is drawn on [surface]. */
+/** The passage the collection or the search opened, to scroll to and flash once its entry is drawn on [surface]. */
 interface Reveal {
-  id: string;
+  passage: Passage;
   surface: string;
   key: number;
   book: number;
@@ -229,7 +230,7 @@ export function useSurfaceState(surface: string) {
   return { selection, sheet, undo };
 }
 
-/** The annotation to reveal, for the entry that holds it. */
+/** The passage to reveal, for the entry that holds it. */
 export function useReveal() {
   return useSyncExternalStore(subscribe, () => snapshot().reveal, nothing);
 }

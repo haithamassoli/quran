@@ -7,9 +7,10 @@ name: Deploy web
 # Pushes to main deploy production. Pull requests from this repository get a preview; forks have no access to
 # the token and are skipped. A manual run deploys production from main and a preview from any other branch.
 #
-# The pack's databases go into the server bundle (QURAN_PACK_BUNDLE). Its line images, ornaments and fonts are
-# served from R2 at QURAN_ASSETS_URL, a Vercel environment variable that names the same release as PACK_RELEASE
-# below; DEVELOPMENT.md ("Deploying to Vercel") lists the steps for a new pack.
+# The pack's databases go into the server bundle (QURAN_PACK_BUNDLE), with the search index of the tafsirs that this
+# workflow builds from them: the code that writes the index is the code that reads it. The line images, ornaments
+# and fonts are served from R2 at QURAN_ASSETS_URL, a Vercel environment variable that names the same release as
+# PACK_RELEASE below; DEVELOPMENT.md ("Deploying to Vercel") lists the steps for a new pack.
 
 on:
   push:
@@ -19,6 +20,7 @@ on:
       - apps/web/**
       - packages/**
       - shared/core/**
+      - shared/ui/src/commonMain/composeResources/files/search/**
       - gradle/**
       - build-logic/**
       - "**/*.gradle.kts"
@@ -35,6 +37,7 @@ on:
       - apps/web/**
       - packages/**
       - shared/core/**
+      - shared/ui/src/commonMain/composeResources/files/search/**
       - gradle/**
       - build-logic/**
       - "**/*.gradle.kts"
@@ -112,6 +115,12 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Before the build, which bundles what this writes beside the databases (outputFileTracingIncludes).
+      - name: Index the tafsirs for the search
+        run: |
+          pnpm exec turbo run build --filter=@aywabayan/core
+          pnpm --filter @aywabayan/web tafsir-index
+
       # The CLI is a deployment tool of this workflow only, so it stays out of the workspace lockfile, which every
       # checkout installs; it is pinned to an exact version instead (VERCEL_CLI_VERSION).
       - name: Install the Vercel CLI
@@ -144,6 +153,14 @@ jobs:
           QURAN_PACK_BUNDLE: "1"
         run: |
           if [ "$VERCEL_TARGET" = production ]; then vercel build --prod; else vercel build; fi
+
+      # Without the index the site works, and only says that the six books cannot be searched: nobody would notice.
+      - name: Check that the bundle has the index of the tafsirs
+        run: |
+          if ! grep -q 'tafsir-search/manifest.json' 'apps/web/.next/server/app/api/mushaf/[...path]/route.js.nft.json'; then
+            echo "::error::The mushaf route is traced without tafsir-search/manifest.json: see outputFileTracingIncludes in apps/web/next.config.ts."
+            exit 1
+          fi
 
       # --archive=tgz uploads the output as one archive. Without it the CLI uploads each new file on its own, and
       # the free plan allows 5000 file uploads a day ("api-upload-free"): a few pushes to a pull request used them

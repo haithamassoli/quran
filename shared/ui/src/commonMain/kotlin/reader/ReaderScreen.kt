@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.search.ReaderSearch
 import com.haithamassoli.aywabayan.ui.search.SearchHit
 import com.haithamassoli.aywabayan.ui.search.SearchUiState
 import com.haithamassoli.aywabayan.ui.search.SearchViewModel
+import com.haithamassoli.aywabayan.ui.search.TafsirSearchDestinations
 import com.haithamassoli.aywabayan.ui.search.coversPage
 import com.haithamassoli.aywabayan.ui.settings.ReviewPromptEffect
 import com.haithamassoli.aywabayan.ui.study.AyahActionsSheet
@@ -61,11 +62,13 @@ import org.koin.dsl.module
  *
  * @param onOpenTafsir opens the tafsir screen of an ayah, on the tafsir a saved mark names (a source id) or `null`,
  *   and on the reader's annotation there that the collection opened, if any.
+ * @param tafsirSearch where the search in the tafsirs leads.
  */
 @Composable
 fun ReaderScreen(
     onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
+    tafsirSearch: TafsirSearchDestinations,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     onOpenHifz: () -> Unit,
@@ -78,7 +81,16 @@ fun ReaderScreen(
     // takes a moment, the empty page background stands in.
     Box(modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.quranBackground)) {
         startPage?.let {
-            Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker, onOpenListening, onOpenHifz)
+            Reader(
+                viewModel,
+                it,
+                onOpenSettings,
+                onOpenTafsir,
+                tafsirSearch,
+                onOpenTafsirPicker,
+                onOpenListening,
+                onOpenHifz,
+            )
         }
     }
 }
@@ -89,6 +101,7 @@ private fun Reader(
     startPage: Int,
     onOpenSettings: (SettingsSection?) -> Unit,
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
+    tafsirSearch: TafsirSearchDestinations,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
     onOpenHifz: () -> Unit,
@@ -292,7 +305,7 @@ private fun Reader(
                     onClose = viewModel.studyTip::close,
                 )
             }
-            SearchOverPage(search, close = { panels.searching = false }, openSearchHit)
+            SearchOverPage(search, close = { panels.searching = false }, openSearchHit, tafsirSearch)
         }
     }
 
@@ -350,6 +363,7 @@ private fun SearchOverPage(
     search: OpenSearch?,
     close: () -> Unit,
     onOpen: (SearchHit) -> Unit,
+    destinations: TafsirSearchDestinations,
 ) {
     if (search == null) return
     ReaderSearch(
@@ -357,6 +371,7 @@ private fun SearchOverPage(
         state = { search.state.value },
         onClose = close,
         onOpen = onOpen,
+        destinations = destinations,
         modifier = Modifier.fadesIn(),
     )
 }
@@ -414,6 +429,8 @@ private fun openSearch(open: Boolean): OpenSearch? {
     if (!open) return null
     val viewModel = koinViewModel<SearchViewModel>()
     val state = viewModel.state.collectAsStateWithLifecycle()
+    // Every time: the last one may have come before the data pack.
+    LaunchedEffect(viewModel) { viewModel.tafsirs.prepare() }
     return remember(viewModel, state) { OpenSearch(viewModel, state) }
 }
 

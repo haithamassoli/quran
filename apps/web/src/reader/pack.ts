@@ -3,6 +3,8 @@ import { join, resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { normalizeArabic } from "@/lib/quran";
 import type { SearchEntry } from "./search";
+import type { TafsirAnswer, TafsirQuery, Unavailable } from "./tafsir-search/query";
+import { PackTafsirSearch, readDictionary } from "./tafsir-search/server";
 import type { Catalog, ReaderPage } from "./types";
 
 // Only the server opens the two read-only databases. No pack files are copied into Next's static output.
@@ -48,8 +50,10 @@ export class Pack {
   private core: DatabaseSync;
   private study: DatabaseSync;
   private index?: SearchEntry[];
+  /** Null once it was looked for and is not there. */
+  private tafsirs?: PackTafsirSearch | null;
 
-  constructor(root: string) {
+  constructor(private root: string) {
     this.core = new DatabaseSync(join(root, "quran-core.db"), { readOnly: true });
     this.study = new DatabaseSync(join(root, "quran-study.db"), { readOnly: true });
   }
@@ -120,6 +124,17 @@ export class Pack {
       `SELECT ${ayahFields},text_plain AS normalized FROM ayah ORDER BY ayah_key`,
     ).map((row) => ({ ...row, normalized: normalizeArabic(row.normalized) }));
     return this.index;
+  }
+
+  /** The search in the text of the tafsirs, whose indexes are read at the first question. */
+  async searchTafsirs(query: TafsirQuery): Promise<TafsirAnswer | Unavailable> {
+    if (this.tafsirs === undefined)
+      this.tafsirs = PackTafsirSearch.open(this.root, this.core, this.study) ?? null;
+    return this.tafsirs ? this.tafsirs.answer(query) : { unavailable: true };
+  }
+
+  dictionary() {
+    return readDictionary(this.root);
   }
 
   tafsir(book: number, page: number) {

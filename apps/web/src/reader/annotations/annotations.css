@@ -90,11 +90,17 @@
 .annotation[data-selected]:not([data-color]) {
   background: var(--mark-selected);
 }
-/* From the collection: the passage flashes twice, or holds a steady tint for a second when motion is reduced. */
-.annotation[data-flash=""] {
+/* From the collection or the search: the passage flashes twice, or holds a steady tint for a second when motion is
+   reduced. */
+[data-segment][data-flash] {
+  border-radius: 6px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.annotated [data-flash=""] {
   animation: annotation-flash 0.4s ease-in-out 2;
 }
-.annotation[data-flash="still"] {
+.annotated [data-flash="still"] {
   box-shadow: 0 0 0 100vmax color-mix(in srgb, var(--mark-outline) 40%, transparent) inset;
 }
 @keyframes annotation-flash {

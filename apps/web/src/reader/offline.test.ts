@@ -79,7 +79,10 @@ describe("the offline reader", () => {
     // One without the lapis frames.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "8" } });
     expect(await hasOfflineReader()).toBe(false);
+    // One without the worker that searches the downloaded tafsirs.
     shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "9" } });
+    expect(await hasOfflineReader()).toBe(false);
+    shell = new Response("<html></html>", { headers: { "X-Aywabayan-Shell": "10" } });
     expect(await hasOfflineReader()).toBe(true);
   });
 

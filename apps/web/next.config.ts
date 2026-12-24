@@ -29,10 +29,14 @@ const nextConfig: NextConfig = {
   // A serverless host has no pack mount, so the build copies the two databases next to the mushaf route; the
   // images and fonts stay out of the bundle (QURAN_ASSETS_URL). The pattern is resolved from apps/web and matches
   // pack.ts's default location, which the route resolves from the same folder. The route is named to the letter:
-  // the pages (/api/mushaf/page/[page]) are written by the build, and their function must not take 170 MB as well.
+  // the pages (/api/mushaf/page/[page]) are written by the build, and their function must not take 190 MB as well.
   ...(env.QURAN_PACK_BUNDLE === "1" && {
     outputFileTracingIncludes: {
-      "/api/mushaf/\\[...path\\]": ["../../build/quran-pack/quran-data/quran-{core,study}.db"],
+      "/api/mushaf/\\[...path\\]": [
+        "../../build/quran-pack/quran-data/quran-{core,study}.db",
+        // The indexes of the search in the tafsirs, 18 MB (scripts/build-tafsir-index.mjs).
+        "../../build/quran-pack/quran-data/tafsir-search/*",
+      ],
       "/api/share/**": ["../../build/quran-pack/quran-data/quran-core.db"],
     },
   }),

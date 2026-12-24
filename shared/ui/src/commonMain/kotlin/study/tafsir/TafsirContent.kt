@@ -75,7 +75,8 @@ import org.jetbrains.compose.resources.stringResource
  * be read are named in a card above the tabs, with [onRetry] for a failed read and [onOpenManager] for a damaged
  * file. The reader highlights and annotates the text as in the tafsir mode ([AnnotatedStudyPart]).
  *
- * @param focus the annotation the screen was opened on (from the collection) and the source it is on: once that
+ * @param focus the passage the screen was opened on (an annotation of the collection, a result of the search) and its
+ *   source: once that
  *   source's text is laid out, the list scrolls to the passage and flashes it, once.
  */
 @Composable
@@ -87,7 +88,7 @@ internal fun TafsirContent(
     onOpenManager: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
-    focus: AnnotationFocus? = null,
+    focus: EntryFocus? = null,
 ) {
     val colors = AyWaBayanThemeTokens.colors
     Scaffold(
@@ -139,7 +140,7 @@ private fun TafsirBody(
     state: TafsirUiState.Loaded,
     onSelect: (String) -> Unit,
     padding: PaddingValues,
-    focus: AnnotationFocus?,
+    focus: EntryFocus?,
     issues: @Composable () -> Unit,
 ) {
     val section = state.selectedSection

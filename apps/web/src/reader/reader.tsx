@@ -66,7 +66,7 @@ import { takeQuranOnly, useTafsir } from "./study/choices";
 import type { StudyChoices } from "./study/tabs";
 import { TipCard, useCoarsePointer, useLearned, useTip } from "./tip";
 import { readingKey } from "./turns";
-import type { Ayah, Catalog, GoTo, ReaderPage, Word } from "./types";
+import type { Ayah, Catalog, GoTo, Passage, ReaderPage, Word } from "./types";
 import { useVoiceFollow } from "./voice-follow";
 import { useWindowShape } from "./window-shape";
 import "./reader.css";
@@ -208,8 +208,8 @@ type AyahOverlay = {
   source: ReaderPage;
   word?: Word;
   book?: number;
-  /** An annotation on that [book] to scroll to and flash: a row of «التظليلات». */
-  annotation?: string;
+  /** A passage of that [book] to scroll to and flash: a row of «التظليلات» or a search result. */
+  passage?: Passage;
 };
 
 /**
@@ -256,7 +256,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [page, setPage] = useState(initial.page);
   // What failed to open, kept whole for «إعادة المحاولة»: the page, its ayah, and the tafsir a mark asked for.
   const [error, setError] =
-    useState<[page: number, key?: number, book?: number, annotation?: string]>();
+    useState<[page: number, key?: number, book?: number, passage?: Passage]>();
   const [selected, select] = useState(initial.selected);
   const [bars, show] = useState(true);
   // A take of the memorization owns the keyboard: a turned page would throw it away.
@@ -600,16 +600,16 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     );
   }
   const goTo: GoTo = (n, key) => void openPage(n, key, "jump");
-  // A mark on a tafsir, from the index: the page turns to its ayah, so that closing the tafsir finds the reader
-  // there, and the study sheet opens on that tafsir once the page is in.
-  const openTafsir = (n: number, key: number, book: number, annotation?: string) =>
+  // A mark on a tafsir, from the index, or a passage the search found: the page turns to its ayah, so that closing the
+  // tafsir finds the reader there, and the study sheet opens on that tafsir once the page is in.
+  const openTafsir = (n: number, key: number, book: number, passage?: Passage) =>
     void openPage(n, key, "jump").then(async (opened) => {
       // A failure is the latest request's own (openPage): its retry opens the tafsir too, not the page alone.
-      if (!opened) setError([n, key, book, annotation]);
+      if (!opened) setError([n, key, book, passage]);
       if (!opened || pending.current[0] !== n || pending.current[1] !== key) return;
       const source = await loadPage(n);
       const ayah = source.ayahs.find((item) => item.key === key);
-      if (ayah) open({ type: "study", ayah, source, book, annotation });
+      if (ayah) open({ type: "study", ayah, source, book, passage });
     });
   const turn = (n: number) => openPage(n, undefined, "follow");
   // A page asked for elsewhere and still loading (the slider, the index, a key) wins over the place a fling settles
@@ -898,8 +898,8 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
       {error ? (
         <Retry
           retry={() => {
-            const [n, key, book, annotation] = error;
-            if (key !== undefined && book !== undefined) openTafsir(n, key, book, annotation);
+            const [n, key, book, passage] = error;
+            if (key !== undefined && book !== undefined) openTafsir(n, key, book, passage);
             else goTo(n, key);
           }}
         />
@@ -1071,7 +1071,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         <TajweedKey pages={spread ? [first, first + 1] : [page.page]} onClose={close} />
       )}
       {overlay === "index" && <IndexDrawer {...nav} />}
-      {overlay === "search" && <SearchSheet {...nav} />}
+      {overlay === "search" && <SearchSheet {...nav} tafsir={tafsir} />}
       {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}
       {study && (
         <StudySheet
@@ -1080,7 +1080,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           ayah={study.ayah}
           word={study.word}
           book={study.book}
-          annotation={study.annotation}
+          passage={study.passage}
           library={library}
           tafsir={tafsir}
           choices={studyChoices}

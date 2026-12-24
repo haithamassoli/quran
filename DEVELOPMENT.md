@@ -147,6 +147,18 @@ with another one, works the same. The server returns only reader resources throu
 message, searchable surah index and surah metadata. Keep the pack out of PRs and out of build artifacts,
 except the Vercel build below, which bundles the two databases.
 
+The search inside the tafsirs needs an index made from the pack. Write it once after you build or download a pack, and
+again after a change to `tafsirsearch` in `shared/core` or to the dictionary and the topics in
+`shared/ui/src/commonMain/composeResources/files/search`:
+
+```sh
+pnpm --filter @aywabayan/web tafsir-index   # about 17 MB and half a minute, in quran-data/tafsir-search
+```
+
+It reads the same `QURAN_PACK_DIR` and needs `@aywabayan/core` built (`pnpm dev` and `pnpm build` do that). Restart the
+server after it. Without the index, or with one from another version of the engine or another pack, everything else
+works and the search says that the six books and the topics are not available. The phones do not get this folder.
+
 Use HTTPS for the microphone, wake lock and optional offline download. The download stores a copy
 of the reader, pages, fonts and search index in this browser, in a cache whose name stays across versions
 so that an older copy still opens offline. When an older copy cannot serve what the reader gained, raise
@@ -154,7 +166,7 @@ so that an older copy still opens offline. When an older copy cannot serve what 
 skips the pages already kept. Only an incompatible page format needs another cache name, changed together in
 `apps/web/public/sw.js`, `apps/web/src/reader/data.ts` and `apps/web/src/reader/boot.tsx`. An installed copy
 keeps its pages until it is removed and downloaded again. Downloaded commentaries
-use IndexedDB separately. The six server books, study panels and word audio require a connection.
+use IndexedDB separately, and so do their search indexes, which a worker builds in the browser. The six server books, study panels and word audio require a connection.
 The recitation picker loads Tilawa on demand, with recording and telemetry disabled. The model is
 downloaded after microphone permission. Keep ONNX Runtime Web aligned with the Tilawa WASM release.
 
@@ -191,7 +203,8 @@ a JDK and the Android SDK. `.github/workflows/deploy-web.yml` builds it on GitHu
 A Vercel function has no pack mount and a size limit, so the pack is split:
 
 - The two databases go into the function of `/api/mushaf`. The workflow downloads them from the release named
-  by `PACK_RELEASE` and builds with `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
+  by `PACK_RELEASE`, writes the index of the tafsirs beside them (`tafsir-index`) and builds with
+  `QURAN_PACK_BUNDLE=1` (`outputFileTracingIncludes` in `next.config.ts`).
   Such a build also writes the data of the 604 pages (`/api/mushaf/page/…`), which every visit waits for, so that
   no page depends on the function having started. It writes the painted frames of «السمة» (`/api/mushaf/frames/…`) as
   well, painted from the ornaments at `QURAN_ASSETS_URL`, and fails when it cannot read them.

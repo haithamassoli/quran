@@ -14,6 +14,7 @@ import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -52,8 +53,11 @@ internal sealed interface SearchUiState {
     ) : SearchUiState
 }
 
-/** The groups of the results, in the order the Ayah app shows them. */
-internal enum class SearchSectionKind { PAGES, SURAHS, JUZ, AYAHS, QUARTERS }
+/**
+ * The groups of the results, in the order the Ayah app shows them, then what the tafsirs say ([TafsirSearch]), which is
+ * no [SearchSection]: it has a state of its own.
+ */
+internal enum class SearchSectionKind { PAGES, SURAHS, JUZ, AYAHS, QUARTERS, TOPICS, TAFSIRS }
 
 @Immutable
 internal data class SearchSection(
@@ -113,11 +117,14 @@ internal sealed interface SearchHit {
  * Only an Arabic text query needs the whole mushaf. Start that read during the typing pause and keep it
  * for the lifetime of the reader. A page number, a reference or a Latin name needs at most one ayah.
  * Each query waits for typing to pause ([TYPING_DEBOUNCE]) and runs on [searchDispatcher].
+ *
+ * The same words are looked for in the tafsirs ([tafsirs]), with a state of their own.
  */
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 internal class SearchViewModel(
     private val search: SearchRepository,
     private val mushaf: MushafRepository,
+    tafsirSearch: TafsirSearchRepository,
     logger: Logger,
     private val searchDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : ViewModel() {
@@ -131,11 +138,14 @@ internal class SearchViewModel(
     // Only touched on the main thread, by viewModelScope.
     private var index: Deferred<SearchIndex?> = fullIndex()
 
-    val state: StateFlow<SearchUiState> =
+    private val settledQuery =
         mutableQuery
             .map { it.trim() }
             .distinctUntilChanged()
             .debounce { if (it.isEmpty()) Duration.ZERO else TYPING_DEBOUNCE }
+
+    val state: StateFlow<SearchUiState> =
+        settledQuery
             .transformLatest { query ->
                 if (query.isEmpty()) {
                     emit(SearchUiState.Idle)
@@ -150,6 +160,16 @@ internal class SearchViewModel(
                     emit(SearchUiState.Results(withContext(searchDispatcher) { ready.sections(query) }))
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), SearchUiState.Idle)
+
+    val tafsirs =
+        TafsirSearch(
+            repository = tafsirSearch,
+            query = settledQuery.map { query -> query.takeIf(::needsFullText) },
+            ayahs = { keys -> if (keys.isEmpty()) emptyList() else awaitIndex()?.ayahs(keys).orEmpty() },
+            surahs = mushaf::surahs,
+            scope = viewModelScope,
+            logger = logger,
+        )
 
     fun onQueryChange(text: String) {
         if (needsFullText(text)) index.start()
@@ -203,6 +223,8 @@ internal class SearchIndex(
     private val quarters: List<QuarterEntry>,
 ) {
     private val surahByNumber = surahs.associateBy { it.number }
+
+    fun ayahs(keys: List<AyahKey>): List<SearchableAyah> = keys.mapNotNull(search::ayah)
 
     fun sections(query: String): List<SearchSection> = search.search(query).toSections()
 

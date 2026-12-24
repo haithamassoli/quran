@@ -8,6 +8,7 @@
     "dev": "next dev",
     "e2e": "playwright test",
     "start": "next start",
+    "tafsir-index": "node scripts/build-tafsir-index.mjs",
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit"
   },

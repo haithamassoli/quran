@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { currentTab } from "../backup/tabs";
-import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
+import type { Ayah, Catalog, GoTo, Passage, ReaderPage } from "../types";
 import "./bookmarks.css";
 
 export type NavigationProps = {
@@ -11,9 +11,9 @@ export type NavigationProps = {
   onClose: () => void;
   /**
    * Opens the study sheet on the tafsir [book] of an ayah: a mark the index lists for that tafsir, or a highlight
-   * of «التظليلات», whose [annotation] the sheet then scrolls to and flashes.
+   * of «التظليلات» or a result of the search, whose [passage] the sheet then scrolls to and flashes.
    */
-  openTafsir: (page: number, key: number, book: number, annotation?: string) => void;
+  openTafsir: (page: number, key: number, book: number, passage?: Passage) => void;
 };
 
 export const colors = ["red", "yellow", "green", "blue", "orange", "purple"] as const;

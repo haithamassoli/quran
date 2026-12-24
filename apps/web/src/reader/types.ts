@@ -53,4 +53,7 @@ export interface Catalog {
   books: { book: number; name: string; author: string }[];
 }
 
+/** A place in a tafsir to scroll to and flash: an annotation by its id, or a segment by its key (study/segments.ts). */
+export type Passage = { annotation: string } | { segment: string };
+
 export type GoTo = (page: number, ayahKey?: number) => void;

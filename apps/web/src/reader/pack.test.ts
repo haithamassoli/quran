@@ -19,6 +19,25 @@ it("reports a missing mount without exposing the configured path", async () => {
   }
 });
 
+describe.runIf(existsSync(join(root, "tafsir-search/manifest.json")))("indexed tafsirs", () => {
+  const searchTafsirs = (query: string) =>
+    GET(new Request(`https://quran.test/api/mushaf/tafsir-search?${query}`), {
+      params: Promise.resolve({ path: ["tafsir-search"] }),
+    });
+
+  it("answers with ayahs whose shown text holds the words marked, a page after a page", async () => {
+    const first = await (await searchTafsirs("q=الربا")).json();
+    const second = await (await searchTafsirs("q=الربا&offset=20")).json();
+    const keys = first.ranking.filter((_: number, i: number) => i % 2 === 0);
+    expect(keys).toContain(2275);
+    expect([...first.hits, ...second.hits].map(({ key }) => key)).toEqual(keys.slice(0, 40));
+    expect(second.ranking).toEqual([]);
+    const { text, highlights } = first.hits[0].snippet;
+    expect(text.slice(highlights[0], highlights[1]).replace(/\p{M}/gu, "")).toMatch(/رب/);
+    expect((await searchTafsirs("q=الربا&books=7")).status).toBe(400);
+  });
+});
+
 describe.runIf(existsSync(join(root, "quran-core.db")))("mounted pack", () => {
   it("allows reader resources only", async () => {
     for (const parts of [

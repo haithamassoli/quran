@@ -23,6 +23,7 @@ import com.haithamassoli.aywabayan.data.pack.BundledPackFiles
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackFiles
 import com.haithamassoli.aywabayan.data.pack.InstallingDataPack
+import com.haithamassoli.aywabayan.data.pack.PackDatabase
 import com.haithamassoli.aywabayan.data.pack.PackDatabases
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
@@ -37,6 +38,11 @@ import com.haithamassoli.aywabayan.data.study.SqliteStudyRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.data.study.TafsirFiles
 import com.haithamassoli.aywabayan.data.study.platformTafsirFiles
+import com.haithamassoli.aywabayan.data.tafsirsearch.IndexedTafsirSearchRepository
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirIndexFiles
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirTexts
+import com.haithamassoli.aywabayan.data.tafsirsearch.withoutFileErrors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -48,7 +54,8 @@ import org.koin.dsl.module
 /**
  * Provides [BookmarkRepository], [ReadingHistoryRepository], [SettingsRepository], the [DataPack] with its
  * [DataPackFiles], and the [MushafRepository], [SearchRepository] and [StudyRepository] that read the pack
- * databases.
+ * databases. The [TafsirSearchRepository] needs a [com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchTexts] from
+ * the app, which has them among its resources.
  *
  * On Android the Koin application must also provide an `android.content.Context`
  * (`androidContext(...)` from koin-android does that).
@@ -109,6 +116,27 @@ val dataModule: Module =
                 source = get(),
                 files = get(),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                // Here too, for the search keeps its indexes in step only once it was opened: up to 46 MB would stay.
+                onDeleted = { slug -> withoutFileErrors { get<TafsirIndexFiles>().delete(slug) } },
+            )
+        }
+
+        // The search in the tafsirs. Its indexes outlive the screen that asked for them, so they are built in a scope
+        // of their own.
+        single { TafsirIndexFiles(directory = get(named(TAFSIR_INDEX_DIR))) }
+        single<TafsirSearchRepository> {
+            IndexedTafsirSearchRepository(
+                texts =
+                    TafsirTexts(
+                        study = get<PackDatabases>().study,
+                        studyPath = { get<InstallingDataPack>().databasePath(PackDatabase.STUDY) },
+                        storage = get(),
+                    ),
+                files = get(),
+                searchTexts = get(),
+                bundledBooks = get<StudyRepository>()::tafsirBooks,
+                downloads = get(),
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             )
         }
     }
@@ -117,6 +145,9 @@ val dataModule: Module =
 internal const val AUDIO_STORAGE_DIR = "audioStorageDir"
 
 internal const val TAFSIR_STORAGE_DIR = "tafsirStorageDir"
+
+/** The private folder of the tafsirs' search indexes, which can be built again and stay out of backups. */
+internal const val TAFSIR_INDEX_DIR = "tafsirIndexDir"
 
 /** The private folder that keeps the data an import replaced, for its undo ([UserDataBackup]). */
 internal const val BACKUP_STORAGE_DIR = "backupStorageDir"
@@ -128,7 +159,7 @@ internal const val DEVICE_SETTINGS = "deviceSettings"
  * Platform bindings: a `RoomDatabase.Builder<AyWaBayanDatabase>` and a `DataStore<Preferences>` that point at
  * the place where the platform keeps app-private files, plus the [com.haithamassoli.aywabayan.data.pack.BundledPack]
  * and [com.haithamassoli.aywabayan.data.pack.DatabaseStore] of the data pack, the folder for downloaded tafsirs
- * ([TAFSIR_STORAGE_DIR]), the folder of the data an import replaced ([BACKUP_STORAGE_DIR]),
+ * ([TAFSIR_STORAGE_DIR]) and for their indexes ([TAFSIR_INDEX_DIR]), the folder of the data an import replaced ([BACKUP_STORAGE_DIR]),
  * the store of [DEVICE_SETTINGS] and the [com.haithamassoli.aywabayan.data.study.TafsirSource] they are installed from.
  */
 internal expect fun platformDataModule(): Module

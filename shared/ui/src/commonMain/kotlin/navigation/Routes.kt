@@ -24,7 +24,8 @@ internal data class ReaderRoute(
 
 /**
  * The tafsir screen of an ayah, on the tafsir [source] of a saved mark ([com.haithamassoli.aywabayan.ui.study.tafsir.TafsirSource.id]),
- * showing the reader's [annotation] there when the collection opened it.
+ * showing the reader's [annotation] there when the collection opened it, or the [segment] the search found
+ * ([com.haithamassoli.aywabayan.core.study.segmentKey]).
  */
 @Serializable
 internal data class TafsirRoute(
@@ -32,6 +33,7 @@ internal data class TafsirRoute(
     val ayah: Int,
     val source: String? = null,
     val annotation: String? = null,
+    val segment: String? = null,
 ) : Route
 
 @Serializable

@@ -87,7 +87,7 @@ export function HighlightList({ catalog, openTafsir }: NavigationProps) {
               root={list}
               name={bookName(row.book)}
               place={reference(catalog, row.key)}
-              onOpen={() => openTafsir(row.page, row.key, row.book, row.id)}
+              onOpen={() => openTafsir(row.page, row.key, row.book, { annotation: row.id })}
               onDelete={() => void store.remove(row.id)}
             />
           ))
