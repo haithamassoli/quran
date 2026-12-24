@@ -109,7 +109,10 @@ fun HifzRecord.after(
         }
 
         is HifzCommand.Plan -> {
-            copy(plan = command.plan).planned(today)
+            val next = copy(plan = command.plan)
+            // Hiding the counts, or putting the advice off, asks for no other portion than the one already begun.
+            val same = plan.copy(quiet = command.plan.quiet, adviceFrom = command.plan.adviceFrom) == command.plan
+            if (same) next else next.planned(today)
         }
 
         is HifzCommand.Day -> {

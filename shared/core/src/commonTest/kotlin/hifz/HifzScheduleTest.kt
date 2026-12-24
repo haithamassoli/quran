@@ -198,6 +198,19 @@ class HifzScheduleTest {
     }
 
     @Test
+    fun hidingTheCountsAddsNothingToAFinishedDay() {
+        val record = begun(HifzPlan(), juzs(1..2))
+        // Faster than the plan supposed, so the same minutes would hold more pages now.
+        val done =
+            record.items().fold(record) { day, item ->
+                val recitation = HifzRecitation(item.unit, item.unit.toLong(), HifzStrength.STRONG)
+                day.after(HifzCommand.Recite(listOf(recitation), seconds = 45), SUNDAY)
+            }
+        val quiet = done.after(HifzCommand.Plan(done.plan.copy(quiet = true)), SUNDAY)
+        assertEquals(done.items(), quiet.items())
+    }
+
+    @Test
     fun aLessonCorrectedToForgottenIsALessonAgain() {
         val record = begun(HifzPlan(newLines = 15, start = 3))
         val item = record.items().single()
@@ -268,6 +281,15 @@ class HifzScheduleTest {
                 .map { it.unit }
                 .containsAll(nights[1]),
         )
+    }
+
+    @Test
+    fun wholePagesAreCountedAsTheMushafCountsThem() {
+        fun known(range: IntRange) = hifzView(begun(HifzPlan(HifzPath.MAINTAIN), juzs(range)), SUNDAY).totals.known
+        assertEquals(604, known(1..30))
+        assertEquals(20, known(2..2))
+        // Surahs begin all over its pages.
+        assertEquals(MushafUnits.pagesOfJuz(30).count(), known(30..30))
     }
 
     @Test

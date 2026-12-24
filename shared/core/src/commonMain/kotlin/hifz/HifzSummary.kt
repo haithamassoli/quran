@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.core.hifz
 
+import kotlin.math.ceil
+
 /** The whole view on [today]. Call it on a record that is [on] that day. */
 fun hifzView(
     record: HifzRecord,
@@ -71,23 +73,28 @@ private fun List<HifzUnit>.totals(
     states: Map<Int, HifzState>,
     whole: Int,
 ): HifzTotals {
-    val lines = groupBy { states.getValue(it.id).strength }.mapValues { (_, units) -> units.sumOf { it.lines } }
+    val byStrength = groupBy { states.getValue(it.id).strength }
 
-    fun pages(strength: HifzStrength) = pagesOf(lines[strength] ?: 0)
-    val all = lines.values.sum()
+    fun pages(strength: HifzStrength) = pagesOf(byStrength[strength].orEmpty().sumOf { it.share })
     return HifzTotals(
-        known = pagesOf(all),
+        known = pagesOf(sumOf { it.share }),
         strong = pages(HifzStrength.STRONG),
         fair = pages(HifzStrength.FAIR),
         weak = pages(HifzStrength.WEAK),
         lost = pages(HifzStrength.LOST),
         untested = pages(HifzStrength.UNTESTED),
-        share = all * THOUSAND / whole.coerceAtLeast(1),
+        share = sumOf { it.lines } * THOUSAND / whole.coerceAtLeast(1),
     )
 }
 
-/** Any part of a page counts for one. */
-private fun pagesOf(lines: Int) = (lines + PAGE_LINES - 1) / PAGE_LINES
+/**
+ * How much of its page a unit is. Not its lines out of fifteen: the headings of the surahs are no lines of text, and the
+ * whole mushaf would come out fifteen pages short.
+ */
+private val HifzUnit.share: Double get() = lines.toDouble() / MushafUnits.linesOnPage(mushaf.page)
+
+/** Any part of a page counts for one. The shares of a whole page do not add up to exactly one. */
+private fun pagesOf(shares: Double) = ceil(shares - ROUNDING).toInt()
 
 private fun HifzRecord.map(
     states: Map<Int, HifzState>,
@@ -140,7 +147,7 @@ private fun HifzRecord.goalView(today: Int): HifzGoalView? {
     return HifzGoalView(
         goal = goal,
         daysLeft = days,
-        pagesLeft = pagesOf(left),
+        pagesLeft = pagesOf(goal.lastPage - goal.firstPage + 1 - all.sumOf { known[it.id]?.share ?: 0.0 }),
         linesADay = aDay,
         onTime = aDay == 0 || aDay <= plan.newLines * plan.weekdays.size / DAYS_IN_WEEK,
         tonight = goal.night(1 - days).map { it.page }.distinct(),
@@ -167,6 +174,7 @@ private fun HifzRecord.juzToTest(): Int? {
 }
 
 private const val LONG_AWAY = 30
+private const val ROUNDING = 1e-6
 internal const val ACTIVE_WINDOW = 30
 private const val LATELY = 14
 private const val SOME_WEEKS = 45

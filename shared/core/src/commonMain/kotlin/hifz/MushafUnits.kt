@@ -48,6 +48,11 @@ object MushafUnits {
     /** Lines of text in the whole mushaf. */
     val totalLines: Int = all.sumOf { it.lines() }
 
+    private val pageLines = pages.mapValues { (_, units) -> units.sumOf { it.lines() } }
+
+    /** Lines of text on [page]: fewer than fifteen where a surah begins or the page is short. */
+    internal fun linesOnPage(page: Int): Int = pageLines.getValue(page)
+
     fun of(id: Int): MushafUnit? = all.getOrNull(id)
 
     fun ofPage(page: Int): List<MushafUnit> = pages[page].orEmpty()
