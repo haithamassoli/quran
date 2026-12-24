@@ -51,17 +51,30 @@ internal class QueryReader(
 
     /** @param dictionary what to widen the query with; `null` for the reader's own words only. */
     fun read(dictionary: SearchDictionary?): TafsirQuery {
+        words.forEachIndexed { i, word -> otherReading(word)?.let { concepts[i] += it } }
+        val keys = words.map { SearchDictionary.keyOf(text.substring(it.start, it.end)) }
         var at = 0
         while (dictionary != null && at < words.size) {
-            val match = dictionary.longestMatch(words, at)
+            val match = dictionary.longestMatch(keys, at)
             if (match != null) widen(at, match.first, match.second)
             at += match?.first ?: 1
         }
         // To a reader who wants their own words, only one that no book has is repaired, and that is said.
         val rare = if (dictionary == null) 1 else RARE
-        words.indices.forEach { if (!known[it] && words[it].stem.length >= MIN_REPAIRED) repair(it, rare) }
+        // Each looks through every word of the books, and a public server answers whole paragraphs too.
+        words.indices
+            .filter { !known[it] && words[it].stem.length >= MIN_REPAIRED }
+            .take(MAX_REPAIRED_WORDS)
+            .forEach { repair(it, rare) }
         return TafsirQuery(concepts, expansions, repaired)
     }
+
+    /** «ألوان» for «الوان», when the books have it. */
+    private fun otherReading(word: SearchWord): TermChoice? =
+        word
+            .withoutAnArticle(text)
+            ?.takeIf { other -> other.stem != word.stem && indexes.any { it.find(EXACT + other.base) != null } }
+            ?.let { TermChoice(listOf(it.stem), EXACT + it.base, OTHER_READING_WEIGHT) }
 
     /** Adds what [entry] says for the [count] words from [at]: one more way to say the first of them. */
     private fun widen(
@@ -126,6 +139,9 @@ internal class QueryReader(
         /** What a word of the dictionary counts beside the word itself. */
         const val SAID_WEIGHT = 0.7
 
+        /** What the less likely reading of a word counts beside the other. */
+        const val OTHER_READING_WEIGHT = 0.5
+
         /** What a word counts of a phrase the dictionary has whole. */
         const val PART_WEIGHT = 0.5
 
@@ -133,6 +149,7 @@ internal class QueryReader(
         const val RARE = 3
         const val MIN_REPAIRED = 3
         const val MAX_REPAIRS = 3
+        const val MAX_REPAIRED_WORDS = 5
     }
 }
 

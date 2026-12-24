@@ -85,10 +85,11 @@ private class WordLetters {
         if (letter == DROPPED) return
         if (yehIsAlef) typed[typed.lastIndex] = ALEF
         yehIsAlef = false
-        bare.append(letter)
+        val kept = if (char in HAMZA_ALEFS) HAMZA_ALEF else letter
+        bare.append(kept)
         // The silent alef after the «وٰ» of «ٱلرِّبَوٰا۟».
         val silent = char == ALEF && daggers && typed.lastOrNull() == ALEF
-        if (!silent) typed.append(letter)
+        if (!silent) typed.append(kept)
     }
 
     /** A dagger alef right after [previous], a letter or its mark. */
@@ -111,9 +112,10 @@ private class WordLetters {
         }
     }
 
-    /** The word, with «ء» when it ends in one, and a fresh start for the next one. */
+    /** The word, with «ء» when it ends in one and [HAMZA_ALEF] for any alef that carries one, and a fresh start for the next one. */
     fun take(): String {
-        val letters = if (daggers && !DAGGER_UNWRITTEN.matchesAt(bare, 0)) typed.toString() else bare.toString()
+        val unwritten = !daggers || DAGGER_UNWRITTEN.matchesAt(bare, 0)
+        val letters = if (unwritten) bare.toString() else typed.toString()
         val word =
             when {
                 letters.isEmpty() -> letters
@@ -138,7 +140,7 @@ private class WordLetters {
         val ON = Regex("[وف]?علي")
 
         /** «هذا»، «ذلك»، «لكن»، «إله»، «أولئك»، «هؤلاء»، «الرحمن» and «الله», after the letters joined to them. */
-        val DAGGER_UNWRITTEN = Regex("[وفبكلا]{0,3}(هذ|هولا|ذلك|لكن|اله|لله|اوليك|رحمن)")
+        val DAGGER_UNWRITTEN = Regex("[وفبكلا]{0,3}(هذ|هولا|ذلك|لكن|[اأ]له|لله|[اأ]وليك|رحمن)")
     }
 }
 
@@ -157,26 +159,36 @@ private fun foldedLetter(char: Char): Char =
 
 /**
  * [typed] without «و» and the article joined to it, as long as a word is left. A hamza at its end is kept only where two
- * letters would be left: without it «الماء» is «ما» and «الفيء» «في».
+ * letters would be left, for without it «الماء» is «ما» and «الفيء» «في»; and in «آلاء», which would be «إلا».
  */
 private fun baseOf(typed: String): String {
-    val base = if (PARENT.matches(typed)) typed else withoutArticle(withoutWaw(typed))
-    return if (base.length > MIN_STEM) base.removeSuffix(HAMZA) else base
+    val base = (if (PARENT.matches(typed)) typed else withoutArticle(withoutWaw(typed))).replace(HAMZA_ALEF, 'ا')
+    return if (base.length > MIN_STEM && base != "الاء") base.removeSuffix(HAMZA) else base
 }
 
 private fun withoutArticle(word: String): String {
     val prefix = PREFIXES.firstOrNull { word.startsWith(it) && word.length - it.length >= MIN_BASE } ?: return word
     val rest = word.substring(prefix.length)
     return when {
-        rest.length > MIN_BASE -> rest
+        // «الوسواس» loses the «و» that «وسواس» does.
+        rest.length > MIN_BASE -> {
+            if (rest.startsWith("والد")) rest else withoutWaw(rest)
+        }
 
-        // «المنّ» is not «من» nor «الله» «له»: the article stays, and is the same after «و» or «ل».
-        rest in PARTICLES -> if (rest == "له" || prefix in PLAIN_ARTICLES) "ال$rest" else word
+        // «المنّ» is not «من» nor «الله» «له»: the article stays, and is the same after «و» or «ل». It is written with
+        // the letter of no other word, or «الأم» would be «آلام».
+        rest.replace(HAMZA_ALEF, 'ا') in PARTICLES -> {
+            if (rest == "له" || prefix in PLAIN_ARTICLES) "$KEPT_ARTICLE$rest" else word
+        }
 
-        // Two letters are a word («الحج»، «الدم») unless the second is an ending: «ألفه» and «بالغة» have no article.
-        rest == "حي" || rest.last() !in ENDINGS -> rest
+        // Two letters are a word («الحج»، «الدم») unless the second is an ending: «الفت» and «بالغة» have no article.
+        rest == "حي" || rest.last() !in ENDINGS -> {
+            rest
+        }
 
-        else -> word
+        else -> {
+            word
+        }
     }
 }
 
@@ -185,7 +197,7 @@ private fun withoutArticle(word: String): String {
  * does not look for roots: joining every word of a root brings back far more than was asked. It is made of the base
  * alone, so whatever finds a word by its base finds its stem too.
  */
-private fun stemOf(base: String): String {
+internal fun stemOf(base: String): String {
     if (ON_SOMEONE.matches(base)) return "على"
     var stem = base
     repeat(MAX_SUFFIXES) {
@@ -196,7 +208,7 @@ private fun stemOf(base: String): String {
 }
 
 private fun withoutWaw(word: String): String =
-    if (word.length >= MIN_WITH_WAW && word[0] == 'و') word.substring(1) else word
+    if (word.removeSuffix(HAMZA).length >= MIN_WITH_WAW && word[0] == 'و') word.substring(1) else word
 
 /**
  * Words a question is asked with, in standard Arabic and in the dialects, and the ones every search of a tafsir could
@@ -222,6 +234,15 @@ private fun String.asTyped(): String =
         }
     }
 
+/**
+ * [this] word of [query] as if its «ال» were «أل» or «إل»: «الياس» is the despair and the prophet, and most readers type no
+ * hamza. `null` for a word without an article, or typed as one that has none.
+ */
+internal fun SearchWord.withoutAnArticle(query: String): SearchWord? {
+    val typed = query.substring(start, end)
+    return if (typed.startsWith("ال")) searchWords(typed.replaceFirst('ا', HAMZA_ALEF)).single() else null
+}
+
 /** The words of [query] that say what is looked for; all of them when it has nothing but [STOP_WORDS]. */
 internal fun meaningfulWords(query: String): List<SearchWord> {
     val words = searchWords(query)
@@ -232,6 +253,11 @@ private const val DAGGER_ALEF = '\u0670'
 private const val NOT_A_LETTER = '\u0000'
 private const val DROPPED = '\u0001'
 private const val HAMZA = "ء"
+
+/** An alef with a hamza until the article is off: «ألوان» and «إلياس» have none. Every spelling is one after it. */
+private const val HAMZA_ALEF = 'أ'
+private const val HAMZA_ALEFS = "أإآ"
+private const val KEPT_ARTICLE = "ٱل"
 private const val MIN_BASE = 2
 private const val MIN_STEM = 3
 private const val MIN_WITH_WAW = 5
@@ -246,7 +272,7 @@ private val PARTICLES =
 /** «عليه» and «عليكم» are «على», not the name «علي». */
 private val ON_SOMEONE = Regex("[وف]?علي(ه|ها|هما|هم|هن|ك|كما|كم|نا)")
 
-/** What ends a word that only looks as if it had an article, and «آلاء». */
+/** What ends a word that only looks as if it had an article. */
 private const val ENDINGS = "هاتيء"
 
 /** «والدي» and «والديه»: the «و» is their own. «والدين» stays «و» and «الدين», and «والدية» is the blood money. */

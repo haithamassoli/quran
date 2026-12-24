@@ -16,6 +16,7 @@ class TafsirTextSearchTest {
             اكتئاب، مكتئب = الغم، ضيق الصدر
             بيرة = الخمر
             غيرة* = الغم
+            إلحاد = الدهرية
             [صيغ الكلمة نفسها]
             نبي = الأنبياء
             """.trimIndent(),
@@ -140,6 +141,16 @@ class TafsirTextSearchTest {
     fun neighboursThatOnlyScoreTheSameAreBothFound() {
         val book = book("near", "10:1" to "ذكر الفلك هنا.", "10:2" to "صنع الفلك نوح.")
         assertEquals(listOf("10:1", "10:2"), found("الفلك", listOf(book)).ayahs())
+    }
+
+    @Test
+    fun aWordIsFoundHoweverItsHamzaIsTyped() {
+        for (query in listOf("إلحاد", "الحاد", "الإلحاد", "حكم الالحاد")) {
+            assertEquals(1, found(query).query.expansions.size, query)
+        }
+        val book = book("prophets", "37:123" to "إلياس من المرسلين.", "12:87" to "اليأس من روح الله.")
+        assertEquals(listOf("37:123"), found("إلياس", listOf(book)).ayahs())
+        assertEquals(listOf("12:87", "37:123"), found("الياس", listOf(book)).ayahs())
     }
 
     @Test

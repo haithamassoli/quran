@@ -181,7 +181,7 @@ class TafsirIndex(
 
     companion object {
         /** The version of the file and of the words in it. An index of another one is built again. */
-        const val FORMAT = 2
+        const val FORMAT = 3
 
         /** The words that share one start in the dictionary: a look-up reads half of them. */
         internal const val BLOCK = 32
@@ -198,7 +198,7 @@ class TafsirIndex(
         /** The bits of a text's hash that are kept: enough to tell neighbours apart that score the same. */
         internal const val TEXT_MARK = 0xFFFF
 
-        // Every letter of a word is in U+0621..U+064A, so one byte holds it and keeps the order.
+        // Every letter of a word is in U+0621..U+0671, so one byte holds it and keeps the order.
         private const val LETTERS = 0x600
 
         internal fun byteOf(char: Char): Int = if (char == EXACT[0]) 1 else char.code - LETTERS

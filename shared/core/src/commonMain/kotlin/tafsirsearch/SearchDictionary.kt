@@ -1,5 +1,7 @@
 package com.haithamassoli.aywabayan.core.tafsirsearch
 
+import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
+
 /**
  * What the tafsirs call the things readers ask about in the words of today: «اكتئاب» is «الغم» and «ضيق الصدر» there.
  * Built from the text of `dictionary.txt`, one `asked، asked = said، said` per line under `[section]` headings, which
@@ -48,20 +50,20 @@ class SearchDictionary(
         require(sides.size == 2) { "Not «asked = said»: $line" }
         val said = sides[1].terms()
         for (term in sides[0].terms()) {
-            val key = keyOf(meaningfulWords(term))
+            val key = meaningfulWords(term).map { keyOf(term.substring(it.start, it.end)) }
             val into = if (term.endsWith(ALONE)) alone else entries
             into[key] = Entry(said, shown).joinedTo(into[key])
             longest = maxOf(longest, key.size)
         }
     }
 
-    /** The entry for words [from] on of [words] that covers the most of them, with how many it covers. */
+    /** The entry for words [from] on of [words], each a [keyOf], that covers the most of them, with how many it covers. */
     internal fun longestMatch(
-        words: List<SearchWord>,
+        words: List<String>,
         from: Int,
     ): Pair<Int, Entry>? {
         for (count in minOf(longest, words.size - from) downTo 1) {
-            val key = keyOf(words.subList(from, from + count))
+            val key = words.subList(from, from + count).toList()
             val whole = if (count == words.size) alone[key] else null
             val entry = entries[key]?.joinedTo(whole) ?: whole
             if (entry != null) return count to entry
@@ -73,12 +75,19 @@ class SearchDictionary(
     private fun Entry.joinedTo(other: Entry?): Entry =
         if (other == null) this else Entry(other.said + said, other.shown || shown)
 
-    // By base, not by stem: «بيرة» and «بئر» share a stem, and a well must not bring back wine.
-    private fun keyOf(words: List<SearchWord>): List<String> = words.map { it.base }
-
     private fun String.terms(): List<String> = split('،').map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {
+        /**
+         * What [word] is filed under: its base, not its stem, for «بيرة» and «بئر» share one and a well must not bring
+         * back wine. Without any hamza and without a second article, «إلحاد», «الحاد» and «الإلحاد» are one.
+         */
+        internal fun keyOf(word: String): String {
+            val base = searchWords(ArabicNormalizer.normalize(word)).single().base
+            return if (base.startsWith("ال") && base.length > SHORTEST_WITH_ARTICLE) base.substring(2) else base
+        }
+
+        private const val SHORTEST_WITH_ARTICLE = 4
         private const val ALONE = '*'
         private const val FORMS_SECTION = "[صيغ الكلمة نفسها]"
     }

@@ -12,7 +12,7 @@ class SearchWordsTest {
      */
     @Test
     fun stemsStayAsTheIndexesHaveThem() {
-        assertEquals(2, TafsirIndex.FORMAT)
+        assertEquals(3, TafsirIndex.FORMAT)
         val stems =
             mapOf(
                 "وَالصَّلَاةِ" to "صلا",
@@ -25,11 +25,21 @@ class SearchWordsTest {
                 "الفيء" to "فيء",
                 "الماء" to "ماء",
                 "السماء" to "سما",
-                "آلاء" to "الا",
+                "آلاء" to "الاء",
+                "وسواس" to "سواس",
+                "الوسواس" to "سواس",
+                "الوزراء" to "وزر",
+                "وزراء" to "وزر",
+                "ألوان" to "الو",
+                "إلياس" to "الياس",
+                "اليأس" to "ياس",
+                "آلام" to "الام",
+                "الآلام" to "الام",
+                "الأم" to "ٱلام",
                 "الحج" to "حج",
-                "الله" to "الل",
-                "والله" to "الل",
-                "المنّ" to "المن",
+                "الله" to "ٱلل",
+                "والله" to "ٱلل",
+                "المنّ" to "ٱلمن",
                 "ألفه" to "الف",
                 "والديه" to "والد",
                 "والدية" to "ديه",
