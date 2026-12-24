@@ -143,7 +143,8 @@ internal fun ListeningScreen(
                 arrangement is ListeningArrangement.Single -> SingleColumn(scene, arrangement)
             }
             if (state.ready) {
-                RestingAyah(state, verses, place, rest, restingRoom(arrangement, arrangement.splitByFold(shape)))
+                val room = Modifier.restingRoom(this, arrangement, arrangement.splitByFold(shape))
+                RestingAyah(state, verses, place, rest, room)
             }
             if (inPane == null) {
                 sheet?.let {

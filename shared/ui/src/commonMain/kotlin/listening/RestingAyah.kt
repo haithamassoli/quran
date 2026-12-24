@@ -110,25 +110,28 @@ internal fun RestingAyah(
 }
 
 /**
- * The room of the ayah at rest: the whole window, or its own side of a screen that is [folded] there, whose middle is
+ * The room of the ayah at rest in the [screen]: the whole window, or its own side of a screen that is [folded] there, whose middle is
  * the fold.
  */
 @Composable
-internal fun BoxScope.restingRoom(
+internal fun Modifier.restingRoom(
+    screen: BoxScope,
     arrangement: ListeningArrangement,
     folded: Boolean,
 ): Modifier =
     when {
         folded && arrangement is ListeningArrangement.Panes -> {
-            Modifier.align(AbsoluteAlignment.CenterLeft).width(arrangement.stageEnd).fillMaxHeight()
+            with(screen) { align(AbsoluteAlignment.CenterLeft) }.width(arrangement.stageEnd).fillMaxHeight()
         }
 
         folded && arrangement is ListeningArrangement.Stacked -> {
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(arrangement.stageEnd.coerceAtLeast(0.dp))
+            with(screen) { align(Alignment.TopCenter) }
+                .fillMaxWidth()
+                .height(arrangement.stageEnd.coerceAtLeast(0.dp))
         }
 
         else -> {
-            Modifier.fillMaxSize().padding(evenInsets())
+            fillMaxSize().padding(evenInsets())
         }
     }
 
