@@ -26,7 +26,7 @@ import java.time.ZoneId
 /** «الفواصل»: up to four placed bookmarks, 4×2; the last one alone when it is narrow. */
 internal class BookmarksWidget : ReadingWidget({ drawBookmarks() })
 
-/** «ورد اليوم»: how much of today's plan is done and what is next, 3×2. */
+/** «ورد اليوم»: how much of today's portion is done and what is next, 3×2. */
 internal class WirdWidget : ReadingWidget({ drawWird() })
 
 /** «آية اليوم»: an ayah a day in the mushaf's font, 4×2. */

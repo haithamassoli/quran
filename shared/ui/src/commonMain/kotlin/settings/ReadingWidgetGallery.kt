@@ -28,24 +28,24 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
-import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.BookmarkIcon
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsCategory
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.bookmark
+import com.haithamassoli.aywabayan.ui.hifz.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
-import com.haithamassoli.aywabayan.ui.reader.rememberLocalDay
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
 import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
 import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks
 import com.haithamassoli.aywabayan.ui.resources.widgets_bookmarks_empty
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
+import com.haithamassoli.aywabayan.ui.resources.widgets_wird
+import com.haithamassoli.aywabayan.ui.resources.widgets_wird_begin
 import com.haithamassoli.aywabayan.ui.widgets.BookmarkCard
 import com.haithamassoli.aywabayan.ui.widgets.DailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.WirdDay
@@ -54,7 +54,9 @@ import com.haithamassoli.aywabayan.ui.widgets.cards
 import com.haithamassoli.aywabayan.ui.widgets.dailyAyah
 import com.haithamassoli.aywabayan.ui.widgets.days
 import com.haithamassoli.aywabayan.ui.widgets.numbered
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -130,15 +132,15 @@ private fun BookmarkCell(
 
 @Composable
 private fun WirdPreview(adder: WidgetAdder) {
-    val settings = koinInject<SettingsRepository>()
+    val hifz = koinInject<HifzRepository>()
     val logger = koinInject<Logger>()
     val day = rememberLocalDay()
-    val today by produceState<WirdDay?>(null, settings, day) {
-        logger.loadOrNull("the daily plan") {
-            settings.memorization.collect { value = it.dailyPlan?.days(day)?.first() }
+    val today by produceState<WirdDay?>(null, hifz, day) {
+        logger.loadOrNull("the daily portion") {
+            hifz.record.collect { value = withContext(Dispatchers.Default) { it.days(day).firstOrNull() } }
         }
     }
-    WidgetFrame(Res.string.daily_title, HomeWidget.WIRD, adder) {
+    WidgetFrame(Res.string.widgets_wird, HomeWidget.WIRD, adder) {
         Row(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
@@ -147,12 +149,12 @@ private fun WirdPreview(adder: WidgetAdder) {
             WirdRing(today)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    stringResource(Res.string.daily_title),
+                    stringResource(Res.string.widgets_wird),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    today?.detail ?: stringResource(Res.string.practice_daily_begin),
+                    today?.detail ?: stringResource(Res.string.widgets_wird_begin),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }

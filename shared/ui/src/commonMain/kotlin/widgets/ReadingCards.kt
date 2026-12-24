@@ -19,7 +19,7 @@ data class BookmarkCard(
  * «ورد اليوم» on one calendar day of the device's own time zone.
  *
  * @property day days since 1970-01-01, as `LocalDate.toEpochDays` counts them.
- * @property detail what is next, «التالي: مراجعة قريبة، الصفحة ٢٩٨», or that the day or the whole plan is done.
+ * @property detail what is next, «التالي: الكهف، ص ٢٩٨», or that the day is done or free.
  */
 data class WirdDay(
     val day: Int,

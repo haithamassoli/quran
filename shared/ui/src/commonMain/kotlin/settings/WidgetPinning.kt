@@ -20,7 +20,6 @@ import com.haithamassoli.aywabayan.ui.reminders.Reminders
 import com.haithamassoli.aywabayan.ui.reminders.appleMajorVersion
 import com.haithamassoli.aywabayan.ui.reminders.displayDigits
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.reminders_counter
 import com.haithamassoli.aywabayan.ui.resources.reminders_done
 import com.haithamassoli.aywabayan.ui.resources.widgets_ayah
@@ -44,6 +43,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_size_any
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_large
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_medium
 import com.haithamassoli.aywabayan.ui.resources.widgets_size_small
+import com.haithamassoli.aywabayan.ui.resources.widgets_wird
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import org.jetbrains.compose.resources.StringResource
@@ -189,7 +189,7 @@ private val HomeWidget.pickerName: StringResource
             HomeWidget.PRAYER -> Res.string.widgets_prayer
             HomeWidget.NEXT_PRAYER -> Res.string.widgets_next_prayer
             HomeWidget.BOOKMARKS -> Res.string.widgets_bookmarks
-            HomeWidget.WIRD -> Res.string.daily_title
+            HomeWidget.WIRD -> Res.string.widgets_wird
             HomeWidget.AYAH -> Res.string.widgets_ayah
             HomeWidget.DHIKR -> Res.string.widgets_name_dhikr
             HomeWidget.DUA -> Res.string.widgets_name_dua

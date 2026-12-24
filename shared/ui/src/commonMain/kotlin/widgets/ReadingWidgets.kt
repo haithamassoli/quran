@@ -5,26 +5,28 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
-import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.hifz.HifzItem
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.pack.DataPack
 import com.haithamassoli.aywabayan.data.pack.DataPackState
-import com.haithamassoli.aywabayan.data.settings.DailyPlan
-import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.bookmarks.fullName
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.hifz.localDay
+import com.haithamassoli.aywabayan.ui.hifz.placeOf
+import com.haithamassoli.aywabayan.ui.hifz.read
+import com.haithamassoli.aywabayan.ui.hifz.sessionItems
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.BookmarkLink
-import com.haithamassoli.aywabayan.ui.reader.DailyProgress
-import com.haithamassoli.aywabayan.ui.reader.localDay
-import com.haithamassoli.aywabayan.ui.reader.progress
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.daily_empty
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
+import com.haithamassoli.aywabayan.ui.resources.hifz_finished_title
+import com.haithamassoli.aywabayan.ui.resources.hifz_rest_title
 import com.haithamassoli.aywabayan.ui.resources.widgets_wird_next
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -44,12 +47,12 @@ import org.koin.mp.KoinPlatform
 /**
  * Hands [host], the platform's widgets of the reading, what they show: at the app's first [refresh] and at every
  * change after it, for as long as the process lives. A process started only to redraw a widget never calls it, so it
- * opens neither the database nor the settings: the widgets have the last delivery on disk.
+ * opens neither the database nor the record of memorization: the widgets have the last delivery on disk.
  */
 internal class ReadingWidgets(
     private val host: ReadingWidgetHost,
     private val bookmarks: BookmarkRepository,
-    private val settings: SettingsRepository,
+    private val hifz: HifzRepository,
     private val study: StudyRepository,
     private val pack: DataPack,
     private val logger: Logger,
@@ -58,14 +61,15 @@ internal class ReadingWidgets(
 ) {
     private val day = MutableStateFlow<Int?>(null)
 
-    /** The app came to the front. The days ahead that the plan's widget holds are counted again from this one. */
+    /** The app came to the front. The days ahead that the portion's widget holds are counted again from this one. */
     fun refresh() {
         val started = day.value != null
         day.value = today()
         if (started) return
         deliver("the bookmarks", bookmarks.bookmarks.map { it.cards() }, host::showBookmarks)
-        val plan = settings.memorization.map { it.dailyPlan }.distinctUntilChanged()
-        deliver("the daily plan", combine(plan, day.filterNotNull()) { p, d -> p?.days(d).orEmpty() }, host::showWird)
+        // Forty portions are planned at a time, which the main thread should not wait for.
+        val days = combine(hifz.record.distinctUntilChanged(), day.filterNotNull()) { record, d -> record.days(d) }
+        deliver("the daily portion", days.flowOn(Dispatchers.Default), host::showWird)
         scope.launch { deliverAyahs() }
     }
 
@@ -105,23 +109,29 @@ internal suspend fun List<Bookmark>.cards(): List<BookmarkCard> =
             )
         }
 
-/** [today] and the days after it. They are as far ahead as the prayer times the iOS widgets keep. */
-internal suspend fun DailyPlan.days(
+/**
+ * [today] and the days after it, each with the portion it would have if the days before it were missed: only today's
+ * can be known, and the app delivers them again after every recitation. They are as far ahead as the prayer times the
+ * iOS widgets keep. Empty until the reader has begun.
+ */
+internal suspend fun HifzRecord.days(
     today: Int,
-    detail: suspend (DailyProgress) -> String = { it.detail() },
-): List<WirdDay> =
-    (today until today + WIRD_DAYS).map { day ->
-        val progress = progress(day)
-        WirdDay(day, progress.done, progress.total, detail(progress))
+    detail: suspend (List<HifzItem>) -> String = { it.detail() },
+): List<WirdDay> {
+    if (!started) return emptyList()
+    return (today until today + WIRD_DAYS).map { day ->
+        val items = on(day).sessionItems()
+        WirdDay(day, items.count { it.done }, items.size, detail(items))
     }
+}
 
-/** What the widget says beside the ring, which counts the pages. */
-internal suspend fun DailyProgress.detail(): String {
-    val next = next
+/** What the widget says beside the ring, which counts the items of the portion. */
+private suspend fun List<HifzItem>.detail(): String {
+    val next = firstOrNull { !it.done }
     return when {
-        total == 0 -> getString(Res.string.daily_empty)
-        next == null -> getString(Res.string.practice_daily_complete)
-        else -> getString(Res.string.widgets_wird_next, getString(next.part.label), next.page.toArabicIndicDigits())
+        isEmpty() -> getString(Res.string.hifz_rest_title)
+        next == null -> getString(Res.string.hifz_finished_title)
+        else -> getString(Res.string.widgets_wird_next, placeOf(next).read())
     }
 }
 

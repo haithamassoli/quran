@@ -27,7 +27,6 @@ import com.haithamassoli.aywabayan.ui.resources.check_qalqalah
 import com.haithamassoli.aywabayan.ui.resources.check_strict
 import com.haithamassoli.aywabayan.ui.resources.check_tafkheem
 import com.haithamassoli.aywabayan.ui.resources.check_vowels
-import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.digits_indic
 import com.haithamassoli.aywabayan.ui.resources.digits_western
 import com.haithamassoli.aywabayan.ui.resources.downloads_recitations
@@ -151,6 +150,7 @@ import com.haithamassoli.aywabayan.ui.resources.widgets_player_cover
 import com.haithamassoli.aywabayan.ui.resources.widgets_player_stage
 import com.haithamassoli.aywabayan.ui.resources.widgets_prayer
 import com.haithamassoli.aywabayan.ui.resources.widgets_reading
+import com.haithamassoli.aywabayan.ui.resources.widgets_wird
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.ResourceEnvironment
 import org.jetbrains.compose.resources.StringResource
@@ -371,7 +371,7 @@ private val prayerTexts: Map<SettingId, SettingTexts> =
                 Res.string.widgets_reading,
                 null,
                 Res.string.widgets_bookmarks,
-                Res.string.daily_title,
+                Res.string.widgets_wird,
                 Res.string.widgets_ayah,
             ),
         SettingId.PLAYER_WIDGETS to
