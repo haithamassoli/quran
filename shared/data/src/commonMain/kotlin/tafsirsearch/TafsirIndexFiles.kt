@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.tafsirsearch
 import com.haithamassoli.aywabayan.core.tafsirsearch.IndexBytes
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirIndex
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirIndexException
+import okio.BufferedSink
 import okio.FileHandle
 import okio.FileSystem
 import okio.IOException
@@ -46,18 +47,18 @@ internal class TafsirIndexFiles(
         return index?.let { OpenIndex(it, handle) }
     }
 
-    /** Keeps [bytes] as the index of [book] at [version], in place of any other: a reader finds all of it or none. */
+    /** Keeps what [content] writes as the index of [book] at [version], in place of any other: a reader finds all of it or none. */
     suspend fun write(
         book: String,
         version: String,
-        bytes: ByteArray,
+        content: BufferedSink.() -> Unit,
     ) {
         files.createDirectories(directory().toPath())
         delete(book)
         val path = pathOf(book, version)
         val partial = "$path$PARTIAL".toPath()
         try {
-            files.write(partial) { write(bytes) }
+            files.write(partial, writerAction = content)
             files.atomicMove(partial, path)
         } catch (e: IOException) {
             // Half an index would hold on to the space that was missing.

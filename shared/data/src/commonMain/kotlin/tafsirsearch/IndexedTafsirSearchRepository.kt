@@ -7,6 +7,7 @@ import com.haithamassoli.aywabayan.core.tafsirsearch.SearchDictionary
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirIndex
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirQuery
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirResults
+import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirSourceIndex
 import com.haithamassoli.aywabayan.core.tafsirsearch.TafsirTextSearch
 import com.haithamassoli.aywabayan.core.tafsirsearch.tafsirSnippet
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
@@ -43,8 +44,8 @@ internal class IndexedTafsirSearchRepository(
     /** Replaced when it fails, so that the next search tries again. Touched inside [TafsirIndexer.read] only. */
     private var engine = scope.engine()
 
-    /** Whether the indexes were built anew once already: what fails after that is not the files. */
-    private var rebuilt = false
+    /** The indexes built anew once already: what fails after that is not the file. */
+    private val rebuilt = mutableSetOf<String>()
 
     override fun prepare() = indexer.start()
 
@@ -63,17 +64,41 @@ internal class IndexedTafsirSearchRepository(
             } catch (e: CancellationException) {
                 throw e
             } catch (
-                // An index damaged past its header, as by a power cut, fails wherever the bytes lead. Its books come
-                // back one by one, and the search with them.
+                // An index damaged past its header, as by a power cut, fails wherever the bytes lead.
                 @Suppress("TooGenericExceptionCaught") e: Exception,
             ) {
-                if (!rebuilt) {
-                    rebuilt = true
-                    indexer.discard()
-                    engine = scope.engine()
-                }
+                withContext(compute) { search.discardDamaged(text, ready) }
                 throw e
             }
+        }
+
+    /** Drops the indexes that fail [text] on their own. They are built again, and the search follows them. */
+    private suspend fun TafsirTextSearch.discardDamaged(
+        text: String,
+        ready: List<TafsirSourceIndex>,
+    ) {
+        if (fails(text, emptyList())) {
+            if (rebuilt.add(TAFSIR_TOPICS)) {
+                withoutFileErrors { files.delete(TAFSIR_TOPICS) }
+                engine = scope.engine()
+            }
+            return
+        }
+        ready.filter { fails(text, listOf(it)) && rebuilt.add(it.id) }.forEach { indexer.discard(it.id) }
+    }
+
+    private fun TafsirTextSearch.fails(
+        text: String,
+        sources: List<TafsirSourceIndex>,
+    ): Boolean =
+        try {
+            search(text, sources)
+            false
+        } catch (
+            // The same as above.
+            @Suppress("TooGenericExceptionCaught", "SwallowedException") _: Exception,
+        ) {
+            true
         }
 
     override suspend fun matches(
@@ -126,7 +151,7 @@ internal class IndexedTafsirSearchRepository(
                 files.open(TAFSIR_TOPICS, version)?.index
                     ?: topics.index().let {
                         // Without room for the file it is built again next time.
-                        withoutFileErrors { files.write(TAFSIR_TOPICS, version, it) }
+                        withoutFileErrors { files.write(TAFSIR_TOPICS, version) { write(it) } }
                         TafsirIndex(it)
                     }
             TafsirTextSearch(SearchDictionary(searchTexts.dictionary()), topics, index)

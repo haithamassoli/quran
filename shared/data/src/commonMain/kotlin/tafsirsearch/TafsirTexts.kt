@@ -30,14 +30,15 @@ internal class TafsirTexts(
     }
 
     /**
-     * The entries of [surah] in mushaf order. A surah at a time, so that the tafsir screen and a deletion of the book
-     * get their turn at the file while it is indexed.
+     * The entries of [ayahs] of [surah] in mushaf order. A few at a time, so that the tafsir screen and a deletion of the
+     * book get their turn at the file while it is indexed; and البقرة alone is tens of megabytes in the largest books.
      */
     suspend fun entries(
         book: TafsirBook,
         surah: Int,
+        ayahs: IntRange,
     ): List<Pair<AyahKey, String>> {
-        val keys = ayahKeys(surah, 1..Int.MAX_VALUE)
+        val keys = ayahKeys(surah, ayahs)
         val where = "ayah_key BETWEEN ${keys.first} AND ${keys.last}"
         return if (book.isBundled) {
             study.read { it.entries("SELECT ayah_key, text FROM tafsir WHERE $where AND book = ${book.id}") }

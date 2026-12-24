@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.data.tafsirsearch
 
+import com.haithamassoli.aywabayan.core.Surahs
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
@@ -73,12 +74,11 @@ internal class TafsirIndexer(
             )
         }
 
-    /** Deletes every index, for them to be built again. Called inside [read]. */
-    suspend fun discard() {
-        open.values.forEach { it.close() }
-        open.clear()
-        withoutFileErrors { files.keepOnly(emptySet()) }
-        mutableBooks.update { books -> books.map { it.copy(index = WAITING) } }
+    /** Deletes the index of the ready book [slug], for it to be built again. Called inside [read]. */
+    suspend fun discard(slug: String) {
+        open.remove(slug)?.close()
+        withoutFileErrors { files.delete(slug) }
+        mutableBooks.update { books -> books.map { if (it.book.slug == slug) it.copy(index = WAITING) else it } }
     }
 
     private suspend fun keepIndexed() {
@@ -158,10 +158,14 @@ internal class TafsirIndexer(
         val writer = TafsirIndexWriter()
         for (surah in 1..TOTAL_SURAHS) {
             currentCoroutineContext().ensureActive()
-            texts.entries(book, surah).forEach { (key, text) -> writer.add(key, text) }
+            for (first in 1..requireNotNull(Surahs.ayahCount(surah)) step AYAHS_AT_ONCE) {
+                texts
+                    .entries(book, surah, first..<first + AYAHS_AT_ONCE)
+                    .forEach { (key, text) -> writer.add(key, text) }
+            }
             setState(book, IndexState.Preparing(surah / (TOTAL_SURAHS + 1f)))
         }
-        files.write(book.slug, version, writer.build())
+        files.write(book.slug, version) { writer.writeTo { bytes, count -> write(bytes, 0, count) } }
         return files.open(book.slug, version)
     }
 
@@ -183,5 +187,6 @@ internal class TafsirIndexer(
 
     private companion object {
         val WAITING = IndexState.Preparing(0f)
+        const val AYAHS_AT_ONCE = 10
     }
 }
