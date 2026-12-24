@@ -19,7 +19,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -60,18 +60,19 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.pack.rememberPackFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_none_chosen
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_page_failed
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
 import com.haithamassoli.aywabayan.ui.study.StudyCardPart
 import com.haithamassoli.aywabayan.ui.study.StudyTextStyles
 import com.haithamassoli.aywabayan.ui.study.rememberStudyTextStyles
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * The reader's tafsir mode and text mushaf, in the Ayah app's style: the same right-to-left pager over the 604
  * pages as the mushaf (it shares the reader's [PagerState], so switching modes keeps the page), each page a
  * scrolling list of its ayahs, every ayah followed by the chosen tafsirs in the reader's order, or alone in the text
- * mushaf. A long press on an ayah opens its actions sheet, as on the mushaf page. Two fingers size the text
+ * mushaf. A long press on an ayah opens its actions sheet; the text mushaf answers to more ([AyahPresses]). Its
+ * vertical layout is one list of all the pages ([TextColumnContent]). Two fingers size the text
  * ([pinchToZoomText]).
  *
  * @param choice the chosen tafsirs in the reader's order, or the Quran text alone; `null` until read.
@@ -93,7 +94,7 @@ internal fun TafsirReadingPager(
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
-    onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
+    presses: AyahPresses,
     onOpenPicker: () -> Unit,
     onPinch: () -> Unit,
     modifier: Modifier = Modifier,
@@ -153,7 +154,7 @@ internal fun TafsirReadingPager(
                         foundAyah = foundAyah,
                         contentPadding = contentPadding,
                         reportsFirstDraw = number == firstPage,
-                        onLongPressAyah = { onLongPressAyah(number, it) },
+                        presses = presses,
                         onOpenPicker = onOpenPicker,
                         followed = followed,
                         revealFollowed = settled,
@@ -192,7 +193,7 @@ private fun TafsirPageContent(
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
     reportsFirstDraw: Boolean,
-    onLongPressAyah: (AyahKey) -> Unit,
+    presses: AyahPresses,
     onOpenPicker: () -> Unit,
     followed: WordRef?,
     revealFollowed: Boolean,
@@ -215,12 +216,7 @@ private fun TafsirPageContent(
         }
 
         PageLoad.Failed -> {
-            Box(Modifier.fillMaxSize().padding(contentPadding), contentAlignment = Alignment.Center) {
-                Text(
-                    text = stringResource(Res.string.study_tafsir_mode_page_failed),
-                    color = AyWaBayanThemeTokens.colors.secondaryText,
-                )
-            }
+            LoadFailed(contentPadding)
         }
 
         is PageLoad.Loaded -> {
@@ -232,7 +228,7 @@ private fun TafsirPageContent(
                 selectedAyah = selectedAyah,
                 foundAyah = foundAyah,
                 contentPadding = contentPadding,
-                onLongPressAyah = onLongPressAyah,
+                presses = presses,
                 onOpenPicker = onOpenPicker,
                 followed = followed,
                 revealFollowed = revealFollowed,
@@ -265,7 +261,7 @@ private fun TafsirRows(
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
-    onLongPressAyah: (AyahKey) -> Unit,
+    presses: AyahPresses,
     onOpenPicker: () -> Unit,
     followed: WordRef?,
     revealFollowed: Boolean,
@@ -288,13 +284,22 @@ private fun TafsirRows(
         LazyColumn(
             state = listState,
             // On the list, not around the toolbar: its buttons act on the selection they would otherwise close.
-            modifier = Modifier.fillMaxSize().padding(bottom = toolbarRoom).detectTapsOutside(annotator::tapInList),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = toolbarRoom)
+                    .detectTapsOutside(annotator::tapInList)
+                    .tapsBetweenAyahs(presses.tap),
             contentPadding = contentPadding,
         ) {
             items(loaded.rows, key = { it.key }, contentType = { it.contentType() }) { row ->
                 when (row) {
                     TafsirRow.NoneChosen -> {
                         NoneChosen(onOpenPicker)
+                    }
+
+                    is TafsirRow.PageStart -> {
+                        PageStart(row.page, scale)
                     }
 
                     is TafsirRow.SurahTitle -> {
@@ -307,27 +312,20 @@ private fun TafsirRows(
 
                     is TafsirRow.Ayah -> {
                         AyahText(
+                            page,
                             row.ayah.key,
                             row.ayah.text,
                             hafs,
                             row.ayah.key == selectedAyah,
                             loaded.largeAyahs,
                             zoom,
-                            onLongPress = { onLongPressAyah(row.ayah.key) },
+                            presses,
                             followed = following.takeIf { followed?.ayah == row.ayah.key },
                         )
                     }
 
-                    is TafsirRow.TafsirName -> {
-                        TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
-                    }
-
-                    is TafsirRow.TafsirPart -> {
-                        TafsirPartSlice(row, styles, annotator, scale)
-                    }
-
-                    is TafsirRow.NoText -> {
-                        NoTextCard(scale)
+                    is TafsirRow.OfTafsir -> {
+                        TafsirCardRow(row, marks, styles, annotator, scale)
                     }
                 }
             }
@@ -352,6 +350,22 @@ private fun CurrentPage(
     DisposableEffect(textPage, listState) {
         textPage.list = listState
         onDispose { if (textPage.list === listState) textPage.list = null }
+    }
+}
+
+/** A row of a tafsir's card: its top, a part of its text, or the line saying there is none. */
+@Composable
+private fun TafsirCardRow(
+    row: TafsirRow.OfTafsir,
+    marks: TafsirPageMarks,
+    styles: StudyTextStyles,
+    annotator: TafsirAnnotator,
+    scale: Float,
+) {
+    when (row) {
+        is TafsirRow.TafsirName -> TafsirSlice(first = true, last = false) { TafsirHeader(row, marks, scale) }
+        is TafsirRow.TafsirPart -> TafsirPartSlice(row, styles, annotator, scale)
+        is TafsirRow.NoText -> NoTextCard(scale)
     }
 }
 
@@ -404,13 +418,6 @@ private fun TafsirHeader(
             }
         }
         TafsirNote(target, marks, Modifier.padding(bottom = 4.dp), scale)
-    }
-}
-
-@Composable
-private fun Loading() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        LoadingIndicator(color = AyWaBayanThemeTokens.colors.tint)
     }
 }
 

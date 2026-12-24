@@ -35,6 +35,9 @@ interface StudyRepository {
         ayahs: IntRange,
     ): List<AyahTexts>
 
+    /** The Uthmani text of the whole Quran in order, each ayah with its mushaf page. */
+    suspend fun quranText(): List<PrintedAyah>
+
     /** The available tafsir books, in display order (المختصر first). */
     suspend fun tafsirBooks(): List<TafsirBook>
 
@@ -50,3 +53,10 @@ interface StudyRepository {
         books: Set<Int>,
     ): List<TafsirEntry>
 }
+
+/** The Uthmani [text] of an ayah and the mushaf page that prints it: every ayah lies whole on one page. */
+data class PrintedAyah(
+    val key: AyahKey,
+    val page: Int,
+    val text: String,
+)

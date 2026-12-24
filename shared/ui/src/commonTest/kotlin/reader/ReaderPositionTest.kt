@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReaderPositionTest {
@@ -36,5 +37,28 @@ class ReaderPositionTest {
         assertTrue(left.shows(321))
         assertFalse(left.shows(322))
         assertEquals(302, left.pager.pageCount)
+    }
+
+    @Test
+    fun theTextMushafAndTheMushafShareThePageButNotTheRow() {
+        val inText = ReadingAnchor(page = 322, first = 3700, offset = 40, inText = true)
+        val text = ReaderPosition(inText, vertical = true, textPages = true)
+        assertNull(text.list)
+        assertEquals(322, text.currentPage)
+        // Row 3700 of the text is no page of the mushaf.
+        val mushaf = assertNotNull(ReaderPosition(inText, vertical = true).list)
+        assertEquals(322, mushaf.firstVisibleItemIndex)
+        assertEquals(0, mushaf.firstVisibleItemScrollOffset)
+        // Nor is the mushaf's half-read page above a row of the text.
+        assertEquals(
+            322,
+            assertNotNull(ReaderPosition(stopped, vertical = true, textPages = true).column).currentPage - 1,
+        )
+    }
+
+    @Test
+    fun aPlaceIsNotSavedBeforeTheTextIsLaidOut() {
+        assertNull(ReaderPosition(stopped, vertical = true, textPages = true).anchor())
+        assertEquals(ReadingAnchor(322), ReaderPosition(stopped, vertical = false, textPages = true).anchor())
     }
 }

@@ -102,11 +102,13 @@ internal enum class ReaderMode(
     ;
 
     /**
-     * Its pages are lists of text that scroll, not mushaf pages: the tafsir mode and the text mushaf. The bars stay
-     * over them, they turn one page at a time, the recitation does not turn them, and the reader's two fingers
-     * size their text.
+     * Its pages are lists of text that scroll, not mushaf pages: the tafsir mode and the text mushaf. They turn one
+     * page at a time, the recitation does not turn them, and the reader's two fingers size their text.
      */
     val textPages: Boolean get() = this == TAFSIR || this == TEXT
+
+    /** The bars stay over the page: a tap in the tafsir mode is for the tafsirs' cards. */
+    val keepsBars: Boolean get() = this == TAFSIR
 
     /**
      * The modes that follow the reader's voice ([VoiceFollow]): the mushaf and the text mushaf. The tafsir mode is

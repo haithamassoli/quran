@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
+import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.ReaderNavigationSettings
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
@@ -20,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.GestureTip
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_touch
 import com.haithamassoli.aywabayan.ui.resources.reader_study_tip
+import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,9 +33,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The tip that teaches the two gestures of the mushaf page, once: a long press on a word studies it, a tap on an
+ * The tip that teaches the two gestures of the mushaf page and of the text mushaf, once: a long press on a word studies it, a tap on an
  * ayah number opens the ayah's actions. One card for the reader, not one per page, so turning pages neither repeats
  * nor moves it. It stands under the top bar, and moves up into the bar's place while the bars are hidden; beside
  * rails it keeps clear of them. [StudyTipState] says whether the reader still needs it, [studyTipShown] whether
@@ -63,16 +67,26 @@ internal fun BoxScope.StudyTip(
 }
 
 /**
- * Whether the study tip shows over the reader in [mode] now, if the reader still needs it ([pending]): only over the
- * mushaf page of the reading and tajweed modes, where both gestures work, and while nothing else is over the page
- * ([obscured]: the search, the drawer, a sheet) or moves it ([scrolling]).
+ * Whether the study tip shows over the reader in [mode] now, if the reader still needs it ([pending]): only in the
+ * reading and tajweed modes and the text mushaf, where both gestures work, and while nothing else is over the page
+ * ([obscured]: the search, the drawer, a sheet, the text mushaf's own tip) or moves it ([scrolling]).
  */
 internal fun studyTipShown(
     pending: Boolean,
     mode: ReaderMode,
     obscured: Boolean,
     scrolling: Boolean,
-): Boolean = pending && (mode == ReaderMode.READING || mode == ReaderMode.TAJWEED) && !obscured && !scrolling
+): Boolean = pending && mode in StudyTipModes && !obscured && !scrolling
+
+private val StudyTipModes = setOf(ReaderMode.READING, ReaderMode.TAJWEED, ReaderMode.TEXT)
+
+/** The text mushaf teaches the pinch first, in the same place: the study tip waits until that one is closed. */
+@Composable
+internal fun pinchTipPending(mode: ReaderMode): Boolean {
+    if (mode != ReaderMode.TEXT) return false
+    val seen by koinViewModel<TafsirReadingViewModel>().tipsSeen.collectAsStateWithLifecycle()
+    return seen?.contains(PageMode.TEXT) != true
+}
 
 /**
  * Whether the study tip may still show ([pending]), and its closing ([close]). False until the setting is read, so a

@@ -20,10 +20,13 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.study.TafsirReading
+import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -43,7 +46,8 @@ import kotlin.math.abs
  * highlights it while its sheet is open.
  *
  * The text mushaf is laid out the same way, its ayahs alone in place of the ayahs and their tafsirs: beside the page
- * where the window has room for both, so the text never crosses a fold.
+ * where the window has room for both, so the text never crosses a fold. When it scrolls vertically, its one column
+ * ([ReaderPosition.column]) holds the reader's place and the page beside it keeps in step ([PagerInStep]).
  *
  * @param beside where the page and the tafsir stand, `null` on one pane.
  * @param selectedAyah the long-pressed ayah, highlighted on the page and in the tafsir.
@@ -51,6 +55,7 @@ import kotlin.math.abs
  * @param page the mushaf pager, placed by [Modifier] and calling back with what was long-pressed on it.
  * @param followed the word the reader is reciting ([VoiceFollow]), in the text mushaf.
  * @param tipWaits the pinch tip waits while the page moves by itself.
+ * @param barsVisible whether the top bar, where there is one, is shown: the tip moves into its place while it hides.
  */
 @Composable
 internal fun TafsirMode(
@@ -59,36 +64,43 @@ internal fun TafsirMode(
     beside: TafsirBesidePage?,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
-    onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
+    presses: AyahPresses,
     onLongPressPage: (PageSelection) -> Unit,
     onOpenPicker: () -> Unit,
     followed: WordRef?,
     tipWaits: Boolean,
+    barsVisible: Boolean,
     page: @Composable (Modifier, onLongPress: (PageSelection) -> Unit) -> Unit,
 ) {
     val textPage = position.textPage
+    val column = position.column
     if (beside == null) {
+        val chrome = readerChrome(LocalWindowShape.current)
         TafsirReading(
             pagerState = position.pager,
             quranText = quranText,
             selectedAyah = selectedAyah,
-            foundAyah = foundAyah,
+            // The column goes to it with the jump to its page ([TextColumn.jump]).
+            foundAyah = foundAyah.takeIf { column == null },
             contentPadding = tafsirListPadding(),
-            onLongPressAyah = onLongPressAyah,
+            tipRaise = if (chrome == ReaderChrome.BARS && !barsVisible) BarHeight else 0.dp,
+            presses = presses,
             onOpenPicker = onOpenPicker,
+            column = column,
             followed = followed,
             textPage = textPage,
             tipWaits = tipWaits,
         )
         return
     }
-    val tafsirPager = rememberPagerInStep(position.pager)
+    val tafsirPager = if (column == null) rememberPagerInStep(position.pager) else position.pager
+    if (column != null) PagerInStep(position.pager, position)
     // The ayah the tafsir scrolls to: the one long-pressed on the page, else the one a search opened. Selecting an
     // ayah clears the search's, so the press is kept apart from it rather than in state keyed on it; a new search
-    // takes the scroll back.
-    var pressed by remember { mutableStateOf<AyahKey?>(null) }
+    // takes the scroll back, and so does another [position]: a new column opens where the reader is.
+    var pressed by remember(position) { mutableStateOf<AyahKey?>(null) }
     LaunchedEffect(foundAyah) { if (foundAyah != null) pressed = null }
-    val scrollTo = pressed ?: foundAyah
+    val scrollTo = pressed ?: foundAyah.takeIf { column == null }
     val room = listRoom()
     // Placed from the window's left edge, where [tafsirBesidePage] counts; each keeps the app's direction inside.
     Box(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
@@ -98,13 +110,14 @@ internal fun TafsirMode(
             selectedAyah = selectedAyah,
             foundAyah = scrollTo,
             contentPadding = PaddingValues(top = room.top, bottom = room.bottom),
-            onLongPressAyah = onLongPressAyah,
+            presses = presses,
             onOpenPicker = onOpenPicker,
             modifier =
                 Modifier
                     .absoluteOffset(x = beside.tafsirLeft)
                     .width(beside.tafsirRight - beside.tafsirLeft)
                     .fillMaxHeight(),
+            column = column,
             followed = followed,
             textPage = textPage,
             tipWaits = tipWaits,
@@ -167,27 +180,55 @@ private fun rememberPagerInStep(leader: PagerState): PagerState {
             PagerState(currentPage = Snapshot.withoutReadObservation { leader.currentPage }) { leader.pageCount }
         }
     LaunchedEffect(leader, follower) {
-        var inStep = follower.currentPage
-        snapshotFlow {
-            if (leader.isScrollInProgress ||
-                follower.isScrollInProgress
-            ) {
-                null
-            } else {
-                leader.currentPage to follower.currentPage
-            }
-        }.filterNotNull().collect { (onLeader, onFollower) ->
-            val move = stepMove(inStep, onLeader, onFollower)
+        keepInStep(leader::standing, follower::standing, leader::turnTo, follower::turnTo)
+    }
+    return follower
+}
+
+/**
+ * Turns [pager], the mushaf page beside the vertical text mushaf, with the page in the middle of the text, and takes
+ * the text to the page the reader turned it to.
+ */
+@Composable
+private fun PagerInStep(
+    pager: PagerState,
+    position: ReaderPosition,
+) {
+    val column = position.column ?: return
+    LaunchedEffect(pager, position) {
+        keepInStep(
+            leader = { position.currentPage.takeUnless { column.moving } },
+            follower = pager::standing,
+            turnLeader = { position.jump(it) },
+            turnFollower = pager::turnTo,
+        )
+    }
+}
+
+/** The page a pager stands still on; `null` while it turns. */
+private fun PagerState.standing(): Int? = currentPage.takeUnless { isScrollInProgress }
+
+/** Brings [leader] and [follower] to one page each time both stand still ([stepMove]). They may start apart. */
+private suspend fun keepInStep(
+    leader: () -> Int?,
+    follower: () -> Int?,
+    turnLeader: suspend (Int) -> Unit,
+    turnFollower: suspend (Int) -> Unit,
+) = coroutineScope {
+    // Of two that start apart the leader is right.
+    var inStep: Int? = null
+    snapshotFlow { leader()?.let { on -> follower()?.let { on to it } } }
+        .filterNotNull()
+        .collect { (onLeader, onFollower) ->
+            val move = stepMove(inStep ?: onFollower, onLeader, onFollower)
             if (move != null) {
-                val turned = if (move.tafsirFollows) follower else leader
+                val turn = if (move.tafsirFollows) turnFollower else turnLeader
                 // A drag on the pager being turned cancels the turn. Its own coroutine ends then, not this one, and
                 // the pager the reader dragged leads once both stand still again.
-                launch { turned.turnTo(move.to) }.join()
+                launch { turn(move.to) }.join()
             }
             inStep = move?.to ?: onLeader
         }
-    }
-    return follower
 }
 
 /** Slides to a neighbouring page, jumps to a farther one, as the recitation does ([ReaderPosition.follow]). */

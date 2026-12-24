@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -109,6 +111,13 @@ internal sealed interface TafsirRow {
         override val key: String = "none-chosen"
     }
 
+    /** The number of the page that starts here, in the text mushaf's one column ([ColumnRows]). */
+    data class PageStart(
+        val page: Int,
+    ) : TafsirRow {
+        override val key: String get() = "page:$page"
+    }
+
     data class SurahTitle(
         val surah: Int,
     ) : TafsirRow {
@@ -129,6 +138,9 @@ internal sealed interface TafsirRow {
         override val key: String get() = "ayah:${ayah.key}"
     }
 
+    /** A row of the tafsirs under an ayah, which the text mushaf has none of. */
+    sealed interface OfTafsir : TafsirRow
+
     /**
      * The top of a tafsir's card: its source's name and marks. It carries the whole [text] and the ayah's
      * [ayahText] for «نسخ النص», which copies the tafsir whatever part of it is on screen.
@@ -138,7 +150,7 @@ internal sealed interface TafsirRow {
         val source: TafsirSource,
         val text: String,
         val ayahText: String?,
-    ) : TafsirRow {
+    ) : OfTafsir {
         override val key: String get() = "tafsir:$ayah:${source.id}:name"
     }
 
@@ -148,13 +160,13 @@ internal sealed interface TafsirRow {
         val source: TafsirSource,
         val part: StudyCardPart,
         val last: Boolean,
-    ) : TafsirRow {
+    ) : OfTafsir {
         override val key: String get() = "tafsir:$ayah:${source.id}:${part.key}"
     }
 
     data class NoText(
         val ayah: AyahKey,
-    ) : TafsirRow {
+    ) : OfTafsir {
         override val key: String get() = "no-text:$ayah"
     }
 }
@@ -266,6 +278,22 @@ internal class TafsirReadingViewModel(
         number: Int,
         sources: List<TafsirSource>,
     ): TafsirPage? = withContext(loadDispatcher) { readPage(number, sources) }
+
+    /** The rows of the vertical text mushaf, once read: another visit opens it without waiting. */
+    var columnRows: ColumnRows? = null
+        private set
+
+    private val columnLoad = Mutex()
+
+    /** The whole Quran for the vertical text mushaf, read once; `null` when it cannot be read (logged). */
+    suspend fun loadColumn(): ColumnRows? =
+        columnLoad.withLock {
+            columnRows ?: withContext(loadDispatcher) {
+                log.loadOrNull("the text of the Quran") {
+                    studyRepository.quranText().takeIf { it.isNotEmpty() }?.let(::ColumnRows)
+                }
+            }.also { columnRows = it }
+        }
 
     private suspend fun readPage(
         number: Int,

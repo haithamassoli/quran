@@ -6,9 +6,10 @@ import kotlin.test.assertTrue
 
 internal class StudyTipTest {
     @Test
-    fun theTipShowsOverTheMushafPageOfTheReadingAndTajweedModes() {
-        assertTrue(studyTipShown(pending = true, ReaderMode.READING, obscured = false, scrolling = false))
-        assertTrue(studyTipShown(pending = true, ReaderMode.TAJWEED, obscured = false, scrolling = false))
+    fun theTipShowsWhereAWordCanBeStudied() {
+        for (mode in listOf(ReaderMode.READING, ReaderMode.TAJWEED, ReaderMode.TEXT)) {
+            assertTrue(studyTipShown(pending = true, mode, obscured = false, scrolling = false), "$mode")
+        }
     }
 
     @Test
@@ -16,7 +17,7 @@ internal class StudyTipTest {
         assertFalse(studyTipShown(pending = false, ReaderMode.READING, obscured = false, scrolling = false))
         assertFalse(studyTipShown(pending = true, ReaderMode.READING, obscured = true, scrolling = false))
         assertFalse(studyTipShown(pending = true, ReaderMode.READING, obscured = false, scrolling = true))
-        for (mode in listOf(ReaderMode.TEXT, ReaderMode.TAFSIR, ReaderMode.PRACTICE, ReaderMode.LISTENING)) {
+        for (mode in listOf(ReaderMode.TAFSIR, ReaderMode.PRACTICE, ReaderMode.LISTENING)) {
             assertFalse(studyTipShown(pending = true, mode, obscured = false, scrolling = false), "$mode")
         }
     }

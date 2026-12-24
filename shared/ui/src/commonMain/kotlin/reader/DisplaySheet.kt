@@ -79,8 +79,8 @@ import kotlin.math.roundToInt
  * memorization and listening take the whole screen.
  *
  * @param scrolling the page scrolls by itself, so it is vertical whatever the preference says.
- * @param textPages the tafsir mode or the text mushaf, `null` on the mushaf: their lists have neither the direction
- *   nor the topic sections, but a text size, the one a pinch sets.
+ * @param textPages the tafsir mode or the text mushaf, `null` on the mushaf: their lists have no topic sections, but a
+ *   text size, the one a pinch sets. The tafsir mode has no direction either.
  * @param modes the modes to offer above the display, `null` for the display alone (the toolbar's «العرض»).
  */
 @Composable
@@ -179,6 +179,17 @@ private fun ModeRows(
     }
 }
 
+private fun displayRowCount(
+    textPages: ReaderMode?,
+    compactSpread: Boolean,
+): Int =
+    when {
+        textPages == ReaderMode.TEXT -> TEXT_ROWS
+        textPages != null -> TAFSIR_ROWS
+        compactSpread -> ROWS + 1
+        else -> ROWS
+    }
+
 @Composable
 private fun DisplayRows(
     scrolling: Boolean,
@@ -186,26 +197,21 @@ private fun DisplayRows(
     endScroll: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
-    val tafsir = textPages != null
+    val onText = textPages != null
     val vertical by viewModel.verticalScroll.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val topicSections by viewModel.topicSections.collectAsStateWithLifecycle()
     val keepAwake by viewModel.keepAwake.collectAsStateWithLifecycle()
     // The tafsir mode and the text mushaf show one page of text whatever the window: two pages do not reach them.
-    val compactSpread = !tafsir && offersCompactSpread(LocalWindowShape.current)
-    val count =
-        when {
-            tafsir -> TAFSIR_ROWS
-            compactSpread -> ROWS + 1
-            else -> ROWS
-        }
-    if (textPages == null) {
-        DirectionRow(vertical || scrolling, count) { choice ->
+    val compactSpread = !onText && offersCompactSpread(LocalWindowShape.current)
+    val count = displayRowCount(textPages, compactSpread)
+    if (textPages != null) TextSizeRow(quranText = textPages == ReaderMode.TEXT, count)
+    if (textPages != ReaderMode.TAFSIR) {
+        // The text mushaf scrolls by itself in either direction; the mushaf only vertically.
+        DirectionRow(vertical || (scrolling && !onText), index = if (onText) 1 else 0, count) { choice ->
             endScroll()
             viewModel.setVerticalScroll(choice)
         }
-    } else {
-        TextSizeRow(quranText = textPages == ReaderMode.TEXT)
     }
     // Kept apart from the direction: two pages wait while the pages scroll, and come back with the turns.
     if (compactSpread) {
@@ -215,10 +221,14 @@ private fun DisplayRows(
     ThemeSelector(
         selected = themeMode,
         onSelect = viewModel::setThemeMode,
-        shapes = ListItemDefaults.segmentedShapes(index = if (compactSpread) 2 else 1, count = count),
+        shapes =
+            ListItemDefaults.segmentedShapes(
+                index = if (compactSpread || textPages == ReaderMode.TEXT) 2 else 1,
+                count = count,
+            ),
     )
     PageBackgroundRows()
-    if (!tafsir) {
+    if (!onText) {
         SettingsSwitchRow(
             title = stringResource(Res.string.settings_topic_sections),
             summary = stringResource(Res.string.settings_topic_sections_summary),
@@ -243,6 +253,7 @@ private fun DisplayRows(
 @Composable
 private fun TextSizeRow(
     quranText: Boolean,
+    count: Int,
     viewModel: TafsirReadingViewModel = koinViewModel(),
 ) {
     val stored by viewModel.textScale(quranText).collectAsStateWithLifecycle()
@@ -259,7 +270,7 @@ private fun TextSizeRow(
     }
     val percent = (scale * 100).roundToInt().toArabicIndicDigits()
     SegmentedListItem(
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = TAFSIR_ROWS),
+        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
         colors = settingsItemColors(),
         supportingContent = { Text(stringResource(Res.string.text_size_value, percent)) },
         trailingContent = {
@@ -290,6 +301,7 @@ private fun TextSizeStep(
 @Composable
 private fun DirectionRow(
     vertical: Boolean,
+    index: Int,
     count: Int,
     onChange: (Boolean) -> Unit,
 ) {
@@ -302,7 +314,7 @@ private fun DirectionRow(
             ),
         selectedIndex = if (vertical) 1 else 0,
         onSelect = { onChange(it == 1) },
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
+        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
     )
 }
 
@@ -313,3 +325,6 @@ private val SectionGap = 20.dp
 
 // The text size, the theme, its white and black backgrounds and keeping the screen on.
 private const val TAFSIR_ROWS = 5
+
+// The same and the direction.
+private const val TEXT_ROWS = 6

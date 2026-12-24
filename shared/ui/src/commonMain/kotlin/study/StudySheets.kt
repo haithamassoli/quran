@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,6 +62,7 @@ import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
 import com.haithamassoli.aywabayan.ui.study.share.AyahShareViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.AnnotationFocus
+import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
@@ -70,6 +74,8 @@ import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirPickerViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingPager
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirReadingViewModel
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumn
+import com.haithamassoli.aywabayan.ui.study.tafsir.TextColumnContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.ayahCopyText
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirCopyText
 import com.haithamassoli.aywabayan.ui.study.tafsir.tafsirModeTitle
@@ -433,21 +439,25 @@ fun TafsirPickerScreen(
  * @param foundAyah the ayah a search result opened; its page scrolls to it.
  * @param contentPadding room for the reader's bars.
  * @param followed the word the reader is reciting, tinted and kept in view (the text mushaf).
+ * @param column the vertical text mushaf, which takes the place of the pager's pages.
  * @param textPage told which page and list are on screen, for the reader's automatic scroll (the text mushaf).
+ * @param tipRaise how far above its place under the top bar the tip stands, while that bar is hidden.
  */
 @Composable
-fun TafsirReading(
+internal fun TafsirReading(
     pagerState: PagerState,
     quranText: Boolean,
     selectedAyah: AyahKey?,
     foundAyah: AyahKey?,
     contentPadding: PaddingValues,
-    onLongPressAyah: (page: Int, ayah: AyahKey) -> Unit,
+    presses: AyahPresses,
     onOpenPicker: () -> Unit,
     modifier: Modifier = Modifier,
+    column: TextColumn? = null,
     followed: WordRef? = null,
     textPage: CurrentTextPage? = null,
     tipWaits: Boolean = false,
+    tipRaise: Dp = 0.dp,
 ) {
     val viewModel = koinViewModel<TafsirReadingViewModel>()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
@@ -465,22 +475,39 @@ fun TafsirReading(
     LaunchedEffect(zoom, initial) { zoom.sync(initial) }
     // `null` until read, when no tip shows: one that came and went at once would only distract.
     val tip = tipsSeen?.let { mode !in it } == true
+    val raise by animateDpAsState(tipRaise, MaterialTheme.motionScheme.defaultSpatialSpec())
+    val onPinch = { if (tip) viewModel.tipSeen(mode) }
     Box(modifier) {
-        TafsirReadingPager(
-            state = pagerState,
-            // The text mushaf shows the ayahs alone whatever tafsirs are chosen, without waiting for them.
-            choice = if (quranText) TafsirModeChoice.QuranText else selection,
-            loadPage = viewModel::loadPage,
-            zoom = zoom,
-            selectedAyah = selectedAyah,
-            foundAyah = foundAyah,
-            contentPadding = contentPadding,
-            onLongPressAyah = onLongPressAyah,
-            onOpenPicker = onOpenPicker,
-            onPinch = { if (tip) viewModel.tipSeen(mode) },
-            followed = followed,
-            textPage = textPage,
-        )
+        if (column != null) {
+            TextColumnContent(
+                column = column,
+                read = { viewModel.columnRows },
+                load = viewModel::loadColumn,
+                zoom = zoom,
+                selectedAyah = selectedAyah,
+                scrollTo = foundAyah,
+                contentPadding = contentPadding,
+                presses = presses,
+                onPinch = onPinch,
+                followed = followed,
+            )
+        } else {
+            TafsirReadingPager(
+                state = pagerState,
+                // The text mushaf shows the ayahs alone whatever tafsirs are chosen, without waiting for them.
+                choice = if (quranText) TafsirModeChoice.QuranText else selection,
+                loadPage = viewModel::loadPage,
+                zoom = zoom,
+                selectedAyah = selectedAyah,
+                foundAyah = foundAyah,
+                contentPadding = contentPadding,
+                presses = presses,
+                onOpenPicker = onOpenPicker,
+                onPinch = onPinch,
+                followed = followed,
+                textPage = textPage,
+            )
+        }
         PinchTip(
             visible = tip && !tipWaits,
             onClose = { viewModel.tipSeen(mode) },
@@ -489,7 +516,7 @@ fun TafsirReading(
                     .align(Alignment.TopCenter)
                     .absolutePadding(
                         left = contentPadding.calculateLeftPadding(LayoutDirection.Ltr) + 12.dp,
-                        top = contentPadding.calculateTopPadding() + 8.dp,
+                        top = contentPadding.calculateTopPadding() - raise + 8.dp,
                         right = contentPadding.calculateRightPadding(LayoutDirection.Ltr) + 12.dp,
                     ),
         )

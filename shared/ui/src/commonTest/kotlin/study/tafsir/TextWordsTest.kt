@@ -43,4 +43,27 @@ class TextWordsTest {
         assertEquals("لَآ", word(AyahKey(36, 22), yasin, 3))
         assertEquals("تُرۡجَعُونَ", word(AyahKey(36, 22), yasin, 8))
     }
+
+    @Test
+    fun aPressOnTheTextFindsTheWordItsRangeCameFrom() {
+        val quarter = "۞\u00A0إِنَّ ٱللَّهَ لَا يَسۡتَحۡيِۦٓ"
+        val yasin = "وَمَالِيَ لَآ أَعۡبُدُ ٱلَّذِي فَطَرَنِي وَإِلَيۡهِ تُرۡجَعُونَ"
+        listOf(
+            Triple(AyahKey(2, 26), quarter, 1..4),
+            Triple(AyahKey(2, 1), "الٓمٓ", 5..5),
+            Triple(AyahKey(36, 22), yasin, 3..8),
+        ).forEach { (key, text, words) ->
+            for (word in words) {
+                val range = printedWordRange(key, text, word)!!
+                assertEquals(word, printedWordAt(key, text, range.first), "$key:$word, first letter")
+                assertEquals(word, printedWordAt(key, text, range.last), "$key:$word, last letter")
+            }
+        }
+        // The sign that opens the quarter, and the space after a word, belong to the word beside them.
+        assertEquals(1, printedWordAt(AyahKey(2, 26), quarter, 0))
+        assertEquals(1, printedWordAt(AyahKey(2, 26), quarter, quarter.indexOf(' ')))
+        // «وَمَالِيَ» is two words of the page: «وَمَا» and «لِيَ».
+        assertEquals(1, printedWordAt(AyahKey(36, 22), yasin, 2))
+        assertEquals(2, printedWordAt(AyahKey(36, 22), yasin, yasin.indexOf('ل')))
+    }
 }
