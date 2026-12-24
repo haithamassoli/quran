@@ -407,7 +407,14 @@ internal fun Recitation.accept(engine: Reciter) = start(engine, proposal.first, 
 /** The same stretch again, from the review. */
 internal fun Recitation.retry(engine: Reciter) {
     val range = repeatRange
-    metrics.retried(practice)
+    // Reciting a passage again is no sign of weakness; going back to an ayah that went wrong in it is.
+    val wrong =
+        review
+            ?.report
+            ?.warnings
+            .orEmpty()
+            .filter { isMemorizationNote(it.kind) }
+    practice.retryAyahs(wrong.mapNotNull { AyahKey.parse(it.ayah) }.distinct())
     close()
     choose()
     start(engine, range, follow = true)
