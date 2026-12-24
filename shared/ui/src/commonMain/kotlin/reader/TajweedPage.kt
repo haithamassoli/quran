@@ -77,6 +77,25 @@ internal class TajweedLayout(
     }
 }
 
+/** What pairs each page with its font: the digest the font must have, and the line breaks of its glyphs. */
+internal class TajweedIndex {
+    private var rows: List<String>? = null
+
+    suspend fun layout(page: Int): TajweedLayout = TajweedLayout(rows()[page - 1]).also { check(it.page == page) }
+
+    /** The digest of every page's font, in the order of the pages. */
+    suspend fun digests(): List<String> = rows().map { TajweedLayout(it).digest }
+
+    // Two callers at once only read the file twice.
+    private suspend fun rows(): List<String> =
+        rows ?: Res
+            .readBytes("files/tajweed.txt")
+            .decodeToString()
+            .lines()
+            .filter { it.isNotEmpty() }
+            .also { rows = it }
+}
+
 /**
  * The coloured pages of the tajweed mushaf, and the last few of them kept at hand.
  *
@@ -87,8 +106,8 @@ internal class TajweedLayout(
  */
 internal class TajweedPages(
     private val fonts: TajweedFonts,
+    private val index: TajweedIndex,
 ) {
-    private var index: List<String>? = null
     private val pages = LruMap<Key, TajweedPage>(CAPACITY)
 
     /** Page [number] as [load] gave it lately for the same theme, without waiting; `null` otherwise. */
@@ -106,14 +125,7 @@ internal class TajweedPages(
         val number = page.number
         val key = Key(number, night, ink)
         pages[key]?.let { return it }
-        val rows =
-            index ?: Res
-                .readBytes("files/tajweed.txt")
-                .decodeToString()
-                .lines()
-                .also { index = it }
-        val layout = TajweedLayout(rows[number - 1])
-        check(layout.page == number)
+        val layout = index.layout(number)
         val lines = layout.lines()
         for (line in page.lines) {
             val runs = lines[line.number - 1]

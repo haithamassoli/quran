@@ -10,7 +10,7 @@
     <string name="settings_memorization">الحفظ والتسميع</string>
     <string name="settings_memorization_summary">الإخفاء والعلامات والتحقّق من التلاوة</string>
     <string name="settings_prayer_summary">المواقيت والتنبيهات وأدوات الشاشة الرئيسية</string>
-    <string name="settings_downloads_summary">التلاوات والتفاسير المحفوظة على جهازك</string>
+    <string name="settings_downloads_summary">التلاوات والتفاسير والمصحف المجوّد على جهازك</string>
     <string name="settings_backup_summary">نقل بياناتك إلى جهاز آخر واستعادتها</string>
     <string name="settings_help">المساعدة وعن التطبيق</string>
     <string name="settings_help_summary">جولة ومشاركة وملاحظات ومصادر المحتوى</string>

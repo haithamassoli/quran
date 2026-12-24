@@ -22,7 +22,7 @@ web strings in `apps/web/messages/ar.json`.
 | `shared/ui/.../study` | ayah sheet, word study panel, tafsir screen, tafsir mode, tafsir picker, tafsir manager |
 | `shared/ui/.../annotations` | tafsir highlights and notes in tafsir mode and on the tafsir screen, «التظليلات» in the index |
 | `shared/ui/.../reminders`, native reminder hosts and widgets | prayer times, notification settings, widget picker, home screen, Lock Screen and Dynamic Island |
-| `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways |
+| `shared/ui/.../downloads` | «إدارة التنزيلات» from Settings, from «التلاوات المحفوظة» in listening mode and from the tafsir manager, upright and sideways, and the tajweed colour key, which has the row of the tajweed mushaf |
 | `shared/ui/.../backup`, `shared/data/.../backup`, `shared/core/.../backup` | «النسخ الاحتياطي والنقل» in Settings on the phones and the web, and a file carried between them both ways |
 | `shared/ui/.../settings` | settings directory, its sections and its search (list and detail on a wide window), prayer screen and «إدارة التنزيلات» as places a search result opens, and the reader in the theme you chose |
 | `navigation/AppShortcuts.kt`, `apps/android/.../shortcuts`, `PhoneSceneDelegate.swift` | the app icon's shortcuts and the reading widgets' links, from a running app and from a cold start |
@@ -350,8 +350,10 @@ progress ring and Arabic percentage show determinate progress.
   Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its eight swatches match the page in light,
   dark and black. The mode survives relaunch. Choose «وضع القراءة» for the plain page.
   First use of each page downloads its QCF 4 font, including neighbouring pages the pager prepares. A cached
-  page works offline. While loading or on failure the ordinary page remains readable. «إعادة المحاولة» retries
-  a failed download, and the close button dismisses the message.
+  page works offline until the system clears the cache. The row «المصحف المجوّد» in the key downloads all the
+  pages to keep, the same download as in «إدارة التنزيلات», which also deletes it. While loading or on failure the
+  ordinary page remains readable. «إعادة المحاولة» retries a failed download, and the close button dismisses the
+  message.
 - **Memorization (Android and iOS).** Choose «وضع الحفظ» from the mode menu. Full screen: no reader top bar, no
   system bars. On a phone held upright the page is as wide as in reading (on a short one, such as 360 × 640, as wide
   as the height over the bar allows), below the status bar's height and above one slim bar, and never changes its size or place: not when the other controls show over it, nor when a take starts or
@@ -637,9 +639,13 @@ progress ring and Arabic percentage show determinate progress.
   confirmation and restores the download action. Development builds may supply some books locally. A card
   «إدارة التنزيلات» at the top, under «الكل» only, opens the downloads screen on «التفاسير».
 - **Downloads.** «الإعدادات» › «إدارة التنزيلات», or the links in «التلاوات المحفوظة» and the tafsir
-  manager. «المساحة المستخدمة» shows the total the reciters and the downloaded tafsirs take, a bar split between
-  them (recitations in the accent, tafsirs in the tertiary colour) and each one's size under its name («لا شيء»
-  when empty); before any download it reads «لا شيء منزّل بعد…». Under it the tabs «التلاوات» and «التفاسير», a
+  manager. «المساحة المستخدمة» shows the total the reciters, the downloaded tafsirs and the tajweed mushaf take, a bar
+  split between them (recitations in the accent, tafsirs in the tertiary colour, the mushaf in the colour of secondary text) and each
+  one's size under its name («لا شيء» when empty); before any download it reads «لا شيء منزّل بعد…». Under it the row «المصحف المجوّد»: its 604 page
+  fonts (159 MB) with download, «جارٍ التنزيل ٤٪» with a wavy bar and ✕, resume and delete when stopped midway, and
+  delete once «متاح دون اتصال»; the download goes on when the screen closes. When the
+  server gives other fonts than the app knows, the row says that some pages were left out and keeps the download
+  button. Then the tabs «التلاوات» and «التفاسير», a
   search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل», where the tafsirs stand under their categories; their search is the manager's. A special recording has its tag after the name («مجوّد»). A reciter
   on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، متوقّف عند ٤٪» with resume and
   delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a

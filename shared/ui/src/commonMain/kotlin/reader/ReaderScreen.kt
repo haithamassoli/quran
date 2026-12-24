@@ -31,6 +31,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.downloads.IndexedTajweedFiles
+import com.haithamassoli.aywabayan.ui.downloads.TajweedDownload
 import com.haithamassoli.aywabayan.ui.index.IndexDrawerContent
 import com.haithamassoli.aywabayan.ui.pack.MemoryPressure
 import com.haithamassoli.aywabayan.ui.pack.packModule
@@ -438,7 +440,9 @@ val readerModule: Module =
     module {
         includes(packModule)
         // Observed once, with the pages' creation, as PackImageCache is.
-        single { TajweedPages(get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
+        single { TajweedIndex() }
+        single { TajweedDownload(IndexedTajweedFiles(get(), get<TajweedIndex>()::digests)) }
+        single { TajweedPages(get(), get()).also { pages -> get<MemoryPressure>().observe { pages.trim() } } }
         factory { LinkTargets(get(), get(), get()) }
         viewModel {
             ReaderViewModel(

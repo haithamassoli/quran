@@ -136,6 +136,7 @@ import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons
 import com.haithamassoli.aywabayan.ui.resources.settings_volume_buttons_summary
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background
 import com.haithamassoli.aywabayan.ui.resources.settings_white_background_summary
+import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.resources.theme_dark
 import com.haithamassoli.aywabayan.ui.resources.theme_light
 import com.haithamassoli.aywabayan.ui.resources.theme_system
@@ -257,6 +258,7 @@ private val appTexts: Map<SettingId, SettingTexts> =
             texts(Res.string.settings_topic_sections, Res.string.settings_topic_sections_summary),
         SettingId.RECITATION_DOWNLOADS to texts(Res.string.downloads_recitations, Res.string.downloads_summary),
         SettingId.TAFSIR_DOWNLOADS to texts(Res.string.downloads_tafsirs, Res.string.downloads_summary),
+        SettingId.TAJWEED_DOWNLOAD to texts(Res.string.tajweed_mode, Res.string.downloads_summary),
         SettingId.BACKUP_EXPORT to texts(Res.string.backup_export, Res.string.backup_export_summary),
         SettingId.BACKUP_IMPORT to texts(Res.string.backup_import, Res.string.backup_import_summary),
         SettingId.BACKUP_UNDO to texts(Res.string.backup_undo, Res.string.backup_undo_summary),

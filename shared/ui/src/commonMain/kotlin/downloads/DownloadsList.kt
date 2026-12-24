@@ -53,6 +53,7 @@ internal class Downloads(
     val tafsirs: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
     /** The measured size of each book with a file on the device ([DownloadsViewModel.tafsirBytes]). */
     private val tafsirBytes: Map<String, Long>,
+    val tajweed: TajweedStatus,
 ) {
     /** A book on the device not weighed yet counts the catalog's estimate. */
     fun bytes(book: DownloadableTafsir): Long = tafsirBytes[book.slug] ?: book.sizeBytes
@@ -66,6 +67,7 @@ internal class Downloads(
                     tafsirBytes[book.slug]
                         ?: if (state.onDevice) book.sizeBytes else 0L
                 },
+            tajweed = tajweed.saved.bytes,
         )
 
     /** What «حذف الكل» frees: a book on its way stays, as the tafsir repository cannot stop its download. */
@@ -73,6 +75,8 @@ internal class Downloads(
         DownloadsUsage(
             recitations = usage.recitations,
             tafsirs = tafsirs.sumOf { (book, state) -> if (state.onDevice) bytes(book) else 0L },
+            // It has no tab, so no «حذف الكل» reaches it.
+            tajweed = 0,
         )
 
     /** Deletes every download of [tab]'s kind, through the owners of the files. */
@@ -96,6 +100,7 @@ internal class DownloadActions(
     val downloadTafsir: (String) -> Unit,
     val removeTafsir: (DownloadableTafsir) -> Unit,
     val removeAll: () -> Unit,
+    val tajweed: TajweedActions,
 )
 
 /** A book whose file is on the device, sound or damaged: deleting it frees space. */

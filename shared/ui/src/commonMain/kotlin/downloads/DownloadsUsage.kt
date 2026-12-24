@@ -34,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_used
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_kb
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_size_mb
+import com.haithamassoli.aywabayan.ui.resources.tajweed_mode
 import com.haithamassoli.aywabayan.ui.study.tafsir.FileSize
 import com.haithamassoli.aywabayan.ui.study.tafsir.fileSize
 import org.jetbrains.compose.resources.StringResource
@@ -45,8 +46,9 @@ import org.jetbrains.compose.resources.stringResource
 internal data class DownloadsUsage(
     val recitations: Long,
     val tafsirs: Long,
+    val tajweed: Long,
 ) {
-    val total: Long get() = recitations + tafsirs
+    val total: Long get() = recitations + tafsirs + tajweed
 }
 
 /** How much the downloads take: the total, a bar split by kind, and each kind's share under it. */
@@ -73,23 +75,33 @@ internal fun UsageCard(usage: DownloadsUsage) {
             return@Column
         }
         Text(storageSize(usage.total), style = MaterialTheme.typography.headlineMediumEmphasized.asPlain())
-        UsageBar(usage, scheme.primary, scheme.tertiary)
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            // Half each, so a narrow pane wraps both alike instead of squeezing the second one.
-            Legend(scheme.primary, Res.string.downloads_recitations, usage.recitations, Modifier.weight(1f))
-            Legend(scheme.tertiary, Res.string.downloads_tafsirs, usage.tafsirs, Modifier.weight(1f))
+        val kinds =
+            listOf(
+                Kind(Res.string.downloads_recitations, usage.recitations, scheme.primary),
+                Kind(Res.string.downloads_tafsirs, usage.tafsirs, scheme.tertiary),
+                Kind(Res.string.tajweed_mode, usage.tajweed, scheme.onSurfaceVariant),
+            )
+        UsageBar(kinds, usage.total)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // A third each, so a narrow pane wraps them alike instead of squeezing the last one.
+            kinds.forEach { Legend(it, Modifier.weight(1f)) }
         }
     }
 }
 
+/** One kind of download in the card: its name, what it takes and the colour that stands for it. */
+private class Kind(
+    val label: StringResource,
+    val bytes: Long,
+    val color: Color,
+)
+
 /** Each kind's part of the total, at least a sliver when it has anything, so a small one is still seen. */
 @Composable
 private fun UsageBar(
-    usage: DownloadsUsage,
-    recitations: Color,
-    tafsirs: Color,
+    kinds: List<Kind>,
+    total: Long,
 ) {
-    val share = (usage.recitations.toFloat() / usage.total).coerceIn(0f, 1f)
     Row(
         Modifier
             .fillMaxWidth()
@@ -97,11 +109,9 @@ private fun UsageBar(
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        if (usage.recitations > 0) {
-            Box(Modifier.weight(share.coerceAtLeast(MIN_SHARE)).fillMaxHeight().background(recitations, CircleShape))
-        }
-        if (usage.tafsirs > 0) {
-            Box(Modifier.weight((1 - share).coerceAtLeast(MIN_SHARE)).fillMaxHeight().background(tafsirs, CircleShape))
+        kinds.filter { it.bytes > 0 }.forEach {
+            val share = (it.bytes.toFloat() / total).coerceIn(MIN_SHARE, 1f)
+            Box(Modifier.weight(share).fillMaxHeight().background(it.color, CircleShape))
         }
     }
 }
@@ -112,21 +122,19 @@ private fun UsageBar(
  */
 @Composable
 private fun Legend(
-    color: Color,
-    label: StringResource,
-    bytes: Long,
+    kind: Kind,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.padding(top = 5.dp).size(10.dp).background(color, CircleShape))
+        Box(Modifier.padding(top = 5.dp).size(10.dp).background(kind.color, CircleShape))
         Column {
             Text(
-                stringResource(label),
+                stringResource(kind.label),
                 style = MaterialTheme.typography.labelMedium,
                 color = AyWaBayanThemeTokens.colors.secondaryText,
             )
             Text(
-                if (bytes > 0) storageSize(bytes) else stringResource(Res.string.downloads_none),
+                if (kind.bytes > 0) storageSize(kind.bytes) else stringResource(Res.string.downloads_none),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

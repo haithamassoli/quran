@@ -39,7 +39,8 @@ internal data class ReciterDownload(
  * The recitations half of the downloads screen. Every download, cancel and removal goes through the app's
  * [ListeningController], so a reciter keeps its single writer whether the listening sheet or this screen asked;
  * this view model only adds what the files weigh. The tafsirs half is the tafsir manager's own view model; this
- * one only weighs their files, each time a book is installed, found damaged or deleted.
+ * one only weighs their files, each time a book is installed, found damaged or deleted. The tajweed mushaf is the
+ * app's one [TajweedDownload], which the key of its colours shows too.
  *
  * Sizes are measured from the disk only when a reciter's download rests at a new count: walking thousands of files
  * for every ayah of a running download would compete with it. While it runs, its size grows with its ayahs.
@@ -48,6 +49,7 @@ internal class DownloadsViewModel(
     private val controller: ListeningController,
     private val library: ListeningLibrary,
     private val books: DownloadedTafsirRepository,
+    private val mushaf: TajweedDownload,
 ) : ViewModel() {
     private val measured = MutableStateFlow<Map<Reciter, Measured>>(emptyMap())
 
@@ -91,6 +93,14 @@ internal class DownloadsViewModel(
                 }
         }
     }
+
+    val tajweed: StateFlow<TajweedStatus> = mushaf.status
+
+    fun downloadTajweed() = mushaf.download()
+
+    fun cancelTajweed() = mushaf.cancel()
+
+    fun removeTajweed() = mushaf.remove()
 
     fun download(reciter: Reciter) = controller.download(reciter)
 

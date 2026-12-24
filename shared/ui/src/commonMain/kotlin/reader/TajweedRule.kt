@@ -24,8 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
+import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.downloads.TajweedActions
+import com.haithamassoli.aywabayan.ui.downloads.TajweedDownload
+import com.haithamassoli.aywabayan.ui.downloads.TajweedRow
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.settings_dialog_close
@@ -42,6 +47,7 @@ import com.haithamassoli.aywabayan.ui.resources.tajweed_source
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 // QCF 4 assigns rules to fixed CPAL slots. The key and the glyph layers always use the same colours.
 // Each row names its ARGB pair and QCF palette indices. Splitting the table into numeric constants obscures the mapping.
@@ -125,6 +131,14 @@ internal fun TajweedKeyButton(
                             )
                         }
                     }
+                    val download = koinInject<TajweedDownload>()
+                    val status by download.status.collectAsStateWithLifecycle()
+                    TajweedRow(
+                        status,
+                        TajweedActions(download::download, download::cancel),
+                        // The dialog has the colour of the page, on which a settings row would not show in every theme.
+                        colors = settingsItemColors(colors.quranSecondaryBackground),
+                    )
                     Text(
                         stringResource(Res.string.tajweed_source),
                         style = MaterialTheme.typography.bodySmall,

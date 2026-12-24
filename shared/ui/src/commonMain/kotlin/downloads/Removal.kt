@@ -9,7 +9,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
-import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -18,6 +17,8 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_delete_all_recitations
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_all_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_recitation_detail
 import com.haithamassoli.aywabayan.ui.resources.downloads_delete_tafsir_detail
+import com.haithamassoli.aywabayan.ui.resources.downloads_delete_tajweed
+import com.haithamassoli.aywabayan.ui.resources.downloads_delete_tajweed_detail
 import com.haithamassoli.aywabayan.ui.resources.listening_remove_confirm
 import com.haithamassoli.aywabayan.ui.resources.saved_cancel
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete_confirm
@@ -31,40 +32,34 @@ internal sealed interface Removal {
      * What it would delete is still on the device. It may go meanwhile (a download deleted from the listening
      * sheet): the dialog then closes, as nothing is left to confirm.
      */
-    fun pending(
-        reciters: List<ReciterDownload>,
-        tafsirs: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
-    ): Boolean
+    fun pending(downloads: Downloads): Boolean
 
     data class Reciter(
         val reciter: Voice,
     ) : Removal {
-        override fun pending(
-            reciters: List<ReciterDownload>,
-            tafsirs: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
-        ) = reciters.any { it.reciter == reciter && it.onDevice }
+        override fun pending(downloads: Downloads) = downloads.reciters.any { it.reciter == reciter && it.onDevice }
     }
 
     data class Tafsir(
         val tafsir: DownloadableTafsir,
     ) : Removal {
-        override fun pending(
-            reciters: List<ReciterDownload>,
-            tafsirs: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
-        ) = tafsirs.any { (book, state) -> book == tafsir && state.onDevice }
+        override fun pending(downloads: Downloads) =
+            downloads.tafsirs.any { (book, state) -> book == tafsir && state.onDevice }
+    }
+
+    data object Tajweed : Removal {
+        override fun pending(downloads: Downloads) = downloads.tajweed.onDevice
     }
 
     /** Every download of the [tab]'s kind. */
     data class All(
         val tab: DownloadsTab,
     ) : Removal {
-        override fun pending(
-            reciters: List<ReciterDownload>,
-            tafsirs: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
-        ) = when (tab) {
-            DownloadsTab.RECITATIONS -> reciters.any { it.onDevice }
-            DownloadsTab.TAFSIRS -> tafsirs.any { it.second.onDevice }
-        }
+        override fun pending(downloads: Downloads) =
+            when (tab) {
+                DownloadsTab.RECITATIONS -> downloads.reciters.any { it.onDevice }
+                DownloadsTab.TAFSIRS -> downloads.tafsirs.any { it.second.onDevice }
+            }
     }
 }
 
@@ -111,6 +106,10 @@ private fun Removal.title(): String =
             stringResource(Res.string.study_tafsir_manager_delete_title, tafsir.nameArabic)
         }
 
+        Removal.Tajweed -> {
+            stringResource(Res.string.downloads_delete_tajweed)
+        }
+
         is Removal.All -> {
             stringResource(
                 when (tab) {
@@ -123,7 +122,8 @@ private fun Removal.title(): String =
 
 /**
  * Deleting everything says how much space it frees; deleting one says only that it has to be fetched again, in the
- * gender of what is deleted: a recitation (تلاوة) or a tafsir (تفسير).
+ * gender of what is deleted: a recitation (تلاوة) or a tafsir (تفسير). The tajweed mushaf says what stays: its pages
+ * open without their colours.
  */
 @Composable
 private fun Removal.detail(usage: DownloadsUsage): String =
@@ -139,5 +139,9 @@ private fun Removal.detail(usage: DownloadsUsage): String =
 
         is Removal.Tafsir -> {
             stringResource(Res.string.downloads_delete_tafsir_detail)
+        }
+
+        Removal.Tajweed -> {
+            stringResource(Res.string.downloads_delete_tajweed_detail)
         }
     }

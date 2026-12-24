@@ -65,7 +65,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * «إدارة التنزيلات»: everything the app can keep for use without a connection, in one place. A card says how much
- * the downloads take, split between recitations and tafsirs; two connected tabs choose which kind the list shows.
+ * the downloads take, split between recitations, tafsirs and the tajweed mushaf. That mushaf is one download, so it
+ * has a row of its own under the card; two connected tabs choose which of the other kinds the list shows.
  * The list puts what is on the device first, with its real size and its actions (stop a running download, resume a
  * paused one, delete), then what can still be downloaded, with its approximate size. Every deletion asks first.
  *
@@ -86,12 +87,13 @@ internal fun DownloadsScreen(
     val reciters by recitations.reciters.collectAsStateWithLifecycle()
     val tafsirState by tafsirs.state.collectAsStateWithLifecycle()
     val tafsirBytes by recitations.tafsirBytes.collectAsStateWithLifecycle()
+    val tajweed by recitations.tajweed.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(initialTab) }
     var removal by remember { mutableStateOf<Removal?>(null) }
     val snackbar = remember { SnackbarHostState() }
     TafsirMessages(tafsirState.message, tafsirs::messageShown, snackbar)
 
-    val downloads = Downloads(reciters, tafsirState.items, tafsirBytes)
+    val downloads = Downloads(reciters, tafsirState.items, tafsirBytes, tajweed)
     val actions =
         DownloadActions(
             downloadReciter = recitations::download,
@@ -100,17 +102,24 @@ internal fun DownloadsScreen(
             downloadTafsir = tafsirs::download,
             removeTafsir = { removal = Removal.Tafsir(it) },
             removeAll = { removal = Removal.All(tab) },
+            tajweed =
+                TajweedActions(
+                    download = recitations::downloadTajweed,
+                    cancel = recitations::cancelTajweed,
+                    remove = { removal = Removal.Tajweed },
+                ),
         )
     DownloadsScaffold(onBack, snackbar) { modifier, bottom ->
         DownloadsContent(downloads, tab, { tab = it }, actions, bottom, modifier)
     }
 
     removal?.let { asked ->
-        RemovalDialog(asked, downloads.freed, asked.pending(reciters, tafsirState.items), { removal = null }) {
+        RemovalDialog(asked, downloads.freed, asked.pending(downloads), { removal = null }) {
             removal = null
             when (asked) {
                 is Removal.Reciter -> recitations.remove(asked.reciter)
                 is Removal.Tafsir -> tafsirs.delete(asked.tafsir.slug)
+                Removal.Tajweed -> recitations.removeTajweed()
                 is Removal.All -> downloads.removeAll(asked.tab, recitations, tafsirs)
             }
         }
@@ -146,7 +155,7 @@ private fun DownloadsContent(
     val reciterQuery = rememberTextFieldState()
     val tafsirQuery = rememberTextFieldState()
     val query = if (tab == DownloadsTab.RECITATIONS) reciterQuery else tafsirQuery
-    val header: @Composable () -> Unit = { DownloadsHeader(downloads.usage, tab, onTab, query) }
+    val header: @Composable () -> Unit = { DownloadsHeader(downloads, actions.tajweed, tab, onTab, query) }
     val list: LazyListScope.() -> Unit = {
         val typed = query.text.toString()
         when (tab) {
@@ -194,12 +203,14 @@ private fun DownloadsContent(
 
 @Composable
 private fun DownloadsHeader(
-    usage: DownloadsUsage,
+    downloads: Downloads,
+    tajweed: TajweedActions,
     tab: DownloadsTab,
     onTab: (DownloadsTab) -> Unit,
     query: TextFieldState,
 ) {
-    UsageCard(usage)
+    UsageCard(downloads.usage)
+    TajweedRow(downloads.tajweed, tajweed)
     ConnectedChoices(
         labels =
             listOf(
