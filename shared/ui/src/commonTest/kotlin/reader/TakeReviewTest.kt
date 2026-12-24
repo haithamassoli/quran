@@ -220,6 +220,25 @@ class TakeReviewTest {
     }
 
     @Test
+    fun aWordLeftOutHasNoNotesOnItsSoundAndNoNoteTwice() {
+        listen()
+        engine.emit(Heard(2, 19, 9, startWord = 1))
+        engine.emit(Check("before", 2, 19, 3, "ghunna", confirmed = true))
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(setOf("before", "left"), take.warnings.keys, "it may still be taken back")
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = true))
+        engine.emit(Check("after", 2, 19, 3, "short_vowel", confirmed = true))
+        assertEquals("left", take.latest, "a note that is not kept is not shown either")
+
+        engine.emit(Check("once", 2, 19, 5, "short_vowel", confirmed = true))
+        engine.emit(Check("other", 2, 19, 5, "ghunna", confirmed = true))
+        engine.emit(Check("twice", 2, 19, 5, "short_vowel", confirmed = true))
+        engine.emit(Check("doubt", 2, 19, 5, "short_vowel", confirmed = false, provisional = true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(setOf("left", "other", "twice"), checkNotNull(take.review).notes.map { it.key }.toSet())
+    }
+
+    @Test
     fun theRecordingLivesAsLongAsItsReview() {
         val deleted = mutableListOf<String>()
 

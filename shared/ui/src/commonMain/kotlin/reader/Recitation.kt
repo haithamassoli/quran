@@ -369,7 +369,8 @@ internal class Recitation(
             warnings = warnings.settle(event, word)
         } else if (word != null) {
             val note = Warning(word, event.errorClass, event.provisional, event.slip, event.madd)
-            warnings = warnings + (event.id to note)
+            warnings = warnings.withNote(event.id, note)
+            if (event.id !in warnings) return
             // The teacher has already said so, for longer than a note stays.
             if (word !in teacher?.missed.orEmpty()) latest = event.id
             if (phase == Phase.LISTENING && felt.add(note) && practice.options.vibration) reciter?.nudge()

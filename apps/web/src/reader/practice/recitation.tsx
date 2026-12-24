@@ -27,7 +27,7 @@ import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
 import { noteLabel, Review, type TakeNote } from "./results";
 import { usePracticeSettings } from "./settings";
-import { createFelt, Suspicions } from "./suspicions";
+import { createFelt, keepNote, Suspicions } from "./suspicions";
 import { Teacher, type Turn } from "./teacher";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
@@ -238,7 +238,10 @@ export function Recitation({
       const word = section.find((word) => word.key === key);
       if (!word) return;
       const found = { word, kind, event };
-      notes.set(id, found);
+      const kept = keepNote(notes, id, found);
+      // The one on screen may have gone for it.
+      setNote((note) => (note && [...notes.values()].includes(note) ? note : undefined));
+      if (!kept) return warn();
       // The teacher has already said so, for longer than a note stays.
       if (!teacher?.missed.has(key)) setNote(found);
       if (!finishing && isFelt({ word: key, kind }) && vibration) chime.nudge();

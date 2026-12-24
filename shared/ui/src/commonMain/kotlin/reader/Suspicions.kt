@@ -107,6 +107,35 @@ internal class Suspicions {
 }
 
 /**
+ * Keeps [note], unless a surer one already says it. A word that was left out or changed has no sound to judge: Tilawa 3
+ * notes one all the same, before it decides on the word or after. It can also decide the same thing again under
+ * another id.
+ *
+ * With «وضع المعلّم» this also refuses a note on the sound of a word that was changed, and is right once the reader has
+ * gone back to it. It is lost on purpose: the word is in the review already, for more than its sound.
+ */
+internal fun Map<String, Warning>.withNote(
+    id: String,
+    note: Warning,
+): Map<String, Warning> {
+    val others = this - id
+    val sure = others.values.filter { it.word == note.word && !it.provisional }
+    val refused =
+        if (isMemorizationNote(note.kind)) {
+            note.provisional && sure.any { it.kind == note.kind }
+        } else {
+            sure.any { it.kind in Suspicions.BLOCKING || (note.provisional && it.kind == note.kind) }
+        }
+    if (refused) return others
+    val silent = !note.provisional && note.kind in Suspicions.BLOCKING
+    val kept =
+        others.filterValues {
+            it.word != note.word || (it.kind != note.kind && !(silent && !isMemorizationNote(it.kind)))
+        }
+    return kept + (id to note)
+}
+
+/**
  * What a reader has to feel: a mistake in the words, once for each word, also when Tilawa takes one back and finds it
  * again. The notes on pronunciation are wrong too often to disturb them, and with [teacher], «وضع المعلّم» has its own
  * alert for what it sends the reader back to.
