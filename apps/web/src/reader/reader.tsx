@@ -1067,7 +1067,9 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           }}
         />
       )}
-      {overlay === "tajweed-key" && <TajweedKey onClose={close} />}
+      {overlay === "tajweed-key" && (
+        <TajweedKey pages={spread ? [first, first + 1] : [page.page]} onClose={close} />
+      )}
       {overlay === "index" && <IndexDrawer {...nav} />}
       {overlay === "search" && <SearchSheet {...nav} />}
       {overlay === "picker" && <TafsirPicker catalog={catalog} tafsir={tafsir} onClose={close} />}

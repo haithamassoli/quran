@@ -18,6 +18,7 @@ import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
+import { type Focus, toFocus } from "../tajweed/layout";
 
 /** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
 type HifzJson = Record<string, unknown>;
@@ -269,6 +270,8 @@ export function collect(
       creamBackground: (get("reader-cream") === "1") as boolean | null,
       // `null` in a file made before the choice, which leaves it to the default.
       ornaments: toOrnaments(get("reader-ornaments")) as Ornaments | null,
+      // `null` in a file made before the choice, which leaves every rule in colour.
+      tajweedFocus: toFocus(get("reader-tajweed-focus")) as Focus | null,
       topicSections: get("reader-topics") === "1",
       textMushafScale: number("reader-textScale") ?? 1,
       tafsirTextScale: number("reader-tafsirScale") ?? 1,
@@ -346,6 +349,7 @@ export function restore(backup: Backup) {
     "reader-white": display.whiteBackground ? "1" : "0",
     "reader-cream": display.creamBackground ? "1" : "0",
     "reader-ornaments": display.ornaments ?? defaultOrnaments,
+    "reader-tajweed-focus": display.tajweedFocus ?? "all",
     "reader-topics": display.topicSections ? "1" : "0",
     "reader-textScale": String(display.textMushafScale),
     "reader-tafsirScale": String(display.tafsirTextScale),

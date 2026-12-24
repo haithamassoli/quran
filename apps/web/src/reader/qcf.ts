@@ -33,7 +33,7 @@ const fontUrl = (page: number) =>
 // The whole index in one file, as earlier versions kept it: the rows of the pages read then, still wanted offline.
 const wholeIndexUrl = "/api/tajweed";
 // boot.tsx looks for the opening page's font under this name too.
-const cacheName = "aywabayan-tajweed-v1";
+export const cacheName = "aywabayan-tajweed-v1";
 
 /** A page's registered font and what the layout needs from it, the widths in em of its runs per line. */
 export interface QcfPage {

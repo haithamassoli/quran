@@ -4,15 +4,17 @@
  * recoloured for the theme in its palette and registered as a face of its own per page and theme.
  */
 import { pageFaces, type QcfPage } from "../qcf";
-import { applyPalette } from "./layout";
+import { applyPalette, type Focus } from "./layout";
 
-// The three pages on screen in a spread or a scroll, their neighbours, and the last few the reader turned away from.
-const CAPACITY = 12;
+// The pager mounts three views, six pages in a spread. A change of focus needs the faces they hold until the new ones
+// are ready, the new ones, and those of the two neighbours.
+const CAPACITY = 16;
 
-/** A theme's colours: `night` picks the dark rule colours, `ink` the plain letters. */
+/** A page's colours: `night` picks the dark rule colours, `ink` the plain letters, `focus` the rules in colour. */
 export interface Theme {
   night: boolean;
   ink: string;
+  focus: Focus;
 }
 
 /** A page's registered font and what the layout needs from it, the widths in em of its runs per line. */
@@ -25,11 +27,16 @@ export function supportsColour() {
 
 const pages = pageFaces(CAPACITY);
 const keyOf = (page: number, theme: Theme) =>
-  `${page}-${theme.night ? "night" : "day"}-${theme.ink.replace("#", "")}`;
+  `${page}-${theme.night ? "night" : "day"}-${theme.ink.replace("#", "")}-${theme.focus}`;
 
 /** Page `page` in `theme` as loaded lately, without waiting: a page turned back to shows its colours at once. */
 export function cachedPage(page: number, theme: Theme) {
   return pages.cached(keyOf(page, theme));
+}
+
+/** Keeps page `page`'s face registered while it is on screen, however many a new theme or focus adds. */
+export function holdPage(page: number, theme: Theme) {
+  return pages.hold(keyOf(page, theme));
 }
 
 /**
@@ -39,6 +46,6 @@ export function cachedPage(page: number, theme: Theme) {
 export function loadColouredPage(page: number, theme: Theme): Promise<ColouredPage> {
   const key = keyOf(page, theme);
   return pages.load(key, page, `qcf4-${key}`, (bytes, row) =>
-    applyPalette(bytes, row.palette, theme.night, theme.ink),
+    applyPalette(bytes, row.palette, theme.night, theme.ink, theme.focus),
   );
 }

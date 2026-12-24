@@ -137,6 +137,19 @@ describe("applyPalette", () => {
     expect(slot(3)).toEqual([0x50, 0x50, 0xff, 255]);
   });
 
+  it.each([
+    ["qalqalah", [8]],
+    ["madds", [3, 4, 5, 9]],
+  ] as const)("colours %s alone, the other rules in the ink", (focus, coloured) => {
+    const bytes = new Uint8Array(16 * 4);
+    applyPalette(bytes, 0, true, "#112233", focus);
+    const ink = [0x33, 0x22, 0x11, 255].join();
+    const kept = rules
+      .flatMap((rule) => rule.slots)
+      .filter((n) => [...bytes.subarray(n * 4, n * 4 + 4)].join() !== ink);
+    expect(kept.sort((a, b) => a - b)).toEqual(coloured);
+  });
+
   it("covers every slot QCF 4 colours, once each", () => {
     const slots = rules.flatMap((rule) => rule.slots);
     expect(new Set(slots).size).toBe(slots.length);
