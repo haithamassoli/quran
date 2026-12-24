@@ -4,7 +4,10 @@ import { useEffect } from "react";
 import { defaultOrnaments, ornamentStyles, toOrnaments, wearOrnaments } from ".";
 
 const named = ornamentStyles.filter((style) => style !== defaultOrnaments);
-const script = `(function(){try{var o=localStorage.getItem("reader-ornaments");if(${JSON.stringify(named)}.includes(o))document.documentElement.dataset.ornaments=o}catch(e){}})()`;
+// The names are constants, but JSON leaves `<` as it is and a `</script>` among them would end the script: escaped, as in
+// json-ld.tsx, which also answers CodeQL's js/bad-code-sanitization.
+const names = JSON.stringify(named).replace(/</g, "\\u003c");
+const script = `(function(){try{var o=localStorage.getItem("reader-ornaments");if(${names}.includes(o))document.documentElement.dataset.ornaments=o}catch(e){}})()`;
 
 /**
  * Names the stored «السمة» on <html> while the HTML is still being parsed, as next-themes does for light and dark:
