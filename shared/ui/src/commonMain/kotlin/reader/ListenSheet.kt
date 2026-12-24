@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -44,6 +46,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.NumberRangeFields
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.fadesInOn
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.listen_each
 import com.haithamassoli.aywabayan.ui.resources.listen_edit
@@ -76,11 +79,13 @@ import org.koin.compose.koinInject
 @Composable
 internal fun ListenSheet(
     practice: Memorization,
+    /** What the lesson of today is about, or `null` for the top of the page. */
+    lesson: Passage?,
     close: () -> Unit,
     recite: (Passage) -> Unit,
 ) {
     var options by remember {
-        mutableStateOf(ListenOptions(practice.recitation.passages.firstOrNull() ?: Passage(1, 1, 1)))
+        mutableStateOf(ListenOptions(lesson ?: practice.recitation.passages.firstOrNull() ?: Passage(1, 1, 1)))
     }
     var session by remember { mutableStateOf<ListenSession?>(null) }
     PracticeSheet(Res.string.listen_title, close) {

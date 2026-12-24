@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,17 +24,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.haithamassoli.aywabayan.core.practice.dailyPages
-import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.daily_far
-import com.haithamassoli.aywabayan.ui.resources.daily_fresh
-import com.haithamassoli.aywabayan.ui.resources.daily_near
 import com.haithamassoli.aywabayan.ui.resources.study_close
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -118,14 +115,14 @@ internal fun practiceSheetPlace(): SheetPlace {
 }
 
 /** [MENU] is the tools sheet itself, which opens the others. */
-internal enum class PracticeTool { MENU, REVIEW, LISTEN, QUIZ, DAILY, REPORTS, MAP }
+internal enum class PracticeTool { MENU, REVIEW, LISTEN, REPORTS }
 
 /** What the tools sheet opens outside [PracticeTool]: sheets and dialogs of the reader, the settings, the exit. */
 internal class ToolActions(
     val marks: () -> Unit,
     val reciteRange: () -> Unit,
-    /** Goes to a page and recites the whole of it. */
-    val recitePage: (Int) -> Unit,
+    /** «حفظي», with the portion of today. */
+    val hifz: () -> Unit,
     val settings: () -> Unit,
     val exit: () -> Unit,
 )
@@ -135,10 +132,10 @@ internal fun PracticeTools(
     practice: Memorization,
     tool: PracticeTool,
     select: (PracticeTool?) -> Unit,
-    navigate: (Int) -> Unit,
     engine: Reciter,
     actions: ToolActions,
     besidePanel: Boolean = false,
+    lesson: Passage? = null,
 ) {
     val close = { select(null) }
     val recite: (Passage) -> Unit = { practice.recitation.recite(engine, it, follow = true) }
@@ -147,71 +144,19 @@ internal fun PracticeTools(
             ToolsSheet(practice, close, select, actions, besidePanel)
         }
 
-        PracticeTool.REVIEW, PracticeTool.QUIZ -> {
-            Drill(practice, tool == PracticeTool.REVIEW, close, recite)
+        PracticeTool.REVIEW -> {
+            Drill(practice, close, recite)
         }
 
         PracticeTool.REPORTS -> {
             SavedReports(practice, close)
         }
 
-        PracticeTool.MAP -> {
-            PagesMap(practice, close) {
-                close()
-                actions.recitePage(it)
-            }
-        }
-
         PracticeTool.LISTEN -> {
-            ListenSheet(practice, close) {
+            ListenSheet(practice, lesson, close) {
                 close()
                 recite(it)
             }
         }
-
-        PracticeTool.DAILY -> {
-            DailySheet(practice, close, {
-                close()
-                navigate(it)
-            }) { select(PracticeTool.REVIEW) }
-        }
     }
-}
-
-/** Where today's plan stands, as the tools sheet sums it up. */
-internal data class DailyProgress(
-    val done: Int,
-    val total: Int,
-    val next: DailyItem?,
-)
-
-/** A page of today's plan, with the part of the plan it belongs to. */
-internal data class DailyItem(
-    val part: DailyPart,
-    val page: Int,
-)
-
-internal enum class DailyPart(
-    val label: StringResource,
-) {
-    FRESH(Res.string.daily_fresh),
-    NEAR(Res.string.daily_near),
-    FAR(Res.string.daily_far),
-}
-
-/** The pages of [today], under the part of the plan they belong to; a part can have none. */
-internal fun DailyPlan.parts(today: Int): Map<DailyPart, List<Int>> {
-    val pages = dailyPages(startPage, fresh, near, far, (today - startDay).coerceAtLeast(0))
-    return mapOf(DailyPart.FRESH to pages.fresh, DailyPart.NEAR to pages.near, DailyPart.FAR to pages.far)
-}
-
-/** The same pages and ticks as the checklist of «ورد اليوم», and the first page of it not ticked yet. */
-internal fun DailyPlan.progress(today: Int): DailyProgress {
-    val items = parts(today).flatMap { (part, pages) -> pages.map { DailyItem(part, it) } }
-    val checked = completed(today)
-    return DailyProgress(
-        done = items.count { it.page in checked },
-        total = items.size,
-        next = items.firstOrNull { it.page !in checked },
-    )
 }

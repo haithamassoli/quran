@@ -5,10 +5,12 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.placement
 import com.haithamassoli.aywabayan.data.bookmarks.Bookmark
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
@@ -19,6 +21,9 @@ import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcuts
 import com.haithamassoli.aywabayan.ui.navigation.AyahLink
 import com.haithamassoli.aywabayan.ui.navigation.BookmarkLink
+import com.haithamassoli.aywabayan.ui.navigation.CompareLink
+import com.haithamassoli.aywabayan.ui.navigation.SessionLink
+import com.haithamassoli.aywabayan.ui.navigation.WeakSpotsLink
 import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 
@@ -28,6 +33,8 @@ import org.koin.compose.koinInject
  */
 internal class PracticeSheetRequest(
     val tool: PracticeTool?,
+    /** The ayah to show beside those that resemble it. */
+    val compare: AyahKey? = null,
 )
 
 /** Where a link leads in the mushaf: the [page], and the ayah [key] on it or its tafsir [source]. */
@@ -52,7 +59,8 @@ internal class LinkTargets(
             is AyahLink -> target(link.ayah)
             is BookmarkLink -> bookmark { list -> list.firstOrNull { it.id == link.bookmark } }
             AppShortcut.BOOKMARK -> bookmark { it.lastPlaced() }
-            is AppShortcut -> null
+            is CompareLink -> target(link.ayah)
+            is AppShortcut, is SessionLink, WeakSpotsLink -> null
         }
 
     private suspend fun bookmark(choose: (List<Bookmark>) -> Bookmark?): LinkTarget? =
@@ -77,7 +85,7 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
     val targets = koinInject<LinkTargets>()
     val currentOpen by rememberUpdatedState(open)
     LaunchedEffect(link) {
-        val chosen = link?.takeUnless { it == AppShortcut.LISTEN } ?: return@LaunchedEffect
+        val chosen = link?.takeUnless { it == AppShortcut.LISTEN || it == AppShortcut.DAILY } ?: return@LaunchedEffect
         currentOpen(chosen, targets.find(chosen))
         AppShortcuts.consume(chosen)
     }
@@ -89,8 +97,8 @@ internal fun ReaderShortcutEffect(open: suspend (AppLink, LinkTarget?) -> Unit) 
  * cover where the link leads.
  *
  * - «بحث» opens the search, over the memorization too, as its own button does.
- * - «ورد اليوم» enters memorization with the plan open, ending a recitation or a scroll as the mode menu does: the
- *   memorization's controls take the place of theirs.
+ * - What «حفظي» asks for (today's portion, the weak spots, two ayahs side by side) enters memorization, ending a
+ *   recitation or a scroll as the mode menu does: the memorization's controls take the place of theirs.
  * - A bookmark opens its page, showing its ayah as a search hit does, or the tafsir it marks.
  * - The ayah of the day opens its page, showing the ayah the same way. It ends the memorization, which would hide the
  *   words the reader has just read on the widget.
@@ -110,17 +118,26 @@ internal class ReaderShortcutTarget(
     ) {
         panels.display = false
         drawerState.snapTo(DrawerValue.Closed)
+        // Whatever leads elsewhere ends the portion under way: what is done of it is already recorded.
+        if (panels.hifz.open && link !is SessionLink) panels.practicing = panels.hifz.end()
         when (link) {
             AppShortcut.SEARCH -> {
                 closePracticeSheets()
                 panels.searching = true
             }
 
-            AppShortcut.DAILY -> {
-                panels.searching = false
-                sessions.endAll()
-                panels.practicing = true
-                panels.sheetRequest = PracticeSheetRequest(PracticeTool.DAILY)
+            is SessionLink -> {
+                panels.hifz.begin(link.item, panels.practicing)
+                enterPractice(PracticeSheetRequest(tool = null))
+            }
+
+            WeakSpotsLink -> {
+                enterPractice(PracticeSheetRequest(PracticeTool.REVIEW))
+            }
+
+            is CompareLink -> {
+                target?.let { navigateToPage(it.page) }
+                enterPractice(PracticeSheetRequest(tool = null, compare = link.ayah))
             }
 
             AppShortcut.BOOKMARK, is BookmarkLink, is AyahLink -> {
@@ -128,10 +145,17 @@ internal class ReaderShortcutTarget(
                 if (target != null) openAyah(target, showFoundAyah)
             }
 
-            AppShortcut.LISTEN -> {
+            AppShortcut.LISTEN, AppShortcut.DAILY -> {
                 Unit
             }
         }
+    }
+
+    private fun enterPractice(request: PracticeSheetRequest) {
+        panels.searching = false
+        sessions.endAll()
+        panels.practicing = true
+        panels.sheetRequest = request
     }
 
     private fun openAyah(

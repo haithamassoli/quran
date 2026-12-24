@@ -1,21 +1,10 @@
 <resources>
     <string name="tools_title">أدوات الحفظ</string>
     <string name="tools_review">راجع مواضع ضعفي</string>
-    <string name="tools_quiz">اختبر حفظك</string>
     <string name="tools_reports">النتائج المحفوظة</string>
     <string name="tools_no_reports">بعد التسميع اختر «حفظ النتيجة» لتجدها هنا.</string>
     <string name="tools_no_review">لا توجد مواضع للمراجعة الآن. علّم كلمة أو اكشفها أكثر من مرة، أو أضف موضعًا بعد التسميع.</string>
     <string name="tools_review_hint">راجع الآيات التي علّمتها أو كرّرتها أو استعنت فيها بتلميحات متكررة. تبقى علاماتك بعد الإتقان.</string>
-    <string name="quiz_complete">أكمل الآية</string>
-    <string name="quiz_next">اقرأ الآية التالية</string>
-    <string name="quiz_random">ابدأ من موضع عشوائي</string>
-    <string name="quiz_bridge">صِل آخر آية بأول آية من الصفحة التالية</string>
-    <string name="quiz_similar">اختبر المتشابهات</string>
-    <string name="quiz_weak">اختبر مواضع الضعف</string>
-    <string name="quiz_range_error">اختر صفحتين بالترتيب من ١ إلى ٦٠٤.</string>
-    <string name="quiz_page_from">من صفحة</string>
-    <string name="quiz_page_to">إلى صفحة</string>
-    <string name="quiz_empty">لا توجد أسئلة من هذا النوع في النطاق المختار. جرّب نطاقًا أوسع.</string>
     <string name="quiz_end">انتهت الجلسة</string>
     <string name="quiz_again">أحتاج إلى مراجعته</string>
     <string name="quiz_mastered">أتقنته</string>
@@ -32,6 +21,4 @@
     <string name="report_confirm">أضف إلى مواضع ضعفي</string>
     <string name="report_confirmed">أُضيف للمراجعة</string>
     <string name="quiz_score">أتقنت %1$s من %2$s</string>
-    <string name="quiz_recite_first">سمّع الأولى</string>
-    <string name="quiz_recite_second">سمّع الثانية</string>
 </resources>

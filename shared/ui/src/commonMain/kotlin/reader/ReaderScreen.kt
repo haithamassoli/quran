@@ -68,6 +68,7 @@ fun ReaderScreen(
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
+    onOpenHifz: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val viewModel = koinViewModel<ReaderViewModel>()
@@ -76,7 +77,9 @@ fun ReaderScreen(
     // The app shows the reader only once the data pack is ready; until the last read page has been read, which
     // takes a moment, the empty page background stands in.
     Box(modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.quranBackground)) {
-        startPage?.let { Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker, onOpenListening) }
+        startPage?.let {
+            Reader(viewModel, it, onOpenSettings, onOpenTafsir, onOpenTafsirPicker, onOpenListening, onOpenHifz)
+        }
     }
 }
 
@@ -88,6 +91,7 @@ private fun Reader(
     onOpenTafsir: (AyahKey, String?, String?) -> Unit,
     onOpenTafsirPicker: () -> Unit,
     onOpenListening: () -> Unit,
+    onOpenHifz: () -> Unit,
 ) {
     val panels = rememberReaderPanels(practicing = viewModel.openPractice.reopen)
     // Every way in and out of memorization (the mode menu, «إنهاء», Back) goes through this one state.
@@ -175,7 +179,13 @@ private fun Reader(
         if (hit is SearchHit.Ayah) viewModel.showFoundAyah(hit.page, hit.ayah.key)
         navigateToPage(hit.page)
     }
-    ReaderBack(panels.back ?: voice::end.takeIf { voice.running })
+    // The portion was begun on the hub, so leaving it leads back there.
+    val leaveHifz = {
+        panels.practicing = panels.hifz.end()
+        onOpenHifz()
+    }
+    val portion = rememberPortion(panels, practice, navigateToPage, leaveHifz)
+    ReaderBack(panels.backFrom(leaveHifz) ?: voice::end.takeIf { voice.running })
     ReaderShortcutEffect { chosen, target ->
         viewModel.clearSelection()
         ReaderShortcutTarget(panels, drawerState, sessions, navigateToPage, onOpenTafsir)
@@ -210,7 +220,7 @@ private fun Reader(
         Box(Modifier.fillMaxSize()) {
             Box(behindSearch) {
                 // Controls that stay on screen must not cover the first or last line of the page.
-                val room = pagePadding(practice, textPages, docked = practicing || sessions.docked)
+                val room = pagePadding(practice, textPages, docked = practicing || sessions.docked, portion)
                 val onTap = pageTap(viewModel, mode, practice)
                 val page = pageUnderSearch.inRoom(room, onTap.takeIf { practicing })
                 // A fade between the mushaf and the text pages, and between the two kinds of text pages; none between the
@@ -253,6 +263,7 @@ private fun Reader(
                                 }.takeUnless { mode == ReaderMode.TAFSIR },
                             display = { panels.display = true },
                             follow = { sessions.follow(viewModel::hideBars) }.takeIf { mode.followsVoice },
+                            hifz = onOpenHifz,
                         ),
                     openSearch = { panels.searching = true },
                     onOpenSettings,
@@ -262,6 +273,7 @@ private fun Reader(
                     navigateToPage,
                     sheetRequest = panels.sheetRequest,
                     sheetRequestDone = { panels.sheetRequest = null },
+                    portion = portion,
                 )
                 val studyTip by viewModel.studyTip.pending.collectAsStateWithLifecycle()
                 StudyTip(
@@ -287,7 +299,7 @@ private fun Reader(
             scroll::end,
             onDismiss = { panels.display = false },
             // The side rails open the display from the mode's button, so their sheet lists the modes too.
-            modes = ModeChoices(mode, selectMode).takeIf { readerChrome(windowShape).rails },
+            modes = ModeChoices(mode, selectMode, onOpenHifz).takeIf { readerChrome(windowShape).rails },
         )
     }
     SelectionSheet(
@@ -453,6 +465,7 @@ val readerModule: Module =
                 saved = get(),
                 settings = get(),
                 history = get(),
+                hifz = get(),
                 logger = get(),
             )
         }

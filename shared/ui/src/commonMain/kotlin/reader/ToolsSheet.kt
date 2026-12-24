@@ -1,12 +1,10 @@
 package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -39,22 +35,14 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.components.MarkDot
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.hifz.HifzToolCard
+import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.daily_empty
-import com.haithamassoli.aywabayan.ui.resources.daily_title
 import com.haithamassoli.aywabayan.ui.resources.ic_history
-import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
-import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_similar
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
-import com.haithamassoli.aywabayan.ui.resources.map_title
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_begin
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_complete
-import com.haithamassoli.aywabayan.ui.resources.practice_daily_next
 import com.haithamassoli.aywabayan.ui.resources.practice_exit
 import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_few
 import com.haithamassoli.aywabayan.ui.resources.practice_marked_words_many
@@ -79,11 +67,11 @@ import org.jetbrains.compose.resources.stringResource
  */
 
 /**
- * Every tool of the mode in one sheet, short rows rather than large cards: today's plan first, then what trains the
+ * Every tool of the mode in one sheet, short rows rather than large cards: «حفظي» first, then what trains the
  * memory, what reviews it, the step of ＋ and −, and the settings and the exit at the foot. Covering or showing the
  * whole page is the eye of the top row.
  *
- * @param besidePanel the panel of two panes already shows today's plan, the training tools and the step
+ * @param besidePanel the panel of two panes already shows «حفظي», the training tools and the step
  *   ([PracticePanel]); the sheet keeps the rest.
  */
 @Composable
@@ -103,7 +91,6 @@ internal fun ToolsSheet(
     }
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
-    val today = remember { localDay() }
     // The settings and the exit lie below the fold on most phones: at the window's edge they show under the page's
     // buttons, where a margin would make the sheet look complete without them.
     PracticeSheet(Res.string.tools_title, close, toBottomEdge = true) {
@@ -121,13 +108,13 @@ internal fun ToolsSheet(
                 content = review,
             )
         } else {
-            // On a phone on its side, today's plan and «تدرّب» on the right, «راجع», the step and the foot on the left.
+            // On a phone on its side, «حفظي» and «تدرّب» on the right, «راجع», the step and the foot on the left.
             SheetColumns(
                 gap = 10.dp,
                 columnGap = 16.dp,
                 columnPadding = foot,
                 first = {
-                    DailyCard(options.dailyPlan?.progress(today), compact = true) { select(PracticeTool.DAILY) }
+                    HifzToolCard(compact = true, open = then(actions.hifz))
                     TrainSection(weak, select, then(actions.reciteRange), compact = true)
                 },
                 second = review,
@@ -148,15 +135,8 @@ private fun ReviseSection(
         SectionTitle(Res.string.practice_revise)
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             ReviseRow(
-                Res.string.map_title,
-                FirstRowShape,
-                { select(PracticeTool.MAP) },
-                { ReviseIcon(Res.drawable.ic_pages_map) },
-                testedPages(options.pages),
-            )
-            ReviseRow(
                 Res.string.practice_marks,
-                MiddleRowShape,
+                FirstRowShape,
                 marks,
                 { MarkDot(options.defaultColor) },
                 countString(options.marks.size, MarkedWordsForms, options.marks.size.toArabicIndicDigits()),
@@ -246,99 +226,6 @@ private fun FootButtons(
     }
 }
 
-/**
- * Today's plan: a ring of the pages done and the next one, or an invitation to start a plan.
- *
- * @param compact a short row in the tools sheet, with a small ring; the panel of two panes has room for the card.
- */
-@Composable
-internal fun DailyCard(
-    progress: DailyProgress?,
-    enabled: Boolean = true,
-    compact: Boolean = false,
-    open: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(
-        onClick = open,
-        enabled = enabled,
-        shape = RoundedCornerShape(if (compact) 18.dp else 24.dp),
-        color = scheme.primary,
-        contentColor = scheme.onPrimary,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            Modifier.padding(horizontal = if (compact) 12.dp else 16.dp, vertical = if (compact) 8.dp else 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(if (compact) 44.dp else 60.dp), contentAlignment = Alignment.Center) {
-                if (progress != null && progress.total > 0) {
-                    CircularProgressIndicator(
-                        progress = { progress.done.toFloat() / progress.total },
-                        modifier = Modifier.fillMaxSize(),
-                        color = scheme.onPrimary,
-                        trackColor = scheme.onPrimary.copy(alpha = TRACK_ALPHA),
-                        strokeWidth = if (compact) 5.dp else 7.dp,
-                        gapSize = 0.dp,
-                    )
-                    // The line beside the ring says the same in words.
-                    Text(
-                        "${progress.done.toArabicIndicDigits()}/${progress.total.toArabicIndicDigits()}",
-                        Modifier.clearAndSetSemantics {},
-                        style =
-                            if (compact) {
-                                MaterialTheme.typography.labelMediumEmphasized
-                            } else {
-                                MaterialTheme.typography.labelLargeEmphasized
-                            },
-                    )
-                } else {
-                    Icon(painterResource(Res.drawable.ic_menu_book), null, Modifier.size(if (compact) 24.dp else 30.dp))
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                val typography = MaterialTheme.typography
-                Text(
-                    stringResource(Res.string.daily_title),
-                    style = if (compact) typography.titleSmallEmphasized else typography.titleMediumEmphasized,
-                )
-                Text(dailyLine(progress), style = if (compact) typography.bodySmall else typography.bodyMedium)
-            }
-            Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.mirroredInRtl())
-        }
-    }
-}
-
-@Composable
-private fun dailyLine(progress: DailyProgress?): String {
-    val next = progress?.next
-    return when {
-        progress == null -> {
-            stringResource(Res.string.practice_daily_begin)
-        }
-
-        // A plan whose schedule has run out has nothing for today: say what the plan's sheet says.
-        progress.total == 0 -> {
-            stringResource(Res.string.daily_empty)
-        }
-
-        next == null -> {
-            stringResource(Res.string.practice_daily_complete)
-        }
-
-        else -> {
-            stringResource(
-                Res.string.practice_daily_next,
-                progress.done.toArabicIndicDigits(),
-                progress.total.toArabicIndicDigits(),
-                stringResource(next.part.label),
-                next.page.toArabicIndicDigits(),
-            )
-        }
-    }
-}
-
 @Composable
 internal fun SectionTitle(title: StringResource) {
     Text(
@@ -390,8 +277,6 @@ private fun ReviseRow(
         }
     }
 }
-
-private const val TRACK_ALPHA = 0.28f
 
 /** The rows of «راجع» are joined: round at the ends of the group, nearly square between rows. */
 private val FirstRowShape = RoundedCornerShape(18.dp, 18.dp, 6.dp, 6.dp)

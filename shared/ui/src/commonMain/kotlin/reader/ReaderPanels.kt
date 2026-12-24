@@ -16,6 +16,8 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.settings.OpenSessions
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
+import com.haithamassoli.aywabayan.ui.hifz.HifzSession
+import com.haithamassoli.aywabayan.ui.hifz.rememberHifzSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -30,6 +32,8 @@ internal class ReaderActions(
     val scroll: (() -> Unit)?,
     val display: () -> Unit,
     val follow: (() -> Unit)? = null,
+    /** «حفظي», over the reader. */
+    val hifz: () -> Unit = {},
 )
 
 /** What is open over the page or runs on it. Saved: a rotation or a visit to another screen brings it back. */
@@ -39,6 +43,8 @@ internal class ReaderPanels(
     practicing: MutableState<Boolean>,
     display: MutableState<Boolean>,
     scrolling: MutableState<Boolean>,
+    /** Today's portion of «حفظي», recited over the page. */
+    val hifz: HifzSession,
 ) {
     var searching by searching
     var practicing by practicing
@@ -69,7 +75,8 @@ internal fun rememberReaderPanels(practicing: Boolean = false): ReaderPanels {
     val practicing = rememberSaveable { mutableStateOf(practicing) }
     val display = rememberSaveable { mutableStateOf(false) }
     val scrolling = rememberSaveable { mutableStateOf(false) }
-    return remember { ReaderPanels(searching, practicing, display, scrolling) }
+    val hifz = rememberHifzSession()
+    return remember { ReaderPanels(searching, practicing, display, scrolling, hifz) }
 }
 
 /**

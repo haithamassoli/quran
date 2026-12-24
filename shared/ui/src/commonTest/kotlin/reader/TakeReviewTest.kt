@@ -1,19 +1,18 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.Snapshot
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.HifzUnit
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.core.practice.Madd
 import com.haithamassoli.aywabayan.core.practice.MaddRule
-import com.haithamassoli.aywabayan.core.practice.PageStanding
 import com.haithamassoli.aywabayan.core.practice.Slip
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
-import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Check
 import com.haithamassoli.aywabayan.ui.reader.RecitationEvent.Heard
@@ -22,11 +21,10 @@ import com.haithamassoli.aywabayan.ui.resources.tip_lazim
 import com.haithamassoli.aywabayan.ui.resources.tip_letter
 import com.haithamassoli.aywabayan.ui.resources.tip_madd
 import com.haithamassoli.aywabayan.ui.resources.tip_qaf
+import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
 import kotlinx.coroutines.test.advanceUntilIdle
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,17 +36,17 @@ import kotlin.test.assertTrue
 class TakeReviewTest {
     private val engine = FakeReciter()
 
-    /** Ayah 20 begins on page 4 and runs on to page 5, as many ayahs of the mushaf do. */
     private val printed =
         mapOf(
-            4 to words(19, 1..20) + words(20, 1..10),
-            5 to words(20, 11..25) + words(21, 1..15),
+            4 to words(17, 1..10) + words(18, 1..10) + words(19, 1..20) + words(20, 1..10) + words(24, 1..10),
+            5 to words(25, 1..15),
         )
     private val mushaf =
         FakeMushafRepository(
-            pages = mapOf(4 to listOf(AyahKey(2, 19), AyahKey(2, 20)), 5 to listOf(AyahKey(2, 21))),
+            pages = printed.mapValues { (_, words) -> words.map { it.ayah }.distinct() },
             words = printed,
         )
+    private val recorded = mutableListOf<HifzRecitation>()
     private var saved = MemorizationPreferences(recordingIntroduced = true)
     private val practice = Memorization(4, printed.getValue(4), saved, save = { saved = it })
     private val take = practice.recitation
@@ -97,58 +95,66 @@ class TakeReviewTest {
     }
 
     @Test
-    fun aPageRecitedWholeGetsAResultThatFollowsTheDismissals() =
+    fun aPageRecitedWholeIsRecordedAndFollowsTheDismissals() =
         runTest {
             listen()
-            practice.Hint().show(WordRef(AyahKey(2, 19), 7))
+            practice.Hint().show(WordRef(AyahKey(2, 20), 3))
             engine.emit(Heard(2, 19, 20, startWord = 1))
-            engine.emit(Heard(2, 20, 12, startAyah = 19, startWord = 18))
+            engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 18))
             engine.emit(Check("a", 2, 19, 3, "omitted_word", confirmed = true))
             engine.emit(Check("again", 2, 19, 3, "added_word", confirmed = true))
             engine.emit(Check("sound", 2, 19, 5, "ghunna", confirmed = true))
             engine.emit(RecitationEvent.Ended)
             val review = checkNotNull(take.review)
-            review.judge(mushaf) { practice }
-            val result = saved.pages.getValue(4)
-            assertEquals(PageResult(review.report.timestamp, 30, mistakes = 1, hints = 1), result)
-            assertEquals(setOf(4), saved.pages.keys, "two words of page 5 are not the page")
+            review.judge(mushaf, knowing(4 to 19..20)) { all, _ -> recorded += all }
+            val first = recorded.single()
+            assertEquals(listOf(19, 20), first.ayahs, "a word left out and a word uncovered")
+            assertEquals(review.report.timestamp, first.at)
 
             for (note in review.notes.filter { it.warning.word.word == 3 }) review.toggle(note, practice)
-            assertEquals(0, saved.pages.getValue(4).mistakes)
+            assertEquals(listOf(20), recorded.last().ayahs)
+            assertEquals(first.at, recorded.last().at, "the correction replaces the first result")
 
-            // A later take of the page is not undone from an old review.
-            val later = result.copy(at = result.at + 1, mistakes = 9)
-            practice.configure(practice.options.copy(pages = mapOf(4 to later)))
-            review.toggle(review.notes.first(), practice)
-            assertEquals(later, saved.pages[4])
+            review.grade(review.results.single().part, HifzStrength.LOST)
+            assertEquals(HifzStrength.LOST, recorded.last().grade)
+        }
+
+    @Test
+    fun whatIsNotInTheRecordJoinsItOnlyWhenTheReaderSaysSo() =
+        runTest {
+            listen()
+            engine.emit(Heard(2, 18, 10, startAyah = 17, startWord = 1))
+            engine.emit(Heard(2, 24, 10, startAyah = 19, startWord = 1))
+            engine.emit(RecitationEvent.Ended)
+            val review = checkNotNull(take.review)
+            review.judge(mushaf, HifzRecord()) { all, _ -> recorded += all }
+            assertTrue(recorded.isEmpty())
+            val result = review.results.single()
+            assertFalse(result.counts)
+            review.add(result.part)
+            assertEquals(17 to 24, recorded.single().let { it.from to it.to })
         }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    fun closingTheReviewAtOnceKeepsTheResultAndASettingChangedMeanwhile() =
+    fun closingTheReviewAtOnceKeepsTheResultAndAPlanChangedMeanwhile() =
         runTest {
+            val hifz = FakeHifzRepository(knowing(4 to 19..20))
             listen()
             engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 1))
             engine.emit(RecitationEvent.Ended)
-            var stored = practice.options
-            TakeResults(mushaf, this, Logger(StaticConfig())) { stored }.save(take)
+            TakeResults(mushaf, hifz, this, Logger(StaticConfig())).save(take)
             take.close()
-            stored = stored.copy(hideNumbers = !stored.hideNumbers)
+            hifz.update { it.copy(plan = it.plan.copy(minutes = 45)) }
             advanceUntilIdle()
-            assertEquals(setOf(4), saved.pages.keys)
-            assertEquals(stored.hideNumbers, saved.hideNumbers)
-        }
-
-    @Test
-    fun thePageAnAyahRunsOnToIsJudgedByItsOwnWords() =
-        runTest {
-            listen()
-            engine.emit(Heard(2, 20, 25, startWord = 11))
-            engine.emit(Heard(2, 21, 15, startAyah = 20, startWord = 24))
-            engine.emit(RecitationEvent.Ended)
-            take.review?.judge(mushaf) { practice }
-            assertEquals(setOf(5), saved.pages.keys)
-            assertEquals(PageStanding.CLEAN, saved.pages.getValue(5).standing)
+            val record = hifz.record.value
+            assertEquals(
+                1,
+                record.units
+                    .single()
+                    .results.size,
+            )
+            assertEquals(45, record.plan.minutes)
         }
 
     @Test
@@ -157,17 +163,17 @@ class TakeReviewTest {
             listen()
             engine.emit(Heard(2, 20, 10, startAyah = 19, startWord = 6))
             engine.emit(Heard(2, 19, 10, startWord = 1))
-            // Six words of page 4 and all of page 5, taken for its opening before the place was known.
-            engine.emit(Heard(2, 21, 15, startAyah = 20, startWord = 11))
+            // All of page 5, taken for its opening before the place was known.
+            engine.emit(Heard(2, 25, 15, startWord = 1))
             engine.emit(
                 RecitationEvent.Withdrawn(printed.getValue(5).map { RecitationLocation(2, it.ayah.ayah, it.word) }),
             )
             engine.emit(RecitationEvent.Ended)
-            assertEquals(Passage(2, 19, 20), take.repeatRange, "ayah 20 was begun, 21 never read")
+            assertEquals(Passage(2, 19, 20), take.repeatRange, "25 was never read")
             assertEquals(2, take.report?.ayahs)
-            take.review?.judge(mushaf) { practice }
-            assertEquals(setOf(4), saved.pages.keys)
-            assertEquals(PageStanding.CLEAN, saved.pages.getValue(4).standing)
+            take.review?.judge(mushaf, knowing(4 to 19..20, 5 to 25..25)) { all, _ -> recorded += all }
+            assertEquals(listOf(19 to 20), recorded.map { it.from to it.to })
+            assertEquals(HifzStrength.STRONG, recorded.single().grade)
         }
 
     @Test
@@ -197,28 +203,6 @@ class TakeReviewTest {
         assertTrue(opening.none(page.recitation.metrics.evidence::read))
         assertEquals(0, page.recitation.report?.ayahs)
     }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun aPageChosenOnTheMapIsNotRecitedOnceTheReaderTurnedAway() =
-        runTest {
-            var place by mutableStateOf(1 to true)
-
-            suspend fun ready(vararg turns: Pair<Int, Boolean>): Boolean {
-                place = 1 to true
-                val ready = async { pageReady(604) { place } }
-                for (turn in turns) {
-                    runCurrent()
-                    place = turn
-                    Snapshot.sendApplyNotifications()
-                }
-                return ready.await()
-            }
-            assertTrue(ready(604 to false, 604 to true))
-            assertFalse(ready(2 to true, 604 to true), "another page")
-            assertFalse(ready(604 to false, 1 to true, 604 to true), "there and back, before its words came")
-            assertFalse(ready(604 to false), "a page that does not load")
-        }
 
     @Test
     fun aNoteOnTheSoundOfAWordDoesNotReplaceThatItWasLeftOut() {
@@ -305,6 +289,15 @@ class TakeReviewTest {
         take.recite(engine)
         engine.emit(RecitationEvent.Listening)
     }
+
+    /** A record that holds ayahs of Al-Baqarah, by their page. */
+    private fun knowing(vararg known: Pair<Int, IntRange>) =
+        HifzRecord(
+            units =
+                known.map { (page, ayahs) ->
+                    HifzUnit(MushafUnits.ofPage(page).single().id, ayahs.first, ayahs.last)
+                },
+        )
 
     private fun words(
         ayah: Int,

@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -20,6 +23,7 @@ import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SelectableDropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,9 +47,13 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.hifz_summary
+import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_menu_book
+import com.haithamassoli.aywabayan.ui.resources.ic_pages_map
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
 import com.haithamassoli.aywabayan.ui.resources.ic_reader_tafsir
 import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
@@ -147,6 +155,7 @@ internal fun ModeTitle(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
+    openHifz: () -> Unit,
     onOpenMenu: () -> Unit,
     popups: ReaderPopups,
 ) {
@@ -182,7 +191,15 @@ internal fun ModeTitle(
                 }
                 Icon(painterResource(Res.drawable.ic_study_chevron), null, Modifier.rotate(rotation))
             }
-            ModeMenu(open, mode, { open = false }) { choice ->
+            ModeMenu(
+                open,
+                mode,
+                { open = false },
+                openHifz = {
+                    open = false
+                    openHifz()
+                },
+            ) { choice ->
                 open = false
                 if (choice != mode) select(choice)
             }
@@ -241,6 +258,7 @@ private fun ModeMenu(
     open: Boolean,
     selected: ReaderMode,
     dismiss: () -> Unit,
+    openHifz: () -> Unit,
     select: (ReaderMode) -> Unit,
 ) {
     val colors = AyWaBayanThemeTokens.colors
@@ -264,6 +282,17 @@ private fun ModeMenu(
                     trailingContent = { MenuCheck(chosen) },
                 )
             }
+        }
+        // Apart from the modes: it is a screen of its own, and nothing of the page changes with it.
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
+            DropdownMenuItem(
+                onClick = openHifz,
+                text = { Text(stringResource(Res.string.hifz_title)) },
+                supportingText = { Text(stringResource(Res.string.hifz_summary)) },
+                shape = MenuDefaults.standaloneItemShape,
+                leadingIcon = { Icon(painterResource(Res.drawable.ic_pages_map), null, tint = colors.text) },
+            )
         }
     }
 }

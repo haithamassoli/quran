@@ -6,15 +6,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.Choice
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Accept Arabic-Indic and Western digits from either platform keyboard. */
-internal fun practicePageNumber(input: CharSequence): Int? = practiceNumber(input, Mushaf.PAGE_COUNT)
-
 internal fun practiceNumber(
     input: CharSequence,
     maximum: Int,

@@ -17,6 +17,7 @@ import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.hifz.HifzStep
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import kotlinx.coroutines.launch
 
@@ -51,12 +52,15 @@ internal fun BoxScope.ReaderControls(
     navigateToPage: (Int) -> Unit,
     sheetRequest: PracticeSheetRequest?,
     sheetRequestDone: () -> Unit,
+    portion: HifzStep? = null,
 ) {
     val shape = LocalWindowShape.current
     val chrome = readerChrome(shape)
     val openSettings = { onOpenSettings(null) }
     val stopScroll: () -> Unit = { position.autoScroll?.stop() }
-    val title: @Composable () -> Unit = { ModeTitle(mode, onOpenTafsirPicker, selectMode, stopScroll, popups) }
+    val title: @Composable () -> Unit = {
+        ModeTitle(mode, onOpenTafsirPicker, selectMode, actions.hifz, stopScroll, popups)
+    }
     val shown = barsVisible && practice == null
     if (chrome == ReaderChrome.BARS) {
         ReaderTopBar(shown, actions.index, openSearch, openSettings, Modifier.align(Alignment.TopCenter), title)
@@ -77,10 +81,9 @@ internal fun BoxScope.ReaderControls(
     // Entering and leaving the memorization swaps one bar for another; whichever comes slides up into place.
     val swapped = rememberSwapped(practice != null)
     if (practice != null) {
-        val exits = PracticeExits(actions.index, { onOpenSettings(SettingsSection.MEMORIZATION) }, exit = endPractice)
         PracticeChrome(
             practice,
-            exits,
+            actions.exits(onOpenSettings, endPractice),
             swapped,
             PracticeControls(barsVisible, toggleBars, hideBars),
             paused = obscured || position.moving,
@@ -88,13 +91,11 @@ internal fun BoxScope.ReaderControls(
             navigateToPage,
             sheetRequest,
             sheetRequestDone,
+            portion,
         )
     } else {
         position.autoScroll?.let { AutoScrollEffect(it, obscured) }
-        if (volumeButtons && !obscured) {
-            val scope = rememberCoroutineScope()
-            VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
-        }
+        if (volumeButtons && !obscured) VolumeButtonsTurnPages(position)
         val header: @Composable () -> Unit = {
             TopBarRow(actions.index, openSearch, openSettings, Modifier.fillMaxWidth(), title)
         }
@@ -164,4 +165,15 @@ private fun rememberSwapped(practicing: Boolean): Boolean {
     var swapped by remember { mutableStateOf(false) }
     if (practicing != first) swapped = true
     return swapped
+}
+
+private fun ReaderActions.exits(
+    openSettings: (SettingsSection?) -> Unit,
+    endPractice: () -> Unit,
+) = PracticeExits(index, { openSettings(SettingsSection.MEMORIZATION) }, endPractice, hifz)
+
+@Composable
+private fun VolumeButtonsTurnPages(position: ReaderPosition) {
+    val scope = rememberCoroutineScope()
+    VolumeButtonEffect { forward -> scope.launch { position.turn(forward) } }
 }

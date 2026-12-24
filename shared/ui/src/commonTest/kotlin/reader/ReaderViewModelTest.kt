@@ -11,6 +11,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.BLUE_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.GREEN_ID
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository.Companion.RED_ID
+import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReaderMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
@@ -38,7 +39,7 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
 
     private val saved = FakeSavedAyahRepository()
 
-    private fun viewModel() = ReaderViewModel(mushaf, bookmarks, saved, settings, history, logger)
+    private fun viewModel() = ReaderViewModel(mushaf, bookmarks, saved, settings, history, FakeHifzRepository(), logger)
 
     @Test
     fun opensTheLastReadPage() =
