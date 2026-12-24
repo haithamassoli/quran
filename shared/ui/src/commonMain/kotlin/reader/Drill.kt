@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
-import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.pack_retry
 import com.haithamassoli.aywabayan.ui.resources.tools_no_review

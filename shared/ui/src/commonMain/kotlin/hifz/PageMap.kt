@@ -262,13 +262,12 @@ internal fun PageSheet(
                 Claims.map { stringResource(it.claimLabel) },
                 Claims.indexOf(KnownPicks.of(now.record).strengthOf(ids)),
                 { index ->
-                    // Forgotten first: what the app heard would otherwise count for more than what is said now.
                     val strength = Claims[index]
                     val known =
                         units
                             .map { HifzKnown(it.id, strength, it.from, it.to) }
                             .ifEmpty { ids.map { HifzKnown(it, strength) } }
-                    changes.send(HifzCommand.Forget(ids), HifzCommand.Know(known))
+                    changes.send(HifzCommand.Know(known))
                 },
             )
             PrimaryButton(

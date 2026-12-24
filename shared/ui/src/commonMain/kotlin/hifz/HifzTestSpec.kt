@@ -66,27 +66,17 @@ internal data class HifzTestRun(
 ) {
     val question: HifzQuestion? get() = questions.getOrNull(answers.size)
 
-    /** How firm the juz of a placement is, once its answers say so; also when it ran out of questions to ask. */
+    /** How firm the juz of a placement is, once its answers say so; a few pages of it may have too few questions. */
     fun placed(): HifzStrength? {
         val right = answers.count { it.grade >= HifzStrength.FAIR }
-        val settled = placement(right, answers.size)
-        return when {
-            settled != null || question != null || answers.isEmpty() -> settled
-
-            // A few pages of a juz give fewer than five questions.
-            right == answers.size -> HifzStrength.STRONG
-
-            right * 2 >= answers.size -> HifzStrength.FAIR
-
-            else -> HifzStrength.WEAK
-        }
+        return placement(right, answers.size)
     }
 
     fun finished(kind: HifzTestKind): Boolean =
-        answers.isNotEmpty() && if (kind == HifzTestKind.PLACEMENT) placed() != null else question == null
+        answers.isNotEmpty() && (question == null || (kind == HifzTestKind.PLACEMENT && placed() != null))
 }
 
-/** What a finished test changes. A placement also says where the juz stands, after its questions have been counted. */
+/** What a finished test changes. A placement says where the juz stands first, then what was missed in it. */
 internal fun HifzTestRun.commands(
     spec: HifzTestSpec,
     record: HifzRecord,
@@ -97,7 +87,7 @@ internal fun HifzTestRun.commands(
     val strength = placed().takeIf { spec.kind == HifzTestKind.PLACEMENT }
     val pages = spec.request.firstPage..spec.request.lastPage
     val units = record.units.filter { it.mushaf.page in pages }.map { it.id }
-    return listOfNotNull(HifzCommand.Test(test), strength?.let { HifzCommand.Place(units, it) })
+    return listOfNotNull(strength?.let { HifzCommand.Place(units, it) }, HifzCommand.Test(test))
 }
 
 private const val QUICK_COUNT = 3

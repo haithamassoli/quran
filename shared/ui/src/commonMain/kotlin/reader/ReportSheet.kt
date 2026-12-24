@@ -14,7 +14,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,7 +25,6 @@ import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.hifz.TakeGrades
-import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_retry
 import com.haithamassoli.aywabayan.ui.resources.recite_review

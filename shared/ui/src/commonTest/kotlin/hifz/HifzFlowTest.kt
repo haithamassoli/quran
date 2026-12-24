@@ -12,6 +12,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzReason
 import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.ui.reminders.ReminderSettings
 import kotlin.test.Test
@@ -69,13 +70,16 @@ class HifzFlowTest {
         fun run(
             asked: Int,
             vararg grades: HifzStrength,
-        ) = HifzTestRun(List(asked) { question }, grades.map { HifzAnswer(question, it) }).placed()
+        ) = HifzTestRun(List(asked) { question }, grades.map { HifzAnswer(question, it) })
         val right = HifzStrength.STRONG
         val wrong = HifzStrength.LOST
-        assertNull(run(10, right, right))
-        assertEquals(HifzStrength.STRONG, run(10, right, right, right, right, right))
-        assertEquals(HifzStrength.STRONG, run(2, right, right), "a juz with two pages known")
-        assertEquals(HifzStrength.WEAK, run(3, wrong, wrong, right))
+        val kind = HifzTestKind.PLACEMENT
+        assertEquals(false, run(10, right, right).finished(kind))
+        assertEquals(HifzStrength.STRONG, run(10, right, right, right, right, right).placed())
+        assertEquals(HifzStrength.LOST, run(10, wrong, wrong, wrong, wrong, wrong).placed())
+        // A juz with two pages known ends without a verdict: so few answers do not tell.
+        assertTrue(run(2, right, right).finished(kind))
+        assertNull(run(2, right, right).placed())
     }
 
     @Test

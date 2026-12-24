@@ -17,17 +17,20 @@ import com.haithamassoli.aywabayan.ui.designsystem.attempt
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 
 /** The record on a day, with what the screens show of it. */
 internal class HifzNow(
@@ -46,7 +49,14 @@ internal class HifzViewModel(
     private val logger: Logger,
     clock: Clock = Clock.System,
 ) : ViewModel() {
-    private val day = MutableStateFlow(localDay())
+    /** Turns at midnight on a screen left open, and at once when one comes back to the front. */
+    private val day =
+        flow {
+            while (true) {
+                emit(localDay())
+                delay(1.minutes)
+            }
+        }.distinctUntilChanged()
 
     /** `null` until the record has been read. */
     val state: StateFlow<HifzNow?> =
@@ -56,11 +66,6 @@ internal class HifzViewModel(
         }.flowOn(Dispatchers.Default)
             .catch { e -> logger.w(e) { "Could not read the record of memorization" } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_MILLIS), initialValue = null)
-
-    /** The screen came back to the front, perhaps on another day. */
-    fun refresh() {
-        day.value = localDay()
-    }
 
     /** What the parts of a screen change the record with, so that they need not know the view model. */
     val changes = HifzChanges(hifz, viewModelScope, logger, clock)

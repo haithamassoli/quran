@@ -29,6 +29,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzOrder
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzPlan
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.startingOn
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
@@ -73,16 +74,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun startingPlan(
     path: HifzPath,
     picks: KnownPicks,
+    before: HifzPlan,
 ): HifzPlan {
     // Someone who knows «الناس» and not «البقرة» came up from the end, as most are taught.
     val upwards = MushafUnits.all.last().id in picks.units && MushafUnits.ofPage(2).none { it.id in picks.units }
-    val plan =
-        when (path) {
-            HifzPath.BEGIN -> HifzPlan(path, newLines = FEW_LINES)
-            HifzPath.CONTINUE -> HifzPlan(path, newLines = FEW_LINES)
-            HifzPath.RESTORE -> HifzPlan(path)
-            HifzPath.MAINTAIN -> HifzPlan(path, cycle = Cycles[1])
-        }
+    val plan = before.startingOn(path)
     return if (upwards) plan.copy(order = HifzOrder.BACKWARD) else plan
 }
 

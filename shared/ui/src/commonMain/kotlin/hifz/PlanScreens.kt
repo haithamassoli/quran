@@ -59,9 +59,14 @@ internal fun TimeScreen(
     viewModel: HifzViewModel = koinViewModel(),
 ) {
     val saver = remember { Json { ignoreUnknownKeys = true } }
-    var saved by rememberSaveable { mutableStateOf(saver.encodeToString(startingPlan(path, picks))) }
-    val plan = remember(saved) { saver.decodeFromString<HifzPlan>(saved) }
+    // Only what the reader changed: until then it is worked out from the record, which may still be read.
+    var saved by rememberSaveable { mutableStateOf<String?>(null) }
     val now = viewModel.state.collectAsStateWithLifecycle().value
+    val before = now?.record?.plan ?: HifzPlan()
+    val plan =
+        remember(saved, before) {
+            saved?.let { saver.decodeFromString<HifzPlan>(it) } ?: startingPlan(path, picks, before)
+        }
     HifzScaffold(
         stringResource(Res.string.hifz_time_title),
         onBack,
@@ -71,9 +76,9 @@ internal fun TimeScreen(
                 enabled = now != null,
                 onClick = {
                     val record = now?.record ?: return@PrimaryButton
-                    // What was taken away here goes first: a new plan keeps everything that has results.
-                    val gone = picks.changes(record).filterIsInstance<HifzCommand.Forget>()
-                    viewModel.changes.send(*gone.toTypedArray(), HifzCommand.Begin(plan, picks.known()), then = onBegin)
+                    // A beginner was not asked what they know, so nothing of it is taken away.
+                    val said = if (path == HifzPath.BEGIN) emptyList() else picks.changes(record)
+                    viewModel.changes.send(*said.toTypedArray(), HifzCommand.Begin(plan, emptyList()), then = onBegin)
                 },
             )
         },

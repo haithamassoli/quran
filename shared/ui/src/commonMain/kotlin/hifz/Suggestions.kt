@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.core.hifz.HifzRecord
 import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.halved
 import com.haithamassoli.aywabayan.core.hifz.mushaf
 import com.haithamassoli.aywabayan.core.hifz.state
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -55,7 +56,8 @@ internal fun Suggestions(
     val advice = view.advice
     val unsure = remember(now) { now.record.untestedJuzs() }
     when {
-        view.today.paused -> {
+        // A reader who was away is welcomed back with a suggestion of its own.
+        view.today.paused || (view.away != null && view.today.done == 0) -> {
             Unit
         }
 
@@ -98,16 +100,30 @@ private fun Advice(
 ) {
     val why =
         when (advice.kind) {
-            HifzAdviceKind.ROUND -> stringResource(Res.string.hifz_advice_round, counted(advice.minutes, MinuteForms))
-            HifzAdviceKind.WEAK -> stringResource(Res.string.hifz_advice_weak)
-            HifzAdviceKind.RECENT -> stringResource(Res.string.hifz_advice_recent)
+            HifzAdviceKind.ROUND -> {
+                stringResource(
+                    Res.string.hifz_advice_round,
+                    counted(advice.minutes, MinuteFormsAfter),
+                )
+            }
+
+            HifzAdviceKind.WEAK -> {
+                stringResource(Res.string.hifz_advice_weak)
+            }
+
+            HifzAdviceKind.RECENT -> {
+                stringResource(Res.string.hifz_advice_recent)
+            }
         }
     Suggestion(Res.string.hifz_advice_ask, why) {
         TextButton(onClick = { changes.changePlan { it.copy(newFrom = now.today + DAYS_OFF) } }) {
             Text(stringResource(Res.string.hifz_advice_stop))
         }
-        TextButton(onClick = { changes.changePlan { it.copy(newLines = it.newLines / 2) } }) {
-            Text(stringResource(Res.string.hifz_advice_half))
+        // Half of three lines is no lesson: then stopping it is the lighter choice.
+        if (now.record.plan.halved != null) {
+            TextButton(onClick = { changes.changePlan { it.halved ?: it } }) {
+                Text(stringResource(Res.string.hifz_advice_half))
+            }
         }
         TextButton(onClick = { changes.changePlan { it.copy(adviceFrom = now.today + DAYS_SILENT) } }) {
             Text(stringResource(Res.string.hifz_advice_same))

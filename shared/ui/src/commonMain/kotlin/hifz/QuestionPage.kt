@@ -243,7 +243,7 @@ private fun instruction(
             when {
                 other.text == row.text -> stringResource(Res.string.hifz_ask_similar_same)
                 other.key.surah == row.key.surah -> stringResource(Res.string.hifz_ask_similar_first)
-                else -> stringResource(Res.string.hifz_ask_similar, surahName(row.key.surah))
+                else -> stringResource(Res.string.hifz_ask_similar, surahName(other.key.surah))
             }
         }
     }

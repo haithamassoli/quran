@@ -4,7 +4,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -13,7 +15,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,6 +47,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzStrength
 import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -93,49 +98,71 @@ internal fun KnownScreen(
     var last by rememberSaveable { mutableStateOf<Int?>(null) }
     val previous by produceState<IntRange?>(null) { value = viewModel.previousPlan() }
     val change = { next: KnownPicks -> saved = next.encoded() }
-    HifzFrame(
-        title,
-        onBack,
-        header = {
-            ConnectedChoices(
-                KnownTab.entries.map { stringResource(it.label) },
-                tab.ordinal,
-                { index ->
-                    tab = KnownTab.entries[index]
-                    last = null
-                },
-                Modifier.padding(bottom = 8.dp),
-            )
-        },
-        foot = {
-            StrengthCard(picks, tab, last, change)
-            PrimaryButton(
-                if (path == null) stringResource(Res.string.hifz_save) else nextLabel(picks, tab),
-                enabled = path == null || picks.units.isNotEmpty(),
-                onClick = {
-                    if (path == null) {
-                        viewModel.changes.send(*picks.changes(now.record).toTypedArray(), then = onBack)
-                    } else {
-                        onNext(picks)
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        KnownGrid(tab, picks, previous, Modifier.padding(padding)) { next, touched ->
+    val tabs = @Composable {
+        KnownTabs(tab) {
+            tab = it
+            last = null
+        }
+    }
+    val answers: @Composable ColumnScope.() -> Unit = {
+        StrengthCard(picks, tab, last, change)
+        PrimaryButton(
+            if (path == null) stringResource(Res.string.hifz_save) else nextLabel(picks, tab),
+            enabled = path == null || picks.units.isNotEmpty(),
+            onClick = {
+                if (path == null) {
+                    viewModel.changes.send(*picks.changes(now.record).toTypedArray(), then = onBack)
+                } else {
+                    onNext(picks)
+                }
+            },
+        )
+    }
+    val grid = @Composable { modifier: Modifier ->
+        KnownGrid(tab, picks, previous, modifier) { next, touched ->
             last = touched
             change(next)
         }
     }
+    if (LocalWindowShape.current.sideways) {
+        // Above and below each other, the tabs and the answers leave a phone on its side no room for the cells.
+        HifzFrame(title, onBack) { padding ->
+            Row(Modifier.padding(padding).fillMaxSize()) {
+                grid(Modifier.weight(1f))
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    tabs()
+                    answers()
+                }
+            }
+        }
+    } else {
+        HifzFrame(title, onBack, header = tabs, foot = answers) { padding -> grid(Modifier.padding(padding)) }
+    }
 }
 
-/** Someone who finished the Quran takes parts away from all of it; everyone else adds to nothing. */
+@Composable
+private fun KnownTabs(
+    tab: KnownTab,
+    choose: (KnownTab) -> Unit,
+) {
+    ConnectedChoices(
+        KnownTab.entries.map { stringResource(it.label) },
+        tab.ordinal,
+        { choose(KnownTab.entries[it]) },
+        Modifier.padding(bottom = 8.dp),
+    )
+}
+
+/** Someone who finished the Quran takes parts away from all of it; everyone else adds to what the record has. */
 private fun firstPicks(
     path: HifzPath?,
     record: HifzRecord,
 ): KnownPicks {
     val known = KnownPicks.of(record)
-    return if (path == HifzPath.MAINTAIN && known.units.isEmpty()) KnownPicks.everything else known
+    return if (path == HifzPath.MAINTAIN) KnownPicks(KnownPicks.everything.units + known.units) else known
 }
 
 /** [change] takes the new selection, with the number of the cell just added: its strength is asked next. */

@@ -10,8 +10,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.core.hifz.HifzPath
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
@@ -56,7 +54,6 @@ internal fun HifzScreen(
     doors: HifzDoors,
     viewModel: HifzViewModel = koinViewModel(),
 ) {
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val now = viewModel.state.collectAsStateWithLifecycle().value
     when {
         now == null -> HifzScaffold(stringResource(Res.string.hifz_title), doors.back) {}

@@ -43,7 +43,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.hifz.HifzStep
 import com.haithamassoli.aywabayan.ui.hifz.SessionTopHeight
-import com.haithamassoli.aywabayan.ui.hifz.string
 import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import com.haithamassoli.aywabayan.ui.resources.Res

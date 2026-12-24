@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_many
 import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_one
 import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_two
+import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_two_after
 import com.haithamassoli.aywabayan.ui.resources.hifz_page
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_few
 import com.haithamassoli.aywabayan.ui.resources.hifz_pages_many
@@ -121,6 +122,15 @@ internal val MinuteForms =
     CountForms(
         Res.string.hifz_minutes_one,
         Res.string.hifz_minutes_two,
+        Res.string.hifz_minutes_few,
+        Res.string.hifz_minutes_many,
+    )
+
+/** [MinuteForms] after a preposition or «نحو». */
+internal val MinuteFormsAfter =
+    CountForms(
+        Res.string.hifz_minutes_one,
+        Res.string.hifz_minutes_two_after,
         Res.string.hifz_minutes_few,
         Res.string.hifz_minutes_many,
     )

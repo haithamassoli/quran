@@ -162,7 +162,7 @@ internal fun SimilarAnswer(
 ) {
     val row = rows[question.ayah]
     val other = rows[question.first]
-    val answer = if (row.key.surah == other.key.surah) minOf(row.key, other.key) else row.key
+    val answer = if (row.key.surah == other.key.surah) minOf(row.key, other.key) else other.key
     val pair = listOf(row, other).sortedBy { it.text.hashCode() }
     if (chosen == null) {
         for (option in pair) QuranCard(option.text, onClick = { choose(option.key == answer) })

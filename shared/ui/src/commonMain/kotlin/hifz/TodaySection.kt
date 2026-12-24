@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -13,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +28,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzToday
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.navigation.HifzKnownRoute
+import com.haithamassoli.aywabayan.ui.navigation.HifzTestRoute
 import com.haithamassoli.aywabayan.ui.navigation.SessionLink
 import com.haithamassoli.aywabayan.ui.reader.SectionTitle
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -33,6 +36,7 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_away_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_light
 import com.haithamassoli.aywabayan.ui.resources.hifz_away_title
 import com.haithamassoli.aywabayan.ui.resources.hifz_begin
+import com.haithamassoli.aywabayan.ui.resources.hifz_check_start
 import com.haithamassoli.aywabayan.ui.resources.hifz_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_empty_add
 import com.haithamassoli.aywabayan.ui.resources.hifz_empty_hint
@@ -45,9 +49,11 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_goal_late
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_ready
 import com.haithamassoli.aywabayan.ui.resources.hifz_goal_taraweeh
+import com.haithamassoli.aywabayan.ui.resources.hifz_juz
 import com.haithamassoli.aywabayan.ui.resources.hifz_lesson_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_light
 import com.haithamassoli.aywabayan.ui.resources.hifz_light_now
+import com.haithamassoli.aywabayan.ui.resources.hifz_light_rest
 import com.haithamassoli.aywabayan.ui.resources.hifz_minutes_left
 import com.haithamassoli.aywabayan.ui.resources.hifz_next_run
 import com.haithamassoli.aywabayan.ui.resources.hifz_normal
@@ -79,6 +85,13 @@ internal fun ColumnScope.TodaySection(
             if (today.mode != HifzDayMode.LIGHT) {
                 TextButton(onClick = { changes.send(HifzCommand.Day(HifzDayMode.LIGHT)) }) {
                     Text(stringResource(Res.string.hifz_away_light))
+                }
+            }
+            val unsure = remember(now) { now.record.untestedJuzs().firstOrNull() }
+            if (unsure != null) {
+                val name = stringResource(Res.string.hifz_juz, unsure.toArabicIndicDigits())
+                TextButton(onClick = { doors.open(HifzTestRoute(placementOf(unsure))) }) {
+                    Text(stringResource(Res.string.hifz_check_start, name))
                 }
             }
         }
@@ -136,6 +149,17 @@ internal fun todayFoot(
 
         nothing -> {
             { PrimaryButton(stringResource(Res.string.hifz_empty_add), { doors.open(HifzKnownRoute()) }) }
+        }
+
+        // Five minutes are done and there may be time for the rest after all.
+        today.done == today.total && today.mode == HifzDayMode.LIGHT -> {
+            {
+                SecondaryButton(
+                    stringResource(Res.string.hifz_light_rest),
+                    { changes.send(HifzCommand.Day(HifzDayMode.NORMAL)) },
+                    Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         today.done == today.total -> {

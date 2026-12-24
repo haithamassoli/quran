@@ -1,6 +1,5 @@
 package com.haithamassoli.aywabayan.ui.reader
 
-import androidx.compose.runtime.key
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.practice.quizOrder
 import com.haithamassoli.aywabayan.core.search.SearchableAyah

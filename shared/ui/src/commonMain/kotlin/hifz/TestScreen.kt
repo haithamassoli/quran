@@ -29,6 +29,7 @@ import com.haithamassoli.aywabayan.core.hifz.HifzTest
 import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
 import com.haithamassoli.aywabayan.core.hifz.hifzDeck
 import com.haithamassoli.aywabayan.core.hifz.hifzTest
+import com.haithamassoli.aywabayan.core.hifz.placementRounds
 import com.haithamassoli.aywabayan.core.search.SearchableAyah
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.search.SearchRepository
@@ -45,6 +46,8 @@ import com.haithamassoli.aywabayan.ui.resources.hifz_no_texts
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_placed_next
+import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure
+import com.haithamassoli.aywabayan.ui.resources.hifz_placed_unsure_hint
 import com.haithamassoli.aywabayan.ui.resources.hifz_result
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_done
 import com.haithamassoli.aywabayan.ui.resources.hifz_result_right
@@ -152,7 +155,12 @@ private fun rememberTestProgress(
         val rows = progress.rows
         if (rows == null || record == null || progress.run != null) return@LaunchedEffect
         val texts = rows.map { it.text }
-        progress.begin(withContext(Dispatchers.Default) { hifzDeck(record, spec.request, texts) })
+        progress.begin(
+            withContext(Dispatchers.Default) {
+                val deck = hifzDeck(record, spec.request, texts)
+                if (spec.kind == HifzTestKind.PLACEMENT) placementRounds(deck) else deck
+            },
+        )
     }
     return progress
 }
@@ -207,7 +215,14 @@ private fun TestResult(
     val juz = spec.juz
     val quiet = now.record.plan.quiet
     val scheme = MaterialTheme.colorScheme
-    val following = if (placed == null) null else now.record.untestedJuzs().firstOrNull { it != juz }
+    val following =
+        if (spec.kind !=
+            HifzTestKind.PLACEMENT
+        ) {
+            null
+        } else {
+            now.record.untestedJuzs().firstOrNull { it != juz }
+        }
     HifzScaffold(
         stringResource(Res.string.hifz_result),
         doors.back,
@@ -251,6 +266,11 @@ private fun headline(
             )
         }
 
+        // Neither strong nor weak by so few questions: the reader is told so, not given a score for it.
+        test.kind == HifzTestKind.PLACEMENT -> {
+            stringResource(Res.string.hifz_placed_unsure)
+        }
+
         quiet -> {
             stringResource(Res.string.hifz_result_done)
         }
@@ -270,6 +290,10 @@ private fun details(
     when {
         placed != null -> {
             stringResource(Res.string.hifz_placed_hint)
+        }
+
+        spec.kind == HifzTestKind.PLACEMENT -> {
+            stringResource(Res.string.hifz_placed_unsure_hint)
         }
 
         quiet -> {

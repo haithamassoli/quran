@@ -20,6 +20,7 @@
     <string name="hifz_pages_many">%1$s صفحة</string>
     <string name="hifz_minutes_one">دقيقة واحدة</string>
     <string name="hifz_minutes_two">دقيقتان</string>
+    <string name="hifz_minutes_two_after">دقيقتين</string>
     <string name="hifz_minutes_few">%1$s دقائق</string>
     <string name="hifz_minutes_many">%1$s دقيقة</string>
     <string name="hifz_questions_one">سؤال واحد</string>
@@ -143,6 +144,7 @@
     <string name="hifz_resume">تابع الورد</string>
     <string name="hifz_light">يوم خفيف</string>
     <string name="hifz_normal">الورد المعتاد</string>
+    <string name="hifz_light_rest">أكمل بقية الورد</string>
     <string name="hifz_light_now">يوم خفيف: أهم ما في وردك فقط.</string>
     <string name="hifz_rest_title">لا ورد اليوم</string>
     <string name="hifz_rest_hint">اليوم ليس من أيام خطتك.</string>
@@ -270,6 +272,8 @@
     <string name="hifz_result_right">أصبت %1$s من %2$s</string>
     <string name="hifz_result_done">أتممت الاختبار</string>
     <string name="hifz_placed">%1$s: %2$s</string>
+    <string name="hifz_placed_unsure">بين بين</string>
+    <string name="hifz_placed_unsure_hint">لم نجزم بعد. يبقى كما هو، وتسميعك يحدّده.</string>
     <string name="hifz_placed_hint">ضبطنا وردك على هذه النتيجة.</string>
     <string name="hifz_placed_next">التالي: %1$s</string>
     <string name="hifz_no_texts">نص الآيات غير متاح الآن. وردك وتقدّمك يعملان من دونه.</string>
