@@ -169,7 +169,7 @@ internal class SearchViewModel(
             surahs = mushaf::surahs,
             scope = viewModelScope,
             logger = logger,
-        ).also { it.prepare() }
+        )
 
     fun onQueryChange(text: String) {
         if (needsFullText(text)) index.start()

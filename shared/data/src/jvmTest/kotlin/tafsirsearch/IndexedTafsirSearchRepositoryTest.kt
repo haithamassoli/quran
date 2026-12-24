@@ -23,6 +23,7 @@ import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -124,8 +125,9 @@ class IndexedTafsirSearchRepositoryTest {
             )
             // 2:282 is in no fixture book: a hit without a text to show is left out.
             val topic = repository.search("أحكام البيع")
-            assertTrue(AyahKey(2, 282) in topic.ayahs())
-            assertTrue(repository.matches(topic, 0..19).none { it.ayah == AyahKey(2, 282) })
+            assertEquals(listOf(AyahKey(2, 282), AyahKey(2, 255)), topic.topics.single().ayahs)
+            assertTrue(AyahKey(2, 255) in topic.ayahs())
+            assertTrue(AyahKey(2, 282) !in topic.ayahs())
         }
 
     @Test
@@ -165,6 +167,18 @@ class IndexedTafsirSearchRepositoryTest {
             val repaired = repository().apply { prepare() }
             repaired.awaitIndexed()
             assertTrue(repaired.search("الربا").hits.isNotEmpty())
+
+            // So is one whose damage only a search meets.
+            requireNotNull(indexOf("mokhtasar")).run {
+                val bytes = readBytes()
+                bytes.fill(-1, fromIndex = bytes.size / 2)
+                writeBytes(bytes)
+            }
+            val damaged = repository().apply { prepare() }
+            damaged.awaitIndexed()
+            assertFails { damaged.search("الربا") }
+            damaged.awaitIndexed()
+            assertTrue(damaged.search("الربا").hits.isNotEmpty())
 
             // So is that of another version of the book, and the old one goes.
             studyFile.setLastModified(OLD)

@@ -429,6 +429,8 @@ private fun openSearch(open: Boolean): OpenSearch? {
     if (!open) return null
     val viewModel = koinViewModel<SearchViewModel>()
     val state = viewModel.state.collectAsStateWithLifecycle()
+    // Every time: the last one may have come before the data pack.
+    LaunchedEffect(viewModel) { viewModel.tafsirs.prepare() }
     return remember(viewModel, state) { OpenSearch(viewModel, state) }
 }
 

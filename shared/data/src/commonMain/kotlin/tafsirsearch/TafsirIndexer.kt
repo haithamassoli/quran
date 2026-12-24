@@ -73,6 +73,14 @@ internal class TafsirIndexer(
             )
         }
 
+    /** Deletes every index, for them to be built again. Called inside [read]. */
+    suspend fun discard() {
+        open.values.forEach { it.close() }
+        open.clear()
+        withoutFileErrors { files.keepOnly(emptySet()) }
+        mutableBooks.update { books -> books.map { it.copy(index = WAITING) } }
+    }
+
     private suspend fun keepIndexed() {
         val bundled =
             try {

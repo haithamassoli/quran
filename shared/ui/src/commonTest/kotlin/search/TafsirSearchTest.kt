@@ -10,6 +10,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeTafsirSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -20,6 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /** The tafsirs' part of the search ([TafsirSearch]) through [SearchViewModel], over the real ranking. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,10 +64,9 @@ internal class TafsirSearchTest : MainDispatcherTest() {
         assertIs<TafsirSearchUiState.Found>(expectMostRecentItem())
 
     @Test
-    fun theBooksAreMadeReadyWhenTheSearchOpensAndOnlyWordsAreSearchedInThem() =
+    fun onlyWordsAreSearchedInTheTafsirs() =
         runTest {
             val viewModel = viewModel()
-            assertTrue(repository.prepared)
             viewModel.tafsirs.state.test {
                 type(viewModel, "٢٥٥")
                 type(viewModel, "baqarah")
@@ -84,9 +85,9 @@ internal class TafsirSearchTest : MainDispatcherTest() {
                 assertEquals(setOf(riba, AyahKey(3, 130)), widened.matches.map { it.ayah }.toSet())
                 assertEquals(1, widened.matches.single { it.ayah == riba }.others)
 
-                viewModel.tafsirs.onWiden(widened.query, false)
+                viewModel.tafsirs.onWiden(widened.asked.query, false)
                 val own = found()
-                assertEquals(false, own.widened)
+                assertEquals(false, own.asked.widened)
                 assertEquals(emptyList(), own.matches)
 
                 // Another question is widened again.
@@ -133,6 +134,40 @@ internal class TafsirSearchTest : MainDispatcherTest() {
                 val all = found()
                 assertEquals(MANY, all.matches.size)
                 assertEquals(first.matches, all.matches.take(20))
+            }
+        }
+
+    @Test
+    fun theReaderBackFromATafsirFindsTheListAsLongAsTheyLeftIt() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.tafsirs.state.test {
+                type(viewModel, "الميراث")
+                viewModel.tafsirs.showMore(20)
+                assertEquals(MANY, found().matches.size)
+            }
+            advanceTimeBy(6.seconds)
+            viewModel.tafsirs.state.test {
+                // Another book was ready meanwhile, so it was searched again.
+                repository.setState("saadi", IndexState.Preparing(0f))
+                assertEquals(MANY, found().matches.size)
+                type(viewModel, "ذكر الميراث")
+                assertEquals(20, found().matches.size)
+            }
+        }
+
+    @Test
+    fun aDeletedBookIsNoLongerAFilter() =
+        runTest {
+            val viewModel = viewModel()
+            viewModel.tafsirs.state.test {
+                type(viewModel, "الربا")
+                viewModel.tafsirs.onFilters(TafsirFilters(books = setOf("katheer")))
+                assertEquals(1, found().total)
+                repository.books.update { books -> books.filter { it.book.slug != "katheer" } }
+                val found = found()
+                assertEquals(emptySet(), found.asked.filters.books)
+                assertEquals(2, found.total)
             }
         }
 

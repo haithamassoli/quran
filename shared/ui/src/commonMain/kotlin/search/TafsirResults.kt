@@ -95,7 +95,7 @@ internal fun LazyListScope.tafsirsInFull(
         if (found.matches.size < found.total) {
             item(key = "more", contentType = "more") {
                 // Composed when the end of the list comes near, which asks for the next ones.
-                LaunchedEffect(found.matches.size) { search.showMore(found.matches.size) }
+                LaunchedEffect(found.read) { search.showMore(found.read) }
                 Loading()
             }
         }
@@ -116,7 +116,7 @@ private fun LazyListScope.places(
     when (val state = tafsirs.state) {
         TafsirSearchUiState.Idle -> {}
 
-        TafsirSearchUiState.Loading -> {
+        is TafsirSearchUiState.Loading -> {
             item(key = "tafsirs-loading") { Loading() }
         }
 
@@ -174,10 +174,10 @@ private fun SearchedWords(
         found.suggestion?.let { suggestion ->
             LineButton(stringResource(Res.string.search_did_you_mean, suggestion)) { onSearch(suggestion) }
         }
-        if (found.alsoSearched.isNotEmpty() || !found.widened) {
+        if (found.alsoSearched.isNotEmpty() || !found.asked.widened) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Notice(
-                    if (found.widened) {
+                    if (found.asked.widened) {
                         stringResource(Res.string.search_also_searched, found.alsoSearched.joinToString("، "))
                     } else {
                         stringResource(Res.string.search_own_words_only)
@@ -185,9 +185,9 @@ private fun SearchedWords(
                     Modifier.weight(1f),
                 )
                 LineButton(
-                    stringResource(if (found.widened) Res.string.search_own_words else Res.string.search_widen),
+                    stringResource(if (found.asked.widened) Res.string.search_own_words else Res.string.search_widen),
                 ) {
-                    onWiden(found.query, !found.widened)
+                    onWiden(found.asked.query, !found.asked.widened)
                 }
             }
         }

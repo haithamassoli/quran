@@ -47,9 +47,9 @@
     <string name="search_preparing_two">نجهّز كتابين للبحث فيهما، وتظهر نتائجهما هنا بعد قليل.</string>
     <string name="search_preparing_few">نجهّز %1$s كتب للبحث فيها، وتظهر نتائجها هنا بعد قليل.</string>
     <string name="search_preparing_many">نجهّز %1$s كتابًا للبحث فيها، وتظهر نتائجها هنا بعد قليل.</string>
-    <string name="search_not_prepared">تعذّر تجهيز هذه الكتب للبحث: %1$s. تحقّق من المساحة الخالية ثم افتح التطبيق من جديد.</string>
+    <string name="search_not_prepared">لم يُجهَّز للبحث: %1$s. تحقّق من المساحة الخالية ثم افتح التطبيق من جديد.</string>
     <string name="search_tafsirs_failed">تعذّر البحث في التفاسير</string>
-    <string name="search_tafsirs_none">لم نجد في الكتب التي على جهازك</string>
-    <string name="search_tafsirs_none_chosen">لم نجد في ما اخترته من الكتب والسور</string>
-    <string name="search_none_anywhere">لم نجد في المصحف ولا في الكتب التي على جهازك</string>
+    <string name="search_tafsirs_none">لم نجد ما بحثت عنه في الكتب التي على جهازك</string>
+    <string name="search_tafsirs_none_chosen">لم نجد ما بحثت عنه في ما اخترته من الكتب والسور</string>
+    <string name="search_none_anywhere">لم نجد ما بحثت عنه في المصحف ولا في الكتب التي على جهازك</string>
 </resources>

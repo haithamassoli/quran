@@ -30,10 +30,10 @@ internal class TafsirsFound(
         )
 
     /** Nothing was found, nothing is on its way, and it was not the reader who left words out. */
-    val addNothing: Boolean = found != null && found.matches.isEmpty() && found.widened && books.preparing == 0
+    val addNothing: Boolean = found != null && found.matches.isEmpty() && found.asked.widened && books.preparing == 0
 
-    /** What was searched: it changes with the results, but not when more of the same come. */
-    val request: String = found?.run { "$query|$filters|$widened" }.orEmpty()
+    /** What was searched, the same while its results are on their way, as they come and when more of them do. */
+    val request: String = (found?.asked ?: (state as? TafsirSearchUiState.Loading)?.asked).toString()
 }
 
 @Composable

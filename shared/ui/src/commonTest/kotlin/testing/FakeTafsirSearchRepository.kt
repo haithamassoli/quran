@@ -27,8 +27,6 @@ internal class FakeTafsirSearchRepository(
 
     /** With this set every search fails, like one whose files cannot be read. */
     var failing = false
-    var prepared = false
-        private set
 
     private val topics = QuranTopics(topics)
     private val search = TafsirTextSearch(SearchDictionary(dictionary), this.topics, TafsirIndex(this.topics.index()))
@@ -44,9 +42,7 @@ internal class FakeTafsirSearchRepository(
         state: IndexState,
     ) = books.update { books -> books.map { if (it.book.slug == slug) it.copy(index = state) else it } }
 
-    override fun prepare() {
-        prepared = true
-    }
+    override fun prepare() = Unit
 
     override suspend fun search(
         text: String,

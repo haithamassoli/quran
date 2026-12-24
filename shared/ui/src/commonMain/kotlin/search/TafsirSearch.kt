@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -36,6 +35,10 @@ internal data class TafsirFilters(
     val surah: Int? = null,
 ) {
     val any: Boolean get() = books.isNotEmpty() || surah != null
+
+    /** Without the books that are gone; as it is while [onDevice] is not known. */
+    fun keptTo(onDevice: Set<String>): TafsirFilters =
+        if (onDevice.isEmpty() || onDevice.containsAll(books)) this else copy(books = books intersect onDevice)
 }
 
 /** The books that can be searched, and those that cannot yet. */
@@ -60,24 +63,34 @@ internal sealed interface TafsirSearchUiState {
     /** No words to search for: nothing typed, or a number, a reference or a Latin name. */
     data object Idle : TafsirSearchUiState
 
-    data object Loading : TafsirSearchUiState
+    /** The first search, which reads the dictionary and the topics; the later ones keep the results they replace. */
+    @Immutable
+    data class Loading(
+        val asked: Asked,
+    ) : TafsirSearchUiState
 
     data object Failed : TafsirSearchUiState
 
+    /** What was searched: [query] as typed, and whether it was [widened] or the reader wanted their own words only. */
+    @Immutable
+    data class Asked(
+        val query: String,
+        val filters: TafsirFilters,
+        val widened: Boolean,
+    )
+
     /**
-     * @property query what was searched, as typed.
+     * @property read how many of the hits the [matches] were read from: what the list asks for more after.
      * @property matches the best ones, more of the [total] on demand ([TafsirSearch.showMore]).
      * @property alsoSearched the words of the dictionary the query was widened with.
-     * @property widened false when the reader asked for their own words only.
      * @property suggestion the query with its slip of the pen repaired, which is what was searched.
      */
     @Immutable
     data class Found(
-        val query: String,
-        val filters: TafsirFilters,
-        val widened: Boolean,
+        val asked: Asked,
         val topics: List<TopicHit>,
         val matches: List<TafsirMatch>,
+        val read: Int,
         val total: Int,
         val alsoSearched: List<String>,
         val suggestion: String?,
@@ -102,13 +115,21 @@ internal class TafsirSearch(
 ) {
     private val logger = logger.withTag("TafsirSearch")
     private val chosenFilters = MutableStateFlow(TafsirFilters())
-    val filters: StateFlow<TafsirFilters> = chosenFilters.asStateFlow()
+
+    /** What was chosen, without a book deleted since: nothing could undo that choice, or be found with it. */
+    private val keptFilters =
+        combine(chosenFilters, repository.books) { chosen, books ->
+            chosen.keptTo(books.mapTo(mutableSetOf()) { it.book.slug })
+        }.distinctUntilChanged()
+    val filters: StateFlow<TafsirFilters> =
+        keptFilters.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TafsirFilters())
 
     /** The query the reader wants searched in their own words only: another query is widened again. */
     private val unwidened = MutableStateFlow<String?>(null)
 
-    /** How many matches the list has asked for. */
+    /** How many hits the list has asked for, of the results for [wantedFor]. */
     private val wanted = MutableStateFlow(PAGE)
+    private var wantedFor: TafsirSearchUiState.Asked? = null
 
     val books: StateFlow<SearchedBooks> =
         repository.books
@@ -132,23 +153,20 @@ internal class TafsirSearch(
             .distinctUntilChanged()
 
     private data class Request(
-        val query: String?,
-        val filters: TafsirFilters,
-        val widened: Boolean,
+        /** `null` without a query to search the tafsirs for. */
+        val asked: TafsirSearchUiState.Asked?,
         /** The books that are ready: a change searches again. */
         val ready: List<String>,
-    ) {
-        val within: Set<String>? get() = filters.books.takeIf { it.isNotEmpty() }
-    }
+    )
 
     val state: StateFlow<TafsirSearchUiState> =
-        combine(query, chosenFilters, unwidened, readyBooks) { text, filters, unwidened, ready ->
-            Request(text, filters, widened = text != unwidened, ready)
+        combine(query, keptFilters, unwidened, readyBooks) { text, filters, unwidened, ready ->
+            Request(text?.let { TafsirSearchUiState.Asked(it, filters, widened = it != unwidened) }, ready)
         }.distinctUntilChanged()
             .transformLatest { find(it) }
             .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), TafsirSearchUiState.Idle)
 
-    /** Called when the search opens: the books are made ready while the reader types. */
+    /** Called whenever the search opens: the books are made ready while the reader types. */
     fun prepare() = repository.prepare()
 
     fun onFilters(chosen: TafsirFilters) {
@@ -163,34 +181,37 @@ internal class TafsirSearch(
         unwidened.value = query.takeUnless { widened }
     }
 
-    /** The end of the list is near: [TafsirSearchUiState.Found.matches] grows. */
-    fun showMore(shown: Int) {
-        wanted.update { maxOf(it, shown + PAGE) }
+    /** The end of the list is near, after [read] hits: [TafsirSearchUiState.Found.matches] grows. */
+    fun showMore(read: Int) {
+        wanted.update { maxOf(it, read + PAGE) }
     }
 
     private suspend fun FlowCollector<TafsirSearchUiState>.find(request: Request) {
-        val text = request.query
-        if (text == null) {
+        val asked = request.asked
+        if (asked == null) {
             emit(TafsirSearchUiState.Idle)
             return
         }
-        // The last results stay until the new ones are here, a few milliseconds later; only the first search, which
-        // reads the dictionary and the topics, has nothing to show meanwhile.
-        if (state.value == TafsirSearchUiState.Idle) emit(TafsirSearchUiState.Loading)
+        // The last results stay until the new ones are here, a few milliseconds later.
+        if (state.value == TafsirSearchUiState.Idle) emit(TafsirSearchUiState.Loading(asked))
+        // The same question again, as when the reader is back from a tafsir or another book is ready: the list keeps the
+        // length it had, and the reader their place in it.
+        if (asked != wantedFor) wanted.value = PAGE
+        wantedFor = asked
+        val within = asked.filters.books.takeIf { it.isNotEmpty() }
         val results =
             logger.loadOrNull("the results in the tafsirs") {
-                repository.search(text, request.within, request.filters.surah, request.widened)
+                repository.search(asked.query, within, asked.filters.surah, asked.widened)
             }
-        if (results == null) emit(TafsirSearchUiState.Failed) else show(text, request, results)
+        if (results == null) emit(TafsirSearchUiState.Failed) else show(asked, within, results)
     }
 
     /** Emits [results] a page of matches at a time, each when the list asks for it ([wanted]). */
     private suspend fun FlowCollector<TafsirSearchUiState>.show(
-        text: String,
-        request: Request,
+        asked: TafsirSearchUiState.Asked,
+        within: Set<String>?,
         results: TafsirResults,
     ) {
-        wanted.value = PAGE
         val topics = topicsOf(results)
         val matches = mutableListOf<TafsirMatch>()
         var read = 0
@@ -198,23 +219,22 @@ internal class TafsirSearch(
             val target = wanted.first { it > read }.coerceAtMost(results.hits.size)
             matches +=
                 logger
-                    .loadOrNull("the matches") { repository.matches(results, read..<target, request.within) }
+                    .loadOrNull("the matches") { repository.matches(results, read..<target, within) }
                     .orEmpty()
             read = target
             emit(
                 TafsirSearchUiState.Found(
-                    query = text,
-                    filters = request.filters,
-                    widened = request.widened,
+                    asked = asked,
                     topics = topics,
                     matches = matches.toList(),
+                    read = read,
                     // Hits without a text to show are not promised.
                     total = matches.size + results.hits.size - read,
                     alsoSearched =
                         results.query.expansions
                             .flatMap { it.said }
                             .distinct(),
-                    suggestion = suggestedQuery(text, results.query, matches.map { it.snippet }),
+                    suggestion = suggestedQuery(asked.query, results.query, matches.map { it.snippet }),
                 ),
             )
         } while (read < results.hits.size)

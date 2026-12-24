@@ -24,7 +24,7 @@ internal class TafsirIndexFiles(
         val index: TafsirIndex,
         private val handle: FileHandle,
     ) {
-        fun close() = handle.close()
+        fun close() = withoutFileErrors { handle.close() }
     }
 
     /** The index of [book] at [version], or `null` when there is none that can be read. */
@@ -35,13 +35,15 @@ internal class TafsirIndexFiles(
         val path = pathOf(book, version)
         if (!files.exists(path)) return null
         val handle = files.openReadOnly(path)
-        return try {
-            OpenIndex(TafsirIndex(FileIndexBytes(handle)), handle)
+        var index: TafsirIndex? = null
+        try {
+            index = TafsirIndex(FileIndexBytes(handle))
         } catch (_: TafsirIndexException) {
-            handle.close()
             files.delete(path)
-            null
+        } finally {
+            if (index == null) withoutFileErrors { handle.close() }
         }
+        return index?.let { OpenIndex(it, handle) }
     }
 
     /** Keeps [bytes] as the index of [book] at [version], in place of any other: a reader finds all of it or none. */

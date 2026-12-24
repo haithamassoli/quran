@@ -43,6 +43,9 @@ internal class IndexedTafsirSearchRepository(
     /** Replaced when it fails, so that the next search tries again. Touched inside [TafsirIndexer.read] only. */
     private var engine = scope.engine()
 
+    /** Whether the indexes were built anew once already: what fails after that is not the files. */
+    private var rebuilt = false
+
     override fun prepare() = indexer.start()
 
     override suspend fun search(
@@ -53,8 +56,23 @@ internal class IndexedTafsirSearchRepository(
     ): TafsirResults =
         indexer.read { ready ->
             val search = engine()
-            withContext(compute) {
-                search.search(text, ready.filter { within == null || it.id in within }, surah, widened)
+            try {
+                withContext(compute) {
+                    search.search(text, ready.filter { within == null || it.id in within }, surah, widened)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (
+                // An index damaged past its header, as by a power cut, fails wherever the bytes lead. Its books come
+                // back one by one, and the search with them.
+                @Suppress("TooGenericExceptionCaught") e: Exception,
+            ) {
+                if (!rebuilt) {
+                    rebuilt = true
+                    indexer.discard()
+                    engine = scope.engine()
+                }
+                throw e
             }
         }
 
