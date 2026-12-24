@@ -97,7 +97,9 @@ export function PlanFields({
       )}
       <Field title={t("weekdays")}>
         <div className="hifz-days">
-          {Array.from({ length: 7 }, (_, day) => {
+          {Array.from({ length: 7 }, (_, place) => {
+            // The week begins on Saturday here, and with 0 for Sunday in a plan.
+            const day = (place + 6) % 7;
             const on = plan.weekdays.includes(day);
             return (
               <button
