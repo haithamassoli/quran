@@ -23,7 +23,7 @@ VOWELS = re.compile("[\u064b-\u0650\u0652\u0670\u0640]")
 
 
 def main() -> None:
-    raw = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else urllib.request.urlopen(DUMP, timeout=60).read()  # noqa: S310
+    raw = Path(sys.argv[1]).read_bytes() if len(sys.argv) > 1 else urllib.request.urlopen(DUMP, timeout=60).read()
     dump = json.loads(gzip.decompress(raw))
     lines = [
         "# الفهرس الموضوعي للقرآن الكريم. المصدر: الموسوعة القرآنية quranpedia.net — https://quranpedia.net",
