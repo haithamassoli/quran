@@ -1,0 +1,218 @@
+/**
+ * The record of memorization as shared/core writes it (`commonMain/kotlin/hifz`), typed once for the web. The page
+ * never works one of these out itself: it sends a [Command] and shows the [View] that comes back (store.ts).
+ */
+const strengths = ["untested", "lost", "weak", "fair", "strong"] as const;
+export type Strength = (typeof strengths)[number];
+/** How a recitation went, best first, as the reader is asked. */
+export const grades = ["strong", "fair", "weak", "lost"] as const;
+export type Grade = (typeof grades)[number];
+
+export type Path = "begin" | "continue" | "restore" | "maintain";
+
+export interface Goal {
+  kind: "exam" | "taraweeh";
+  day: number;
+  firstPage: number;
+  lastPage: number;
+  nights: number;
+}
+
+export interface Plan {
+  path: Path;
+  minutes: number;
+  /** 0 for Sunday. */
+  weekdays: number[];
+  newLines: number;
+  order: "forward" | "backward";
+  start: number;
+  cycle: number | null;
+  secondsPerPage: number;
+  paused: boolean;
+  newFrom: number | null;
+  adviceFrom: number | null;
+  goal: Goal | null;
+  quiet: boolean;
+}
+
+interface State {
+  strength: Strength;
+  claim: Strength | null;
+  last: number | null;
+  since: number | null;
+}
+
+interface Unit {
+  id: number;
+  from: number;
+  to: number;
+  base: State;
+  results: {
+    at: number;
+    day: number;
+    grade: Grade;
+    faults: number;
+    ayahs: number[];
+    probe: boolean;
+  }[];
+}
+
+type DayMode = "normal" | "light" | "rest";
+export type Part = "night" | "recent" | "weak" | "round" | "new";
+type Reason = "memorized" | "faults" | "claimed" | "idle" | "untested" | "night" | "lesson";
+
+export interface Item {
+  unit: number;
+  from: number;
+  to: number;
+  part: Part;
+  reason: Reason;
+  count: number;
+  done: boolean;
+}
+
+export type TestKind = "quick" | "juz" | "exam" | "practice" | "placement";
+
+export interface Test {
+  at: number;
+  day: number;
+  kind: TestKind;
+  firstPage: number;
+  lastPage: number;
+  asked: number;
+  right: number;
+  score: number;
+  /** `surah:ayah`. */
+  missed: string[];
+}
+
+export interface HifzRecord {
+  plan: Plan;
+  units: Unit[];
+  day: { day: number; mode: DayMode; items: Item[] } | null;
+  active: number[];
+  tests: Test[];
+  started: boolean;
+}
+
+export interface Run {
+  part: Part;
+  reason: Reason;
+  count: number;
+  surah: number;
+  firstPage: number;
+  lastPage: number;
+  firstAyah: number;
+  lastAyah: number;
+  done: boolean;
+  items: Item[];
+}
+
+interface Totals {
+  known: number;
+  strong: number;
+  fair: number;
+  weak: number;
+  lost: number;
+  untested: number;
+  share: number;
+  roundDays: number;
+}
+
+export interface View {
+  started: boolean;
+  today: {
+    mode: DayMode;
+    paused: boolean;
+    done: number;
+    total: number;
+    minutes: number;
+    runs: Run[];
+  };
+  totals: Totals;
+  pages: number[];
+  juzs: Totals[];
+  spots: { surah: number; ayah: number; times: number; last: number }[];
+  advice: { kind: "round" | "weak" | "recent"; minutes: number } | null;
+  away: number | null;
+  goal: {
+    goal: Goal;
+    daysLeft: number;
+    pagesLeft: number;
+    linesADay: number;
+    onTime: boolean;
+    tonight: number[];
+  } | null;
+  activeDays: number;
+  juzToTest: number | null;
+}
+
+export interface Known {
+  unit: number;
+  strength: Strength;
+  from?: number;
+  to?: number;
+}
+
+export interface Recitation {
+  unit: number;
+  at: number;
+  grade: Grade;
+  faults?: number;
+  ayahs?: number[];
+  from?: number;
+  to?: number;
+}
+
+export type Command =
+  | { type: "begin"; plan: Plan; known: Known[] }
+  | { type: "know"; known: Known[] }
+  | { type: "forget"; units: number[] }
+  | { type: "plan"; plan: Plan }
+  | { type: "day"; mode: DayMode }
+  | { type: "recite"; recitations: Recitation[]; seconds?: number }
+  | { type: "test"; test: Test }
+  | { type: "place"; units: number[]; grade: Grade };
+
+export type QuestionKind =
+  | "continue"
+  | "complete"
+  | "previous"
+  | "first"
+  | "join"
+  | "surahs"
+  | "order"
+  | "place"
+  | "similar";
+
+/** Ayahs are places in the list of all 6,236. */
+export interface Question {
+  kind: QuestionKind;
+  ayah: number;
+  first: number;
+  last: number;
+  options: number[];
+}
+
+export interface Request {
+  firstPage: number;
+  lastPage: number;
+  kinds: QuestionKind[];
+  count: number;
+  lines?: number;
+  leaning?: boolean;
+}
+
+export interface Answer {
+  question: Question;
+  grade: Grade;
+  prompts?: number;
+  openings?: number;
+}
+
+/** What a page of the map is: `undefined` for one not memorized, with how long ago it was recited (0 to 2). */
+export function pageLook(code: number) {
+  // `HifzPage.code`: ten times the strength, from 1, and the age.
+  const strength = strengths[Math.floor(code / 10) - 1];
+  return strength && { strength, age: code % 10 };
+}

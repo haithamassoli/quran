@@ -1,13 +1,21 @@
 package com.haithamassoli.aywabayan.ui.widgets
 
 import com.haithamassoli.aywabayan.core.AyahKey
+import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.HifzRecitation
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.on
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
-import com.haithamassoli.aywabayan.data.settings.DailyPlan
-import com.haithamassoli.aywabayan.ui.reader.DailyPart
+import com.haithamassoli.aywabayan.ui.hifz.key
+import com.haithamassoli.aywabayan.ui.hifz.sessionItems
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
-import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -21,11 +29,12 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class ReadingWidgetsTest : MainDispatcherTest() {
     private val bookmarks = FakeBookmarkRepository()
+    private val hifz = FakeHifzRepository()
     private val pack = FakeDataPack()
     private val host = TestHost()
 
     private fun TestScope.widgets(study: FakeStudyRepository = FakeStudyRepository(ayahs = allAyahs)) =
-        ReadingWidgets(host, bookmarks, FakeSettingsRepository(), study, pack, logger, { TODAY }, backgroundScope)
+        ReadingWidgets(host, bookmarks, hifz, study, pack, logger, { TODAY }, backgroundScope)
 
     @Test
     fun theBookmarkMovedLastComesFirstAndLeadsToItself() =
@@ -46,15 +55,33 @@ internal class ReadingWidgetsTest : MainDispatcherTest() {
         }
 
     @Test
-    fun ticksCountOnTheirOwnDayAndTheNextDayStartsUnticked() =
+    fun theDaysAheadHaveTheirOwnPortionsAndFollowTheRecord() =
         runTest {
-            val plan = DailyPlan(startPage = 1, startDay = TODAY - 3, fresh = 2, near = 2, far = 0, checkedDay = TODAY)
-            val pages = plan.days(TODAY) { it.next?.page.toString() }.first()
-            val ticked = plan.copy(checked = setOf(pages.detail.toInt()))
-            val days = ticked.days(TODAY) { progress -> progress.next?.let { "${it.part} ${it.page}" }.orEmpty() }
-            assertEquals((TODAY until TODAY + days.size).toList(), days.map { it.day })
+            val pages = MushafUnits.all.filter { it.page in 582..604 }.map { HifzKnown(it.id, HifzStrength.STRONG) }
+            hifz.update { it.after(HifzCommand.Begin(HifzPlan(weekdays = setOf(FIRST, FIRST + 1)), pages), TODAY) }
+            val record = hifz.record.value.on(TODAY)
+            val said = record.days(TODAY) { items -> items.firstOrNull { !it.done }?.key.orEmpty() }
+            assertEquals((TODAY until TODAY + said.size).toList(), said.map { it.day })
+            assertTrue(said[0].total > 1)
+            assertEquals(0, said[2].total, "not a day of the plan")
+
+            val item = record.sessionItems().first()
+            assertEquals(item.key, said[0].detail)
+            val recited = HifzRecitation(item.unit, 1, HifzStrength.STRONG, from = item.from, to = item.to)
+            val after = record.after(HifzCommand.Recite(listOf(recited)), TODAY)
+            val days = after.days(TODAY) { items -> items.firstOrNull { !it.done }?.key.orEmpty() }
             assertEquals(listOf(1, 0), days.take(2).map { it.done })
-            assertTrue(days[0].detail.startsWith(DailyPart.FRESH.name), days[0].detail)
+            assertTrue(days[0].detail != item.key)
+        }
+
+    @Test
+    fun aReaderWhoHasNotBegunHasNoPortion() =
+        runTest {
+            assertTrue(
+                hifz.record.value
+                    .days(TODAY) { "" }
+                    .isEmpty(),
+            )
         }
 
     @Test
@@ -126,6 +153,9 @@ internal class ReadingWidgetsTest : MainDispatcherTest() {
 
     private companion object {
         const val TODAY = 20_454
+
+        /** The weekday of [TODAY], counted from Sunday. */
+        const val FIRST = (TODAY + 4) % 7
 
         val allAyahs =
             dailyAyahs.associateWith { AyahStudy(it, "نص $it", irab = null, nozool = null, tajweedNotes = null) }

@@ -1,0 +1,126 @@
+package com.haithamassoli.aywabayan.core.hifz
+
+import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class HifzTestsTest {
+    /** Stand-ins, each different: which ayahs are asked depends on their places, not on their words. */
+    private val texts = List(TOTAL_AYAHS) { "آية رقم $it من الآيات الكثيرة" }
+
+    private fun deck(
+        record: HifzRecord,
+        request: HifzRequest,
+    ) = hifzDeck(record, request, texts, Random(3))
+
+    private fun knowing(pages: IntRange) =
+        HifzRecord().after(
+            HifzCommand.Begin(HifzPlan(), pages.flatMap(MushafUnits::ofPage).map { HifzKnown(it.id) }),
+            20_000,
+        )
+
+    @Test
+    fun aJuzIsAskedAboutFromEndToEnd() {
+        val request = HifzRequest(22, 41, listOf(HifzQuestionKind.CONTINUE), 8)
+        val pages = deck(knowing(22..41), request).map { MushafUnits.ofAyah(ayahAt(it.ayah)).page }
+        assertEquals(8, pages.size)
+        assertEquals(pages.sorted(), pages)
+        assertTrue(pages.first() <= 26 && pages.last() >= 37, "$pages")
+    }
+
+    @Test
+    fun onlyWhatIsMemorizedIsAskedAbout() {
+        val request = HifzRequest(1, 604, HifzQuestionKind.entries - HifzQuestionKind.SIMILAR, 20)
+        val questions = deck(knowing(582..604), request)
+        assertEquals(20, questions.size)
+        val first = ayahIndex(78, 1)
+        assertTrue(questions.all { it.ayah >= first && it.first >= first })
+    }
+
+    @Test
+    fun everyKindAsksWhatItSays() {
+        val record = knowing(562..604)
+        for (kind in HifzQuestionKind.entries - HifzQuestionKind.SIMILAR) {
+            val questions = deck(record, HifzRequest(562, 604, listOf(kind), 5))
+            assertTrue(questions.isNotEmpty(), "$kind")
+            for (question in questions) {
+                val asked = ayahAt(question.ayah)
+                val answer = ayahAt(question.first)
+                when (kind) {
+                    HifzQuestionKind.PREVIOUS -> {
+                        assertEquals(asked.ayah - 1, answer.ayah)
+                    }
+
+                    HifzQuestionKind.SURAHS -> {
+                        assertEquals(1, answer.ayah)
+                    }
+
+                    HifzQuestionKind.JOIN -> {
+                        assertEquals(MushafUnits.ofAyah(asked).page + 1, MushafUnits.ofAyah(answer).page)
+                    }
+
+                    HifzQuestionKind.ORDER -> {
+                        assertEquals((question.first..question.last).toList(), question.options.sorted())
+                        assertTrue(question.options != question.options.sorted())
+                    }
+
+                    HifzQuestionKind.PLACE -> {
+                        assertEquals(4, question.options.distinct().size)
+                        assertTrue(asked.surah in question.options)
+                    }
+
+                    else -> {
+                        assertEquals(asked, answer)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aMissedQuestionBringsTheUnitBackAndARightOneProvesNothing() {
+        val record = knowing(1..3)
+        val answers =
+            deck(record, HifzRequest(2, 3, listOf(HifzQuestionKind.COMPLETE), 2)).mapIndexed { n, question ->
+                HifzAnswer(question, if (n == 0) HifzStrength.LOST else HifzStrength.STRONG)
+            }
+        val request = HifzRequest(2, 3, listOf(HifzQuestionKind.COMPLETE), 2)
+        val test = hifzTest(HifzTestKind.QUICK, request, answers, at = 9, today = 20_001)
+        assertEquals(50, test.score)
+        val units = record.after(HifzCommand.Test(test), 20_001).units
+        val missed = MushafUnits.ofAyah(ayahAt(answers[0].question.ayah)).id
+        val right = MushafUnits.ofAyah(ayahAt(answers[1].question.ayah)).id
+        assertEquals(3, units.first { it.id == missed }.state.weak)
+        assertEquals(HifzStrength.UNTESTED, units.first { it.id == right }.state.strength)
+    }
+
+    @Test
+    fun anExamTakesMarksOff() {
+        val question = HifzQuestion(HifzQuestionKind.CONTINUE, 0, 0, 0)
+        val request = HifzRequest(1, 2, listOf(HifzQuestionKind.CONTINUE), 5)
+        val answers =
+            listOf(
+                HifzAnswer(question, HifzStrength.STRONG),
+                HifzAnswer(question, HifzStrength.FAIR, prompts = 1),
+                HifzAnswer(question, HifzStrength.WEAK, prompts = 1, openings = 2),
+                HifzAnswer(question, HifzStrength.STRONG),
+                HifzAnswer(question, HifzStrength.LOST),
+            )
+        val test = hifzTest(HifzTestKind.EXAM, request, answers, 1, 1, HifzMarking())
+        assertEquals(77, test.score)
+        assertEquals(3, test.right)
+    }
+
+    @Test
+    fun placementAsksMoreOnlyWhenFiveDoNotSettleIt() {
+        assertNull(placement(4, 4))
+        assertEquals(HifzStrength.STRONG, placement(5, 5))
+        assertEquals(HifzStrength.WEAK, placement(2, 5))
+        assertNull(placement(4, 5))
+        assertEquals(HifzStrength.STRONG, placement(8, 10))
+        assertEquals(HifzStrength.FAIR, placement(7, 10))
+    }
+}

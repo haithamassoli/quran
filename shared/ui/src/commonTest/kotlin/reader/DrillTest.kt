@@ -54,14 +54,10 @@ class DrillTest {
     }
 
     @Test
-    fun pageJoinAndReviewUseOnlyTheRequestedPages() {
+    fun theReviewAsksOnlyAboutTheWeakSpots() {
         val rows = listOf(first, second, third).mapIndexed { i, key -> SearchableAyah(key, i + 1, "a b", "a b") }
-        val deck = Questions(DrillRequest(DrillKind.BRIDGE, 2..3), rows, emptySet())
-        assertEquals(listOf(0), deck.order)
-        assertEquals(listOf(Passage(2, 1, 2)), questionPassages(DrillKind.BRIDGE, deck.rows))
-        assertEquals(listOf(Passage(1, 7, 7), Passage(2, 1, 1)), questionPassages(DrillKind.BRIDGE, rows.take(2)))
-        val review = Questions(DrillRequest(DrillKind.WEAK, 2..3), rows, setOf(first, third))
-        assertEquals(listOf(1), review.order)
+        val deck = Questions(rows, setOf(first, third))
+        assertEquals(setOf(first, third), deck.order.map { deck.rows[it].key }.toSet())
     }
 
     @Test

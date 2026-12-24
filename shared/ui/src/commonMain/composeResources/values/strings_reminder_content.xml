@@ -54,6 +54,8 @@
     <string name="alert_after">أستغفر الله، أستغفر الله، أستغفر الله. اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.</string>
     <string name="alert_sleep">باسمك اللهم أموت وأحيا.</string>
     <string name="alert_friday">اللهم صلِّ وسلِّم على نبينا محمد.</string>
+    <string name="alert_portion">ورد اليوم</string>
+    <string name="alert_portion_body">وردك من الحفظ والمراجعة جاهز متى تيسّر لك.</string>
     <string-array name="alert_prayers">
         <item>الفجر</item>
         <item>الظهر</item>

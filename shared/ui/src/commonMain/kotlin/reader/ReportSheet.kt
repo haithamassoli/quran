@@ -24,6 +24,7 @@ import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.ui.bookmarks.rememberTimeText
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
+import com.haithamassoli.aywabayan.ui.hifz.TakeGrades
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.recite_retry
 import com.haithamassoli.aywabayan.ui.resources.recite_review
@@ -63,6 +64,7 @@ internal fun ReportSheet(
         LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             playback?.let { item { TakePlayerCard(it) } }
             item { Summary(report) }
+            if (review.results.isNotEmpty()) item { TakeGrades(review) }
             // By what the engine noted: dismissing the last note must not say that there was none.
             notesHeading(report.notes, state.recognized, noted = review.notes.isNotEmpty())
             items(review.notes, key = { it.key }) { note ->

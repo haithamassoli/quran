@@ -17,20 +17,4 @@
     <string name="listen_edit">تعديل المقطع</string>
     <string name="listen_finish">انتهى الاستماع</string>
     <string name="listen_recite">ابدأ التسميع</string>
-    <string name="daily_title">ورد اليوم</string>
-    <string name="daily_hint">اختر صفحة البداية وعدد الصفحات يوميًا. نراجع أقرب الصفحات أولًا ونتناوب على ما سبقها.</string>
-    <string name="daily_start">صفحة البداية</string>
-    <string name="daily_fresh">حفظ جديد</string>
-    <string name="daily_near">مراجعة قريبة</string>
-    <string name="daily_far">مراجعة بعيدة</string>
-    <string name="daily_edit">تعديل الخطة</string>
-    <string name="daily_save">احفظ الخطة</string>
-    <string name="daily_restart">تغيير صفحة البداية أو مقدار الحفظ الجديد يبدأ خطة جديدة من اليوم.</string>
-    <string name="daily_open">الصفحة %1$s</string>
-    <string name="daily_check">أتممت الصفحة %1$s</string>
-    <string name="daily_weak">راجع مواضع ضعفي (%1$s)</string>
-    <string name="daily_progress">أتممت %1$s من %2$s</string>
-    <string name="daily_empty">أتممت جدول الحفظ. عدّل الخطة لتبدأ من جديد.</string>
-    <string name="daily_invalid">اختر صفحة بين ١ و٦٠٤.</string>
-    <string name="daily_later">ستظهر المراجعة هنا بعد تقدّمك في الحفظ.</string>
 </resources>

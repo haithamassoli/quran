@@ -7,6 +7,7 @@ import {
   bookOfBackupSource,
   checkGroups,
   readBackup,
+  readHifz,
   surahCount,
 } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
@@ -17,6 +18,9 @@ import { reportNote, warningKinds } from "../practice/metrics";
 import { type PageResult, type Training, training } from "../practice/progress";
 import { defaults, type Preferences } from "../practice/settings";
 import { parseOptions } from "../share/options";
+
+/** The record of memorization as shared/core writes it: carried as it is, and read by `readHifz` alone. */
+type HifzJson = Record<string, unknown>;
 
 type PageBackup = PageResult & { page: number };
 
@@ -30,7 +34,7 @@ function place({ key, page, book, at }: Saved) {
 }
 const named = (row: { book?: number }) => row.book === undefined || source(row.book) !== null;
 
-function memorization(p: Preferences) {
+function memorization(p: Preferences, record: string | null) {
   const { plan, items, reports, checks = [], pages = {} } = training.parse(p);
   const peeks: Record<string, number> = {};
   const retries: Record<string, number> = {};
@@ -50,6 +54,8 @@ function memorization(p: Preferences) {
     // What the apps had before the groups, for one that still knows nothing else.
     pronunciation: (checks.length > 0) as boolean | null,
     checks: checks as string[] | null,
+    // Left out when there is none, or none that can be read: whoever imports the file starts it from the pages.
+    hifz: JSON.parse((record && readHifz(record)?.stored()) || "null") as HifzJson | null,
     pages: Object.entries(pages).map(([page, result]) => ({
       page: Number(page),
       ...result,
@@ -242,7 +248,7 @@ export function collect(
         updatedAt: at,
       })),
     },
-    memorization: memorization(json("practice", defaults)),
+    memorization: memorization(json("practice", defaults), get("aywabayan.hifz")),
     listening: {
       surah: number("listening-surah"),
       positions,
@@ -328,6 +334,8 @@ export function restore(backup: Backup) {
     "reader-mode": reading.mode,
     "reader-session": null,
     "aywabayan.practice": JSON.stringify(practice(backup.memorization)),
+    // Without one (an older file) the record starts again from the pages, not from what this browser had.
+    "aywabayan.hifz": backup.memorization.hifz ? JSON.stringify(backup.memorization.hifz) : null,
     "listening-surah": listening.surah?.toString() ?? null,
     "listening-reader": listening.reciter,
     "listening-speed": String(listening.speed / 100),

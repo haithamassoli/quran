@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.data.settings
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.practice.CheckLevel
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Transient
 
 /** Marks are keyed by surah:ayah:word. No text from the pack is saved. */
@@ -63,3 +64,12 @@ data class WordMark(
 
 @Serializable
 enum class MarkColor { ORANGE, BLUE, GREEN, GRAY }
+
+/** Whether this version can read the stored practice options. */
+internal fun readsAsPractice(text: String): Boolean =
+    try {
+        practiceJson.decodeFromString<MemorizationPreferences>(text)
+        true
+    } catch (_: SerializationException) {
+        false
+    }

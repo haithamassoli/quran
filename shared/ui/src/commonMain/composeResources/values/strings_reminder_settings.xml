@@ -177,8 +177,10 @@
     <string name="widgets_bookmarks">الفواصل</string>
     <string name="widgets_bookmarks_empty">ضع فاصلًا على آية لتعود إليها من هنا</string>
     <string name="widgets_ayah">آية اليوم</string>
-    <!-- «التالي: مراجعة قريبة، الصفحة ٢٩٨»: the page of today's plan to do next, and the part of the plan it is in. -->
-    <string name="widgets_wird_next">التالي: %1$s، الصفحة %2$s</string>
+    <string name="widgets_wird">ورد اليوم</string>
+    <!-- «التالي: الكهف، ص ٢٩٨»: what is left of today's portion. -->
+    <string name="widgets_wird_next">التالي: %1$s</string>
+    <string name="widgets_wird_begin">افتح «حفظي» ليُحسب لك ورد كل يوم</string>
     <string name="widgets_player">أدوات الاستماع</string>
     <string name="widgets_player_cover">غلاف التلاوة</string>
     <string name="widgets_player_cover_hint">غلاف السورة التي تستمع إليها وزر التشغيل</string>

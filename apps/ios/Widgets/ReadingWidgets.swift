@@ -14,14 +14,14 @@ struct BookmarksWidget: Widget {
     }
 }
 
-/// «ورد اليوم»: how much of today's plan is done, and the page to do next.
+/// «ورد اليوم»: how much of today's portion is done, and what to recite next.
 struct WirdWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: ReadingStore.Kind.wird.rawValue, provider: WirdProvider()) { entry in
             WirdCard(plan: entry.plan)
         }
         .configurationDisplayName("ورد اليوم")
-        .description("تقدّمك في ورد الحفظ والمراجعة والصفحة التالية")
+        .description("تقدّمك في ورد الحفظ والمراجعة وما يليه")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -228,7 +228,7 @@ private struct WirdCard: View {
         Group {
             switch plan {
             case .unknown: OpenAppCard()
-            case .none: words("ابدأ خطة · حفظ جديد ومراجعة كل يوم", ring: nil)
+            case .none: words("افتح «حفظي» ليُحسب لك ورد كل يوم", ring: nil)
             case .day(let day): words(day.detail, ring: day.total > 0 ? day : nil)
             }
         }

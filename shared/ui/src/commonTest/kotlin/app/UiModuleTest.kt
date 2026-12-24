@@ -4,6 +4,7 @@ import com.haithamassoli.aywabayan.core.backup.Backup
 import com.haithamassoli.aywabayan.core.backup.DownloadsBackup
 import com.haithamassoli.aywabayan.data.backup.UserDataBackup
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.pack.DataPack
@@ -13,6 +14,8 @@ import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
+import com.haithamassoli.aywabayan.ui.hifz.HifzSessionViewModel
+import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
 import com.haithamassoli.aywabayan.ui.index.IndexViewModel
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.TestLibrary
@@ -23,6 +26,7 @@ import com.haithamassoli.aywabayan.ui.settings.SettingsViewModel
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPack
 import com.haithamassoli.aywabayan.ui.testing.FakeDataPackFiles
+import com.haithamassoli.aywabayan.ui.testing.FakeHifzRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeReadingHistoryRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
@@ -52,6 +56,7 @@ internal class UiModuleTest : MainDispatcherTest() {
                     single<MushafRepository> { FakeMushafRepository() }
                     single<SearchRepository> { FakeSearchRepository() }
                     single<StudyRepository> { FakeStudyRepository() }
+                    single<HifzRepository> { FakeHifzRepository() }
                     single<DataPack> { FakeDataPack() }
                     single<DataPackFiles> { FakeDataPackFiles() }
                     single<UserDataBackup> { NoBackup }
@@ -72,6 +77,8 @@ internal class UiModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<ReaderViewModel>())
         assertNotNull(koin.get<SearchViewModel>())
         assertNotNull(koin.get<BackupViewModel>())
+        assertNotNull(koin.get<HifzViewModel>())
+        assertNotNull(koin.get<HifzSessionViewModel>())
     }
 }
 

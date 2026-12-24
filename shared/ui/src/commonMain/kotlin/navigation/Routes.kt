@@ -2,6 +2,9 @@ package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import androidx.savedstate.serialization.SavedStateConfiguration
+import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
+import com.haithamassoli.aywabayan.ui.hifz.HifzTestSpec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -66,6 +69,40 @@ internal data class DownloadsRoute(
     val tafsirs: Boolean = false,
 ) : Route
 
+/** «حفظي», the hub of the memorization. */
+@Serializable
+internal data object HifzRoute : Route
+
+/** «أين أنت من الحفظ؟» again, for a reader who starts over. */
+@Serializable
+internal data object HifzStartRoute : Route
+
+/** What the reader knows: after the answer [path], or `null` to edit the record. */
+@Serializable
+internal data class HifzKnownRoute(
+    val path: HifzPath? = null,
+) : Route
+
+/** The time there is, with what was chosen before it ([com.haithamassoli.aywabayan.ui.hifz.KnownPicks.encoded]). */
+@Serializable
+internal data class HifzTimeRoute(
+    val path: HifzPath,
+    val picks: String,
+) : Route
+
+@Serializable
+internal data object HifzPlanRoute : Route
+
+@Serializable
+internal data class HifzTestSetupRoute(
+    val kind: HifzTestKind,
+) : Route
+
+@Serializable
+internal data class HifzTestRoute(
+    val spec: HifzTestSpec,
+) : Route
+
 @Serializable
 internal data object TourRoute : Route
 
@@ -83,6 +120,13 @@ internal val navSavedStateConfiguration =
                     subclass(SettingsRoute::class, SettingsRoute.serializer())
                     subclass(RemindersRoute::class, RemindersRoute.serializer())
                     subclass(DownloadsRoute::class, DownloadsRoute.serializer())
+                    subclass(HifzRoute::class, HifzRoute.serializer())
+                    subclass(HifzStartRoute::class, HifzStartRoute.serializer())
+                    subclass(HifzKnownRoute::class, HifzKnownRoute.serializer())
+                    subclass(HifzTimeRoute::class, HifzTimeRoute.serializer())
+                    subclass(HifzPlanRoute::class, HifzPlanRoute.serializer())
+                    subclass(HifzTestSetupRoute::class, HifzTestSetupRoute.serializer())
+                    subclass(HifzTestRoute::class, HifzTestRoute.serializer())
                     subclass(TourRoute::class, TourRoute.serializer())
                 }
             }

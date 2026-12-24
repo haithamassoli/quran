@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -47,13 +48,13 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.hifz.HifzStep
+import com.haithamassoli.aywabayan.ui.hifz.HifzToolCard
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.practice_hide_short
 import com.haithamassoli.aywabayan.ui.resources.practice_next_short
@@ -69,7 +70,7 @@ import kotlin.time.Duration.Companion.seconds
  * - [PracticeLayout.Rows]: one slim bar under a page as wide as the window, as on a phone, and the other controls
  *   over the page when they are asked for ([PracticeOverPage]).
  * - [PracticeLayout.Panes]: the page in the right half, and in the left half a panel that holds what the rows and
- *   the tools sheet hold on a phone, laid out at once and large: the top row, today's plan («ورد اليوم») and the
+ *   the tools sheet hold on a phone, laid out at once and large: the top row, «حفظي» with today's portion and the
  *   training cards («تدرّب»), then the step choice and the bar with «سمّع» at its foot. ＋ and − stand in a rail at
  *   the right edge beside the page, under the right thumb ([StepRail]); the sheets open over the panel's half.
  * - [PracticeLayout.Tabletop]: the page above the fold, the top row and the bar below it, centred in the lower half
@@ -91,23 +92,12 @@ internal fun BoxScope.PracticeChrome(
     navigate: (Int) -> Unit,
     sheetRequest: PracticeSheetRequest?,
     sheetRequestDone: () -> Unit,
+    portion: HifzStep? = null,
 ) {
     val engine = rememberReciter()
     RecitationDialogs(practice.recitation, engine)
     val sheets = rememberPracticeSheets()
-    // What an icon shortcut asked for, in place of whatever sheet or dialog was open: one would cover where it leads.
-    // A take in progress is not thrown away; leaving the app for the home screen stops it, or the reader wants it to go on.
-    val requestDone by rememberUpdatedState(sheetRequestDone)
-    LaunchedEffect(sheetRequest) {
-        if (sheetRequest == null) return@LaunchedEffect
-        sheets.marks = false
-        sheets.tool = sheetRequest.tool
-        practice.comparison = null
-        practice.choosingColor = null
-        if (!practice.recitation.active) practice.recitation.close()
-        requestDone()
-    }
-    ReciteChosenPage(practice, sheets, engine)
+    if (sheetRequest != null) SheetRequestEffect(sheetRequest, practice, sheets, sheetRequestDone)
     PracticeEffects(practice, paused, sheets.open || practice.covered, volumeButtons)
     val layout = practiceLayout(LocalWindowShape.current)
     val enter = if (swapped) Modifier.fadesIn() else Modifier
@@ -115,7 +105,11 @@ internal fun BoxScope.PracticeChrome(
     val openTools = { sheets.tool = PracticeTool.MENU }
     when (layout) {
         PracticeLayout.Rows -> {
-            PracticeOverPage(practice, exits, engine, controls, openTools, navigate, rise)
+            if (portion == null) {
+                PracticeOverPage(practice, exits, engine, controls, openTools, navigate, rise)
+            } else {
+                PortionOverPage(practice, portion, portionActions(portion, practice, engine, sheets), rise)
+            }
         }
 
         is PracticeLayout.Panes -> {
@@ -127,65 +121,59 @@ internal fun BoxScope.PracticeChrome(
                 sheets,
                 navigate,
                 withTools = !layout.compact,
+                portion = portion,
                 modifier = enter,
             )
             StepRail(practice, rise)
         }
 
         is PracticeLayout.Tabletop -> {
-            PracticeBelowFold(practice, layout, exits, engine, openTools, navigate, rise)
+            PracticeBelowFold(layout, rise) {
+                if (portion == null) {
+                    PracticeTopRow(practice, exits, Modifier.widthIn(max = MaxPracticeWidth))
+                    PracticeBar(practice, engine, openTools, navigate)
+                } else {
+                    PortionColumn(
+                        practice,
+                        portion,
+                        portionActions(portion, practice, engine, sheets),
+                        Modifier.widthIn(max = MaxPracticeWidth).padding(horizontal = FloatingBarMargin),
+                    )
+                }
+            }
         }
     }
     // The sheets themselves keep to the panel's half ([practiceSheetPlace]); the compact panel of a phone on its side
     // leaves the tools to their sheet, which then shows all of them.
     val besidePanel = layout is PracticeLayout.Panes && !layout.compact
-    PracticeSheets(practice, sheets, engine, navigate, exits, besidePanel = besidePanel)
+    PracticeSheets(practice, sheets, engine, navigate, exits, besidePanel, lesson = portion?.passage)
 }
 
-/**
- * Recites the page chosen on «خريطة الحفظ» once it is there. The microphone must not open long after the tap: a reader
- * who turned to another page meanwhile, left the app or met a page that does not load has to ask again.
- */
 @Composable
-private fun ReciteChosenPage(
+private fun SheetRequestEffect(
+    request: PracticeSheetRequest,
     practice: Memorization,
     sheets: PracticeSheetState,
-    engine: Reciter,
+    done: () -> Unit,
 ) {
+    // What an icon shortcut asked for, in place of whatever sheet or dialog was open: one would cover where it leads.
+    // A take in progress is not thrown away; leaving the app for the home screen stops it, or the reader wants it to go on.
     val shown by rememberUpdatedState(practice)
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sheets.testing = null }
-    LaunchedEffect(sheets.testing) {
-        val target = sheets.testing ?: return@LaunchedEffect
-        val ready = pageReady(target) { shown.page to shown.words.isNotEmpty() }
-        // Off the screen nothing is composed again, which would have ended this effect with the request.
-        val asked = sheets.testing == target
-        sheets.testing = null
-        // Tilawa takes a range within one surah: a page of several is recited freely, from wherever the reader starts.
-        if (ready && asked) shown.recitation.recite(engine, shown.recitation.passages.singleOrNull())
+    val requestDone by rememberUpdatedState(done)
+    LaunchedEffect(request) {
+        sheets.marks = false
+        sheets.tool = request.tool
+        practice.comparison = null
+        practice.choosingColor = null
+        if (!practice.recitation.active) practice.recitation.close()
+        // The page of the ayah may still be on its way, and each page is an exercise of its own.
+        request.compare?.let { ayah ->
+            withTimeoutOrNull(PageWait) { snapshotFlow { shown }.first { page -> page.words.any { it.ayah == ayah } } }
+                ?.compare(ayah)
+        }
+        requestDone()
     }
 }
-
-/**
- * Waits until [target] is on screen with its words; false when it takes too long, or the reader turns to another page,
- * also away from [target] while its words are loading. [shown] is the page on screen, and whether its words are there.
- */
-internal suspend fun pageReady(
-    target: Int,
-    shown: () -> Pair<Int, Boolean>,
-): Boolean {
-    val from = shown().first
-    var reached = false
-    val last =
-        withTimeoutOrNull(PageWait) {
-            snapshotFlow(shown).first { (page, ready) ->
-                if (page == target) reached = true
-                if (page == target) ready else reached || page != from
-            }
-        }
-    return last?.first == target
-}
-
-private val PageWait = 5.seconds
 
 /** Which of the mode's sheets is open: the tools sheet or one it opened, and the marked words. */
 @Stable
@@ -200,9 +188,6 @@ internal class PracticeSheetState(
         }
 
     var marks by marks
-
-    /** The page chosen on «خريطة الحفظ», until it is there to recite. */
-    var testing by mutableStateOf<Int?>(null)
 
     val open: Boolean get() = marks || tool != null
 }
@@ -223,6 +208,7 @@ private fun PracticeSheets(
     navigate: (Int) -> Unit,
     exits: PracticeExits,
     besidePanel: Boolean,
+    lesson: Passage?,
 ) {
     practice.comparison?.let { SimilarSheet(practice) }
     if (sheets.marks) {
@@ -233,14 +219,11 @@ private fun PracticeSheets(
             ToolActions(
                 marks = { sheets.marks = true },
                 reciteRange = { practice.reciteRange() },
-                recitePage = { page ->
-                    sheets.testing = page
-                    if (page != practice.page) navigate(page)
-                },
+                hifz = exits.openHifz,
                 settings = exits.openSettings,
                 exit = exits.exit,
             )
-        PracticeTools(practice, current, { sheets.tool = it }, navigate, engine, actions, besidePanel)
+        PracticeTools(practice, current, { sheets.tool = it }, engine, actions, besidePanel, lesson)
     }
 }
 
@@ -268,6 +251,7 @@ private fun BoxScope.PracticePanel(
     sheets: PracticeSheetState,
     navigate: (Int) -> Unit,
     withTools: Boolean,
+    portion: HifzStep?,
     modifier: Modifier = Modifier,
 ) {
     val edges = railEdges()
@@ -288,8 +272,13 @@ private fun BoxScope.PracticePanel(
             .padding(PanelPadding),
         verticalArrangement = Arrangement.spacedBy(PanelGap),
     ) {
+        if (portion != null) {
+            val actions = portionActions(portion, practice, engine, sheets)
+            PortionColumn(practice, portion, actions, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+            return@Column
+        }
         PracticeTopRow(practice, exits)
-        if (withTools) PanelTools(practice, sheets, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+        if (withTools) PanelTools(practice, sheets, exits, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
         if (practice.recitation.active) {
             Box(Modifier.fadesIn(BarRise)) { RecitationCard(practice.recitation) }
         } else {
@@ -304,16 +293,16 @@ private fun BoxScope.PracticePanel(
     }
 }
 
-/** What the tools sheet opens with on a phone, today's plan and «تدرّب», in the panel itself. */
+/** What the tools sheet opens with on a phone, «حفظي» and «تدرّب», in the panel itself. */
 @Composable
 private fun PanelTools(
     practice: Memorization,
     sheets: PracticeSheetState,
+    exits: PracticeExits,
     modifier: Modifier = Modifier,
 ) {
     val options = practice.options
     val weak = remember(options) { practice.weakSpots().size }
-    val today = rememberLocalDay()
     // A take owns the microphone and the page until its card cancels or finishes it, as under the page of a phone,
     // where the bar that opens these gives way to the card: «تسميع مقطع» would replace the take with its picker.
     val free = !practice.recitation.active
@@ -321,7 +310,7 @@ private fun PanelTools(
         modifier.verticalScroll(rememberScrollState()).alpha(if (free) 1f else BUSY_TOOLS_ALPHA),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        DailyCard(options.dailyPlan?.progress(today), enabled = free) { sheets.tool = PracticeTool.DAILY }
+        HifzToolCard(enabled = free, open = exits.openHifz)
         TrainSection(weak, { sheets.tool = it }, practice::reciteRange, enabled = free)
     }
 }
@@ -404,13 +393,9 @@ private fun BoxScope.StepRail(
  */
 @Composable
 private fun BoxScope.PracticeBelowFold(
-    practice: Memorization,
     layout: PracticeLayout.Tabletop,
-    exits: PracticeExits,
-    engine: Reciter,
-    openTools: () -> Unit,
-    navigate: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    controls: @Composable ColumnScope.() -> Unit,
 ) {
     val height = LocalWindowShape.current.size.height
     Box(
@@ -421,13 +406,12 @@ private fun BoxScope.PracticeBelowFold(
             .consumeWindowInsets(WindowInsets.stableStatusBars),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            PracticeTopRow(practice, exits, Modifier.widthIn(max = MaxPracticeWidth))
-            PracticeBar(practice, engine, openTools, navigate)
-        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, content = controls)
     }
 }
 
+/** Longer than a page takes to load, short enough that a sheet never opens over something else. */
+private val PageWait = 5.seconds
 private val PanelShape = RoundedCornerShape(32.dp)
 private val PanelPadding = 12.dp
 private val PanelGap = 12.dp

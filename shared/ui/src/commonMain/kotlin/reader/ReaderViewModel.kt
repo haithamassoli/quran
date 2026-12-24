@@ -8,6 +8,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
@@ -66,6 +67,7 @@ internal class ReaderViewModel(
     saved: SavedAyahRepository,
     private val settings: SettingsRepository,
     history: ReadingHistoryRepository,
+    hifz: HifzRepository,
     private val logger: Logger,
     clock: Clock = Clock.System,
 ) : ViewModel() {
@@ -168,8 +170,8 @@ internal class ReaderViewModel(
     /** The exercise on screen, which outlives a visit to the settings. */
     val practiceSessions = PracticeSessions({ practiceOptions }, ::savePractice)
 
-    /** Puts the pages of a finished take on «خريطة الحفظ». */
-    internal val takeResults = TakeResults(mushaf, viewModelScope, logger) { practiceOptions }
+    /** Records what a finished take covered in «حفظي». */
+    internal val takeResults = TakeResults(mushaf, hifz, viewModelScope, logger)
 
     /**
      * Whether the reader has seen the explanation of the download and the privacy, which the memorization's take and

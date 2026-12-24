@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.data.db.BookmarkEntity
 import com.haithamassoli.aywabayan.data.db.ReadingSessionEntity
 import com.haithamassoli.aywabayan.data.db.SavedAyahEntity
 import com.haithamassoli.aywabayan.data.db.TafsirAnnotationEntity
+import com.haithamassoli.aywabayan.data.hifz.hifzOf
 import com.haithamassoli.aywabayan.data.listening.listeningOf
 import com.haithamassoli.aywabayan.data.settings.BLACK_BACKGROUND
 import com.haithamassoli.aywabayan.data.settings.COMPACT_SPREAD
@@ -100,7 +101,7 @@ internal suspend fun DeviceData.toBackup(
                         .take(MAX_HISTORY)
                         .map { ReadingSessionBackup(it.startPage, it.page, it.updatedAt) },
             ),
-        memorization = memorization.toBackup(),
+        memorization = memorization.toBackup(hifzOf(preferences)),
         listening = listeningOf(preferences).toBackup(),
         display =
             DisplayBackup(

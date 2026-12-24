@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 import com.haithamassoli.aywabayan.R
+import com.haithamassoli.aywabayan.shortcuts.linkIntent
 import com.haithamassoli.aywabayan.ui.reminders.ReminderEvent
 import com.haithamassoli.aywabayan.ui.reminders.ReminderKind
 import com.haithamassoli.aywabayan.ui.reminders.displayNumber
@@ -108,7 +109,7 @@ internal fun Context.showReminder(event: ReminderEvent) {
             .setContentText(event.body)
             .setStyle(Notification.BigTextStyle().bigText(event.body))
             .setWhen(event.atMillis)
-            .setContentIntent(remindersLink())
+            .setContentIntent(event.link?.let(::linkIntent) ?: remindersLink())
             .setCategory(if (event.playsAsAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
             // Android 16 bundles notifications without a group and mutes all but the first: the adhan would silence the
             // Wasilah reminder that follows within minutes. A group of its own lets each reminder sound.

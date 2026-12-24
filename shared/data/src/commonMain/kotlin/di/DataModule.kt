@@ -11,6 +11,8 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkRepository
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
+import com.haithamassoli.aywabayan.data.hifz.HifzRepository
 import com.haithamassoli.aywabayan.data.history.ReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.listening.DiskListeningLibrary
@@ -65,6 +67,7 @@ val dataModule: Module =
         single { get<AyWaBayanDatabase>().readingSessionDao() }
         single<ReadingHistoryRepository> { RoomReadingHistoryRepository(dao = get()) }
         single<SettingsRepository> { DataStoreSettingsRepository(get(), device = get(named(DEVICE_SETTINGS))) }
+        single<HifzRepository> { DataStoreHifzRepository(get()) }
         single<UserDataBackup> {
             LocalUserDataBackup(
                 database = get(),

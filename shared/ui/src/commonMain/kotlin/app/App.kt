@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.SystemAppearanceEffect
 import com.haithamassoli.aywabayan.ui.designsystem.theme.isDark
+import com.haithamassoli.aywabayan.ui.hifz.PortionReminderEffect
 import com.haithamassoli.aywabayan.ui.navigation.AppShortcutsEffect
 import com.haithamassoli.aywabayan.ui.navigation.AyWaBayanNavDisplay
 import com.haithamassoli.aywabayan.ui.pack.StartupPrewarmEffect
@@ -48,6 +49,7 @@ fun App() {
     SystemAppearanceEffect(themeMode = themeMode, isDark = themeMode.isDark(isSystemInDarkTheme()))
     AppShortcutsEffect()
     ReadingWidgetsEffect()
+    PortionReminderEffect()
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         ProvideWindowShape {

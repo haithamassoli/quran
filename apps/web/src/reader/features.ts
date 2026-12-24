@@ -4,6 +4,7 @@ export const loadChrome = () =>
 export const loadDownloadOffer = () => import("./backup/offer").then((m) => m.DownloadOffer);
 export const loadListening = () => import("./listening").then((m) => m.Listening);
 export const loadPractice = () => import("./practice").then((m) => m.Practice);
+export const loadHifz = () => import("./hifz/hub").then((m) => m.Hifz);
 export const loadStudySheet = () => import("./study").then((m) => m.StudySheet);
 export const loadTafsirPicker = () => import("./study").then((m) => m.TafsirPicker);
 export const loadTafsirPage = () => import("./study").then((m) => m.TafsirPage);
@@ -34,6 +35,7 @@ export const allFeatures = [
   loadDownloadOffer,
   loadListening,
   loadPractice,
+  loadHifz,
   loadStudySheet,
   loadTafsirPicker,
   loadTafsirPage,

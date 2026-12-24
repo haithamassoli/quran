@@ -1,14 +1,27 @@
 import type { CheckerEvent, ErrorClass, MemorizationPassage } from "@tilawa/core";
 import { Mic, Square, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { checkClasses, recitationMadd, recitationSlip } from "@/lib/quran";
+import { type Graded, recordTake, TakeGrades } from "../hifz/grades";
+import type { Recitation as Recorded } from "../hifz/model";
+import { hifzRecord, unitsOfPages } from "../hifz/store";
+import { takenUnits } from "../hifz/take";
+import { notify } from "../notice";
 import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
-import { type Covered, missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
+import {
+  type Covered,
+  missedAyahs,
+  missedNotes,
+  missedWords,
+  pageResults,
+  reportNote,
+  TakeMetrics,
+} from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
@@ -30,6 +43,9 @@ interface Ended {
   notes: TakeNote[];
   covered: Covered[];
   recording?: Recording;
+  /** What it says of the pages in «حفظي», once the reader has one. */
+  graded?: Graded;
+  hints: ReadonlySet<number>;
 }
 /** The words to underline. A dashed one may still be taken back. */
 export type Warnings = ReadonlyMap<number, "solid" | "dashed">;
@@ -41,6 +57,12 @@ interface RecitationProps {
   pages: Pick<ReaderPage, "page" | "words">[];
   /** Offer the whole of [words] first, not their first surah: a page is tested as one, from the map. */
   whole?: boolean;
+  /** What to recite when it is settled already: a step of today's portion. */
+  passage?: MemorizationPassage;
+  /** Begins at once: the reader has read about the take and started one already on this visit. */
+  auto?: boolean;
+  /** What «حفظي» holds of the take, again after each change made to it in the review. */
+  onRecorded?: (recitations: Recorded[]) => void;
   children?: ReactNode;
   onHints: (capture: (key: number) => boolean) => void;
   catalog: Catalog;
@@ -56,6 +78,9 @@ export function Recitation({
   words,
   pages,
   whole,
+  passage: settled,
+  auto,
+  onRecorded,
   children,
   onHints,
   catalog,
@@ -66,9 +91,13 @@ export function Recitation({
   onWarnings,
 }: RecitationProps) {
   const t = useTranslations("Practice");
+  const hifz = useTranslations("Hifz");
+  const storage = useTranslations("Navigation");
   const choices = passages(words);
   // Without a passage the take is of the whole page, which with several surahs is none the engine can be told.
-  const [selection, setSelection] = useState(whole && choices.length > 1 ? undefined : choices[0]);
+  const [selection, setSelection] = useState(
+    settled ?? (whole && choices.length > 1 ? undefined : choices[0]),
+  );
   const [sdk, setSdk] = useState<Sdk>();
   const [phase, setPhase] = useState<Phase>("choose");
   const [error, setError] = useState<Failure>();
@@ -76,6 +105,7 @@ export function Recitation({
   const [heard, setHeard] = useState<Word>();
   const [note, setNote] = useState<LiveNote>();
   const [ended, setEnded] = useState<Ended>();
+  const [recorded, setRecorded] = useState<Recorded[]>([]);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
   /** «وضع المعلّم»: the word the take waits at. */
   const [stopped, setStopped] = useState<Word>();
@@ -86,11 +116,16 @@ export function Recitation({
   const metrics = useRef<TakeMetrics | undefined>(undefined);
   const take = useRef<ReturnType<typeof startTake> | undefined>(undefined);
 
+  const ready = useEffectEvent((sdk: Sdk) => {
+    if (auto) start(sdk, settled);
+  });
   useEffect(() => {
     let cancelled = false;
     import("@tilawa/core/web").then(
       (value) => {
-        if (!cancelled) setSdk(value);
+        if (cancelled) return;
+        setSdk(value);
+        ready(value);
       },
       () => {
         if (!cancelled) setError("loadError");
@@ -309,9 +344,25 @@ export function Recitation({
         onWarnings(certain(all.map((note) => note.key)));
         const result = log.result(passage, all);
         const covered = log.covered(pages, all);
+        // Before the pages are settled: the first record is made of them, and would know this one already.
+        const known = hifzRecord();
+        // Also before there is a plan: what is recited until then is what one starts from.
+        const graded: Graded = {
+          taken: takenUnits(
+            pages.flatMap((page) => page.words),
+            pages.flatMap(({ page }) => unitsOfPages(page)),
+            log.reached(all),
+            known,
+          ),
+          at: result.date,
+          chose: {},
+          added: false,
+        };
+        const hints = new Set(log.hints);
         settle(result, pageResults(covered, all, result.date));
         setStopped(undefined);
-        setEnded({ result, notes: found, covered, recording });
+        setEnded({ result, notes: found, covered, recording, graded, hints });
+        keep(graded, all, hints, result.seconds);
         setPhase("review");
       },
     });
@@ -321,6 +372,22 @@ export function Recitation({
   const standing = (dismissed: ReadonlySet<string>) =>
     ended?.notes.filter(({ id }) => !dismissed.has(id)).map(({ note }) => note) ?? [];
 
+  /** What is known of the take goes into «حفظي», in the place of what it said before. */
+  function keep(
+    graded: Graded,
+    notes: Result["notes"],
+    hints: ReadonlySet<number>,
+    seconds?: number,
+  ) {
+    const wrong = new Set([...missedWords(notes), ...hints]);
+    // The time is of the whole take: it says how long a page takes only when all of it counted.
+    const all = graded.taken.every(({ unknown }) => !unknown);
+    const { recitations, saved } = recordTake(graded, wrong, all ? seconds : undefined);
+    setRecorded(recitations);
+    onRecorded?.(recitations);
+    if (!saved) notify(storage("storageError"));
+  }
+
   /** «ليس خطأً», and «تراجع»: the page, a saved copy of the result and the map follow at once. */
   function toggle(id: string) {
     if (!ended) return;
@@ -329,8 +396,9 @@ export function Recitation({
     const notes = standing(next);
     setDismissed(next);
     onWarnings(certain(notes.map((note) => note.key)));
-    const { result, covered } = ended;
+    const { result, covered, graded, hints } = ended;
     settle({ ...result, notes }, pageResults(covered, notes, result.date));
+    if (graded) keep(graded, notes, hints);
   }
 
   if (error || phase === "review") {
@@ -342,6 +410,7 @@ export function Recitation({
       setNote(undefined);
       setStopped(undefined);
       setEnded(undefined);
+      setRecorded([]);
       setDismissed(new Set());
       setProgress(0);
       setError(undefined);
@@ -355,25 +424,44 @@ export function Recitation({
             <p role="alert">{t(error)}</p>
           ) : (
             ended && (
-              <Review
-                result={{ ...ended.result, notes: standing(dismissed) }}
-                words={words}
-                catalog={catalog}
-                take={{
-                  notes: ended.notes,
-                  recording: ended.recording,
-                  dismissed,
-                  toggle,
-                  retry: () => {
-                    const heard = Array.from(
-                      metrics.current?.heardAyahs ?? [],
-                      (key) => key * 1000,
-                    );
-                    reset();
-                    if (sdk) start(sdk, selection, heard);
-                  },
-                }}
-              />
+              <>
+                {ended.graded && ended.graded.taken.length > 0 && (
+                  <TakeGrades
+                    catalog={catalog}
+                    graded={ended.graded}
+                    recitations={recorded}
+                    onChange={(graded) => {
+                      setEnded({ ...ended, graded });
+                      keep(graded, standing(dismissed), ended.hints);
+                    }}
+                  />
+                )}
+                {settled && !recorded.length && ended.result.verses > 0 && (
+                  <p className="hifz-card">{hifz("take.partial")}</p>
+                )}
+                <Review
+                  result={{ ...ended.result, notes: standing(dismissed) }}
+                  words={words}
+                  catalog={catalog}
+                  take={{
+                    notes: ended.notes,
+                    recording: ended.recording,
+                    dismissed,
+                    toggle,
+                    retry: () => {
+                      // Reciting a passage again is no sign of weakness; going back to an ayah that went wrong in it is.
+                      const wrong = missedAyahs(standing(dismissed));
+                      reset();
+                      if (sdk)
+                        start(
+                          sdk,
+                          selection,
+                          wrong.map((key) => key * 1000),
+                        );
+                    },
+                  }}
+                />
+              </>
             )
           )}
           <div className="flex justify-end gap-2">

@@ -3,6 +3,8 @@ package com.haithamassoli.aywabayan.ui.app
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsViewModel
+import com.haithamassoli.aywabayan.ui.hifz.HifzSessionViewModel
+import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
 import com.haithamassoli.aywabayan.ui.index.indexModule
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningWidgets
@@ -34,6 +36,9 @@ val uiModule: Module =
         single { ReadingWidgets(get(), get(), get(), get(), get(), get()) }
         single<Logger> { Logger.withTag("AyWaBayan") }
         viewModelOf(::AppViewModel)
+        // Not viewModelOf either: their clock keeps its default.
+        viewModel { HifzViewModel(get(), get(), get()) }
+        viewModel { HifzSessionViewModel(get(), get()) }
         viewModelOf(::SettingsViewModel)
         viewModelOf(::DownloadsViewModel)
         // Not viewModelOf: it would look up the time zone, which keeps its default.

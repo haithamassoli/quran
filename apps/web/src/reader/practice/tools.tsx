@@ -3,51 +3,38 @@ import {
   ArrowLeft,
   BookOpen,
   CalendarCheck,
-  Grid3x3,
   Headphones,
   Highlighter,
   History as HistoryIcon,
   ListChecks,
   LogOut,
   Settings,
-  Shuffle,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
 import { readData } from "../data";
+import { useHifz } from "../hifz/store";
 import { Retry } from "../pages";
 import { Segmented } from "../segmented";
 import { Sheet } from "../sheet";
 import { ReaderSwitch } from "../switch";
-import type { Ayah, Catalog, GoTo, ReaderPage } from "../types";
-import { Daily, dayNumber, planOn } from "./daily";
+import type { Ayah, Catalog, ReaderPage } from "../types";
 import { Guided } from "./guided";
 import { Listen } from "./listen";
-import { PageMap } from "./map";
 import { dueAyahs } from "./progress";
-import { Quiz } from "./quiz";
 import { History } from "./results";
-import { type Preferences, usePracticeSettings } from "./settings";
+import { usePracticeSettings } from "./settings";
+import { WeakSpots } from "./weak";
 
 /**
- * «أدوات الحفظ», the one door of the mode to everything its bars leave out, as on Android and iOS: today's plan in a
+ * «أدوات الحفظ», the one door of the mode to everything its bars leave out, as on Android and iOS: «حفظي» in a
  * row, the exercises as tiles («تدرّب»), what was kept for review as a list («راجع»), the step of ＋ and −, and at the
  * foot the settings and the way out. A tool opens in this sheet, with a way back to the list; the marked words, the
  * similar passages and the settings are sheets of their own, which replace it.
  */
-const training = { review: ListChecks, quiz: Shuffle, listen: Headphones };
-type Tool = keyof typeof training | "daily" | "map" | "results" | "tools";
-
-/** How many of today's pages are done, or nothing before a plan or after its last page. */
-function today(plan: Preferences["plan"]) {
-  if (!plan) return undefined;
-  const { sections, done } = planOn(plan, dayNumber());
-  const pages = [...sections.fresh, ...sections.near, ...sections.far];
-  return pages.length
-    ? { done: pages.filter((n) => done.has(n)).length, total: pages.length }
-    : undefined;
-}
+const training = { review: ListChecks, listen: Headphones };
+type Tool = keyof typeof training | "results" | "tools";
 
 const rowClass =
   "flex min-h-11.5 w-full items-center gap-3 px-3 py-2 text-start hover:bg-accent focus-visible:-outline-offset-2";
@@ -75,26 +62,29 @@ function Row({
 export function Tools({
   catalog,
   page,
-  goTo,
   onClose,
   start,
   onMarks,
   onSimilar,
   onSettings,
   onExit,
-  onTest,
+  onHifz,
+  passage,
+  onRecite,
 }: {
   catalog: Catalog;
   page: ReaderPage;
-  goTo: GoTo;
   onClose: () => void;
   start: Tool;
   onMarks: () => void;
   onSimilar: () => void;
   onSettings: () => void;
   onExit: () => void;
-  /** Recite a whole page from memory, wherever the reader is now. */
-  onTest: (page: number) => void;
+  onHifz: () => void;
+  /** Today's lesson, for [start] on «استمع وردّد»; the sheet is then only that. */
+  passage?: MemorizationPassage;
+  /** Recites it on the page instead of over it. */
+  onRecite?: () => void;
 }) {
   const t = useTranslations();
   const [tool, setTool] = useState(start);
@@ -103,10 +93,10 @@ export function Tools({
   const [range, setRange] = useState<MemorizationPassage>();
   const settings = usePracticeSettings();
   const due = dueAyahs(settings);
-  const plan = today(settings.plan);
+  const { record, view } = useHifz();
+  const { done, total } = view.today;
   const marked = Object.keys(settings.marks).length;
-  const tested = Object.keys(settings.pages ?? {}).length;
-  const lookup = tool === "quiz" || tool === "review" || tool === "listen";
+  const lookup = tool === "review" || tool === "listen";
   useEffect(() => {
     if (!lookup || failed || rows) return;
     const controller = new AbortController();
@@ -126,7 +116,8 @@ export function Tools({
         title={t(`Training.${tool}`)}
         onClose={onClose}
         actions={
-          tool !== "tools" && (
+          tool !== "tools" &&
+          !passage && (
             <button
               className="icon-btn"
               type="button"
@@ -144,15 +135,13 @@ export function Tools({
               <div className="overflow-hidden rounded-2xl bg-card">
                 <Row
                   icon={CalendarCheck}
-                  label={t("Training.daily")}
+                  label={t("Hifz.title")}
                   detail={
-                    plan &&
-                    t("Training.progress", {
-                      done: formatNumber(plan.done),
-                      total: formatNumber(plan.total),
-                    })
+                    total > 0 && !record.plan.quiet && !record.plan.paused
+                      ? t("Hifz.doneOf", { done: formatNumber(done), total: formatNumber(total) })
+                      : undefined
                   }
-                  onClick={() => setTool("daily")}
+                  onClick={onHifz}
                 />
               </div>
               <section>
@@ -181,19 +170,6 @@ export function Tools({
                   {t("Training.revise")}
                 </h3>
                 <div className="divide-y overflow-hidden rounded-2xl bg-card">
-                  <Row
-                    icon={Grid3x3}
-                    label={t("Training.map")}
-                    detail={
-                      tested
-                        ? t("Training.pageCount", {
-                            count: tested,
-                            formatted: formatNumber(tested),
-                          })
-                        : undefined
-                    }
-                    onClick={() => setTool("map")}
-                  />
                   <Row
                     icon={Highlighter}
                     label={t("Practice.marks")}
@@ -245,18 +221,6 @@ export function Tools({
               </div>
             </div>
           )}
-          {tool === "daily" && (
-            <Daily
-              page={page.page}
-              goTo={(n) => {
-                onClose();
-                goTo(n);
-              }}
-              weak={due.size}
-              review={() => setTool("review")}
-            />
-          )}
-          {tool === "map" && <PageMap catalog={catalog} page={page.page} recite={onTest} />}
           {tool === "results" && <History catalog={catalog} />}
           {lookup &&
             (!rows ? (
@@ -266,14 +230,18 @@ export function Tools({
                 <p role="status">{t("Study.loading")}</p>
               )
             ) : tool === "listen" ? (
-              <Listen page={page} catalog={catalog} rows={rows} recite={setRange} />
-            ) : (
-              <Quiz
+              <Listen
+                page={page}
                 catalog={catalog}
                 rows={rows}
-                page={page.page}
+                passage={passage}
+                recite={onRecite ?? setRange}
+              />
+            ) : (
+              <WeakSpots
+                catalog={catalog}
+                rows={rows}
                 due={due}
-                review={tool === "review"}
                 recite={setRange}
                 close={onClose}
               />

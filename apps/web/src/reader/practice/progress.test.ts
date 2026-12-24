@@ -1,7 +1,7 @@
 import type { PositionEvent } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
 import type { Word } from "../types";
-import { missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
+import { missedAyahs, missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
 import { dueAyahs, record, training } from "./progress";
 
 describe("review reminders", () => {
@@ -70,6 +70,12 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
     seconds: expect.any(Number),
     hints: 1,
   });
+});
+
+it("asks again only for the ayahs that went wrong when a passage is repeated", () => {
+  const notes = [reportNote(1002002, "omitted_word"), reportNote(1003001, "ghunna")];
+  expect(missedAyahs(notes)).toEqual([1002]);
+  expect(missedAyahs([])).toEqual([]);
 });
 
 it("takes the basmala back with the opening of al-Baqarah", () => {

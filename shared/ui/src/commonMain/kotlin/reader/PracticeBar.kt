@@ -41,6 +41,9 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPres
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.hifz.HifzStep
+import com.haithamassoli.aywabayan.ui.hifz.SessionTopHeight
+import com.haithamassoli.aywabayan.ui.reader.Recitation.Phase
 import com.haithamassoli.aywabayan.ui.reader.rendering.wordRefs
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
@@ -89,6 +92,7 @@ internal class PracticeExits(
     val openIndex: () -> Unit,
     val openSettings: () -> Unit,
     val exit: () -> Unit,
+    val openHifz: () -> Unit,
 )
 
 /** The controls that float over the page: whether they show, and how to change it. The reader's bars in this mode. */
@@ -106,7 +110,7 @@ internal class PracticeControls(
  * upper half, above the fold ([practiceLayout]).
  */
 @Composable
-internal fun practicePadding(): PaddingValues {
+internal fun practicePadding(portion: HifzStep? = null): PaddingValues {
     val density = LocalDensity.current
     val top = with(density) { WindowInsets.stableStatusBars.getTop(this).toDp() }
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
@@ -127,7 +131,14 @@ internal fun practicePadding(): PaddingValues {
         }
 
         PracticeLayout.Rows -> {
-            rowsPadding(top, bottom)
+            if (portion == null) {
+                rowsPadding(top, bottom)
+            } else {
+                PaddingValues(
+                    top = top + SessionTopHeight,
+                    bottom = bottom + portion.session.panelHeight + PracticeRowGap,
+                )
+            }
         }
     }
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +32,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.TextZoomSteps
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsChoicesRow
+import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SettingsSwitchRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.SheetColumns
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
@@ -38,6 +40,8 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.sheetBodyPadding
 import com.haithamassoli.aywabayan.ui.designsystem.nearestStep
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.hifz_summary
+import com.haithamassoli.aywabayan.ui.resources.hifz_title
 import com.haithamassoli.aywabayan.ui.resources.ic_add
 import com.haithamassoli.aywabayan.ui.resources.ic_remove
 import com.haithamassoli.aywabayan.ui.resources.reader_direction
@@ -128,6 +132,15 @@ internal fun DisplaySheet(
                             onDismiss()
                             if (choice != modes.current) modes.select(choice)
                         }
+                        SettingsRow(
+                            stringResource(Res.string.hifz_title),
+                            ListItemDefaults.shapes(),
+                            {
+                                onDismiss()
+                                modes.openHifz()
+                            },
+                            stringResource(Res.string.hifz_summary),
+                        )
                     }
                 },
                 second = {
@@ -142,6 +155,7 @@ internal fun DisplaySheet(
 internal class ModeChoices(
     val current: ReaderMode,
     val select: (ReaderMode) -> Unit,
+    val openHifz: () -> Unit,
 )
 
 @Composable

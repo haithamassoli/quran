@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.core.practice.PageStanding
 import com.haithamassoli.aywabayan.core.practice.Slip
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
  * A reader's own data in a file they carry to another device: Android, iOS or the web, whichever wrote it. One
@@ -208,6 +209,11 @@ data class MemorizationBackup(
     val pages: List<PageResultBackup>? = null,
     /** The device vibrates at a mistake; optional as the options above. */
     val vibration: Boolean? = null,
+    /**
+     * The record of what is memorized and its plan (`HifzRecord`), as it is stored; optional as the options above. Kept as
+     * plain JSON, so a record that only a newer app reads does not make the notes and the bookmarks unreadable.
+     */
+    val hifz: JsonObject? = null,
 )
 
 /** How a page went when it was last recited whole: see [PageStanding]. */

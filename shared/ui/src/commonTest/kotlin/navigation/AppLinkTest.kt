@@ -9,13 +9,25 @@ import kotlin.test.assertNull
 class AppLinkTest {
     @Test
     fun everyLinkIsFoundAgainByItsId() {
-        val links = AppShortcut.entries + BookmarkLink(12) + AyahLink(AyahKey(2, 152))
+        val links =
+            AppShortcut.entries + BookmarkLink(12) + AyahLink(AyahKey(2, 152)) + SessionLink() +
+                SessionLink("77:25") + CompareLink(AyahKey(2, 152)) + WeakSpotsLink
         assertEquals(links, links.map { AppLink.of(it.id) })
     }
 
     @Test
     fun aLinkToNothingIsRefusedInsteadOfOpeningSomethingElse() {
-        listOf("", "bookmark:", "bookmark:red", "ayah", "ayah:2", "ayah:2:287", "ayah:115:1", "later").forEach {
+        listOf(
+            "",
+            "bookmark:",
+            "bookmark:red",
+            "ayah",
+            "ayah:2",
+            "ayah:2:287",
+            "ayah:115:1",
+            "compare:2:287",
+            "later",
+        ).forEach {
             assertNull(AppLink.of(it), it)
         }
     }

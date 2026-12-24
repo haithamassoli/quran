@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +29,6 @@ import com.haithamassoli.aywabayan.ui.designsystem.CountForms
 import com.haithamassoli.aywabayan.ui.designsystem.countString
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_bookmark_outline
-import com.haithamassoli.aywabayan.ui.resources.ic_check
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
 import com.haithamassoli.aywabayan.ui.resources.ic_recite
 import com.haithamassoli.aywabayan.ui.resources.listen_title
@@ -42,7 +41,6 @@ import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_one
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_other
 import com.haithamassoli.aywabayan.ui.resources.practice_weak_spots_two
 import com.haithamassoli.aywabayan.ui.resources.recite_range
-import com.haithamassoli.aywabayan.ui.resources.tools_quiz
 import com.haithamassoli.aywabayan.ui.resources.tools_review
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -50,11 +48,11 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * The «تدرّب» section of the memorization tools: its four cards, in the tools sheet and, on two panes, in the panel
+ * The «تدرّب» section of the memorization tools: its three cards, in the tools sheet and, on two panes, in the panel
  * beside the page.
  */
 
-/** «تدرّب»: four cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
+/** «تدرّب»: three cards, the weak-spot review first and tinted, with how many ayahs wait for it. */
 @Composable
 internal fun TrainSection(
     weak: Int,
@@ -65,35 +63,31 @@ internal fun TrainSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp)) {
         SectionTitle(Res.string.practice_train)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TrainCard(
-                Res.drawable.ic_bookmark_outline,
-                Res.string.tools_review,
-                RoundedCornerShape(22.dp, 22.dp, 22.dp, 8.dp),
-                badge = weak,
-                enabled = enabled,
-                compact = compact,
-            ) { select(PracticeTool.REVIEW) }
-            TrainCard(
-                Res.drawable.ic_check,
-                Res.string.tools_quiz,
-                RoundedCornerShape(22.dp, 22.dp, 8.dp, 22.dp),
-                enabled = enabled,
-                compact = compact,
-            ) { select(PracticeTool.QUIZ) }
-        }
+        TrainCard(
+            Res.drawable.ic_bookmark_outline,
+            Res.string.tools_review,
+            RoundedCornerShape(22.dp, 22.dp, 8.dp, 8.dp),
+            modifier = Modifier.fillMaxWidth(),
+            badge = weak,
+            enabled = enabled,
+            compact = compact,
+            onClick = { select(PracticeTool.REVIEW) },
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TrainCard(
                 Res.drawable.ic_headphones,
                 Res.string.listen_title,
-                RoundedCornerShape(22.dp, 8.dp, 22.dp, 22.dp),
+                RoundedCornerShape(8.dp, 8.dp, 8.dp, 22.dp),
+                modifier = Modifier.weight(1f),
                 enabled = enabled,
                 compact = compact,
-            ) { select(PracticeTool.LISTEN) }
+                onClick = { select(PracticeTool.LISTEN) },
+            )
             TrainCard(
                 Res.drawable.ic_recite,
                 Res.string.recite_range,
-                RoundedCornerShape(8.dp, 22.dp, 22.dp, 22.dp),
+                RoundedCornerShape(8.dp, 8.dp, 22.dp, 8.dp),
+                modifier = Modifier.weight(1f),
                 enabled = enabled,
                 compact = compact,
                 onClick = reciteRange,
@@ -108,14 +102,15 @@ internal fun TrainSection(
  * after the name.
  */
 @Composable
-private fun RowScope.TrainCard(
+private fun TrainCard(
     icon: DrawableResource,
     label: StringResource,
     shape: Shape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     badge: Int? = null,
     enabled: Boolean = true,
     compact: Boolean = false,
-    onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tinted = badge != null
@@ -127,13 +122,13 @@ private fun RowScope.TrainCard(
         color = if (tinted) scheme.tertiaryContainer else scheme.surfaceContainerLowest,
         contentColor = if (tinted) scheme.onTertiaryContainer else scheme.onSurface,
         modifier =
-            Modifier.weight(1f).heightIn(min = if (compact) 60.dp else 92.dp).semantics {
+            modifier.heightIn(min = if (compact) 60.dp else 92.dp).semantics {
                 count?.let { stateDescription = it }
             },
     ) {
         val iconTint = if (tinted) scheme.tertiary else scheme.primary
         if (compact) {
-            // In the tools sheet the icon stands beside the name, as in a row, so the four cards take two short rows;
+            // In the tools sheet the icon stands beside the name, as in a row, so the cards take two short rows;
             // the badge keeps its place at the far end. The panel of two panes has room for the taller cards.
             Row(
                 Modifier.padding(horizontal = 12.dp, vertical = 10.dp),

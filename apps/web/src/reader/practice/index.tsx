@@ -14,9 +14,15 @@ import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { formatNumber } from "@/lib/format";
+import type { Grade, Recitation as Recorded } from "../hifz/model";
+import { advanced, type Portion } from "../hifz/portion";
+import { answerTo, PortionBar, PortionDone, PortionPanel } from "../hifz/session";
+import { useQuiet, useSendHifz } from "../hifz/store";
+import { faultsIn } from "../hifz/take";
 import { Mushaf } from "../mushaf";
-import { Retry, useLineImages } from "../pages";
-import type { Catalog, GoTo, ReaderPage } from "../types";
+import { loadPage, Retry, useLineImages } from "../pages";
+import type { Catalog, GoTo, ReaderPage, Word } from "../types";
+import { canVibrate } from "./chime";
 import { ayahWords, step, visibility } from "./exercise";
 import { type Choice, useGestures } from "./gestures";
 import { MarkPopover, Marks } from "./marks";
@@ -32,6 +38,7 @@ interface Props {
   onExit: () => void;
   onIndex: () => void;
   onSettings: () => void;
+  onHifz: () => void;
   /** Whether the controls over the page show; they are the reader's bars in this mode, so a turned page keeps them. */
   controls: boolean;
   onControls: (show: boolean) => void;
@@ -39,10 +46,27 @@ interface Props {
   onTake: (running: boolean) => void;
   /** The reader was just looking at this page: its words take their leave instead of being gone. */
   entering: boolean;
-  /** This page was opened from the map of the pages, to be recited whole. */
+  /** This page was opened from the map of «حفظي», to be recited whole. */
   testing: boolean;
-  /** Asks for [testing] on the page that opens next, or, without a page, says it was seen to. */
-  onTest: (page?: number) => void;
+  /** Says that [testing] was seen to. */
+  onTested: () => void;
+  /** Today's portion, while the reader is in it: the page then has its bar and its grades in place of the tools. */
+  portion?: Portion;
+  onPortion: (portion: Portion) => void;
+  onPortionEnd: () => void;
+}
+
+/** Longer than this for a page and the reader was doing something else too. */
+const PAGE_MS = 300_000;
+/** A take was begun on this visit: the next one of the portion does not explain itself again. */
+let taken = false;
+
+/** The words of the step [portion] is at, when it is on [page]. */
+function wordsOf(portion: Portion | undefined, page: ReaderPage): Word[] | undefined {
+  const item = portion?.steps[portion.index];
+  return item?.page === page.page
+    ? page.words.filter((w) => w.surah === item.surah && w.ayah >= item.from && w.ayah <= item.to)
+    : undefined;
 }
 
 /**
@@ -129,40 +153,94 @@ function useTurns(whole: boolean) {
   return turns;
 }
 
+export function Practice(props: Props) {
+  const { portion, catalog, onPortion, onPortionEnd } = props;
+  return portion?.finished ? (
+    <PortionDone catalog={catalog} portion={portion} onPortion={onPortion} onExit={onPortionEnd} />
+  ) : (
+    <Page {...props} />
+  );
+}
+
 /**
  * As on the phones (native `reader/PracticeOverPage.kt`), the page is as large as in reading. What recalling needs
  * stays in one slim bar under it: «سمّع», ＋, − and «⋯». The rest floats over the page and leaves it its size: ✕, the
  * eye and the index at the top, «أدوات الحفظ» and the page arrows over the bar. «⋯» or a tap off the text brings it;
  * going on with the page sends it away. A take leaves nothing but its own bar.
  *
- * The reader keys this component by page. Only saved progress and preferences survive a page turn. */
-export function Practice({
+ * While today's portion is recited ([Props.portion]) the page has only that around it: hidden are the words of the
+ * step, not those before and after it, and the grades stand under the page, or beside it in a wide window.
+ *
+ * The reader keys this component by page, and by the step of a portion. Only saved progress and preferences survive a
+ * page turn. */
+function Page({
   page,
   catalog,
   goTo,
   onExit,
   onIndex,
   onSettings,
+  onHifz,
   controls,
   onControls,
   onTake,
   entering,
   testing,
-  onTest,
+  onTested,
+  portion,
+  onPortion,
+  onPortionEnd,
 }: Props) {
   const t = useTranslations("Practice");
   const training = useTranslations("Training");
   const reader = useTranslations("Reader");
-  const [tools, setTools] = useState<"tools" | "review">();
+  const [tools, setTools] = useState<"tools" | "review" | "listen">();
   const hints = useRef<(key: number) => boolean>(() => false);
-  const { byWord, color, marks, mark, track, hideGuides, hideNumbers } = usePracticeSettings();
+  const {
+    byWord,
+    vibration = true,
+    color,
+    marks,
+    mark,
+    track,
+    hideGuides,
+    hideNumbers,
+  } = usePracticeSettings();
   const words = page.words;
-  const [leaveWords] = useState(entering);
-  const [shown, setShown] = useState(() => new Set(leaveWords ? words.map((w) => w.key) : []));
+  const send = useSendHifz();
+  const quiet = useQuiet();
+  const item = portion?.steps[portion.index];
+  const own = wordsOf(portion, page);
+  // Not graded yet, a lesson is read first.
+  const [learning, setLearning] = useState(item?.part === "new" && !portion?.given[portion.index]);
+  // What stays in sight whatever is hidden: the rest of the page, for a step that is not all of it.
+  const around = own ? words.filter((w) => !own.includes(w)).map((w) => w.key) : [];
+  const start = learning && own ? words.map((w) => w.key) : around;
+  const [leaveWords] = useState(entering && !learning);
+  const [shown, setShown] = useState(() => new Set(leaveWords ? words.map((w) => w.key) : start));
+  /** The words of the step looked at before it was graded. */
+  const helped = useRef(new Set<number>());
+  // How long the step takes, unless the reader left it meanwhile.
+  const began = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!learning) began.current = performance.now();
+    const left = () => {
+      if (document.hidden) began.current = undefined;
+    };
+    document.addEventListener("visibilitychange", left);
+    return () => document.removeEventListener("visibilitychange", left);
+  }, [learning]);
+  // The next page is there when it is asked for.
+  const upcoming = portion?.steps[portion.index + 1]?.page;
+  useEffect(() => {
+    if (upcoming) loadPage(upcoming).catch(() => {});
+  }, [upcoming]);
+  const answered = useRef<Recorded>(undefined);
   // The words have to be painted once before they can fade.
+  const leave = useEffectEvent(() => setShown(new Set(start)));
   useEffect(() => {
     if (!leaveWords) return;
-    const frame = requestAnimationFrame(() => setShown(new Set()));
+    const frame = requestAnimationFrame(() => leave());
     return () => cancelAnimationFrame(frame);
   }, [leaveWords]);
   const [peeks, setPeeks] = useState(new Set<number>());
@@ -172,6 +250,9 @@ export function Practice({
   const [listing, setListing] = useState(false);
   const [take, setTake] = useState<"passage" | "page" | undefined>(testing ? "page" : undefined);
   const reciting = take !== undefined;
+  useEffect(() => {
+    if (reciting) taken = true;
+  }, [reciting]);
   const [current, setCurrent] = useState<number>();
   const [warnings, setWarnings] = useState<Warnings>(new Map());
 
@@ -180,7 +261,7 @@ export function Practice({
     return () => onTake(false);
   }, [reciting, onTake]);
   // Once: the reader who comes back to this page later is not asked to recite it again.
-  const tested = useEffectEvent(() => onTest());
+  const tested = useEffectEvent(onTested);
   useEffect(() => {
     tested();
   }, []);
@@ -196,6 +277,7 @@ export function Practice({
     if (!shown.has(key) && !peeks.has(key)) {
       if (reciting && !hints.current(key)) return;
       track("peek", key);
+      if (!whole) helped.current.add(key);
     }
     clearTimeout(timers.current.get(key));
     setPeeks((prior) => visibility(prior, [key], true));
@@ -206,6 +288,31 @@ export function Practice({
         timers.current.delete(key);
       }, 2000),
     );
+  }
+  /** Records how the step went, and goes on to the next one that has no grade yet. */
+  function grade(grade: Grade) {
+    if (!portion || !item || !own) return;
+    const before = portion.given[portion.index];
+    const lines = new Set(own.map(({ line }) => line)).size;
+    const time = began.current === undefined ? undefined : performance.now() - began.current;
+    const timed =
+      time !== undefined && !before && item.part !== "new" && time < (PAGE_MS * lines) / 15;
+    const recitation: Recorded = {
+      unit: item.unit,
+      from: item.from,
+      to: item.to,
+      at: before?.at ?? Date.now(),
+      grade,
+      ...(grade === "strong" ? { faults: 0, ayahs: [] } : faultsIn({ words: own }, helped.current)),
+    };
+    const seconds = timed ? Math.round(time / 1000) : undefined;
+    send({ type: "recite", recitations: [recitation], seconds });
+    if (vibration && canVibrate()) navigator.vibrate(12);
+    onPortion(advanced(portion, recitation));
+  }
+  function learned() {
+    setLearning(false);
+    setShown(new Set(around));
   }
   function recite(what: "passage" | "page") {
     setPeeks(new Set());
@@ -222,7 +329,7 @@ export function Practice({
   /** The eye is one of the controls over the page: they stay for its second tap. */
   function toggleWhole() {
     setPeeks(new Set());
-    setShown(new Set(whole ? [] : words.map((w) => w.key)));
+    setShown(new Set(whole ? around : words.map((w) => w.key)));
   }
   const gestures = useGestures({
     peek,
@@ -256,35 +363,47 @@ export function Practice({
   const last = page.page >= 604;
   const turns = useTurns(whole && !last);
   const floating = controls && !reciting;
+  // The step to grade again: the last one graded before this one.
+  const earlier = portion
+    ? Object.keys(portion.given)
+        .map(Number)
+        .filter((i) => i < portion.index)
+        .at(-1)
+    : undefined;
   return (
-    <>
+    <div className={portion ? "hifz-session" : "contents"}>
+      {portion && (
+        <PortionBar catalog={catalog} portion={portion} quiet={quiet} onExit={onPortionEnd} />
+      )}
       {/* The mode's only top bar: the reader hides its own in practice (reader.tsx), and its heading stays for
           screen readers alone. The page prints its surah and its number itself. */}
-      <div className="reader-top justify-center" inert={!floating}>
-        <div className="flex w-full max-w-lg items-center gap-1">
-          <button type="button" className="icon-btn" aria-label={t("exit")} onClick={onExit}>
-            <X aria-hidden />
-          </button>
-          {/* As wide as the second button at the other end, so the name stands in the middle of the bar. */}
-          <span className="icon-btn invisible" aria-hidden />
-          <p className="min-w-0 flex-1 truncate text-center font-medium">{reader("practice")}</p>
-          <button
-            type="button"
-            className={whole ? "icon-btn tonal" : "icon-btn"}
-            aria-label={t("showPage")}
-            aria-pressed={whole}
-            disabled={!words.length}
-            onClick={toggleWhole}
-          >
-            {/* As in the apps: one name, pressed while the whole page shows, and the icon says the state (an open eye
+      {!portion && (
+        <div className="reader-top justify-center" inert={!floating}>
+          <div className="flex w-full max-w-lg items-center gap-1">
+            <button type="button" className="icon-btn" aria-label={t("exit")} onClick={onExit}>
+              <X aria-hidden />
+            </button>
+            {/* As wide as the second button at the other end, so the name stands in the middle of the bar. */}
+            <span className="icon-btn invisible" aria-hidden />
+            <p className="min-w-0 flex-1 truncate text-center font-medium">{reader("practice")}</p>
+            <button
+              type="button"
+              className={whole ? "icon-btn tonal" : "icon-btn"}
+              aria-label={t("showPage")}
+              aria-pressed={whole}
+              disabled={!words.length}
+              onClick={toggleWhole}
+            >
+              {/* As in the apps: one name, pressed while the whole page shows, and the icon says the state (an open eye
                 while every word shows), not the action. */}
-            {whole ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
-          </button>
-          <button type="button" className="icon-btn" aria-label={t("index")} onClick={onIndex}>
-            <IndexIcon aria-hidden />
-          </button>
+              {whole ? <Eye aria-hidden /> : <EyeOff aria-hidden />}
+            </button>
+            <button type="button" className="icon-btn" aria-label={t("index")} onClick={onIndex}>
+              <IndexIcon aria-hidden />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       <div
         className="practice-stage grid min-h-0 flex-1 touch-none place-items-center pt-[env(safe-area-inset-top)] select-none"
         data-entering={leaveWords ? "" : undefined}
@@ -329,47 +448,58 @@ export function Practice({
           />
         ) : null}
       </div>
-      <div className="flex shrink-0 justify-center px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="practice-foot flex shrink-0 justify-center px-3 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="relative w-full max-w-lg">
-          <div className="practice-row practice-bar" inert={!floating}>
-            <button type="button" className="pill tonal" onClick={() => setTools("tools")}>
-              <LayoutGrid aria-hidden />
-              {training("tools")}
-            </button>
-            <button
-              type="button"
-              className="icon-btn ms-auto"
-              aria-label={t("previous")}
-              disabled={page.page <= 1}
-              onClick={() => goTo(page.page - 1)}
-            >
-              <ChevronLeft className="rtl:rotate-180" aria-hidden />
-            </button>
-            {/* The row covers the number the page prints. */}
-            <span className="text-sm font-medium">
-              {reader("page", { page: formatNumber(page.page) })}
-            </span>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={t("next")}
-              disabled={last}
-              onClick={() => goTo(page.page + 1)}
-            >
-              <ChevronRight className="rtl:rotate-180" aria-hidden />
-            </button>
-          </div>
-          <div className="practice-bar">
+          {!portion && (
+            <div className="practice-row practice-bar" inert={!floating}>
+              <button type="button" className="pill tonal" onClick={() => setTools("tools")}>
+                <LayoutGrid aria-hidden />
+                {training("tools")}
+              </button>
+              <button
+                type="button"
+                className="icon-btn ms-auto"
+                aria-label={t("previous")}
+                disabled={page.page <= 1}
+                onClick={() => goTo(page.page - 1)}
+              >
+                <ChevronLeft className="rtl:rotate-180" aria-hidden />
+              </button>
+              {/* The row covers the number the page prints. */}
+              <span className="text-sm font-medium">
+                {reader("page", { page: formatNumber(page.page) })}
+              </span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={t("next")}
+                disabled={last}
+                onClick={() => goTo(page.page + 1)}
+              >
+                <ChevronRight className="rtl:rotate-180" aria-hidden />
+              </button>
+            </div>
+          )}
+          <div className={portion && !reciting ? "contents" : "practice-bar"}>
             {reciting ? (
               <Recitation
                 catalog={catalog}
-                words={words}
+                words={own ?? words}
                 pages={[page]}
                 whole={take === "page"}
+                passage={item && { surah: item.surah, fromAyah: item.from, toAyah: item.to }}
+                auto={portion && taken}
+                onRecorded={(given) => {
+                  answered.current = portion && answerTo(portion, given);
+                }}
                 onHints={(capture) => {
                   hints.current = capture;
                 }}
                 onClose={() => {
+                  if (portion && answered.current) {
+                    onPortion(advanced(portion, answered.current));
+                    return;
+                  }
                   setTake(undefined);
                   setCurrent(undefined);
                   setWarnings(new Map());
@@ -377,6 +507,24 @@ export function Practice({
                 onShow={(keys, show) => setShown((prior) => visibility(prior, keys, show))}
                 onTint={setCurrent}
                 onWarnings={setWarnings}
+              />
+            ) : portion ? (
+              <PortionPanel
+                catalog={catalog}
+                portion={portion}
+                learning={learning}
+                whole={whole}
+                ready={!!own && images.ready}
+                onLearned={learned}
+                onListen={() => setTools("listen")}
+                onRecite={() => recite("passage")}
+                onShow={toggleWhole}
+                onGrade={grade}
+                onBack={
+                  earlier === undefined
+                    ? undefined
+                    : () => onPortion({ ...portion, index: earlier })
+                }
               />
             ) : (
               <>
@@ -425,7 +573,6 @@ export function Practice({
         <Tools
           catalog={catalog}
           page={page}
-          goTo={goTo}
           start={tools}
           onClose={() => setTools(undefined)}
           onMarks={() => {
@@ -441,14 +588,19 @@ export function Practice({
             onSettings();
           }}
           onExit={onExit}
-          onTest={(n) => {
+          onHifz={() => {
             setTools(undefined);
-            if (n === page.page) recite("page");
-            else {
-              onTest(n);
-              goTo(n);
-            }
+            onHifz();
           }}
+          passage={item && { surah: item.surah, fromAyah: item.from, toAyah: item.to }}
+          onRecite={
+            portion &&
+            (() => {
+              setTools(undefined);
+              learned();
+              recite("passage");
+            })
+          }
         />
       )}
       {listing && (
@@ -462,6 +614,6 @@ export function Practice({
           onClose={() => setListing(false)}
         />
       )}
-    </>
+    </div>
   );
 }

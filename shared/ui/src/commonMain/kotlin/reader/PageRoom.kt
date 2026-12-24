@@ -2,11 +2,13 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.hifz.HifzStep
 
 /**
  * Room around the page: in the tabletop pose all of the lower half, below the fold, where the toolbar stands
@@ -21,6 +23,7 @@ internal fun pagePadding(
     practice: Memorization?,
     tafsir: Boolean,
     docked: Boolean,
+    portion: HifzStep? = null,
 ): PaddingValues? {
     val shape = LocalWindowShape.current
     val split = tabletopSplit(shape)
@@ -28,7 +31,7 @@ internal fun pagePadding(
         return PaddingValues(top = statusBarRoom(tafsir), bottom = shape.size.height - split.pageEnd)
     }
     return when {
-        docked -> dockedBarPadding(practice, tafsir)
+        docked -> dockedBarPadding(practice, tafsir, portion)
         tafsir || readerChrome(shape) == ReaderChrome.BARS -> null
         else -> PaddingValues(top = statusBarRoom(tafsir = false))
     }
@@ -45,8 +48,9 @@ internal fun pagePadding(
 private fun dockedBarPadding(
     practice: Memorization?,
     tafsir: Boolean,
+    portion: HifzStep?,
 ): PaddingValues {
-    if (practice != null) return practicePadding()
+    if (practice != null) return practicePadding(portion)
     val density = LocalDensity.current
     val bottom = with(density) { WindowInsets.stableNavigationBars.getBottom(this).toDp() }
     return PaddingValues(top = statusBarRoom(tafsir), bottom = bottom + sessionBarHeight() + FloatingBarMargin)

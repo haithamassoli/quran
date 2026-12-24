@@ -152,13 +152,13 @@ test("a phone's toolbar opens the navigator and the tools above it, and Escape g
   await tools.click();
   await expect(tools).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Tab");
-  await expect(button(page, "التمرير التلقائي")).toBeFocused();
+  await expect(button(page, "حفظي")).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(button(page, "التمرير التلقائي")).toHaveCount(0);
+  await expect(button(page, "حفظي")).toHaveCount(0);
   await expect(tools).toBeFocused();
   // Tab out of the toolbar, past its tools and «استماع», closes the menu: the scrim keeps only the pointer away.
   await tools.click();
-  for (let i = 0; i < 5; i++) await page.keyboard.press("Tab");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
   await expect(button(page, "التمرير التلقائي")).toHaveCount(0);
   // A tool runs and closes the menu.
   await tools.click();
@@ -378,7 +378,7 @@ async function openTool(page: Page, name: string) {
   const more = button(page, "بقية أزرار الحفظ");
   if ((await more.getAttribute("aria-expanded")) === "false") await more.click();
   await button(page, "أدوات الحفظ").click();
-  // A row may say more after its name: «ورد اليوم» how much of today's plan is done.
+  // A row may say more after its name: «حفظي» how much of today's portion is done.
   await page
     .getByRole("dialog")
     .getByRole("button", { name: new RegExp(`^${name}`) })
@@ -444,37 +444,6 @@ test("memorization steps, shows the whole page with the eye and keeps the rest i
   await button(page, "أدوات الحفظ").click();
   await tools.getByRole("button", { name: "إنهاء وضع الحفظ" }).click();
   await expect(button(page, "القراءة والعرض: وضع القراءة")).toBeVisible();
-});
-
-test("the map shows how each page went, and starts a take of the page chosen in it", async ({
-  page,
-}) => {
-  await reader(page);
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "aywabayan.practice",
-      JSON.stringify({
-        color: "orange",
-        byWord: false,
-        seconds: 1,
-        marks: {},
-        pages: { 2: { at: Date.UTC(2026, 0, 5), words: 100, mistakes: 0, hints: 0 } },
-      }),
-    ),
-  );
-  await enterPractice(page);
-  await button(page, "أدوات الحفظ").click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: /^خريطة الحفظ/ }).click();
-  await expect(dialog.getByRole("radio", { name: "الصفحة ٢، متقنة" })).toBeVisible();
-  // One stop for the Tab key, and the arrows from page to page.
-  await dialog.getByRole("radio", { name: "الصفحة ١، لم تُختبر" }).focus();
-  await page.keyboard.press("ArrowDown");
-  await expect(dialog.getByRole("radio", { name: "الصفحة ٢، متقنة" })).toBeChecked();
-  await dialog.getByRole("button", { name: "سمّع هذه الصفحة" }).click();
-  // The page opens under the question what to recite: the microphone waits for the tap there.
-  await expect(dialog.getByRole("button", { name: "بدء التسميع" })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("reader-page"))).toBe("2");
 });
 
 test("＋ leads to the next page once the whole page shows, not on the tap that shows it", async ({
@@ -549,26 +518,6 @@ test("repeated hints create a review prompt and mastery persists", async ({ page
   await enterPractice(page);
   await openTool(page, "راجع مواضع ضعفي");
   await expect(page.getByText(/لا توجد مواضع للمراجعة/)).toBeVisible();
-});
-
-test("daily checklist survives reload and a quiz keeps its answer hidden", async ({ page }) => {
-  await trainingPage(page);
-  await openTool(page, "ورد اليوم");
-  await button(page, "احفظ الخطة").click();
-  const first = page.getByRole("checkbox", { name: "أتممت الصفحة ١" });
-  await first.check();
-  await page.reload();
-  await enterPractice(page);
-  await openTool(page, "ورد اليوم");
-  await expect(first).toBeChecked();
-  await button(page, "إغلاق").click();
-  await openTool(page, "اختبر حفظك");
-  await button(page, "ابدأ الاختبار").click();
-  await expect(page.getByText("نص تجريبي")).toHaveCount(0);
-  await button(page, "أظهر الإجابة").click();
-  await expect(page.getByText("نص تجريبي")).toBeVisible();
-  await button(page, "أحتاج إلى مراجعته").click();
-  await expect(page.getByText("انتهت الجلسة")).toBeVisible();
 });
 
 function silentClip(samples: number) {

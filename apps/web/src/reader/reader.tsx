@@ -21,6 +21,7 @@ import {
   loadChrome,
   loadDisplaySheet,
   loadDownloadOffer,
+  loadHifz,
   loadIndexDrawer,
   loadListening,
   loadMediaSession,
@@ -38,6 +39,7 @@ import {
   loadTextMushaf,
   loadTour,
 } from "./features";
+import type { Portion } from "./hifz/portion";
 import { useListenMorph } from "./listen-morph";
 import { useFollowRecitation } from "./listening/follow";
 import type { Player } from "./listening/player";
@@ -72,6 +74,7 @@ import "./reader.css";
 const DownloadOffer = dynamic(loadDownloadOffer);
 const Listening = dynamic(loadListening);
 const Practice = dynamic(loadPractice);
+const Hifz = dynamic(loadHifz);
 const StudySheet = dynamic(loadStudySheet);
 const TafsirPicker = dynamic(loadTafsirPicker);
 const TafsirPage = dynamic(loadTafsirPage);
@@ -222,6 +225,7 @@ type Overlay =
   | "voice"
   | "tour"
   | "display"
+  | "hifz"
   | "tajweed-key"
   | AyahOverlay
   | { type: "share"; ayah: Ayah; source: ReaderPage; over?: AyahOverlay };
@@ -257,8 +261,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
   const [bars, show] = useState(true);
   // A take of the memorization owns the keyboard: a turned page would throw it away.
   const [taking, setTaking] = useState(false);
-  // The page the map of the pages was asked to test, until it opens.
+  // The page the map of «حفظي» was asked to recite, until it opens; `asked` starts the mode again on a page it is on.
   const [testing, setTesting] = useState<number>();
+  const [asked, setAsked] = useState(0);
+  // Today's portion of «حفظي» while it is recited, page after page.
+  const [portion, setPortion] = useState<Portion>();
   const [zoomed, zoom] = useState(
     () => matchMedia("(orientation: landscape) and (max-height: 530px)").matches,
   );
@@ -508,6 +515,18 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     if (modes[value].saved) remember("reader-mode", value);
     remember("reader-session", isSession(value) ? value : "");
   }
+  /** The portion as it is now: begun, a step further, or back at one to correct it. */
+  function followPortion(next: Portion) {
+    setPortion(next);
+    const at = next.steps[next.index]?.page;
+    if (!next.finished && at && at !== pending.current[0]) goTo(at);
+  }
+  function endPortion() {
+    if (!portion) return;
+    setPortion(undefined);
+    apply(portion.mode);
+    open("hifz");
+  }
   function choose(value: Mode) {
     if (value === mode) return;
     if (value === "listening") withPlayer(() => apply(value));
@@ -644,10 +663,11 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         if (auto) endAuto();
         else if (voice.bar) voice.end();
         else if (mode === "listening") leaveListening();
+        else if (portion) endPortion();
         else if (mode === "practice") choose("reading");
         else show(true);
       }
-      if (mode === "listening" || auto) return;
+      if (mode === "listening" || auto || portion) return;
       const at = firstPage(pending.current[0]);
       const turn = readingKey(e);
       // A button or a link takes Space itself, and a scroller the keys that scroll it.
@@ -758,6 +778,7 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
     search: () => open("search"),
     settings: () => open("settings"),
     display: () => open("display"),
+    hifz: () => open("hifz"),
     listen: () => listen(),
     voice: (paged || mode === "text") && !voice.bar ? voice.entry : undefined,
     scroll:
@@ -884,19 +905,23 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
         />
       ) : mode === "practice" ? (
         <Practice
-          key={page.page}
+          key={portion ? `${portion.index}-${page.page}` : `${page.page}-${asked}`}
           page={page}
           catalog={catalog}
           goTo={goTo}
           onExit={() => choose("reading")}
           onIndex={() => open("index")}
           onSettings={() => open("settings")}
+          onHifz={() => open("hifz")}
           controls={bars}
           onControls={show}
           onTake={setTaking}
           entering={entered === page.page}
           testing={testing === page.page}
-          onTest={setTesting}
+          onTested={() => setTesting(undefined)}
+          portion={portion}
+          onPortion={followPortion}
+          onPortionEnd={endPortion}
         />
       ) : (
         <div
@@ -1017,6 +1042,29 @@ function Session({ initial, tour }: { initial: Start; tour: boolean }) {
           modes={
             shape.rails && mode !== "practice" ? { current: mode, onChoose: choose } : undefined
           }
+        />
+      )}
+      {overlay === "hifz" && (
+        <Hifz
+          catalog={catalog}
+          onClose={close}
+          onRead={(n, key) => {
+            if (mode === "practice") apply("reading");
+            goTo(n, key);
+          }}
+          onPortion={(steps, before) => {
+            if (!steps.length) return;
+            apply("practice");
+            // A reload goes back to reading: what was graded is in the record, and the rest begins from the hub.
+            remember("reader-session", "");
+            followPortion({ steps, index: 0, before, given: {}, finished: false, mode });
+          }}
+          onRecite={(n) => {
+            apply("practice");
+            setTesting(n);
+            setAsked((value) => value + 1);
+            if (n !== page.page) goTo(n);
+          }}
         />
       )}
       {overlay === "tajweed-key" && <TajweedKey onClose={close} />}

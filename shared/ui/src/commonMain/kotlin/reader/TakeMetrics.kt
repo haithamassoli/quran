@@ -107,10 +107,6 @@ internal class TakeMetrics(
         }
     }
 
-    fun retried(practice: Memorization) {
-        practice.retryAyahs(heard)
-    }
-
     fun range(): Passage? {
         val first = heard.minOrNull() ?: return null
         val last = heard.max()

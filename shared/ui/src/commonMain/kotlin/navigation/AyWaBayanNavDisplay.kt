@@ -26,6 +26,16 @@ import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.ui.backup.AfterRestore
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsScreen
 import com.haithamassoli.aywabayan.ui.downloads.DownloadsTab
+import com.haithamassoli.aywabayan.ui.hifz.HifzDoors
+import com.haithamassoli.aywabayan.ui.hifz.HifzScreen
+import com.haithamassoli.aywabayan.ui.hifz.KnownPicks
+import com.haithamassoli.aywabayan.ui.hifz.KnownScreen
+import com.haithamassoli.aywabayan.ui.hifz.PlanScreen
+import com.haithamassoli.aywabayan.ui.hifz.StartScreen
+import com.haithamassoli.aywabayan.ui.hifz.TestScreen
+import com.haithamassoli.aywabayan.ui.hifz.TestSetupScreen
+import com.haithamassoli.aywabayan.ui.hifz.TimeScreen
+import com.haithamassoli.aywabayan.ui.hifz.questionAfter
 import com.haithamassoli.aywabayan.ui.listening.ListeningController
 import com.haithamassoli.aywabayan.ui.listening.ListeningLink
 import com.haithamassoli.aywabayan.ui.listening.ListeningScreen
@@ -110,6 +120,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
                 },
                 onOpenTafsirPicker = { backStack.add(TafsirPickerRoute) },
                 onOpenListening = { backStack.add(ListeningRoute) },
+                onOpenHifz = backStack::openHifz,
             )
         }
         entry<TafsirRoute> { route ->
@@ -143,6 +154,7 @@ private fun appEntries(backStack: NavBackStack<NavKey>) =
             )
         }
         settingsEntries(backStack)
+        hifzEntries(backStack)
         entry<TourRoute> {
             AppTour(onClose = { backStack.pop() }, replay = true)
         }
@@ -167,9 +179,36 @@ private fun EntryProviderScope<NavKey>.settingsEntries(backStack: NavBackStack<N
     }
 }
 
+private fun EntryProviderScope<NavKey>.hifzEntries(backStack: NavBackStack<NavKey>) {
+    val doors = HifzDoors(back = { backStack.pop() }, open = { backStack.add(it) }, read = { AppShortcuts.open(it.id) })
+    entry<HifzRoute> { HifzScreen(doors) }
+    entry<HifzStartRoute> { StartScreen(doors.back) { backStack.add(questionAfter(it)) } }
+    entry<HifzKnownRoute> { route ->
+        KnownScreen(route.path, doors.back, { picks ->
+            route.path?.let { backStack.add(HifzTimeRoute(it, picks.encoded())) }
+        })
+    }
+    entry<HifzTimeRoute> { route ->
+        TimeScreen(route.path, KnownPicks.decoded(route.picks), doors.back, onBegin = backStack::openHifz)
+    }
+    entry<HifzPlanRoute> {
+        PlanScreen(
+            doors.back,
+            openKnown = { backStack.add(HifzKnownRoute()) },
+            startAgain = { backStack.add(HifzStartRoute) },
+        )
+    }
+    entry<HifzTestSetupRoute> { route ->
+        TestSetupScreen(route.kind, doors.back, start = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
+    }
+    entry<HifzTestRoute> { route ->
+        TestScreen(route.spec, doors, next = { backStack[backStack.lastIndex] = HifzTestRoute(it) })
+    }
+}
+
 /**
  * Where an icon shortcut ([AppShortcuts]) leads. «استمع» opens the listening screen and resumes the recitation, as
- * the play button of a widget does; the others belong to the reader, so whatever screen is over it closes and
+ * the play button of a widget does, and «حفظي» its hub; the others belong to the reader, so whatever screen is over it closes and
  * the reader takes the request (`ReaderShortcutEffect` in `ReaderShortcuts.kt`).
  */
 @Composable
@@ -180,12 +219,21 @@ private fun AppShortcutEffect(backStack: NavBackStack<NavKey>) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(shortcut) {
         val chosen = shortcut ?: return@LaunchedEffect
-        if (chosen == AppShortcut.LISTEN) {
-            if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
-            scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }
-            AppShortcuts.consume(chosen)
-        } else {
-            while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+        when (chosen) {
+            AppShortcut.LISTEN -> {
+                if (backStack.lastOrNull() != ListeningRoute) backStack.add(ListeningRoute)
+                scope.launch { listening.performWhenReady(RecitationCommand.PLAY) }
+                AppShortcuts.consume(chosen)
+            }
+
+            AppShortcut.DAILY -> {
+                backStack.openHifz()
+                AppShortcuts.consume(chosen)
+            }
+
+            else -> {
+                while (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+            }
         }
     }
 }
@@ -203,6 +251,12 @@ private fun NavBackStack<NavKey>.openRestored(next: AfterRestore) {
         AfterRestore.TAFSIR_DOWNLOADS -> add(DownloadsRoute(tafsirs = true))
         AfterRestore.RECITATION_DOWNLOADS -> add(DownloadsRoute())
     }
+}
+
+/** The hub on top: the one already open, without what was opened from it, or a new one. */
+private fun NavBackStack<NavKey>.openHifz() {
+    val at = indexOf(HifzRoute)
+    if (at < 0) add(HifzRoute) else while (lastIndex > at) removeAt(lastIndex)
 }
 
 /** Removes the top entry, but never the start destination. */

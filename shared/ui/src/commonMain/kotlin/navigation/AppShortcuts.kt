@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
@@ -48,6 +49,10 @@ sealed interface AppLink {
             return when {
                 id.startsWith("$BOOKMARK_LINK:") -> value.toLongOrNull()?.let(::BookmarkLink)
                 id.startsWith("$AYAH_LINK:") -> AyahKey.parse(value)?.let(::AyahLink)
+                id.startsWith("$COMPARE_LINK:") -> AyahKey.parse(value)?.let(::CompareLink)
+                id == SESSION_LINK -> SessionLink()
+                id.startsWith("$SESSION_LINK:") -> SessionLink(value)
+                id == WeakSpotsLink.id -> WeakSpotsLink
                 else -> AppShortcut.of(id)
             }
         }
@@ -68,8 +73,32 @@ data class AyahLink(
     override val id: String get() = "$AYAH_LINK:$ayah"
 }
 
+/**
+ * Today's portion of «حفظي», recited over the mushaf, from the [item] chosen on the hub or from the first one left.
+ * These last three are links so that a session asked for just before the system ends the process still opens.
+ */
+data class SessionLink(
+    val item: String? = null,
+) : AppLink {
+    override val id: String get() = if (item == null) SESSION_LINK else "$SESSION_LINK:$item"
+}
+
+/** An ayah beside those that resemble it, in the memorization's own sheet. */
+data class CompareLink(
+    val ayah: AyahKey,
+) : AppLink {
+    override val id: String get() = "$COMPARE_LINK:$ayah"
+}
+
+/** The review of the weak spots, another sheet of the memorization. */
+data object WeakSpotsLink : AppLink {
+    override val id: String get() = "weak"
+}
+
 private const val BOOKMARK_LINK = "bookmark"
 private const val AYAH_LINK = "ayah"
+private const val SESSION_LINK = "session"
+private const val COMPARE_LINK = "compare"
 
 /**
  * The shortcuts of a long press on the app's icon (Android's app shortcuts, iOS's Home Screen quick actions), in the
@@ -85,7 +114,7 @@ enum class AppShortcut(
     /** The search over the page, which also finds a surah, a juz or a page by its number. */
     SEARCH("search"),
 
-    /** «ورد اليوم» of the memorization tools: today's new pages and reviews, or the plan's setup on the first day. */
+    /** «حفظي»: today's portion, or the first question of the plan before there is one. */
     DAILY("daily"),
 
     /** The listening screen, resuming the recitation where it stopped. */
@@ -113,7 +142,7 @@ class AppShortcutItem(
 
 /**
  * The link the reader chose (an icon shortcut or a widget), from the platform's launch until the screen it opens
- * takes it: the navigation for [AppShortcut.LISTEN], the reader for the others. Kept until then, so a cold launch
+ * takes it: the navigation for [AppShortcut.LISTEN] and [AppShortcut.DAILY], the reader for the others. Kept until then, so a cold launch
  * that first shows the pack's installation or the tour still opens it after them.
  */
 object AppShortcuts {
