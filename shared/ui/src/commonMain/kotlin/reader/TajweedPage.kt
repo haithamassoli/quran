@@ -27,6 +27,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.MushafPage
 import com.haithamassoli.aywabayan.core.util.LruMap
 import com.haithamassoli.aywabayan.data.mushaf.TajweedFonts
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.fontFromBytes
 import com.haithamassoli.aywabayan.ui.designsystem.loadOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -86,14 +87,28 @@ internal class TajweedIndex {
     /** The digest of every page's font, in the order of the pages. */
     suspend fun digests(): List<String> = rows().map { TajweedLayout(it).digest }
 
+    /** How many words of [pages] each focus but [TajweedFocus.ALL] colours. A word can have several rules. */
+    suspend fun words(pages: IntRange): Map<TajweedFocus, Int> {
+        val rows = read("files/tajweed_words.txt")
+        val counts =
+            pages.map { page ->
+                val numbers = rows[page - 1].split(' ').map(String::toInt)
+                check(numbers.first() == page && numbers.size == TajweedFocus.entries.size)
+                numbers
+            }
+        // A row is its page, then a number for each focus in their order.
+        return (TajweedFocus.entries - TajweedFocus.ALL).associateWith { focus -> counts.sumOf { it[focus.ordinal] } }
+    }
+
     // Two callers at once only read the file twice.
-    private suspend fun rows(): List<String> =
-        rows ?: Res
-            .readBytes("files/tajweed.txt")
+    private suspend fun rows(): List<String> = rows ?: read("files/tajweed.txt").also { rows = it }
+
+    private suspend fun read(file: String): List<String> =
+        Res
+            .readBytes(file)
             .decodeToString()
             .lines()
             .filter { it.isNotEmpty() }
-            .also { rows = it }
 }
 
 /**
@@ -110,20 +125,22 @@ internal class TajweedPages(
 ) {
     private val pages = LruMap<Key, TajweedPage>(CAPACITY)
 
-    /** Page [number] as [load] gave it lately for the same theme, without waiting; `null` otherwise. */
+    /** Page [number] as [load] gave it lately for the same theme and focus, without waiting; `null` otherwise. */
     fun cached(
         number: Int,
         night: Boolean,
         ink: Color,
-    ): TajweedPage? = pages[Key(number, night, ink)]
+        focus: TajweedFocus,
+    ): TajweedPage? = pages[Key(number, night, ink, focus)]
 
     suspend fun load(
         page: MushafPage,
         night: Boolean,
         ink: Color,
+        focus: TajweedFocus,
     ): TajweedPage {
         val number = page.number
-        val key = Key(number, night, ink)
+        val key = Key(number, night, ink, focus)
         pages[key]?.let { return it }
         val layout = index.layout(number)
         val lines = layout.lines()
@@ -133,9 +150,9 @@ internal class TajweedPages(
         }
         val bytes = fonts.page(number, layout.digest)
         return withContext(Dispatchers.Default) {
-            bytes.applyTajweedPalette(layout.palette, night, ink)
+            bytes.applyTajweedPalette(layout.palette, night, ink, focus)
             // Both page and palette name the font.
-            TajweedPage(fontFromBytes("qcf4-$number-$night", bytes), lines)
+            TajweedPage(fontFromBytes("qcf4-$number-$night-${focus.id}", bytes), lines)
         }.also { pages[key] = it }
     }
 
@@ -146,11 +163,12 @@ internal class TajweedPages(
         hintNativeMemoryReleased()
     }
 
-    /** The palette depends on the theme's darkness and its ink, so both are part of a kept page's identity. */
+    /** The palette depends on the theme's darkness, its ink and the focus, so all are part of a kept page's identity. */
     private data class Key(
         val page: Int,
         val night: Boolean,
         val ink: Color,
+        val focus: TajweedFocus,
     )
 
     private companion object {
@@ -161,11 +179,13 @@ internal class TajweedPages(
 
 private class TajweedLoad(
     val page: TajweedPage?,
+    val focus: TajweedFocus,
 )
 
 @Composable
 internal fun BoxScope.rememberTajweedPage(
     mushaf: MushafPage,
+    focus: TajweedFocus,
     logger: Logger,
 ): TajweedPage? {
     val number = mushaf.number
@@ -175,18 +195,20 @@ internal fun BoxScope.rememberTajweedPage(
     // produceState keeps the old value while reloading. A different page must never inherit those glyphs.
     return key(number, colors.isDark, retry) {
         // A kept page draws its colours in its first frame, without the progress bar.
-        val kept = remember { pages.cached(number, colors.isDark, colors.quranText)?.let(::TajweedLoad) }
-        val loaded by produceState(kept) {
-            if (value != null) return@produceState
-            value =
-                TajweedLoad(
-                    logger.loadOrNull("tajweed page $number") { pages.load(mushaf, colors.isDark, colors.quranText) },
-                )
+        val kept =
+            remember { pages.cached(number, colors.isDark, colors.quranText, focus)?.let { TajweedLoad(it, focus) } }
+        // With another focus the page keeps the colours it has until the new ones are ready, without the progress bar.
+        val loaded by produceState(kept, focus) {
+            if (value?.focus == focus) return@produceState
+            val page =
+                logger.loadOrNull("tajweed page $number") { pages.load(mushaf, colors.isDark, colors.quranText, focus) }
+            value = TajweedLoad(page, focus)
         }
-        var dismissed by remember { mutableStateOf(false) }
+        var dismissed by remember(focus) { mutableStateOf(false) }
         val page = loaded?.page
         val overlay = Modifier.zIndex(1f).align(Alignment.BottomCenter).padding(bottom = 108.dp)
-        if (loaded == null) {
+        // After a failure too: its message is not about the focus chosen since.
+        if (page == null && loaded?.focus != focus) {
             LinearProgressIndicator(overlay)
         } else if (page == null && !dismissed) {
             Snackbar(

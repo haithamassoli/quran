@@ -33,7 +33,7 @@ class BackupJsonTest {
         val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages", "vibration", "hifz")
         val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
-        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground")
+        val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground", "tajweedFocus")
         val display = JsonObject(root.getValue("display").jsonObject - laterDisplay)
 
         val read = decodeBackup(JsonObject(root + ("memorization" to before) + ("display" to display)).toString())
@@ -52,7 +52,13 @@ class BackupJsonTest {
         assertEquals(
             sample.copy(
                 memorization = memorization,
-                display = sample.display.copy(ornaments = null, whiteBackground = null, creamBackground = null),
+                display =
+                    sample.display.copy(
+                        ornaments = null,
+                        whiteBackground = null,
+                        creamBackground = null,
+                        tajweedFocus = null,
+                    ),
             ),
             assertIs<BackupReading.Valid>(read).backup,
         )
@@ -72,6 +78,18 @@ class BackupJsonTest {
         assertEquals(
             BackupProblem.DAMAGED,
             problemOf(encodeBackup(sample).replace(""""theme":"dark"""", """"theme":"turquoise"""")),
+        )
+    }
+
+    @Test
+    fun aTajweedRuleOnlyANewerAppHasLeavesTheRestReadable() {
+        val text = encodeBackup(sampleBackup()).replace(""""tajweedFocus":"qalqalah"""", """"tajweedFocus":"idgham"""")
+        assertTrue("idgham" in text)
+
+        val sample = sampleBackup()
+        assertEquals(
+            sample.copy(display = sample.display.copy(tajweedFocus = null)),
+            assertIs<BackupReading.Valid>(decodeBackup(text)).backup,
         )
     }
 
@@ -225,6 +243,7 @@ internal fun sampleBackup() =
                 whiteBackground = true,
                 creamBackground = false,
                 ornaments = OrnamentsBackup.GREEN,
+                tajweedFocus = TajweedFocusBackup.QALQALAH,
                 topicSections = false,
                 textMushafScale = 1.25f,
                 tafsirTextScale = 1f,

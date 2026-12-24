@@ -5,6 +5,7 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.settings.PageMode
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageHit
 import com.haithamassoli.aywabayan.ui.reader.rendering.SavedMark
 import com.haithamassoli.aywabayan.ui.testing.FakeBookmarkRepository
@@ -365,6 +366,18 @@ internal class ReaderViewModelTest : MainDispatcherTest() {
                 assertTrue(viewModel.barsVisible.value)
                 assertEquals(mode, viewModel().pageMode.value)
             }
+        }
+
+    /** Read before the first page: colouring every rule first would build a font for nothing and show it for a blink. */
+    @Test
+    fun theTajweedRuleInFocusIsKnownWhenTheFirstPageLoads() =
+        runTest {
+            viewModel().setTajweedFocus(TajweedFocus.QALQALAH)
+            runCurrent()
+
+            val next = viewModel()
+            assertEquals(1, next.startPage.value)
+            assertEquals(TajweedFocus.QALQALAH, next.tajweedFocus.value)
         }
 
     @Test

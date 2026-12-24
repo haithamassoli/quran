@@ -6,6 +6,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.ReviewPromptRecord
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.settings.SharePreferences
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.UpdatePromptRecord
 import kotlinx.coroutines.flow.Flow
@@ -136,6 +137,12 @@ internal class FakeSettingsRepository(
 
     override suspend fun setLastPage(page: Int) {
         lastPageState.value = page
+    }
+
+    override val tajweedFocus = MutableStateFlow(TajweedFocus.ALL)
+
+    override suspend fun setTajweedFocus(focus: TajweedFocus) {
+        tajweedFocus.value = focus
     }
 
     override val pageMode = MutableStateFlow(PageMode.READING)

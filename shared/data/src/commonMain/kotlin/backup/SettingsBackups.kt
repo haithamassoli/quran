@@ -40,9 +40,11 @@ import com.haithamassoli.aywabayan.data.settings.ShareScript
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_MODE
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_SELECTION
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_TEXT_SCALE
+import com.haithamassoli.aywabayan.data.settings.TAJWEED_FOCUS
 import com.haithamassoli.aywabayan.data.settings.TEXT_MUSHAF_SCALE
 import com.haithamassoli.aywabayan.data.settings.THEME_MODE
 import com.haithamassoli.aywabayan.data.settings.TOPIC_SECTIONS
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.VERTICAL_SCROLL
 import com.haithamassoli.aywabayan.data.settings.WHITE_BACKGROUND
@@ -69,6 +71,7 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     setOrRemove(WHITE_BACKGROUND, display.whiteBackground)
     setOrRemove(CREAM_BACKGROUND, display.creamBackground)
     setOrRemove(ORNAMENT_STYLE, display.ornaments?.mappedTo<OrnamentStyle>()?.id)
+    setOrRemove(TAJWEED_FOCUS, display.tajweedFocus?.mappedTo<TajweedFocus>()?.id)
     this[TOPIC_SECTIONS] = display.topicSections
     this[TEXT_MUSHAF_SCALE] = display.textMushafScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)
     this[TAFSIR_TEXT_SCALE] = display.tafsirTextScale.coerceIn(BackupLimits.MIN_SCALE, BackupLimits.MAX_SCALE)

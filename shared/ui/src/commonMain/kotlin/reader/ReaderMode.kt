@@ -154,7 +154,7 @@ internal fun ModeTitle(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
     select: (ReaderMode) -> Unit,
-    openHifz: () -> Unit,
+    actions: ReaderActions,
     onOpenMenu: () -> Unit,
     popups: ReaderPopups,
 ) {
@@ -196,14 +196,14 @@ internal fun ModeTitle(
                 { open = false },
                 openHifz = {
                     open = false
-                    openHifz()
+                    actions.hifz()
                 },
             ) { choice ->
                 open = false
                 if (choice != mode) select(choice)
             }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenMenu, popups)
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(actions.tajweedKey)
         if (mode == ReaderMode.TAFSIR) TafsirModeTitle(onClick = openTafsirs, modifier = Modifier.weight(1f))
     }
 }
@@ -219,9 +219,7 @@ internal fun ModeTitle(
 internal fun ModeRailButton(
     mode: ReaderMode,
     openTafsirs: () -> Unit,
-    openSheet: () -> Unit,
-    onOpenKey: () -> Unit,
-    popups: ReaderPopups,
+    actions: ReaderActions,
 ) {
     val scheme = MaterialTheme.colorScheme
     val name = stringResource(Res.string.reader_mode_and_display)
@@ -229,7 +227,7 @@ internal fun ModeRailButton(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         LabelledOnLongPress(name) {
             FilledTonalIconButton(
-                onClick = openSheet,
+                onClick = actions.display,
                 modifier = Modifier.size(width = 48.dp, height = 56.dp).semantics { contentDescription = described },
                 shapes = IconButtonDefaults.shapes(),
                 colors =
@@ -245,7 +243,7 @@ internal fun ModeRailButton(
                 }
             }
         }
-        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(onOpenKey, popups)
+        if (mode == ReaderMode.TAJWEED) TajweedKeyButton(actions.tajweedKey)
         if (mode == ReaderMode.TAFSIR) {
             ToolbarButton(Res.drawable.ic_study_library, Res.string.study_tafsir_picker_title, openTafsirs, tint = true)
         }

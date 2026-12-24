@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.ui.reader
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -36,6 +37,22 @@ internal class TajweedTest {
             for (slot in listOf(0, 13, 14)) assertEquals(Color.White.toArgb(), bytes.paletteColor(slot))
             assertEquals(0, bytes.first().toInt())
             assertEquals(0, bytes.last().toInt())
+        }
+    }
+
+    @Test
+    fun aFocusLeavesTheOtherRulesInTheInkOfThePage() {
+        for ((focus, coloured) in listOf(
+            TajweedFocus.QALQALAH to setOf(TajweedRule.QALQALAH),
+            TajweedFocus.MADDS to
+                setOf(TajweedRule.NORMAL, TajweedRule.PERMITTED, TajweedRule.CONNECTED, TajweedRule.NECESSARY),
+        )) {
+            val bytes = ByteArray(68)
+            bytes.applyTajweedPalette(2, night = true, Color.White, focus)
+            for (rule in TajweedRule.entries) {
+                val colour = if (rule in coloured) rule.color(night = true) else Color.White
+                for (slot in rule.slots) assertEquals(colour.toArgb(), bytes.paletteColor(slot), "$rule in $focus")
+            }
         }
     }
 
