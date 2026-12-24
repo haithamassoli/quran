@@ -1,5 +1,6 @@
+import type { ErrorClass } from "@tilawa/core";
 import { expect, test } from "vitest";
-import { createFelt, Suspicions } from "./suspicions";
+import { createFelt, keepNote, Suspicions } from "./suspicions";
 
 // When a doubt counts is tested with the teacher (teacher.test.ts); this is a take without one.
 const word = (n: number) => 2_006_000 + n;
@@ -30,4 +31,22 @@ test("the teacher alerts to what it stops at, which an added word is not", () =>
   const isFelt = createFelt(true);
   expect(isFelt({ word: word(5), kind: "omitted_word" })).toBe(false);
   expect(isFelt({ word: word(5), kind: "added_word" })).toBe(true);
+});
+
+test("a word left out has no notes on its sound, and no word the same note twice", () => {
+  const notes = new Map<string, { word: { key: number }; kind: ErrorClass; event?: object }>();
+  const note = (id: string, n: number, kind: ErrorClass, sure = true) =>
+    keepNote(notes, id, { word: { key: word(n) }, kind, event: sure ? {} : undefined });
+  note("before", 3, "ghunna");
+  note("left", 3, "omitted_word", false);
+  // It may still be taken back.
+  expect([...notes.keys()]).toEqual(["before", "left"]);
+  note("left", 3, "omitted_word");
+  expect(note("after", 3, "short_vowel")).toBe(false);
+
+  note("once", 5, "short_vowel");
+  note("other", 5, "ghunna");
+  note("twice", 5, "short_vowel");
+  expect(note("doubt", 5, "short_vowel", false)).toBe(false);
+  expect([...notes.keys()]).toEqual(["left", "other", "twice"]);
 });
