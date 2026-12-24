@@ -144,6 +144,15 @@ internal val BlueWhite =
         accessory = Color(0xFFA0A4A7),
     )
 
+internal val LapisWhite =
+    white(
+        grouped = Color(0xFFF7F5F1),
+        fill = Color(0xFFEBE8E2),
+        track = Color(0xFFE0DCD7),
+        separator = Color(0xFFD3D0CB),
+        accessory = Color(0xFFA6A39E),
+    )
+
 internal val PurpleWhite =
     white(
         grouped = Color(0xFFF5F5F8),
@@ -185,6 +194,14 @@ internal val BlueBlack =
         high = Color(0xFF1C2023),
         fill = Color(0xFF292D30),
         separator = Color(0xFF363B3E),
+    )
+
+internal val LapisBlack =
+    BlackShades(
+        card = Color(0xFF14161E),
+        high = Color(0xFF1C1F28),
+        fill = Color(0xFF292C38),
+        separator = Color(0xFF373945),
     )
 
 internal val PurpleBlack =

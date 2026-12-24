@@ -647,10 +647,11 @@ progress ring and Arabic percentage show determinate progress.
 - **Settings.** «الإعدادات» in the top bar opens a short directory: the search field, then seven sections as large rows
   with an icon and a line on what each holds, in three groups. A section opens as a page of its own; Back returns to
   the directory where it was. «المظهر والألوان»: «المظهر» (inline, applied immediately: «حسب النظام»، «فاتح»، «داكن»), the
-  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», six rows that each show the end of a
-  surah frame, green (at first), brown, blue, purple, pink or red, the chosen one ticked (screen readers hear «السمة
-  الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة البنفسجية», «السمة الزهرية» and «السمة الحمراء»). Under one of the last
-  four stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
+  switches «خلفية بيضاء للمظهر الفاتح» and «خلفية سوداء للمظهر الداكن», and «السمة», seven rows that each show the end of a
+  surah frame, green (at first), brown, blue, blue with gold, purple, pink or red, the chosen one ticked (screen readers
+  hear «السمة الخضراء», «السمة الأصلية», «السمة الزرقاء», «السمة الزرقاء الذهبية», «السمة البنفسجية», «السمة الزهرية» and «السمة
+  الحمراء»). «السمة الزرقاء الذهبية» is lapis on the cream page by day, and by night gold on navy, with the selected ayah in
+  lapis. Under the blue, purple, pink and red ones, whose light page is not cream, stands «خلفية كريمية للمظهر الفاتح»; it and the white background turn each other off. «القراءة والصفحات»: «التمرير العمودي», on a phone (upright too, never on a tablet)
   «صفحتان في الوضع الأفقي», on Android «التحكم بأزرار الصوت», «إبقاء الشاشة مضاءة» and «التفصيل الموضوعي». «الحفظ والتسميع»: «اللون
   الأساسي للعلامات» (four swatches), «إظهار كلمة كلمة», «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات»; under «التسميع»,
   «وضع المعلّم» (off at first), «الاهتزاز عند الخطأ» (on), «متابعة الاستماع والشاشة مقفلة» (off) and «مستوى التحقّق» with its chips («سهل» at
@@ -805,11 +806,13 @@ down the settings you found and set them back when you are done.
 pack has them, grey by night) change the mushaf's frames, and what is written beside them, alone: the app keeps its
 cream and green, by night its charcoal and teal. **Blue**, **purple**, **pink** (pale flowers of the same colour) and
 **red** (gold flowers, ivory fields) colour the whole app: the page, the bars, the sheets, the buttons, the selected ayah
-and the shared picture, each by day and by night. Not the bookmarks, the highlights or the tajweed rules, whose colours
+and the shared picture, each by day and by night. So does **blue with gold** (a lapis ground, gold flowers, ivory fields),
+whose accent changes with the time: lapis by day, on the cream page of green and brown, and gold by night, on navy. Its
+selected and recited ayah are lapis at both, to be told from a favorite and from the ayah of a yellow bookmark. Not the bookmarks, the highlights or the tajweed rules, whose colours
 carry a meaning, nor listening mode, which wears its surah's colours, nor the home screen widgets, the notifications and
 the first frame while the app starts. In the red theme «حذف» is an orange red, apart from the wine red of the buttons.
 The painted frames are deeper by night, and have the surah, juz and page numbers beside them in a grey of the same
-colour. The pack has no picture of them: the
+colour, in gold beside the lapis ones. The pack has no picture of them: the
 apps paint them from its day frames (`shared/core` `paintFrame`), and so does the web's server, whose build writes them as
 `/api/mushaf/frames/<style>/<frame>.webp`. The painting knows the parts of a frame by their
 exact colours. After a new release of the pack with other frames, look at each of them on page 604 on all four
@@ -887,8 +890,9 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   (with a mouse «انقر على كلمة لدراستها، أو على رقم الآية لخياراتها.»). It shows only on the ordinary page with
   nothing open over it, and leaves for good when closed with ✕ «إغلاق التلميح» or once a word or an ayah number has
   been opened from the page.
-- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (six frames, green at first,
-  brown, blue, purple, pink and red; the last four colour the whole site), «خلفية كريمية» while light in one of those four, «خلفية بيضاء» while light, «خلفية سوداء» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
+- **Display sheet.** «العرض»: «حركة الصفحات» («أفقية» | «عمودية»), the theme (حسب النظام، فاتح، داكن), «السمة» (seven frames, green at first,
+  brown, blue, blue with gold, purple, pink and red; the last five colour the whole site), «خلفية كريمية» while light in one of those
+  five but the blue with gold, which is cream already, «خلفية بيضاء» while light, «خلفية سوداء» while dark, «التفصيل الموضوعي» (off until chosen) and «إبقاء الشاشة مضاءة», applied at once and shared
   with the settings. The tafsir mode and the text mushaf start instead with «حجم النص»: ＋ «تكبير النص» and − «تصغير
   النص» step the size from ٨٠٪ to ٢٥٠٪, shown under the title. Connected choices like «حركة الصفحات» and the theme
   (here, in the settings and in «مشاركة») are one stop for Tab; the arrows move along them and choose as they go. The other
@@ -1052,7 +1056,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   التطبيق»; if copying fails too, the message is shown to copy by hand.
 - **Settings.** «الإعدادات» as on the phones: a directory with a search field over five sections (no prayer and no
   downloads), each a page with a way back that returns to the same place and query. «المظهر والألوان» («المظهر» inline: حسب
-  النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, purple, pink or red frames, three to a row; the white and the black background),
+  النظام، فاتح، داكن; «السمة», the green (at first), brown, blue, blue with gold, purple, pink or red frames, three to a row; the white and the black background),
   «القراءة والصفحات» («التمرير العمودي», «إبقاء الشاشة مضاءة», «التفصيل الموضوعي» and, in production, the offline download),
   «الحفظ والتسميع», «النسخ الاحتياطي والنقل» and «المساعدة وعن التطبيق» («جولة في التطبيق», «شارك التطبيق», «ملاحظات واقتراحات», then
   the icon «آي», the description and the credits). The search is the phones' (same Kotlin code): a result opens the
@@ -1066,7 +1070,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   warning. «استيراد نسخة احتياطية» checks a file from any platform and shows its source, date and counts before
   replacing the data. All open reader tabs reload. Missing books and recordings are offered for download.
   «التراجع عن الاستيراد» restores the previous data once.
-- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the white background option in light mode, the cream one there in a «السمة» that colours the app, the black one in dark mode, and each «السمة», in
+- **Appearance.** Test «حسب النظام»، «فاتح»، «داكن»، the white background option in light mode, the cream one there in a «السمة» whose light page is not cream, the black one in dark mode, and each «السمة», in
   the reader, the sheets, tajweed and the share image. Check topic shading, screen wake lock and memorization
   defaults.
 - **Offline.** Choose «تنزيل المصحف للقراءة دون اتصال» over HTTPS or localhost. After completion,

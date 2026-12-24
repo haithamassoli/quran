@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { formatNumber } from "@/lib/format";
 import { ModeIcon } from "./chrome";
 import { type Mode, modes as modeInfo, modeList } from "./modes";
-import { coloursSite } from "./ornaments";
+import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { Segmented } from "./segmented";
 import type { Preferences } from "./settings";
@@ -174,7 +174,7 @@ function DisplayRows({
         <Legend>{t("ornaments")}</Legend>
         <OrnamentsChoice preferences={preferences} />
       </Row>
-      {resolvedTheme === "light" && coloursSite(preferences.ornaments) && (
+      {resolvedTheme === "light" && coloursPage(preferences.ornaments) && (
         <Switch label={t("creamPage")} checked={prefs.cream} onChange={() => toggle("cream")} />
       )}
       {resolvedTheme === "light" && (

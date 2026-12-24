@@ -14,7 +14,8 @@ test("the frames are green until the reader chooses others, which stay across vi
       .locator("[data-page='1'] .verse")
       .first()
       .evaluate((marker) => getComputedStyle(marker).backgroundImage);
-  const choose = (name: string) => page.getByRole("radio", { name }).check({ force: true });
+  const choose = (name: string) =>
+    page.getByRole("radio", { name, exact: true }).check({ force: true });
   await expect.poll(frame).toContain("/frames/green/ayah.webp");
 
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
@@ -29,6 +30,7 @@ test("the frames are green until the reader chooses others, which stay across vi
   await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
   for (const [name, style] of [
     ["السمة الزرقاء", "blue"],
+    ["السمة الزرقاء الذهبية", "lapis"],
     ["السمة البنفسجية", "purple"],
     ["السمة الزهرية", "pink"],
     ["السمة الحمراء", "red"],
@@ -114,6 +116,10 @@ test("a chosen background colours the settings with the page, and the site from 
   await page.getByRole("radio", { name: "السمة الخضراء" }).check({ force: true });
   await expect(white).toBeVisible();
   await expect(cream).toHaveCount(0);
+  // This one colours the site too, but its page is cream as it is.
+  await page.getByRole("radio", { name: "السمة الزرقاء الذهبية" }).check({ force: true });
+  await expect(root).toHaveAttribute("data-ornaments", "lapis");
+  await expect(cream).toHaveCount(0);
 
   await page.evaluate(() => localStorage.setItem("theme", "dark"));
   // Without the site's code nothing but the script in the document can name the background.
@@ -146,7 +152,7 @@ test("the offline download keeps the frames of every theme", async ({ page }) =>
     const cache = await caches.open("aywabayan-reader-v1");
     return (await cache.keys()).map((request) => new URL(request.url).pathname);
   });
-  for (const style of ["green", "blue", "purple", "pink", "red"])
+  for (const style of ["green", "blue", "lapis", "purple", "pink", "red"])
     for (const frame of ["surah", "ayah", "page"])
       for (const light of ["", "_night"])
         expect(kept).toContain(`/api/mushaf/frames/${style}/${frame}${light}.webp`);

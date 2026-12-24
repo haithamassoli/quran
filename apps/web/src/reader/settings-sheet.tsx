@@ -12,7 +12,7 @@ import { BackupRows } from "./backup/rows";
 import { hasUndo } from "./backup/storage";
 import { LinkRow } from "./link-row";
 import { Offline, offlineSupported } from "./offline";
-import { coloursSite } from "./ornaments";
+import { coloursPage } from "./ornaments";
 import { OrnamentsChoice } from "./ornaments/choice";
 import { canVibrate } from "./practice/chime";
 import { PracticeSettings } from "./practice/settings";
@@ -84,7 +84,7 @@ function AllSettings({
   const [query, setQuery] = useState("");
   const [tour, setTour] = useState(false);
   const [undo, setUndo] = useState(false);
-  const coloured = coloursSite(preferences.ornaments);
+  const coloured = coloursPage(preferences.ornaments);
   useEffect(() => {
     void hasUndo().then(setUndo, () => setUndo(false));
   }, []);
@@ -252,7 +252,7 @@ function SectionRows({
             <span aria-hidden="true">{t("Reader.ornaments")}</span>
             <OrnamentsChoice preferences={preferences} />
           </fieldset>
-          {coloursSite(preferences.ornaments) &&
+          {coloursPage(preferences.ornaments) &&
             option("cream", "creamSummary", "CREAM_BACKGROUND")}
           {option("white", "whiteSummary", "WHITE_BACKGROUND")}
           {option("black", "blackSummary", "BLACK_BACKGROUND")}

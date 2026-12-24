@@ -103,8 +103,8 @@ interface AppearanceSettings {
     suspend fun setWhiteBackground(enabled: Boolean)
 
     /**
-     * Cream mushaf background, instead of the hint of its colour a style that [colours the app]
-     * [OrnamentStyle.coloursApp] gives it, while the light theme is active. The others are cream already. Default
+     * Cream mushaf background, instead of the hint of its colour a style that [colours the page]
+     * [OrnamentStyle.coloursPage] gives it, while the light theme is active. The others are cream already. Default
      * `false`.
      */
     val creamBackground: Flow<Boolean>

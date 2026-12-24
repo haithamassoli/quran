@@ -1,6 +1,6 @@
 /*
- * «السمة» in blue, purple, pink and red: these colour the whole site, by day and by night, where the green (the default)
- * and the brown change only the frames of the page (reader.css). Loaded with globals.css, as every page wears them.
+ * «السمة» in blue, lapis, purple, pink and red: these colour the whole site, by day and by night, where the green (the
+ * default) and the brown change only the frames of the page (reader.css). Loaded with globals.css, as every page wears them.
  *
  * The values are the native ones (shared/ui designsystem/theme/OrnamentColors.kt, which says how they were chosen):
  * the hue changes, the tone of each role stays. The colours that carry a meaning (bookmarks, highlights, tajweed) are
@@ -90,6 +90,92 @@
   --chapter: url("/api/mushaf/frames/blue/surah_night.webp");
   --verse: url("/api/mushaf/frames/blue/ayah_night.webp");
   --frame: url("/api/mushaf/frames/blue/page_night.webp");
+}
+
+:root[data-ornaments="lapis"] {
+  --background: #fff9f2;
+  --foreground: #232b44;
+  --card: #fffbf7;
+  --card-foreground: #232b44;
+  --popover: #fffbf7;
+  --popover-foreground: #232b44;
+  --primary: #204e96;
+  --primary-foreground: #fffcf7;
+  --secondary: #f7f0e6;
+  --secondary-foreground: #232b44;
+  --muted: #f5efe9;
+  --muted-foreground: #545b75;
+  --accent: #dce1fc;
+  --accent-foreground: #0a3f7f;
+  --primary-container: #dce1fc;
+  --on-primary-container: #0a3f7f;
+  --destructive: #b02125;
+  --border: #d1c0ac;
+  --input: #baa48a;
+  --ring: #204e96;
+  --gilt: #835f26;
+  --section: #f0e4d6;
+  --selection: #cad4f4;
+  --quran-tint: #7e5d28;
+  --bars: #f2e9dd;
+  --slider: #f5ede4;
+  --track: #e4d8ca;
+  --scrim: #232b4433;
+  --quotation: #204e96;
+  --mark-selected: #cad4f4;
+  --mark-outline: #204e96;
+  --mark-tonal: #dce1fc;
+  --mark-tonal-ink: #0a3f7f;
+  --page-label: #835f26;
+  --page-number: #374c7f;
+  --marker-ink: #14213f;
+  --chapter: url("/api/mushaf/frames/lapis/surah.webp");
+  --verse: url("/api/mushaf/frames/lapis/ayah.webp");
+  --frame: url("/api/mushaf/frames/lapis/page.webp");
+}
+
+:root[data-theme="dark"][data-ornaments="lapis"] {
+  --background: #141826;
+  --foreground: #dadbe3;
+  --card: #202536;
+  --card-foreground: #dadbe3;
+  --popover: #202536;
+  --popover-foreground: #dadbe3;
+  --primary: #e2c289;
+  --primary-foreground: #1d2336;
+  --secondary: #1f2334;
+  --secondary-foreground: #dadbe3;
+  --muted: #222739;
+  --muted-foreground: #a6a9b8;
+  --accent: #273b62;
+  --accent-foreground: #f1daaf;
+  --primary-container: #273b62;
+  --on-primary-container: #f1daaf;
+  --destructive: #ff7376;
+  --border: #434656;
+  --input: #606370;
+  --ring: #e2c289;
+  --gilt: #ab926c;
+  --section: #252a3c;
+  --selection: #1e3c69;
+  --quran-tint: #b19b77;
+  --bars: #222739;
+  --slider: #202536;
+  --track: #353a4c;
+  --scrim: #00000073;
+  /* Lapis, as the selected ayah: at a share of the gold accent it was a dull grey. */
+  --playing: color-mix(in srgb, #6f93e6 26%, transparent);
+  --quotation: #e2c289;
+  --mark-selected: #1e3c69;
+  --mark-outline: #e2c289;
+  --mark-tonal: #273b62;
+  --mark-tonal-ink: #f1daaf;
+  --page-label: #ab926c;
+  --page-number: #cdb283;
+  --marker-ink: var(--foreground);
+  --chapter: url("/api/mushaf/frames/lapis/surah_night.webp");
+  --verse: url("/api/mushaf/frames/lapis/ayah_night.webp");
+  --frame: url("/api/mushaf/frames/lapis/page_night.webp");
 }
 
 :root[data-ornaments="purple"] {

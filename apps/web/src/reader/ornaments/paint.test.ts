@@ -48,6 +48,8 @@ it("paints the pack's frame in each theme, by day and by night", async () => {
     "green/ayah_night.webp": "8f4d6eff",
     "blue/ayah.webp": "a4c6d5ff",
     "blue/ayah_night.webp": "4d7f98ff",
+    "lapis/ayah.webp": "e2c27fff",
+    "lapis/ayah_night.webp": "9a8050ff",
     "purple/ayah.webp": "c9bbdfff",
     "purple/ayah_night.webp": "7f6f96ff",
     "pink/ayah.webp": "e0b5c4ff",

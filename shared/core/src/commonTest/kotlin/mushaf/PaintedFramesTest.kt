@@ -75,6 +75,7 @@ class PaintedFramesTest {
             listOf(
                 listOf("ff40a165", "ff21543a"),
                 listOf("ff347fa0", "ff16506c"),
+                listOf("ff2b5297", "ff23427c"),
                 listOf("ff7c5da3", "ff543e70"),
                 listOf("ffcb7496", "ff723b53"),
                 listOf("ff983335", "ff672324"),
