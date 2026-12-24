@@ -41,14 +41,17 @@ export function pageAfter(key: number, page: { page: number; words: { key: numbe
   return page.page < 604 && page.words.at(-1)?.key === key ? page.page + 1 : page.page;
 }
 
-/** Split on ordinary spaces alone: the quarter mark belongs to its word across a non-breaking space. */
-export function markedText(text: string, key: number) {
-  const ayah = Math.floor(key / 1000);
-  const word = key % 1000;
-  const token = ayah === 2001 ? word - 4 : ayah === 36022 ? Math.max(1, word - 1) : word;
-  const words = text.split(" ");
-  const heard = words[token - 1];
-  if (!heard) return;
-  const before = token > 1 ? `${words.slice(0, token - 1).join(" ")} ` : "";
-  return { before, heard, after: text.slice(before.length + heard.length) };
+/**
+ * The words of the text of [ayah] (`surah * 1000 + ayah`), each with the key of the box it is printed in, which its
+ * study goes by. Split on ordinary spaces alone: the quarter mark belongs to its word across a non-breaking space. On
+ * paper 2:1 follows the four words of the basmala, and the first word of 36:22 is two boxes.
+ */
+export function printedWords(ayah: number, text: string) {
+  return text.split(" ").map((word, i) => ({
+    text: word,
+    key: ayah * 1000 + (ayah === 2001 ? i + 5 : ayah === 36022 && i > 0 ? i + 2 : i + 1),
+  }));
 }
+
+/** The word of the text ([printedWords]) that the printed box [key] is part of. */
+export const textWord = (key: number) => (key === 36022002 ? 36022001 : key);

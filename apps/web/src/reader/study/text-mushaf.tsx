@@ -1,96 +1,115 @@
-import { useTranslations } from "next-intl";
-import { Fragment, useRef } from "react";
-import { formatNumber } from "@/lib/format";
-import { basmala, opensWithBasmala } from "../basmala";
+import { type MouseEvent, type ReactNode, useRef } from "react";
 import { type AutomaticScroll, useAutoScroll } from "../pages";
-import { markedText, type VoiceMark } from "../voice-position";
-import { useWindowShape } from "../window-shape";
+import type { Ayah, ReaderPage, Word } from "../types";
+import { useWordPress } from "../word-press";
+import { pageText } from "./page-text";
+import { TextColumn } from "./text-column";
 import { revealRow, TextPage, type TextPageProps } from "./text-page";
+import { PageText, type PageTextProps, useHeardInView } from "./text-rows";
 
 export interface TextMushafProps extends TextPageProps {
   auto?: AutomaticScroll;
+  /** One column of all the pages (text-column.tsx) instead of a page at a time. */
+  column: boolean;
+  /** The column's scroll settled on another page. */
+  onScrollTo: (page: number) => void;
+  onWord: (word: Word, ayah: Ayah, page: ReaderPage) => void;
 }
 
 /**
- * «المصحف النصي» (native `study/tafsir/TafsirReadingContent.kt` with the Quran text alone): the ayahs of one mushaf
- * page in the Hafs font, each a paragraph ending in its number, which the font draws as the mushaf's medallion, and
- * «سورة …» and the basmala above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and
- * a pinch changes; the column keeps a comfortable line on a wide window, so larger text wraps into more lines rather
- * than longer ones. A click opens the ayah's sheet. The reader scrolls it in `.reader-text`, clear of the bars and
- * rails.
+ * «المصحف النصي» (native `study/tafsir/TafsirReadingContent.kt` with the Quran text alone): the ayahs of the mushaf in
+ * the Hafs font, each a paragraph ending in its number, which the font draws as the mushaf's medallion, and «سورة …»
+ * and the basmala above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and a pinch
+ * changes; the text keeps a comfortable line on a wide window, so larger text wraps into more lines rather than longer
+ * ones. It answers to the presses of the drawn page (word-press.ts): a word opens its study, a number the ayah's
+ * sheet, and a tap elsewhere hides or shows the bars. The reader scrolls it in `.reader-text`, under the bars and clear
+ * of the rails: one page, or a column of them all.
  */
 export function TextMushaf(props: TextMushafProps) {
-  const t = useTranslations("Reader");
-  const m = useTranslations("TextMushaf");
-  const { page, catalog, voice, onAyah } = props;
+  const { page, catalog, voice, column } = props;
   const playing = voice ? Math.floor(voice.key / 1000) : props.playing;
-  const article = useRef<HTMLElement>(null);
-  useAutoScroll(article, props.auto, undefined, useWindowShape().spread);
-  const name = (surah: number) => catalog.surahs[surah - 1]?.name ?? "";
+  const text = { catalog, playing, voice };
   return (
-    <TextPage mode="text" {...props}>
-      {(selected) => (
-        <article
-          ref={article}
-          data-advance={props.auto?.next ? "" : undefined}
-          className="text-mushaf quran-font"
-          aria-label={t("page", { page: formatNumber(page.page) })}
-          data-page={page.page}
-        >
-          {page.ayahs.map((ayah) => (
-            <Fragment key={ayah.key}>
-              {ayah.ayah === 1 && (
-                <h2 className="surah-title" data-zoom-anchor="">
-                  {m("surah", { name: name(ayah.surah) })}
-                </h2>
-              )}
-              {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
-                <p className="basmala" data-zoom-anchor="">
-                  {basmala}
-                </p>
-              )}
-              <button
-                type="button"
-                className="text-ayah"
-                data-zoom-anchor=""
-                ref={selected === ayah.key ? revealRow : undefined}
-                aria-current={selected === ayah.key ? "location" : undefined}
-                data-playing={playing === ayah.key ? "" : undefined}
-                aria-description={t("ayah", {
-                  surah: name(ayah.surah),
-                  ayah: formatNumber(ayah.ayah),
-                })}
-                onClick={() => onAyah(ayah, page)}
-              >
-                {voice && playing === ayah.key ? (
-                  <Heard text={ayah.text} voice={voice} />
-                ) : (
-                  ayah.text
-                )}{" "}
-                <span className="ayah-end">{formatNumber(ayah.ayah)}</span>
-              </button>
-            </Fragment>
-          ))}
-        </article>
+    <TextPage mode="text" stays={column} {...props}>
+      {(selected, panes) => (
+        <Presses {...props}>
+          {column ? (
+            <TextColumn
+              {...text}
+              page={page}
+              selected={selected}
+              panes={panes}
+              scale={props.scale}
+              auto={props.auto}
+              onScrollTo={props.onScrollTo}
+            />
+          ) : (
+            <OnePage {...text} page={page} selected={selected} panes={panes} auto={props.auto} />
+          )}
+        </Presses>
       )}
     </TextPage>
   );
 }
 
-function revealToken(token: HTMLElement | null) {
-  token?.scrollIntoView({ block: "nearest", inline: "nearest" });
+/** Hears the presses of every word and number of the text, told apart by what is under them. */
+function Presses({
+  page,
+  onAyah,
+  onWord,
+  onToggle,
+  children,
+}: Pick<TextMushafProps, "page" | "onAyah" | "onWord" | "onToggle"> & { children: ReactNode }) {
+  const press = useWordPress();
+  function open(target: Element) {
+    const number = Number(target.closest<HTMLElement>("[data-page]")?.dataset.page);
+    const source = page.page === number ? page : pageText(number);
+    const row = Number(target.closest<HTMLElement>("[data-row]")?.dataset.row);
+    const ayah = source?.ayahs.find((item) => item.key === row);
+    if (!source || !ayah) return;
+    const key = Number(target.closest<HTMLElement>("[data-word]")?.dataset.word);
+    const word = source.words.find((item) => item.key === key);
+    if (word) onWord(word, ayah, source);
+    else onAyah(ayah, source);
+  }
+  const handlers = press(open, onToggle, (target) =>
+    target.closest("[data-ayah]") ? true : target.closest("[data-word]") ? undefined : false,
+  );
+  const pressed = (event: MouseEvent) => {
+    // A button of its own, such as the one that asks for a page again, is not a tap on the text.
+    const control = (event.target as Element).closest("button:not([data-word],[data-ayah])");
+    if (!control) handlers.onClick(event);
+  };
+  // The keyboard's way in are the words and the numbers, buttons whose clicks end here.
+  return (
+    <div className="text-presses" {...{ ...handlers, onClick: pressed }}>
+      {children}
+    </div>
+  );
 }
 
-function Heard({ text, voice }: { text: string; voice: VoiceMark }) {
-  const parts = markedText(text, voice.key);
-  if (!parts) return text;
+function OnePage({
+  page,
+  catalog,
+  selected,
+  playing,
+  voice,
+  panes,
+  auto,
+}: Omit<PageTextProps, "article"> & { panes: boolean; auto?: AutomaticScroll }) {
+  const article = useRef<HTMLElement>(null);
+  useAutoScroll(article, auto, undefined, panes);
+  useHeardInView(article, voice);
   return (
-    <>
-      {parts.before}
-      <span key={voice.key} data-heard="" ref={voice.locked ? revealToken : undefined}>
-        {parts.heard}
-      </span>
-      {parts.after}
-    </>
+    <PageText
+      article={article}
+      advance={Boolean(auto?.next)}
+      page={page}
+      catalog={catalog}
+      selected={selected}
+      onSelected={revealRow}
+      playing={playing}
+      voice={voice}
+    />
   );
 }

@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { formatNumber } from "@/lib/format";
 import { loadTajweedPage } from "./features";
 import { useTurns, WordInk } from "./ink";
@@ -13,6 +13,7 @@ import type { TajweedView } from "./tajweed/page";
 import { TajweedStatus } from "./tajweed/status";
 import type { Ayah, Catalog, ReaderPage, Word } from "./types";
 import type { VoiceMark } from "./voice-position";
+import { noPress, useWordPress } from "./word-press";
 
 /*
  * A page of the mushaf: its lines of text, and over them the reader's own word boxes, ayah markers, surah frames and
@@ -139,9 +140,7 @@ function MushafPage({
   colours,
 }: Props & { colours?: TajweedView }) {
   const t = useTranslations("Reader");
-  const timer = useRef<number>(0);
-  const held = useRef(false);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const press = useWordPress();
   const waits = useTurns(
     practice ? page.words.filter((w) => !practice(w).hidden).map((w) => w.key) : [],
   );
@@ -288,31 +287,7 @@ function MushafPage({
                             ? t("word", { word: word.text })
                             : word.text
                       }
-                      onPointerDown={(e) => {
-                        if (practice) return;
-                        held.current = false;
-                        if (e.pointerType !== "mouse")
-                          timer.current = window.setTimeout(() => {
-                            held.current = true;
-                            study();
-                          }, 450);
-                      }}
-                      onPointerCancel={() => clearTimeout(timer.current)}
-                      onPointerMove={(e) => {
-                        if (Math.abs(e.movementX) + Math.abs(e.movementY) > 3)
-                          clearTimeout(timer.current);
-                      }}
-                      onPointerUp={() => clearTimeout(timer.current)}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        if (!practice && !held.current) study();
-                      }}
-                      onClick={(e) => {
-                        if (!practice && !held.current) {
-                          if (e.detail === 0 || matchMedia("(pointer:fine)").matches) study();
-                          else onToggle?.();
-                        }
-                      }}
+                      {...(practice ? noPress : press(study, onToggle))}
                     >
                       {look && (
                         <span

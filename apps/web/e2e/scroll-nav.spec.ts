@@ -205,6 +205,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.addInitScript(() => {
       localStorage.setItem("reader-mode", "text");
+      localStorage.setItem("reader-vertical", "0");
       localStorage.setItem("reader-tip-text", "1");
       localStorage.setItem("reader-autoSpeed", "3");
     });

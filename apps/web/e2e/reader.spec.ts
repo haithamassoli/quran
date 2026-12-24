@@ -869,7 +869,7 @@ test("the chrome offers six modes, the display sheet, the automatic scroll and t
   await button(page, "القراءة والعرض: وضع القراءة").click();
   await expect(page.getByRole("region", { name: "الوضع" }).getByRole("button")).toHaveCount(6);
   await page.getByRole("button", { name: "المصحف النصي", exact: true }).click();
-  await expect(page.getByText("نص تجريبي")).toBeVisible();
+  await expect(page.getByText("نص تجريبي").first()).toBeVisible();
   await button(page, "القراءة والعرض: المصحف النصي").click();
   await page.getByRole("button", { name: "المصحف المجوّد", exact: true }).click();
   await button(page, "مفتاح ألوان التجويد").click();

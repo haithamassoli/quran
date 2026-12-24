@@ -322,11 +322,14 @@ export interface AutomaticScroll {
   paused: boolean;
   pause: () => void;
   next?: (signal: AbortSignal) => void;
+  /** Whether more text is still to come under the last line: the scroll waits at the end for it. */
+  more?: () => boolean;
 }
 
 /**
- * The same clock and interruptions for both mushafs. The vertical view measures a slot, the text mushaf its
- * article alone, whether the whole window scrolls or only the pane beside the printed page.
+ * The same clock and interruptions for both mushafs. A page takes its minute whatever its height: that of a [slot] of
+ * the vertical view or of the page being read in the text column, or else the text mushaf's article alone. The text
+ * scrolls in the whole window or only in the pane beside the printed page.
  */
 export function useAutoScroll(
   ref: RefObject<HTMLElement | null>,
@@ -341,6 +344,7 @@ export function useAutoScroll(
     speed.current = auto?.speed ?? 1;
   }, [auto?.speed]);
   const pause = useEffectEvent(() => auto?.pause());
+  const more = useEffectEvent(() => auto?.more?.() === true);
   const end = useEffectEvent((signal: AbortSignal) => {
     if (auto?.next) auto.next(signal);
     else pause();
@@ -348,8 +352,7 @@ export function useAutoScroll(
   useEffect(() => {
     const content = ref.current;
     if (!content || !running) return;
-    const el = slot ? content : content.closest<HTMLElement>(panes ? ".text-pane" : ".reader-text");
-    if (!el) return;
+    const el = content.closest<HTMLElement>(panes ? ".text-pane" : ".reader-text") ?? content;
     const controller = new AbortController();
     let frame = 0;
     let previous: number | undefined;
@@ -359,7 +362,7 @@ export function useAutoScroll(
       // The slider, a link or a resize moved the scroller: go on from where it is now.
       if (Math.abs(el.scrollTop - expected) >= 1) position = el.scrollTop;
       const limit = el.scrollHeight - el.clientHeight;
-      if (position >= limit - 0.5) {
+      if (position >= limit - 0.5 && !more()) {
         end(controller.signal);
         return;
       }
