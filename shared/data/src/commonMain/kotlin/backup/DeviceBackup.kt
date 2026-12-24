@@ -18,6 +18,7 @@ import com.haithamassoli.aywabayan.core.backup.PageModeBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingBackup
 import com.haithamassoli.aywabayan.core.backup.ReadingSessionBackup
 import com.haithamassoli.aywabayan.core.backup.SavedBackup
+import com.haithamassoli.aywabayan.core.backup.TajweedFocusBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
@@ -38,9 +39,11 @@ import com.haithamassoli.aywabayan.data.settings.ORNAMENT_STYLE
 import com.haithamassoli.aywabayan.data.settings.OrnamentStyle
 import com.haithamassoli.aywabayan.data.settings.SHARING
 import com.haithamassoli.aywabayan.data.settings.TAFSIR_TEXT_SCALE
+import com.haithamassoli.aywabayan.data.settings.TAJWEED_FOCUS
 import com.haithamassoli.aywabayan.data.settings.TEXT_MUSHAF_SCALE
 import com.haithamassoli.aywabayan.data.settings.THEME_MODE
 import com.haithamassoli.aywabayan.data.settings.TOPIC_SECTIONS
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.VERTICAL_SCROLL
 import com.haithamassoli.aywabayan.data.settings.WHITE_BACKGROUND
@@ -110,6 +113,7 @@ internal suspend fun DeviceData.toBackup(
                 whiteBackground = preferences[WHITE_BACKGROUND] ?: false,
                 creamBackground = preferences[CREAM_BACKGROUND] ?: false,
                 ornaments = OrnamentStyle.fromId(preferences[ORNAMENT_STYLE]).mappedTo<OrnamentsBackup>(),
+                tajweedFocus = TajweedFocus.fromId(preferences[TAJWEED_FOCUS]).mappedTo<TajweedFocusBackup>(),
                 topicSections = preferences[TOPIC_SECTIONS] ?: false,
                 textMushafScale =
                     (preferences[TEXT_MUSHAF_SCALE] ?: 1f).coerceIn(

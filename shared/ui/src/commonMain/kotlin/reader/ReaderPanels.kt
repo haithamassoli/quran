@@ -31,6 +31,8 @@ internal class ReaderActions(
     val listen: () -> Unit,
     val scroll: (() -> Unit)?,
     val display: () -> Unit,
+    /** The key of the tajweed colours, beside the mode. */
+    val tajweedKey: () -> Unit,
     val follow: (() -> Unit)? = null,
     /** «حفظي», over the reader. */
     val hifz: () -> Unit = {},
@@ -42,6 +44,7 @@ internal class ReaderPanels(
     searching: MutableState<Boolean>,
     practicing: MutableState<Boolean>,
     display: MutableState<Boolean>,
+    tajweedKey: MutableState<Boolean>,
     scrolling: MutableState<Boolean>,
     /** Today's portion of «حفظي», recited over the page. */
     val hifz: HifzSession,
@@ -49,7 +52,11 @@ internal class ReaderPanels(
     var searching by searching
     var practicing by practicing
     var display by display
+    var tajweedKey by tajweedKey
     val scroll = ScrollSession(scrolling)
+
+    /** A sheet the bars open is over the page. */
+    val sheet get() = display || tajweedKey
 
     /**
      * What an icon shortcut asks of the memorization's sheets, which [PracticeChrome] does once it is on screen. Not
@@ -74,9 +81,10 @@ internal fun rememberReaderPanels(practicing: Boolean = false): ReaderPanels {
     val searching = rememberSaveable { mutableStateOf(false) }
     val practicing = rememberSaveable { mutableStateOf(practicing) }
     val display = rememberSaveable { mutableStateOf(false) }
+    val tajweedKey = rememberSaveable { mutableStateOf(false) }
     val scrolling = rememberSaveable { mutableStateOf(false) }
     val hifz = rememberHifzSession()
-    return remember { ReaderPanels(searching, practicing, display, scrolling, hifz) }
+    return remember { ReaderPanels(searching, practicing, display, tajweedKey, scrolling, hifz) }
 }
 
 /**

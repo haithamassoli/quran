@@ -126,6 +126,13 @@ internal class DataStoreSettingsRepository(
         }
     }
 
+    override val tajweedFocus: Flow<TajweedFocus> =
+        preferences.map { TajweedFocus.fromId(it[TAJWEED_FOCUS]) }.distinctUntilChanged()
+
+    override suspend fun setTajweedFocus(focus: TajweedFocus) {
+        dataStore.edit { it[TAJWEED_FOCUS] = focus.id }
+    }
+
     // One string rather than a string set: a set does not keep the order the reader chose.
     override val tafsirSelection: Flow<List<String>?> = preferences.map(::tafsirSelectionOf).distinctUntilChanged()
 
@@ -152,6 +159,7 @@ internal val ORNAMENT_STYLE = stringPreferencesKey("ornament_style")
 internal val TOPIC_SECTIONS = booleanPreferencesKey("topic_sections")
 internal val LAST_PAGE = intPreferencesKey("last_page")
 internal val PAGE_MODE = stringPreferencesKey("page_mode")
+internal val TAJWEED_FOCUS = stringPreferencesKey("tajweed_focus")
 internal val TAFSIR_MODE = booleanPreferencesKey("tafsir_mode")
 internal val TAFSIR_SELECTION = stringPreferencesKey("tafsir_selection")
 

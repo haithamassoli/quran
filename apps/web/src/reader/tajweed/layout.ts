@@ -105,18 +105,33 @@ export function layoutRuns(page: ReaderPage, row: TajweedRow): TajweedRun[][] {
  * CPAL slots QCF 4 gives them. The black page uses the dark colours.
  */
 export const rules = [
-  { name: "normal", light: "#997000", dark: "#ffd266", slots: [5] },
-  { name: "permitted", light: "#d45a00", dark: "#ff984b", slots: [4] },
-  { name: "connected", light: "#e00026", dark: "#ff80a4", slots: [9] },
-  { name: "necessary", light: "#8c0033", dark: "#ff5050", slots: [3] },
-  { name: "ghunnah", light: "#008339", dark: "#4ad783", slots: [6] },
-  { name: "qalqalah", light: "#0085ae", dark: "#40dfff", slots: [8] },
-  { name: "heavy", light: "#4145cc", dark: "#91a3ff", slots: [7] },
-  { name: "silent", light: "#797979", dark: "#9d9d9d", slots: [1, 2, 15] },
+  { madd: true, name: "normal", light: "#997000", dark: "#ffd266", slots: [5] },
+  { madd: true, name: "permitted", light: "#d45a00", dark: "#ff984b", slots: [4] },
+  { madd: true, name: "connected", light: "#e00026", dark: "#ff80a4", slots: [9] },
+  { madd: true, name: "necessary", light: "#8c0033", dark: "#ff5050", slots: [3] },
+  { madd: false, name: "ghunnah", light: "#008339", dark: "#4ad783", slots: [6] },
+  { madd: false, name: "qalqalah", light: "#0085ae", dark: "#40dfff", slots: [8] },
+  { madd: false, name: "heavy", light: "#4145cc", dark: "#91a3ff", slots: [7] },
+  { madd: false, name: "silent", light: "#797979", dark: "#9d9d9d", slots: [1, 2, 15] },
 ] as const;
 
-// The plain letters and their outlines take the page's ink.
-const INK_SLOTS = [0, 14];
+/**
+ * What the page colours: every rule, or the one the reader studies, with the other letters in the ink of the page
+ * (native `TajweedFocus`, whose ids these are). `madds` is the four madds together.
+ */
+export const focuses = ["all", "madds", ...rules.map((rule) => rule.name)] as const;
+export type Focus = (typeof focuses)[number];
+
+export const toFocus = (stored: string | null | undefined): Focus =>
+  focuses.find((focus) => focus === stored) ?? "all";
+
+/** The rules that keep their colour. */
+export const rulesOf = (focus: Focus) =>
+  rules.filter((rule) => focus === "all" || (focus === "madds" ? rule.madd : rule.name === focus));
+
+// The plain letters and their outlines take the page's ink, and so do parts of four words the fonts keep in a black of
+// their own (13, «وَٱلنَّسْلَ» on page 32), which a dark page would hide.
+const INK_SLOTS = [0, 13, 14];
 const SLOTS = 16;
 
 function rgb(hex: string) {
@@ -129,16 +144,26 @@ function rgb(hex: string) {
 /**
  * Writes the theme's colours into the default palette of a verified font, in memory, like the native app. CPAL
  * stores each colour as blue, green, red, alpha; the offset comes from the index, which was reviewed with the font.
+ * The rules out of [focus] take the ink.
  */
-export function applyPalette(bytes: Uint8Array, offset: number, night: boolean, ink: string) {
+export function applyPalette(
+  bytes: Uint8Array,
+  offset: number,
+  night: boolean,
+  ink: string,
+  focus: Focus = "all",
+) {
   if (offset + SLOTS * 4 > bytes.length) throw new Error("Palette outside the font");
   const paint = (slot: number, hex: string) => {
     const [r, g, b] = rgb(hex);
     bytes.set([b, g, r, 255], offset + slot * 4);
   };
   for (const slot of INK_SLOTS) paint(slot, ink);
-  for (const rule of rules)
-    for (const slot of rule.slots) paint(slot, night ? rule.dark : rule.light);
+  const coloured = rulesOf(focus);
+  for (const rule of rules) {
+    const colour = !coloured.includes(rule) ? ink : night ? rule.dark : rule.light;
+    for (const slot of rule.slots) paint(slot, colour);
+  }
 }
 
 /**

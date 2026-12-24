@@ -360,6 +360,8 @@ data class DisplayBackup(
     val creamBackground: Boolean? = null,
     /** The colours of the page's frames; absent in files made before there was a choice. */
     val ornaments: OrnamentsBackup? = null,
+    /** The rule the tajweed mushaf colours alone; absent in files made before there was a choice. */
+    val tajweedFocus: TajweedFocusBackup? = null,
     val topicSections: Boolean,
     val textMushafScale: Float,
     val tafsirTextScale: Float,
@@ -409,6 +411,39 @@ enum class OrnamentsBackup {
 
     @SerialName("red")
     RED,
+}
+
+@Serializable
+enum class TajweedFocusBackup {
+    @SerialName("all")
+    ALL,
+
+    @SerialName("madds")
+    MADDS,
+
+    @SerialName("normal")
+    NORMAL,
+
+    @SerialName("permitted")
+    PERMITTED,
+
+    @SerialName("connected")
+    CONNECTED,
+
+    @SerialName("necessary")
+    NECESSARY,
+
+    @SerialName("ghunnah")
+    GHUNNAH,
+
+    @SerialName("qalqalah")
+    QALQALAH,
+
+    @SerialName("heavy")
+    HEAVY,
+
+    @SerialName("silent")
+    SILENT,
 }
 
 @Serializable

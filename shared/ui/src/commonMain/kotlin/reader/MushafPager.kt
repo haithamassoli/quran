@@ -39,6 +39,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.ReportFullyDrawnWhen
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
@@ -71,7 +72,7 @@ internal fun MushafPager(
     ornaments: PageOrnaments?,
     numbersFont: FontFamily?,
     showSections: Boolean,
-    tajweed: Boolean,
+    tajweed: TajweedFocus?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
     selection: PageSelection?,
@@ -275,7 +276,7 @@ private fun PageContent(
     numbersFont: FontFamily?,
     measurer: PageTextMeasurer,
     showSections: Boolean,
-    tajweed: Boolean,
+    tajweed: TajweedFocus?,
     bookmarkColors: Map<AyahKey, BookmarkColor>,
     savedMarks: Map<AyahKey, SavedMark>,
     selectedAyah: AyahKey?,
@@ -319,7 +320,7 @@ private fun PageContent(
         ReportFullyDrawnWhen(decorated && masks != null && numbersFont != null)
     }
     Box(Modifier.fillMaxSize()) {
-        val colored = if (tajweed) page?.let { rememberTajweedPage(it.page, logger) } else null
+        val colored = tajweed?.let { focus -> page?.let { rememberTajweedPage(it.page, focus, logger) } }
         MushafPageView(
             tajweed = colored,
             page = page,

@@ -84,37 +84,55 @@ async function finishAll() {
     await settle();
   }
 }
-const theme = { night: false, ink: "#000000" };
+const theme = { night: false, ink: "#000000", focus: "all" as const };
 
 describe("tajweed fonts", () => {
   it("never registers the font of a page evicted while it loaded", async () => {
     const { loadColouredPage } = await import("./fonts");
-    // A fast scroll: thirteen pages asked for before any font is ready, one more than are kept.
-    const loads = Array.from({ length: 12 }, (_, i) => loadColouredPage(i + 1, theme));
+    // A fast scroll: seventeen pages asked for before any font is ready, one more than are kept.
+    const loads = Array.from({ length: 16 }, (_, i) => loadColouredPage(i + 1, theme));
     await settle();
-    expect(fontDownloads).toHaveLength(12);
-    loads.push(loadColouredPage(13, theme));
+    expect(fontDownloads).toHaveLength(16);
+    loads.push(loadColouredPage(17, theme));
     for (const load of loads) load.catch(() => {});
     // The first page's download stops with its eviction.
     expect(fontDownloads[0]?.aborted).toBe(true);
     await finishAll();
 
     await expect(loads[0]).rejects.toHaveProperty("name", "AbortError");
-    expect(registered.size).toBe(12);
+    expect(registered.size).toBe(16);
     expect([...registered].some((face) => face.family.startsWith("qcf4-1-"))).toBe(false);
-    await expect(loads[12]).resolves.toHaveProperty("family", "qcf4-13-day-000000");
+    await expect(loads[16]).resolves.toHaveProperty("family", "qcf4-17-day-000000-all");
+  });
+
+  it("keeps the face on screen however many a change of focus adds", async () => {
+    const { cachedPage, holdPage, loadColouredPage } = await import("./fonts");
+    const loads = [loadColouredPage(1, theme)];
+    await finishAll();
+    const release = holdPage(1, theme);
+    const focused = { ...theme, focus: "qalqalah" as const };
+    const load = async (from: number) => {
+      for (let i = 0; i < 16; i++) loads.push(loadColouredPage(from + i, focused));
+      for (const each of loads) each.catch(() => {});
+      await finishAll();
+    };
+    await load(1);
+    expect(cachedPage(1, theme)?.family).toBe("qcf4-1-day-000000-all");
+    release();
+    await load(30);
+    expect(cachedPage(1, theme)).toBeUndefined();
   });
 
   it("asks again for a page whose load was evicted", async () => {
     const { loadColouredPage } = await import("./fonts");
-    const loads = Array.from({ length: 13 }, (_, i) => loadColouredPage(i + 1, theme));
+    const loads = Array.from({ length: 17 }, (_, i) => loadColouredPage(i + 1, theme));
     for (const load of loads) load.catch(() => {});
     await settle();
     const again = loadColouredPage(1, theme);
     await finishAll();
-    await expect(again).resolves.toHaveProperty("family", "qcf4-1-day-000000");
+    await expect(again).resolves.toHaveProperty("family", "qcf4-1-day-000000-all");
     // Page 2 made room for it.
-    expect(registered.size).toBe(12);
+    expect(registered.size).toBe(16);
   });
 
   it("downloads a page once for its plain and its coloured face", async () => {
@@ -124,7 +142,7 @@ describe("tajweed fonts", () => {
     const coloured = loadColouredPage(5, theme);
     await finishAll();
     await expect(plain).resolves.toHaveProperty("family", "qcf4-5-plain");
-    await expect(coloured).resolves.toHaveProperty("family", "qcf4-5-day-000000");
+    await expect(coloured).resolves.toHaveProperty("family", "qcf4-5-day-000000-all");
     expect(fontDownloads).toHaveLength(1);
   });
 

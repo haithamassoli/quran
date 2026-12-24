@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -83,7 +84,7 @@ internal fun PagesInMode(
             ornaments = ornaments,
             numbersFont = numbersFont,
             showSections = showSections,
-            tajweed = mode == ReaderMode.TAJWEED,
+            tajweed = viewModel.tajweedIn(mode),
             practice = practice,
             bookmarkColors = bookmarkColors,
             savedMarks = savedMarks,
@@ -119,6 +120,11 @@ internal fun PagesInMode(
         mushaf(Modifier, pageLongPress)
     }
 }
+
+/** The rules the page colours: `null` outside the tajweed mushaf. */
+@Composable
+private fun ReaderViewModel.tajweedIn(mode: ReaderMode): TajweedFocus? =
+    tajweedFocus.collectAsStateWithLifecycle().value.takeIf { mode == ReaderMode.TAJWEED }
 
 /** What a press on an ayah's text does ([AyahPresses]): in the tafsir mode, its actions on a long press alone. */
 private fun ReaderViewModel.ayahPresses(

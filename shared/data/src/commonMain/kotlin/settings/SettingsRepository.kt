@@ -166,6 +166,11 @@ interface SettingsRepository :
 
     suspend fun setPageMode(mode: PageMode)
 
+    /** The rule the tajweed mushaf colours alone; [TajweedFocus.ALL] until the reader picks one. */
+    val tajweedFocus: Flow<TajweedFocus>
+
+    suspend fun setTajweedFocus(focus: TajweedFocus)
+
     /**
      * The tafsirs the reader chose for the tafsir mode, in the order they are shown under each ayah, as stable
      * ids (a book's slug, or an id of an ayah-level section); `null` until the reader chooses. Ids of books that

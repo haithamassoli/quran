@@ -15,6 +15,7 @@ import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.data.settings.MemorizationPreferences
 import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.setMemorization
 import com.haithamassoli.aywabayan.ui.bookmarks.colorByAyah
 import com.haithamassoli.aywabayan.ui.designsystem.attempt
@@ -133,6 +134,11 @@ internal class ReaderViewModel(
     private val mutablePageMode = MutableStateFlow(PageMode.READING)
     val pageMode: StateFlow<PageMode> = mutablePageMode.asStateFlow()
 
+    private val mutableTajweedFocus = MutableStateFlow(TajweedFocus.ALL)
+
+    /** The rule the tajweed mushaf colours alone. */
+    val tajweedFocus: StateFlow<TajweedFocus> = mutableTajweedFocus.asStateFlow()
+
     /** Memorization left open by the last session, which the reader opens in again. */
     val openPractice = OpenPractice(settings, viewModelScope, logger)
 
@@ -194,6 +200,8 @@ internal class ReaderViewModel(
     init {
         viewModelScope.launch {
             mutablePageMode.value = logger.loadOrNull("the page mode") { settings.pageMode.first() } ?: PageMode.READING
+            mutableTajweedFocus.value =
+                logger.loadOrNull("the tajweed focus") { settings.tajweedFocus.first() } ?: TajweedFocus.ALL
             // Before the start page: the reader waits for that page, so it starts in the right mode.
             openPractice.load()
             practiceOptions = logger.loadOrNull("memorization preferences") { settings.memorization.first() }
@@ -254,6 +262,12 @@ internal class ReaderViewModel(
         autoHide?.cancel()
         mutableBarsVisible.value = true
         viewModelScope.launch { logger.attempt("save the page mode") { settings.setPageMode(mode) } }
+    }
+
+    fun setTajweedFocus(focus: TajweedFocus) {
+        if (mutableTajweedFocus.value == focus) return
+        mutableTajweedFocus.value = focus
+        viewModelScope.launch { logger.attempt("save the tajweed focus") { settings.setTajweedFocus(focus) } }
     }
 
     fun toggleBars() {

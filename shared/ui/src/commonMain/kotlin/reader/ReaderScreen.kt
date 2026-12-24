@@ -131,7 +131,7 @@ private fun Reader(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val search = openSearch(panels.searching)
-    val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.display)
+    val overlays = ReaderOverlays(panels.searching, drawerState.isOpen, longPressed, panels.sheet)
     val popups = remember { ReaderPopups() }
     // The store's review prompt waits for plain reading: not over memorization, reading aloud, the search, the
     // drawer, a sheet or a popup.
@@ -262,6 +262,10 @@ private fun Reader(
                                     sessions.beginScroll()
                                 }.takeUnless { mode == ReaderMode.TAFSIR },
                             display = { panels.display = true },
+                            tajweedKey = {
+                                position.autoScroll?.stop()
+                                panels.tajweedKey = true
+                            },
                             follow = { sessions.follow(viewModel::hideBars) }.takeIf { mode.followsVoice },
                             hifz = onOpenHifz,
                         ),
@@ -292,6 +296,7 @@ private fun Reader(
         }
     }
 
+    TajweedKeyPanel(panels, position)
     if (panels.display) {
         DisplaySheet(
             scroll.active,
@@ -486,9 +491,9 @@ private class ReaderOverlays(
     private val searching: Boolean,
     private val drawerOpen: Boolean,
     selection: PageSelection?,
-    display: Boolean,
+    sheet: Boolean,
 ) {
-    val obscured = searching || drawerOpen || selection != null || display
+    val obscured = searching || drawerOpen || selection != null || sheet
 
     /** Nothing but the page: no session, no reading aloud, nothing over it. */
     fun plainReading(

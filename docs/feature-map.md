@@ -347,8 +347,13 @@ progress ring and Arabic percentage show determinate progress.
   button. In tafsir mode only the icon appears next to the tafsir title, which still opens the book picker.
 - **Tajweed (Android and iOS).** Choose «المصحف المجوّد» from the mode menu. The page stays in place,
   with coloured letters and the usual ayah numbers, word actions, bookmarks and horizontal or vertical turns.
-  Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its eight swatches match the page in light,
-  dark and black. The mode survives relaunch. Choose «وضع القراءة» for the plain page.
+  Tap the palette beside the mode to open «مفتاح ألوان التجويد». Its swatches match the page in light, dark and
+  black. Its rows are one choice: «كل الأحكام», «كل المدود» or one of the eight rules. Choosing one closes the key,
+  leaves that rule its colour and draws the other letters in the ink of the page, which keeps its colours until the
+  new ones are ready. Each row but the first says how many words of the page, or of the two facing pages, have the
+  rule («لا يوجد» for none). While one is chosen, a dot in its colour stands on the palette, in the bar and in the
+  rail. On a phone on its side the madds and the other rules stand side by side, each scrolling alone. The mode and
+  the choice survive relaunch, and the choice is in the backup. Choose «وضع القراءة» for the plain page.
   First use of each page downloads its QCF 4 font, including neighbouring pages the pager prepares. A cached
   page works offline until the system clears the cache. The row «المصحف المجوّد» in the key downloads all the
   pages to keep, the same download as in «إدارة التنزيلات», which also deletes it. While loading or on failure the
@@ -936,8 +941,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   font keeps the plain page) and keeps it in Cache Storage, so a page read once works offline; the neighbouring
   pages follow. While a font loads the plain page shows with a thin bar at its foot; a failure shows «تعذّر تحميل
   ألوان التجويد» with «إعادة المحاولة» and «إغلاق». A browser without COLRv1 fonts shows the plain page and says
-  once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the eight
-  native swatches in the current theme's colours (light takes the light ones, dark and black the dark ones).
+  once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the
+  native rows and choice (every rule, the madds or one rule, the others in the ink of the page), with the words of the
+  page or the two pages that have each rule, the dot on the palette, and the swatches in the current theme's colours
+  (light takes the light ones, dark and black the dark ones). The page keeps its colours until the new ones are ready.
+  The choice stays in this browser and is in the backup.
 - **Text mushaf.** «المصحف النصي» shows the ayahs alone in the Hafs font, each ending in its medallion,
   under «سورة …» and the basmala where a surah starts (al-Fatihah and at-Tawbah have the name alone; the tafsir mode
   shows the basmala too), in a column of at most 46rem. «عمودية» («حركة الصفحات», the default) goes on

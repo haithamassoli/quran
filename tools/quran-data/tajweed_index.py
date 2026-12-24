@@ -1,6 +1,7 @@
 """Rebuild the native QCF 4 index from local Quran Foundation responses and the existing pack.
 
-The index contains no font outlines or verse text. Print to stdout only after every page passes.
+With `--words` print how many words of each page have each rule instead: what the colour key says beside a rule.
+Neither contains font outlines or verse text. Print to stdout only after every page passes.
 See README.md for the input URLs and paths.
 """
 
@@ -17,22 +18,95 @@ PAGES = range(1, 605)
 AYAH_COUNT = 6236
 FIRST_GLYPH = 0xFC41
 PALETTE_SIZE = 16
+# The cmap format all these fonts have: runs of characters, each with the distance to its glyphs.
+SEGMENT_MAPPING = 4
+
+# The palette indices of what the key lets the reader focus on, in its order (native TajweedFocus). «كل المدود» comes
+# first and counts a word with two madds once, so it is not the sum of the four after it.
+RULE_SLOTS = [{3, 4, 5, 9}, {5}, {4}, {9}, {3}, {6}, {8}, {7}, {1, 2, 15}]
 
 # The pack separates بعد ما and إل ياسين where the API returns one word with two glyphs.
 SPLIT_AT = {"2:181": 2, "8:6": 3, "13:37": 7, "37:130": 2}
 
 
-def palette_offset(font: bytes) -> int:
-    """Locate the first BGRA record using the sfnt directory and CPAL header."""
+def table(font: bytes, name: bytes) -> tuple[int, int]:
+    """The start and the length of a table, from the sfnt directory."""
     count = struct.unpack_from(">H", font, 4)[0]
     for index in range(count):
         tag, _, start, length = struct.unpack_from(">4sIII", font, 12 + index * 16)
-        if tag == b"CPAL":
-            _, size, _, _, offset, first = struct.unpack_from(">HHHHIH", font, start)
-            if size != PALETTE_SIZE or first or offset + size * 4 > length or start + length > len(font):
-                raise ValueError("Unexpected QCF palette")
-            return start + offset
-    raise ValueError("No CPAL table")
+        if tag == name and start + length <= len(font):
+            return start, length
+    raise ValueError(f"No {name.decode()} table")
+
+
+def palette_offset(font: bytes) -> int:
+    """Locate the first BGRA record using the CPAL header."""
+    start, length = table(font, b"CPAL")
+    _, size, _, _, offset, first = struct.unpack_from(">HHHHIH", font, start)
+    if size != PALETTE_SIZE or first or offset + size * 4 > length:
+        raise ValueError("Unexpected QCF palette")
+    return start + offset
+
+
+def character_glyphs(font: bytes) -> dict[int, int]:
+    """The glyph of each character, from the font's Windows Unicode cmap (format 4)."""
+    start, _ = table(font, b"cmap")
+    for index in range(struct.unpack_from(">H", font, start + 2)[0]):
+        platform, encoding, offset = struct.unpack_from(">HHI", font, start + 4 + index * 8)
+        if (platform, encoding) == (3, 1):
+            break
+    else:
+        raise ValueError("No Unicode cmap")
+    at = start + offset
+    if struct.unpack_from(">H", font, at)[0] != SEGMENT_MAPPING:
+        raise ValueError("Unexpected cmap format")
+    double = struct.unpack_from(">H", font, at + 6)[0]
+    segments = f">{double // 2}H"
+    ends, firsts, deltas, ranges = (
+        struct.unpack_from(segments, font, at + skip) for skip in (14, 16 + double, 16 + 2 * double, 16 + 3 * double)
+    )
+    glyphs = {}
+    for i, (first, end, delta, skip) in enumerate(zip(firsts, ends, deltas, ranges, strict=True)):
+        for code in range(first, end + 1):
+            glyph = code
+            if skip:
+                glyph = struct.unpack_from(">H", font, at + 16 + 3 * double + 2 * i + skip + 2 * (code - first))[0]
+                if glyph == 0:
+                    continue
+            glyphs[code] = (glyph + delta) % 0x10000
+    return glyphs
+
+
+def glyph_slots(font: bytes) -> dict[int, set[int]]:
+    """The palette indices each glyph is drawn with, from the COLR table (version 0)."""
+    start, _ = table(font, b"COLR")
+    version, count, bases, layers, _ = struct.unpack_from(">HHIIH", font, start)
+    if version:
+        raise ValueError("Unexpected COLR version")
+    slots = {}
+    for index in range(count):
+        glyph, first, size = struct.unpack_from(">HHH", font, start + bases + index * 6)
+        slots[glyph] = {
+            struct.unpack_from(">H", font, start + layers + layer * 4 + 2)[0] for layer in range(first, first + size)
+        }
+    return slots
+
+
+def rule_words(font: bytes, runs: str) -> list[int]:
+    """How many of the page's words have each of RULE_SLOTS.
+
+    Each glyph of [runs] is a word, or the pause sign after one or the quarter sign before it, all in ink.
+    """
+    glyphs, slots = character_glyphs(font), glyph_slots(font)
+    code = FIRST_GLYPH
+    words = []
+    for run in runs.replace("+", ",+,").split(","):
+        if run == "+":
+            code += 1
+        elif run:
+            words += [slots[glyphs[code + i]] for i in range(int(run))]
+            code += int(run)
+    return [sum(bool(word & rule) for word in words) for rule in RULE_SLOTS]
 
 
 def read_verses(source: Path) -> dict:
@@ -87,16 +161,19 @@ def page_runs(db: sqlite3.Connection, verses: dict, page: int) -> str:
     return ",".join(line or "0" for line in lines)
 
 
-def build(source: Path, database: Path) -> str:
+def build(source: Path, database: Path, words: bool = False) -> str:
     verses = read_verses(source)
     rows = []
     with closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)) as db:
         for page in PAGES:
             font = (source / "fonts" / f"{page}.ttf").read_bytes()
-            digest = hashlib.sha256(font).hexdigest()
-            rows.append(f"{page} {digest} {palette_offset(font)} {page_runs(db, verses, page)}")
+            runs = page_runs(db, verses, page)
+            if words:
+                rows.append(" ".join(map(str, [page, *rule_words(font, runs)])))
+            else:
+                rows.append(f"{page} {hashlib.sha256(font).hexdigest()} {palette_offset(font)} {runs}")
     return "\n".join(rows)
 
 
 if __name__ == "__main__":
-    print(build(Path(sys.argv[1]), Path(sys.argv[2]).resolve()))
+    print(build(Path(sys.argv[1]), Path(sys.argv[2]).resolve(), words="--words" in sys.argv[3:]))

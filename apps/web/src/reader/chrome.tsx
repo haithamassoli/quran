@@ -72,12 +72,15 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { IndexIcon } from "@/components/index-icon";
 import { AppMenuContent, AppMenuItem, Menu, MenuTrigger } from "@/components/menu";
 import { formatNumber } from "@/lib/format";
 import { type Mode, modeList, modes } from "./modes";
 import { afterRelease, primaryPress } from "./pointers";
+import { FocusDot } from "./tajweed/dot";
+import { focusStore } from "./tajweed/focus";
 import { juzStep, surahStep } from "./turns";
 import type { Catalog, GoTo } from "./types";
 
@@ -148,8 +151,11 @@ function ChromeButton({
   onClick,
   tint,
   disabled,
+  badge,
 }: {
   disabled?: boolean;
+  /** At the icon's corner. */
+  badge?: ReactNode;
   icon: LucideIcon;
   label: string;
   onClick: () => void;
@@ -166,8 +172,32 @@ function ChromeButton({
         onClick={onClick}
       >
         <Icon aria-hidden="true" />
+        {badge}
       </button>
     </Tip>
+  );
+}
+
+/**
+ * The palette beside the mode, which opens the key of the tajweed colours. While the page colours one rule alone, a dot
+ * in its colour stands on the palette and its name says so: most pages have no «مدّ لازم», and a page all in ink would
+ * otherwise look like a failure.
+ */
+function TajweedKeyButton({ onClick }: { onClick: () => void }) {
+  const t = useTranslations("Reader");
+  const names = useTranslations("Tajweed");
+  const focus = useSyncExternalStore(focusStore.subscribe, focusStore.snapshot);
+  const focused = focus !== "all";
+  return (
+    <ChromeButton
+      icon={Palette}
+      label={
+        focused ? names("focused", { key: t("tajweedKey"), rule: names(focus) }) : t("tajweedKey")
+      }
+      onClick={onClick}
+      tint
+      badge={focused && <FocusDot key={focus} focus={focus} className="tajweed-badge" />}
+    />
   );
 }
 
@@ -313,9 +343,7 @@ function ModeButton({
           </AppMenuContent>
         </Menu>
       )}
-      {mode === "tajweed" && (
-        <ChromeButton icon={Palette} label={t("tajweedKey")} onClick={onTajweedKey} tint />
-      )}
+      {mode === "tajweed" && <TajweedKeyButton onClick={onTajweedKey} />}
       {mode === "tafsir" &&
         (rail ? (
           <ChromeButton icon={Library} label={t("book")} onClick={onPickTafsir} tint />

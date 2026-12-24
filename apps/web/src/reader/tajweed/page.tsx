@@ -16,14 +16,16 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react
 import { QcfRuns } from "../qcf-runs";
 import { createStore } from "../store";
 import type { ReaderPage } from "../types";
+import { focusStore } from "./focus";
 import {
   type ColouredPage,
   cachedPage,
+  holdPage,
   loadColouredPage,
   supportsColour,
   type Theme,
 } from "./fonts";
-import { layoutRuns, type TajweedRun } from "./layout";
+import { type Focus, layoutRuns, type TajweedRun } from "./layout";
 import { TajweedStatus, type TajweedStatusKind } from "./status";
 import "./tajweed.css";
 
@@ -72,7 +74,11 @@ const themeSnapshot = () => {
   themeKey ??= readTheme();
   return themeKey;
 };
-const toTheme = (key: string): Theme => ({ night: key[0] === "1", ink: key.slice(1) });
+const toTheme = (key: string, focus: Focus): Theme => ({
+  night: key[0] === "1",
+  ink: key.slice(1),
+  focus,
+});
 
 // One page at a time tells that the browser cannot colour the letters, not every page of a spread or a scroll.
 const holders = new Set<object>();
@@ -107,24 +113,38 @@ interface Tajweed {
   dismiss: () => void;
 }
 
-/** Loads `page` in the tajweed colours of the current theme, and its neighbours after it. */
+/**
+ * Loads `page` in the tajweed colours of the current theme and focus, and its neighbours after it. With another focus
+ * the page keeps the colours it has until the new ones are ready.
+ */
 function useTajweed(page: ReaderPage): Tajweed {
   const theme = useSyncExternalStore(subscribeTheme, themeSnapshot, () => "");
+  const focus = useSyncExternalStore(
+    focusStore.subscribe,
+    focusStore.snapshot,
+    () => "all" as const,
+  );
   const [attempt, setAttempt] = useState(0);
   const [dismissed, setDismissed] = useState("");
   // State, not only the module flag: the React Compiler memoizes on what React tracks.
   const [noteClosed, setNoteClosed] = useState(noteDismissed);
-  const [result, setResult] = useState<{ key: string; page?: ColouredPage }>();
+  const [result, setResult] = useState<{
+    key: string;
+    look: string;
+    focus: Focus;
+    page?: ColouredPage;
+  }>();
   const active = theme !== "";
   const supported = active && supportsColour();
   const holder = useFirstHolder(active && !supported);
   const number = page.page;
-  const key = `${number}|${theme}|${attempt}`;
-  const kept = supported ? cachedPage(number, toTheme(theme)) : undefined;
+  const look = `${number}|${theme}`;
+  const key = `${look}|${focus}|${attempt}`;
+  const kept = supported ? cachedPage(number, toTheme(theme, focus)) : undefined;
   useEffect(() => {
     if (!supported) return;
     let live = true;
-    const colours = toTheme(theme);
+    const colours = toTheme(theme, focus);
     const neighbours = () => {
       // The pages a turn or a scroll shows next, once this one is on screen.
       for (const next of [number + 1, number - 1])
@@ -133,20 +153,26 @@ function useTajweed(page: ReaderPage): Tajweed {
     loadColouredPage(number, colours).then(
       (coloured) => {
         if (!live) return;
-        setResult({ key, page: coloured });
+        setResult({ key, look, focus, page: coloured });
         neighbours();
       },
       (error) => {
         if (!live) return;
         // Evicted by the pages a fast scroll passed while it loaded: this page, still on screen, asks again.
         if (error instanceof DOMException && error.name === "AbortError") setAttempt((n) => n + 1);
-        else setResult({ key });
+        else setResult({ key, look, focus });
       },
     );
     return () => {
       live = false;
     };
-  }, [supported, number, theme, key]);
+  }, [supported, number, theme, focus, look, key]);
+  // The last colours shown, held while they show: a change of focus must not evict a face still on screen.
+  const shown = kept ? focus : result?.look === look && result.page ? result.focus : undefined;
+  useEffect(
+    () => (shown ? holdPage(number, toTheme(theme, shown)) : undefined),
+    [number, theme, shown],
+  );
   const retry = () => setAttempt((n) => n + 1);
   if (!active) return { retry, dismiss: () => {} };
   if (!supported)
@@ -159,8 +185,8 @@ function useTajweed(page: ReaderPage): Tajweed {
       },
     };
   const dismiss = () => setDismissed(key);
-  const coloured = kept ?? (result?.key === key ? result.page : undefined);
-  const settled = kept !== undefined || result?.key === key;
+  const coloured = kept ?? (result?.look === look ? result.page : undefined);
+  const settled = coloured !== undefined || result?.key === key;
   let lines: TajweedRun[][] | undefined;
   try {
     if (coloured) lines = layoutRuns(page, coloured.row);

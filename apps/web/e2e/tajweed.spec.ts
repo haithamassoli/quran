@@ -210,18 +210,30 @@ test("the tajweed code's failure is told again after its message was closed and 
   await expect(message).toBeVisible();
 });
 
-test("the colour key lists the eight rules in the page's colours", async ({ page }) => {
+test("the colour key names each colour and keeps the one chosen", async ({ page }) => {
   await reader(page);
   await page.route("https://verses.quran.foundation/**", (route) => route.abort());
   await page.addInitScript(() => localStorage.setItem("reader-mode", "tajweed"));
   await page.goto("/surah/1");
-  await page.getByRole("button", { name: "مفتاح ألوان التجويد" }).click();
+  await page.getByRole("button", { name: "مفتاح ألوان التجويد", exact: true }).click();
   const key = page.getByRole("dialog", { name: "مفتاح ألوان التجويد" });
-  await expect(key.getByRole("listitem")).toHaveCount(8);
-  await expect(key.getByRole("listitem").first()).toHaveText("مدّ طبيعي · حركتان");
-  await expect(key.locator(".tajweed-swatch").first()).toHaveCSS(
-    "background-color",
-    "rgb(153, 112, 0)",
+  // Every rule, the madds together, and the eight rules.
+  await expect(key.locator("[aria-pressed]")).toHaveCount(10);
+  await expect(key.getByRole("button", { name: "كل الأحكام", pressed: true })).toBeVisible();
+  const normal = key.getByRole("button", { name: "مدّ طبيعي حركتان" });
+  await expect(normal.locator(".tajweed-swatch")).toHaveCSS(
+    "background-image",
+    /^conic-gradient\(rgb\(153, 112, 0\)/,
   );
+  // The native file's numbers for page 1.
+  await expect(key.getByRole("button", { name: "مدّ لازم" })).toContainText("كلمة واحدة");
   await expect(key.getByText("خطوط مجمع الملك فهد من مؤسسة القرآن")).toBeVisible();
+
+  await key.getByRole("button", { name: /^قلقلة/ }).click();
+  await expect(key).toBeHidden();
+  const palette = page.getByRole("button", { name: "مفتاح ألوان التجويد، التركيز على: قلقلة" });
+  await expect(palette.locator(".tajweed-swatch")).toBeVisible();
+  await page.reload();
+  await palette.click();
+  await expect(key.getByRole("button", { name: /^قلقلة/, pressed: true })).toBeVisible();
 });

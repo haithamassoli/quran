@@ -84,6 +84,9 @@ internal class ReaderPosition(
         }
     }
 
+    /** The page on screen, or the facing pair, as printed. */
+    val pages: IntRange get() = (currentPage / step * step + 1).let { it until it + step }
+
     val moving get() = column?.moving ?: list?.isScrollInProgress ?: pager.isScrollInProgress
 
     /** Whether page [index] is the current one, one of the current pair, or on screen in the text [column]. */

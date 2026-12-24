@@ -119,7 +119,7 @@ internal class StudyTipState(
 private val TipGap = 12.dp
 
 /**
- * The menus and dialogs the top bar opens over the page (the mode menu, the key of the tajweed colours). They are
+ * The menus the top bar opens over the page (the mode menu). They are
  * the bar's own state, out of the reader's sight, so each says here while it is open: the study tip stands where the
  * mode menu drops and must give way to them.
  */

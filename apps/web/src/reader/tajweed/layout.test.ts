@@ -129,17 +129,33 @@ describe("applyPalette", () => {
     const slot = (n: number) => [...bytes.subarray(8 + n * 4, 12 + n * 4)];
     expect([...bytes.subarray(0, 8)]).toEqual(Array(8).fill(0));
     expect(slot(0)).toEqual([0x33, 0x22, 0x11, 255]);
-    expect(slot(14)).toEqual([0x33, 0x22, 0x11, 255]);
+    // 13 is black in the fonts themselves: left alone, it hides letters of page 32 on a dark page.
+    for (const n of [13, 14]) expect(slot(n)).toEqual([0x33, 0x22, 0x11, 255]);
     expect(slot(5)).toEqual([0x00, 0x70, 0x99, 255]);
     for (const n of [1, 2, 15]) expect(slot(n)).toEqual([0x79, 0x79, 0x79, 255]);
     applyPalette(bytes, 8, true, "#dedfe1");
     expect(slot(3)).toEqual([0x50, 0x50, 0xff, 255]);
   });
 
+  it.each([
+    ["qalqalah", [8]],
+    ["madds", [3, 4, 5, 9]],
+  ] as const)("colours %s alone, the other rules in the ink", (focus, coloured) => {
+    const bytes = new Uint8Array(16 * 4);
+    applyPalette(bytes, 0, true, "#112233", focus);
+    const ink = [0x33, 0x22, 0x11, 255].join();
+    const kept = rules
+      .flatMap((rule) => rule.slots)
+      .filter((n) => [...bytes.subarray(n * 4, n * 4 + 4)].join() !== ink);
+    expect(kept.sort((a, b) => a - b)).toEqual(coloured);
+  });
+
   it("covers every slot QCF 4 colours, once each", () => {
     const slots = rules.flatMap((rule) => rule.slots);
     expect(new Set(slots).size).toBe(slots.length);
-    expect([...slots, 0, 14].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15]);
+    expect([...slots, 0, 13, 14].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15,
+    ]);
   });
 
   it("refuses an offset outside the font", () => {

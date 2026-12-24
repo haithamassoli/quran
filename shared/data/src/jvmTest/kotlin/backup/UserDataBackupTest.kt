@@ -38,6 +38,7 @@ import com.haithamassoli.aywabayan.data.settings.PageMode
 import com.haithamassoli.aywabayan.data.settings.PageResult
 import com.haithamassoli.aywabayan.data.settings.PracticeReport
 import com.haithamassoli.aywabayan.data.settings.ReportWarning
+import com.haithamassoli.aywabayan.data.settings.TajweedFocus
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.data.settings.WordMark
 import kotlinx.coroutines.flow.Flow
@@ -251,6 +252,17 @@ class UserDataBackupTest {
                 phone.settings.setOrnamentStyle(style)
                 tablet.backup.restore(phone.exported())
                 assertEquals(style, tablet.settings.ornamentStyle.first())
+            }
+        }
+
+    /** The file has a list of the rules of its own too. */
+    @Test
+    fun everyTajweedRuleInFocusReachesTheOtherDevice() =
+        runTest {
+            for (focus in TajweedFocus.entries) {
+                phone.settings.setTajweedFocus(focus)
+                tablet.backup.restore(phone.exported())
+                assertEquals(focus, tablet.settings.tajweedFocus.first())
             }
         }
 

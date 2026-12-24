@@ -90,6 +90,7 @@ const stores: Record<string, string> = {
   "reader-white": "0",
   "reader-cream": "1",
   "reader-ornaments": "blue",
+  "reader-tajweed-focus": "qalqalah",
   "reader-textScale": "1.25",
   "reader-tafsirScale": "1.5",
   "reader-topics": "1",
@@ -121,6 +122,7 @@ it("round-trips the web stores through the phone validator without conflating ma
     whiteBackground: false,
     creamBackground: true,
     ornaments: "blue",
+    tajweedFocus: "qalqalah",
     tafsirSelection: ["mokhtasar", "@irab", "@nozool", "qurtubi"],
   });
   expect(backup.listening).toMatchObject({ speed: 135, positions: { "2": 2, "114": 6 } });

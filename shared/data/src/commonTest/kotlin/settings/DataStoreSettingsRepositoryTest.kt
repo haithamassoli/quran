@@ -62,6 +62,21 @@ class DataStoreSettingsRepositoryTest {
         }
 
     @Test
+    fun theTajweedRuleInFocusSurvivesReopeningAndAnUnknownOneColoursThemAll() =
+        runTest {
+            val store = InMemoryPreferencesDataStore()
+            assertEquals(TajweedFocus.ALL, DataStoreSettingsRepository(store).tajweedFocus.first())
+            DataStoreSettingsRepository(store).setTajweedFocus(TajweedFocus.QALQALAH)
+            assertEquals(TajweedFocus.QALQALAH, DataStoreSettingsRepository(store).tajweedFocus.first())
+
+            val unknown = preferencesOf(stringPreferencesKey("tajweed_focus") to "unknown")
+            assertEquals(
+                TajweedFocus.ALL,
+                DataStoreSettingsRepository(InMemoryPreferencesDataStore(unknown)).tajweedFocus.first(),
+            )
+        }
+
+    @Test
     fun shareChoicesSurviveReopeningAndAnUnknownChoiceFallsBackToTheDefaults() =
         runTest {
             val store = InMemoryPreferencesDataStore()
