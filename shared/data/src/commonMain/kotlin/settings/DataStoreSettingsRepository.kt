@@ -79,6 +79,9 @@ internal class DataStoreSettingsRepository(
         dataStore.edit {
             // Move the old flag before the first mark edit drops it from the practice JSON.
             it[KEEP_AWAKE] = keepAwakeOf(it)
+            // Marks a fixed version could still read are set aside rather than overwritten by the defaults.
+            val unread = it[MEMORIZATION]?.takeUnless(::readsAsPractice)
+            if (unread != null) it[MEMORIZATION_UNREADABLE] = unread
             it[MEMORIZATION] = Json.encodeToString(transform(decodePractice(it[MEMORIZATION])))
         }
     }
@@ -137,6 +140,7 @@ internal class DataStoreSettingsRepository(
 internal val TOUR_COMPLETED = booleanPreferencesKey("tour_completed")
 internal val KEEP_AWAKE = booleanPreferencesKey("keep_awake")
 internal val MEMORIZATION = stringPreferencesKey("memorization")
+internal val MEMORIZATION_UNREADABLE = stringPreferencesKey("memorization_unreadable")
 internal val BACKGROUND_LISTENING = booleanPreferencesKey("background_listening")
 internal val SHARING = stringPreferencesKey("sharing")
 internal val REVIEW_PROMPT = stringPreferencesKey("review_prompt")
@@ -196,7 +200,7 @@ internal fun keepAwakeOf(prefs: Preferences): Boolean {
 }
 
 // An unreadable file must not take the app down: fall back to the defaults.
-private fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
+internal fun DataStore<Preferences>.readPreferences(): Flow<Preferences> =
     data.catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
 
 private class DataStoreAppearanceSettings(
