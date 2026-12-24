@@ -8,7 +8,7 @@ import { basmala, opensWithBasmala } from "../basmala";
 import { ChoiceGroup } from "../choice-group";
 import { reference } from "../navigation/common";
 import type { useLibrary } from "../navigation/library";
-import type { Ayah, Catalog, ReaderPage } from "../types";
+import type { Ayah, Catalog, Passage, ReaderPage } from "../types";
 import { type BookText, loadBook } from "./books";
 import { extraBooks } from "./catalog";
 import type { Tafsir } from "./choices";
@@ -78,6 +78,21 @@ function BookContent({
 }
 
 /**
+ * Brings the chip of the book the sheet opens on into view in its row, which starts at the first book. A frame later,
+ * since the sheet is not displayed yet when its content is attached; and the row alone moves, for the sheet itself may
+ * be scrolling to a passage.
+ */
+function showChip(chip: HTMLElement | null) {
+  const frame = requestAnimationFrame(() => {
+    const row = chip?.parentElement;
+    if (!chip || !row) return;
+    const [at, view] = [chip.getBoundingClientRect(), row.getBoundingClientRect()];
+    row.scrollBy({ left: (at.left + at.right - view.left - view.right) / 2 });
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+/**
  * One tafsir of an ayah at a time, chosen from the reader's books. With the reader's [library] and [catalog] (the
  * study sheet, not the word panel) each tafsir carries its own marks and «نسخ النص» ([TafsirMarks]). [initialBook]
  * opens on the tafsir a mark names; a book deleted since says so and offers the manager to download it again.
@@ -105,8 +120,8 @@ export function Library({
   library?: ReturnType<typeof useLibrary>;
   catalog?: Catalog;
   initialBook?: number;
-  /** The annotation on [initialBook] to scroll to and flash once its text is drawn: a row of «التظليلات». */
-  reveal?: string;
+  /** The passage of [initialBook] to scroll to and flash once its text is drawn (a highlight, a search result). */
+  reveal?: Passage;
   /** The book chosen, kept by the caller: the word panel's «التفسير» remembers it for the session. */
   chosen?: number;
   onChoose?: (book: number) => void;
@@ -124,7 +139,7 @@ export function Library({
   useEffect(() => {
     if (reveal && initialBook !== undefined)
       setAnnotationState({
-        reveal: { id: reveal, surface: "sheet", key: ayah.key, book: initialBook },
+        reveal: { passage: reveal, surface: "sheet", key: ayah.key, book: initialBook },
       });
   }, []);
   const choices = tafsir.available.filter(({ book }) => !otherBooks || book > 1);
@@ -159,6 +174,7 @@ export function Library({
             {choices.map((item) => (
               <Toggle
                 key={item.book}
+                ref={item.book === initialBook ? showChip : undefined}
                 value={String(item.book)}
                 className={`shrink-0 ${item.book === book ? "primary-btn" : "pill"}`}
               >

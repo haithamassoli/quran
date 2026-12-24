@@ -32,7 +32,13 @@ import { type Annotation, useEntryAnnotations, useStoreLoaded } from "./store";
 export const AnnotationSurface = createContext<string | undefined>(undefined);
 
 /** A quotation of the Quran: in Amiri, which has its signs and is drawn smaller than the interface face around it. */
-function Quotation({ className = "", children }: { className?: string; children: string }) {
+export function Quotation({
+  className = "",
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return <span className={`font-naskh text-[1.25em] leading-none ${className}`}>{children}</span>;
 }
 
@@ -356,18 +362,22 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
     node.querySelector("[data-selected]")?.scrollIntoView({ block: "nearest" });
   }, [selection]);
 
-  // Opened from the collection: once the entry is drawn and its annotations are read, the passage scrolls into view
-  // and flashes, once. One that cannot be found any more opens the entry without a flash.
+  // Opened from the collection or the search: once the entry is drawn, and for an annotation once they are read, the
+  // passage scrolls into view and flashes, once. One that cannot be found any more opens the entry without a flash.
   const here =
     reveal?.surface === surface && reveal.key === entry.key && reveal.book === entry.book
-      ? reveal.id
+      ? reveal.passage
       : undefined;
-  const drawn = here !== undefined && placed.some((item) => item.annotation.id === here);
+  const drawn =
+    here !== undefined &&
+    ("segment" in here || placed.some((item) => item.annotation.id === here.annotation));
   useEffect(() => {
     if (here === undefined || !(drawn || loaded)) return;
     setAnnotationState({ reveal: undefined });
     const element = root.current?.querySelector<HTMLElement>(
-      `[data-annotation="${CSS.escape(here)}"]`,
+      "segment" in here
+        ? `[data-segment="${text.keys.indexOf(here.segment)}"]`
+        : `[data-annotation="${CSS.escape(here.annotation)}"]`,
     );
     if (!element) return;
     element.scrollIntoView({ block: "center" });
@@ -375,7 +385,7 @@ function SegmentedText({ raw, entry, focus }: { raw: string; entry: Entry; focus
     element.dataset.flash = still ? "still" : "";
     // Not cleared with the effect, which runs again as soon as the reveal is taken.
     setTimeout(() => delete element.dataset.flash, still ? 1000 : 800);
-  }, [here, drawn, loaded]);
+  }, [here, drawn, loaded, text]);
 
   // A selection that is an annotation no longer drawn (its colour taken off, its passage gone) is its segments alone.
   // Segments another tab has annotated since are that annotation when it covers them exactly, and are drawn as that

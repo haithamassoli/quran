@@ -9,7 +9,7 @@ import { AyahActions, AyahHeaderActions } from "../navigation/actions";
 import { reference, StorageError } from "../navigation/common";
 import { isOnAyah, lastUsedSlot, toggledOn, type useLibrary } from "../navigation/library";
 import { Sheet } from "../sheet";
-import type { Ayah, Catalog, ReaderPage, Word } from "../types";
+import type { Ayah, Catalog, Passage, ReaderPage, Word } from "../types";
 import type { Tafsir } from "./choices";
 import { Library } from "./library";
 import { Manager } from "./manager";
@@ -94,10 +94,10 @@ interface Props {
   onWordAudio: () => void;
   /** The reader's marks, which the tafsirs carry too. */
   library: ReturnType<typeof useLibrary>;
-  /** The tafsir to open on: the one a mark in the index names. */
+  /** The tafsir to open on: the one a mark in the index or a search result names. */
   book?: number;
-  /** The annotation on [book] to scroll to and flash: a row of «التظليلات». */
-  annotation?: string;
+  /** The passage of [book] to scroll to and flash. */
+  passage?: Passage;
   /** The word panel's tabs, which the reader keeps from one panel to the next (tabs.ts). */
   choices: StudyChoices;
   onChoices: (choices: StudyChoices) => void;
@@ -115,7 +115,7 @@ export function StudySheet({
   onWordAudio,
   library,
   book,
-  annotation,
+  passage,
   choices,
   onChoices,
   bridge,
@@ -152,7 +152,7 @@ export function StudySheet({
               library={library}
               catalog={catalog}
               initialBook={book}
-              reveal={annotation}
+              reveal={passage}
             />
           </div>
         </Sheet>

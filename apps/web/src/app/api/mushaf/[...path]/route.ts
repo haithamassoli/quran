@@ -3,8 +3,11 @@ import { join } from "node:path";
 import { env } from "@/env";
 import { packHeaders as headers, openPack, packRoot } from "@/reader/pack";
 import { searchAyahs } from "@/reader/search";
+import { readParams } from "@/reader/tafsir-search/query";
 
 const missing = () => new Response(null, { status: 404 });
+// What a reader searches for is kept by no cache.
+const uncached = { "Cache-Control": "private, no-store" };
 const json = (body: unknown) => (body === undefined ? missing() : Response.json(body, { headers }));
 
 // A line image of the print view, from the asset host when the deployment has one (next.config.ts rewrites the
@@ -79,7 +82,19 @@ export async function GET(request: Request, context: RouteContext<"/api/mushaf/[
     if (q.length > 512 || !Number.isSafeInteger(offset) || offset < 0)
       return new Response(null, { status: 400 });
     return Response.json(searchAyahs(pack.searchIndex(), q, offset), {
-      headers: { "Cache-Control": "private, no-store" },
+      headers: uncached,
+    });
+  }
+  if (resource === "tafsir-search") {
+    const query = readParams(new URL(request.url).searchParams);
+    if (!query) return new Response(null, { status: 400 });
+    return Response.json(await pack.searchTafsirs(query), { headers: uncached });
+  }
+  if (resource === "tafsir-search/dictionary") {
+    const dictionary = pack.dictionary();
+    if (dictionary === undefined) return missing();
+    return new Response(dictionary, {
+      headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
     });
   }
   return missing();

@@ -1,57 +1,12 @@
 import { surahCount } from "@/lib/quran";
+import { forgetBook, prepareBooks } from "../tafsir-search/client";
 import type { Ayah, Catalog } from "../types";
 import { type extraBooks, isFromQuranpedia } from "./catalog";
 import { importDump } from "./quranpedia";
+import { alone, chapters, complete, installedBooks, result, transaction } from "./tafsir-db";
 import { type Chapter, parseChapter } from "./wahy";
 
-// Store one surah at a time to bound memory on a phone. A book becomes visible
-// only after the last chapter is present and its coverage has been checked.
-const chapters = "chapters";
-const complete = "complete";
-function openDatabase() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("aywabayan-tafsir", 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore(chapters);
-      request.result.createObjectStore(complete);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function result<T>(request: IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function transaction<T>(
-  stores: string[],
-  mode: IDBTransactionMode,
-  run: (tx: IDBTransaction) => Promise<T>,
-) {
-  const db = await openDatabase();
-  try {
-    const tx = db.transaction(stores, mode);
-    const done = new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-    });
-    const [value] = await Promise.all([run(tx), done]);
-    return value;
-  } finally {
-    db.close();
-  }
-}
-
-export async function installedBooks() {
-  const keys = await transaction([complete], "readonly", (tx) =>
-    result(tx.objectStore(complete).getAllKeys()),
-  );
-  return keys.map(Number);
-}
+export { installedBooks } from "./tafsir-db";
 
 /** A downloaded book's passages for [ayahs], by ayah key; it fails when a chapter is not on this device. */
 export async function readInstalled(
@@ -75,22 +30,16 @@ export async function readInstalled(
   });
 }
 
-/**
- * Runs [change] while no other tab installs or removes [book]: their chapters would mix. A browser without locks
- * goes ahead, and [markComplete] notices.
- */
-function alone<T>(book: number, change: () => Promise<T>): Promise<T> {
-  if (!navigator.locks) return change();
-  return navigator.locks.request(`tafsir-${book}`, change);
-}
-
+/** Removes a book and its search index. */
 export function removeBook(book: number) {
-  return alone(book, () =>
-    transaction([chapters, complete], "readwrite", async (tx) => {
+  return alone(book, async () => {
+    // The index first: a book without one gets it again, an index without its book would stay behind.
+    await forgetBook(book);
+    await transaction([chapters, complete], "readwrite", async (tx) => {
       tx.objectStore(complete).delete(book);
       tx.objectStore(chapters).delete(chaptersOf(book));
-    }),
-  );
+    });
+  });
 }
 
 /** Removes what a failed download left, unless another tab has installed the book in the meantime. */
@@ -121,10 +70,14 @@ function saveChapter(book: number, surah: number, data: Chapter) {
 
 type Book = (typeof extraBooks)[number];
 
-/** Installs a book, or leaves nothing of it behind. */
-export function downloadBook(entry: Book, catalog: Catalog, progress: (percent: number) => void) {
+/** Installs a book, or leaves nothing of it behind. Its search index is built after it, on its own time. */
+export async function downloadBook(
+  entry: Book,
+  catalog: Catalog,
+  progress: (percent: number) => void,
+) {
   const { book } = entry;
-  return alone(book, async () => {
+  await alone(book, async () => {
     // Another tab may have installed it since this one looked.
     if ((await installedBooks()).includes(book)) return;
     try {
@@ -135,6 +88,8 @@ export function downloadBook(entry: Book, catalog: Catalog, progress: (percent: 
       throw error;
     }
   });
+  // One that fails is built at the next search instead.
+  prepareBooks([book]).catch(() => {});
 }
 
 async function saveBook(

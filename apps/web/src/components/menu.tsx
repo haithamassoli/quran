@@ -14,6 +14,7 @@
  */
 
 import {
+  MenuCheckboxItem,
   MenuContent,
   MenuGroupLabel,
   MenuItem,
@@ -44,6 +45,24 @@ const item =
 
 export function AppMenuItem({ className = "py-1", ...props }: ComponentProps<typeof MenuItem>) {
   return <MenuItem className={`${item} ${className}`} {...props} />;
+}
+
+/** An option of its own, ticked at its end while checked. */
+export function AppMenuCheckboxItem({
+  className = "py-1",
+  children,
+  ...props
+}: Omit<ComponentProps<typeof MenuCheckboxItem>, "children"> & { children: ReactNode }) {
+  return (
+    <MenuCheckboxItem className={`${item} pe-8 ${className}`} {...props}>
+      <span className="pointer-events-none absolute end-2 flex items-center justify-center">
+        <MenuItemIndicator>
+          <CheckIcon aria-hidden="true" />
+        </MenuItemIndicator>
+      </span>
+      {children}
+    </MenuCheckboxItem>
+  );
 }
 
 /** A choice of a radio group, ticked at its end while chosen. */
