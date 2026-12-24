@@ -96,6 +96,10 @@ private fun stacked(
  * A vertical fold always splits the screen, whatever its height. A spine without a fold, the middle of a tablet on its
  * side, only does so when the window is tall enough for the header, the controls and the dial in one column: a phone
  * on its side keeps its own layout.
+ *
+ * The controls need [PaneWidth]: while a phone turns, the new window comes before the content has its size, and a
+ * phone's upright width cut at the middle of its long side left them a few dp, less than the gaps of a button group,
+ * which throws.
  */
 private fun panes(
     shape: WindowShape,
@@ -107,7 +111,7 @@ private fun panes(
     val panes = shape.panes ?: return null
     val stageEnd = panes.leftEnd - content.left - Gutter
     val controlsStart = panes.rightStart - content.left + Gutter
-    val fits = (panes.onFold || !low) && stageEnd > 0.dp && controlsStart < width
+    val fits = (panes.onFold || !low) && stageEnd > 0.dp && width - controlsStart >= PaneWidth
     return if (fits) ListeningArrangement.Panes(stageEnd, controlsStart, dial = height >= PaneDialHeight) else null
 }
 
@@ -122,6 +126,9 @@ private val SingleDialHeight = 560.dp
 
 /** A low window wider than this puts the ayah beside the controls: a phone on its side. */
 private val SidewaysWidth = 560.dp
+
+/** Narrower than half of a folding phone, with room to spare for one set to show everything larger. */
+private val PaneWidth = 200.dp
 
 /** The header, the larger transport, the other controls and the dial, one above the other. */
 private val PaneDialHeight = 520.dp
