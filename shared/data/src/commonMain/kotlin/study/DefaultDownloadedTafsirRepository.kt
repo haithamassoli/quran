@@ -54,6 +54,8 @@ private typealias CatalogStates = List<Pair<DownloadableTafsir, TafsirDownloadSt
  * - **Reading and deleting** go through the per-book lock of [DownloadedTafsirStorage], so a deletion never
  *   closes a connection in use, and a reader never opens a file that is being replaced. A read that shows a
  *   file is wrong marks the book [TafsirDownloadState.Damaged]; one that merely failed changes nothing.
+ *
+ * @param onDeleted removes what was made from a book that is gone. It must not fail: the book is deleted either way.
  */
 internal class DefaultDownloadedTafsirRepository(
     private val storage: DownloadedTafsirStorage,
@@ -61,6 +63,7 @@ internal class DefaultDownloadedTafsirRepository(
     private val files: TafsirFiles,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val onDeleted: suspend (slug: String) -> Unit = {},
 ) : DownloadedTafsirRepository {
     private val disk = DownloadedTafsirDisk(storage, source, files)
 
@@ -110,6 +113,7 @@ internal class DefaultDownloadedTafsirRepository(
                     withContext(NonCancellable + io) {
                         files.delete(path)
                         setState(slug, next)
+                        onDeleted(slug)
                     }
                 }
             } catch (e: TafsirFileException) {

@@ -26,6 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /** [IndexedTafsirSearchRepository] on real files and real SQLite, with a few made-up entries. */
@@ -65,6 +66,7 @@ class IndexedTafsirSearchRepositoryTest {
             source = DirectoryTafsirSource(platformTafsirFiles()) { sources.path },
             files = platformTafsirFiles(),
             scope = backgroundScope.supervised(),
+            onDeleted = TafsirIndexFiles({ indexes.path })::delete,
         )
 
     private fun TestScope.repository(downloads: DefaultDownloadedTafsirRepository = downloads()) =
@@ -150,6 +152,18 @@ class IndexedTafsirSearchRepositoryTest {
             // Results still on screen when the book goes lose its rows and nothing else.
             assertEquals(emptyList(), repository.matches(results, 0..19))
             assertEquals(emptyList(), repository.search("التطفيف").ayahs())
+            assertEquals(null, indexOf("samani"))
+        }
+
+    @Test
+    fun aDeletedBookTakesItsIndexWithoutASearch() =
+        runTest {
+            TafsirFixtures.create(sources, "samani", mapOf(AyahKey(83, 1) to "التطفيف نقص الكيل"))
+            downloads().download("samani")
+            repository().apply { prepare() }.awaitIndexed(BUNDLED + 1)
+            assertNotNull(indexOf("samani"))
+            // The next start of the app: nothing asked for the search.
+            downloads().delete("samani")
             assertEquals(null, indexOf("samani"))
         }
 

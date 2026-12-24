@@ -42,6 +42,7 @@ import com.haithamassoli.aywabayan.data.tafsirsearch.IndexedTafsirSearchReposito
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirIndexFiles
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
 import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirTexts
+import com.haithamassoli.aywabayan.data.tafsirsearch.withoutFileErrors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -115,11 +116,14 @@ val dataModule: Module =
                 source = get(),
                 files = get(),
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                // Here too, for the search keeps its indexes in step only once it was opened: up to 46 MB would stay.
+                onDeleted = { slug -> withoutFileErrors { get<TafsirIndexFiles>().delete(slug) } },
             )
         }
 
         // The search in the tafsirs. Its indexes outlive the screen that asked for them, so they are built in a scope
         // of their own.
+        single { TafsirIndexFiles(directory = get(named(TAFSIR_INDEX_DIR))) }
         single<TafsirSearchRepository> {
             IndexedTafsirSearchRepository(
                 texts =
@@ -128,7 +132,7 @@ val dataModule: Module =
                         studyPath = { get<InstallingDataPack>().databasePath(PackDatabase.STUDY) },
                         storage = get(),
                     ),
-                files = TafsirIndexFiles(directory = get(named(TAFSIR_INDEX_DIR))),
+                files = get(),
                 searchTexts = get(),
                 bundledBooks = get<StudyRepository>()::tafsirBooks,
                 downloads = get(),
