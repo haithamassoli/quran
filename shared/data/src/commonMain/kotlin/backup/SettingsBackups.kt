@@ -16,6 +16,7 @@ import com.haithamassoli.aywabayan.core.backup.ShareImageThemeBackup
 import com.haithamassoli.aywabayan.core.backup.ShareScriptBackup
 import com.haithamassoli.aywabayan.core.backup.SharingBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
+import com.haithamassoli.aywabayan.data.hifz.HIFZ
 import com.haithamassoli.aywabayan.data.listening.LISTENING_PREFERENCES
 import com.haithamassoli.aywabayan.data.listening.ListeningPreferences
 import com.haithamassoli.aywabayan.data.listening.listeningOf
@@ -78,6 +79,9 @@ internal fun MutablePreferences.applyBackup(backup: Backup) {
     // What the file does not carry stays as the device had it: the recitation's introduction was read here.
     val current = decodePractice(this[MEMORIZATION])
     this[MEMORIZATION] = Json.encodeToString(backup.memorization.toDevice(current))
+    // A file made before the record leaves none, and the record starts again from the pages the file has.
+    val hifz = backup.memorization.hifz?.toString()
+    if (hifz == null) remove(HIFZ) else this[HIFZ] = hifz
     this[SHARING] = practiceJson.encodeToString(backup.sharing.toDevice())
     // Listening never opened is no entry at all: writing one would choose a surah the reader never chose.
     val listening = backup.listening

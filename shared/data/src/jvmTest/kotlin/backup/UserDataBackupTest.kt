@@ -11,6 +11,13 @@ import com.haithamassoli.aywabayan.core.backup.BackupReading
 import com.haithamassoli.aywabayan.core.backup.DownloadsBackup
 import com.haithamassoli.aywabayan.core.backup.ThemeBackup
 import com.haithamassoli.aywabayan.core.backup.decodeBackup
+import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzKnown
+import com.haithamassoli.aywabayan.core.hifz.HifzPath
+import com.haithamassoli.aywabayan.core.hifz.HifzPlan
+import com.haithamassoli.aywabayan.core.hifz.HifzStrength
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.after
 import com.haithamassoli.aywabayan.core.practice.CheckGroup
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.data.annotations.AnnotationPassage
@@ -19,6 +26,7 @@ import com.haithamassoli.aywabayan.data.bookmarks.BookmarkColor
 import com.haithamassoli.aywabayan.data.bookmarks.RoomBookmarkRepository
 import com.haithamassoli.aywabayan.data.db.AyWaBayanDatabase
 import com.haithamassoli.aywabayan.data.db.buildAyWaBayanDatabase
+import com.haithamassoli.aywabayan.data.hifz.DataStoreHifzRepository
 import com.haithamassoli.aywabayan.data.history.RoomReadingHistoryRepository
 import com.haithamassoli.aywabayan.data.mushaf.MushafRepository
 import com.haithamassoli.aywabayan.data.saved.RoomSavedAyahRepository
@@ -119,6 +127,20 @@ class UserDataBackupTest {
                     .first()
                     .recitationIntroduced,
             )
+        }
+
+    @Test
+    fun aFileMadeBeforeTheRecordStartsItFromItsPages() =
+        runTest {
+            phone.fill()
+            tablet.hifz.update { it.copy(sweep = 9) }
+
+            val file = phone.exported()
+            tablet.backup.restore(file.copy(memorization = file.memorization.copy(hifz = null)))
+
+            val record = tablet.hifz.record.first()
+            assertEquals(0, record.sweep)
+            assertEquals(MushafUnits.ofPage(42).map { it.id }, record.units.map { it.id })
         }
 
     @Test
@@ -275,6 +297,7 @@ class UserDataBackupTest {
         val database = Room.inMemoryDatabaseBuilder<AyWaBayanDatabase>().buildAyWaBayanDatabase()
         val store = FailingStore()
         val settings = DataStoreSettingsRepository(store)
+        val hifz = DataStoreHifzRepository(store)
         val bookmarks = RoomBookmarkRepository(database.bookmarkDao())
         val saved = RoomSavedAyahRepository(database.savedAyahDao(), PageOf)
         val annotations = RoomTafsirAnnotationRepository(database.tafsirAnnotationDao(), PageOf)
@@ -333,6 +356,13 @@ class UserDataBackupTest {
                         vibration = false,
                         reports = listOf(maddReport),
                     ).checking(setOf(CheckGroup.MADD))
+            }
+            val known = MushafUnits.ofPage(3).map { HifzKnown(it.id, HifzStrength.WEAK) }
+            hifz.update {
+                it.after(
+                    HifzCommand.Begin(HifzPlan(HifzPath.MAINTAIN, minutes = 35), known),
+                    today = 20_000,
+                )
             }
             settings.updateSharing { it.copy(tafsir = "saadi", showAppName = false) }
             store.edit { it[booleanPreferencesKey("compact_spread")] = true }

@@ -30,7 +30,7 @@ class BackupJsonTest {
     @Test
     fun aFileMadeBeforeAnOptionLeavesItUnknown() {
         val root = Json.parseToJsonElement(encodeBackup(sampleBackup())).jsonObject
-        val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages", "vibration")
+        val later = setOf("hideGuides", "hideNumbers", "teacher", "checks", "pages", "vibration", "hifz")
         val before = JsonObject(root.getValue("memorization").jsonObject - later)
 
         val laterDisplay = setOf("ornaments", "whiteBackground", "creamBackground")

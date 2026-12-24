@@ -13,6 +13,8 @@ import com.haithamassoli.aywabayan.core.backup.ReportRangeBackup
 import com.haithamassoli.aywabayan.core.backup.ReportWarningBackup
 import com.haithamassoli.aywabayan.core.backup.ReviewBackup
 import com.haithamassoli.aywabayan.core.backup.WordMarkBackup
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.toJson
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.data.settings.MarkColor
@@ -26,7 +28,7 @@ import com.haithamassoli.aywabayan.data.settings.WordMark
 
 // The memorization settings, which the file carries field by field ([DeviceData] explains the mapping).
 
-internal fun MemorizationPreferences.toBackup() =
+internal fun MemorizationPreferences.toBackup(hifz: HifzRecord) =
     MemorizationBackup(
         tenths = tenths.coerceIn(1, BackupLimits.MAX_TENTHS),
         defaultColor = defaultColor.mappedTo<MarkColorBackup>(),
@@ -50,6 +52,7 @@ internal fun MemorizationPreferences.toBackup() =
         hideNumbers = hideNumbers,
         teacher = teacher,
         vibration = vibration,
+        hifz = hifz.toJson(),
         checks = checkGroups.map { it.id },
         pages =
             pages

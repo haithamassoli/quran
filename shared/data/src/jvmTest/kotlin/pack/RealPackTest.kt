@@ -2,6 +2,7 @@ package com.haithamassoli.aywabayan.data.pack
 
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
 import com.haithamassoli.aywabayan.core.mushaf.FrameKind
 import com.haithamassoli.aywabayan.core.mushaf.FramePaint
 import com.haithamassoli.aywabayan.core.mushaf.LineType
@@ -453,6 +454,19 @@ class RealPackTest {
             fun closest(key: AyahKey) = rows[index.matches(rows.indexOfFirst { it.key == key }).first()].key
             assertEquals(AyahKey(7, 161), closest(AyahKey(2, 58)))
             assertEquals(AyahKey(2, 58), closest(AyahKey(7, 161)))
+        }
+
+    @Test
+    fun theUnitsOfMemorizationAreThoseOfTheMushaf() =
+        runBlocking<Unit> {
+            val rows =
+                databases.core.read { connection ->
+                    connection.query(
+                        "SELECT page, surah, MIN(ayah), MAX(ayah), MAX(line) - MIN(line) + 1 FROM word_box " +
+                            "GROUP BY page, surah ORDER BY page, surah",
+                    ) { List(5, ::getInt) }
+                }
+            assertEquals(rows, MushafUnits.all.map { listOf(it.page, it.surah, it.firstAyah, it.lastAyah, it.lines()) })
         }
 
     @Test
