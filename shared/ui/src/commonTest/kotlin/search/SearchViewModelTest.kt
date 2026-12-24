@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.ui.testing.FakeMushafRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeTafsirSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,7 +23,13 @@ internal class SearchViewModelTest : MainDispatcherTest() {
     private val mushaf = FakeMushafRepository()
 
     private fun TestScope.viewModel() =
-        SearchViewModel(search, mushaf, logger, searchDispatcher = UnconfinedTestDispatcher(testScheduler))
+        SearchViewModel(
+            search,
+            mushaf,
+            FakeTafsirSearchRepository(),
+            logger,
+            searchDispatcher = UnconfinedTestDispatcher(testScheduler),
+        )
 
     private fun SearchUiState.onlyHit(): SearchHit {
         val results = assertIs<SearchUiState.Results>(this)

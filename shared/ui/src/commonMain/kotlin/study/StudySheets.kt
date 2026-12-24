@@ -61,9 +61,9 @@ import com.haithamassoli.aywabayan.ui.study.panel.WordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.panel.createWordAudioPlayer
 import com.haithamassoli.aywabayan.ui.study.share.AyahSharePage
 import com.haithamassoli.aywabayan.ui.study.share.AyahShareViewModel
-import com.haithamassoli.aywabayan.ui.study.tafsir.AnnotationFocus
 import com.haithamassoli.aywabayan.ui.study.tafsir.AyahPresses
 import com.haithamassoli.aywabayan.ui.study.tafsir.CurrentTextPage
+import com.haithamassoli.aywabayan.ui.study.tafsir.EntryFocus
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirChoiceReader
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirContent
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerContent
@@ -373,6 +373,7 @@ fun TafsirScreen(
     modifier: Modifier = Modifier,
     source: String? = null,
     annotation: String? = null,
+    segment: String? = null,
 ) {
     // The navigation entry owns this view model; the key keeps two tafsir entries on the stack apart.
     val viewModel =
@@ -386,7 +387,10 @@ fun TafsirScreen(
         onOpenManager = onOpenManager,
         onRetry = viewModel::retry,
         modifier = modifier,
-        focus = source?.let { from -> annotation?.let { AnnotationFocus(EntryKey(ayah, from), it) } },
+        focus =
+            source?.let { EntryKey(ayah, it) }?.let { entry ->
+                annotation?.let { EntryFocus.Annotation(entry, it) } ?: segment?.let { EntryFocus.Passage(entry, it) }
+            },
     )
 }
 

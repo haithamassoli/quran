@@ -16,8 +16,8 @@ It finds places in books. It never writes an answer: no summary, no ruling, no g
 - **«بحثنا أيضًا عن: الغم، ضيق الصدر»** names the words the dictionary added, with one button to search without them.
 - **«هل تقصد: الصلاة؟»** when a word is in no book and one a slip away is.
 - **Filters**: the chips of the groups (the kind of result), and with «في التفاسير» chosen, the books and the surah.
-- **Landscape and two panes**: the search keeps to its pane as before. The filters scroll in one row, so a phone on its
-  side keeps its height for results.
+- **Landscape and two panes**: the search keeps to its pane as before. The filters are the first row of the
+  results and scroll away with them, so a phone on its side keeps its height for results.
 
 ## How it works
 
@@ -44,7 +44,8 @@ It finds places in books. It never writes an answer: no summary, no ruling, no g
 ### Where the index comes from
 
 - **Phones** build it: the bundled book and the topics when the search is first opened, a downloaded book after it is
-  installed, and the books of an earlier version of the app at the same first opening. The files are out of the
+  installed, and the books of an earlier version of the app at the same first opening, the small ones first
+  (`shared/data`, package `tafsirsearch`). The files are out of the
   backup, one per book, and go with the book. A new `TafsirIndex.FORMAT` builds them again.
 - **The website** builds the six books' indexes when it is deployed (`apps/web/scripts/`). The browser builds one for
   each book the reader downloads, in a worker.

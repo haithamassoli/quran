@@ -1,8 +1,6 @@
 package com.haithamassoli.aywabayan.ui.study
 
-import java.io.File
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlin.time.Duration
@@ -17,25 +15,16 @@ import kotlin.time.measureTime
  *
  * A wall-clock budget fails on a busy machine as easily as on slow code, so `testAndroidHostTest` leaves every
  * `*Timing` class out, and only `-Paywabayan.timing` runs them, by hand (tools/perf/README.md, "Tafsir segments on
- * the host"). The texts are read with the `sqlite3` command line tool: the host tests have no SQLite driver. Without
- * a pack the test skips itself, unless one was named.
+ * the host"). The texts come from the pack ([PackTexts]).
  */
 class TafsirSegmentTiming {
-    private val pack = File(System.getProperty("QURAN_PACK_DIR").orEmpty())
-    private val required = System.getProperty("aywabayan.packRequired") == "true"
-
     @Test
     fun segmentingTheLongestTafsirsCostsLittleNextToParsingThem() {
-        val study = File(pack, "quran-study.db")
-        if (!study.isFile) {
-            check(!required) { "No data pack at $pack" }
-            println("Skipped: no data pack at $pack")
-            return
-        }
-        val longest = texts("SELECT hex(text) FROM tafsir WHERE ayah_key = 2196 AND book = $TABARI")
+        if (!PackTexts.available()) return
+        val longest = PackTexts.texts("SELECT hex(text) FROM tafsir WHERE ayah_key = 2196 AND book = $TABARI")
         val page =
-            texts(
-                "ATTACH '${File(pack, "quran-core.db")}' AS core; SELECT hex(text) FROM tafsir " +
+            PackTexts.texts(
+                "ATTACH '${PackTexts.database("quran-core.db")}' AS core; SELECT hex(text) FROM tafsir " +
                     "WHERE book = $TABARI AND ayah_key IN (SELECT ayah_key FROM core.ayah WHERE page = 36) " +
                     "ORDER BY ayah_key",
             )
@@ -66,26 +55,12 @@ class TafsirSegmentTiming {
 
     private fun median(block: () -> Unit): Duration = List(RUNS) { measureTime(block) }.sorted()[RUNS / 2]
 
-    /** The texts [sql] selects, as hex so that line breaks in them survive the command line output. */
-    private fun texts(sql: String): List<String> {
-        val process =
-            ProcessBuilder(
-                "sqlite3",
-                File(pack, "quran-study.db").path,
-                sql,
-            ).redirectErrorStream(true).start()
-        val output = process.inputStream.bufferedReader().readText()
-        check(process.waitFor(PROCESS_TIMEOUT_SECONDS, TimeUnit.SECONDS) && process.exitValue() == 0) { output }
-        return output.lines().filter { it.isNotBlank() }.map { hex -> hex.hexToByteArray().decodeToString() }
-    }
-
     private fun Duration.ms() = "%.2f".format(Locale.ROOT, inWholeNanoseconds / NANOS_PER_MILLI)
 
     private companion object {
         const val TABARI = 6
         const val WARM_UP = 5
         const val RUNS = 11
-        const val PROCESS_TIMEOUT_SECONDS = 30L
         const val NANOS_PER_MILLI = 1e6
     }
 }

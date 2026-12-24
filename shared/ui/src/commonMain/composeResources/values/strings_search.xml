@@ -14,4 +14,42 @@
     <string name="search_section_quarters">الأرباع</string>
     <string name="search_no_results">لا توجد نتائج</string>
     <string name="search_failed">تعذّر قراءة نص المصحف للبحث فيه</string>
+    <!-- The search in the text of the tafsirs. -->
+    <string name="search_section_topics">الموضوعات</string>
+    <string name="search_section_tafsirs">في التفاسير</string>
+    <string name="search_show_all">عرض الكل</string>
+    <!-- For a screen reader: which group «عرض الكل» opens. -->
+    <string name="search_show_all_of">عرض الكل: %1$s</string>
+    <string name="search_topic_parent">%1$s · %2$s</string>
+    <string name="search_topic_more">بقية الآيات</string>
+    <string name="search_topic_open">عرض آيات الموضوع</string>
+    <string name="search_topic_close">طي آيات الموضوع</string>
+    <string name="search_others_one">وفي تفسير آخر</string>
+    <string name="search_others_two">وفي تفسيرين آخرين</string>
+    <string name="search_others_few">وفي %1$s تفاسير أخرى</string>
+    <string name="search_others_many">وفي %1$s تفسيرًا آخر</string>
+    <string name="search_also_searched">بحثنا أيضًا عن: %1$s</string>
+    <string name="search_own_words">ابحث بكلماتي فقط</string>
+    <string name="search_own_words_only">بحثنا بكلماتك فقط.</string>
+    <string name="search_widen">أضف الكلمات القريبة</string>
+    <string name="search_did_you_mean">هل تقصد: %1$s؟</string>
+    <string name="search_books">الكتب</string>
+    <string name="search_all_books">كل الكتب</string>
+    <string name="search_more_books">تحميل كتب أخرى…</string>
+    <string name="search_books_two">كتابان</string>
+    <string name="search_books_few">%1$s كتب</string>
+    <string name="search_books_many">%1$s كتابًا</string>
+    <string name="search_surah">السورة</string>
+    <string name="search_all_surahs">كل السور</string>
+    <!-- What a filter is about and what is chosen, for a screen reader: «السورة: البقرة». -->
+    <string name="search_filter">%1$s: %2$s</string>
+    <string name="search_preparing_one">نجهّز كتابًا للبحث فيه، وتظهر نتائجه هنا بعد قليل.</string>
+    <string name="search_preparing_two">نجهّز كتابين للبحث فيهما، وتظهر نتائجهما هنا بعد قليل.</string>
+    <string name="search_preparing_few">نجهّز %1$s كتب للبحث فيها، وتظهر نتائجها هنا بعد قليل.</string>
+    <string name="search_preparing_many">نجهّز %1$s كتابًا للبحث فيها، وتظهر نتائجها هنا بعد قليل.</string>
+    <string name="search_not_prepared">تعذّر تجهيز هذه الكتب للبحث: %1$s. تحقّق من المساحة الخالية ثم افتح التطبيق من جديد.</string>
+    <string name="search_tafsirs_failed">تعذّر البحث في التفاسير</string>
+    <string name="search_tafsirs_none">لم نجد في الكتب التي على جهازك</string>
+    <string name="search_tafsirs_none_chosen">لم نجد في ما اخترته من الكتب والسور</string>
+    <string name="search_none_anywhere">لم نجد في المصحف ولا في الكتب التي على جهازك</string>
 </resources>

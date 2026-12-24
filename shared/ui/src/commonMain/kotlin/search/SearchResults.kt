@@ -18,25 +18,33 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
@@ -50,46 +58,104 @@ import com.haithamassoli.aywabayan.ui.pack.rememberQuranFont
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.reader_page_number
 import com.haithamassoli.aywabayan.ui.resources.search_all
+import com.haithamassoli.aywabayan.ui.resources.search_no_results
 import com.haithamassoli.aywabayan.ui.resources.search_section
 import com.haithamassoli.aywabayan.ui.resources.search_section_ayahs
 import com.haithamassoli.aywabayan.ui.resources.search_section_juz
 import com.haithamassoli.aywabayan.ui.resources.search_section_pages
 import com.haithamassoli.aywabayan.ui.resources.search_section_quarters
 import com.haithamassoli.aywabayan.ui.resources.search_section_surahs
+import com.haithamassoli.aywabayan.ui.resources.search_section_tafsirs
+import com.haithamassoli.aywabayan.ui.resources.search_section_topics
+import com.haithamassoli.aywabayan.ui.resources.search_show_all
+import com.haithamassoli.aywabayan.ui.resources.search_show_all_of
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
+/**
+ * What was found: the groups under each other, the best of the long ones, or the one chosen in the row of chips.
+ *
+ * A choice among the groups of the mushaf ends with the results it was made on: other words start with everything
+ * visible. «في التفاسير» stays while the words are refined, with its filters, which only show there and so only count
+ * there.
+ */
 @Composable
 internal fun ResultList(
     sections: List<SearchSection>,
-    onOpen: (SearchHit) -> Unit,
+    search: TafsirSearch,
+    actions: ResultActions,
 ) {
-    val colors = AyWaBayanThemeTokens.colors
+    val tafsirs = search.collect()
+    var mushafKind by remember(sections) { mutableStateOf<SearchSectionKind?>(null) }
+    var inTafsirs by rememberSaveable { mutableStateOf(false) }
+    val kinds = sections.map { it.kind } + tafsirs.kinds
+    val shown = (if (inTafsirs) SearchSectionKind.TAFSIRS else mushafKind)?.takeIf { it in kinds }
+    LaunchedEffect(inTafsirs) { if (!inTafsirs) search.onFilters(TafsirFilters()) }
+    val select: (SearchSectionKind?) -> Unit = {
+        inTafsirs = it == SearchSectionKind.TAFSIRS
+        mushafKind = it
+    }
+    Column(Modifier.fillMaxSize().background(AyWaBayanThemeTokens.colors.groupedBackground)) {
+        if (kinds.size > 1 || tafsirs.searched) KindChips(kinds, shown, select)
+        if (kinds.isEmpty()) {
+            ResultMessage(stringResource(Res.string.search_no_results))
+        } else {
+            Groups(sections, shown, tafsirs, search, actions, select)
+        }
+    }
+}
+
+/** @param shown the only group to show, in full; `null` for all, the long ones shortened. */
+@Composable
+private fun Groups(
+    sections: List<SearchSection>,
+    shown: SearchSectionKind?,
+    tafsirs: TafsirsFound,
+    search: TafsirSearch,
+    actions: ResultActions,
+    select: (SearchSectionKind?) -> Unit,
+) {
     val hafs = rememberQuranFont()
-    // Keep the filter local to this result set. A different search starts with every match visible.
-    key(sections) {
-        var selected by remember { mutableStateOf<SearchSectionKind?>(null) }
-        Column(Modifier.fillMaxSize().background(colors.groupedBackground)) {
-            if (sections.size > 1) {
-                ResultFilters(sections, selected) { selected = it }
+    // Back at the top for other results, and where the reader left them on the way back from a tafsir.
+    val list = rememberSaveable(sections, shown, tafsirs.request, saver = LazyListState.Saver) { LazyListState() }
+    // The keyboard makes room for results that are being read: on a phone on its side it leaves none.
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(list, keyboard) {
+        snapshotFlow { list.isScrollInProgress }.collect { scrolling -> if (scrolling) keyboard?.hide() }
+    }
+    var openTopic by rememberSaveable(tafsirs.request) { mutableStateOf<Int?>(null) }
+    val all = shown == null
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
+    ) {
+        sections.filter { all || it.kind == shown }.forEach { section ->
+            section(section, short = all && tafsirs.searched, hafs, actions.open, select)
+        }
+        if (all || shown == SearchSectionKind.TOPICS) {
+            topics(
+                topics = tafsirs.topics,
+                short = all,
+                open = openTopic,
+                onToggle = { openTopic = if (openTopic == it) null else it },
+                onOpen = actions.open,
+                onShowAll = { select(SearchSectionKind.TOPICS) },
+            )
+        }
+        if (all) {
+            tafsirsInShort(tafsirs, foundElsewhere = sections.isNotEmpty(), search, actions) {
+                select(SearchSectionKind.TAFSIRS)
             }
-            key(selected) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = WindowInsets.navigationBars.union(WindowInsets.ime).asPaddingValues(),
-                ) {
-                    sections.forEach {
-                        if (selected == null || it.kind == selected) section(it, hafs, onOpen)
-                    }
-                }
-            }
+        } else if (shown == SearchSectionKind.TAFSIRS) {
+            tafsirsInFull(tafsirs, search, actions)
         }
     }
 }
 
 @Composable
-private fun ResultFilters(
-    sections: List<SearchSection>,
+private fun KindChips(
+    kinds: List<SearchSectionKind>,
     selected: SearchSectionKind?,
     onSelect: (SearchSectionKind?) -> Unit,
 ) {
@@ -101,44 +167,88 @@ private fun ResultFilters(
         item {
             ChoiceChip(stringResource(Res.string.search_all), selected == null) { onSelect(null) }
         }
-        items(sections, key = { it.kind.name }) { section ->
-            ChoiceChip(stringResource(section.kind.label), selected == section.kind) { onSelect(section.kind) }
+        items(kinds, key = { it.name }) { kind ->
+            ChoiceChip(stringResource(kind.label), selected == kind) { onSelect(kind) }
         }
     }
 }
 
+/** @param short only the first ayahs, so that the groups after them are not hundreds of rows away. */
 private fun LazyListScope.section(
     section: SearchSection,
+    short: Boolean,
     hafs: FontFamily,
     onOpen: (SearchHit) -> Unit,
+    onShowAll: (SearchSectionKind) -> Unit,
 ) {
+    val hits = if (short && section.kind == SearchSectionKind.AYAHS) section.hits.take(SHORT_LIST) else section.hits
     item(key = "header-${section.kind}", contentType = "header") {
-        SectionHeader(section.kind.label, section.hits.size)
+        val label = stringResource(section.kind.label)
+        SectionHeader(
+            stringResource(Res.string.search_section, label, section.hits.size.toArabicIndicDigits()),
+        )
     }
     // By kind: only ayah, juz and quarter rows have Quran text under their title, so a slot is reused for a row of
     // the same layout.
-    itemsIndexed(section.hits, key = { _, hit -> hit.key }, contentType = { _, hit -> hit::class }) { index, hit ->
-        SegmentedListItem(
-            onClick = { onOpen(hit) },
-            shapes = ListItemDefaults.segmentedShapes(index, section.hits.size),
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 1.dp),
-            colors =
-                ListItemDefaults.segmentedColors(
-                    containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-                ),
+    itemsIndexed(hits, key = { _, hit -> hit.key }, contentType = { _, hit -> hit::class }) { index, hit ->
+        ResultRow(index, hits.size, onClick = { onOpen(hit) }) { HitRow(hit, hafs) }
+    }
+    if (hits.size < section.hits.size) showAll(section.kind) { onShowAll(section.kind) }
+}
+
+/** The way from the first results of a group to all of them. */
+internal fun LazyListScope.showAll(
+    kind: SearchSectionKind,
+    onClick: () -> Unit,
+) {
+    item(key = "all-$kind", contentType = "all") {
+        val description = stringResource(Res.string.search_show_all_of, stringResource(kind.label))
+        TextButton(
+            onClick = onClick,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.padding(horizontal = 12.dp).semantics { contentDescription = description },
         ) {
-            HitRow(hit, hafs)
+            Text(stringResource(Res.string.search_show_all))
         }
     }
 }
 
 @Composable
-private fun SectionHeader(
-    label: StringResource,
+internal fun ResultRow(
+    index: Int,
     count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 1.dp),
+        colors =
+            ListItemDefaults.segmentedColors(
+                containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+            ),
+    ) {
+        content()
+    }
+}
+
+/** A line in place of results. */
+@Composable
+internal fun ResultMessage(text: String) {
     Text(
-        text = stringResource(Res.string.search_section, stringResource(label), count.toArabicIndicDigits()),
+        text = text,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(24.dp),
+    )
+}
+
+@Composable
+internal fun SectionHeader(text: String) {
+    Text(
+        text = text,
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleSmallEmphasized.asHeading(),
         modifier =
@@ -237,7 +347,7 @@ private fun HitLayout(
     }
 }
 
-private val SearchSectionKind.label: StringResource
+internal val SearchSectionKind.label: StringResource
     get() =
         when (this) {
             SearchSectionKind.PAGES -> Res.string.search_section_pages
@@ -245,6 +355,11 @@ private val SearchSectionKind.label: StringResource
             SearchSectionKind.JUZ -> Res.string.search_section_juz
             SearchSectionKind.AYAHS -> Res.string.search_section_ayahs
             SearchSectionKind.QUARTERS -> Res.string.search_section_quarters
+            SearchSectionKind.TOPICS -> Res.string.search_section_topics
+            SearchSectionKind.TAFSIRS -> Res.string.search_section_tafsirs
         }
+
+/** How many ayahs show while every group does: enough to see whether they are what was meant. */
+private const val SHORT_LIST = 5
 
 private const val SURAH_SEPARATOR = " · "

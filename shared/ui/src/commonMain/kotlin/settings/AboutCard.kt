@@ -22,6 +22,7 @@ import com.haithamassoli.aywabayan.ui.resources.about_cities
 import com.haithamassoli.aywabayan.ui.resources.about_mushaf
 import com.haithamassoli.aywabayan.ui.resources.about_reminder_audio
 import com.haithamassoli.aywabayan.ui.resources.about_surah
+import com.haithamassoli.aywabayan.ui.resources.about_topics
 import com.haithamassoli.aywabayan.ui.resources.app_logo
 import com.haithamassoli.aywabayan.ui.resources.app_name
 import com.haithamassoli.aywabayan.ui.resources.settings_version
@@ -74,6 +75,7 @@ private fun AboutContent(
             Res.string.about_mushaf,
             Res.string.about_ayah,
             Res.string.about_surah,
+            Res.string.about_topics,
             Res.string.about_reminder_audio,
             Res.string.about_cities,
         ).forEach { credit ->
