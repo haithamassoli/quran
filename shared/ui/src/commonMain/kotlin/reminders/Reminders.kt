@@ -1,5 +1,6 @@
 package com.haithamassoli.aywabayan.ui.reminders
 
+import com.haithamassoli.aywabayan.ui.navigation.AppShortcut
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -46,9 +47,18 @@ data class ReminderSettings(
     val prayerOverSilent: Boolean = false,
     val dhikrOverSilent: Boolean = false,
     val livePrayer: Boolean = false,
+    /** The reminder for the portion of «حفظي»: some time after [portionPrayer], or at [portionMinute] of the day. */
+    val portion: Boolean = false,
+    val portionPrayer: Int? = 0,
+    val portionMinute: Int = DEFAULT_PORTION,
+    /** What the record of memorization last said ([PortionReminderEffect]), as the planner cannot read it. */
+    val portionDays: Set<Int> = (0..SATURDAY).toSet(),
+    val portionDoneDay: Int? = null,
 ) {
     val enabled: Boolean
-        get() = prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday
+        get() =
+            prayers.isNotEmpty() || morning || evening || afterPrayer || dailyCount > 0 || dua || night || friday ||
+                portion
 }
 
 interface ReminderHost {
@@ -78,8 +88,11 @@ interface ReminderHost {
 
 enum class BackgroundAccess { RESTRICTED, OPTIMIZED, AVAILABLE }
 
-/** The adhan is the one event iOS can turn into an alarm. Its companions follow the same switch on Android. */
-enum class ReminderKind { ADHAN, AROUND_PRAYER, DHIKR }
+/**
+ * The adhan is the one event iOS can turn into an alarm. Its companions follow the same switch on Android. The portion
+ * never rings on a silenced phone.
+ */
+enum class ReminderKind { ADHAN, AROUND_PRAYER, DHIKR, PORTION }
 
 /** [overSilent] is the reader's request. How far it goes on a silenced phone depends on the host. */
 data class ReminderEvent(
@@ -89,7 +102,10 @@ data class ReminderEvent(
     val sound: String,
     val kind: ReminderKind = ReminderKind.DHIKR,
     val overSilent: Boolean = false,
-)
+) {
+    /** The app link a tap opens; `null` for the settings of the reminders. */
+    val link: String? get() = AppShortcut.DAILY.id.takeIf { kind == ReminderKind.PORTION }
+}
 
 data class PrayerTime(
     val atMillis: Long,
@@ -225,6 +241,11 @@ private const val PRAYER_COUNT = 5
 private const val DEFAULT_FAJR_ANGLE = 18.0
 private const val DEFAULT_ISHA_ANGLE = 17.0
 private const val DEFAULT_ELAPSED = 30
+private const val DEFAULT_PORTION = 20 * 60
+private const val MINUTES_PER_DAY = 24 * 60
+
+/** The last weekday, counted from Sunday as the plan of «حفظي» counts them. */
+private const val SATURDAY = 6
 
 /** Minutes a calculated time may be moved either way. */
 internal const val MAX_ADJUSTMENT = 30
@@ -253,6 +274,7 @@ internal fun readSettings(json: String): ReminderSettings =
             saved.adjustments.size == PRAYER_COUNT && saved.adjustments.all { it in -MAX_ADJUSTMENT..MAX_ADJUSTMENT },
         )
         require(saved.iqama.size == PRAYER_COUNT && saved.iqama.all { it in 0..MAX_IQAMA })
+        require(saved.portionPrayer?.let { it in 0..ISHA_INDEX } != false && saved.portionMinute in 0..<MINUTES_PER_DAY)
         saved
     } catch (_: IllegalArgumentException) {
         // A corrupt preference must not schedule alerts for a different city.

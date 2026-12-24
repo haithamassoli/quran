@@ -21,6 +21,8 @@ struct ReminderAlert: Sendable {
     let body: String
     let sound: String
     let delivery: ReminderDelivery
+    /// The app link a tap opens instead of the reminder settings.
+    var link: String?
 
     /// Two reminders can fall on the same minute: numbering them per time gives each its own pending notification.
     /// Keep the keys stable as earlier events expire, so a refresh leaves the notifications still due in place.
@@ -53,6 +55,7 @@ struct ReminderAlert: Sendable {
         let components = calendar.dateComponents(fields, from: date)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         let content = Self.content(title: title, body: body, sound: sound, delivery: delivery)
+        if let link { content.userInfo["link"] = link }
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
     }
 

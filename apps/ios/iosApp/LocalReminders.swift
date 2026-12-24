@@ -121,7 +121,11 @@ final class LocalReminders: NSObject, @preconcurrency ReminderHost, UNUserNotifi
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        await MainActor.run { Reminders.shared.open() }
+        let link = response.notification.request.content.userInfo["link"] as? String
+        await MainActor.run {
+            guard let link else { return Reminders.shared.open() }
+            _ = AppShortcuts.shared.open(id: link)
+        }
     }
 
     /// Serialise changes across permission dialogs, foreground and background refresh, and rapid edits.

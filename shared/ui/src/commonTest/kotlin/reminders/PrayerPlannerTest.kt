@@ -224,4 +224,30 @@ class PrayerPlannerTest {
         assertEquals(emptyList(), planner(ReminderSettings()).upcoming(midnight, 0).prayers)
         assertTrue(!readSettings("""{"city":"London"}""").livePrayer)
     }
+
+    @Test
+    fun thePortionIsRemindedOfOnItsDaysUntilItIsDone() {
+        // 2026-12-14 is a Monday.
+        val settings =
+            ReminderSettings(portion = true, portionPrayer = null, portionMinute = 21 * 60, portionDays = setOf(1, 2))
+        val nine = millis("2026-12-14T18:00:00Z")
+        val events = planner(settings).events(midnight, 7)
+        assertEquals(listOf(nine, nine + DAY_MILLIS), events.map { it.atMillis })
+        assertTrue(events.all { it.kind == ReminderKind.PORTION && !it.overSilent && it.link == "daily" })
+        val done = settings.copy(portionDoneDay = (midnight / DAY_MILLIS).toInt() + 1)
+        assertEquals(listOf(nine + DAY_MILLIS), planner(done).events(midnight, 7).map { it.atMillis })
+        val prayer = settings.copy(portionPrayer = 4)
+        val isha =
+            planner(prayer)
+                .days(midnight, 1)
+                .single()
+                .prayers
+                .last()
+                .atMillis
+        assertTrue(planner(prayer).events(midnight, 1).single().atMillis > isha)
+    }
+
+    private companion object {
+        const val DAY_MILLIS = 86_400_000L
+    }
 }

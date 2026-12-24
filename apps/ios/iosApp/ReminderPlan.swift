@@ -23,7 +23,8 @@ struct ReminderPlan: Sendable {
                     title: event.title,
                     body: event.body,
                     sound: event.sound,
-                    delivery: ReminderDelivery(sound: event.sound, kind: event.kind, overSilent: event.overSilent)
+                    delivery: ReminderDelivery(sound: event.sound, kind: event.kind, overSilent: event.overSilent),
+                    link: event.link
                 )
             }
             return Self(alerts: alerts, widgetData: widgetSnapshot(now: now), prayers: livePrayers(now: now))
