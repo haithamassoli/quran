@@ -75,6 +75,11 @@ Index files, and the time to build each on an Apple silicon Mac (JVM):
 | ابن كثير | 4.4 MB | 2.3 s |
 | الطبري | 6.5 MB | 4.4 s |
 
+The largest download, موسوعة التفسير البلاغي (163 MB), makes an index of 46 MB. In the release build on an Android
+emulator that gives an app 192 MB it took 81 seconds, with at most 146 MB in use after a collection; holding the finished
+index in memory before writing it took 172 MB, and an earlier writer ran out. In a browser's worker it takes about 51
+seconds on the same Mac.
+
 ## The dictionary
 
 `shared/ui/src/commonMain/composeResources/files/search/dictionary.txt` is one line per meaning, `asked = said`, and is
