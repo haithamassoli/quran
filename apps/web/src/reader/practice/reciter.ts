@@ -11,6 +11,7 @@ import type {
   TilawaSession,
 } from "@tilawa/core";
 import type { Microphone, PreparedMicrophone } from "@tilawa/core/web";
+import { tilawaAssetBase } from "@/lib/quran";
 import { type Recording, record } from "./recorder";
 
 export type Sdk = typeof import("@tilawa/core/web");
@@ -76,6 +77,7 @@ export function startTake(
       failure = "loadError";
       const progress = { model: 0, reference: 0, warmup: 0 };
       engine = await sdk.createTilawa({
+        assetBase: tilawaAssetBase(),
         tier: "lite",
         telemetry: false,
         recordEvidence: false,

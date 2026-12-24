@@ -99,6 +99,38 @@ export class Suspicions {
   }
 }
 
+interface Kept {
+  word: { key: number };
+  kind: ErrorClass;
+  /** Without it the note is not certain yet. */
+  event?: unknown;
+}
+
+/**
+ * Keeps `note` under `id`, unless a surer one already says it; false when it does not. A word that was left out or
+ * changed has no sound to judge: Tilawa now and then notes one all the same, before it decides on the word or after.
+ * It can also decide the same thing again under another id.
+ *
+ * With «وضع المعلّم» this also refuses a note on the sound of a word that was changed, and is right once the reader has
+ * gone back to it. It is lost on purpose: the word is in the review already, for more than its sound.
+ */
+export function keepNote<Note extends Kept>(notes: Map<string, Note>, id: string, note: Note) {
+  notes.delete(id);
+  const sounds = !isMemorizationNote(note.kind);
+  const silent = note.event !== undefined && isBlocking(note.kind);
+  const same = Array.from(notes).filter(([, other]) => other.word.key === note.word.key);
+  const refused = same.some(
+    ([, { kind, event }]) =>
+      event !== undefined && ((sounds && isBlocking(kind)) || (!note.event && kind === note.kind)),
+  );
+  if (refused) return false;
+  for (const [other, { kind }] of same) {
+    if (kind === note.kind || (silent && !isMemorizationNote(kind))) notes.delete(other);
+  }
+  notes.set(id, note);
+  return true;
+}
+
 /**
  * What a reader has to feel: a mistake in the words, once for each word, also when Tilawa takes one back and finds it
  * again. The notes on pronunciation are wrong too often to disturb them, and «وضع المعلّم» has its own alert for what it

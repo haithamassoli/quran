@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
+import com.haithamassoli.aywabayan.core.practice.TILAWA_ASSET_BASE
 import dev.tilawa.DownloadProgress
 import dev.tilawa.SessionPolicy
 import dev.tilawa.Tilawa
@@ -208,6 +209,7 @@ private class AndroidReciter(
                 // The SDK cannot cancel a synchronous JNI load. Always take ownership so release can close it.
                 val options =
                     TilawaOptions(
+                        assetBase = TILAWA_ASSET_BASE,
                         tier = "lite",
                         telemetry = false,
                         onProgress = { progress.value = downloads.fraction(it) },

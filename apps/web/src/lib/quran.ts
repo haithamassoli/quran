@@ -285,6 +285,7 @@ export {
   seededHifz,
   surahAudioUrl,
   surahTimingUrl,
+  tilawaAssetBase,
   vowelId,
   weaknessDue,
   withoutDiacritics,

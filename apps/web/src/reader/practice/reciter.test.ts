@@ -92,7 +92,12 @@ describe("recitation lifecycle", () => {
     const take = start();
     await vi.waitFor(() => expect(callbacks.listening).toHaveBeenCalledOnce());
     expect(sdk.createTilawa).toHaveBeenCalledWith(
-      expect.objectContaining({ tier: "lite", telemetry: false, recordEvidence: false }),
+      expect.objectContaining({
+        assetBase: "https://models.assoli.site/tilawa/v3/",
+        tier: "lite",
+        telemetry: false,
+        recordEvidence: false,
+      }),
     );
     expect(engine.startMemorization).toHaveBeenCalledWith(passage, {
       confirm: { after: "next-word" },

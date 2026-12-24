@@ -3,9 +3,13 @@ package com.haithamassoli.aywabayan.ui.reader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import com.haithamassoli.aywabayan.core.practice.TILAWA_ASSET_BASE
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.compose.koinInject
 import platform.Foundation.NSFileManager
+
+/** [TILAWA_ASSET_BASE] for Swift: the framework exports what `shared/ui` declares, not what `shared/core` does. */
+val tilawaAssetBase: String get() = TILAWA_ASSET_BASE
 
 /** Swift owns the SwiftPM engine. Only the requested passage and its results cross the framework boundary. */
 interface RecitationHost {
