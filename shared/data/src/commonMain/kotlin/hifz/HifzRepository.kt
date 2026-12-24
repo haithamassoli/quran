@@ -62,9 +62,13 @@ private fun seeded(preferences: Preferences): HifzRecord =
         },
     )
 
-private fun MutablePreferences.write(record: HifzRecord) {
-    // A text this version cannot read may be years of a reader's work: it is set aside, not overwritten.
+/** A text this version cannot read may be years of a reader's work: it is kept before another takes its place. */
+internal fun MutablePreferences.setAsideUnreadable() {
     this[HIFZ]?.takeIf { decodeHifz(it) == null }?.let { this[HIFZ_UNREADABLE] = it }
+}
+
+private fun MutablePreferences.write(record: HifzRecord) {
+    setAsideUnreadable()
     this[HIFZ] = encodeHifz(record)
 }
 
