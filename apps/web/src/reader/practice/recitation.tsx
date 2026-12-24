@@ -27,7 +27,7 @@ import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
 import { noteLabel, Review, type TakeNote } from "./results";
 import { usePracticeSettings } from "./settings";
-import { createFelt, Suspicions } from "./suspicions";
+import { createFelt, keepNote, Suspicions } from "./suspicions";
 import { Teacher, type Turn } from "./teacher";
 
 type Phase = "choose" | "preparing" | "listening" | "finishing" | "review";
@@ -174,7 +174,7 @@ export function Recitation({
       : words;
     const keys = section.map((w) => w.key);
     const notes = new Map<string, LiveNote>();
-    const log = new TakeMetrics();
+    const log = new TakeMetrics(passage !== undefined);
     metrics.current = log;
     const teacher = teaches ? new Teacher() : undefined;
     // The teacher weighs its own. Without it, what was left out is a note soon after, not ayahs later.
@@ -238,7 +238,10 @@ export function Recitation({
       const word = section.find((word) => word.key === key);
       if (!word) return;
       const found = { word, kind, event };
-      notes.set(id, found);
+      const kept = keepNote(notes, id, found);
+      // The one on screen may have gone for it.
+      setNote((note) => (note && [...notes.values()].includes(note) ? note : undefined));
+      if (!kept) return warn();
       // The teacher has already said so, for longer than a note stays.
       if (!teacher?.missed.has(key)) setNote(found);
       if (!finishing && isFelt({ word: key, kind }) && vibration) chime.nudge();
@@ -537,7 +540,7 @@ export function Recitation({
             {t("takePrivacy")}{" "}
             <a
               className="underline"
-              href="https://github.com/yazinsai/tilawa/blob/v2.5.1/NOTICE.md"
+              href="https://github.com/yazinsai/tilawa/blob/v3.0.0/NOTICE.md"
               target="_blank"
               rel="noreferrer"
             >

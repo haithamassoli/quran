@@ -51,7 +51,7 @@ play-review = "2.0.2"
 play-app-update = "2.1.0"
 # Drag-to-reorder for lazy lists (the tafsir picker); Compose has no built-in one.
 reorderable = "3.1.0"
-tilawa = "2.5.1"
+tilawa = "3.0.0"
 turbine = "1.2.1"
 
 [libraries]

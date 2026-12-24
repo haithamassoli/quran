@@ -457,8 +457,8 @@ progress ring and Arabic percentage show determinate progress.
   mushaf and starts at once. Only the first time does a dialog explain the download and privacy, until
   «بدء التسميع» is tapped. «الأدوات» › «تسميع مقطع» limits a take to a passage: the surah on a multi-surah
   page and the first and last ayahs. Starting requests microphone permission and prepares
-  [Tilawa](https://github.com/yazinsai/tilawa) 2.5.1: the v3 Lite tracker and the v5 word verifier. The first
-  download is about 36 MB. The SDK caches its models and reference locally. «مستوى التحقّق» in
+  [Tilawa](https://github.com/yazinsai/tilawa) 3.0.0: the v6 Lite tracker and its verifier, which every take needs. The first
+  download is about 42 MB. The SDK caches its models and reference locally. «مستوى التحقّق» in
   the settings says what is checked: «سهل» the words only, «عادي» also the letters, vowels and madd, «دقيق» everything.
   The chips below it («المخارج», «الحركات والشدّة», «المدّ», «التفخيم», «الغنّة», «القلقلة») choose one by one. Above
   «سهل» the take also runs Tilawa's Pronunciation Mode: notes such as «خطأ في الحركة», «ترك الشدّة»,
@@ -478,8 +478,9 @@ progress ring and Arabic percentage show determinate progress.
     browser cannot record mp4). The recording is a temporary file. Closing the review deletes it, and so does the next
     start of the app if it was closed first.
   - **The notes.** Each says what was heard and what was expected («سُمعت ك والمطلوب ق») with one line on how the sound
-    is made, when Tilawa gives the sounds. A madd cut short says about how long it was and what its rule asks for
-    («سُمع المدّ نحو ٣ حركات والمطلوب ٤ أو ٥ حركات»), then which madd it is («مدّ متصل: …»). «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
+    is made, when Tilawa gives the sounds. A note on a madd says only its kind: Tilawa 3 does not count. A result saved
+    by an earlier version still says about how long it was held and what its rule asks for («سُمع المدّ نحو ٣ حركات
+    والمطلوب ٤ أو ٥ حركات»), then which madd it is («مدّ متصل: …»). «ليس خطأً» dismisses a note: it leaves the counts, the red line, the saved
     copy and the map, and «تراجع» brings it back.
   Closing the review clears the temporary warnings, leaving
   the reader’s saved marks intact. Leaving practice cancels the take, and so does sending the app to the background

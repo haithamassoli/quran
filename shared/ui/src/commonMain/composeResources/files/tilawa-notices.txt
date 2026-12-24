@@ -1,9 +1,19 @@
-Tilawa 2.5.1 — https://github.com/yazinsai/tilawa
-On-device recitation recognition. The unmodified v3 lite model, v5 word verifier
-and reference are downloaded from tilawa.dev. The MIT licence below covers the
-weights of both models. Reference text derived from Tanzil (https://tanzil.net).
-Model credits include Tarteel's tlog (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/).
-Full credits and data notices: https://github.com/yazinsai/tilawa/blob/v2.5.1/NOTICE.md
+Tilawa 3.0.0 — https://github.com/yazinsai/tilawa
+On-device recitation recognition. The unmodified v6 lite model, v6 verifier and
+reference are downloaded from tilawa.dev. The MIT licence below covers the
+weights of both models.
+Reference text derived from the Tanzil Uthmani Quran text, Copyright (C)
+2007-2021 Tanzil Project (https://tanzil.net), CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/), phonemized with
+quran-transcript (MIT).
+Training data under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/):
+ArVoice (MBZUAI/ArVoice), tlog by Tarteel (tarteel-ai/tlog),
+Salama1429/tarteel-ai-everyayah-Quran, and consented learner recordings from
+tilawa.dev. Under MIT: obadx/muaalem-annotated-v3. Under Apache 2.0:
+rabah2026/Quran-Ayah-Corpus, zaibihassan/Quranic-Recitation-Data and the noise
+of OpenSLR-28 (RIRS_NOISES). Under CC0 1.0: fawazahmed0/quran-audio.
+Built with k2-fsa icefall (Apache 2.0) and w2v-BERT 2.0 (MIT).
+Full credits and data notices: https://github.com/yazinsai/tilawa/blob/v3.0.0/NOTICE.md
 
 MIT License
 

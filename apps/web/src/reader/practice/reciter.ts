@@ -74,6 +74,10 @@ export function startTake(
         track.addEventListener("ended", () => fail("micError"), { signal });
       }
       failure = "loadError";
+      // The SDK keeps its models under another name since 3.0 and leaves the 36 MB of 2.x behind. They go first, so
+      // that a full disk has room for the new ones.
+      await globalThis.caches?.delete("tilawa-models").catch(() => {});
+      if (signal.aborted) return;
       const progress = { model: 0, reference: 0, warmup: 0 };
       engine = await sdk.createTilawa({
         tier: "lite",
@@ -83,8 +87,8 @@ export function startTake(
         onProgress: ({ stage, fraction }) => {
           if (signal.aborted) return;
           progress[stage] = fraction;
-          // The 25 MB model and 8 MB reference download concurrently.
-          callbacks.progress(Math.round(75 * progress.model + 25 * progress.reference));
+          // The two models, 39 MB reported as one, and the 2 MB reference download concurrently.
+          callbacks.progress(Math.round(95 * progress.model + 5 * progress.reference));
         },
       });
       if (signal.aborted) return void engine.dispose().catch(() => {});

@@ -12,6 +12,9 @@ data class Slip(
         /**
          * Compares the engine's phonemes. They are not text to show, so anything but a single changed letter or vowel,
          * or a single short vowel left out inside the word, gives `null`: the note then says only its kind.
+         *
+         * [expected] is the word as it is joined to the next, while [observed] may come from its form at a stop. A
+         * change that does not fit the [kind] is that difference and not what the reader did, so it gives `null` too.
          */
         fun of(
             kind: String,
@@ -19,10 +22,13 @@ data class Slip(
             observed: String?,
         ): Slip? {
             if (expected.isNullOrEmpty() || observed.isNullOrEmpty()) return null
+            val word = expected.inLetters()
+            val said = observed.inLetters()
             return when (kind) {
-                "short_vowel" -> changed(expected, observed) ?: leftOut(expected, observed)
-                "long_vowel", "vowel_length" -> changed(expected, observed)
-                in CheckGroup.LETTERS.classes -> changed(expected, observed)
+                "short_vowel" -> changed(word, said) { it in SHORT_VOWELS } ?: leftOut(word, said)
+                "long_vowel" -> changed(word, said) { it in LONG_VOWELS }
+                "vowel_length" -> changed(word, said) { it in SIGNS }
+                in CheckGroup.LETTERS.classes -> changed(word, said) { it in LETTERS }
                 else -> null
             }
         }
@@ -33,11 +39,12 @@ data class Slip(
         private fun changed(
             expected: String,
             observed: String,
+            fits: (Char) -> Boolean,
         ): Slip? {
             val changes = expected.zip(observed).filter { (wanted, heard) -> wanted != heard }
             if (expected.length != observed.length || changes.size != 1) return null
-            val (wanted, heard) = changes.single().let { (wanted, heard) -> sign(wanted) to sign(heard) }
-            return if (wanted == null || heard == null) null else Slip(wanted, heard)
+            val (wanted, heard) = changes.single()
+            return if (fits(wanted) && fits(heard)) Slip(sign(wanted), sign(heard)) else null
         }
 
         private fun leftOut(
@@ -50,10 +57,12 @@ data class Slip(
             val inside = at in 1 until expected.lastIndex && expected[at - 1] in LETTERS
             val short = expected[at] in SHORT_VOWELS
             val rest = expected.substring(at + 1) == observed.substring(at)
-            return if (inside && short && rest) Slip(SIGNS.getValue(expected[at]).toString(), null) else null
+            return if (inside && short && rest) Slip(sign(expected[at]), null) else null
         }
 
-        private fun sign(phoneme: Char): String? = (phoneme.takeIf { it in LETTERS } ?: SIGNS[phoneme])?.toString()
+        private fun String.inLetters() = map { FORMS[it] ?: it }.joinToString("")
+
+        private fun sign(phoneme: Char): String = (SIGNS[phoneme] ?: phoneme).toString()
     }
 }
 
@@ -62,6 +71,14 @@ fun vowelId(sign: String): String? = VOWELS[sign.singleOrNull()]
 
 private val LETTERS = 'ء'..'ي'
 private const val SHORT_VOWELS = "aiu"
+private const val LONG_VOWELS = "āīū"
+
+/**
+ * The forms of a letter the engine tells apart, by the letter a reader knows: the heavy lam and ra, and the letters of
+ * qalqalah with their release. The concealed nasals ŋ and ɱ are left out, so a change of one gives no [Slip]: ŋ is a
+ * noon or a tanween, and ɱ either of them before a ba or a written meem, so no letter is sure to be in the word.
+ */
+private val FORMS = mapOf('ɫ' to 'ل', 'ʀ' to 'ر', 'Q' to 'ق', 'T' to 'ط', 'B' to 'ب', 'J' to 'ج', 'D' to 'د')
 
 /** The engine's vowels. The long ones take signs outside [LETTERS], so a long alif is never read as a letter. */
 private val SIGNS =
@@ -69,9 +86,9 @@ private val SIGNS =
         'a' to '\u064E',
         'i' to '\u0650',
         'u' to '\u064F',
-        'A' to '\u0670',
-        'I' to '\u06E6',
-        'U' to '\u06E5',
+        'ā' to '\u0670',
+        'ī' to '\u06E6',
+        'ū' to '\u06E5',
     )
 
 private val VOWELS =

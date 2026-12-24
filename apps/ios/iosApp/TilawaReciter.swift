@@ -94,17 +94,28 @@ final class TilawaReciter: @preconcurrency RecitationHost {
         files = [:]
         loading = events
         defer { loading = nil }
-        let tilawa = try await Tilawa.create(TilawaOptions(tier: .lite, telemetry: false) { [weak self] progress in
+        let options = TilawaOptions(tier: .lite, telemetry: false) { [weak self] progress in
             Task { @MainActor in self?.report(progress) }
-        })
+        }
+        Self.deleteOldModels(in: options.cacheDirectory)
+        let tilawa = try await Tilawa.create(options)
         engine = tilawa
         return tilawa
     }
 
-    /// The three downloads, weighted by size: the lite tracker (~25 MB), the v5 word verifier (~2 MB) and the
-    /// reference (~8.5 MB). The SDK reports both models as the "model" stage, so only their sizes tell them apart.
+    /// Deletes what Tilawa 2 downloaded, about 36 MB that nothing reads any more, before the new models need the space.
+    /// The system clears the caches folder only when it runs short. Best effort: the next load tries again.
+    private static func deleteOldModels(in directory: URL) {
+        let old = ["tilawa-v3-lite-c16-l256-int8@1", "tilawa-v5-word-microscope-int8@1", "reference/ref-v3.json"]
+        for name in old {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+    }
+
+    /// The three downloads, weighted by size: the v6 lite tracker (25.7 MB), its verifier (13.7 MB) and the reference
+    /// (2.3 MB). The SDK reports both models as the "model" stage, so only their sizes tell them apart.
     /// Cached files report themselves complete, so a reader who already has the tracker sees just the verifier fill
-    /// the last few percent.
+    /// the last third.
     private enum File {
         case tracker, verifier, reference
 
@@ -118,14 +129,14 @@ final class TilawaReciter: @preconcurrency RecitationHost {
 
         var share: Double {
             switch self {
-            case .tracker: 0.70
-            case .verifier: 0.06
-            case .reference: 0.24
+            case .tracker: 0.62
+            case .verifier: 0.33
+            case .reference: 0.05
             }
         }
 
-        // Between the verifier's 2.3 MB and the tracker's 25 MB.
-        private static let verifierLimit: Int64 = 10_000_000
+        // Between the verifier's 13.7 MB and the tracker's 25.7 MB.
+        private static let verifierLimit: Int64 = 20_000_000
     }
 
     private func report(_ progress: LoadProgress) {

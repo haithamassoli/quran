@@ -26,8 +26,8 @@ data class MemorizationPreferences(
     /** What [checks] was before it had groups: all or nothing. Read through [checkGroups] alone. */
     val pronunciation: Boolean = false,
     /**
-     * What recitation checks besides the words, with Tilawa's v5 word verifier, by [CheckGroup.id]; `null` until the
-     * reader chooses. Nothing by default: the verifier misses many of those mistakes and adds notes a memorizer may
+     * What recitation checks besides the words, with Tilawa's Pronunciation Mode, by [CheckGroup.id]; `null` until the
+     * reader chooses. Nothing by default: that mode misses many of those mistakes and adds notes a memorizer may
      * not want. Names rather than the enum: one a later version drops must not cost the reader the other options.
      */
     val checks: Set<String>? = null,

@@ -107,6 +107,8 @@ internal class Recitation(
     /** Without «وضع المعلّم», which weighs its own: what was left out is a note soon after, not ayahs later. */
     private var suspicions = Suspicions()
 
+    private val doubts = Doubts()
+
     private var felt = FeltMistakes(teacher = false)
 
     /** What the take listens for: everything, or its passage, on this page only unless the take turns pages. */
@@ -211,6 +213,7 @@ internal class Recitation(
         teacher = null
         recognized = false
         candidates = emptyList()
+        doubts.clear()
         similar = emptyList()
         warnings = emptyMap()
         phase = Phase.IDLE
@@ -293,8 +296,9 @@ internal class Recitation(
     private fun search(event: RecitationEvent.Searching) {
         current = null
         located = false
-        candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
-        if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
+        // Before the first word of a passage they come from silence: it is known where the reader will begin.
+        candidates = event.candidates.takeIf { it.size > 1 && (selected == null || recognized) }.orEmpty()
+        doubts.add(candidates)
         if (!event.held) {
             teacher?.lost()
             suspicions.lost()
@@ -320,6 +324,7 @@ internal class Recitation(
         if (word != heard?.second) heardWords++
         heard = first to word
         located = true
+        similar = (similar + doubts.settle(first.ayah, word.ayah)).distinct()
         metrics.observe(first, word)
         obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
         if (teacher == null && suspicions.move(word)) {
@@ -369,7 +374,8 @@ internal class Recitation(
             warnings = warnings.settle(event, word)
         } else if (word != null) {
             val note = Warning(word, event.errorClass, event.provisional, event.slip, event.madd)
-            warnings = warnings + (event.id to note)
+            warnings = warnings.withNote(event.id, note)
+            if (event.id !in warnings) return
             // The teacher has already said so, for longer than a note stays.
             if (word !in teacher?.missed.orEmpty()) latest = event.id
             if (phase == Phase.LISTENING && felt.add(note) && practice.options.vibration) reciter?.nudge()
@@ -462,7 +468,7 @@ private fun List<RecitationLocation>.onlyWordIn(page: List<WordRef>): WordRef? =
         .singleOrNull()
 
 /**
- * Two differences between Tilawa ref-v3 and the printed word boxes: the latter count four introductory
+ * Two differences between Tilawa's reference and the printed word boxes: the latter count four introductory
  * basmala words at 2:1, and combine the first two words of 15:7 into a single box. The memorization and the
  * reader's [VoiceFollow] both map Tilawa's words through it.
  */

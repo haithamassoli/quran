@@ -124,6 +124,16 @@ class RecitationLocation(
     val word: Int,
 )
 
+/**
+ * From this many places on, Tilawa has heard nothing to tell them by. Since version 3 it takes silence and noise for a
+ * syllable, and lists the 64 places its tracker holds at most, or one fewer when two of them touch. So does the first
+ * syllable of a real take, and an opening like «يا أيها الذين آمنوا»: they lose only a hint, until the next word. A
+ * phrase worth comparing has about 30 at most.
+ *
+ * The web app has the same rule in `voice-position.ts` (apps/web); change both.
+ */
+private const val TOO_MANY = 40
+
 /** Tilawa can hold a lock while it distinguishes two copies of a passage. Wait before turning the page. */
 internal fun recitationPosition(
     state: String,
@@ -134,7 +144,7 @@ internal fun recitationPosition(
 ): RecitationEvent {
     val best = observed.firstOrNull()
     return when {
-        state == "ambiguous" -> {
+        state == "ambiguous" && observed.size < TOO_MANY -> {
             val places = hypotheses + observed
             RecitationEvent.Searching(places.mapNotNull { AyahKey.of(it.surah, it.ayah) }.distinct(), places)
         }
@@ -180,7 +190,10 @@ internal fun RecitationLocation.decision(
     )
 }
 
-/** The native SDKs do not have a madd's length in their own types yet, only in the event's JSON. */
+/**
+ * The length of a madd, which the native SDKs have only in the event's JSON. The field is optional, and Tilawa 3 leaves
+ * it out: its notes on a madd stand without counts.
+ */
 private fun maddOf(
     json: String,
     ayah: AyahKey?,

@@ -220,6 +220,56 @@ class TakeReviewTest {
     }
 
     @Test
+    fun aWordLeftOutHasNoNotesOnItsSoundAndNoNoteTwice() {
+        listen()
+        engine.emit(Heard(2, 19, 9, startWord = 1))
+        engine.emit(Check("before", 2, 19, 3, "ghunna", confirmed = true))
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = false, provisional = true))
+        assertEquals(setOf("before", "left"), take.warnings.keys, "it may still be taken back")
+        engine.emit(Check("left", 2, 19, 3, "omitted_word", confirmed = true))
+        engine.emit(Check("after", 2, 19, 3, "short_vowel", confirmed = true))
+        assertEquals("left", take.latest, "a note that is not kept is not shown either")
+
+        engine.emit(Check("once", 2, 19, 5, "short_vowel", confirmed = true))
+        engine.emit(Check("other", 2, 19, 5, "ghunna", confirmed = true))
+        engine.emit(Check("twice", 2, 19, 5, "short_vowel", confirmed = true))
+        engine.emit(Check("doubt", 2, 19, 5, "short_vowel", confirmed = false, provisional = true))
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(setOf("left", "other", "twice"), checkNotNull(take.review).notes.map { it.key }.toSet())
+    }
+
+    @Test
+    fun silenceIsNotAPhraseWithSimilarPlaces() {
+        listen()
+        // One of the 63 or 64 places Tilawa then lists is a word of this page.
+        val anywhere = List(62) { RecitationLocation(3, it + 1, 1) } + RecitationLocation(2, 19, 1)
+        engine.emit(recitationPosition("ambiguous", false, anywhere, anywhere.takeLast(1), null))
+        assertTrue(take.candidates.isEmpty())
+        assertTrue(printed.getValue(4).none(practice::visible), "nobody has read it")
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(0, take.report?.similar)
+        take.close()
+
+        val few = listOf(RecitationLocation(2, 18, 2), RecitationLocation(2, 19, 4))
+        listen()
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        take.close()
+
+        // In a passage Tilawa looks nowhere else, so the list is short.
+        take.recite(engine, Passage(2, 17, 19))
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        assertTrue(take.candidates.isEmpty())
+        engine.emit(Heard(2, 18, 2, startWord = 1))
+        assertTrue(take.similar.isEmpty(), "also when the reader begins at one of them")
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        engine.emit(Heard(2, 20, 2, startWord = 1))
+        assertTrue(take.similar.isEmpty(), "outside the passage nothing is settled")
+        engine.emit(Heard(2, 19, 4, startWord = 3))
+        assertEquals(2, take.similar.size)
+    }
+
+    @Test
     fun theRecordingLivesAsLongAsItsReview() {
         val deleted = mutableListOf<String>()
 
@@ -271,6 +321,7 @@ class TakeReviewTest {
         val event = checkNotNull(note("""{"type":"checker","madd":$length}"""))
         assertEquals(Madd(MaddRule.MUTTASIL, 3), event.madd)
         assertNull(note("""{"madd":{"held":"long"}}""")?.madd, "another shape in a later engine")
+        assertNull(checkNotNull(note("""{"type":"checker"}""")).madd, "Tilawa 3 notes a madd without counts")
 
         listen()
         engine.emit(Heard(2, 19, 20, startWord = 1))

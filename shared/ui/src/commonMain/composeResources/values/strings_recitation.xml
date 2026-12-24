@@ -10,7 +10,7 @@
     <string name="recite_live">%1$s · الكلمة %2$s</string>
     <string name="recite_searching">واصل القراءة لتحديد الموضع…</string>
     <string name="recite_intro">اقرأ من حفظك لتظهر الكلمات مع تلاوتك. نضع خطًا أحمر تحت المواضع التي قد تحتاج إلى مراجعة.</string>
-    <string name="recite_privacy">يُعالَج صوتك على جهازك ولا يُرسل. تسمع تسجيل التسميع بعد إنهائه، ويُحذف عند إغلاق المراجعة ما لم تحفظه. يحتاج التشغيل الأول إلى تنزيل نحو ٣٦ م.ب.</string>
+    <string name="recite_privacy">يُعالَج صوتك على جهازك ولا يُرسل. تسمع تسجيل التسميع بعد إنهائه، ويُحذف عند إغلاق المراجعة ما لم تحفظه. يحتاج التشغيل الأول إلى تنزيل نحو ٤٢ م.ب.</string>
     <string name="recite_surah">سورة %1$s</string>
     <string name="recite_from">من آية %1$s</string>
     <string name="recite_to">إلى آية %1$s</string>
@@ -142,7 +142,7 @@
     <string name="check_tafkheem">التفخيم</string>
     <string name="check_ghunna">الغنّة</string>
     <string name="check_qalqalah">القلقلة</string>
-    <string name="check_trial">فحص النطق تجريبي: قد يفوته خطأ أو يخطئ في ملاحظة، فلا تعتمد عليه وحده. وحركات المدّ تقدير يُقاس على مدّك الطبيعي.</string>
+    <string name="check_trial">فحص النطق تجريبي: قد يفوته خطأ أو يخطئ في ملاحظة، فلا تعتمد عليه وحده.</string>
     <string name="recite_retry">تسميع جديد</string>
     <string name="recite_done">تم</string>
     <string name="recite_cancel">إلغاء</string>
@@ -150,7 +150,7 @@
     <string name="follow_voice">تتبّع التلاوة</string>
     <string name="follow_voice_end">إنهاء تتبّع التلاوة</string>
     <string name="follow_voice_intro">اقرأ بصوت مسموع من أي موضع، وسنظلّل الكلمة التي تتلوها وننتقل معك بين الصفحات. إذا تشابهت الآيات، واصل القراءة حتى يتّضح الموضع.</string>
-    <string name="follow_voice_privacy">يُعالَج الصوت على جهازك ولا يُحفظ. يحتاج التشغيل الأول إلى تنزيل نحو ٣٦ م.ب.</string>
+    <string name="follow_voice_privacy">يُعالَج الصوت على جهازك ولا يُحفظ. يحتاج التشغيل الأول إلى تنزيل نحو ٤٢ م.ب.</string>
     <string name="follow_voice_start">بدء التتبّع</string>
     <string name="follow_voice_preparing">جارٍ تجهيز التتبّع…</string>
     <string name="follow_voice_retry">حاول مجددًا</string>

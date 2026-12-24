@@ -7,8 +7,9 @@ import kotlin.math.roundToInt
  * An elongation the reader cut short: which one, and about how many counts («حركات») it was [held]. [UNDER_TWO] stands
  * for anything shorter than two.
  *
- * Tilawa compares the vowel with the reader's own natural madd, which is two counts by definition. Its tenths are finer
- * than that comparison is, so only whole counts are kept, and the apps call them approximate.
+ * Tilawa 2 compared the vowel with the reader's own natural madd, which is two counts by definition. Its tenths were
+ * finer than that comparison, so only whole counts are kept, and the apps call them approximate. Tilawa 3 still notes a
+ * madd cut short but gives no counts: only results saved before it have them.
  */
 data class Madd(
     val rule: MaddRule,
@@ -18,7 +19,7 @@ data class Madd(
         const val UNDER_TWO = 1
         private const val NATURAL = 2
 
-        /** «الٓمٓ» read on into «ٱللَّهُ»: the last letter may be 2 or 6 counts there, and Tilawa knows only the 6. */
+        /** «الٓمٓ» read on into «ٱللَّهُ»: the last letter may be 2 or 6 counts there, and Tilawa 2 knew only the 6. */
         private val JOINED_OPENING = AyahKey(3, 1)
 
         /**
@@ -39,7 +40,7 @@ data class Madd(
     }
 }
 
-/** The elongations Tilawa judges, by its names, with the [least] counts Hafs from the way of ash-Shatibiyyah gives. */
+/** The elongations Tilawa 2 measured, by its names, with the [least] counts of Hafs by the way of ash-Shatibiyyah. */
 enum class MaddRule(
     val id: String,
     internal val least: Int,

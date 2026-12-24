@@ -42,7 +42,10 @@ enum class CheckGroup(
     }
 }
 
-/** The ready choices of [CheckGroup]s. Every level checks the words the same way, so «وضع المعلّم» acts the same. */
+/**
+ * The ready choices of [CheckGroup]s. Every level checks the words, but not quite alike: with any group on, Tilawa 3
+ * also calls some swapped letters a changed word, and «وضع المعلّم» stops at those too.
+ */
 enum class CheckLevel(
     val id: String,
     val groups: Set<CheckGroup>,

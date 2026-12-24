@@ -11,29 +11,47 @@ class RecitationNotesTest {
     @Test
     fun namesTheOneSoundThatChanged() {
         assertEquals(Slip("ق", "ك"), Slip.of("consonant_qaf_kaf", "قuل", "كuل"))
-        val kasra = Slip.of("short_vowel", "رabبi", "رibبi")
+        val kasra = Slip.of("short_vowel", "ʀaبi", "رiبi")
         assertEquals("fatha" to "kasra", kasra?.let { vowelId(it.expected) to vowelId(it.heard.orEmpty()) })
         // A long alif is a vowel, never the letter ا the reader would take for a hamza's seat.
-        assertEquals("alif", Slip.of("vowel_length", "مAل", "مaل")?.let { vowelId(it.expected) })
+        assertEquals("alif", Slip.of("vowel_length", "مāل", "مaل")?.let { vowelId(it.expected) })
         assertNull(vowelId("ق"))
     }
 
     @Test
+    fun namesTheLetterAReaderKnowsForEachOfItsForms() {
+        assertEquals(Slip("ق", "ك"), Slip.of("consonant_qaf_kaf", "خaلaQ", "خaلaك"))
+        assertEquals(Slip("ط", "ت"), Slip.of("consonant_ta_ta", "ʀaهT", "ʀaهت"))
+        // Two forms of one letter are not two letters, and a concealed nasal has no letter of its own.
+        assertNull(Slip.of("consonant_other", "لāه", "ɫāه"))
+        assertNull(Slip.of("consonant_other", "مiɱ", "مiŋ"))
+    }
+
+    @Test
+    fun saysNothingWhenOnlyTheFormAtAStopDiffers() {
+        // «هُدًى» is heard as at a stop, «هuدā», with its alif as a ya: the tanween's fatha was not what changed.
+        assertNull(Slip.of("long_vowel", "هuدa", "هuدī"))
+        assertNull(Slip.of("short_vowel", "مi", "من"))
+    }
+
+    @Test
     fun namesAShortVowelLeftOutInsideTheWordOnly() {
-        assertEquals(null to "damma", Slip.of("short_vowel", "عبuد", "عبد")?.let { it.heard to vowelId(it.expected) })
+        val damma = Slip.of("short_vowel", "نaعبuدu", "نaعبدu")
+        assertEquals(null to "damma", damma?.let { it.heard to vowelId(it.expected) })
         // Stopping on a sukun drops the last vowel rightly.
-        assertNull(Slip.of("short_vowel", "عبدu", "عبد"))
-        assertNull(Slip.of("consonant_qaf_kaf", "عبuد", "عبد"))
+        assertNull(Slip.of("short_vowel", "نaعبuدu", "نaعبuد"))
+        assertNull(Slip.of("consonant_qaf_kaf", "نaعبuدu", "نaعبدu"))
     }
 
     @Test
     fun saysNothingOfPhonemesTheReaderCannotRead() {
         assertNull(Slip.of("consonant_qaf_kaf", "قuل", "كaل"))
-        assertNull(Slip.of("consonant_qaf_kaf", "Qul", "Kul"))
+        assertNull(Slip.of("consonant_qaf_kaf", "قuل§", "قuلx"))
         assertNull(Slip.of("ghunna", "ن", "م"))
         assertNull(Slip.of("short_vowel", null, "a"))
         assertFalse(Slip.isSign("<b>"))
         assertFalse(Slip.isSign("a"))
+        assertTrue(listOf("ق", "\u064E", "\u0670").all(Slip::isSign), "notes saved by earlier versions")
     }
 
     @Test
