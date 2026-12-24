@@ -154,6 +154,14 @@ jobs:
         run: |
           if [ "$VERCEL_TARGET" = production ]; then vercel build --prod; else vercel build; fi
 
+      # Without the index the site works, and only says that the six books cannot be searched: nobody would notice.
+      - name: Check that the bundle has the index of the tafsirs
+        run: |
+          if ! grep -q 'tafsir-search/manifest.json' 'apps/web/.next/server/app/api/mushaf/[...path]/route.js.nft.json'; then
+            echo "::error::The mushaf route is traced without tafsir-search/manifest.json: see outputFileTracingIncludes in apps/web/next.config.ts."
+            exit 1
+          fi
+
       # --archive=tgz uploads the output as one archive. Without it the CLI uploads each new file on its own, and
       # the free plan allows 5000 file uploads a day ("api-upload-free"): a few pushes to a pull request used them
       # up, and Vercel then refused every deployment for 24 hours.
