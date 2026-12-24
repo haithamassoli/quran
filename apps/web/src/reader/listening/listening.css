@@ -548,7 +548,7 @@
 .listen-card:active {
   border-radius: 1.25rem;
 }
-.listen-initial {
+.listen-voice {
   display: grid;
   place-items: center;
   flex: none;
@@ -557,8 +557,6 @@
   border-radius: 1rem;
   background: var(--gold);
   color: var(--deep-ink);
-  font-size: 1.375rem;
-  font-weight: 700;
 }
 .listen-speed {
   display: grid;

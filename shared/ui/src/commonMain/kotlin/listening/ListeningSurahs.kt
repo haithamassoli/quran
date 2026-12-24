@@ -40,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.SurahInfo
 import com.haithamassoli.aywabayan.core.search.searchSurahs
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
+import com.haithamassoli.aywabayan.ui.designsystem.components.NumberTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.localizedLabel
 import com.haithamassoli.aywabayan.ui.designsystem.rememberReducedMotion
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -130,7 +130,7 @@ private fun SurahRow(
         selected = selected,
         onClick = play,
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        leadingContent = { InitialTile(surah.number.toArabicIndicDigits(), selected) },
+        leadingContent = { NumberTile(surah.number.toArabicIndicDigits(), selected) },
         trailingContent = if (playing) ({ Equalizer(MaterialTheme.colorScheme.primary) }) else null,
         supportingContent = {
             val text =

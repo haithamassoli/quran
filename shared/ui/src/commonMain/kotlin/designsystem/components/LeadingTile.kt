@@ -14,14 +14,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 
-/** A letter or a number in front of a row ([LeadingTile]). */
+/** A number in front of a row ([LeadingTile]). */
 @Composable
-internal fun InitialTile(
-    text: String,
+internal fun NumberTile(
+    number: String,
     selected: Boolean,
 ) {
     LeadingTile(selected) { color ->
-        Text(text, color = color, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1)
+        Text(number, color = color, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1)
     }
 }
 

@@ -28,16 +28,6 @@ export function searchReciters(query: string) {
 }
 
 /**
- * The letter on a reciter's avatar: the first of the family name without its article, as «الحصري» gives «ح», and
- * «محمود خليل الحصري (مجوّد)» too, since the recording's note is not part of the name (native ListeningLabels.kt).
- */
-export function reciterInitial(name: string) {
-  const family = name.split("(")[0]?.trim().split(" ").pop() ?? "";
-  const bare = family.startsWith("ال") ? family.slice(2) || family : family;
-  return [...bare][0] ?? "";
-}
-
-/**
  * A whole recitation's size as rough as the measure it is: «نحو ١٫٢ غيغابايت» from one up, else whole megabytes
  * (native RecitationSize.kt).
  */

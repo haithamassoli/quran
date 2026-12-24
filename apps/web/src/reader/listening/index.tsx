@@ -21,6 +21,7 @@
 import { Slider, SliderControl, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import {
   ArrowLeft,
+  AudioLines,
   ChevronDown,
   Download,
   LoaderCircle,
@@ -47,7 +48,7 @@ import { juzOf } from "./labels";
 import { paletteStyle } from "./palettes";
 import type { Player } from "./player";
 import { ReciterSheet } from "./reciter-sheet";
-import { reciterInitial, reciterName } from "./reciters";
+import { reciterName } from "./reciters";
 import { useRest, useWayToMiddle } from "./rest";
 import { ShuffleSheet, shuffleNames } from "./shuffle";
 import { Backdrop, type Scene, savedScene, saveScene, scenes, useSky } from "./sky";
@@ -156,8 +157,8 @@ function ReciterCard({ state, onOpen }: { state: State; onOpen: () => void }) {
       aria-label={t("reciterCard", { name, speed })}
       onClick={onOpen}
     >
-      <span className="listen-initial" aria-hidden="true">
-        {reciterInitial(name)}
+      <span className="listen-voice" aria-hidden="true">
+        <AudioLines />
       </span>
       <span className="min-w-0 flex-1 text-start" aria-hidden="true">
         <span className="block text-xs opacity-90">{t("reciter")}</span>

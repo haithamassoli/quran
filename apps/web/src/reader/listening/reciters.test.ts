@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  listReciters,
-  recitationSize,
-  reciterInitial,
-  reciterName,
-  searchReciters,
-} from "./reciters";
+import { listReciters, recitationSize, reciterName, searchReciters } from "./reciters";
 
 describe("listReciters", () => {
   it("offers the 57 voices with the six the apps started with first", () => {
@@ -34,18 +28,6 @@ describe("searchReciters", () => {
     expect(searchReciters("صديق المنشاوي")).toHaveLength(2);
     expect(searchReciters("   ")).toHaveLength(57);
     expect(searchReciters("zzz")).toEqual([]);
-  });
-});
-
-describe("reciterInitial", () => {
-  it("takes the family name's first letter without its article or note", () => {
-    expect(reciterInitial("محمود خليل الحصري")).toBe("ح");
-    expect(reciterInitial("محمود خليل الحصري (مجوّد)")).toBe("ح");
-    expect(reciterInitial("مشاري راشد العفاسي")).toBe("ع");
-    expect(reciterInitial("ماهر المعيقلي")).toBe("م");
-    expect(reciterInitial("سعود الشريم")).toBe("ش");
-    expect(reciterInitial("علي جابر")).toBe("ج");
-    expect(reciterInitial("ال")).toBe("ا");
   });
 });
 

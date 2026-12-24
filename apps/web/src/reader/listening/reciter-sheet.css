@@ -150,23 +150,6 @@
   background: var(--primary-container);
   color: var(--on-primary-container);
 }
-.reciter-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  background: var(--muted);
-  font-weight: 600;
-  font-size: 1.1rem;
-  transition: border-radius 0.25s var(--spatial);
-}
-.reciter-row:has(> input:checked) .reciter-avatar {
-  border-radius: 0.875rem;
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
 .reciter-row [data-source] {
   color: var(--muted-foreground);
 }
@@ -215,8 +198,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .speed-grid button,
-  .reciter-row,
-  .reciter-avatar {
+  .reciter-row {
     transition: none;
   }
 }

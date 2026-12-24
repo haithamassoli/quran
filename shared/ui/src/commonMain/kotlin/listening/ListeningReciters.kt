@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.practice.Reciters
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
-import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
@@ -70,7 +69,6 @@ internal fun Reciters(
                     selected = selected,
                     onClick = { choose(reciter) },
                     shapes = ListItemDefaults.segmentedShapes(index, reciters.size),
-                    leadingContent = { InitialTile(reciterInitial(name), selected) },
                     trailingContent = { RadioButton(selected, onClick = null) },
                     supportingContent = { SourceNote(source, selected) },
                     colors = optionColors(),

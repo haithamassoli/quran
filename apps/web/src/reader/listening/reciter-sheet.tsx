@@ -23,7 +23,7 @@ import { typedDirection } from "@/lib/typed-direction";
 import { ChoiceGroup } from "../choice-group";
 import { Sheet } from "../sheet";
 import { type Player, quickSpeeds, recitationSpeed, speedRange } from "./player";
-import { reciterInitial, searchReciters } from "./reciters";
+import { searchReciters } from "./reciters";
 import { useTransfers, voiceSource } from "./saved";
 import "./reciter-sheet.css";
 
@@ -220,9 +220,6 @@ function ReciterRow({
   return (
     <label className="reciter-row display-row">
       <input type="radio" name={group} className="sr-only" checked={selected} onChange={onChoose} />
-      <span className="reciter-avatar" aria-hidden="true">
-        {reciterInitial(reciter.name)}
-      </span>
       <span className="min-w-0 flex-1 text-start">
         <span className="block font-medium">{reciter.name}</span>
         <span className="block text-sm" data-source={source.kind}>
