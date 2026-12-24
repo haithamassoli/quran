@@ -71,14 +71,18 @@ internal enum class TajweedRule(
     fun color(night: Boolean) = if (night) dark else light
 }
 
+/**
+ * What takes the page's ink: the plain letters (0), the outlines (14), and parts of four words the fonts keep in a black
+ * of their own (13, «وَٱلنَّسْلَ» on page 32), which a dark page would hide.
+ */
+private val InkSlots = listOf(0, 13, 14)
+
 /** Only touch the verified font's default palette, in memory. CPAL stores each colour as BGRA. */
 internal fun ByteArray.applyTajweedPalette(
     offset: Int,
     night: Boolean,
     ink: Color,
 ) {
-    val outlineSlot = 14
-
     fun paint(
         slot: Int,
         color: Color,
@@ -88,8 +92,7 @@ internal fun ByteArray.applyTajweedPalette(
             this[offset + slot * Int.SIZE_BYTES + channel] = (argb ushr (channel * Byte.SIZE_BITS)).toByte()
         }
     }
-    paint(0, ink)
-    paint(outlineSlot, ink)
+    InkSlots.forEach { paint(it, ink) }
     TajweedRule.entries.forEach { rule -> rule.slots.forEach { paint(it, rule.color(night)) } }
 }
 

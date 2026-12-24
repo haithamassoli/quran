@@ -115,8 +115,9 @@ export const rules = [
   { name: "silent", light: "#797979", dark: "#9d9d9d", slots: [1, 2, 15] },
 ] as const;
 
-// The plain letters and their outlines take the page's ink.
-const INK_SLOTS = [0, 14];
+// The plain letters and their outlines take the page's ink, and so do parts of four words the fonts keep in a black of
+// their own (13, «وَٱلنَّسْلَ» on page 32), which a dark page would hide.
+const INK_SLOTS = [0, 13, 14];
 const SLOTS = 16;
 
 function rgb(hex: string) {

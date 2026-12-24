@@ -129,7 +129,8 @@ describe("applyPalette", () => {
     const slot = (n: number) => [...bytes.subarray(8 + n * 4, 12 + n * 4)];
     expect([...bytes.subarray(0, 8)]).toEqual(Array(8).fill(0));
     expect(slot(0)).toEqual([0x33, 0x22, 0x11, 255]);
-    expect(slot(14)).toEqual([0x33, 0x22, 0x11, 255]);
+    // 13 is black in the fonts themselves: left alone, it hides letters of page 32 on a dark page.
+    for (const n of [13, 14]) expect(slot(n)).toEqual([0x33, 0x22, 0x11, 255]);
     expect(slot(5)).toEqual([0x00, 0x70, 0x99, 255]);
     for (const n of [1, 2, 15]) expect(slot(n)).toEqual([0x79, 0x79, 0x79, 255]);
     applyPalette(bytes, 8, true, "#dedfe1");
@@ -139,7 +140,9 @@ describe("applyPalette", () => {
   it("covers every slot QCF 4 colours, once each", () => {
     const slots = rules.flatMap((rule) => rule.slots);
     expect(new Set(slots).size).toBe(slots.length);
-    expect([...slots, 0, 14].sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15]);
+    expect([...slots, 0, 13, 14].sort((a, b) => a - b)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 15,
+    ]);
   });
 
   it("refuses an offset outside the font", () => {

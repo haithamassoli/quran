@@ -30,14 +30,16 @@ internal class TajweedTest {
                     .size,
             )
             for (rule in TajweedRule.entries) {
-                for (slot in rule.slots) {
-                    val start = 2 + slot * 4
-                    val argb = (3 downTo 0).fold(0) { acc, i -> (acc shl 8) or (bytes[start + i].toInt() and 255) }
-                    assertEquals(rule.color(night).toArgb(), argb)
-                }
+                for (slot in rule.slots) assertEquals(rule.color(night).toArgb(), bytes.paletteColor(slot))
             }
+            // 13 is black in the fonts themselves: left alone, it hides letters of page 32 on a dark page.
+            for (slot in listOf(0, 13, 14)) assertEquals(Color.White.toArgb(), bytes.paletteColor(slot))
             assertEquals(0, bytes.first().toInt())
             assertEquals(0, bytes.last().toInt())
         }
     }
+
+    /** The ARGB colour of [slot] in a palette that starts at the second byte. */
+    private fun ByteArray.paletteColor(slot: Int): Int =
+        (3 downTo 0).fold(0) { acc, i -> (acc shl 8) or (this[2 + slot * 4 + i].toInt() and 255) }
 }
