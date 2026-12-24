@@ -3,6 +3,7 @@ package com.haithamassoli.aywabayan.ui.study.tafsir
 import com.haithamassoli.aywabayan.core.study.AyahStudy
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirEntry
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.ui.study.present
 
 /**
@@ -17,8 +18,8 @@ internal data class TafsirSection(
 )
 
 /**
- * The tabs of the tafsir screen: every bundled book in [books] order (المختصر first), then downloaded tafsirs
- * that have text for the ayah, then the i'rab and the occasions of revelation. A bundled book is listed even
+ * The tabs of the tafsir screen, in the order of [TafsirShelves] (المختصر first): every bundled book, the downloaded
+ * tafsirs that have text for the ayah, the i'rab and the occasions of revelation. A bundled book is listed even
  * without an entry, so the tab row keeps the same shape from ayah to ayah; a downloaded tafsir appears only when
  * it has text, as there is no empty-state expectation for it.
  */
@@ -29,10 +30,12 @@ internal fun tafsirSections(
     downloadedEntries: List<TafsirEntry> = emptyList(),
 ): List<TafsirSection> {
     val textByBook = entries.associate { it.book.id to it.text }
-    return buildList {
-        books.forEach { add(TafsirSection(TafsirSource.Book(it), textByBook[it.id].present())) }
-        downloadedEntries.forEach { add(TafsirSection(TafsirSource.Book(it.book), it.text.present())) }
-        ayah?.irab.present()?.let { add(TafsirSection(TafsirSource.Irab, it)) }
-        ayah?.nozool.present()?.let { add(TafsirSection(TafsirSource.Nozool, it)) }
-    }
+    val sections =
+        buildList {
+            books.forEach { add(TafsirSection(TafsirSource.Book(it), textByBook[it.id].present())) }
+            downloadedEntries.forEach { add(TafsirSection(TafsirSource.Book(it.book), it.text.present())) }
+            ayah?.irab.present()?.let { add(TafsirSection(TafsirSource.Irab, it)) }
+            ayah?.nozool.present()?.let { add(TafsirSection(TafsirSource.Nozool, it)) }
+        }
+    return TafsirShelves.sorted(sections) { it.source.id }
 }

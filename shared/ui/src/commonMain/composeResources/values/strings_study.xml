@@ -121,6 +121,30 @@
 
     <!-- Tafsir manager screen -->
     <string name="study_tafsir_manager_title">التفاسير الإضافية</string>
+    <string name="study_tafsir_search">ابحث عن تفسير أو مؤلف</string>
+    <string name="study_tafsir_search_hint">اسم كتاب أو مؤلف أو فئة</string>
+    <string name="study_tafsir_search_none">لا تفسير يطابق بحثك. جرّب اسم المؤلف، أو كلمة مثل «بلاغة» أو «القرن الثامن».</string>
+    <string name="study_tafsir_search_none_on_device">لا تفسير على جهازك يطابق بحثك. قد تجده في «تحميل المزيد من التفاسير».</string>
+    <string name="study_tafsir_categories">فئات التفاسير</string>
+    <string name="study_tafsir_categories_all">الكل</string>
+    <string name="study_tafsir_category_easy">ميسّرة ومعاصرة</string>
+    <string name="study_tafsir_category_easy_about">كتب سهلة العبارة لعموم القرّاء</string>
+    <string name="study_tafsir_category_major">أمهات التفاسير</string>
+    <string name="study_tafsir_category_major_about">أشهر الكتب التي يُرجع إليها</string>
+    <string name="study_tafsir_category_concise">مركّزة العبارة</string>
+    <string name="study_tafsir_category_concise_about">معنى الآية في عبارة قصيرة محكمة</string>
+    <string name="study_tafsir_category_narrated">التفسير بالمأثور</string>
+    <string name="study_tafsir_category_narrated_about">ما رُوي عن النبي ﷺ والصحابة والتابعين</string>
+    <string name="study_tafsir_category_general">جامعة</string>
+    <string name="study_tafsir_category_general_about">تجمع أقوال المفسّرين والمعاني والأحكام</string>
+    <string name="study_tafsir_category_extensive">موسّعة</string>
+    <string name="study_tafsir_category_extensive_about">بحوث مطوّلة في المسائل والمناسبات</string>
+    <string name="study_tafsir_category_language">لغة وبلاغة</string>
+    <string name="study_tafsir_category_language_about">النحو والبيان وأسرار التركيب</string>
+    <string name="study_tafsir_category_words">غريب وإعراب</string>
+    <string name="study_tafsir_category_words_about">معاني المفردات وإعرابها</string>
+    <string name="study_tafsir_category_context">نزول وقراءات</string>
+    <string name="study_tafsir_category_context_about">أسباب النزول ووجوه القراءة والتجويد</string>
     <string name="study_tafsir_manager_download">تحميل %1$s</string>
     <string name="study_tafsir_manager_delete">حذف %1$s</string>
     <string name="study_tafsir_manager_queued">%1$s في انتظار التحميل</string>

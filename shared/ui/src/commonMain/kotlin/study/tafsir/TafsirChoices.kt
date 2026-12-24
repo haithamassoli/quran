@@ -4,6 +4,7 @@ import co.touchlab.kermit.Logger
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
 import com.haithamassoli.aywabayan.core.study.TafsirBook
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.DownloadedTafsirRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
@@ -46,7 +47,7 @@ internal sealed interface TafsirSource {
  * the book again puts it back in its place, and they are left out of [selected].
  */
 internal data class TafsirChoices(
-    /** The bundled books in pack order, the installed downloaded books in catalog order, then the sections. */
+    /** The bundled books, the installed downloaded books and the sections, in the order of [TafsirShelves]. */
     val available: List<TafsirSource>,
     val selectedIds: List<String>,
 ) {
@@ -86,7 +87,10 @@ internal fun tafsirChoices(
         bundled.map { TafsirSource.Book(it) } +
             installed.map { TafsirSource.Book(it) } +
             listOf(TafsirSource.Irab, TafsirSource.Nozool)
-    return TafsirChoices(available, stored ?: listOfNotNull(bundled.firstOrNull()?.slug))
+    return TafsirChoices(
+        TafsirShelves.sorted(available) { it.id },
+        stored ?: listOfNotNull(bundled.firstOrNull()?.slug),
+    )
 }
 
 /**

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,21 +41,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
+import com.haithamassoli.aywabayan.core.study.TafsirCategory
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
-import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
-import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
-import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.downloads.bookSize
 import com.haithamassoli.aywabayan.ui.downloads.storageSize
 import com.haithamassoli.aywabayan.ui.resources.Res
-import com.haithamassoli.aywabayan.ui.resources.downloads_open
-import com.haithamassoli.aywabayan.ui.resources.downloads_summary
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.ic_download_recitation
 import com.haithamassoli.aywabayan.ui.resources.ic_remove_circle
-import com.haithamassoli.aywabayan.ui.resources.ic_study_chevron
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_damaged
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_delete_cancel
@@ -71,15 +68,17 @@ import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_not_availab
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_queued
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_redownload
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_manager_title
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search_hint
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The tafsir management screen: all downloadable tafsirs in a scrollable list, each with its name, author,
- * size and its action: download, the download's progress, or delete. The layout mirrors the grouped-card style
- * of the tafsir viewer. Deleting asks first, as a deleted book has to be downloaded again; a failed action is
- * reported in a snackbar.
+ * The tafsir management screen: the downloadable tafsirs under their categories, each with its name, author, size and
+ * its action: download, the download's progress, or delete. A category's chip shows its books alone; the search looks
+ * in all of them and lists the best match first. Deleting asks first, as a deleted book has to be downloaded again; a
+ * failed action is reported in a snackbar.
  */
 @Composable
 internal fun TafsirManagerContent(
@@ -95,6 +94,10 @@ internal fun TafsirManagerContent(
     val snackbarHostState = remember { SnackbarHostState() }
     TafsirMessages(state.message, onMessageDismiss, snackbarHostState)
     var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    val query = rememberTextFieldState()
+    var category by rememberSaveable { mutableStateOf<TafsirCategory?>(null) }
+    val typed = query.text.toString()
+    val found = remember(typed) { if (typed.isBlank()) null else catalogSearch.find(typed) }
     Scaffold(
         modifier = modifier,
         containerColor = colors.groupedBackground,
@@ -104,17 +107,30 @@ internal fun TafsirManagerContent(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()),
             contentPadding = PaddingValues(top = 16.dp, bottom = padding.calculateBottomPadding() + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // The recitations and the space both kinds take are managed together, in «إدارة التنزيلات».
-            item(key = "downloads") { DownloadsLink(onOpenDownloads) }
-            item(key = "card") {
-                GroupedCard {
-                    state.items.forEachIndexed { index, (tafsir, downloadState) ->
-                        if (index > 0) CardDivider()
-                        TafsirRow(tafsir, downloadState, onDownload, onDelete = { pendingDelete = it })
+            item(key = "search") {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    ListSearchField(
+                        query,
+                        label = stringResource(Res.string.study_tafsir_search),
+                        hint = stringResource(Res.string.study_tafsir_search_hint),
+                    )
+                }
+            }
+            val row: @Composable (ManagedTafsir) -> Unit = { (tafsir, downloadState) ->
+                TafsirRow(tafsir, downloadState, found != null, onDownload, onDelete = { pendingDelete = it })
+            }
+            if (found != null) {
+                results(found, state.items, row)
+            } else {
+                item(key = "categories") { CategoryChips(category, { category = it }, Modifier.padding(top = 8.dp)) }
+                // The recitations and the space both kinds take are managed together, in «إدارة التنزيلات».
+                if (category == null) {
+                    item(key = "downloads") {
+                        Box(Modifier.padding(top = 8.dp)) { DownloadsLink(onOpenDownloads) }
                     }
                 }
+                shelves(state.items, category, row)
             }
         }
     }
@@ -128,25 +144,6 @@ internal fun TafsirManagerContent(
             },
             onDismiss = { pendingDelete = null },
         )
-    }
-}
-
-@Composable
-private fun DownloadsLink(onClick: () -> Unit) {
-    GroupedCard {
-        CardRow(
-            icon = painterResource(Res.drawable.ic_download_recitation),
-            title = stringResource(Res.string.downloads_open),
-            subtitle = stringResource(Res.string.downloads_summary),
-            onClick = onClick,
-        ) {
-            Icon(
-                painterResource(Res.drawable.ic_study_chevron),
-                contentDescription = null,
-                tint = AyWaBayanThemeTokens.colors.tertiaryText,
-                modifier = Modifier.mirroredInRtl(),
-            )
-        }
     }
 }
 
@@ -207,6 +204,8 @@ private fun DeleteDialog(
 private fun TafsirRow(
     tafsir: DownloadableTafsir,
     state: TafsirDownloadState,
+    /** A search result says its category, which a header says in the whole list. */
+    withCategory: Boolean,
     onDownload: (String) -> Unit,
     onDelete: (String) -> Unit,
 ) {
@@ -222,9 +221,19 @@ private fun TafsirRow(
                 fontWeight = FontWeight.SemiBold,
                 color = colors.text,
             )
-            Text(text = tafsir.authorArabic, fontSize = 13.sp, color = colors.secondaryText, maxLines = 2)
+            Text(
+                text = tafsir.authorArabic.withArabicIndicDigits(),
+                fontSize = 13.sp,
+                color = colors.secondaryText,
+                maxLines = 2,
+            )
             val size = if (state == TafsirDownloadState.Downloaded) storageSize(tafsir.sizeBytes) else bookSize(tafsir)
-            Text(text = size, fontSize = 12.sp, color = colors.tertiaryText)
+            val category = stringResource(TafsirShelves.categoryOf(tafsir.slug).title)
+            Text(
+                text = if (withCategory) "$category · $size" else size,
+                fontSize = 12.sp,
+                color = colors.tertiaryText,
+            )
         }
         Spacer(Modifier.width(8.dp))
         TafsirAction(tafsir, state, onDownload, onDelete)

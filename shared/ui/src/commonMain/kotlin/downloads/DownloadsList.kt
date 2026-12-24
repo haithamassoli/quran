@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.practice.Reciter
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.ui.designsystem.components.matching
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
@@ -36,6 +37,8 @@ import com.haithamassoli.aywabayan.ui.resources.downloads_none_recitations
 import com.haithamassoli.aywabayan.ui.resources.downloads_none_tafsirs
 import com.haithamassoli.aywabayan.ui.resources.downloads_on_device
 import com.haithamassoli.aywabayan.ui.study.tafsir.TafsirManagerViewModel
+import com.haithamassoli.aywabayan.ui.study.tafsir.catalogSearch
+import com.haithamassoli.aywabayan.ui.study.tafsir.title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -105,12 +108,15 @@ internal fun filterReciters(
     query: String,
 ): List<ReciterDownload> = all.matching(query) { it.reciter.name }
 
-/** The books whose name or author holds every word typed. */
+/** The books a search finds, the best match first; without one, all of them in the order of their categories. */
 internal fun filterTafsirs(
     all: List<Pair<DownloadableTafsir, TafsirDownloadState>>,
     query: String,
-): List<Pair<DownloadableTafsir, TafsirDownloadState>> =
-    all.matching(query) { (book, _) -> "${book.nameArabic} ${book.authorArabic}" }
+): List<Pair<DownloadableTafsir, TafsirDownloadState>> {
+    if (query.isBlank()) return TafsirShelves.sorted(all) { it.first.slug }
+    val bySlug = all.associateBy { it.first.slug }
+    return catalogSearch.find(query).mapNotNull(bySlug::get)
+}
 
 internal fun LazyListScope.reciterItems(
     reciters: List<ReciterDownload>,
@@ -119,7 +125,13 @@ internal fun LazyListScope.reciterItems(
 ) {
     val (saved, rest) = reciters.partition { it.onDevice }
     sections(
-        Section("reciters", saved, rest, Res.string.downloads_none_recitations, removable = saved.isNotEmpty()),
+        Section(
+            "reciters",
+            saved,
+            mapOf(null to rest),
+            Res.string.downloads_none_recitations,
+            removable = saved.isNotEmpty(),
+        ),
         searching,
         actions.removeAll,
         key = { it.reciter.id },
@@ -141,7 +153,14 @@ internal fun LazyListScope.tafsirItems(
         Section(
             "tafsirs",
             saved,
-            rest,
+            // A search lists its best match first, whatever its category.
+            if (searching) {
+                mapOf(
+                    null to rest,
+                )
+            } else {
+                TafsirShelves.grouped(rest) { it.first.slug }.mapKeys { it.key.title }
+            },
             Res.string.downloads_none_tafsirs,
             removable = saved.any { it.second.onDevice },
         ),
@@ -153,11 +172,11 @@ internal fun LazyListScope.tafsirItems(
     }
 }
 
-/** One tab's downloads: [saved] on the device or on their way, [rest] still to download. */
+/** One tab's downloads: [saved] on the device or on their way, [rest] still to download, by the title of its group. */
 private class Section<T>(
     val kind: String,
     val saved: List<T>,
-    val rest: List<T>,
+    val rest: Map<StringResource?, List<T>>,
     val none: StringResource,
     val removable: Boolean,
 )
@@ -175,7 +194,7 @@ private fun <T> LazyListScope.sections(
 ) {
     val kind = section.kind
     val saved = section.saved
-    val rest = section.rest
+    val rest = section.rest.filterValues { it.isNotEmpty() }
     if (searching && saved.isEmpty() && rest.isEmpty()) {
         note("$kind-none", Res.string.downloads_no_match)
         return
@@ -192,8 +211,33 @@ private fun <T> LazyListScope.sections(
         row(item, index, saved.size, Modifier.animateItem())
     }
     if (rest.isNotEmpty()) sectionHeader("$kind-rest", Res.string.downloads_available)
-    itemsIndexed(rest, key = { _, item -> "rest-${key(item)}" }) { index, item ->
-        row(item, index, rest.size, Modifier.animateItem())
+    rest.forEach { (group, items) ->
+        if (group != null) groupHeader("$kind-${group.key}", group)
+        itemsIndexed(items, key = { _, item -> "rest-${key(item)}" }) { index, item ->
+            row(item, index, items.size, Modifier.animateItem())
+        }
+    }
+}
+
+/** The category of the books under it, a step below the section's own header. */
+private fun LazyListScope.groupHeader(
+    key: String,
+    title: StringResource,
+) {
+    item(key = key) {
+        Text(
+            stringResource(title),
+            Modifier
+                .padding(
+                    start = 4.dp,
+                    end = 4.dp,
+                    top = 12.dp,
+                    bottom = 6.dp,
+                ).animateItem()
+                .semantics { heading() },
+            color = AyWaBayanThemeTokens.colors.secondaryText,
+            style = MaterialTheme.typography.labelLarge.asHeading(),
+        )
     }
 }
 

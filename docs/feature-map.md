@@ -573,7 +573,7 @@ progress ring and Arabic percentage show determinate progress.
   arrow, or the system back, returns to the panel as it was. The bar follows the ayah the arrows move to; «الصفحة» and «علوم السورة» keep a
   plain caption.
 - **Tafsir screen.** Ayah sheet › «تفسير الآية». Title «تفسير البقرة: ٦٧», the ayah, then a tab per book with its text,
-  and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
+  in the order of the tafsir manager's categories, and «+» («المزيد من التفاسير») to the tafsir manager. Beside each book's author: the star, the note (it opens the
   note dialog titled «المختصر في التفسير · البقرة: ٦٧»), the bookmark (a sheet of every bookmark; once placed it is
   filled in that bookmark's colour) and «نسخ النص» (the ayah, the book's name and its text, footnotes last). A note
   shows under them as «ملاحظتك» in the note colour; tap it to edit. These marks belong to the book on that ayah, apart
@@ -616,19 +616,25 @@ progress ring and Arabic percentage show determinate progress.
   finds «تحديد الجملة التالية للتظليل» and «مدّ التحديد إلى الجملة التالية» among each text's actions. Kept on the
   device with the other marks.
 - **Tafsir picker.** The title button of tafsir mode. «التفاسير المختارة» (checkboxes, drag handles) and «تفاسير
-  أخرى», and «تحميل المزيد من التفاسير» at the end. The Quran text alone is the text mushaf now, not a row here.
-- **Tafsir manager.** «التفاسير الإضافية» lists 51 books. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to
+  أخرى» under the names of their categories, and «تحميل المزيد من التفاسير» at the end. With more than eight
+  tafsirs on the device, chosen or not, a search field stands above both lists. The Quran text alone is the text mushaf now, not a row here.
+- **Tafsir manager.** «التفاسير الإضافية» lists 51 books under nine categories, each with a line on what it holds, the
+  best known book first: «ميسّرة ومعاصرة»، «أمهات التفاسير»، «مركّزة العبارة»، «التفسير بالمأثور»، «جامعة»، «موسّعة»، «لغة
+  وبلاغة»، «غريب وإعراب»، «نزول وقراءات». The chips under the search field show one category alone. The search ranks
+  the books by name, author, category, topic and century, without regard to hamzas, vowel marks or «ال», and forgives
+  a slip: «ابن الجوزي», «مفاتيح الغيب», «بلاغه», «القرن الثامن», «ابن كثيير». While it runs the chips leave and each result names
+  its category; no match says so and suggests what to try. Only «المختصر في التفسير» ships with the phone app. Tap ＋ to
   download one from Wahy or, for the last 17, from الموسوعة القرآنية (Quranpedia). «البحر المحيط» downloads far more
   than it keeps, so its row says both: «٣٣ ميغابايت، ويستهلك تنزيله ١٨٠ ميغابايت». The circle shows
   progress and a second book waits its turn. The installed book appears in the picker and the library and
   remains readable offline after relaunch. A connection error offers another attempt. Deletion asks for
   confirmation and restores the download action. Development builds may supply some books locally. A card
-  «إدارة التنزيلات» at the top opens the downloads screen on «التفاسير».
+  «إدارة التنزيلات» at the top, under «الكل» only, opens the downloads screen on «التفاسير».
 - **Downloads.** «الإعدادات» › «إدارة التنزيلات», or the links in «التلاوات المحفوظة» and the tafsir
   manager. «المساحة المستخدمة» shows the total the reciters and the downloaded tafsirs take, a bar split between
   them (recitations in the accent, tafsirs in the tertiary colour) and each one's size under its name («لا شيء»
   when empty); before any download it reads «لا شيء منزّل بعد…». Under it the tabs «التلاوات» and «التفاسير», a
-  search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل». A reciter
+  search («ابحث عن قارئ», «ابحث عن تفسير أو مؤلف»), then «على الجهاز» with «حذف الكل» and «متاحة للتنزيل», where the tafsirs stand under their categories; their search is the manager's. A reciter
   on the device shows its size on disk and «متاحة دون اتصال», or «٤١ ميغابايت، متوقّف عند ٤٪» with resume and
   delete; one downloading shows «جارٍ التنزيل ٤٪», a wavy bar and ✕. A tafsir shows its size, «في الانتظار» with a
   loading shape when queued, a circle while it downloads, and «تالف» with download and delete. Each deletion and
@@ -939,9 +945,11 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   إلى دراسة الكلمة»); it, or Escape, finds the segment, the tab and the scroll as they were, and «مشاركة» opens over
   it, its «رجوع» or Escape coming back to the actions. The close button closes the whole sheet. «وضع التفسير» remembers the chosen books and their order and has a text size of its own, set as in
   the text mushaf; in landscape at 900 × 600 or larger the page stands beside the tafsirs. The picker has
-  «التفاسير المختارة», «تفاسير أخرى» and «تحميل المزيد من التفاسير»; the Quran text alone is the text mushaf now, and
-  a tafsir mode saved on the former «نص القرآن» opens once as the text mushaf. The manager can download, retry and
-  remove 29 more books from Wahy and 17 from الموسوعة القرآنية; the row of «البحر المحيط» says how much it downloads.
+  «التفاسير المختارة», «تفاسير أخرى» under their categories, with a search field once there are more than eight tafsirs in all, and «تحميل المزيد من
+  التفاسير»; the Quran text alone is the text mushaf now, and a tafsir mode saved on the former «نص القرآن» opens once
+  as the text mushaf. The manager can download, retry and remove 29 more books from Wahy and 17 from الموسوعة
+  القرآنية; the row of «البحر المحيط» says how much it downloads. It has the categories, chips and search of the phone
+  apps, keeps its full height while they change, and lists the app's own books too, as «موجود في التطبيق».
 - **Tafsir highlights and notes (web).** In «وضع التفسير» and in «تفسير الآية», a click or a tap on a passage of a
   tafsir (a segment, about a clause) selects it: a tint with an outline, and a floating pill at the bottom (over the
   tafsir half beside the page; inside the sheet in «تفسير الآية») with «فائدة» (yellow), «تدبّر» (green), «سؤال»

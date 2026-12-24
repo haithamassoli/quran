@@ -20,10 +20,13 @@ import {
   searchSurahs,
   surahTimingKind,
   TafsirDump,
+  TafsirSearch,
   TOTAL_AYAHS,
   TOTAL_SURAHS,
+  tafsirAuthor,
   tafsirSegmentKey,
   tafsirSegments,
+  tafsirShelves,
 } from "@aywabayan/core";
 
 export {
@@ -124,6 +127,38 @@ export function settingsSearch<Id extends string>(entries: SettingsEntry<Id>[]) 
   // Every id found is one of those added.
   return (query: string) =>
     search.find(query).map(({ id, option }) => ({ id: id as Id, option: option ?? undefined }));
+}
+
+/** What a tafsir is for: the names of `TafsirCategory` in shared/core. */
+export type TafsirCategory =
+  | "EASY"
+  | "MAJOR"
+  | "CONCISE"
+  | "NARRATED"
+  | "GENERAL"
+  | "EXTENSIVE"
+  | "LANGUAGE"
+  | "WORDS"
+  | "CONTEXT";
+
+/** The categories of the tafsirs, each with its books in the order the phones list them too. */
+export function listTafsirShelves(): { category: TafsirCategory; books: number[] }[] {
+  return tafsirShelves().map(({ id, books }) => ({ category: id as TafsirCategory, books }));
+}
+
+/** The formal title and the author of a book the reader downloads. */
+export function downloadedTafsirAuthor(book: number): string {
+  return tafsirAuthor(book) ?? "";
+}
+
+/**
+ * The search for a tafsir over [books], best match first, by the shared Kotlin implementation: its names, author,
+ * category, topics or century, slips forgiven.
+ */
+export function tafsirSearch(books: { book: number; name: string; author?: string }[]) {
+  const search = new TafsirSearch();
+  for (const { book, name, author } of books) search.add(book, name, author ?? "");
+  return (query: string): number[] => search.find(query);
 }
 
 /**

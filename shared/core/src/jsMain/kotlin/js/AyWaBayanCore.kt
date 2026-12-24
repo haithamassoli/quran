@@ -3,21 +3,27 @@
 package com.haithamassoli.aywabayan.core.js
 
 import com.haithamassoli.aywabayan.core.Surahs
+import com.haithamassoli.aywabayan.core.backup.WebBooks
 import com.haithamassoli.aywabayan.core.search.SimilarPassages
 import com.haithamassoli.aywabayan.core.search.comparePassages
 import com.haithamassoli.aywabayan.core.settings.SettingId
 import com.haithamassoli.aywabayan.core.settings.SettingsEntry
 import com.haithamassoli.aywabayan.core.settings.SettingsSection
 import com.haithamassoli.aywabayan.core.settings.SettingsTarget
+import com.haithamassoli.aywabayan.core.study.DownloadableTafsirs
+import com.haithamassoli.aywabayan.core.study.NamedTafsir
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.core.study.resolveSegments
 import com.haithamassoli.aywabayan.core.study.segmentKey
 import com.haithamassoli.aywabayan.core.study.studySegments
 import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.core.SurahInfo as CoreSurahInfo
 import com.haithamassoli.aywabayan.core.TOTAL_AYAHS as CORE_TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.TOTAL_SURAHS as CORE_TOTAL_SURAHS
 import com.haithamassoli.aywabayan.core.search.searchSurahs as coreSearchSurahs
 import com.haithamassoli.aywabayan.core.settings.SettingsSearch as CoreSettingsSearch
+import com.haithamassoli.aywabayan.core.study.TafsirSearch as CoreTafsirSearch
 
 // The JavaScript/TypeScript surface of the `@aywabayan/core` package. It is a thin facade over the common API
 // that only exposes plain JavaScript types: numbers, strings and arrays rather than Kotlin collections
@@ -106,6 +112,47 @@ class SettingsResult internal constructor(
     val id: String,
     val option: String?,
 )
+
+/** A category of tafsirs: the name of a `TafsirCategory` and its books, the web app's numbers, in order. */
+@JsExport
+class TafsirShelf internal constructor(
+    val id: String,
+    val books: Array<Int>,
+)
+
+/** Every tafsir the web app can show under its category, in the order its lists follow (`TafsirShelves`). */
+@JsExport
+fun tafsirShelves(): Array<TafsirShelf> =
+    TafsirShelves.all
+        .map { (category, sources) ->
+            TafsirShelf(category.name, sources.mapNotNull(WebBooks::numberOf).toTypedArray())
+        }.toTypedArray()
+
+/** The formal title and the author of a book the web app downloads, to show, or `null` for any other book. */
+@JsExport
+fun tafsirAuthor(book: Int): String? =
+    DownloadableTafsirs.all
+        .firstOrNull { it.webId == book }
+        ?.authorArabic
+        ?.withArabicIndicDigits()
+
+/** The search for a tafsir (`TafsirSearch`) over the books the web app lists: [add] each, by its number there. */
+@JsExport
+class TafsirSearch {
+    private val books = mutableListOf<NamedTafsir>()
+    private val search by lazy { CoreTafsirSearch(books) }
+
+    fun add(
+        book: Int,
+        name: String,
+        author: String,
+    ) {
+        WebBooks.sourceOf(book)?.let { books += NamedTafsir(it, name, author) }
+    }
+
+    /** The numbers of the books that match, the best first. */
+    fun find(query: String): Array<Int> = search.find(query).mapNotNull(WebBooks::numberOf).toTypedArray()
+}
 
 /** Ranked locations in the supplied mushaf, indexed from zero. */
 @JsExport
