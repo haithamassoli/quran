@@ -23,9 +23,13 @@ export function reportNote(key: number, kind: string): Note {
 /** A mistake of memory: what the map of the pages counts, unlike a note on how a word was pronounced. */
 const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warningKinds[reason]);
 
-/** The ayahs with a mistake of memory, once each. */
+/** The words with a mistake of memory. */
+export const missedWords = (notes: Note[]) =>
+  new Set(notes.filter(forgotten).map((note) => note.key));
+
+/** The ayahs with one, once each. */
 export const missedAyahs = (notes: Note[]) => [
-  ...new Set(notes.filter(forgotten).map((note) => Math.floor(note.key / 1000))),
+  ...new Set(Array.from(missedWords(notes), (key) => Math.floor(key / 1000))),
 ];
 
 /**
@@ -41,7 +45,7 @@ export function missedNotes(missed: Iterable<Miss>, notes: Note[]) {
 
 /** How the pages a take [covered] went, by the notes that still stand; [hints] in words of each page. */
 export function pageResults(covered: Covered[], notes: Note[], at: number) {
-  const missed = new Set(notes.filter(forgotten).map((note) => note.key));
+  const missed = missedWords(notes);
   const pages: Record<number, PageResult> = {};
   for (const { page, keys, hints } of covered) {
     const mistakes = keys.filter((key) => missed.has(key)).length;
@@ -78,6 +82,10 @@ export class TakeMetrics {
       }
     }
   }
+  /** Every word the take got to: heard, or noted as missed ([covered]). */
+  reached(notes: Note[]): ReadonlySet<number> {
+    return new Set([...this.heard, ...missedWords(notes)]);
+  }
   get heardAyahs() {
     return new Set(Array.from(this.heard, (key) => Math.floor(key / 1000)));
   }
@@ -86,10 +94,10 @@ export class TakeMetrics {
    * stays so when the reader says it was not missed: this is asked once, with every note.
    */
   covered(pages: Pick<ReaderPage, "page" | "words">[], notes: Note[]): Covered[] {
-    const missed = new Set(notes.filter(forgotten).map((note) => note.key));
+    const reached = this.reached(notes);
     return pages.flatMap(({ page, words }) => {
       const keys = words.map((word) => word.key);
-      if (!coversPage(keys.map((key) => this.heard.has(key) || missed.has(key)))) return [];
+      if (!coversPage(keys.map((key) => reached.has(key)))) return [];
       return [{ page, keys, hints: keys.filter((key) => this.hints.has(key)).length }];
     });
   }

@@ -89,6 +89,10 @@ function load(): Preferences {
 
 // Settings can open over the exercise. Keep the revealed words in place while preferences change.
 let preferences: Preferences | undefined;
+/** The options as they are now, for what happens outside a render. */
+export function practicePreferences() {
+  return snapshot();
+}
 function snapshot() {
   preferences ??= load();
   return preferences;

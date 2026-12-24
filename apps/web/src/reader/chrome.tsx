@@ -36,6 +36,7 @@ import {
 } from "@ui-sdk/react/slider";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
+  CalendarCheck,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -86,6 +87,7 @@ export interface ReaderActions {
   search: () => void;
   settings: () => void;
   display: () => void;
+  hifz: () => void;
   listen: () => void;
   scroll?: () => void;
   voice?: { onClick: () => void; disabled: boolean };
@@ -577,7 +579,7 @@ function PageNumber({ page }: { page: number }) {
 }
 
 interface Tool {
-  key: "scroll" | "voice" | "display";
+  key: "hifz" | "scroll" | "voice" | "display";
   icon: LucideIcon;
   label: string;
   onClick: () => void;
@@ -590,7 +592,9 @@ interface Tool {
  */
 function useTools(actions: ReaderActions, rail?: boolean): Tool[] {
   const t = useTranslations("Reader");
-  const tools: Tool[] = [];
+  const tools: Tool[] = [
+    { key: "hifz", icon: CalendarCheck, label: t("hifz"), onClick: actions.hifz },
+  ];
   if (actions.scroll)
     tools.push({
       key: "scroll",
@@ -668,9 +672,7 @@ function Navigator({
 }
 
 /**
- * The toolbar's «الأدوات»: [tools] as labelled buttons stacked above it, which pop in from the bottom one. With one
- * tool only (the tafsir mode has neither the automatic scroll nor the voice follow) that tool's own button stands in
- * its place.
+ * The toolbar's «الأدوات»: [tools] as labelled buttons stacked above it, which pop in from the bottom one.
  */
 function ToolsButton({
   id,
@@ -688,11 +690,6 @@ function ToolsButton({
   trigger: Ref<HTMLButtonElement>;
 }) {
   const t = useTranslations("Reader");
-  const [only] = tools;
-  if (tools.length === 1 && only) {
-    const { key: _, ...tool } = only;
-    return <ChromeButton {...tool} />;
-  }
   return (
     <span className="tools-anchor">
       <Tip label={t("tools")}>

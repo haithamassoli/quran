@@ -1,0 +1,750 @@
+/*
+ * «حفظي» (hub.tsx, session.tsx). A strength has one look everywhere: a tint for what is large enough to read on, a
+ * solid for bars and dots, and a sign or a shape of its own, so that it is never told by colour alone.
+ */
+:root {
+  --strong: #d6ebc8;
+  --on-strong: #2c6a18;
+  --strong-solid: #3b8a22;
+  --fair: #fbe3a0;
+  --on-fair: #7a5600;
+  --fair-solid: #d09a12;
+  --weak: #fadde4;
+  --on-weak: #a32b52;
+  --weak-solid: #be3a64;
+  --lost: #e0d5c8;
+  --on-lost: #54483a;
+  --lost-solid: #8b7b68;
+  --untested-solid: #b5a48e;
+}
+[data-theme="dark"] {
+  --strong: #203b1e;
+  --on-strong: #a5d68f;
+  --strong-solid: #62ba46;
+  --fair: #433c22;
+  --on-fair: #f0cf6b;
+  --fair-solid: #d9a928;
+  --weak: #452a33;
+  --on-weak: #ffb1c6;
+  --weak-solid: #e0658c;
+  --lost: #3b3b40;
+  --on-lost: #d3d3d8;
+  --lost-solid: #9a9aa1;
+  --untested-solid: #7a7a80;
+}
+[data-strength="strong"] {
+  --tint: var(--strong);
+  --on-tint: var(--on-strong);
+  --solid: var(--strong-solid);
+}
+[data-strength="fair"] {
+  --tint: var(--fair);
+  --on-tint: var(--on-fair);
+  --solid: var(--fair-solid);
+}
+[data-strength="weak"] {
+  --tint: var(--weak);
+  --on-tint: var(--on-weak);
+  --solid: var(--weak-solid);
+}
+[data-strength="lost"] {
+  --tint: var(--lost);
+  --on-tint: var(--on-lost);
+  --solid: var(--lost-solid);
+}
+[data-strength="untested"] {
+  --tint: var(--card);
+  --on-tint: var(--foreground);
+  --solid: var(--untested-solid);
+}
+
+.hifz {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding: 0.75rem 1rem 0;
+}
+/* Questions and settings are read down a column, however wide the window. */
+.hifz-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 38rem;
+  margin-inline: auto;
+  padding-bottom: 1rem;
+}
+.hifz-form:has(> .hifz-foot) {
+  flex: 1;
+  padding-bottom: 0;
+}
+.hifz-main {
+  min-height: 3.5rem;
+  font-size: 1.0625rem;
+}
+.hifz-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+.hifz-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--card);
+  text-align: start;
+}
+button.hifz-row:hover,
+label.hifz-row:hover {
+  background: var(--accent);
+}
+.hifz-card,
+.hifz-field {
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.hifz-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  border: 0;
+}
+.hifz-hero {
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hifz-ring {
+  flex-shrink: 0;
+  width: 6rem;
+  height: 6rem;
+}
+.hifz-ring circle {
+  fill: none;
+  stroke-width: 9;
+}
+.hifz-ring .track {
+  stroke: color-mix(in srgb, currentColor 18%, transparent);
+}
+.hifz-ring .arc {
+  stroke: currentColor;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s var(--spatial);
+}
+.hifz-ring text {
+  fill: currentColor;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+/* The main action stays under the thumb, over what scrolls beneath it. */
+.hifz-foot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+  margin: auto auto 0;
+  /* Across the whole sheet, its buttons in the middle: what scrolls beneath is covered from edge to edge. */
+  padding: 0.75rem max(0px, (100% - 38rem) / 2) max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--sheet) calc(100% - 0.75rem), transparent);
+}
+.hifz-foot:empty {
+  padding-block: 0.5rem;
+}
+
+/* «أين أنت من الحفظ؟» */
+.hifz-door {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  min-height: 5.5rem;
+  padding: 1rem;
+  border-radius: 1.5rem;
+  background: var(--card);
+  text-align: start;
+  transition:
+    border-radius 0.25s var(--spatial),
+    background-color 0.2s;
+}
+.hifz-door:hover {
+  background: var(--accent);
+}
+.hifz-tile {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 1.125rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* What is memorized */
+.hifz-tabs {
+  --choice: var(--card);
+}
+.hifz-field .hifz-tabs {
+  --choice: var(--muted);
+}
+.hifz-chip {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 0.875rem;
+  background: var(--card);
+  font-size: 0.925rem;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.hifz-field .hifz-chip {
+  background: var(--muted);
+}
+.hifz .hifz-chip[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.hifz-cells {
+  --cell: 3.25rem;
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  align-content: start;
+  gap: 0.4rem;
+}
+.hifz-cells[data-by="surah"] {
+  grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
+}
+.hifz-cells[data-by="page"] {
+  --cell: 2.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+}
+.hifz-cells button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--cell);
+  /* Up to 604 of them: what is out of sight is not drawn. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--cell);
+  padding-inline: 0.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.875rem;
+  background: var(--card);
+  font-weight: 500;
+  transition:
+    border-radius 0.2s var(--spatial),
+    background-color 0.2s;
+}
+.hifz-cells button[aria-pressed="mixed"] {
+  border-color: var(--untested-solid);
+}
+.hifz-cells button[data-strength] {
+  border-radius: 1.375rem;
+  background: var(--tint, var(--primary-container));
+  color: var(--on-tint, var(--on-primary-container));
+}
+.hifz-cells button[data-strength="untested"] {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.hifz-cells button[data-last] {
+  border-color: currentColor;
+}
+.hifz-cells :is(svg, b),
+.page-cell > :is(svg, b) {
+  position: absolute;
+  top: 0.3rem;
+  inset-inline-end: 0.4rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  font-size: 0.75rem;
+  line-height: 0.7rem;
+  text-align: center;
+}
+.hifz-ask {
+  padding: 1rem;
+  border-radius: 1.5rem;
+  background: var(--card);
+}
+/* In sight over the 604 pages too, above the main action. */
+@media (height >= 36rem) {
+  .hifz-ask {
+    position: sticky;
+    z-index: 2;
+    bottom: 5rem;
+    box-shadow: 0 0 0 0.5rem var(--sheet);
+  }
+}
+.hifz-choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.4rem;
+}
+.hifz-choices.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+.hifz-choices.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+@container (width < 30rem) {
+  .hifz-choices.five {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .hifz-choices.five button {
+    grid-column: span 2;
+  }
+  .hifz-choices.five button:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+.hifz-choices button {
+  min-height: var(--choice-height, 2.75rem);
+  padding: 0.25rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-weight: 600;
+  line-height: 1.3;
+  transition:
+    border-radius 0.2s var(--spatial),
+    border-color 0.2s;
+}
+.hifz-choices button[data-strength="untested"] {
+  background: var(--muted);
+}
+.hifz-choices.grades {
+  --choice-height: 3.5rem;
+}
+.hifz-choices button[aria-pressed="true"] {
+  border-radius: 999px;
+  border-color: currentColor;
+}
+
+/* The plan */
+.hifz-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.3rem;
+}
+.hifz-days button {
+  min-height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--muted);
+  font-weight: 600;
+  transition: border-radius 0.2s var(--spatial);
+}
+.hifz-days button[aria-pressed="true"] {
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  opacity: 1;
+}
+.hifz-date {
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.hifz-field select.pill {
+  background: var(--muted);
+}
+
+/* Progress */
+.hifz-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.875rem;
+  margin-top: 0.875rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.hifz-bar i {
+  min-width: 0.4rem;
+  border-radius: 0.25rem;
+  background: var(--solid);
+}
+.hifz-key {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--solid);
+}
+/* A page as a dot: full, cut at a corner, half, a ring or a dash, besides its colour; it fades as it waits. */
+.hifz-dot {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 0.125rem;
+  background: color-mix(in srgb, var(--foreground) 9%, transparent);
+}
+.hifz-dot[data-strength] {
+  background: var(--solid);
+}
+.hifz-dot[data-strength="fair"] {
+  clip-path: polygon(0 0, 100% 0, 100% 45%, 45% 100%, 0 100%);
+}
+.hifz-dot[data-strength="weak"] {
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.hifz-dot[data-strength="lost"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--solid);
+}
+.hifz-dot[data-strength="untested"] {
+  background: linear-gradient(var(--solid), var(--solid)) center / 100% 34% no-repeat;
+}
+.hifz-dot[data-age="1"] {
+  opacity: 0.68;
+}
+.hifz-dot[data-age="2"] {
+  opacity: 0.42;
+}
+.hifz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin-bottom: 0.5rem;
+  padding-inline: 0.25rem;
+  font-size: 0.875rem;
+}
+.hifz-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.hifz-legend .hifz-dot {
+  width: 0.75rem;
+}
+/* The signs of the large cells, in the same legend. */
+.hifz-sign {
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 0.375rem;
+  background: var(--tint);
+  color: var(--on-tint);
+  font-size: 0.8rem;
+}
+.hifz-sign svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.hifz-map {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 1.25rem;
+}
+@container (30rem <= width < 48rem) {
+  .hifz-map {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.hifz-map button {
+  display: grid;
+  /* The last juz has 23 pages, the most of them all. */
+  grid-template-columns: 1.75rem repeat(23, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+  background: var(--card);
+}
+.hifz-map button:hover {
+  background: var(--accent);
+}
+.hifz-map span {
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+.page-map {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+  gap: 0.4rem;
+}
+.page-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.875rem;
+  background: var(--tint, transparent);
+  color: var(--on-tint, var(--muted-foreground));
+  font-weight: 500;
+  cursor: pointer;
+}
+.page-cell:not([data-strength]) {
+  border-color: var(--border);
+}
+.page-cell[data-strength="untested"] {
+  border: 1.5px dashed var(--untested-solid);
+}
+/* The tint alone fades: the number on it has to stay readable. */
+.page-cell[data-age="1"] {
+  background: color-mix(in srgb, var(--tint) 62%, var(--sheet));
+}
+.page-cell[data-age="2"] {
+  background: color-mix(in srgb, var(--tint) 32%, var(--sheet));
+}
+.page-cell:has(:checked) {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.page-cell:has(:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Tests */
+.hifz-quick {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1.25rem;
+  border-radius: 1.75rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  text-align: start;
+  transition: border-radius 0.25s var(--spatial);
+}
+.hifz-test {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 7.5rem;
+  padding: 1rem;
+  border-radius: 1.5rem;
+  background: var(--card);
+  text-align: start;
+  transition: border-radius 0.25s var(--spatial);
+}
+.hifz-test:hover {
+  background: var(--accent);
+}
+.hifz-door:active,
+.hifz-test:active,
+.hifz-quick:active {
+  border-radius: 0.875rem;
+}
+.hifz-score {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding-inline: 0.25rem;
+  border-radius: 0.875rem;
+  background: var(--tint, var(--muted));
+  color: var(--on-tint, inherit);
+  font-weight: 700;
+}
+.hifz-steps {
+  display: flex;
+  gap: 0.25rem;
+}
+.hifz-steps i {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+.hifz-steps i[data-done] {
+  background: var(--primary);
+}
+.hifz-paper {
+  padding: 1rem 1.125rem;
+  border-radius: 1.5rem;
+  background: var(--card);
+}
+.hifz-where {
+  color: var(--primary);
+  font-size: 0.875rem;
+}
+.hifz-ayah {
+  font-family: Hafs, var(--font-naskh-face), serif;
+  font-feature-settings: normal;
+  font-size: 1.5rem;
+  line-height: 2;
+}
+.hifz-number {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans, inherit);
+  font-size: 0.875rem;
+}
+.hifz-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+.hifz-option.flex-col {
+  align-items: flex-start;
+  gap: 0;
+}
+.hifz-option[aria-pressed="true"] {
+  border-color: var(--primary);
+}
+/* The answer stays as readable as the question once it can no longer be pressed. */
+.hifz .hifz-option:disabled {
+  opacity: 1;
+}
+.hifz-option[data-right="true"] {
+  border-color: var(--strong-solid);
+  background: var(--strong);
+  color: var(--on-strong);
+}
+.hifz-option[data-right="false"] {
+  border-color: var(--weak-solid);
+  border-style: dashed;
+}
+
+/* Today's portion on the mushaf */
+.hifz-session {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.hifz-session-bar {
+  padding: max(0.375rem, env(safe-area-inset-top)) 0.5rem 0.375rem;
+}
+.hifz-session .practice-stage {
+  padding-top: 0;
+}
+.hifz-line {
+  height: 0.25rem;
+  margin: 0.375rem 0.5rem 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+.hifz-line i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.4s var(--gentle);
+}
+.hifz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-radius: 1.75rem;
+  background: var(--bars);
+  box-shadow:
+    0 0 0 1px var(--edge),
+    0 3px 14px #0000001f;
+}
+.hifz-panel .pill {
+  padding-inline: 0.5rem;
+  font-size: 1rem;
+}
+.hifz-panel fieldset:disabled {
+  opacity: 0.5;
+}
+.hifz-end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 30rem;
+  margin-inline: auto;
+  padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
+}
+.hifz-seal {
+  width: 7rem;
+  height: 7rem;
+  padding: 1.25rem;
+  border-radius: 2.25rem;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  animation: hifz-seal 0.6s var(--spatial) backwards;
+}
+@keyframes hifz-seal {
+  from {
+    border-radius: 999px;
+    scale: 0.6;
+    opacity: 0;
+  }
+}
+/* A short phone keeps the page: the grades stand in one row. */
+@media (height < 46rem) and (orientation: portrait) {
+  .hifz-panel .hifz-choices.grades {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .hifz-panel .hifz-choices.grades button {
+    min-height: 3rem;
+    padding-inline: 0.25rem;
+    font-size: 0.875rem;
+  }
+  .hifz-panel .hifz-main {
+    min-height: 2.75rem;
+  }
+}
+/* Beside the page where there is room for both: it is as large as in reading then. */
+@media (min-width: 60rem), (orientation: landscape) and (min-width: 40rem) {
+  .hifz-session {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(17rem, 22rem);
+  }
+  .hifz-session > .hifz-session-bar {
+    grid-column: 1 / -1;
+  }
+  .hifz-session > .practice-foot {
+    align-self: center;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hifz-seal {
+    animation: none;
+  }
+  .hifz-ring .arc,
+  .hifz-line i {
+    transition: none;
+  }
+}
+.hifz-choices button:active {
+  border-radius: 0.75rem;
+}
+.hifz :is(button, label):focus-visible,
+.hifz-session button:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+/* Lists clip what goes past their round corners. */
+.hifz button.hifz-row:focus-visible,
+.hifz .hifz-map button:focus-visible {
+  outline-offset: -2px;
+}

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { emptyHifz } from "@/lib/quran";
 import type { Annotation } from "../annotations/store";
 import { training } from "../practice/progress";
 import { checked, collect, restore } from "./convert";
@@ -74,6 +75,9 @@ const stores: Record<string, string> = {
       },
     ],
   }),
+  "aywabayan.hifz": emptyHifz()
+    .after(JSON.stringify({ type: "know", known: [{ unit: 5, strength: "fair" }] }), 20000)
+    .stored(),
   "listening-ayah-2": "2",
   "listening-ayah-114": "6",
   "listening-surah": "114",
@@ -213,6 +217,15 @@ it.each([
     expect(progress.pages).toBeUndefined();
   },
 );
+
+it("starts the record again from its pages when an older file has none, or this one cannot be read", () => {
+  const old = exportWeb();
+  Object.assign(old.memorization, { hifz: undefined });
+  expect(restore(checked(JSON.stringify(old)).backup).local["aywabayan.hifz"]).toBeNull();
+  const damaged = { ...stores, "aywabayan.hifz": '{"units":' };
+  const file = collect((key) => (damaged as typeof stores)[key] ?? null, [], downloads);
+  expect(checked(JSON.stringify(file)).backup.memorization.hifz ?? null).toBeNull();
+});
 
 it("skips an unsupported tafsir without turning its note into an ayah note", () => {
   const phone = exportWeb();

@@ -1025,6 +1025,27 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   system they change at once. «إخفاء الخطوط تحت الآيات» and «إخفاء أرقام الآيات» in the settings work as in the app, in
   a passage recitation too; a hidden number stays reachable from the keyboard, and shows while the focus is on it.
   Escape exits practice. The browser stores personal data locally.
+- **«حفظي», the record of memorization.** «الأدوات» › «حفظي» (on wide screens a button of the rail), and the first row
+  of «أدوات الحفظ» with how much of today's portion is done. A sheet of its own, in light and dark.
+  - The first time it asks «أين أنت من الحفظ؟» (four cards), then «ماذا تحفظ؟» (ajza', surahs or pages, each «متين»,
+    «متوسط», «ضعيف», «نسيته» or «لا أدري»; not for «أبدأ من جديد») and «كم وقتك؟». Pages recited whole before there was
+    a record are chosen already, and an older daily plan is offered as «خطتي السابقة».
+  - «اليوم»: the ring, the minutes left, what comes next and why, «ابدأ الورد» or «تابع الورد», «يوم خفيف». One card at a
+    time: the welcome back, the advice on new memorization, «هل تريد أن نتأكد من حفظك؟», a finished juz to test. Also
+    look at a day of rest, a paused plan, a goal and the finished day.
+  - «تقدّمي»: the pages by strength, «أكثر ما تتعثّر فيه» (opens the ayah, «قارن» its like) and the map of the 604
+    pages. A juz opens its pages; a page has its strength, its last recitation, «سمّعها», «افتح الصفحة» and «أزلها من
+    محفوظي». Each strength has a shape or a sign besides its colour, and a page fades as it waits.
+  - «اختبارات»: «فحص دقيقتين», a juz, «محاكاة رسمية» (prompts and openings counted), «مواضع ضعفي», «تدريب محدّد», and
+    the last results with the ayahs missed. Without the text pack they say so and the rest goes on working.
+  - The portion is recited on the mushaf, page after page: the words of the step hidden, «البقرة · ص ٢٢», «٤ من ٨» and the
+    reason over the page, the four grades, «سمّع» and «أظهر الصفحة» under it (beside it in a wide window). «عدّل السابق»
+    corrects the last grade. A lesson shows first, with «استمع وردّد» and «حفظته، أخفِه». ✕ or Escape goes back to the hub;
+    what was graded stays.
+  - Any finished take in «وضع الحفظ» that covers a memorized page proposes its grade in the review («في حفظي»), to agree
+    with or change; dismissing a note changes it too. A page not memorized asks «ليست في محفوظك. هل تضيفها؟».
+  - The sliders button opens «إعدادات الخطة»: the same time fields, «ما أحفظه», «هدفي», «إيقاف الخطة مؤقتًا», «إخفاء الأعداد
+    والدرجات» and «ابدأ من جديد». The record is in the backup, and follows another tab.
 - **Listening.** «وضع القراءة» › «وضع الاستماع», laid out as on the phones: «رجوع», the surah's artwork (a medallion
   on an eight-pointed rosette in the surah's palette, one of twelve), «سورة الكهف» over «الجزء ١٥ · مكية · ١١٠ آيات»
   and «قائمة السور»; the ayah, which scrolls and fades at its edges when long (2:282) and never covers the controls;

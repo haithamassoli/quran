@@ -55,16 +55,19 @@ export function Listen({
   catalog,
   page,
   rows,
+  passage,
   recite,
 }: {
   catalog: Catalog;
   page: ReaderPage;
   rows: Ayah[];
+  /** What to repeat, when it is not the first passage of the page: today's lesson. */
+  passage?: MemorizationPassage;
   recite: (range: MemorizationPassage) => void;
 }) {
   const t = useTranslations("Training");
   const [range, setRange] = useState(
-    () => passages(page.words)[0] ?? { surah: 1, fromAyah: 1, toAyah: 1 },
+    () => passage ?? passages(page.words)[0] ?? { surah: 1, fromAyah: 1, toAyah: 1 },
   );
   const { surah, fromAyah, toAyah } = range;
   const [reader, setReader] = useState("husary");

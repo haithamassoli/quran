@@ -1,0 +1,175 @@
+import { Check, ChevronRight, CircleHelp, Minus, X } from "lucide-react";
+import type { ReactNode } from "react";
+import { formatNumber } from "@/lib/format";
+import type { Grade, Strength } from "./model";
+import { grades } from "./model";
+
+/** Points to where a row leads. */
+export const Lead = () => (
+  <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" aria-hidden />
+);
+
+export function Section({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <section>
+      <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
+        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Rows that read as one list: cards a hair apart, only the outer corners fully round. */
+export const Rows = ({ children }: { children: ReactNode }) => (
+  <div className="hifz-rows">{children}</div>
+);
+
+export function Row({
+  title,
+  detail,
+  start,
+  end,
+  onClick,
+  label,
+}: {
+  title: ReactNode;
+  detail?: ReactNode;
+  start?: ReactNode;
+  end?: ReactNode;
+  onClick?: () => void;
+  label?: string;
+}) {
+  const inside = (
+    <>
+      {start}
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{title}</span>
+        {detail && <span className="block text-sm text-muted-foreground">{detail}</span>}
+      </span>
+      {end}
+    </>
+  );
+  return onClick ? (
+    <button type="button" className="hifz-row" onClick={onClick} aria-label={label}>
+      {inside}
+    </button>
+  ) : (
+    <div className="hifz-row">{inside}</div>
+  );
+}
+
+/** The sign of a strength, so that its colour is never the only one. */
+export function StrengthIcon({ strength }: { strength: Strength }) {
+  if (strength === "strong") return <Check aria-hidden strokeWidth={3} />;
+  if (strength === "fair") return <Minus aria-hidden strokeWidth={3} />;
+  if (strength === "lost") return <X aria-hidden strokeWidth={3} />;
+  if (strength === "untested") return <CircleHelp aria-hidden />;
+  return <b aria-hidden>!</b>;
+}
+
+/** One of several, each in the colour of what it says. */
+export function Choices<T extends string>({
+  label,
+  choices,
+  value,
+  onChange,
+  className = "",
+  hideLabel,
+}: {
+  label: string;
+  choices: readonly { value: T; label: string }[];
+  value: T | undefined;
+  onChange: (value: T) => void;
+  className?: string;
+  hideLabel?: boolean;
+}) {
+  return (
+    <fieldset>
+      <legend className={hideLabel ? "sr-only" : "mb-2 px-1 font-semibold"}>{label}</legend>
+      <div className={`hifz-choices ${className}`}>
+        {choices.map((choice) => (
+          <button
+            key={choice.value}
+            type="button"
+            data-strength={choice.value}
+            aria-pressed={choice.value === value}
+            onClick={() => onChange(choice.value)}
+          >
+            {choice.label}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** «كيف كان تسميعك؟»: the four grades a reader gives themselves. */
+export function GradeChoice({
+  label,
+  name,
+  value,
+  onChange,
+  hideLabel,
+}: {
+  label: string;
+  name: (grade: Grade) => string;
+  value?: Grade;
+  onChange: (grade: Grade) => void;
+  hideLabel?: boolean;
+}) {
+  return (
+    <Choices
+      className="grades"
+      label={label}
+      hideLabel={hideLabel}
+      choices={grades.map((grade) => ({ value: grade, label: name(grade) }))}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+/** How much of the day is done. [hidden]: the arc alone, for a reader the counts trouble. */
+export function Ring({
+  done,
+  total,
+  label,
+  hidden,
+}: {
+  done: number;
+  total: number;
+  label: string;
+  hidden: boolean;
+}) {
+  const around = 2 * Math.PI * 44;
+  return (
+    <svg viewBox="0 0 104 104" className="hifz-ring" role="img" aria-label={label}>
+      <circle cx="52" cy="52" r="44" className="track" />
+      {done > 0 && (
+        <circle
+          cx="52"
+          cy="52"
+          r="44"
+          className="arc"
+          strokeDasharray={`${(around * done) / total} ${around}`}
+          transform="rotate(-90 52 52)"
+        />
+      )}
+      {!hidden && (
+        <text x="52" y="60" textAnchor="middle">
+          {`${formatNumber(done)}/${formatNumber(total)}`}
+        </text>
+      )}
+    </svg>
+  );
+}
