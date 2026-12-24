@@ -276,13 +276,15 @@ private val PLAIN_ARTICLES = setOf("وال", "لل", "ال")
 private val PARTICLES =
     "من هم له ما في ان ام لم لن هي كم عن لا او قد ذي تي اي اذ هل بل لي لك بي به مع كي لو".split(' ').toSet()
 
+// Both end in «$»: in JavaScript `matches` stops at the first of the endings that fits («ه» of «هم») and tries no other.
+
 /** «عليه» and «عليكم» are «على», not the name «علي». */
-private val ON_SOMEONE = Regex("[وف]?علي(ه|ها|هما|هم|هن|ك|كما|كم|نا)")
+private val ON_SOMEONE = Regex("[وف]?علي(ه|ها|هما|هم|هن|ك|كما|كم|نا)$")
 
 /** What ends a word that only looks as if it had an article. */
 private const val ENDINGS = "هاتيء"
 
 /** «والدي» and «والديه»: the «و» is their own. «والدين» stays «و» and «الدين», and «والدية» is the blood money. */
-private val PARENT = Regex("والد(ي|ه|ك|ان|ات|ت?ها|ت?هما?|ت?كم|ت?نا|ت[هيك]|ي[هك]|يها|يهما?|يكم)")
+private val PARENT = Regex("والد(ي|ه|ك|ان|ات|ت?ها|ت?هما?|ت?كم|ت?نا|ت[هيك]|ي[هك]|يها|يهما?|يكم)$")
 private val SUFFIXES =
     "هما كما تما ها ان ات ون ين وا هم هن كم نا يه ته ه ي ا ت".split(' ')
