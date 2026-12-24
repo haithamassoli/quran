@@ -57,7 +57,9 @@ internal class QueryReader(
             if (match != null) widen(at, match.first, match.second)
             at += match?.first ?: 1
         }
-        words.indices.forEach { if (!known[it] && words[it].stem.length >= MIN_REPAIRED) repair(it) }
+        // To a reader who wants their own words, only one that no book has is repaired, and that is said.
+        val rare = if (dictionary == null) 1 else RARE
+        words.indices.forEach { if (!known[it] && words[it].stem.length >= MIN_REPAIRED) repair(it, rare) }
         return TafsirQuery(concepts, expansions, repaired)
     }
 
@@ -76,6 +78,10 @@ internal class QueryReader(
         // A word no book has, by its own letters: what shares its stem is another word («بيرة» and «البئر»).
         val own = concepts[at].first()
         if (count == 1 && indexes.none { it.find(EXACT + words[at].base) != null }) concepts[at] -= own
+        // «البنوك» of «فوائد البنوك» is a small part of what was asked, and must not put «بنوك» before «الربا».
+        for (word in at + 1 until at + count) {
+            concepts[word][0] = TermChoice(listOf(words[word].stem), EXACT + words[word].base, PART_WEIGHT)
+        }
         val asked = text.substring(words[at].start, words[at + count - 1].end)
         // «بر الوالدين» is among what the books say for it too, and the reader knows they searched that.
         val also = entry.said.filter { ArabicNormalizer.normalize(it) != ArabicNormalizer.normalize(asked) }
@@ -83,17 +89,24 @@ internal class QueryReader(
     }
 
     /** Searches the stems one slip away from word [at] too, when hardly a passage has it. */
-    private fun repair(at: Int) {
+    private fun repair(
+        at: Int,
+        rare: Int,
+    ) {
         val stem = words[at].stem
         val count = indexes.sumOf { it.find(stem)?.count ?: 0 }
-        if (count >= RARE) return
+        if (count >= rare) return
         val near = nearestStems(stem)
-        for (other in near) concepts[at] += TermChoice(listOf(other), null, 1.0)
-        if (count == 0 && near.isNotEmpty()) repaired[stem] = near.first()
+        val commonest = near.firstOrNull() ?: return
+        // The rarer a stem, the less likely it was meant; unweighted, its rarity would put it before the commonest.
+        for ((other, passages) in near) {
+            concepts[at] += TermChoice(listOf(other), null, passages.toDouble() / commonest.value)
+        }
+        if (count == 0) repaired[stem] = commonest.key
     }
 
-    /** The commonest stems one slip of the keyboard away from [stem]. */
-    private fun nearestStems(stem: String): List<String> {
+    /** The commonest stems one slip of the keyboard away from [stem], with the passages that have them. */
+    private fun nearestStems(stem: String): List<Map.Entry<String, Int>> {
         val counts = HashMap<String, Int>()
         for (index in indexes) {
             index.forEachStem { other, count ->
@@ -103,12 +116,14 @@ internal class QueryReader(
         return counts.entries
             .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
             .take(MAX_REPAIRS)
-            .map { it.key }
     }
 
     private companion object {
         /** What a word of the dictionary counts beside the word itself. */
         const val SAID_WEIGHT = 0.7
+
+        /** What a word counts of a phrase the dictionary has whole, after its first. */
+        const val PART_WEIGHT = 0.5
 
         /** A word in fewer passages than this may be a slip. */
         const val RARE = 3

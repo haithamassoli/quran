@@ -68,6 +68,7 @@ class TafsirIndexWriter {
         passages.int(key)
         passages.short(number)
         passages.short(words.size)
+        passages.short(text.hashCode() and TafsirIndex.TEXT_MARK)
         totalWords += words.size
         count++
     }

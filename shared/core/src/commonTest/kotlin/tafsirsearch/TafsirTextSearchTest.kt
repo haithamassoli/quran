@@ -15,6 +15,7 @@ class TafsirTextSearchTest {
             [النفس]
             اكتئاب، مكتئب = الغم، ضيق الصدر
             بيرة = الخمر
+            غيرة* = الغم
             [صيغ الكلمة نفسها]
             نبي = الأنبياء
             """.trimIndent(),
@@ -118,10 +119,12 @@ class TafsirTextSearchTest {
 
     @Test
     fun topicsAreFoundByNameAndRaiseTheirAyahs() {
-        val results = found("الطلاق")
+        val book = book("family", "2:229" to "مرتان.", "65:2" to "بلغن أجلهن.", "66:1" to "تحلة الأيمان.")
+        val results = found("الطلاق", listOf(book))
         assertEquals(listOf("الطلاق", "آداب الطلاق والعدة"), results.topics.map { it.name })
         assertEquals("الأسرة", results.topics.first().parent)
-        assertEquals(setOf("65:1", "65:2", "2:229"), results.ayahs().toSet())
+        // The book says nothing on 65:1: there would be no text to show.
+        assertEquals(setOf("65:2", "2:229"), results.ayahs().toSet())
         assertTrue(results.hits.all { it.passages.isEmpty() })
         assertEquals(emptyList(), found("طلاق المستحيل").topics)
     }
@@ -131,6 +134,29 @@ class TafsirTextSearchTest {
         val shared = "تفسير واحد لآيات متتابعة عن الفلك."
         val book = book("shared", "10:1" to shared, "10:2" to shared, "10:3" to shared, "10:9" to shared)
         assertEquals(listOf("10:1", "10:9"), found("الفلك", listOf(book)).ayahs())
+    }
+
+    @Test
+    fun neighboursThatOnlyScoreTheSameAreBothFound() {
+        val book = book("near", "10:1" to "ذكر الفلك هنا.", "10:2" to "صنع الفلك نوح.")
+        assertEquals(listOf("10:1", "10:2"), found("الفلك", listOf(book)).ayahs())
+    }
+
+    @Test
+    fun aWordAskedAloneIsNotWidenedAmongOthers() {
+        assertEquals(listOf("3:154"), found("ما الغيرة؟").ayahs())
+        assertEquals(emptyList(), found("غيرة الله").query.expansions)
+    }
+
+    @Test
+    fun aWordWithItsArticleIsFoundAndShownWithoutIt() {
+        val book = book("hajj", "2:196" to "وأتموا حج البيت.", "77:20" to "ألم نخلقكم من ماء مهين.")
+        val results = found("الحج", listOf(book))
+        assertEquals(listOf("2:196"), results.ayahs())
+        val snippet = requireNotNull(tafsirSnippet("وأتموا حج البيت.", 0, results.query))
+        assertEquals(listOf("حج"), snippet.highlights.map { snippet.text.substring(it) })
+        assertEquals(listOf("77:20"), found("الماء", listOf(book)).ayahs())
+        assertEquals("77:20", found("ألم", listOf(book)).ayahs().first())
     }
 
     @Test

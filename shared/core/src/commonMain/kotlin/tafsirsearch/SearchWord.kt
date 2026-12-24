@@ -10,7 +10,7 @@ import com.haithamassoli.aywabayan.core.text.ArabicNormalizer
  * A word of a text: the characters `start until end` of it, tashkeel included.
  *
  * @property base the word as typed on a plain keyboard, without the article and the prefixes joined to it.
- * @property stem [base] without its suffixes too: what two forms of one word share.
+ * @property stem [base] without its suffixes too: what two forms of one word share. One base has one stem.
  */
 class SearchWord(
     val start: Int,
@@ -22,15 +22,15 @@ class SearchWord(
 /** The Arabic words of [text], in order. Everything else, markup and digits included, only separates them. */
 fun searchWords(text: String): List<SearchWord> {
     val words = mutableListOf<SearchWord>()
-    val letters = StringBuilder()
+    val letters = WordLetters()
     var start = -1
     var end = 0
 
     fun close() {
-        if (letters.isNotEmpty()) {
-            val word = letters.toString()
-            words += SearchWord(start, end, baseOf(word), stemOf(word))
-            letters.clear()
+        val word = letters.take()
+        if (word.isNotEmpty()) {
+            val base = baseOf(word)
+            words += SearchWord(start, end, base, stemOf(base))
         }
         start = -1
     }
@@ -45,18 +45,101 @@ fun searchWords(text: String): List<SearchWord> {
                     close()
                 } else if (start != -1) {
                     end = i + 1
+                    if (char == DAGGER_ALEF) letters.addDagger(text[i - 1])
                 }
             }
 
             else -> {
                 if (start == -1) start = i
                 end = i + 1
-                if (letter != DROPPED) letters.append(letter)
+                letters.add(char, letter)
             }
         }
     }
     close()
     return words
+}
+
+/**
+ * The letters of one word, a quotation in the spelling of the mushaf read as it is typed today: «ٱلرِّبَوٰا۟» is «الربا»,
+ * «ٱلصَّلَوٰةَ» «الصلاة», «ٱلتَّوْرَىٰةَ» «التوراة» and «ٱلسَّمَٰوَٰتِ» «السماوات». Several of the downloaded books quote so.
+ */
+private class WordLetters {
+    private val typed = StringBuilder()
+
+    /** The word without its dagger alefs, for the words that are written without that alef to this day. */
+    private val bare = StringBuilder()
+    private var daggers = false
+
+    /** The last letter is «ىٰ», which is an alef unless it ends the word. */
+    private var yehIsAlef = false
+
+    /** The last character is «ء», which [baseOf] may need; or «ى», which tells «على» from «علي». */
+    private var ending = NOT_A_LETTER
+
+    fun add(
+        char: Char,
+        letter: Char,
+    ) {
+        ending = char
+        if (letter == DROPPED) return
+        if (yehIsAlef) typed[typed.lastIndex] = ALEF
+        yehIsAlef = false
+        bare.append(letter)
+        // The silent alef after the «وٰ» of «ٱلرِّبَوٰا۟».
+        val silent = char == ALEF && daggers && typed.lastOrNull() == ALEF
+        if (!silent) typed.append(letter)
+    }
+
+    /** A dagger alef right after [previous], a letter or its mark. */
+    fun addDagger(previous: Char) {
+        daggers = true
+        when {
+            typed.isEmpty() -> {}
+
+            previous == 'و' -> {
+                typed[typed.lastIndex] = ALEF
+            }
+
+            previous == ALEF_MAQSURA -> {
+                yehIsAlef = true
+            }
+
+            typed.last() != ALEF -> {
+                typed.append(ALEF)
+            }
+        }
+    }
+
+    /** The word, with «ء» when it ends in one, and a fresh start for the next one. */
+    fun take(): String {
+        val letters = if (daggers && !DAGGER_UNWRITTEN.matchesAt(bare, 0)) typed.toString() else bare.toString()
+        val word =
+            when {
+                letters.isEmpty() -> letters
+                ending == HAMZA[0] -> letters + HAMZA
+                ending == 'ة' && letters == "والديه" -> letters.drop(1)
+                ending == ALEF_MAQSURA && ON.matches(letters) -> letters.dropLast(1) + ALEF_MAQSURA
+                else -> letters
+            }
+        typed.clear()
+        bare.clear()
+        daggers = false
+        yehIsAlef = false
+        ending = NOT_A_LETTER
+        return word
+    }
+
+    private companion object {
+        const val ALEF = 'ا'
+        const val ALEF_MAQSURA = 'ى'
+
+        /** «على», the one word that its «ى» alone keeps from being another: the name «علي». */
+        val ON = Regex("[وف]?علي")
+
+        /** «هذا»، «ذلك»، «لكن»، «إله»، «أولئك»، «هؤلاء»، «الرحمن» and «الله», after the letters joined to them. */
+        val DAGGER_UNWRITTEN = Regex("[وفبكلا]{0,3}(هذ|هولا|ذلك|لكن|اله|لله|اوليك|رحمن)")
+    }
 }
 
 /**
@@ -72,25 +155,42 @@ private fun foldedLetter(char: Char): Char =
         else -> NOT_A_LETTER
     }
 
-/** [word] without «و» and the article joined to it, as long as a word is left. */
-private fun baseOf(word: String): String {
-    val bare = withoutWaw(word)
-    val prefix = PREFIXES.firstOrNull { bare.startsWith(it) && bare.length - it.length >= MIN_BASE }
-    return if (prefix == null) bare else bare.substring(prefix.length)
+/**
+ * [typed] without «و» and the article joined to it, as long as a word is left. A hamza at its end is kept only where two
+ * letters would be left: without it «الماء» is «ما» and «الفيء» «في».
+ */
+private fun baseOf(typed: String): String {
+    val base = if (PARENT.matches(typed)) typed else withoutArticle(withoutWaw(typed))
+    return if (base.length > MIN_STEM) base.removeSuffix(HAMZA) else base
+}
+
+private fun withoutArticle(word: String): String {
+    val prefix = PREFIXES.firstOrNull { word.startsWith(it) && word.length - it.length >= MIN_BASE } ?: return word
+    val rest = word.substring(prefix.length)
+    return when {
+        rest.length > MIN_BASE -> rest
+
+        // «المنّ» is not «من» nor «الله» «له»: the article stays, and is the same after «و» or «ل».
+        rest in PARTICLES -> if (rest == "له" || prefix in PLAIN_ARTICLES) "ال$rest" else word
+
+        // Two letters are a word («الحج»، «الدم») unless the second is an ending: «ألفه» and «بالغة» have no article.
+        rest == "حي" || rest.last() !in ENDINGS -> rest
+
+        else -> word
+    }
 }
 
 /**
- * A light stem in the manner of Larkey's light10: one prefix off, then up to two suffixes, never below
- * [MIN_STEM] letters. It does not look for roots: joining every word of a root brings back far more than was asked.
+ * A light stem in the manner of Larkey's light10: up to two suffixes off the [base], never below [MIN_STEM] letters. It
+ * does not look for roots: joining every word of a root brings back far more than was asked. It is made of the base
+ * alone, so whatever finds a word by its base finds its stem too.
  */
-private fun stemOf(word: String): String {
-    var stem = withoutWaw(word)
-    PREFIXES.firstOrNull { stem.startsWith(it) && stem.length - it.length >= MIN_STEM }?.let {
-        stem = stem.substring(it.length)
-    }
+private fun stemOf(base: String): String {
+    if (ON_SOMEONE.matches(base)) return "على"
+    var stem = base
     repeat(MAX_SUFFIXES) {
-        val suffix = SUFFIXES.firstOrNull { stem.endsWith(it) && stem.length - it.length >= MIN_STEM } ?: return stem
-        stem = stem.substring(0, stem.length - suffix.length)
+        val suffix = SUFFIXES.firstOrNull { stem.endsWith(it) && stem.length - it.length >= MIN_STEM }
+        stem = stem.removeSuffix(suffix.orEmpty())
     }
     return stem
 }
@@ -106,31 +206,50 @@ internal val STOP_WORDS: Set<String> =
     (
         "في من على عن إلى أن لا ما هو هي هذا هذه ذلك التي الذي الذين أو ثم قد كان كل أي أية إيه آيات الآية الآيات " +
             "قال تعالى سورة و مع إذا لم لن هل كيف لماذا متى أين كم بين عند يا إنه أنها حكم اللي عليه فيه فيها " +
-            "ليش ليه علاش وش شنو شو فين وين إمتى إزاي كيفاش شلون قديش شحال مين شكون دلوقتي هلق " +
-            "بدي عايز عاوز أبغى"
-    ).split(' ').mapTo(mutableSetOf()) { it.folded() }
+            "فى الذى التى اى اللى الي متي ليش ليه علاش وش شنو شو فين وين إمتى إزاي كيفاش شلون قديش شحال مين " +
+            "شكون دلوقتي هلق بدي عايز عاوز أبغى"
+    ).split(' ').mapTo(mutableSetOf()) { it.asTyped() }
 
-/** The letters of [this] word as [searchWords] reads them, prefixes and all. */
-private fun String.folded(): String =
+/**
+ * The letters of [this] word, closer to how it was typed than [searchWords] reads them: «علي» is no «على» and «ماء» no
+ * «ما», and a stop word that takes a name with it cannot be searched around.
+ */
+private fun String.asTyped(): String =
     buildString {
-        for (char in this@folded) {
-            val letter = foldedLetter(char)
-            if (letter != NOT_A_LETTER && letter != DROPPED) append(letter)
+        for (char in this@asTyped) {
+            val letter = if (char in "ءؤئى") char else foldedLetter(char)
+            if (letter != NOT_A_LETTER) append(letter)
         }
     }
 
 /** The words of [query] that say what is looked for; all of them when it has nothing but [STOP_WORDS]. */
 internal fun meaningfulWords(query: String): List<SearchWord> {
     val words = searchWords(query)
-    return words.filter { query.substring(it.start, it.end).folded() !in STOP_WORDS }.ifEmpty { words }
+    return words.filter { query.substring(it.start, it.end).asTyped() !in STOP_WORDS }.ifEmpty { words }
 }
 
+private const val DAGGER_ALEF = '\u0670'
 private const val NOT_A_LETTER = '\u0000'
 private const val DROPPED = '\u0001'
+private const val HAMZA = "ء"
 private const val MIN_BASE = 2
 private const val MIN_STEM = 3
 private const val MIN_WITH_WAW = 5
 private const val MAX_SUFFIXES = 2
 private val PREFIXES = listOf("وال", "فال", "بال", "كال", "لل", "ال")
+private val PLAIN_ARTICLES = setOf("وال", "لل", "ال")
+
+/** Two letters that are a word of their own when no article is before them. */
+private val PARTICLES =
+    "من هم له ما في ان ام لم لن هي كم عن لا او قد ذي تي اي اذ هل بل لي لك بي به مع كي لو".split(' ').toSet()
+
+/** «عليه» and «عليكم» are «على», not the name «علي». */
+private val ON_SOMEONE = Regex("[وف]?علي(ه|ها|هما|هم|هن|ك|كما|كم|نا)")
+
+/** What ends a word that only looks as if it had an article, and «آلاء». */
+private const val ENDINGS = "هاتيء"
+
+/** «والدي» and «والديه»: the «و» is their own. «والدين» stays «و» and «الدين», and «والدية» is the blood money. */
+private val PARENT = Regex("والد(ي|ه|ك|ان|ات|ت?ها|ت?هما?|ت?كم|ت?نا|ت[هيك]|ي[هك]|يها|يهما?|يكم)")
 private val SUFFIXES =
     "هما كما تما ها ان ات ون ين وا هم هن كم نا يه ته ه ي ا ت".split(' ')

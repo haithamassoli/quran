@@ -15,7 +15,8 @@ class TafsirPassageHit(
 )
 
 /**
- * An ayah found, with the best passage of each book that has one, best first; none when only its topics matched.
+ * An ayah found, with the best passage of each book that has one, best first; none when only its topics matched, and
+ * then one of the books searched has a text on it.
  *
  * @property score how well it answers, comparable within one search only.
  */
@@ -69,6 +70,7 @@ class TafsirTextSearch(
         val ordered =
             found
                 .map { (key, passages) -> Candidate(key, passages.sortedByDescending { it.second.score }) }
+                .filter { it.signature.isNotEmpty() || sources.any { source -> source.index.has(it.key) } }
                 .sortedWith(compareByDescending<Candidate> { it.score }.thenBy { it.key })
         val hits =
             ordered.withoutRepeats().take(limit).map { candidate ->
@@ -91,9 +93,9 @@ class TafsirTextSearch(
     ) {
         val score: Double = passages.foldRight(0.0) { (_, passage), rest -> passage.score + rest * AGREEMENT }
 
-        /** The books' passages by number and score: equal for ayahs that share one entry. */
-        val signature: List<Triple<String, Int, Double>> =
-            passages.mapNotNull { (id, passage) -> id?.let { Triple(it, passage.number, passage.score) } }
+        /** The books' passages by number and text: equal for ayahs that share one entry. */
+        val signature: List<Triple<String, Int, Int>> =
+            passages.mapNotNull { (id, passage) -> id?.let { Triple(it, passage.number, passage.text) } }
     }
 
     /** A book that explains several ayahs at once has its text on each: only the best placed of a run is kept. */

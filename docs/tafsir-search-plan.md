@@ -60,8 +60,8 @@ without looking at the search; `TafsirTextSearchQualityTest` runs them on the sh
 | Phrase search, three books | – | 14 % |
 | Meilisearch 1.55 with stop words, three books | – | 56 % |
 | FTS5 with the stemmer, three books | – | 75 % |
-| Shipped: المختصر | 51 % | 82 % |
-| Shipped: the six books of the web | 55 % | 86 % |
+| Shipped: المختصر | 49 % | 81 % |
+| Shipped: the six books of the web | 55 % | 88 % |
 
 On 213 questions of QuranQA 2023, which nothing was tuned on (prototype, three books): MAP@10 0.27 with FTS5, 0.38 with
 this ranking.

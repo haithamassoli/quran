@@ -3,7 +3,8 @@ package com.haithamassoli.aywabayan.core.tafsirsearch
 /**
  * What the tafsirs call the things readers ask about in the words of today: «اكتئاب» is «الغم» and «ضيق الصدر» there.
  * Built from the text of `dictionary.txt`, one `asked، asked = said، said` per line under `[section]` headings, which
- * a reviewer reads and corrects as it is.
+ * a reviewer reads and corrects as it is. An asked word with [ALONE] after it, «حمل*», is widened only when it is the
+ * whole question: «حمل الأمانة» is not about a pregnancy.
  *
  * It only widens a search. The reader sees the words it added and can search without them.
  */
@@ -17,6 +18,9 @@ class SearchDictionary(
     )
 
     private val entries = HashMap<List<String>, Entry>()
+
+    /** What only holds for a question that has nothing else. */
+    private val alone = HashMap<List<String>, Entry>()
     private var longest = 0
 
     init {
@@ -45,9 +49,8 @@ class SearchDictionary(
         val said = sides[1].terms()
         for (term in sides[0].terms()) {
             val key = keyOf(meaningfulWords(term))
-            val known = entries[key]
-            // A form of the word («نبي = الأنبياء») joins what an entry above it says, and stays silent beside it.
-            entries[key] = if (known == null) Entry(said, shown) else Entry(known.said + said, known.shown || shown)
+            val into = if (term.endsWith(ALONE)) alone else entries
+            into[key] = Entry(said, shown).joinedTo(into[key])
             longest = maxOf(longest, key.size)
         }
     }
@@ -58,10 +61,17 @@ class SearchDictionary(
         from: Int,
     ): Pair<Int, Entry>? {
         for (count in minOf(longest, words.size - from) downTo 1) {
-            entries[keyOf(words.subList(from, from + count))]?.let { return count to it }
+            val key = keyOf(words.subList(from, from + count))
+            val whole = if (count == words.size) alone[key] else null
+            val entry = entries[key]?.joinedTo(whole) ?: whole
+            if (entry != null) return count to entry
         }
         return null
     }
+
+    /** A form of the word («نبي = الأنبياء») joins what [other] says for it, and stays silent beside it. */
+    private fun Entry.joinedTo(other: Entry?): Entry =
+        if (other == null) this else Entry(other.said + said, other.shown || shown)
 
     // By base, not by stem: «بيرة» and «بئر» share a stem, and a well must not bring back wine.
     private fun keyOf(words: List<SearchWord>): List<String> = words.map { it.base }
@@ -69,6 +79,7 @@ class SearchDictionary(
     private fun String.terms(): List<String> = split('،').map { it.trim() }.filter { it.isNotEmpty() }
 
     companion object {
+        private const val ALONE = '*'
         private const val FORMS_SECTION = "[صيغ الكلمة نفسها]"
     }
 }

@@ -12,7 +12,7 @@ class SearchWordsTest {
      */
     @Test
     fun stemsStayAsTheIndexesHaveThem() {
-        assertEquals(1, TafsirIndex.FORMAT)
+        assertEquals(2, TafsirIndex.FORMAT)
         val stems =
             mapOf(
                 "وَالصَّلَاةِ" to "صلا",
@@ -21,7 +21,21 @@ class SearchWordsTest {
                 "بالمؤمنين" to "مومن",
                 "مسؤولية" to "مسوول",
                 "مسئولية" to "مسيول",
-                "شيء" to "شي",
+                "شيء" to "شيء",
+                "الفيء" to "فيء",
+                "الماء" to "ماء",
+                "السماء" to "سما",
+                "آلاء" to "الا",
+                "الحج" to "حج",
+                "الله" to "الل",
+                "والله" to "الل",
+                "المنّ" to "المن",
+                "ألفه" to "الف",
+                "والديه" to "والد",
+                "والدية" to "ديه",
+                "علي" to "علي",
+                "على" to "على",
+                "عليهم" to "على",
                 "الربا" to "ربا",
                 "أولادهم" to "اولاد",
                 "وجل" to "وجل",
@@ -44,8 +58,38 @@ class SearchWordsTest {
     }
 
     @Test
+    fun theSpellingOfTheMushafIsReadAsItIsTypedToday() {
+        val typed =
+            mapOf(
+                "ٱلرِّبَوٰا۟" to "الربا",
+                "ٱلصَّلَوٰةَ" to "الصلاة",
+                "ٱلصَّلَوَٰتِ" to "الصلوات",
+                "ٱلسَّمَٰوَٰتِ" to "السماوات",
+                "ٱلشَّيْطَٰنُ" to "الشيطان",
+                "ٱلْأَنْهَٰرُ" to "الأنهار",
+                "هَٰرُونَ" to "هارون",
+                "ٱلتَّوْرَىٰةَ" to "التوراة",
+                "مُوسَىٰ" to "موسى",
+                "عَلَىٰ" to "على",
+                "وَلَٰكِن" to "ولكن",
+                "بِهَٰذَا" to "بهذا",
+                "إِلَٰهَكُمْ" to "إلهكم",
+                "ٱلرَّحْمَٰنِ" to "الرحمن",
+                "أُو۟لَٰٓئِكَ" to "أولئك",
+                "كِتَٰبًا" to "كتابا",
+                "ٱللَّٰهِ" to "الله",
+            )
+        for ((quoted, word) in typed) {
+            assertEquals(searchWords(word).single().stem, searchWords(quoted).single().stem, quoted)
+            assertEquals(searchWords(word).single().base, searchWords(quoted).single().base, quoted)
+        }
+    }
+
+    @Test
     fun aQuestionLeavesTheWordsItAsksAbout() {
         assertEquals(listOf("ربا"), meaningfulWords("ما هو حكم الربا؟").map { it.stem })
+        assertEquals(listOf("علي", "اب", "طالب"), meaningfulWords("علي أب طالب").map { it.stem })
+        assertEquals(listOf("ماء", "زمزم"), meaningfulWords("على ماء زمزم").map { it.stem })
         assertEquals(listOf("ما", "هو"), meaningfulWords("ما هو").map { it.stem })
         assertEquals(emptyList(), meaningfulWords("page 12 ١٢"))
     }

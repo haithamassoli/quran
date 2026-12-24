@@ -78,6 +78,20 @@ class TafsirIndex(
 
     internal fun wordsOf(passage: Int): Int = passages.shortAt(passage * PASSAGE_ENTRY + WORDS_AT)
 
+    /** A mark of the text of [passage]: two passages of one text have the same. */
+    internal fun textOf(passage: Int): Int = passages.shortAt(passage * PASSAGE_ENTRY + TEXT_AT)
+
+    /** Whether anything was added under [key]. */
+    internal fun has(key: Int): Boolean {
+        var low = 0
+        var high = passageCount - 1
+        while (low < high) {
+            val middle = (low + high) / 2
+            if (keyOf(middle) < key) low = middle + 1 else high = middle
+        }
+        return passageCount > 0 && keyOf(low) == key
+    }
+
     /** A word of the dictionary: how many passages have it, and where their list is. */
     internal class Term(
         val count: Int,
@@ -167,7 +181,7 @@ class TafsirIndex(
 
     companion object {
         /** The version of the file and of the words in it. An index of another one is built again. */
-        const val FORMAT = 1
+        const val FORMAT = 2
 
         /** The words that share one start in the dictionary: a look-up reads half of them. */
         internal const val BLOCK = 32
@@ -175,10 +189,14 @@ class TafsirIndex(
         internal const val HEADER = 28
         private const val BLOCK_ENTRY = 8
 
-        // A passage: its key (4 bytes), its number in the entry (2) and its words (2).
-        private const val PASSAGE_ENTRY = 8
+        // A passage: its key (4 bytes), its number in the entry (2), its words (2) and a mark of its text (2).
+        private const val PASSAGE_ENTRY = 10
         private const val NUMBER_AT = 4
         private const val WORDS_AT = 6
+        private const val TEXT_AT = 8
+
+        /** The bits of a text's hash that are kept: enough to tell neighbours apart that score the same. */
+        internal const val TEXT_MARK = 0xFFFF
 
         // Every letter of a word is in U+0621..U+064A, so one byte holds it and keeps the order.
         private const val LETTERS = 0x600

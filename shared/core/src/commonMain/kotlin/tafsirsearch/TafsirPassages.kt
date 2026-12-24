@@ -12,7 +12,7 @@ import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
  * terms between underscores, heading lines between asterisks and the footnotes, which name manuscripts and pages.
  *
  * The screens parse the markup themselves, to style it. A passage is found again there by the letters of a segment
- * ([segmentKey]), so the two readings may differ in spaces and brackets, never in words (TafsirPassageParityTest).
+ * ([segmentKey]), so the two readings may differ in spaces and brackets, never in words (TafsirSearchPlacesTest in shared/ui).
  */
 fun tafsirPlainText(raw: String): String = PlainText(raw).read()
 

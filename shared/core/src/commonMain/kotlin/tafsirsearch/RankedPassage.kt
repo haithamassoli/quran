@@ -11,6 +11,8 @@ internal class RankedPassage(
     val key: Int,
     val number: Int,
     val score: Double,
+    /** [TafsirIndex.textOf] it. */
+    val text: Int,
     /** How many of the query's concepts it has a word for. */
     val concepts: Int,
 )
@@ -119,7 +121,9 @@ private class PassageScorer(
         buildList {
             inQuery.forEach {
                 val key = index.keyOf(it)
-                if (accepts(key)) add(RankedPassage(it, key, index.numberOf(it), total[it], concepts[it]))
+                if (accepts(key)) {
+                    add(RankedPassage(it, key, index.numberOf(it), total[it], index.textOf(it), concepts[it]))
+                }
             }
         }
 }
