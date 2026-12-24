@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import { AnnotationLayer } from "../annotations/layer";
 import { setAnnotationState } from "../annotations/selection";
+import { basmala, opensWithBasmala } from "../basmala";
 import { ChoiceGroup } from "../choice-group";
 import { reference } from "../navigation/common";
 import type { useLibrary } from "../navigation/library";
@@ -301,6 +302,9 @@ export function TafsirPage({
               data-zoom-anchor=""
               className="py-5 [contain-intrinsic-size:auto_280px] [content-visibility:auto]"
             >
+              {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
+                <p className="quran-font mb-2 text-center text-[1.8em] leading-[2]">{basmala}</p>
+              )}
               <button
                 type="button"
                 ref={target === ayah.key ? revealRow : undefined}

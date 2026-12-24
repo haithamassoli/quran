@@ -74,6 +74,27 @@ internal fun SurahTitle(
     )
 }
 
+/** The basmala under the surah's name, centred as in the mushaf, in the type of the ayahs below it ([AyahText]). */
+@Composable
+internal fun Basmala(
+    text: String,
+    hafs: FontFamily?,
+    large: Boolean,
+    scale: Float,
+) {
+    Text(
+        text = text,
+        fontFamily = hafs ?: FontFamily.Default,
+        fontSize = ayahFontSize(large) * scale,
+        lineHeight = ayahFontSize(large) * 2 * scale,
+        color = AyWaBayanThemeTokens.colors.text,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+    )
+}
+
+private fun ayahFontSize(large: Boolean) = if (large) 28.sp else 24.sp
+
 /**
  * The ayah in the Hafs font, ending with its number as the mushaf's medallion (see
  * [com.haithamassoli.aywabayan.ui.study.AyahCard]), on the page background as in the Ayah app. Without its text,
@@ -142,8 +163,8 @@ internal fun AyahText(
             text = shown,
             // Not the interface font of the theme while the pack font loads.
             fontFamily = hafs ?: FontFamily.Default,
-            fontSize = (if (large) 28.sp else 24.sp) * scale,
-            lineHeight = (if (large) 56.sp else 48.sp) * scale,
+            fontSize = ayahFontSize(large) * scale,
+            lineHeight = ayahFontSize(large) * 2 * scale,
             color = colors.text,
             modifier = modifier,
             onTextLayout = { layout = it },

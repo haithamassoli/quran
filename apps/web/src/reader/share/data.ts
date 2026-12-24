@@ -7,6 +7,7 @@
  * Tafsirs are read the way the tafsir mode reads them: the bundled books by page from the mushaf route, downloaded
  * ones from the browser's database.
  */
+import { opensWithBasmala } from "../basmala";
 import { readData } from "../data";
 import type { SearchEntry } from "../search";
 import { readInstalled } from "../study/downloads";
@@ -47,8 +48,9 @@ async function offlineSurah(surah: number): Promise<SurahTexts> {
     .filter((entry) => entry.surah === surah)
     .map(({ ayah, page, text }) => ({ ayah, page, uthmani: text }));
   if (!ayahs.length) throw new Error("No texts");
-  const basmala =
-    surah === 1 || surah === 9 ? undefined : index.find((entry) => entry.key === 1001)?.text;
+  const basmala = opensWithBasmala(surah)
+    ? index.find((entry) => entry.key === 1001)?.text
+    : undefined;
   return { ayahs, basmala };
 }
 

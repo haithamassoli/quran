@@ -159,6 +159,28 @@ internal fun <T> SegmentBody(
     onSelectTab: (T, Int) -> Unit,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
+    SegmentFrame(loadable, tabs, selectedTab, onSelectTab) { value -> ScrollingBody { content(value) } }
+}
+
+/** A segment's texts one under the other, all laid out at once: for all but the downloaded tafsirs, which run long. */
+@Composable
+internal fun ScrollingBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        content = content,
+    )
+}
+
+/** [SegmentBody] with a [body] that scrolls by itself. */
+@Composable
+internal fun <T> SegmentFrame(
+    loadable: Loadable<T>,
+    tabs: @Composable (T) -> List<String>,
+    selectedTab: (T) -> Int,
+    onSelectTab: (T, Int) -> Unit,
+    body: @Composable (T) -> Unit,
+) {
     when (loadable) {
         Loadable.Loading -> {
             Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.TopCenter) {
@@ -179,19 +201,7 @@ internal fun <T> SegmentBody(
                 }
                 // A new scroll position whenever what is shown changes (tab, chip, word, page): a long tafsir must not
                 // open the next text half-way down. [value] holds the content and the choices, so it is the key.
-                val arriving = Modifier.fadesInOn(value)
-                key(value) {
-                    Column(
-                        modifier =
-                            arriving
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .padding(vertical = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        content(value)
-                    }
-                }
+                Box(Modifier.fadesInOn(value).fillMaxWidth()) { key(value) { body(value) } }
             }
         }
     }

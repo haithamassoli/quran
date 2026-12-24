@@ -569,7 +569,8 @@ progress ring and Arabic percentage show determinate progress.
   ranges too long for an image or a text show a warning instead.
 - **Word study panel.** Long-press a word. A tall sheet with «الكلمة | الآية | الصفحة | علوم السورة», tabs for the
   sections that have content, and «السابق»، «التالي»، «إغلاق». It always opens on «الكلمة»; the tabs picked last
-  inside each segment are kept until the app closes. Word audio («استماع إلى الكلمة») needs the network. In
+  inside each segment are kept until the app closes. «الآية» › «التفسير» has every downloaded tafsir with a text for the
+  ayah, on a row of names that scrolls sideways; it is absent without one, as «المختصر» has its own tab. Word audio («استماع إلى الكلمة») needs the network. In
   «الكلمة» and «الآية» a bar under the segments names the ayah shown («النساء: ١٥٢»), with a bookmark button (the
   bookmark used last, in its colour: outlined, or filled on its swatch with a rounder-square shape once it marks the
   ayah; a tap places it there or takes it off, and the panel stays open) and «خيارات الآية», which turns the sheet
@@ -585,7 +586,8 @@ progress ring and Arabic percentage show determinate progress.
   part of it. Opened from a tafsir's mark, the screen shows that book; if it was removed, a card says «… ليس على هذا
   الجهاز.» with «تحميل».
 - **Text mushaf (Android and iOS).** Choose «المصحف النصي» in the mode menu. The tafsir mode's pager with the ayahs
-  alone in the Hafs font, larger, each ending in its medallion, under «سورة …» where a surah starts. The bars stay;
+  alone in the Hafs font, larger, each ending in its medallion, under «سورة …» and the basmala where a surah starts
+  (al-Fatihah and at-Tawbah have the name alone). The bars stay;
   automatic scroll and «تتبّع التلاوة» work here as in reading (see above), and a recitation from «استماع» highlights
   its ayah without turning pages, as in tafsir mode.
   Spread two fingers to make the text larger, pinch them to make it smaller: the text is drawn larger or smaller at
@@ -596,7 +598,7 @@ progress ring and Arabic percentage show determinate progress.
   or after the first pinch and never comes back. On an open folding phone or a tablet on its side, the mushaf page
   stays in the right half and the text in the left, as in tafsir mode.
 - **Tafsir mode.** Choose «وضع التفسير» in the mode menu. The same pager, but each page is a scrolling list: each ayah
-  followed by the chosen tafsirs. Quran quotations in the cards are green in light mode and teal in dark and
+  followed by the chosen tafsirs, a surah's first one under «سورة …» and the basmala as in the text mushaf. Quran quotations in the cards are green in light mode and teal in dark and
   black modes. The bars stay. Nothing chosen: «لم تختر أي تفسير بعد.» and «اختيار التفاسير». On an open folding
   phone or a tablet held sideways (where reading shows facing pages), the mushaf page stays in the right half and
   its tafsir in the left half, neither crossing the fold. Turning either one turns the other. A long press on the
@@ -923,7 +925,8 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   once «لا يعرض هذا المتصفح ألوان التجويد، فتظهر الصفحة دونها.». The palette opens «مفتاح ألوان التجويد»: the eight
   native swatches in the current theme's colours (light takes the light ones, dark and black the dark ones).
 - **Text mushaf.** «المصحف النصي» shows the page's ayahs alone in the Hafs font, each ending in its medallion,
-  under «سورة …» where a surah starts, in a column of at most 46rem. A click opens the ayah sheet; the selected and the
+  under «سورة …» and the basmala where a surah starts (al-Fatihah and at-Tawbah have the name alone; the tafsir mode
+  shows the basmala too), in a column of at most 46rem. A click opens the ayah sheet; the selected and the
   recited ayah are highlighted. Resize with two fingers, Ctrl (⌘) and the wheel, a trackpad pinch, + and − while the
   text has the focus, or «العرض»: ٨٠٪ to ٢٥٠٪, the line under the fingers or the cursor stays in place, and the size is
   kept. Two fingers never turn or scroll the page. A card «تلميح» explains it once (with the mouse wording on a

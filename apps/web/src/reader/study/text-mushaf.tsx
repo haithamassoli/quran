@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Fragment, useRef } from "react";
 import { formatNumber } from "@/lib/format";
+import { basmala, opensWithBasmala } from "../basmala";
 import { type AutomaticScroll, useAutoScroll } from "../pages";
 import { markedText, type VoiceMark } from "../voice-position";
 import { useWindowShape } from "../window-shape";
@@ -13,9 +14,10 @@ export interface TextMushafProps extends TextPageProps {
 /**
  * «المصحف النصي» (native `study/tafsir/TafsirReadingContent.kt` with the Quran text alone): the ayahs of one mushaf
  * page in the Hafs font, each a paragraph ending in its number, which the font draws as the mushaf's medallion, and
- * «سورة …» above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and a pinch
- * changes; the column keeps a comfortable line on a wide window, so larger text wraps into more lines rather than
- * longer ones. A click opens the ayah's sheet. The reader scrolls it in `.reader-text`, clear of the bars and rails.
+ * «سورة …» and the basmala above the first ayah of a surah. The size follows `--text-scale`, which [TextPage] sets and
+ * a pinch changes; the column keeps a comfortable line on a wide window, so larger text wraps into more lines rather
+ * than longer ones. A click opens the ayah's sheet. The reader scrolls it in `.reader-text`, clear of the bars and
+ * rails.
  */
 export function TextMushaf(props: TextMushafProps) {
   const t = useTranslations("Reader");
@@ -41,6 +43,11 @@ export function TextMushaf(props: TextMushafProps) {
                 <h2 className="surah-title" data-zoom-anchor="">
                   {m("surah", { name: name(ayah.surah) })}
                 </h2>
+              )}
+              {ayah.ayah === 1 && opensWithBasmala(ayah.surah) && (
+                <p className="basmala" data-zoom-anchor="">
+                  {basmala}
+                </p>
               )}
               <button
                 type="button"

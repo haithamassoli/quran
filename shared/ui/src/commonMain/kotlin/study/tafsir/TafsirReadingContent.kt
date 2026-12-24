@@ -46,7 +46,6 @@ import com.haithamassoli.aywabayan.core.mushaf.WordRef
 import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedStudyPart
 import com.haithamassoli.aywabayan.ui.annotations.AnnotationSheets
-import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.annotationToolbarRoom
@@ -302,6 +301,10 @@ private fun TafsirRows(
                         SurahTitle(row.surah, scale)
                     }
 
+                    is TafsirRow.Basmala -> {
+                        Basmala(row.text, hafs, loaded.largeAyahs, scale)
+                    }
+
                     is TafsirRow.Ayah -> {
                         AyahText(
                             row.ayah.key,
@@ -329,13 +332,7 @@ private fun TafsirRows(
                 }
             }
         }
-        AnnotationToolbar(
-            annotator,
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = toolbarBottom)
-                .padding(horizontal = 16.dp),
-        )
+        BottomToolbar(annotator, toolbarBottom)
     }
     AnnotationSheets(annotator)
 }

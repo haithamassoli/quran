@@ -182,23 +182,32 @@ internal fun StudyChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         labels.forEachIndexed { index, label ->
-            val checked = index == selectedIndex
-            ToggleButton(
-                checked = checked,
-                onCheckedChange = { if (it) onSelect(index) },
-                modifier =
-                    Modifier.semantics {
-                        role = Role.RadioButton
-                        selected = checked
-                    },
-                colors =
-                    ToggleButtonDefaults.colors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-            ) {
-                Text(label, textAlign = TextAlign.Center)
-            }
+            StudyChip(label, checked = index == selectedIndex, onSelect = { onSelect(index) })
         }
+    }
+}
+
+/** One of a group of choices, such as the books of a tab: a screen reader hears a radio button. */
+@Composable
+internal fun StudyChip(
+    label: String,
+    checked: Boolean,
+    onSelect: () -> Unit,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = { if (it) onSelect() },
+        modifier =
+            Modifier.semantics {
+                role = Role.RadioButton
+                selected = checked
+            },
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ),
+    ) {
+        Text(label, textAlign = TextAlign.Center)
     }
 }

@@ -1,6 +1,8 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
 import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -12,10 +14,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.data.annotations.TafsirAnnotationRepository
 import com.haithamassoli.aywabayan.ui.annotations.AnnotatedEntry
+import com.haithamassoli.aywabayan.ui.annotations.AnnotationToolbar
 import com.haithamassoli.aywabayan.ui.annotations.EntryKey
 import com.haithamassoli.aywabayan.ui.annotations.TafsirAnnotator
 import com.haithamassoli.aywabayan.ui.annotations.offsetOf
@@ -162,4 +168,19 @@ private fun rememberPageEntries(
         }
     val annotations = remember(repository, page) { repository.onPage(page) }
     return rememberAnnotatedEntries(documents, annotations, rememberTafsirTitles())
+}
+
+/** What can be done with the text selected in a tafsir, [bottom] above the page's lower edge. */
+@Composable
+internal fun BoxScope.BottomToolbar(
+    annotator: TafsirAnnotator,
+    bottom: Dp,
+) {
+    AnnotationToolbar(
+        annotator,
+        Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = bottom)
+            .padding(horizontal = 16.dp),
+    )
 }

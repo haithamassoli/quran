@@ -93,11 +93,18 @@ internal data class StudyPanelContent(
     val surah: Loadable<SurahStudy> = Loadable.Loading,
 )
 
-/** The pack's answer for one ayah, before the words (read separately, as the word part needs them too). */
+/**
+ * What the pack and the downloaded tafsirs hold for one ayah, before the words (read separately, as the word part
+ * needs them too).
+ */
 internal data class AyahRaw(
     val ayah: AyahKey,
     val study: AyahStudy?,
-    val books: List<TafsirBook>,
+    /**
+     * The texts of the pack's books and the downloaded ones, in the order of the tafsir screen's tabs. Only those with
+     * content: finding that out scans the whole text, which runs to 170k characters a book, so it is done once off the
+     * main thread and not with every change of the state.
+     */
     val tafsirs: List<TafsirEntry>,
 )
 
@@ -137,10 +144,10 @@ private fun Loadable<AyahRaw>.ayahPart(
     // Wait for the words too, so the tab row does not change shape once they arrive.
     if (words == Loadable.Loading) return Loadable.Loading
     return mapReady { raw ->
-        val ayahContent = AyahContent(raw.study, (words as? Loadable.Ready)?.value.orEmpty(), raw.books, raw.tafsirs)
+        val ayahContent = AyahContent(raw.study, (words as? Loadable.Ready)?.value.orEmpty(), raw.tafsirs)
         val tabs = ayahContent.availableTabs()
         if (tabs.isEmpty() && raw.study == null) return@mapReady null
-        val books = ayahContent.tafsirBooks.filter { ayahContent.tafsirText(it.id) != null }
+        val books = ayahContent.tafsirBooks
         AyahPart(
             ayah = raw.ayah,
             text = raw.study?.textUthmani,
