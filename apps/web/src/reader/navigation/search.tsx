@@ -163,6 +163,8 @@ function Results({
   const searching = inTafsirs && found.status === "loading";
   const showsTafsirs =
     inTafsirs && (filter === "all" || filter === "topics" || filter === "tafsirs");
+  // Without a connection and without a downloaded book nothing was searched, and nothing can be said to be missing.
+  const answered = found.server === "ok" || (found.downloaded.asked && !found.downloaded.failed);
   const narrowed = books.length > 0 || surah > 0;
 
   useEffect(() => {
@@ -368,7 +370,7 @@ function Results({
                   : t(found.more === "failed" ? "retry" : "more")}
               </button>
             )}
-            {!found.total && !searching && found.server !== "failed" && (
+            {!found.total && !searching && answered && (
               <p role="status" className="py-4 text-center text-muted-foreground">
                 {s(narrowed ? "noneChosen" : "none")}
               </p>

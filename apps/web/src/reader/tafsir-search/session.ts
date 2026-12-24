@@ -80,12 +80,17 @@ export function searchTafsirs(
       throw new Error("Unavailable");
     },
   };
+  // The books behind the first page: the next ones continue its list, whatever became ready since.
+  let searched = local;
   const device: Side = {
     hits: [],
     read: async (offset) => {
-      const { answer, pending } = await searchDownloaded({ ...query, offset }, local);
-      if (!offset) preparing = pending.length;
-      return answer;
+      const found = await searchDownloaded({ ...query, offset }, offset ? searched : local);
+      if (!offset) {
+        searched = found.searched;
+        preparing = found.pending.length;
+      }
+      return found.answer;
     },
   };
   const sides = [server, device];
@@ -110,13 +115,21 @@ export function searchTafsirs(
       downloaded: { asked: local.length > 0, preparing, failed: localFailed },
     });
   }
+  /** What reads into the sides, one after the other: two at once would read the same hits and miss the next. */
+  let reading = Promise.resolve();
+  function inTurn(read: () => Promise<void>) {
+    const turn = reading.then(read);
+    reading = turn.catch(() => {});
+    return turn;
+  }
   async function begin(side: Side) {
     const first = await side.read(0);
     side.first = first;
     side.hits = first.hits;
   }
   /** Reads on until as many hits as [wanted] can be shown. */
-  async function fill() {
+  const fill = () => inTurn(readOn);
+  async function readOn() {
     try {
       for (;;) {
         const { rows, total, next } = merged();
@@ -166,13 +179,12 @@ export function searchTafsirs(
     await fill();
     publish();
     if (!preparing || signal.aborted) return;
-    try {
-      await prepareBooks(local);
-      if (signal.aborted) return;
-      await begin(device);
-    } catch {
+    // One that could not be prepared does not keep the others from being searched.
+    await prepareBooks(local).catch(() => {});
+    if (signal.aborted) return;
+    await inTurn(() => begin(device)).catch(() => {
       localFailed = true;
-    }
+    });
     if (preparing) localFailed = true;
     preparing = 0;
     await fill();

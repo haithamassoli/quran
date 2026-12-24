@@ -2,6 +2,7 @@ import { surahCount, TafsirIndexWriter, TafsirTextSearch } from "@/lib/quran";
 import { alone, installedBooks, readChapter } from "../study/tafsir-db";
 import { answerFrom, type EntryRef, entryId } from "./answer";
 import type { Reply, Request } from "./client";
+import { removeIndex } from "./database";
 import type { TafsirQuery } from "./query";
 import {
   removeStrayIndexes,
@@ -21,7 +22,14 @@ const added = new Set<number>();
 let loading: Promise<TafsirTextSearch> | undefined;
 
 function engine() {
-  loading ??= readDictionary().then((dictionary) => new TafsirTextSearch(dictionary, "", null));
+  loading ??= readDictionary().then((dictionary) => {
+    try {
+      return new TafsirTextSearch(dictionary, "", null);
+    } catch {
+      // Kept by another version of the reader: the reader's own words are searched until the next visit.
+      return new TafsirTextSearch("", "", null);
+    }
+  });
   return loading;
 }
 
@@ -34,6 +42,9 @@ async function readDictionary() {
     .then(async (response) => {
       if (!response.ok) return "";
       const text = await response.text();
+      // A login page answers 200 as well, and a later deployment may write what this copy of the reader cannot read:
+      // it throws here, and is not kept.
+      new TafsirTextSearch(text, "", null);
       if (text !== saved) await saveDictionary(text).catch(() => {});
       return text;
     })
@@ -46,7 +57,13 @@ async function addSaved(search: TafsirTextSearch, book: number) {
   if (added.has(book)) return true;
   const bytes = await savedIndex(book).catch(() => undefined);
   if (!bytes) return false;
-  search.addSource(String(book), bytes);
+  try {
+    search.addSource(String(book), bytes);
+  } catch {
+    // Damaged: it is built again, as if there were none.
+    await removeIndex(book).catch(() => {});
+    return false;
+  }
   added.add(book);
   return true;
 }
@@ -54,10 +71,13 @@ async function addSaved(search: TafsirTextSearch, book: number) {
 /** Answers from the books whose index is ready, and names the others. */
 async function search(query: TafsirQuery, books: number[]) {
   const search = await engine();
-  const ready: number[] = [];
-  for (const book of books) if (await addSaved(search, book)) ready.push(book);
-  const pending = books.filter((book) => !ready.includes(book));
-  return { answer: await answerFrom(search, query, ready, readEntries), pending };
+  // Another tab may have deleted a book this one still lists.
+  const installed = await installedBooks();
+  const here = books.filter((book) => installed.includes(book));
+  const searched: number[] = [];
+  for (const book of here) if (await addSaved(search, book)) searched.push(book);
+  const pending = here.filter((book) => !searched.includes(book));
+  return { answer: await answerFrom(search, query, searched, readEntries), searched, pending };
 }
 
 /** The texts of [entries], one chapter in memory at a time. */
@@ -78,15 +98,13 @@ async function readEntries(entries: EntryRef[]) {
 
 const building = new Map<number, Promise<void>>();
 
-async function build(books: number[]) {
-  await installedBooks()
-    .then(removeStrayIndexes)
-    .catch(() => {});
-  for (const book of books) {
-    const running = building.get(book) ?? buildOne(book).finally(() => building.delete(book));
-    building.set(book, running);
-    await running;
-  }
+async function build(book: number) {
+  const installed = await installedBooks();
+  await removeStrayIndexes(installed).catch(() => {});
+  if (!installed.includes(book)) return;
+  const running = building.get(book) ?? buildOne(book).finally(() => building.delete(book));
+  building.set(book, running);
+  await running;
   // The dictionary is kept with the first index, for a first search that may come without a connection.
   if (!(await savedDictionary().catch(() => ""))) await engine();
 }
@@ -122,7 +140,7 @@ function handle(request: Request) {
     case "search":
       return search(request.query, request.books);
     case "prepare":
-      return build(request.books);
+      return build(request.book);
     case "forget":
       return forget(request.book);
     case "files":

@@ -4,7 +4,7 @@ import type { TafsirAnswer, TafsirQuery } from "./query";
 /** What the page asks of the worker (worker.ts). */
 export type Request =
   | { type: "search"; query: TafsirQuery; books: number[] }
-  | { type: "prepare"; books: number[] }
+  | { type: "prepare"; book: number }
   | { type: "forget"; book: number }
   | { type: "files" };
 export type Reply = { id: number; value: unknown } | { id: number; error: string };
@@ -12,12 +12,17 @@ export type Reply = { id: number; value: unknown } | { id: number; error: string
 // The worker holds the Kotlin core and the indexes it searched: it goes after a minute without a question.
 const IDLE_MS = 60_000;
 
+// How long an answer may take: a moment for a search, a minute or two on a slow phone for the index of a large tafsir.
+// A browser short of memory can end a worker without a word, and nothing would ever come.
+const SEARCH_MS = 20_000;
+const PREPARE_MS = 300_000;
+
 let worker: Worker | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let serial = 0;
 const waiting = new Map<
   number,
-  { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  { type: Request["type"]; resolve: (value: unknown) => void; reject: (error: Error) => void }
 >();
 
 function stop(error?: Error) {
@@ -38,17 +43,36 @@ function start() {
   };
   // Its code did not load, or it ran out of memory: the next question starts another.
   made.onerror = () => stop();
+  made.onmessageerror = () => stop();
   return made;
 }
 
 /** Throws at once, rather than reject, in a browser that cannot start a worker: its callers are async functions. */
-function ask<T>(request: Request): Promise<T> {
+function ask<T>(request: Request, within = SEARCH_MS): Promise<T> {
   clearTimeout(timer);
   worker ??= start();
   const id = ++serial;
   const asked = worker;
   return new Promise<T>((resolve, reject) => {
-    waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
+    const late = setTimeout(() => {
+      const error = new Error("The worker did not answer");
+      waiting.delete(id);
+      reject(error);
+      // A search may be late because a book is being indexed: that work has its own time.
+      const indexing = [...waiting.values()].some(({ type }) => type === "prepare");
+      if (worker === asked && !indexing) stop(error);
+    }, within);
+    waiting.set(id, {
+      type: request.type,
+      resolve: (value) => {
+        clearTimeout(late);
+        resolve(value as T);
+      },
+      reject: (error) => {
+        clearTimeout(late);
+        reject(error);
+      },
+    });
     asked.postMessage({ id, request });
   });
 }
@@ -58,14 +82,28 @@ export async function workerFiles() {
   return await ask<string[]>({ type: "files" });
 }
 
-/** Searches the downloaded [books]; [pending] are those without an index yet ([prepareBooks]). */
+/**
+ * Searches the downloaded [books]; [searched] are those with an index, [pending] those without one yet
+ * ([prepareBooks]). A book deleted in another tab is in neither.
+ */
 export async function searchDownloaded(query: TafsirQuery, books: number[]) {
-  return await ask<{ answer: TafsirAnswer; pending: number[] }>({ type: "search", query, books });
+  return await ask<{ answer: TafsirAnswer; searched: number[]; pending: number[] }>({
+    type: "search",
+    query,
+    books,
+  });
 }
 
-/** Builds the missing indexes of [books], one after another. */
+/** The books whose index this browser could not build: asked again at every search, they would end the worker again. */
+const unprepared = new Set<number>();
+
+/** Builds the missing indexes of [books], one after another; one that fails does not stop the next. */
 export async function prepareBooks(books: number[]) {
-  await ask<void>({ type: "prepare", books });
+  for (const book of books) {
+    if (unprepared.has(book)) continue;
+    await ask<void>({ type: "prepare", book }, PREPARE_MS).catch(() => unprepared.add(book));
+  }
+  if (books.some((book) => unprepared.has(book))) throw new Error("Not every book was prepared");
 }
 
 /**
@@ -73,6 +111,7 @@ export async function prepareBooks(books: number[]) {
  * not keep a reader from deleting the book itself.
  */
 export async function forgetBook(book: number) {
+  unprepared.delete(book);
   await removeIndex(book).catch(() => {});
   if (worker) ask<void>({ type: "forget", book }).catch(() => {});
 }
