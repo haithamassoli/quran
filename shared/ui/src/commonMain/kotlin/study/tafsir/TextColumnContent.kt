@@ -53,10 +53,11 @@ internal fun TextColumnContent(
     followed: WordRef?,
 ) {
     // Rows read before are shown in the first frame: coming back from another mode has nothing to wait for.
-    remember(column) { read()?.let(column::show) }
+    val shown = remember(column) { read()?.also(column::show) != null }
     val rowsLoad by rememberUpdatedState(load)
     var failed by remember(column) { mutableStateOf(false) }
     LaunchedEffect(column) {
+        if (shown) return@LaunchedEffect
         val rows = rowsLoad()
         if (rows == null) failed = true else column.show(rows)
     }
