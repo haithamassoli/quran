@@ -23,6 +23,11 @@ export function reportNote(key: number, kind: string): Note {
 /** A mistake of memory: what the map of the pages counts, unlike a note on how a word was pronounced. */
 const forgotten = ({ kind, reason }: Note) => isMemorizationNote(kind ?? warningKinds[reason]);
 
+/** The ayahs with a mistake of memory, once each. */
+export const missedAyahs = (notes: Note[]) => [
+  ...new Set(notes.filter(forgotten).map((note) => Math.floor(note.key / 1000))),
+];
+
 /**
  * The words the teacher stopped at, as notes, without those [notes] already has as mistakes of memory. A note on how
  * such a word was pronounced, once the reader went back to it, does not say that it had been missed.

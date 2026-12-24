@@ -8,7 +8,14 @@ import { Sheet } from "../sheet";
 import type { Catalog, ReaderPage, Word } from "../types";
 import { createChime } from "./chime";
 import { observedKeys, passages, printedKey, withdrawnKeys } from "./exercise";
-import { type Covered, missedNotes, pageResults, reportNote, TakeMetrics } from "./metrics";
+import {
+  type Covered,
+  missedAyahs,
+  missedNotes,
+  pageResults,
+  reportNote,
+  TakeMetrics,
+} from "./metrics";
 import type { Result } from "./progress";
 import { type Failure, type Sdk, startTake } from "./reciter";
 import type { Recording } from "./recorder";
@@ -365,12 +372,15 @@ export function Recitation({
                   dismissed,
                   toggle,
                   retry: () => {
-                    const heard = Array.from(
-                      metrics.current?.heardAyahs ?? [],
-                      (key) => key * 1000,
-                    );
+                    // Reciting a passage again is no sign of weakness; going back to an ayah that went wrong in it is.
+                    const wrong = missedAyahs(standing(dismissed));
                     reset();
-                    if (sdk) start(sdk, selection, heard);
+                    if (sdk)
+                      start(
+                        sdk,
+                        selection,
+                        wrong.map((key) => key * 1000),
+                      );
                   },
                 }}
               />
