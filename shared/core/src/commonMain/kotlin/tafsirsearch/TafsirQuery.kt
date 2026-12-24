@@ -78,9 +78,13 @@ internal class QueryReader(
         // A word no book has, by its own letters: what shares its stem is another word («بيرة» and «البئر»).
         val own = concepts[at].first()
         if (count == 1 && indexes.none { it.find(EXACT + words[at].base) != null }) concepts[at] -= own
-        // «البنوك» of «فوائد البنوك» is a small part of what was asked, and must not put «بنوك» before «الربا».
-        for (word in at + 1 until at + count) {
-            concepts[word][0] = TermChoice(listOf(words[word].stem), EXACT + words[word].base, PART_WEIGHT)
+        // A word of «فوائد البنوك» is a part of what was asked: «الفوائد» of a story must not come before «الربا».
+        if (count > 1) {
+            val phrase = words.subList(at, at + count)
+            phrase.forEachIndexed { i, word ->
+                concepts[at + i][0] = TermChoice(listOf(word.stem), EXACT + word.base, PART_WEIGHT)
+            }
+            concepts[at] += TermChoice(phrase.map { it.stem }.distinct(), null, 1.0)
         }
         val asked = text.substring(words[at].start, words[at + count - 1].end)
         // «بر الوالدين» is among what the books say for it too, and the reader knows they searched that.
@@ -122,7 +126,7 @@ internal class QueryReader(
         /** What a word of the dictionary counts beside the word itself. */
         const val SAID_WEIGHT = 0.7
 
-        /** What a word counts of a phrase the dictionary has whole, after its first. */
+        /** What a word counts of a phrase the dictionary has whole. */
         const val PART_WEIGHT = 0.5
 
         /** A word in fewer passages than this may be a slip. */
