@@ -218,3 +218,14 @@ Each row records the page, SHA-256, byte offset of the first CPAL colour and 15 
 Numbers count successive glyphs starting at U+FC41. Each `+` skips one ayah marker drawn by the app, and
 `0` keeps the original line. Review any font changes against the page, including the palette order and glyph
 coverage, before updating hashes. A changed font fails closed to the ordinary page until reviewed.
+
+`tajweed_words.txt`, beside it, says how many words of each page the colour key counts for each rule. It is made from
+the same scratch directory, with `--words`, whenever a font changes:
+
+```sh
+python3 -I tools/quran-data/tajweed_index.py /path/to/scratch build/quran-pack/quran-data/quran-core.db --words > /tmp/tajweed_words.txt
+```
+
+A row is the page, then the words with any madd, then those with each rule: normal, permitted, connected and necessary
+madd, ghunnah, qalqalah, heavy, silent (`TajweedFocus`, in its order). A word with two rules counts for both, and a
+pause sign for none.
