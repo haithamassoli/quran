@@ -58,16 +58,21 @@ dependencies {
 // environment variable names the quran-data folder itself and wins over both. When either is given, a missing
 // pack fails the pack tests instead of skipping them.
 val schemaDirectory = rootProject.layout.projectDirectory.dir("tools/quran-data/schema")
+// The dictionary and the topics of the tafsir search, which the apps ship as resources of the UI module.
+val tafsirSearchDirectory =
+    rootProject.layout.projectDirectory.dir("shared/ui/src/commonMain/composeResources/files/search")
 val packDirectory = quranPackDirectory()
 val packRequired = quranPackRequired()
 
 fun Test.readsThePack() {
     inputs.dir(schemaDirectory).withPropertyName("schemaDirectory")
+    inputs.dir(tafsirSearchDirectory).withPropertyName("tafsirSearchDirectory")
     inputs.property("packDirectory", packDirectory)
     inputs.property("packRequired", packRequired)
     // Re-run the pack tests when the pack is (re)built; a missing manifest is a valid input too.
     inputs.files(packDirectory.map { File(it, "manifest.json") }).withPropertyName("packManifest")
     systemProperty("aywabayan.schemaDir", schemaDirectory.asFile.absolutePath)
+    systemProperty("aywabayan.tafsirSearchDir", tafsirSearchDirectory.asFile.absolutePath)
     systemProperty("QURAN_PACK_DIR", packDirectory.get())
     systemProperty("aywabayan.packRequired", packRequired.toString())
 }

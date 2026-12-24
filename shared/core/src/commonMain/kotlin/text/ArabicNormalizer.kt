@@ -27,7 +27,7 @@ object ArabicNormalizer {
         val out = StringBuilder(text.length)
         var pendingSpace = false
         for (ch in text) {
-            if (isIgnorable(ch)) continue
+            if (isMark(ch)) continue
             if (ch.isWhitespace()) {
                 pendingSpace = out.isNotEmpty()
                 continue
@@ -44,7 +44,8 @@ object ArabicNormalizer {
     /** Whether [ch] is an Arabic letter or digit, i.e. whether a query containing it should be matched as Arabic. */
     fun isArabic(ch: Char): Boolean = ch in '؀'..'ۿ' || ch in 'ݐ'..'ݿ' || ch in 'ࢠ'..'ࣿ'
 
-    private fun fold(ch: Char): Char =
+    /** The letter every spelling of [ch] is compared as; [ch] itself when it has one spelling. */
+    internal fun fold(ch: Char): Char =
         when (ch) {
             // آ أ إ ٱ
             'آ', 'أ', 'إ', 'ٱ' -> ALEF
@@ -61,7 +62,8 @@ object ArabicNormalizer {
             else -> ch
         }
 
-    private fun isIgnorable(ch: Char): Boolean =
+    /** Whether [ch] is written on or between letters without being one: tashkeel, tatweel, invisible controls. */
+    internal fun isMark(ch: Char): Boolean =
         when (ch) {
             // Tatweel (kashida).
             'ـ' -> true
