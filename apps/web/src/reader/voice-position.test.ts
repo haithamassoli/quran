@@ -1,6 +1,13 @@
 import type { PositionCandidate } from "@tilawa/core";
 import { describe, expect, it } from "vitest";
-import { pageAfter, printedWords, textWord, voiceMark, wordPage } from "./voice-position";
+import {
+  pageAfter,
+  printedWords,
+  similarPlaces,
+  textWord,
+  voiceMark,
+  wordPage,
+} from "./voice-position";
 
 const candidate = (ayah: number, n: number): PositionCandidate => {
   const word = { surah: 2, ayah, word: n };
@@ -25,6 +32,14 @@ describe("following the voice", () => {
     expect(voiceMark(event, () => true)).toBeUndefined();
     expect(voiceMark(event, () => false)).toBeUndefined();
     expect(voiceMark({ ...event, state: "lost" }, () => true)).toBeUndefined();
+  });
+
+  it("takes nothing from the long list that silence or noise gives", () => {
+    const observed = Array.from({ length: 63 }, (_, i) => candidate(i + 1, 1));
+    const silence = { state: "ambiguous" as const, observed, hypotheses: observed.slice(0, 3) };
+    expect(voiceMark(silence, (key) => key === 2002001)).toBeUndefined();
+    expect(similarPlaces(silence)).toEqual([]);
+    expect(similarPlaces({ ...silence, observed: observed.slice(0, 31) })).toHaveLength(3);
   });
 
   it("follows a word across a page break inside its ayah", async () => {

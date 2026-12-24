@@ -107,6 +107,8 @@ internal class Recitation(
     /** Without «وضع المعلّم», which weighs its own: what was left out is a note soon after, not ayahs later. */
     private var suspicions = Suspicions()
 
+    private val doubts = Doubts()
+
     private var felt = FeltMistakes(teacher = false)
 
     /** What the take listens for: everything, or its passage, on this page only unless the take turns pages. */
@@ -211,6 +213,7 @@ internal class Recitation(
         teacher = null
         recognized = false
         candidates = emptyList()
+        doubts.clear()
         similar = emptyList()
         warnings = emptyMap()
         phase = Phase.IDLE
@@ -293,8 +296,9 @@ internal class Recitation(
     private fun search(event: RecitationEvent.Searching) {
         current = null
         located = false
-        candidates = event.candidates.takeIf { it.size > 1 }.orEmpty()
-        if (candidates.isNotEmpty()) similar = (similar + candidates).distinct()
+        // Before the first word of a passage they come from silence: it is known where the reader will begin.
+        candidates = event.candidates.takeIf { it.size > 1 && (selected == null || recognized) }.orEmpty()
+        doubts.add(candidates)
         if (!event.held) {
             teacher?.lost()
             suspicions.lost()
@@ -320,6 +324,7 @@ internal class Recitation(
         if (word != heard?.second) heardWords++
         heard = first to word
         located = true
+        similar = (similar + doubts.settle(first.ayah, word.ayah)).distinct()
         metrics.observe(first, word)
         obey(teacher?.heard(first, word) ?: Teacher.Turn.NONE)
         if (teacher == null && suspicions.move(word)) {

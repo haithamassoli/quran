@@ -174,7 +174,7 @@ export function Recitation({
       : words;
     const keys = section.map((w) => w.key);
     const notes = new Map<string, LiveNote>();
-    const log = new TakeMetrics();
+    const log = new TakeMetrics(passage !== undefined);
     metrics.current = log;
     const teacher = teaches ? new Teacher() : undefined;
     // The teacher weighs its own. Without it, what was left out is a note soon after, not ayahs later.

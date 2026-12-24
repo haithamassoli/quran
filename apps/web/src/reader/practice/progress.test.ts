@@ -43,7 +43,7 @@ const event: PositionEvent = {
   state: "locked",
 };
 
-it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audio", () => {
+it("counts distinct ayahs, withdrawals and hints without storing audio", () => {
   const log = new TakeMetrics();
   log.start();
   log.observe(event, [1001001, 1002002]);
@@ -64,12 +64,35 @@ it("counts distinct ayahs, withdrawals, hints and ambiguity without storing audi
     fromAyah: 1,
     toAyah: 3,
     verses: 1,
-    similar: [1001],
+    similar: [],
     notes: [{ key: 1002002, reason: "missing" }],
     date: expect.any(Number),
     seconds: expect.any(Number),
     hints: 1,
   });
+});
+
+it("keeps similar places only when the voice was at one of them", () => {
+  const at = (ayah: number) => ({ ...candidate, word: { surah: 2, ayah, word: 1 } });
+  const doubt: PositionEvent = {
+    ...event,
+    state: "ambiguous",
+    observed: [at(3), at(4), at(9)],
+    hypotheses: [at(3), at(4)],
+  };
+  /** Keys that were read, or a doubt; no keys are a lock outside the page. */
+  const similar = (passage: boolean, ...steps: (number[] | "doubt")[]) => {
+    const log = new TakeMetrics(passage);
+    for (const step of steps) step === "doubt" ? log.observe(doubt, []) : log.observe(event, step);
+    return log.result(undefined, []).similar;
+  };
+  expect(similar(false, "doubt")).toEqual([]);
+  expect(similar(false, "doubt", [2001001], [2003001])).toEqual([]);
+  expect(similar(false, "doubt", [], [2004009, 2005001])).toEqual([2003, 2004]);
+  expect(similar(false, "doubt", [2009001])).toEqual([2003, 2004]);
+  // Before the first word of a passage it is silence, also when the reader begins at one of them.
+  expect(similar(true, "doubt", [2003001])).toEqual([]);
+  expect(similar(true, [2002001], "doubt", [2003001])).toEqual([2003, 2004]);
 });
 
 it("asks again only for the ayahs that went wrong when a passage is repeated", () => {

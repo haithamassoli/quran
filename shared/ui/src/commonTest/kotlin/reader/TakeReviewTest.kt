@@ -239,6 +239,37 @@ class TakeReviewTest {
     }
 
     @Test
+    fun silenceIsNotAPhraseWithSimilarPlaces() {
+        listen()
+        // One of the 63 or 64 places Tilawa then lists is a word of this page.
+        val anywhere = List(62) { RecitationLocation(3, it + 1, 1) } + RecitationLocation(2, 19, 1)
+        engine.emit(recitationPosition("ambiguous", false, anywhere, anywhere.takeLast(1), null))
+        assertTrue(take.candidates.isEmpty())
+        assertTrue(printed.getValue(4).none(practice::visible), "nobody has read it")
+        engine.emit(RecitationEvent.Ended)
+        assertEquals(0, take.report?.similar)
+        take.close()
+
+        val few = listOf(RecitationLocation(2, 18, 2), RecitationLocation(2, 19, 4))
+        listen()
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        take.close()
+
+        // In a passage Tilawa looks nowhere else, so the list is short.
+        take.recite(engine, Passage(2, 17, 19))
+        engine.emit(RecitationEvent.Listening)
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        assertTrue(take.candidates.isEmpty())
+        engine.emit(Heard(2, 18, 2, startWord = 1))
+        assertTrue(take.similar.isEmpty(), "also when the reader begins at one of them")
+        engine.emit(recitationPosition("ambiguous", false, few, few, null))
+        engine.emit(Heard(2, 20, 2, startWord = 1))
+        assertTrue(take.similar.isEmpty(), "outside the passage nothing is settled")
+        engine.emit(Heard(2, 19, 4, startWord = 3))
+        assertEquals(2, take.similar.size)
+    }
+
+    @Test
     fun theRecordingLivesAsLongAsItsReview() {
         val deleted = mutableListOf<String>()
 

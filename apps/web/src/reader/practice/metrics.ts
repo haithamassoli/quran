@@ -1,6 +1,7 @@
-import type { MemorizationPassage, PositionEvent } from "@tilawa/core";
+import type { MemorizationPassage, PositionCandidate, PositionEvent } from "@tilawa/core";
 import { coversPage, isMemorizationNote } from "@/lib/quran";
 import type { ReaderPage } from "../types";
+import { similarPlaces } from "../voice-position";
 import { withdrawnKeys } from "./exercise";
 import type { Note, PageResult, Result } from "./progress";
 import type { Miss } from "./suspicions";
@@ -59,13 +60,25 @@ export interface Covered {
   hints: number;
 }
 
+const ayahOf = ({ word }: PositionCandidate) => word.surah * 1000 + word.ayah;
+
 // Count distinct printed locations, not the overlapping recognition spans or audio samples.
 export class TakeMetrics {
   private readonly heard = new Set<number>();
   private readonly similar = new Set<number>();
+  /**
+   * The ayahs Tilawa could not tell apart, until it knows where the voice is. They were similar to what was read only
+   * if that is one of them: Tilawa 3 also lists some for noise. In a passage, whose few ayahs can all be on that list,
+   * none count before its first word.
+   *
+   * The apps have the same rule in `TakeMetrics.kt` (shared/ui); change both.
+   */
+  private doubts: { similar: number[]; places: number[] }[] = [];
   readonly hints = new Set<number>();
   private started = 0;
   private elapsed = 0;
+
+  constructor(private readonly passage = false) {}
 
   start() {
     this.started = performance.now();
@@ -76,11 +89,17 @@ export class TakeMetrics {
   observe(event: PositionEvent, span: number[]) {
     for (const key of withdrawnKeys(event.withdrawn ?? [])) this.heard.delete(key);
     for (const key of span) this.heard.add(key);
-    if (event.state === "ambiguous") {
-      for (const { word } of event.hypotheses ?? event.observed) {
-        this.similar.add(word.surah * 1000 + word.ayah);
-      }
+    const similar = similarPlaces(event).map(ayahOf);
+    if (new Set(similar).size > 1 && (!this.passage || this.heard.size > 0)) {
+      // The best few are shown, but the voice can turn out to be at any of them.
+      this.doubts.push({ similar, places: [...similar, ...event.observed.map(ayahOf)] });
     }
+    if (!span.length || event.hold === "start") return;
+    const read = new Set(span.map((key) => Math.floor(key / 1000)));
+    for (const { similar, places } of this.doubts) {
+      if (places.some((ayah) => read.has(ayah))) for (const ayah of similar) this.similar.add(ayah);
+    }
+    this.doubts = [];
   }
   /** Every word the take got to: heard, or noted as missed ([covered]). */
   reached(notes: Note[]): ReadonlySet<number> {

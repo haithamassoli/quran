@@ -7,6 +7,29 @@ import kotlin.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
+/**
+ * The places Tilawa could not tell apart, until it knows where the voice is. They were similar to what was read only if
+ * that is one of them: Tilawa 3 also lists some for noise. In a passage, whose few ayahs can all be on that list, none
+ * count before its first word.
+ *
+ * The web app has the same rule in `metrics.ts` (apps/web); change both.
+ */
+internal class Doubts {
+    private val open = mutableListOf<List<AyahKey>>()
+
+    fun add(places: List<AyahKey>) {
+        open += places
+    }
+
+    /** The voice was heard from [first] to [last]: returns the places that were similar to it. */
+    fun settle(
+        first: AyahKey,
+        last: AyahKey,
+    ): List<AyahKey> = open.filter { places -> places.any { it in first..last } }.flatten().also { open.clear() }
+
+    fun clear() = open.clear()
+}
+
 /** Exclude model loading, permission prompts and the final drain from practice time. */
 internal class TakeMetrics(
     private val clock: TimeSource = TimeSource.Monotonic,

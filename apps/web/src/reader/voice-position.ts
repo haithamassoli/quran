@@ -1,10 +1,30 @@
 /** A location in Tilawa, on paper and in the reflowable Uthmani text. */
-import type { PositionEvent } from "@tilawa/core";
+import type { PositionCandidate, PositionEvent } from "@tilawa/core";
 import { printedKey } from "./practice/exercise";
 
 export interface VoiceMark {
   key: number;
   locked: boolean;
+}
+
+/**
+ * From this many places on, Tilawa has heard nothing to tell them by. Since version 3 it takes silence and noise for a
+ * syllable, and lists the 64 places its tracker holds at most, or one fewer when two of them touch. So does the first
+ * syllable of a real take, and an opening like «يا أيها الذين آمنوا»: they lose only a hint, until the next word. A
+ * phrase worth comparing has about 30 at most.
+ *
+ * The apps have the same rule in `Reciter.kt` (shared/ui); change both.
+ */
+const TOO_MANY = 40;
+
+/** The places an ambiguous phrase may be from; none when there are too many. */
+export function similarPlaces({
+  state,
+  observed,
+  hypotheses,
+}: Pick<PositionEvent, "state" | "observed" | "hypotheses">): readonly PositionCandidate[] {
+  if (state !== "ambiguous" || observed.length >= TOO_MANY) return [];
+  return hypotheses?.length ? hypotheses : observed;
 }
 
 /** Tentative words never turn or scroll a page. Count distinct printed boxes across both facing pages. */
@@ -14,9 +34,11 @@ export function voiceMark(
 ): VoiceMark | undefined {
   const best = event.observed[0];
   if (event.state === "locked" && best) return { key: printedKey(best.word), locked: true };
-  if (event.state !== "ambiguous") return;
-  const candidates = event.hypotheses?.length ? event.hypotheses : event.observed;
-  const keys = new Set(candidates.map(({ word }) => printedKey(word)).filter(visible));
+  const keys = new Set(
+    similarPlaces(event)
+      .map(({ word }) => printedKey(word))
+      .filter(visible),
+  );
   const [key] = keys;
   if (key && keys.size === 1) return { key, locked: false };
 }
