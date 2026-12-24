@@ -29,15 +29,15 @@ class AppViewModel(
     val themeMode: StateFlow<ThemeMode?> =
         settingsRepository.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = null)
 
-    /** Pure black page background in the dark theme. */
+    /** The whole app on pure black in the dark theme. */
     val blackBackground: StateFlow<Boolean> =
         settingsRepository.blackBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
-    /** White page background in the light theme. */
+    /** The whole app on white in the light theme. */
     val whiteBackground: StateFlow<Boolean> =
         settingsRepository.whiteBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 
-    /** Cream page background in the light theme, where «السمة» gives it another colour. */
+    /** The whole app on cream in the light theme, where «السمة» gives it another colour. */
     val creamBackground: StateFlow<Boolean> =
         settingsRepository.creamBackground.stateIn(viewModelScope, SharingStarted.Eagerly, initialValue = false)
 

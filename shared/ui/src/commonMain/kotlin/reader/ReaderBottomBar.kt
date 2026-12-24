@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.reader.rendering.PageGuide
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -287,6 +288,7 @@ internal val ToolbarElevation = 6.dp
 internal fun Modifier.floatingBar(): Modifier =
     shadow(ToolbarElevation, ToolbarShape)
         .background(AyWaBayanThemeTokens.colors.quranBars, ToolbarShape)
+        .edged(ToolbarShape)
         .consumeTaps()
 
 /** On a tablet the controls stay together at the centre instead of spreading to both edges. */

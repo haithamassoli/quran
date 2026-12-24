@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_palette
@@ -103,7 +103,7 @@ internal fun TajweedKeyButton(
         Icon(painterResource(Res.drawable.ic_palette), title, tint = colors.tint)
     }
     if (open) {
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { open = false },
             title = { Text(title, style = MaterialTheme.typography.headlineSmallEmphasized) },
             containerColor = colors.quranBackground,

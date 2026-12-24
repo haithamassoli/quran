@@ -4,6 +4,7 @@
 @import "tailwindcss";
 @import "@aywabayan/ui/theme.css";
 @import "../reader/ornaments/themes.css";
+@import "../reader/ornaments/papers.css";
 
 /* Tailwind scans this app automatically; the shared UI package has to be named. */
 @source "../../../../packages/ui/src";

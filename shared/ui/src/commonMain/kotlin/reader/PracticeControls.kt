@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
@@ -331,6 +332,7 @@ internal fun PracticeDock(
                 .fillMaxWidth()
                 .height(DockHeight)
                 .background(colors.quranBars, CircleShape)
+                .edged(CircleShape)
                 .padding(horizontal = DockPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {

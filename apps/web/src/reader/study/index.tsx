@@ -352,7 +352,7 @@ function StudyPanel({
       {actionProps && <AyahActions {...actionProps} />}
       <div className="p-4 pt-0" hidden={!!actions}>
         {/* The segments and the ayah's actions stay at hand however far the reader has scrolled. */}
-        <div className="sticky top-0 z-10 -mx-4 bg-muted px-4 pt-4 pb-1">
+        <div className="sticky top-0 z-10 -mx-4 bg-(--sheet) px-4 pt-4 pb-1">
           <ChoiceGroup
             className="flex items-center gap-0.5 rounded-full bg-secondary p-1"
             aria-label={t("segments")}

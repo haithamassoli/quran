@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useState } from "react";
 import { currentTab } from "./backup/tabs";
-import { type Ornaments, toOrnaments, wearOrnaments } from "./ornaments";
+import { type Ornaments, toOrnaments, wearTheme } from "./ornaments";
 // Loaded with the reader rather than with Settings: the display sheet draws its rows with these rules too, and they
 // keep their place before reader.css in the cascade.
 import "./settings.css";
@@ -64,7 +64,11 @@ export function usePreferences() {
   const [ornaments, chooseOrnaments] = useState(() => toOrnaments(recall("reader-ornaments")));
   // Before the paint, so a new choice colours the page at once. The page came in the stored one already
   // (ornaments/boot.tsx), and keeps it after the reader: the rest of the site wears it too.
-  useLayoutEffect(() => wearOrnaments(ornaments), [ornaments]);
+  const { white, cream, black } = prefs;
+  useLayoutEffect(
+    () => wearTheme(ornaments, { white, cream, black }),
+    [ornaments, white, cream, black],
+  );
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!prefs.wake) return;
@@ -94,7 +98,7 @@ export function usePreferences() {
   function toggle(key: BooleanKey) {
     const value = !prefs[key];
     remember(`reader-${key}`, value ? "1" : "0");
-    // A page has one colour: the white one and the cream one put each other out.
+    // The light theme has one background: the white one and the cream one put each other out.
     const other = key === "white" ? "cream" : key === "cream" ? "white" : undefined;
     if (other && value) remember(`reader-${other}`, "0");
     set((current) => ({ ...current, [key]: value, ...(other && value && { [other]: false }) }));

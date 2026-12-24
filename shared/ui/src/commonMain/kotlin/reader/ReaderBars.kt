@@ -27,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_index
@@ -73,6 +74,7 @@ internal fun ReaderTopBar(
             Modifier
                 .fillMaxWidth()
                 .background(AyWaBayanThemeTokens.colors.quranBars)
+                .edgedBelow()
                 .consumeTaps()
                 .windowInsetsPadding(WindowInsets.stableStatusBars),
             title,

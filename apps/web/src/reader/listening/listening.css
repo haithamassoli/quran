@@ -39,6 +39,7 @@
   --gold: #ffda93;
   --sheet: color-mix(in srgb, var(--surah-base) 86%, var(--surah-mid));
   --muted: var(--sheet);
+  --edge: transparent;
   --popover: var(--sheet);
   --foreground: var(--pearl);
   --card-foreground: var(--pearl);

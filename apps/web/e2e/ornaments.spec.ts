@@ -80,34 +80,55 @@ test("a colour theme reaches the whole site, before the first paint and in every
   );
 });
 
-test("the page of a colour theme can be cream, which only such a theme offers", async ({
+test("a chosen background colours the settings with the page, and the site from its first paint", async ({
   page,
 }) => {
   await page.addInitScript(() => {
     localStorage.setItem("reader-tour", "1");
-    localStorage.setItem("theme", "light");
+    if (!localStorage.getItem("theme")) localStorage.setItem("theme", "light");
     if (!localStorage.getItem("reader-ornaments")) localStorage.setItem("reader-ornaments", "blue");
   });
   await reader(page);
   await page.goto("/");
-  const paper = () =>
-    page.locator(".reader").evaluate((element) => getComputedStyle(element).backgroundColor);
-  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
+  const root = page.locator("html");
+  const settings = page.getByRole("button", { name: "الإعدادات", exact: true });
+  const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const sheet = () =>
+    page
+      .locator(".reader-sheet[open]")
+      .evaluate((element) => getComputedStyle(element).backgroundColor);
+  await settings.click();
   const cream = page.getByRole("switch", { name: /^خلفية كريمية/ });
   const white = page.getByRole("switch", { name: /^خلفية بيضاء/ });
 
   await white.click();
   await expect.poll(paper).toBe("rgb(255, 255, 255)");
+  await expect.poll(sheet).toBe("rgb(242, 245, 248)");
   await cream.click();
   await expect.poll(paper).toBe("rgb(255, 249, 242)");
+  await expect.poll(sheet).toBe("rgb(245, 239, 233)");
   await expect(white).not.toBeChecked();
-  await page.reload();
+  // The black one waits for the dark theme, beside the cream one of the light.
+  await page.getByRole("switch", { name: /^خلفية سوداء/ }).click();
   await expect.poll(paper).toBe("rgb(255, 249, 242)");
-
-  await page.getByRole("button", { name: "الإعدادات", exact: true }).click();
   await page.getByRole("radio", { name: "السمة الخضراء" }).check({ force: true });
   await expect(white).toBeVisible();
   await expect(cream).toHaveCount(0);
+
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  // Without the site's code nothing but the script in the document can name the background.
+  await page.route("**/_next/**/*.js*", (route) => route.abort());
+  await page.goto("/");
+  await expect(root).toHaveAttribute("data-background", "cream black");
+  await expect.poll(paper).toBe("rgb(1, 1, 1)");
+  await page.unroute("**/_next/**/*.js*");
+  await page.goto("/");
+  await expect(page.locator('meta[name="theme-color"]').last()).toHaveAttribute(
+    "content",
+    "#010101",
+  );
+  await settings.click();
+  await expect.poll(sheet).toBe("rgb(1, 1, 1)");
 });
 
 test("the offline download keeps the frames of every theme", async ({ page }) => {

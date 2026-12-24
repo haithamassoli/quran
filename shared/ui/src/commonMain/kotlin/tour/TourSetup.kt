@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import com.haithamassoli.aywabayan.ui.designsystem.Unfolding
 import com.haithamassoli.aywabayan.ui.designsystem.components.ConnectedChoices
+import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -88,7 +89,7 @@ internal fun SetupStep(
                 onSelect = { viewModel.setThemeMode(themes[it]) },
                 modifier = Modifier.heightIn(min = 52.dp),
             )
-            // Each changes the page of one theme only, so it shows while the app is in it, chosen or by the system.
+            // Each changes one theme only, so it shows while the app is in it, chosen or by the system.
             Unfolding(!AyWaBayanThemeTokens.colors.isDark) {
                 SwitchRow(stringResource(Res.string.tour_setup_white), null, white, viewModel::setWhiteBackground)
             }
@@ -152,6 +153,7 @@ private fun PagePreview(
                 .fillMaxWidth()
                 .height(36.dp)
                 .background(colors.quranBars)
+                .edgedBelow()
                 .padding(horizontal = 14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,

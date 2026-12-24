@@ -51,7 +51,7 @@ import com.haithamassoli.aywabayan.data.pack.PackFont
 import com.haithamassoli.aywabayan.data.settings.ShareImageTheme
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyahColors
-import com.haithamassoli.aywabayan.ui.designsystem.theme.ayahColors
+import com.haithamassoli.aywabayan.ui.designsystem.theme.appColors
 import com.haithamassoli.aywabayan.ui.designsystem.theme.rememberAppFont
 import com.haithamassoli.aywabayan.ui.pack.ornamentTheme
 import com.haithamassoli.aywabayan.ui.pack.rememberOrnament
@@ -99,10 +99,10 @@ internal fun AyahShareImagePreview(
     val titles = rememberPackFont(PackFont.QURAN_TITLES)
     // The picture has a light or dark page of its own, and the frames the reader chose for the mushaf.
     val colors =
-        ayahColors(
+        appColors(
             dark = content.theme == ShareImageTheme.DARK,
             ornaments = AyWaBayanThemeTokens.colors.ornaments,
-        )
+        ).tokens
     val frame = rememberOrnament(Ornament.CHAPTER_HEADER, colors.ornamentTheme)
     val ready = hafs != null && titles != null && frame != null
     SideEffect { onReady(ready) }

@@ -28,6 +28,8 @@ import com.haithamassoli.aywabayan.data.settings.DailyPlan
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.ModalSheet
 import com.haithamassoli.aywabayan.ui.designsystem.components.sheetDragHandle
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.daily_far
 import com.haithamassoli.aywabayan.ui.resources.daily_fresh
@@ -50,12 +52,16 @@ internal fun PracticeSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val place = practiceSheetPlace()
+    val colors = AyWaBayanThemeTokens.colors
+    // On the white and the black background Material's sheet has the colour of the cards it holds.
+    val ground = if (colors.edgeStroke == null) BottomSheetDefaults.ContainerColor else colors.groupedBackground
     ModalSheet(
         onDismiss = close,
         modifier = place.modifier,
         maxWidth = place.maxWidth,
         dragHandle = sheetDragHandle,
         toBottomEdge = toBottomEdge,
+        containerColor = ground,
     ) {
         // Without the drag handle on a phone on its side, the title keeps a little room from the sheet's top edge.
         val top = if (LocalWindowShape.current.sideways) 12.dp else 0.dp

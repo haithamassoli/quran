@@ -143,6 +143,7 @@
   background: var(--bars);
   color: var(--foreground);
   box-shadow:
+    0 0 0 1px var(--edge),
     0 6px 12px -2px #0000002e,
     0 3px 6px -3px #0000002e;
   animation: annotation-in 0.3s var(--spatial);

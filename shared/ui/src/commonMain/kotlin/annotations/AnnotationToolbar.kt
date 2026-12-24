@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.haithamassoli.aywabayan.core.study.AnnotationColor
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.highlight
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -124,6 +125,7 @@ internal fun AnnotationToolbar(
                     Modifier
                         .then(if (sideways) Modifier.widthIn(max = SidewaysWidth) else Modifier)
                         .fillMaxWidth()
+                        .edged(FloatingToolbarDefaults.ContainerShape)
                         .semantics { isTraversalGroup = true },
                 colors =
                     FloatingToolbarDefaults.standardFloatingToolbarColors(

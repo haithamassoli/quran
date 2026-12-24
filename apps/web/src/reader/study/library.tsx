@@ -319,7 +319,10 @@ export function TafsirPage({
                 const text = found[i];
                 return (
                   text && (
-                    <section key={book} className="mt-3 rounded-2xl bg-card px-4 py-3">
+                    <section
+                      key={book}
+                      className="mt-3 rounded-2xl bg-card px-4 py-3 ring-1 ring-(--edge) ring-inset"
+                    >
                       <TafsirCardMarks
                         target={{ ayah, book, name, text: raws[i] ?? "" }}
                         library={library}

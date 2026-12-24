@@ -41,6 +41,7 @@ import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPres
 import com.haithamassoli.aywabayan.ui.designsystem.components.MenuCheck
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
 import com.haithamassoli.aywabayan.ui.designsystem.components.selectedMenuItemColors
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_headphones
@@ -247,7 +248,7 @@ private fun ModeMenu(
         onDismissRequest = dismiss,
         modifier = Modifier.verticalScroll(rememberScrollState()),
     ) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShapes()) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShapes(), border = colors.edgeStroke) {
             ReaderMode.entries.forEachIndexed { index, mode ->
                 val chosen = mode == selected
                 SelectableDropdownMenuItem(

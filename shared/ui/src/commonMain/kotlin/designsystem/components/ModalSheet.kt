@@ -16,15 +16,29 @@ import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.toSize
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 
 /**
  * Every modal sheet of the app: Material's, hidden or fully expanded (the sheets are short enough that a half-open
@@ -77,7 +91,32 @@ internal fun ModalSheet(
         properties = properties,
     ) {
         // Between the scrolling bodies and the sheet's own nested scroll handling, so it sees their flings first.
-        Column(Modifier.nestedScroll(bodyFling), content = content)
+        Column(Modifier.sheetEdge(containerColor).nestedScroll(bodyFling), content = content)
+    }
+}
+
+/**
+ * Traces the sheet where it is as black as the page it covers. A border on the sheet itself would stay in place while
+ * the sheet slides: Material moves what it draws under the caller's modifier. The content moves with the sheet, but
+ * begins below the handle, so the line is drawn from the sheet's own corner, above the content's.
+ */
+@Composable
+private fun Modifier.sheetEdge(container: Color): Modifier {
+    val colors = AyWaBayanThemeTokens.colors
+    val stroke = colors.edgeStroke?.takeIf { container == colors.quranBackground } ?: return this
+    val shape = BottomSheetDefaults.ExpandedShape
+    var sheet by remember { mutableStateOf(Rect.Zero) }
+    return onPlaced { content ->
+        val parent = content.parentLayoutCoordinates ?: return@onPlaced
+        sheet = Rect(-content.positionInParent(), parent.size.toSize())
+    }.drawWithContent {
+        drawContent()
+        val width = stroke.width.toPx()
+        // Longer than the sheet, which clips it: the line has no end above the bottom edge of the window.
+        val outline = shape.createOutline(Size(sheet.width - width, sheet.height * 2), layoutDirection, this)
+        translate(sheet.left + width / 2, sheet.top + width / 2) {
+            drawOutline(outline, stroke.brush, style = Stroke(width))
+        }
     }
 }
 

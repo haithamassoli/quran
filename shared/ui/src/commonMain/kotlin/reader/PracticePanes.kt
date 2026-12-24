@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
+import com.haithamassoli.aywabayan.ui.designsystem.edgeStroke
+import com.haithamassoli.aywabayan.ui.designsystem.edged
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -269,13 +271,17 @@ private fun BoxScope.PracticePanel(
     modifier: Modifier = Modifier,
 ) {
     val edges = railEdges()
+    val colors = AyWaBayanThemeTokens.colors
+    // On the white background the bars are as white as the cards the panel holds.
+    val ground = if (colors.edgeStroke == null) colors.quranBars else colors.groupedBackground
     Column(
         modifier
             .align(AbsoluteAlignment.TopLeft)
             .absolutePadding(left = span.start, top = edges.top + PanelMargin, bottom = edges.bottom + PanelMargin)
             .width(span.endInclusive - span.start)
             .fillMaxHeight()
-            .background(AyWaBayanThemeTokens.colors.quranBars, PanelShape)
+            .background(ground, PanelShape)
+            .edged(PanelShape)
             .consumeTaps()
             // The panel keeps clear of the system bars itself; the rows it shares with a phone pad for them there.
             .consumeWindowInsets(WindowInsets.stableStatusBars.union(WindowInsets.stableNavigationBars))

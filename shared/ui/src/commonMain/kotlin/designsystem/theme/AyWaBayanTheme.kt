@@ -1,7 +1,6 @@
 package com.haithamassoli.aywabayan.ui.designsystem.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleThemeConfiguration
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -29,16 +28,16 @@ fun ThemeMode.isDark(isSystemDark: Boolean): Boolean =
     }
 
 /**
- * The colours of the page: [whiteBackground] and [creamBackground] apply in the light theme only, white before cream,
+ * The colours of the app: [whiteBackground] and [creamBackground] apply in the light theme only, white before cream,
  * and [blackBackground] in the dark one.
  */
-internal fun ayahColors(
+internal fun appColors(
     dark: Boolean,
     blackBackground: Boolean = false,
     whiteBackground: Boolean = false,
     ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
     creamBackground: Boolean = false,
-): AyahColors {
+): AppColors {
     val colors = ornamentColors(ornaments)
     return when {
         dark -> if (blackBackground) colors.black else colors.dark
@@ -47,12 +46,6 @@ internal fun ayahColors(
         else -> colors.light
     }
 }
-
-/** The Material roles of the same theme. The background of the page does not reach them. */
-internal fun colorScheme(
-    dark: Boolean,
-    ornaments: OrnamentStyle,
-): ColorScheme = ornamentColors(ornaments).let { if (dark) it.darkScheme else it.lightScheme }
 
 /** Entry point for the Ayah-specific tokens: `AyWaBayanThemeTokens.colors.quranText`. */
 object AyWaBayanThemeTokens {
@@ -71,16 +64,17 @@ fun AyWaBayanTheme(
     content: @Composable () -> Unit,
 ) {
     val dark = themeMode.isDark(isSystemInDarkTheme())
+    val colors = appColors(dark, blackBackground, whiteBackground, ornaments, creamBackground)
     val layoutDirection = LocalLayoutDirection.current
     val font = rememberAppFont()
     val typography = remember(layoutDirection, font) { expressiveTypography(layoutDirection, font) }
     CompositionLocalProvider(
-        LocalAyahColors provides ayahColors(dark, blackBackground, whiteBackground, ornaments, creamBackground),
+        LocalAyahColors provides colors.tokens,
         LocalRippleThemeConfiguration provides RippleDefaults.InsetFocusRingThemeConfiguration,
     ) {
         MaterialExpressiveTheme(
             motionScheme = MotionScheme.expressive(),
-            colorScheme = colorScheme(dark, ornaments),
+            colorScheme = colors.scheme,
             typography = typography,
             content = content,
         )

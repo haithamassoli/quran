@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.rememberCopier
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -110,7 +110,7 @@ internal fun rememberFeedback(): () -> Unit {
 private fun NoMailDialog(onDismiss: () -> Unit) {
     val copy = rememberCopier()
     val copied = stringResource(Res.string.feedback_copied)
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
@@ -134,7 +134,7 @@ private fun NoMailDialog(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.headlineSmallEmphasized,
             )
         },
-        containerColor = AyWaBayanThemeTokens.colors.groupedBackground,
+        containerColor = AyWaBayanThemeTokens.colors.dialogBackground,
         textContentColor = MaterialTheme.colorScheme.onSurface,
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

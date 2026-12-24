@@ -1,7 +1,7 @@
 /**
  * «السمة»: the green and the brown one are the colours of the mushaf's frames alone, green being the default; the
- * others colour the whole site with them (themes.css). The choice is named on <html> ([wearOrnaments]), where the
- * stylesheets find it; reader.css draws the frames from three custom properties.
+ * others colour the whole site with them (themes.css). So do the white, the cream and the black background
+ * (papers.css). Both choices are named on <html> ([wearTheme]), where the stylesheets find them; reader.css draws the frames from three custom properties.
  * The server reads this file too (paint.ts), so no hook belongs here.
  */
 export const ornamentStyles = ["green", "classic", "blue", "purple", "pink", "red"] as const;
@@ -46,15 +46,38 @@ export const papers = {
 } as const satisfies Record<Ornaments, { light: string; dark: string }>;
 
 /**
- * Colours the page in [style]: names it on <html> (the default needs no name) and gives the browser's own bar the
- * page's colour, which the server could only write for the default (`viewport` in app/layout.tsx).
+ * The backgrounds a reader can choose, each stored as `reader-<name>`: white or cream for the light theme, black for the
+ * dark one. A light and a dark one may be on together, each waiting for its theme.
  */
-export function wearOrnaments(style: Ornaments) {
+export const backgrounds = ["white", "cream", "black"] as const;
+export type Background = (typeof backgrounds)[number];
+
+/** The mushaf's page on each background (`--background` in papers.css). */
+export const backgroundPapers = {
+  white: "#ffffff",
+  cream: papers.green.light,
+  black: "#010101",
+} as const satisfies Record<Background, string>;
+
+/**
+ * Colours the site in [style], on the backgrounds that are [on]: names them on <html> (the defaults need no name) and
+ * gives the browser's own bar the page's colour, which the server could only write for the default (`viewport` in
+ * app/layout.tsx).
+ */
+export function wearTheme(style: Ornaments, on: Record<Background, boolean>) {
   const { dataset } = document.documentElement;
   if (style === defaultOrnaments) delete dataset.ornaments;
   else dataset.ornaments = style;
+  const chosen = backgrounds.filter((background) => on[background]);
+  if (chosen.length) dataset.background = chosen.join(" ");
+  else delete dataset.background;
+  const light = chosen.find((background) => background !== "black");
+  const paper = {
+    light: light ? backgroundPapers[light] : papers[style].light,
+    dark: on.black ? backgroundPapers.black : papers[style].dark,
+  };
   for (const bar of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
-    bar.content = papers[style][bar.media.includes("dark") ? "dark" : "light"];
+    bar.content = paper[bar.media.includes("dark") ? "dark" : "light"];
 }
 
 /**

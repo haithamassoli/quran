@@ -9,6 +9,7 @@ import com.haithamassoli.aywabayan.data.settings.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -29,51 +30,72 @@ class ThemeModeColorsTest {
 
     @Test
     fun ayahColorsMatchTheMaterialSchemeOfTheSameMode() {
-        assertFalse(ayahColors(dark = false, blackBackground = false).isDark)
-        assertTrue(ayahColors(dark = true, blackBackground = false).isDark)
+        assertFalse(ayahColors(dark = false).isDark)
+        assertTrue(ayahColors(dark = true).isDark)
         assertTrue(LightColors.background.luminance() > 0.5f)
         assertTrue(DarkColors.background.luminance() < 0.5f)
     }
 
     @Test
-    fun blackBackgroundOnlyAppliesToTheDarkPage() {
-        assertSame(LightAyahColors, ayahColors(dark = false, blackBackground = true))
-        val black = ayahColors(dark = true, blackBackground = true)
-        assertEquals(Color(0xFF010101), black.quranBackground)
-        // The chrome keeps the regular dark colours.
-        assertEquals(DarkAyahColors.quranBars, black.quranBars)
-        assertEquals(DarkAyahColors.copy(quranBackground = black.quranBackground), black)
-    }
-
-    @Test
-    fun whiteBackgroundOnlyAppliesToTheLightPage() {
-        assertSame(DarkAyahColors, ayahColors(dark = true, whiteBackground = true))
-        val white = ayahColors(dark = false, whiteBackground = true)
-        assertEquals(Color.White, white.quranBackground)
-        // The chrome keeps the regular light colours.
-        assertEquals(LightAyahColors.copy(quranBackground = Color.White), white)
-    }
-
-    @Test
-    fun creamBackgroundChangesOnlyThePageOfALightThemeThatColoursTheApp() {
+    fun aBackgroundAppliesToItsOwnThemeAlone() {
         for (style in OrnamentStyle.entries) {
-            val light = ayahColors(dark = false, ornaments = style)
-            val cream = ayahColors(dark = false, ornaments = style, creamBackground = true)
-            assertEquals(LightAyahColors.quranBackground, cream.quranBackground)
-            assertEquals(light, cream.copy(quranBackground = light.quranBackground))
-            assertEquals(style.coloursApp, light.quranBackground != cream.quranBackground)
-            assertSame(
-                ayahColors(dark = true, ornaments = style),
-                ayahColors(dark = true, ornaments = style, creamBackground = true),
-            )
+            val light = appColors(dark = false, ornaments = style)
+            val dark = appColors(dark = true, ornaments = style)
+            assertSame(light, appColors(dark = false, blackBackground = true, ornaments = style))
+            assertSame(dark, appColors(true, whiteBackground = true, ornaments = style, creamBackground = true))
+        }
+    }
+
+    @Test
+    fun aBackgroundColoursTheMenusAndTheSettingsWithThePage() {
+        for (style in OrnamentStyle.entries) {
+            val white = appColors(dark = false, whiteBackground = true, ornaments = style)
+            assertEquals(Color.White, white.tokens.quranBackground)
+            assertEquals(Color.White, white.tokens.quranBars)
+            assertEquals(Color.White, white.tokens.secondaryGroupedBackground)
+            assertEquals(Color.White, white.scheme.surfaceContainerLow)
+            assertNotEquals(Color.White, white.tokens.dialogBackground)
+            val black = appColors(dark = true, blackBackground = true, ornaments = style)
+            assertEquals(Color(0xFF010101), black.tokens.quranBackground)
+            assertEquals(Color(0xFF010101), black.tokens.quranBars)
+            assertEquals(Color(0xFF010101), black.tokens.groupedBackground)
+            assertNotEquals(Color(0xFF010101), black.tokens.dialogBackground)
+            assertEquals(black.tokens.dialogBackground, black.scheme.surfaceContainerLow)
+            val cream = appColors(dark = false, ornaments = style, creamBackground = true)
+            assertEquals(LightAyahColors.quranBackground, cream.tokens.quranBackground)
+            assertEquals(LightAyahColors.groupedBackground, cream.tokens.groupedBackground)
+            assertEquals(LightColors.surfaceContainerLow, cream.scheme.surfaceContainerLow)
+            assertEquals(LightAyahColors.selection, cream.tokens.selection)
+            assertEquals(LightAyahColors.controlFill, cream.tokens.controlFill)
+        }
+    }
+
+    /** All of it white, or all of it black, and a card or a dialog would have no edge. */
+    @Test
+    fun surfacesStandApartOnEveryBackground() {
+        for ((where, colors) in everyBackground()) {
+            with(colors.tokens) {
+                assertNotEquals(groupedBackground, secondaryGroupedBackground, "Card, $where")
+                assertNotEquals(quranBackground, quranSecondaryBackground, "Card on the page, $where")
+                assertNotEquals(secondaryGroupedBackground, tertiaryBackground, "Badge on a card, $where")
+                assertNotEquals(quranBars, tertiaryBackground, "Button on a bar, $where")
+                assertTrue(quranBars != quranBackground || edge != Color.Transparent, "Bar, $where")
+                assertTrue(
+                    colors.scheme.surfaceContainerLow != quranBackground || edge != Color.Transparent,
+                    "Menu, $where",
+                )
+            }
+            with(colors.scheme) {
+                assertNotEquals(surfaceContainerLowest, surfaceContainerHighest, "Resting switch, $where")
+            }
         }
     }
 
     @Test
     fun theBrownAndTheGreenThemeKeepTheColoursOfTheApp() {
         for (style in listOf(OrnamentStyle.CLASSIC, OrnamentStyle.GREEN)) {
-            assertSame(LightColors, colorScheme(dark = false, style))
-            assertSame(DarkColors, colorScheme(dark = true, style))
+            assertSame(LightColors, appColors(dark = false, ornaments = style).scheme)
+            assertSame(DarkColors, appColors(dark = true, ornaments = style).scheme)
             for (dark in listOf(false, true)) {
                 val app = ayahColors(dark)
                 val framed = ayahColors(dark, ornaments = style)
@@ -91,7 +113,7 @@ class ThemeModeColorsTest {
     }
 
     @Test
-    fun everyThemeKeepsTheChosenPageAndTheColoursThatCarryAMeaning() {
+    fun everyThemeKeepsTheColoursThatCarryAMeaning() {
         for (style in OrnamentStyle.entries) {
             for (dark in listOf(false, true)) {
                 val app = ayahColors(dark)
@@ -101,57 +123,63 @@ class ThemeModeColorsTest {
                 assertEquals(app.quranText, themed.quranText)
                 assertEquals(meanings(app), meanings(themed))
             }
-            assertEquals(
-                Color(0xFF010101),
-                ayahColors(dark = true, blackBackground = true, ornaments = style).quranBackground,
-            )
-            assertEquals(
-                Color.White,
-                ayahColors(dark = false, whiteBackground = true, ornaments = style).quranBackground,
-            )
         }
     }
 
     @Test
-    fun everyThemeIsReadableByDayAndByNight() {
-        for (style in OrnamentStyle.entries) {
-            for (dark in listOf(false, true)) {
-                val where = "$style, dark: $dark"
-                val colors = ayahColors(dark, ornaments = style)
-                val scheme = colorScheme(dark, style)
-                val surfaces =
-                    with(colors) { listOf(quranBackground, quranBars, quranSecondaryBackground) } +
-                        with(colors) { listOf(groupedBackground, secondaryGroupedBackground) } +
-                        ayahColors(dark, ornaments = style, creamBackground = true).quranBackground +
-                        with(
-                            scheme,
-                        ) { listOf(surface, surfaceContainerLow, surfaceContainerHigh, surfaceContainerHighest) }
-                for (surface in surfaces) {
-                    assertContrast(BODY, colors.text, surface, "Text, $where")
-                    assertContrast(TEXT, colors.secondaryText, surface, "Second line, $where")
-                    assertContrast(TEXT, colors.tint, surface, "Accent, $where")
-                    assertContrast(TEXT, colors.redText, surface, "Error, $where")
-                }
-                val quoted = AnnotationColor.entries.map { colors.highlight(it).selection }
-                for (behind in quoted + colors.quranSecondaryBackground) {
-                    assertContrast(TEXT, colors.tafsirReference, behind, "Quotation, $where")
-                }
-                assertContrast(BODY, colors.quranText, colors.quranSelection, "Selected ayah, $where")
-                assertContrast(TEXT, colors.tint, colors.tintHighlight, "Accent on its container, $where")
-                for (fill in listOf(colors.tintHighlight, colors.quranSelection)) {
-                    assertContrast(TEXT, colors.secondaryText, fill, "Second line of what is chosen, $where")
-                }
-                with(scheme) {
-                    assertContrast(TEXT, onPrimary, primary, "Primary, $where")
-                    assertContrast(TEXT, onPrimaryContainer, primaryContainer, "Primary container, $where")
-                    assertContrast(TEXT, onSecondaryContainer, secondaryContainer, "Secondary container, $where")
-                    assertContrast(TEXT, onTertiaryContainer, tertiaryContainer, "Tertiary container, $where")
-                    assertContrast(TEXT, onErrorContainer, errorContainer, "Error container, $where")
-                    assertContrast(TEXT, inverseOnSurface, inverseSurface, "Inverse surface, $where")
-                }
+    fun everyThemeIsReadableOnEveryBackground() {
+        for ((where, app) in everyBackground()) {
+            val colors = app.tokens
+            val scheme = app.scheme
+            val surfaces =
+                with(colors) { listOf(quranBackground, quranBars, quranSecondaryBackground) } +
+                    with(colors) { listOf(groupedBackground, secondaryGroupedBackground, dialogBackground) } +
+                    with(
+                        scheme,
+                    ) { listOf(surface, surfaceContainerLow, surfaceContainerHigh, surfaceContainerHighest) }
+            for (surface in surfaces) {
+                assertContrast(BODY, colors.text, surface, "Text, $where")
+                assertContrast(TEXT, colors.secondaryText, surface, "Second line, $where")
+                assertContrast(TEXT, colors.tint, surface, "Accent, $where")
+                assertContrast(TEXT, colors.redText, surface, "Error, $where")
+            }
+            val quoted = AnnotationColor.entries.map { colors.highlight(it).selection }
+            for (behind in quoted + colors.quranSecondaryBackground) {
+                assertContrast(TEXT, colors.tafsirReference, behind, "Quotation, $where")
+            }
+            assertContrast(BODY, colors.quranText, colors.quranSelection, "Selected ayah, $where")
+            assertContrast(TEXT, colors.tint, colors.tintHighlight, "Accent on its container, $where")
+            for (fill in listOf(colors.tintHighlight, colors.quranSelection)) {
+                assertContrast(TEXT, colors.secondaryText, fill, "Second line of what is chosen, $where")
+            }
+            with(scheme) {
+                assertContrast(TEXT, onPrimary, primary, "Primary, $where")
+                assertContrast(TEXT, onPrimaryContainer, primaryContainer, "Primary container, $where")
+                assertContrast(TEXT, onSecondaryContainer, secondaryContainer, "Secondary container, $where")
+                assertContrast(TEXT, onTertiaryContainer, tertiaryContainer, "Tertiary container, $where")
+                assertContrast(TEXT, onErrorContainer, errorContainer, "Error container, $where")
+                assertContrast(TEXT, inverseOnSurface, inverseSurface, "Inverse surface, $where")
             }
         }
     }
+
+    /** The app in every theme, on each background the reader can choose for it, with what to call it in a failure. */
+    private fun everyBackground() =
+        OrnamentStyle.entries.flatMap { style ->
+            listOf(
+                "$style, light" to appColors(dark = false, ornaments = style),
+                "$style, white" to appColors(dark = false, whiteBackground = true, ornaments = style),
+                "$style, cream" to appColors(dark = false, ornaments = style, creamBackground = true),
+                "$style, dark" to appColors(dark = true, ornaments = style),
+                "$style, black" to appColors(dark = true, blackBackground = true, ornaments = style),
+            )
+        }
+
+    /** The tokens alone, where the background does not matter. */
+    private fun ayahColors(
+        dark: Boolean,
+        ornaments: OrnamentStyle = OrnamentStyle.CLASSIC,
+    ) = appColors(dark, ornaments = ornaments).tokens
 
     private fun meanings(colors: AyahColors) =
         BookmarkColor.entries.map(colors::bookmark) + AnnotationColor.entries.map(colors::highlight) +

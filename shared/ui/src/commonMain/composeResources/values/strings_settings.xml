@@ -4,7 +4,7 @@
 
     <!-- The directory: each section with one line on what is in it. -->
     <string name="settings_appearance">المظهر والألوان</string>
-    <string name="settings_appearance_summary">الفاتح والداكن والسمة وخلفية المصحف</string>
+    <string name="settings_appearance_summary">الفاتح والداكن والسمة والخلفية</string>
     <string name="settings_reading">القراءة والصفحات</string>
     <string name="settings_reading_summary">التقليب والتمرير وإضاءة الشاشة</string>
     <string name="settings_memorization">الحفظ والتسميع</string>
@@ -25,11 +25,11 @@
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
     <string name="settings_white_background">خلفية بيضاء للمظهر الفاتح</string>
-    <string name="settings_white_background_summary">خلفية مصحف بيضاء تمامًا عند تفعيل المظهر الفاتح.</string>
+    <string name="settings_white_background_summary">صفحة المصحف والقوائم والإعدادات بيضاء عند تفعيل المظهر الفاتح.</string>
     <string name="settings_cream_background">خلفية كريمية للمظهر الفاتح</string>
-    <string name="settings_cream_background_summary">خلفية مصحف كريمية بدل لون السمة عند تفعيل المظهر الفاتح.</string>
+    <string name="settings_cream_background_summary">صفحة المصحف والقوائم والإعدادات كريمية بدل لون السمة عند تفعيل المظهر الفاتح.</string>
     <string name="settings_black_background">خلفية سوداء للمظهر الداكن</string>
-    <string name="settings_black_background_summary">خلفية مصحف سوداء تمامًا عند تفعيل المظهر الداكن.</string>
+    <string name="settings_black_background_summary">صفحة المصحف والقوائم والإعدادات سوداء عند تفعيل المظهر الداكن.</string>
     <string name="settings_ornaments">السمة</string>
     <!-- Read aloud for the pictures of the frames, and shown when the pictures cannot be. -->
     <string name="ornaments_classic">السمة الأصلية</string>

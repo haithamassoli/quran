@@ -121,6 +121,7 @@ internal class SheetColors(
             redText = SheetError,
             groupedBackground = surface,
             secondaryGroupedBackground = glass,
+            dialogBackground = surface,
             groupedAccessory = secondary,
             tertiaryBackground = pane,
             selection = chosen,

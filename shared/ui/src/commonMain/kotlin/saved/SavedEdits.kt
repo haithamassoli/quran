@@ -3,7 +3,6 @@ package com.haithamassoli.aywabayan.ui.saved
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,6 +20,7 @@ import com.haithamassoli.aywabayan.core.AyahKey
 import com.haithamassoli.aywabayan.data.saved.SavedAyah
 import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.ui.designsystem.attemptOrNull
+import com.haithamassoli.aywabayan.ui.designsystem.components.AppDialog
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardDivider
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.DialogTextField
@@ -189,7 +189,7 @@ internal fun NoteDialog(
     val ayah = key.arabicReference()
     val reference = if (sourceTitle == null) ayah else stringResource(Res.string.tafsir_mark_heading, sourceTitle, ayah)
     val label = if (entry == null) Res.string.saved_add_note else Res.string.saved_edit_note
-    AlertDialog(
+    AppDialog(
         onDismissRequest = cancel,
         title = {
             Text(if (deleting) stringResource(Res.string.saved_confirm_delete, reference) else reference)

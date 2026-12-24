@@ -53,6 +53,7 @@ import com.haithamassoli.aywabayan.core.mushaf.Mushaf
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.LabelledOnLongPress
 import com.haithamassoli.aywabayan.ui.designsystem.components.mirroredInRtl
+import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
 import com.haithamassoli.aywabayan.ui.designsystem.fadesIn
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
@@ -100,7 +101,7 @@ internal fun BoxScope.PracticeOverPage(
         enter = slideInVertically(motion.defaultSpatialSpec()) { -it } + fadeIn(motion.defaultEffectsSpec()),
         exit = slideOutVertically(motion.defaultSpatialSpec()) { -it } + fadeOut(motion.defaultEffectsSpec()),
     ) {
-        PracticeTopRow(practice, exits, Modifier.background(AyWaBayanThemeTokens.colors.quranBars))
+        PracticeTopRow(practice, exits, Modifier.background(AyWaBayanThemeTokens.colors.quranBars).edgedBelow())
     }
     Column(
         modifier

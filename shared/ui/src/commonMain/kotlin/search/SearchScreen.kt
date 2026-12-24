@@ -60,6 +60,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.haithamassoli.aywabayan.ui.designsystem.LocalWindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.WindowShape
 import com.haithamassoli.aywabayan.ui.designsystem.components.BackButton
+import com.haithamassoli.aywabayan.ui.designsystem.edgedBelow
+import com.haithamassoli.aywabayan.ui.designsystem.edgedBeside
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_study_close
@@ -138,7 +140,11 @@ internal fun ReaderSearch(
                 if (paneWidth == null) {
                     Modifier.fillMaxSize()
                 } else {
-                    Modifier.align(AbsoluteAlignment.TopRight).width(paneWidth).fillMaxHeight()
+                    Modifier
+                        .align(AbsoluteAlignment.TopRight)
+                        .width(paneWidth)
+                        .fillMaxHeight()
+                        .edgedBeside()
                 },
         )
     }
@@ -248,6 +254,7 @@ private fun SearchField(
             Modifier
                 .fillMaxWidth()
                 .background(colors.groupedBackground)
+                .edgedBelow()
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .windowInsetsPadding(edges)
                 .padding(horizontal = 12.dp, vertical = 8.dp)
