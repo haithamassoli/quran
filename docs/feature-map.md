@@ -193,7 +193,9 @@ progress ring and Arabic percentage show determinate progress.
   the reciter card; the ayah slider with «الآية ١٠» and «من ١١٠» in pills under it; previous, play and next; «عشوائي»,
   «مؤقّت النوم», «التنزيلات» and «الخلفية», in two rows of two where a word would not fit in one (a 320 dp phone, or
   large text on a 360 dp one); the surah dial. Play the centred ayah, check its glow and the transition at the end, and scroll a
-  long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. While the
+  long ayah such as 2:282: the ayah fades at the edges of its stage and never draws over the controls. The ayah is as
+  large as its stage can hold, with even lines and no word broken, larger in a wide window (18:14, one line long, is
+  no longer small on a tablet); the ayahs around it show only when that leaves it a comfortable size. While the
   voice is heard the heard part of the slider waves; paused, or with reduced motion set in the system, it lies
   flat. Drag the slider or step between ayahs. Scroll the surah dial without changing the audio, then tap a name
   to play it; a screen reader hears each surah on it as an option and which one is selected. Each surah
@@ -266,13 +268,14 @@ progress ring and Arabic percentage show determinate progress.
     test offline, then confirm removal. The 100 recent clips are kept separately. Under the hint, «إدارة التنزيلات»
     opens the downloads screen (not from the reader's «القارئ والسرعة»).
   - **At rest.** Eight seconds after the last touch, while the voice is heard and no sheet is open, the header and the
-    controls fade away and the ayah moves slowly to the middle of the screen, across and down, over the background
-    (beside or above a fold it stays where it is; with reduced motion it fades out and in there instead). The next
-    touch anywhere brings them back, the ayah setting off for its place just before them, and does nothing else: tap
+    controls fade away with the ayah, which comes back alone in the middle of the screen, as large as the screen can
+    hold, over a faint line «الكهف · الآية ١٤» at the bottom (beside or above a fold it fills its own side only). The
+    ayahs that follow arrive at that size, and even 2:282 shows whole on a phone. The next touch anywhere brings the
+    header, the controls and the ayah on its stage back, and does nothing else: tap
     where the hidden pause button is, and the recitation goes on. A finger held on the slider keeps them; a pause,
     a failure and the end of the recitation bring them back. They never leave with TalkBack, VoiceOver or switches in
     use, nor while the keyboard's focus is on one of them, and stay longer with Android's "Time to take action"
-    setting. Turned while it rests, the ayah is in the new middle at once.
+    setting. Turned while it rests, the ayah fits the new window at once.
   - **The background lives while the voice is heard**, slowly: the lights of «ألوان السورة» wander, thin clouds pass
     over «السماء» and its stars twinkle, a light moves behind the gold lines of «الزخرفة»; «الحبر» is always still.
     A pause stops it where it is, without a jump. With reduced motion, and in the thumbnails, it is a still picture.
@@ -1020,7 +1023,7 @@ native redesign the same layout: check each item on a phone (390 × 844), a tabl
   - «مؤقّت النوم»: a ring with the minutes or ayahs left and «ربع ساعة», «نصف ساعة», «ساعة», «نهاية السورة», «بدون
     مؤقّت»; the tile turns golden, «مؤقّت · ١٥ د».
   - At rest and the living background, as on the phones: eight seconds after the last touch, pointer move or key the
-    header, the controls and the pointer fade away and the ayah moves to the middle of the window; the press that
+    header, the controls and the pointer fade away and the ayah fills the window, over «الكهف · الآية ١٤»; the press that
     brings them back does nothing else. They stay while the keyboard's focus is on one of them.
   - «الخلفية» opens «خلفية الاستماع»: «ألوان السورة» (the default), «السماء», «الزخرفة» and «الحبر»; a saved
     «الشفق القطبي» or «الكثبان» opens as «ألوان السورة».

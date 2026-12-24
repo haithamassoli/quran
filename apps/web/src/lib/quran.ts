@@ -30,6 +30,7 @@ import {
 } from "@aywabayan/core";
 
 export {
+  AyahWords,
   backupFileName,
   backupSourceOfBook,
   bookOfBackupSource,
@@ -273,6 +274,7 @@ export {
   recitationSlip,
   recitationUrl,
   repeatStep,
+  restCaptionSize,
   surahAudioUrl,
   surahTimingUrl,
   vowelId,
