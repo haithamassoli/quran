@@ -1,0 +1,151 @@
+@file:OptIn(ExperimentalJsExport::class)
+
+package com.haithamassoli.aywabayan.core.js
+
+import com.haithamassoli.aywabayan.core.hifz.HifzAnswer
+import com.haithamassoli.aywabayan.core.hifz.HifzCommand
+import com.haithamassoli.aywabayan.core.hifz.HifzMarking
+import com.haithamassoli.aywabayan.core.hifz.HifzQuestion
+import com.haithamassoli.aywabayan.core.hifz.HifzRecord
+import com.haithamassoli.aywabayan.core.hifz.HifzRequest
+import com.haithamassoli.aywabayan.core.hifz.HifzTest
+import com.haithamassoli.aywabayan.core.hifz.HifzTestKind
+import com.haithamassoli.aywabayan.core.hifz.HifzView
+import com.haithamassoli.aywabayan.core.hifz.MushafUnits
+import com.haithamassoli.aywabayan.core.hifz.SeedPage
+import com.haithamassoli.aywabayan.core.hifz.after
+import com.haithamassoli.aywabayan.core.hifz.decodeHifz
+import com.haithamassoli.aywabayan.core.hifz.encodeHifz
+import com.haithamassoli.aywabayan.core.hifz.on
+import com.haithamassoli.aywabayan.core.hifz.seedHifz
+import com.haithamassoli.aywabayan.core.practice.PageStanding
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import com.haithamassoli.aywabayan.core.hifz.hifzDeck as deck
+import com.haithamassoli.aywabayan.core.hifz.hifzGrade as grade
+import com.haithamassoli.aywabayan.core.hifz.hifzTest as test
+import com.haithamassoli.aywabayan.core.hifz.hifzView as view
+import com.haithamassoli.aywabayan.core.hifz.placement as place
+
+// The record crosses as the JSON the browser stores, and what is worked out from it as JSON too: the web app needs no
+// second copy of the model. Every field is written, so a view has no missing ones.
+private val json =
+    Json {
+        encodeDefaults = true
+        ignoreUnknownKeys = true
+    }
+
+/**
+ * The record in memory between calls. Everything the page asks for goes through it, and reading 600 units back from
+ * text for each question would cost more than the answer.
+ */
+@JsExport
+class HifzBook internal constructor(
+    private val record: HifzRecord,
+) {
+    /** The text to store. */
+    fun stored(): String = encodeHifz(record)
+
+    /** The record with the portion of [today] (days since 1970-01-01, local). The same book when it has it already. */
+    fun on(today: Int): HifzBook = record.on(today).let { if (it === record) this else HifzBook(it) }
+
+    /** After a `HifzCommand`, as JSON with its `type`. */
+    fun after(
+        command: String,
+        today: Int,
+    ): HifzBook = HifzBook(record.after(json.decodeFromString(HifzCommand.serializer(), command), today))
+
+    /** A `HifzView`. */
+    fun view(today: Int): String = json.encodeToString(HifzView.serializer(), view(record, today))
+
+    /** The `HifzRecord` with every field. */
+    fun record(): String = json.encodeToString(HifzRecord.serializer(), record)
+
+    /** `HifzQuestion[]` for a `HifzRequest`. [texts] are all 6,236 ayahs. */
+    fun deck(
+        request: String,
+        texts: Array<String>,
+    ): String {
+        val questions = deck(record, json.decodeFromString(HifzRequest.serializer(), request), texts.toList())
+        return json.encodeToString(ListSerializer(HifzQuestion.serializer()), questions)
+    }
+}
+
+/** The record stored as [text], or `null` when it is no record; keep the text aside then. */
+@JsExport
+fun readHifz(text: String): HifzBook? = decodeHifz(text)?.let(::HifzBook)
+
+@JsExport
+fun emptyHifz(): HifzBook = HifzBook(HifzRecord())
+
+/** From the results the map kept before there was a record: for each page its number, time, day and counts. */
+@JsExport
+fun seededHifz(
+    pages: Array<Int>,
+    times: Array<Double>,
+    days: Array<Int>,
+    standings: Array<String>,
+    faults: Array<Int>,
+): HifzBook =
+    HifzBook(
+        seedHifz(
+            pages.indices.map { at ->
+                val standing = PageStanding.entries.first { it.id == standings[at] }
+                SeedPage(pages[at], times[at].toLong(), days[at], standing, faults[at])
+            },
+        ),
+    )
+
+/** The grade of a recitation: `strong`, `fair`, `weak` or `lost`. */
+@JsExport
+fun hifzGrade(
+    faults: Int,
+    lines: Int,
+): String = grade(faults, lines).name.lowercase()
+
+/** A `HifzTest` from `HifzAnswer[]`; [marking] is a `HifzMarking`, or `null` outside an exam. */
+@JsExport
+fun hifzTest(
+    kind: String,
+    request: String,
+    answers: String,
+    at: Double,
+    today: Int,
+    marking: String?,
+): String =
+    json.encodeToString(
+        HifzTest.serializer(),
+        test(
+            HifzTestKind.valueOf(kind.uppercase()),
+            json.decodeFromString(HifzRequest.serializer(), request),
+            json.decodeFromString(ListSerializer(HifzAnswer.serializer()), answers),
+            at.toLong(),
+            today,
+            marking?.let { json.decodeFromString(HifzMarking.serializer(), it) },
+        ),
+    )
+
+/** What a placement test found, or `null` while it must go on. */
+@JsExport
+fun hifzPlacement(
+    right: Int,
+    asked: Int,
+): String? = place(right, asked)?.name?.lowercase()
+
+/** A part of a page that belongs to one surah; its place in the list is its id. */
+@JsExport
+class HifzUnitInfo internal constructor(
+    val page: Int,
+    val surah: Int,
+    val firstAyah: Int,
+    val lastAyah: Int,
+    val lines: Int,
+)
+
+@JsExport
+fun hifzUnits(): Array<HifzUnitInfo> =
+    MushafUnits.all.map { HifzUnitInfo(it.page, it.surah, it.firstAyah, it.lastAyah, it.lines()) }.toTypedArray()
+
+/** The first and last page of a juz. */
+@JsExport
+fun juzPages(juz: Int): Array<Int> = MushafUnits.pagesOfJuz(juz).let { arrayOf(it.first, it.last) }
