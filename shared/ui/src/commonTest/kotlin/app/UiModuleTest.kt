@@ -13,6 +13,7 @@ import com.haithamassoli.aywabayan.data.saved.SavedAyahRepository
 import com.haithamassoli.aywabayan.data.search.SearchRepository
 import com.haithamassoli.aywabayan.data.settings.SettingsRepository
 import com.haithamassoli.aywabayan.data.study.StudyRepository
+import com.haithamassoli.aywabayan.data.tafsirsearch.TafsirSearchRepository
 import com.haithamassoli.aywabayan.ui.backup.BackupViewModel
 import com.haithamassoli.aywabayan.ui.hifz.HifzSessionViewModel
 import com.haithamassoli.aywabayan.ui.hifz.HifzViewModel
@@ -33,6 +34,7 @@ import com.haithamassoli.aywabayan.ui.testing.FakeSavedAyahRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeSettingsRepository
 import com.haithamassoli.aywabayan.ui.testing.FakeStudyRepository
+import com.haithamassoli.aywabayan.ui.testing.FakeTafsirSearchRepository
 import com.haithamassoli.aywabayan.ui.testing.MainDispatcherTest
 import kotlinx.coroutines.flow.flowOf
 import org.koin.dsl.koinApplication
@@ -55,6 +57,7 @@ internal class UiModuleTest : MainDispatcherTest() {
                     single<SettingsRepository> { FakeSettingsRepository() }
                     single<MushafRepository> { FakeMushafRepository() }
                     single<SearchRepository> { FakeSearchRepository() }
+                    single<TafsirSearchRepository> { FakeTafsirSearchRepository() }
                     single<StudyRepository> { FakeStudyRepository() }
                     single<HifzRepository> { FakeHifzRepository() }
                     single<DataPack> { FakeDataPack() }
