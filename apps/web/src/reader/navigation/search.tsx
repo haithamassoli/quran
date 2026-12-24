@@ -163,8 +163,10 @@ function Results({
   const searching = inTafsirs && found.status === "loading";
   const showsTafsirs =
     inTafsirs && (filter === "all" || filter === "topics" || filter === "tafsirs");
-  // Without a connection and without a downloaded book nothing was searched, and nothing can be said to be missing.
-  const answered = found.server === "ok" || (found.downloaded.asked && !found.downloaded.failed);
+  // Without a connection only the downloaded books are searched: nothing can be said to be missing when there are none,
+  // or while one of them is still being indexed.
+  const { asked, failed, preparing } = found.downloaded;
+  const answered = found.server === "ok" || (asked && !failed && !preparing);
   const narrowed = books.length > 0 || surah > 0;
 
   useEffect(() => {

@@ -38,6 +38,8 @@ function start() {
   made.onmessage = ({ data }: MessageEvent<Reply>) => {
     const asked = waiting.get(data.id);
     waiting.delete(data.id);
+    // The reply to a search that was given up on comes too, and may find the timer running.
+    clearTimeout(timer);
     if (!waiting.size) timer = setTimeout(stop, IDLE_MS);
     if ("error" in data) asked?.reject(new Error(data.error));
     else asked?.resolve(data.value);
