@@ -13,7 +13,8 @@
  * it directly; the page's own script (boot.tsx) may have started the first page's rows and font already, and its
  * responses are taken over here. Verified fonts and the index go to a Cache Storage of their own, so a page
  * read once works offline without the reader's offline download. A cached font that no longer matches is fetched
- * again, and a font that still does not match is never used (fail closed: the line images stay).
+ * again, past the browser's own cache if need be, and a font that still does not match is never used (fail closed:
+ * the line images stay).
  */
 import { takeEarly } from "./data";
 import {
@@ -108,18 +109,28 @@ async function download(row: TajweedRow, signal: AbortSignal, priority: RequestP
     if ((await sha256(bytes)) === row.digest) return bytes;
   }
   signal.throwIfAborted();
-  const early = takeEarly(`font/${row.page}`);
-  let response = early && (await early.catch(() => undefined));
-  if (!response?.ok)
-    response = await fetch(url, {
+  const request = (cache: RequestCache) =>
+    fetch(url, {
       mode: "cors",
       priority,
+      cache,
       signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
     });
-  if (!response.ok) throw new Error(`QCF download failed: ${response.status}`);
-  const bytes = await response.arrayBuffer();
-  if ((await sha256(bytes)) !== row.digest)
-    throw new Error(`Unexpected QCF font for page ${row.page}`);
+  const read = (response: Response) => {
+    if (!response.ok) throw new Error(`QCF download failed: ${response.status}`);
+    return response.arrayBuffer();
+  };
+  const early = takeEarly(`font/${row.page}`);
+  let response = early && (await early.catch(() => undefined));
+  if (!response?.ok) response = await request("default");
+  let bytes = await read(response);
+  if ((await sha256(bytes)) !== row.digest) {
+    // The host calls its fonts immutable for a year, yet corrects one now and then: the browser may have answered
+    // with the font from before the correction, and would go on doing so.
+    bytes = await read(await request("reload"));
+    if ((await sha256(bytes)) !== row.digest)
+      throw new Error(`Unexpected QCF font for page ${row.page}`);
+  }
   // No room left: the verified page still serves this visit.
   cache?.put(url, new Response(bytes, { headers: { "Content-Type": "font/ttf" } })).catch(() => {});
   return bytes;

@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const fake = vi.hoisted(() => ({
   lines: [] as string[][],
   width: (_text: string): number => 50,
+  /** The digest of a font by its first byte; "ok" is the one the index names. */
+  digest: (_first: number): string => "ok",
 }));
 
-// The index, the digests and the palette are layout.test.ts's: here every font is the right one.
+// The index, the digests and the palette are layout.test.ts's: here every font is the right one, unless a test says.
 vi.mock("./layout", () => ({
   FIRST_GLYPH: 0xfc41,
   findRow: (index: string, page: number) => {
@@ -14,7 +16,7 @@ vi.mock("./layout", () => ({
     if (index !== "index\n" && index !== `${page}\n`) throw new Error("Malformed tajweed row");
     return { page, digest: "ok", palette: 0, lines: fake.lines };
   },
-  sha256: async () => "ok",
+  sha256: async (bytes: ArrayBuffer) => fake.digest(new Uint8Array(bytes)[0] ?? 0),
   applyPalette: () => {},
   hideColour: () => {},
   fontMetrics: () => ({ ascent: 1, height: 2 }),
@@ -42,6 +44,7 @@ beforeEach(() => {
   answers = [];
   fake.lines = [];
   fake.width = () => 50;
+  fake.digest = () => "ok";
   vi.stubGlobal("FontFace", FakeFace);
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (url.startsWith("/api/tajweed/")) return new Response("index\n");
@@ -140,6 +143,26 @@ describe("tajweed fonts", () => {
     const again = loadPlainPage(1);
     await finishAll();
     await expect(again).resolves.toHaveProperty("family", "qcf4-1-plain");
+  });
+
+  it("gets a corrected font past the browser's copy of the old one", async () => {
+    fake.digest = (first) => (first === 1 ? "ok" : "old");
+    const asked: (RequestCache | undefined)[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (url.startsWith("/api/tajweed/")) return new Response("index\n");
+      asked.push(init?.cache);
+      return new Response(new Uint8Array([init?.cache === "reload" ? 1 : 0]));
+    });
+    const { loadPlainPage } = await import("../qcf");
+    const page = loadPlainPage(55);
+    await finishAll();
+    await expect(page).resolves.toHaveProperty("family", "qcf4-55-plain");
+    expect(asked).toEqual(["default", "reload"]);
+
+    // A font the index does not know is still refused, and asked for no third time.
+    fake.digest = () => "unknown";
+    await expect(loadPlainPage(56)).rejects.toThrow(/Unexpected QCF font/);
+    expect(asked).toHaveLength(4);
   });
 
   it("never evicts a plain face a page on screen holds", async () => {

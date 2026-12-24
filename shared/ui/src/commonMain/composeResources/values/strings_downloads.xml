@@ -1,11 +1,18 @@
 <resources>
     <string name="downloads_title">إدارة التنزيلات</string>
-    <string name="downloads_summary">التلاوات والتفاسير المحفوظة على جهازك للاستخدام دون اتصال</string>
+    <string name="downloads_summary">التلاوات والتفاسير والمصحف المجوّد على جهازك للاستخدام دون اتصال</string>
     <string name="downloads_open">إدارة التنزيلات</string>
     <string name="downloads_used">المساحة المستخدمة</string>
-    <string name="downloads_nothing">لا شيء منزّل بعد. نزّل تلاوة أو تفسيرًا لتستخدمه دون اتصال.</string>
+    <string name="downloads_nothing">لا شيء منزّل بعد. نزّل تلاوة أو تفسيرًا أو المصحف المجوّد لتستخدمه دون اتصال.</string>
     <string name="downloads_recitations">التلاوات</string>
     <string name="downloads_tafsirs">التفاسير</string>
+    <string name="downloads_tajweed_note">ألوان التجويد في كل الصفحات دون اتصال، %1$s</string>
+    <!-- As downloads_complete, for a masculine name. -->
+    <string name="downloads_tajweed_complete">%1$s، متاح دون اتصال</string>
+    <string name="downloads_tajweed_changed">تغيّرت خطوط بعض الصفحات في مصدرها فلم تُنزَّل. حدّث التطبيق أو حاول لاحقًا.</string>
+    <string name="downloads_delete_tajweed">حذف المصحف المجوّد؟</string>
+    <string name="downloads_delete_tajweed_detail">تبقى صفحات المصحف، وتحتاج ألوان التجويد إلى الإنترنت.</string>
+    <string name="downloads_delete_tajweed_failed">تعذّر حذف المصحف المجوّد. حاول مرة أخرى.</string>
     <string name="downloads_none">لا شيء</string>
     <string name="downloads_on_device">على الجهاز</string>
     <string name="downloads_available">متاحة للتنزيل</string>

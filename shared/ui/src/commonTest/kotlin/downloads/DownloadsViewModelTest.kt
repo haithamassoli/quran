@@ -90,7 +90,7 @@ internal class DownloadsViewModelTest : MainDispatcherTest() {
 
     private fun TestScope.viewModel(library: ListeningLibrary): DownloadsViewModel {
         val controller = ListeningController(library, backgroundScope, createPlayer = { TestPlayer() }) { it }
-        return DownloadsViewModel(controller, library, books)
+        return DownloadsViewModel(controller, library, books, TajweedDownload(TestTajweedFiles(), backgroundScope))
     }
 }
 

@@ -37,7 +37,11 @@ internal actual fun platformDataModule(): Module =
             val folder = BackupExcludedFolder("recitations")
             suspend { folder.path() }
         }
-        single { TajweedFonts(NSTemporaryDirectory()) }
+        single {
+            // The pages opened may go when the system wants room; the mushaf downloaded on purpose stays.
+            val folder = BackupExcludedFolder("tajweed-fonts")
+            TajweedFonts(NSTemporaryDirectory(), downloads = { folder.path() })
+        }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder() }
         single { createSettingsDataStore { "${applicationSupportDirectory()}/$SETTINGS_FILE_NAME" } }
         single(named(DEVICE_SETTINGS)) {

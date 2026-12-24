@@ -132,6 +132,7 @@ enum class SettingId(
 
     RECITATION_DOWNLOADS(SettingsSection.DOWNLOADS, "تحميل", "تنزيل", "قارئ", "قراء", "صوت"),
     TAFSIR_DOWNLOADS(SettingsSection.DOWNLOADS, "تحميل", "تنزيل", "تفسير", "كتب"),
+    TAJWEED_DOWNLOAD(SettingsSection.DOWNLOADS, "تحميل", "تنزيل", "تجويد", "ألوان", "أحكام", "خطوط"),
 
     BACKUP_EXPORT(SettingsSection.BACKUP, "حفظ البيانات", "نسخة", "نقل", "backup", "export"),
     BACKUP_IMPORT(SettingsSection.BACKUP, "استعادة", "استرجاع", "نقل", "restore", "import"),

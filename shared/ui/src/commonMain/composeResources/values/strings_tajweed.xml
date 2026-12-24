@@ -9,7 +9,7 @@
     <string name="tajweed_ghunnah">غنّة أو إخفاء</string>
     <string name="tajweed_qalqalah">قلقلة</string>
     <string name="tajweed_heavy">تفخيم</string>
-    <string name="tajweed_source">خطوط مجمع الملك فهد من مؤسسة القرآن. تُحمَّل عند فتح الصفحات وتُحفظ مؤقتًا على جهازك.</string>
+    <string name="tajweed_source">خطوط مجمع الملك فهد من مؤسسة القرآن. تُحمَّل عند فتح الصفحات وتُحفظ مؤقتًا، أو نزّلها كلها لتبقى على جهازك.</string>
     <string name="tajweed_failed">تعذّر تحميل ألوان التجويد</string>
     <string name="tajweed_retry">إعادة المحاولة</string>
 </resources>

@@ -298,7 +298,7 @@ private fun BookTile(installed: Boolean) {
 
 /** The one filled button of a row: what the row is for when nothing of it is on the device yet. */
 @Composable
-private fun DownloadButton(
+internal fun DownloadButton(
     description: String,
     onClick: () -> Unit,
 ) {
@@ -308,7 +308,7 @@ private fun DownloadButton(
 }
 
 @Composable
-private fun DeleteButton(
+internal fun DeleteButton(
     description: String,
     onClick: () -> Unit,
 ) {
@@ -322,7 +322,7 @@ private fun DeleteButton(
 }
 
 @Composable
-private fun ActionButton(
+internal fun ActionButton(
     icon: DrawableResource,
     description: String,
     onClick: () -> Unit,

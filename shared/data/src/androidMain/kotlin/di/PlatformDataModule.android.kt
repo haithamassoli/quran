@@ -29,7 +29,13 @@ internal actual fun platformDataModule(): Module =
             val path = get<Context>().noBackupFilesDir.resolve("recitations").absolutePath
             suspend { path }
         }
-        single { TajweedFonts(get<Context>().cacheDir.absolutePath) }
+        single {
+            val context: Context = get()
+            // The pages opened may go when the system wants room; the mushaf downloaded on purpose stays.
+            TajweedFonts(context.cacheDir.absolutePath, downloads = {
+                context.noBackupFilesDir.resolve(TAJWEED_DIRECTORY).absolutePath
+            })
+        }
         single<RoomDatabase.Builder<AyWaBayanDatabase>> { ayWaBayanDatabaseBuilder(context = get()) }
         single {
             val context: Context = get()
@@ -74,4 +80,5 @@ internal fun ayWaBayanDatabaseBuilder(context: Context): RoomDatabase.Builder<Ay
 }
 
 private const val INSTALLED_PACK_DIRECTORY = "quran-data"
+private const val TAJWEED_DIRECTORY = "tajweed-fonts"
 private const val DOWNLOADED_TAFSIRS_DIRECTORY = "downloaded-tafsirs"

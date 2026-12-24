@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
@@ -28,9 +29,11 @@ import org.jetbrains.compose.resources.painterResource
 
 /** Settings sit on the same two grouped surfaces as the study sheets, including in dark mode. */
 @Composable
-internal fun settingsItemColors(): ListItemColors =
+internal fun settingsItemColors(
+    container: Color = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
+        containerColor = container,
         supportingContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.76f),
         trailingContentColor = MaterialTheme.colorScheme.primary,
     )
