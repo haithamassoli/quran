@@ -22,8 +22,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
@@ -36,14 +34,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.components.ChoiceChip
 import com.haithamassoli.aywabayan.ui.designsystem.components.FadingText
 import com.haithamassoli.aywabayan.ui.designsystem.components.arabicReference
 import com.haithamassoli.aywabayan.ui.designsystem.components.withoutQuranMarks
@@ -102,35 +99,12 @@ private fun ResultFilters(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            ResultFilter(stringResource(Res.string.search_all), selected == null) { onSelect(null) }
+            ChoiceChip(stringResource(Res.string.search_all), selected == null) { onSelect(null) }
         }
         items(sections, key = { it.kind.name }) { section ->
-            ResultFilter(stringResource(section.kind.label), selected == section.kind) { onSelect(section.kind) }
+            ChoiceChip(stringResource(section.kind.label), selected == section.kind) { onSelect(section.kind) }
         }
     }
-}
-
-@Composable
-private fun ResultFilter(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label) },
-        shapes = FilterChipDefaults.shapes(),
-        modifier = Modifier.semantics { role = Role.RadioButton },
-        colors =
-            FilterChipDefaults.filterChipColors(
-                containerColor = AyWaBayanThemeTokens.colors.secondaryGroupedBackground,
-                labelColor = scheme.onSurface,
-                selectedContainerColor = scheme.primary,
-                selectedLabelColor = scheme.onPrimary,
-            ),
-    )
 }
 
 private fun LazyListScope.section(

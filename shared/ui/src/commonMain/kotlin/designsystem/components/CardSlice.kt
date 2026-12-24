@@ -51,7 +51,7 @@ internal fun CardSlice(
 
 /** The shape of a card slice: the card's rounded corners on the sides of it that are the card's edges. */
 @Composable
-private fun cardSliceShape(
+internal fun cardSliceShape(
     first: Boolean,
     last: Boolean,
 ): Shape {

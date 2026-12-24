@@ -1,0 +1,197 @@
+package com.haithamassoli.aywabayan.ui.study.tafsir
+
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
+import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
+import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
+import com.haithamassoli.aywabayan.ui.resources.Res
+import com.haithamassoli.aywabayan.ui.resources.ic_drag_handle
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_down
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_up
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_section
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+import sh.calvin.reorderable.ReorderableCollectionItemScope
+
+// The rows of the tafsir picker and the headers over them.
+
+@Composable
+internal fun SectionHeader(
+    title: String,
+    hint: String?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    Column(
+        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = title,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.secondaryText,
+            style = LocalTextStyle.current.asHeading(),
+            modifier = Modifier.semantics { heading() },
+        )
+        if (hint != null) Text(text = hint, fontSize = 13.sp, color = colors.tertiaryText)
+    }
+}
+
+/**
+ * A chosen tafsir: the row of [SourceRow] with a drag handle at its end, lifted while it is dragged. The handle
+ * is left out of the accessibility tree; its actions, which move the row one place up or down for readers who
+ * cannot drag, are on the row.
+ */
+@Composable
+internal fun ReorderableCollectionItemScope.SelectedRow(
+    source: TafsirSource,
+    isDragging: Boolean,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onToggle: () -> Unit,
+    onMoveBy: (Int) -> Unit,
+    onDragStart: () -> Unit,
+    onDragStop: () -> Unit,
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, MaterialTheme.motionScheme.fastEffectsSpec())
+    // A shadow barely shows on the dark backgrounds; the outline marks the lifted row in every theme.
+    val outline = if (isDragging) BorderStroke(1.dp, colors.tint) else null
+    val moveUp = stringResource(Res.string.study_tafsir_picker_move_up)
+    val moveDown = stringResource(Res.string.study_tafsir_picker_move_down)
+    SourceRow(
+        title = source.title(),
+        subtitle = source.subtitle(),
+        checked = true,
+        onToggle = onToggle,
+        elevation = elevation,
+        border = outline,
+        actions =
+            buildList {
+                if (canMoveUp) add(CustomAccessibilityAction(moveUp) { true.also { onMoveBy(-1) } })
+                if (canMoveDown) add(CustomAccessibilityAction(moveDown) { true.also { onMoveBy(1) } })
+            },
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(48.dp)
+                    .draggableHandle(onDragStarted = { onDragStart() }, onDragStopped = onDragStop)
+                    .clearAndSetSemantics {},
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_drag_handle),
+                contentDescription = null,
+                tint = colors.secondaryText,
+            )
+        }
+    }
+}
+
+/**
+ * One choice on its own card: a checkbox, the [title] (a tafsir's name) over the [subtitle] (its author, or the
+ * kind of section), then [trailing]. The checkbox and the text are the toggle; [trailing] (the drag handle) is
+ * outside it, so that a tap on the handle does not untick the row.
+ */
+@Composable
+internal fun SourceRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    elevation: Dp = 0.dp,
+    border: BorderStroke? = null,
+    actions: List<CustomAccessibilityAction> = emptyList(),
+    trailing: @Composable () -> Unit = {},
+) {
+    val colors = AyWaBayanThemeTokens.colors
+    Surface(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        shape = MaterialTheme.shapes.large,
+        color = colors.secondaryGroupedBackground,
+        shadowElevation = elevation,
+        border = border,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
+                        .semantics {
+                            if (actions.isNotEmpty()) customActions = actions
+                        }.heightIn(min = 64.dp)
+                        .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The row is the control; the checkbox only shows its state.
+                Checkbox(
+                    checked = checked,
+                    onCheckedChange = null,
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    colors =
+                        CheckboxDefaults.colors(
+                            checkedColor = colors.tint,
+                            uncheckedColor = colors.secondaryText,
+                            checkmarkColor = colors.secondaryGroupedBackground,
+                        ),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.text,
+                    )
+                    Text(text = subtitle, fontSize = 13.sp, color = colors.secondaryText)
+                }
+            }
+            trailing()
+        }
+    }
+}
+
+@Composable
+internal fun TafsirSource.subtitle(): String =
+    when (this) {
+        is TafsirSource.Book -> book.authorArabic.withArabicIndicDigits()
+        TafsirSource.Irab, TafsirSource.Nozool -> stringResource(Res.string.study_tafsir_picker_section)
+    }

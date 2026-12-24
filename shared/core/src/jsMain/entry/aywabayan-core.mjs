@@ -51,8 +51,11 @@ export {
   surahTimingKind,
   surahTimingUrl,
   TafsirDump,
+  TafsirSearch,
+  tafsirAuthor,
   tafsirSegmentKey,
   tafsirSegments,
+  tafsirShelves,
   withoutDiacritics,
 } from "./aywabayan-core-kotlin.mjs";
 

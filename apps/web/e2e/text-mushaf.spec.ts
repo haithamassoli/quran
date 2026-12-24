@@ -147,6 +147,29 @@ test("the tafsir picker leaves the Quran text alone to the text mushaf", async (
   await expect(page.getByRole("checkbox", { name: "نص القرآن" })).toHaveCount(0);
 });
 
+test("the tafsir manager finds a book by its author and shows one category alone", async ({
+  page,
+}) => {
+  await reader(page);
+  await page.goto("/#page-1");
+  await button(page, "القراءة والعرض: وضع القراءة").click();
+  await page.getByRole("button", { name: "وضع التفسير", exact: true }).click();
+  await button(page, "اختيار التفاسير").click();
+  await button(page, "تحميل المزيد من التفاسير").click();
+  const dialog = page.getByRole("dialog", { name: "التفاسير الإضافية" });
+  const downloads = dialog.getByRole("button", { name: /^تحميل / });
+  // The author's name with another spelling of its last letter, and a book whose title does not hold it.
+  const search = dialog.getByRole("textbox", { name: "ابحث عن تفسير أو مؤلف" });
+  await search.fill("ابن الجوزى");
+  await expect(downloads.first()).toHaveAccessibleName("تحميل زاد المسير في علم التفسير");
+  await search.fill("كتاب لا وجود له");
+  await expect(dialog.getByText("لا تفسير يطابق بحثك")).toBeVisible();
+  await button(page, "مسح البحث").click();
+  await dialog.getByRole("button", { name: "أمهات التفاسير", exact: true }).click();
+  await expect(downloads).toHaveCount(1);
+  await expect(downloads).toHaveAccessibleName("تحميل تفسير القُرْطبي");
+});
+
 // Needs the reader to ask `takeQuranOnly()` (study/choices.ts) for the mode it opens in.
 test("a tafsir mode left on the Quran text alone opens as the text mushaf", async ({ page }) => {
   await reader(page);

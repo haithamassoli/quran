@@ -28,6 +28,7 @@ import com.haithamassoli.aywabayan.core.TOTAL_AYAHS
 import com.haithamassoli.aywabayan.core.study.DownloadableTafsir
 import com.haithamassoli.aywabayan.core.study.TafsirDownloadState
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
+import com.haithamassoli.aywabayan.core.text.withArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.InitialTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.LeadingTile
 import com.haithamassoli.aywabayan.ui.designsystem.components.settingsItemColors
@@ -177,7 +178,7 @@ internal fun TafsirRow(
         leadingContent = { BookTile(installed = state == TafsirDownloadState.Downloaded) },
         supportingContent = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(book.authorArabic, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(book.authorArabic.withArabicIndicDigits(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     tafsirNote(book, state, bytes),
                     color =

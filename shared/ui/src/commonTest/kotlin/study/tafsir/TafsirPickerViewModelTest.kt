@@ -49,18 +49,24 @@ internal class TafsirPickerViewModelTest : MainDispatcherTest() {
         }
 
     @Test
-    fun installedDownloadedBooksAreOfferedAfterTheBundledOnes() =
+    fun theBooksOnTheDeviceAreOfferedInTheOrderOfTheirCategories() =
         runTest {
-            downloaded.setState("jalalayn", TafsirDownloadState.Downloaded)
+            // The catalog lists الجلالين first, and الكشاف and أيسر التفاسير after it in that order.
+            listOf("jalalayn", "asbab-nuzul-wahidi", "kashshaf", "aysar-jazairi").forEach {
+                downloaded.setState(it, TafsirDownloadState.Downloaded)
+            }
             downloaded.setState("qurtubi", TafsirDownloadState.Damaged)
 
             val sources = assertNotNull(viewModel().state.value).available
 
             assertEquals(
-                listOf("mokhtasar", "moyassar", "saadi", "jalalayn", "@irab", "@nozool"),
+                listOf(
+                    listOf("mokhtasar", "moyassar", "saadi", "aysar-jazairi"),
+                    listOf("jalalayn", "kashshaf", "@irab", "asbab-nuzul-wahidi", "@nozool"),
+                ).flatten(),
                 sources.map { it.id },
             )
-            assertEquals(TafsirSource.Book(testBook("jalalayn")), sources[3])
+            assertEquals(TafsirSource.Book(testBook("jalalayn")), sources[4])
         }
 
     @Test

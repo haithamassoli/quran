@@ -1,10 +1,12 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { formatNumber } from "@/lib/format";
+import { downloadedTafsirAuthor } from "@/lib/quran";
 import { currentTab } from "../backup/tabs";
 import type { Catalog } from "../types";
 import { extraBooks } from "./catalog";
 import { installedBooks } from "./downloads";
+import { sortShelved } from "./shelves";
 
 /**
  * The chosen tafsirs, in the reader's order, stored as `{ books }`. An older version also stored `only: true` for
@@ -96,14 +98,18 @@ export function useTafsir(catalog: Catalog) {
       setStorageFailed(true);
     }
   }
-  const available = [
+  const available = sortShelved<{ book: number; name: string; author?: string }>([
     ...catalog.books,
     ...extraBooks
       .filter(({ book }) => installed.includes(book))
-      .map(({ book, title }) => ({ book, name: t(title) })),
+      .map(({ book, title }) => ({
+        book,
+        name: t(title),
+        author: downloadedTafsirAuthor(book),
+      })),
     { book: 0, name: t("irabAyah") },
     { book: -1, name: t("nozool") },
-  ];
+  ]);
   const selected = selection.flatMap((id) => available.filter(({ book }) => book === id));
   const name = selected[0]?.name ?? t("picker");
   return {

@@ -1,15 +1,9 @@
 package com.haithamassoli.aywabayan.ui.study.tafsir
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,15 +11,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,38 +27,37 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.haithamassoli.aywabayan.core.study.NamedTafsir
+import com.haithamassoli.aywabayan.core.study.TafsirSearch
+import com.haithamassoli.aywabayan.core.study.TafsirShelves
 import com.haithamassoli.aywabayan.core.text.toArabicIndicDigits
 import com.haithamassoli.aywabayan.ui.designsystem.components.CardRow
 import com.haithamassoli.aywabayan.ui.designsystem.components.GroupedCard
+import com.haithamassoli.aywabayan.ui.designsystem.components.ListSearchField
 import com.haithamassoli.aywabayan.ui.designsystem.theme.AyWaBayanThemeTokens
 import com.haithamassoli.aywabayan.ui.designsystem.theme.asHeading
 import com.haithamassoli.aywabayan.ui.resources.Res
 import com.haithamassoli.aywabayan.ui.resources.ic_add
-import com.haithamassoli.aywabayan.ui.resources.ic_drag_handle
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_irab
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_mode_title_more
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_nozool
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_more
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_down
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_move_up
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_none
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_others
-import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_section
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_selected
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_selected_hint
 import com.haithamassoli.aywabayan.ui.resources.study_tafsir_picker_title
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search_hint
+import com.haithamassoli.aywabayan.ui.resources.study_tafsir_search_none_on_device
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -135,6 +124,10 @@ private fun PickerList(
                 haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
             }
         }
+    val query = rememberTextFieldState()
+    val searchable = state.available.size > SEARCH_ABOVE
+    val typed = query.text.toString()
+    val found = if (searchable && typed.isNotBlank()) searchSources(state.available, typed) else null
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
@@ -142,6 +135,12 @@ private fun PickerList(
             PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (searchable) searchItem(query)
+        if (found != null) {
+            foundItems(found, state.selectedIds, onToggle)
+            managerItem(onOpenManager)
+            return@LazyColumn
+        }
         selectedItems(
             selected = selected,
             reorderState = reorderState,
@@ -158,19 +157,78 @@ private fun PickerList(
             },
         )
         otherItems(state.others, reorderState = reorderState, onToggle = onToggle)
-        item(key = MANAGER) {
-            GroupedCard(Modifier.padding(top = 16.dp)) {
-                CardRow(
-                    icon = painterResource(Res.drawable.ic_add),
-                    title = stringResource(Res.string.study_tafsir_picker_more),
-                    onClick = onOpenManager,
-                )
-            }
+        managerItem(onOpenManager)
+    }
+}
+
+private fun LazyListScope.searchItem(query: TextFieldState) {
+    item(key = SEARCH) {
+        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
+            ListSearchField(
+                query,
+                label = stringResource(Res.string.study_tafsir_search),
+                hint = stringResource(Res.string.study_tafsir_search_hint),
+            )
         }
     }
 }
 
-/** The tafsirs that are not chosen, to add. */
+private fun LazyListScope.managerItem(onOpenManager: () -> Unit) {
+    item(key = MANAGER) {
+        GroupedCard(Modifier.padding(top = 16.dp)) {
+            CardRow(
+                icon = painterResource(Res.drawable.ic_add),
+                title = stringResource(Res.string.study_tafsir_picker_more),
+                onClick = onOpenManager,
+            )
+        }
+    }
+}
+
+/** The tafsirs [query] names, the best match first. */
+@Composable
+private fun searchSources(
+    available: List<TafsirSource>,
+    query: String,
+): List<TafsirSource> {
+    val named = available.map { NamedTafsir(it.id, it.title(), it.subtitle()) }
+    val search = remember(available) { TafsirSearch(named) }
+    return remember(search, query) {
+        val byId = available.associateBy { it.id }
+        search.find(query).mapNotNull(byId::get)
+    }
+}
+
+/** What a search found, chosen or not, to tick or untick; the order of the chosen ones is changed without a search. */
+private fun LazyListScope.foundItems(
+    found: List<TafsirSource>,
+    selectedIds: List<String>,
+    onToggle: (String) -> Unit,
+) {
+    if (found.isEmpty()) {
+        item(key = NONE_FOUND) {
+            Text(
+                text = stringResource(Res.string.study_tafsir_search_none_on_device),
+                fontSize = 15.sp,
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                modifier =
+                    Modifier
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+    items(found, key = { it.id }) { source ->
+        SourceRow(
+            title = source.title(),
+            subtitle = source.subtitle(),
+            checked = source.id in selectedIds,
+            onToggle = { onToggle(source.id) },
+        )
+    }
+}
+
+/** The tafsirs that are not chosen, to add, under their categories. */
 private fun LazyListScope.otherItems(
     others: List<TafsirSource>,
     reorderState: ReorderableLazyListState,
@@ -180,16 +238,27 @@ private fun LazyListScope.otherItems(
     item(key = HEADER_OTHERS) {
         SectionHeader(title = stringResource(Res.string.study_tafsir_picker_others), hint = null)
     }
-    items(others, key = { it.id }) { source ->
-        // Disabled, not left out: a row keeps its key when it is unticked, and the library would still take that
-        // key for a place to drop on.
-        ReorderableItem(reorderState, key = source.id, enabled = false) {
-            SourceRow(
-                title = source.title(),
-                subtitle = source.subtitle(),
-                checked = false,
-                onToggle = { onToggle(source.id) },
+    TafsirShelves.grouped(others) { it.id }.forEach { (category, sources) ->
+        item(key = "#$category") {
+            Text(
+                text = stringResource(category.title),
+                fontSize = 13.sp,
+                color = AyWaBayanThemeTokens.colors.secondaryText,
+                style = LocalTextStyle.current.asHeading(),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp).semantics { heading() },
             )
+        }
+        items(sources, key = { it.id }) { source ->
+            // Disabled, not left out: a row keeps its key when it is unticked, and the library would still take that
+            // key for a place to drop on.
+            ReorderableItem(reorderState, key = source.id, enabled = false) {
+                SourceRow(
+                    title = source.title(),
+                    subtitle = source.subtitle(),
+                    checked = false,
+                    onToggle = { onToggle(source.id) },
+                )
+            }
         }
     }
 }
@@ -235,159 +304,16 @@ private fun LazyListScope.selectedItems(
     }
 }
 
-@Composable
-private fun SectionHeader(
-    title: String,
-    hint: String?,
-    modifier: Modifier = Modifier,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    Column(
-        modifier = modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            text = title,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = colors.secondaryText,
-            style = LocalTextStyle.current.asHeading(),
-        )
-        if (hint != null) Text(text = hint, fontSize = 13.sp, color = colors.tertiaryText)
-    }
-}
-
-/**
- * A chosen tafsir: the row of [SourceRow] with a drag handle at its end, lifted while it is dragged. The handle
- * is left out of the accessibility tree; its actions, which move the row one place up or down for readers who
- * cannot drag, are on the row.
- */
-@Composable
-private fun ReorderableCollectionItemScope.SelectedRow(
-    source: TafsirSource,
-    isDragging: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    onToggle: () -> Unit,
-    onMoveBy: (Int) -> Unit,
-    onDragStart: () -> Unit,
-    onDragStop: () -> Unit,
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, MaterialTheme.motionScheme.fastEffectsSpec())
-    // A shadow barely shows on the dark backgrounds; the outline marks the lifted row in every theme.
-    val outline = if (isDragging) BorderStroke(1.dp, colors.tint) else null
-    val moveUp = stringResource(Res.string.study_tafsir_picker_move_up)
-    val moveDown = stringResource(Res.string.study_tafsir_picker_move_down)
-    SourceRow(
-        title = source.title(),
-        subtitle = source.subtitle(),
-        checked = true,
-        onToggle = onToggle,
-        elevation = elevation,
-        border = outline,
-        actions =
-            buildList {
-                if (canMoveUp) add(CustomAccessibilityAction(moveUp) { true.also { onMoveBy(-1) } })
-                if (canMoveDown) add(CustomAccessibilityAction(moveDown) { true.also { onMoveBy(1) } })
-            },
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(48.dp)
-                    .draggableHandle(onDragStarted = { onDragStart() }, onDragStopped = onDragStop)
-                    .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_drag_handle),
-                contentDescription = null,
-                tint = colors.secondaryText,
-            )
-        }
-    }
-}
-
-/**
- * One choice on its own card: a checkbox, the [title] (a tafsir's name) over the [subtitle] (its author, or the
- * kind of section), then [trailing]. The checkbox and the text are the toggle; [trailing] (the drag handle) is
- * outside it, so that a tap on the handle does not untick the row.
- */
-@Composable
-private fun SourceRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    elevation: Dp = 0.dp,
-    border: BorderStroke? = null,
-    actions: List<CustomAccessibilityAction> = emptyList(),
-    trailing: @Composable () -> Unit = {},
-) {
-    val colors = AyWaBayanThemeTokens.colors
-    Surface(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-        shape = MaterialTheme.shapes.large,
-        color = colors.secondaryGroupedBackground,
-        shadowElevation = elevation,
-        border = border,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .toggleable(value = checked, role = Role.Checkbox, onValueChange = { onToggle() })
-                        .semantics {
-                            if (actions.isNotEmpty()) customActions = actions
-                        }.heightIn(min = 64.dp)
-                        .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The row is the control; the checkbox only shows its state.
-                Checkbox(
-                    checked = checked,
-                    onCheckedChange = null,
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                    colors =
-                        CheckboxDefaults.colors(
-                            checkedColor = colors.tint,
-                            uncheckedColor = colors.secondaryText,
-                            checkmarkColor = colors.secondaryGroupedBackground,
-                        ),
-                )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = title,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.text,
-                    )
-                    Text(text = subtitle, fontSize = 13.sp, color = colors.secondaryText)
-                }
-            }
-            trailing()
-        }
-    }
-}
-
-@Composable
-private fun TafsirSource.subtitle(): String =
-    when (this) {
-        is TafsirSource.Book -> book.authorArabic
-        TafsirSource.Irab, TafsirSource.Nozool -> stringResource(Res.string.study_tafsir_picker_section)
-    }
-
 // Keys of the list items that are not tafsirs. Tafsir keys are their ids, which never start with `#`.
 private const val HEADER_SELECTED = "#selected"
 private const val NONE_SELECTED = "#none"
 private const val HEADER_OTHERS = "#others"
 private const val MANAGER = "#manager"
+private const val SEARCH = "#search"
+private const val NONE_FOUND = "#none-found"
+
+/** With this many tafsirs on the device or fewer, a search would only stand over a list that shows at a glance. */
+private const val SEARCH_ABOVE = 8
 
 /** The name of a source as the picker and the cards show it. */
 @Composable
